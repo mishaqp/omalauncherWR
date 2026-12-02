@@ -77,6 +77,19 @@ class ManagedFilesTest {
         assertEquals("z", read("kept.desktop"))
     }
 
+    @Test fun aPersonalInstallRetiresOldEntriesWithoutDeletingTheirFiles() {
+        files.sync(listOf(owned("widgets/.stock-ash-controls.owl", "marker"), seeded("old.owl", "saved"), seeded("common.owl", "old"), seeded("edited.owl", "old")))
+        File(base, "edited.owl").writeText("mine")
+        val transitioning = ManagedFiles(base, File(base, "managed.json"), PersonalUpgrade.launcherManifestMarkers)
+        transitioning.sync(listOf(seeded("common.owl", "stock"), seeded("edited.owl", "stock"), seeded("temporary.owl", "new")))
+        assertEquals("saved", read("old.owl"))
+        assertEquals("stock", read("common.owl"))
+        assertEquals("mine", read("edited.owl"))
+        transitioning.sync(listOf(seeded("common.owl", "stock"), seeded("edited.owl", "stock")))
+        assertFalse(File(base, "temporary.owl").exists())
+        assertEquals("saved", read("old.owl"))
+    }
+
     @Test fun forgetAllStartsOver() {
         files.sync(listOf(seeded("a.conf", "v1")))
         files.forgetAll()

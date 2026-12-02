@@ -48,6 +48,10 @@ class HomeStore(
     fun loaded() {
         if (ready) return
         val text = synced.open()
+        if (!runtime.canSaveHomeLayout) {
+            synced.report("$FILE: couldn't preserve the previous layout; no changes will be saved here until the next launch")
+            return
+        }
         ready = true
         when {
             text == null -> synced.create()

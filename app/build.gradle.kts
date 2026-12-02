@@ -21,11 +21,11 @@ android {
     ndkVersion = prootNdk
 
     defaultConfig {
-        applicationId = "dev.omalauncher"
+        applicationId = "dev.omalauncher.personal"
         minSdk = 29
         targetSdk = 37
-        versionCode = 51
-        versionName = "1.15.0"
+        versionCode = 91
+        versionName = "1.15.0-panel.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 

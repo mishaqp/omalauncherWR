@@ -61,12 +61,14 @@ import dev.omalauncher.ui.bitmapMask
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.decodeImageIcon
 import dev.omalauncher.ui.decodeSvgIcon
+import dev.omalauncher.upgrade.PersonalUpgrade
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.OutputInfo
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.HomeStore
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
@@ -154,7 +156,14 @@ class Runtime(
 
     private val dns = LinuxDns(context, proot.rootfs)
 
-    private val launcherFiles = Provisioner(proot.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed))
+    private val launcherFiles = Provisioner(
+        proot.filesDir,
+        LauncherData.LAUNCHER_MANIFEST,
+        listOf(widgets::managed, style::managed),
+        PersonalUpgrade.launcherManifestMarkers,
+    )
+    internal var canSaveHomeLayout = true
+        private set
 
     private val provisioner: Provisioner =
         Provisioner(
@@ -174,6 +183,7 @@ class Runtime(
                 themes::managed,
                 widgets::guestManaged,
             ),
+            PersonalUpgrade.guestManifestMarkers,
         )
     val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner)
 
@@ -278,9 +288,16 @@ class Runtime(
         if (started) return
         started = true
         scope.launch {
-            withContext(Dispatchers.IO) {
-                launcherFiles.sync()
+            canSaveHomeLayout = withContext(Dispatchers.IO) {
+                val preserved = runCatching {
+                    PersonalUpgrade.preserveLayout(
+                        File(proot.filesDir, LauncherData.LAUNCHER_MANIFEST),
+                        File(LauncherData.homeDir(context), HomeStore.FILE),
+                    )
+                }.onFailure { Log.e(TAG, "couldn't preserve the previous home layout", it) }
+                if (preserved.isSuccess) launcherFiles.sync()
                 agents.load()
+                preserved.isSuccess
             }
             if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
             widgets.start()

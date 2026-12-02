@@ -8,8 +8,9 @@ class Provisioner(
     filesDir: File,
     manifest: String,
     private val sources: List<() -> List<Managed>>,
+    preserveObsoleteFrom: Set<String> = emptySet(),
 ) {
-    private val files = ManagedFiles(filesDir, File(filesDir, manifest))
+    private val files = ManagedFiles(filesDir, File(filesDir, manifest), preserveObsoleteFrom)
 
     /** Call after anything that changes the desired set. */
     @Synchronized

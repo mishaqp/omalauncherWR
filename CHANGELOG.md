@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.1 (versionCode 91)
+
+- Use the standard prompt, a custom OWL strip, or no panel at the bottom of Home. Edit the custom strip with the selected agent through the standard widget editor command.
+
 ## 1.15.0 (versionCode 51) – 2026-12-01
 
 - Widgets can read the phone's text messages by conversation and send a text on a tap (android.sms,

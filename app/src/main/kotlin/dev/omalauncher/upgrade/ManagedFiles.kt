@@ -53,6 +53,7 @@ class ManagedFiles(
     /** Paths in the manifest are relative to this, so they survive a moved data dir. */
     private val base: File,
     private val manifest: File,
+    private val preserveObsoleteFrom: Set<String> = emptySet(),
 ) {
     fun sync(desired: List<Managed>) {
         val recorded = load()
@@ -86,9 +87,11 @@ class ManagedFiles(
             }
         }
         if (failed) return save(recorded + next)
-        for ((key, sha) in recorded - next.keys) {
-            val file = File(base, key)
-            if (hash(file) == sha) file.delete()
+        if (preserveObsoleteFrom.none(recorded::containsKey)) {
+            for ((key, sha) in recorded - next.keys) {
+                val file = File(base, key)
+                if (hash(file) == sha) file.delete()
+            }
         }
         if (next != recorded) save(next)
     }
@@ -96,17 +99,17 @@ class ManagedFiles(
     fun forgetAll() = manifest.delete()
 
     private fun load(): Map<String, String> {
-        val json = Versioned.readFile(manifest, VERSION) ?: return emptyMap()
+        val json = Versioned.readFile(manifest, MANIFEST_VERSION) ?: return emptyMap()
         return json.keys().asSequence().associateWith { json.getString(it) }
     }
 
     private fun save(files: Map<String, String>) =
-        Versioned.writeFile(manifest, VERSION, JSONObject(files as Map<*, *>))
+        Versioned.writeFile(manifest, MANIFEST_VERSION, JSONObject(files as Map<*, *>))
 
-    private companion object {
-        const val VERSION = 1
+    internal companion object {
+        const val MANIFEST_VERSION = 1
 
-        fun hash(file: File): String? = if (file.isFile) sha256Hex(file.readBytes()) else null
+        private fun hash(file: File): String? = if (file.isFile) sha256Hex(file.readBytes()) else null
     }
 }
 
