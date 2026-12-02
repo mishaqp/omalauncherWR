@@ -79,7 +79,7 @@ class Gestures(
     }
 }
 
-internal fun Runtime.panelOf(choice: String) = choice.takeIf { it != Gestures.NONE }?.takeIf { widgets.panelInstance(it) != null }
+internal fun Runtime.panelOf(choice: String) = widgets.pulledPanel(choice)
 
 internal fun Runtime.gestureLabel(choice: String) =
     if (choice == Gestures.NONE) gestures.context.getString(R.string.gestures_nothing) else widgets.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
@@ -90,9 +90,16 @@ internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
         widgets.drawerPanel()?.let { if (it == WidgetEngine.STOCK_DRAWER) context.getString(R.string.gestures_stock_drawer) else gestureLabel(it) }
             ?: context.getString(R.string.gestures_nothing)
     val drawerShows = context.getString(R.string.gestures_drawer_shows, drawer)
+    val swipeDownShows = context.getString(
+        if (gestures.swipeDown == WidgetEngine.CONTROLS && panelOf(gestures.swipeDown) == WidgetEngine.STOCK_CONTROLS) {
+            R.string.gestures_swipe_down_stock
+        } else {
+            R.string.gestures_swipe_down_nothing
+        },
+    )
     val meanwhile =
         linkedMapOf(gestures.swipeUp to drawerShows, WidgetEngine.DRAWER to drawerShows) +
-            (gestures.swipeDown to context.getString(R.string.gestures_swipe_down_nothing))
+            (gestures.swipeDown to swipeDownShows)
     val panels =
         meanwhile.mapNotNull { (choice, what) ->
             val spec = widgets.panels().firstOrNull { it.file.name == choice && it.error != null } ?: return@mapNotNull null

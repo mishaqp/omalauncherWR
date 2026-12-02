@@ -194,6 +194,7 @@
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->
     <string name="gestures_drawer_shows">الدرج يعرض: ⁨%1$s⁩</string>
     <string name="gestures_swipe_down_nothing">السحب للأسفل لا يفتح شيئا</string>
+    <string name="gestures_swipe_down_stock">السحب لأسفل يفتح لوحة التحكم الافتراضية</string>
     <!-- %1$s is what happens meanwhile, like "the drawer shows the stock drawer"; %2$s the widget language's error, in English. -->
     <string name="gestures_until_fixed">\u200f%1$s، إلى أن يُصلح الخطأ: ⁨%2$s⁩</string>
     <!-- %1$s is the widget language's error, in English. -->

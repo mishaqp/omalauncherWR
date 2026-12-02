@@ -63,6 +63,42 @@ class StyleTest {
         assertEquals(table, Toml.parse(text))
     }
 
+    @Test fun keepsPersonalSettingsWithoutReportingThemAsTypos() {
+        val table = Toml.parse(
+            """
+            version = 1
+            [home]
+            bottom-panel = "custom"
+            [interface]
+            accent = "#aabbcc"
+            high-contrast = true
+            text-scale = 1.15
+            accesnt = "red"
+            [wallpaper]
+            dim-bottom = 0.3
+            dim-top = 0.2
+            system-image = false
+            [icons]
+            monochrome = true
+            [icons.drawer]
+            color = "grayscale"
+            labels = false
+            scale = 0.9
+            shape = "circle"
+            [icons.home]
+            color = "accent"
+            labels = false
+            scale = 1.1
+            shape = "rounded"
+            """.trimIndent(),
+        )
+        val decoded = StyleFile.decode(table)
+        assertEquals(listOf("interface.accesnt: not a setting; see defaults.toml"), decoded.problems)
+        assertEquals("custom", decoded.style[Style.BOTTOM_PANEL])
+        assertTrue(decoded.style[Style.MONOCHROME_ICONS])
+        assertEquals(table, Toml.parse(Toml.write(StyleFile.encode(table, decoded.style))))
+    }
+
     @Test fun defaultsFileReadsAsTheDefaults() {
         val decoded = StyleFile.decode(Toml.parse(StyleFile.defaultsText()))
         assertEquals(emptyList<String>(), decoded.problems)

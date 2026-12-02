@@ -154,6 +154,7 @@
     <string name="gestures_stock_drawer">a gaveta original</string>
     <string name="gestures_drawer_shows">a gaveta mostra %1$s</string>
     <string name="gestures_swipe_down_nothing">deslizar para baixo não abre nada</string>
+    <string name="gestures_swipe_down_stock">deslizar para baixo abre o painel de controles padrão</string>
     <string name="gestures_until_fixed">%1$s até ser corrigido: %2$s</string>
     <string name="gestures_keybar_until_fixed">a barra de teclas do terminal é a original até ser corrigida: %1$s</string>
     <string name="gestures_strip_until_fixed">a barra de apps é a original até ser corrigida: %1$s</string>

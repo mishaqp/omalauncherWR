@@ -21,6 +21,8 @@ import dev.omalauncher.ui.settings.SettingsPage
 
 class LauncherState {
     val drawer = Animatable(0f)
+
+    internal var drawerStatusLight by mutableStateOf<Boolean?>(null)
     var drawerCommitted by mutableStateOf(false)
         private set
 

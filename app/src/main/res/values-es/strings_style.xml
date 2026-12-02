@@ -154,6 +154,7 @@
     <string name="gestures_stock_drawer">el cajón original</string>
     <string name="gestures_drawer_shows">el cajón muestra %1$s</string>
     <string name="gestures_swipe_down_nothing">deslizar hacia abajo no abre nada</string>
+    <string name="gestures_swipe_down_stock">deslizar hacia abajo abre el panel de controles predeterminado</string>
     <string name="gestures_until_fixed">%1$s hasta que se arregle: %2$s</string>
     <string name="gestures_keybar_until_fixed">la barra de teclas de la terminal es la original hasta que se arregle: %1$s</string>
     <string name="gestures_strip_until_fixed">la barra de apps es la original hasta que se arregle: %1$s</string>

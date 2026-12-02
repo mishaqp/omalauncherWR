@@ -152,6 +152,7 @@
     <string name="gestures_stock_drawer">varsayılan çekmece</string>
     <string name="gestures_drawer_shows">çekmece olarak %1$s açılır</string>
     <string name="gestures_swipe_down_nothing">aşağı kaydırma hiçbir şey açmıyor</string>
+    <string name="gestures_swipe_down_stock">aşağı kaydırma varsayılan kontrol panelini açar</string>
     <string name="gestures_until_fixed">düzeltilene kadar %1$s: %2$s</string>
     <string name="gestures_keybar_until_fixed">düzeltilene kadar varsayılan terminal tuş çubuğu kullanılıyor: %1$s</string>
     <string name="gestures_strip_until_fixed">düzeltilene kadar varsayılan son uygulamalar şeridi kullanılıyor: %1$s</string>

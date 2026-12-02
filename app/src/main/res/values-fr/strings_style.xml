@@ -154,6 +154,7 @@
     <string name="gestures_stock_drawer">le tiroir d’origine</string>
     <string name="gestures_drawer_shows">le tiroir affiche %1$s</string>
     <string name="gestures_swipe_down_nothing">balayer vers le bas n’ouvre rien</string>
+    <string name="gestures_swipe_down_stock">balayer vers le bas ouvre le panneau de contrôle d’origine</string>
     <string name="gestures_until_fixed">%1$s jusqu’à ce que ce soit corrigé : %2$s</string>
     <string name="gestures_keybar_until_fixed">la barre de touches du terminal est celle d’origine jusqu’à ce que ce soit corrigé : %1$s</string>
     <string name="gestures_strip_until_fixed">la barre d’applis récentes est celle d’origine jusqu’à ce que ce soit corrigé : %1$s</string>

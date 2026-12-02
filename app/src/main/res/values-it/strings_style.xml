@@ -154,6 +154,7 @@
     <string name="gestures_stock_drawer">l’elenco app originale</string>
     <string name="gestures_drawer_shows">l’elenco app mostra: %1$s</string>
     <string name="gestures_swipe_down_nothing">scorrere verso il basso non apre niente</string>
+    <string name="gestures_swipe_down_stock">scorrere verso il basso apre il pannello dei controlli predefinito</string>
     <string name="gestures_until_fixed">%1$s finché non viene corretto: %2$s</string>
     <string name="gestures_keybar_until_fixed">la barra dei tasti del terminale resta quella originale finché non viene corretta: %1$s</string>
     <string name="gestures_strip_until_fixed">la barra app recenti resta quella originale finché non viene corretta: %1$s</string>

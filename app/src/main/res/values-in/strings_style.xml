@@ -150,6 +150,7 @@
     <string name="gestures_stock_drawer">laci aplikasi bawaan</string>
     <string name="gestures_drawer_shows">laci aplikasi: %1$s</string>
     <string name="gestures_swipe_down_nothing">geser ke bawah tidak membuka apa pun</string>
+    <string name="gestures_swipe_down_stock">geser ke bawah membuka panel kontrol bawaan</string>
     <string name="gestures_until_fixed">%1$s sampai diperbaiki: %2$s</string>
     <string name="gestures_keybar_until_fixed">bilah tombol terminal memakai bawaan sampai diperbaiki: %1$s</string>
     <string name="gestures_strip_until_fixed">bilah aplikasi memakai bawaan sampai diperbaiki: %1$s</string>

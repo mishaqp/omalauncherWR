@@ -27,6 +27,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.writeAtomically
@@ -78,6 +79,14 @@ class WidgetSpec(
 }
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
+
+internal fun resolvePulledPanel(choice: String, isAvailable: (String) -> Boolean): String? =
+    when {
+        choice == Gestures.NONE -> null
+        isAvailable(choice) -> choice
+        choice == WidgetEngine.CONTROLS && isAvailable(WidgetEngine.STOCK_CONTROLS) -> WidgetEngine.STOCK_CONTROLS
+        else -> null
+    }
 
 class WidgetEngine(
     private val context: Context,
@@ -244,9 +253,11 @@ class WidgetEngine(
 
     fun apps(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
 
-    fun panels(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Panel && it.file.name != STOCK_DRAWER }
+    fun panels(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Panel && it.file.name != STOCK_DRAWER && it.file.name != STOCK_CONTROLS }
 
     fun drawerPanel(): String? = listOf(LauncherStyle.style[Style.SWIPE_UP], DRAWER, STOCK_DRAWER).firstOrNull { panelInstance(it) != null }
+
+    fun pulledPanel(choice: String): String? = resolvePulledPanel(choice) { panelInstance(it) != null }
 
     fun panelInstance(name: String): Pair<WidgetSpec, WidgetInstance>? {
         val spec = specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Panel } ?: return null
@@ -258,7 +269,7 @@ class WidgetEngine(
 
     val panelCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
-    private fun gesturePanels() = setOfNotNull(drawerPanel(), LauncherStyle.style[Style.SWIPE_DOWN])
+    private fun gesturePanels() = setOfNotNull(drawerPanel(), pulledPanel(LauncherStyle.style[Style.SWIPE_DOWN]))
 
     fun keybarInstance(): WidgetInstance? =
         listOf(KEYBAR, STOCK_KEYBAR).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Keybar }?.let(::instance) }
@@ -623,7 +634,7 @@ class WidgetEngine(
         }
     }
 
-    private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_KEYBAR || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
+    private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name in STOCK_WIDGET_FILES) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
 
     private val unsized = HashSet<String>()
 
@@ -1059,6 +1070,7 @@ class WidgetEngine(
             for (name in assets.list("widgets/examples").orEmpty()) add(asset("widgets/examples/$name", File(dir, "examples/$name"), Policy.Seeded))
             for (name in assets.list("widgets").orEmpty().filter { it.endsWith(".owl") }) add(asset("widgets/$name", File(dir, name), Policy.Seeded))
             add(asset("widgets/$DRAWER", File(dir, STOCK_DRAWER), Policy.Owned))
+            add(asset("widgets/$CONTROLS", File(dir, STOCK_CONTROLS), Policy.Owned))
             add(asset("widgets/$KEYBAR", File(dir, STOCK_KEYBAR), Policy.Owned))
             add(asset("widgets/$STRIP", File(dir, STOCK_STRIP), Policy.Owned))
         }
@@ -1083,6 +1095,8 @@ class WidgetEngine(
         const val DRAWER = "drawer.owl"
 
         const val STOCK_DRAWER = ".stock-drawer.owl"
+        const val CONTROLS = "controls.owl"
+        const val STOCK_CONTROLS = ".stock-controls.owl"
 
         const val KEYBAR = "keybar.owl"
 
@@ -1093,6 +1107,7 @@ class WidgetEngine(
         const val BOTTOM_PANEL = "bottom-panel.owl"
 
         const val STOCK_STRIP = ".stock-strip.owl"
+        private val STOCK_WIDGET_FILES = setOf(STOCK_DRAWER, STOCK_CONTROLS, STOCK_KEYBAR, STOCK_STRIP)
         private const val STRIP_HEIGHT = "strip_height_px"
         private const val STRIP_WIDTH = "strip_width_px"
         private const val TERMINAL_PREFIX = "terminal-"

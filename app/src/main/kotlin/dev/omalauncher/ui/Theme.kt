@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import dev.omalauncher.widgets.render.frost
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -295,9 +297,14 @@ fun applySystemBars(
 
 /** A fold puts the bars back as the window had them at the start: white icons on a theme that had turned light since. */
 @Composable
-fun SystemBarsEffect(activity: androidx.activity.ComponentActivity) {
+fun SystemBarsEffect(activity: androidx.activity.ComponentActivity, statusLight: Boolean = Palette.isLight) {
     val configuration = LocalConfiguration.current
-    LaunchedEffect(Palette.isLight, configuration) { applySystemBars(activity, Palette.isLight) }
+    val currentStatusLight by rememberUpdatedState(statusLight)
+    LaunchedEffect(Palette.isLight, configuration) {
+        applySystemBars(activity, Palette.isLight)
+        val bars = androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        snapshotFlow { currentStatusLight }.collect { bars.isAppearanceLightStatusBars = it }
+    }
 }
 
 /** A swipe down from the top edge still brings a hidden status bar back for a moment, and the shade. */

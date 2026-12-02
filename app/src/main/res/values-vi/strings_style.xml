@@ -184,6 +184,7 @@
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->
     <string name="gestures_drawer_shows">danh sách ứng dụng hiện %1$s</string>
     <string name="gestures_swipe_down_nothing">vuốt xuống không mở gì</string>
+    <string name="gestures_swipe_down_stock">vuốt xuống mở bảng điều khiển mặc định</string>
     <!-- %1$s is what happens meanwhile, like "the drawer shows the stock drawer"; %2$s the widget language's error, in English. -->
     <string name="gestures_until_fixed">%1$s cho đến khi sửa xong: %2$s</string>
     <!-- %1$s is the widget language's error, in English. -->

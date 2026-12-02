@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.2 (versionCode 92)
+
+- Match the background of the status bar to the open app drawer.
+- Open the built-in controls panel if the saved controls panel cannot be loaded. Keep the saved copy available for editing.
+- Preserve recognized Personal appearance settings without reporting them as unknown.
+
 ## 1.15.0-panel.1 (versionCode 91)
 
 - Use the standard prompt, a custom OWL strip, or no panel at the bottom of Home. Edit the custom strip with the selected agent through the standard widget editor command.

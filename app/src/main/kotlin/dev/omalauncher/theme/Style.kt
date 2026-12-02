@@ -247,7 +247,7 @@ class Style(
             Setting.Text(
                 "gestures.swipe-down",
                 "none",
-                "What swiping down on home opens: \"none\" nothing, or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
+                "What swiping down on home opens: \"none\" nothing, or a panel's file name in ~/.config/omalauncher/widgets. If controls.owl is unavailable, the built-in controls panel opens. Other unavailable panels open nothing.",
             )
     }
 
@@ -290,6 +290,23 @@ object StyleFile {
 
     private val byKey = ALL.associateBy { it.key }
 
+    private val preservedPersonalKeys = setOf(
+        "icons.drawer.color",
+        "icons.drawer.labels",
+        "icons.drawer.scale",
+        "icons.drawer.shape",
+        "icons.home.color",
+        "icons.home.labels",
+        "icons.home.scale",
+        "icons.home.shape",
+        "interface.accent",
+        "interface.high-contrast",
+        "interface.text-scale",
+        "wallpaper.dim-bottom",
+        "wallpaper.dim-top",
+        "wallpaper.system-image",
+    )
+
     /** A file without a version was written by hand against the current defaults.toml; one below 1 reads as the first. */
     fun versionOf(table: Map<String, Any>) = ((table[VERSION_KEY] as? Double)?.toInt() ?: VERSION).coerceAtLeast(1)
 
@@ -318,7 +335,7 @@ object StyleFile {
             if (key == VERSION_KEY) continue
             val setting = byKey[key]
             if (setting == null) {
-                problems += "$key: not a setting; see defaults.toml"
+                if (key !in preservedPersonalKeys) problems += "$key: not a setting; see defaults.toml"
                 continue
             }
             try {

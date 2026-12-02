@@ -156,6 +156,7 @@
     <string name="gestures_stock_drawer">стандартний список додатків</string>
     <string name="gestures_drawer_shows">список додатків → %1$s</string>
     <string name="gestures_swipe_down_nothing">свайп униз нічого не відкриває</string>
+    <string name="gestures_swipe_down_stock">свайп униз відкриває стандартну панель керування</string>
     <string name="gestures_until_fixed">%1$s, доки помилку не виправлено: %2$s</string>
     <string name="gestures_keybar_until_fixed">панель клавіш терміналу буде стандартною, доки помилку не виправлено: %1$s</string>
     <string name="gestures_strip_until_fixed">панель додатків буде стандартною, доки помилку не виправлено: %1$s</string>

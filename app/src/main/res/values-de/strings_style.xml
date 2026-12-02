@@ -152,6 +152,7 @@
     <string name="gestures_stock_drawer">die standard-app-übersicht</string>
     <string name="gestures_drawer_shows">die app-übersicht zeigt %1$s</string>
     <string name="gestures_swipe_down_nothing">nach unten wischen öffnet nichts</string>
+    <string name="gestures_swipe_down_stock">wischen nach unten öffnet das standard-kontrollfeld</string>
     <string name="gestures_until_fixed">%1$s, bis der fehler behoben ist: %2$s</string>
     <string name="gestures_keybar_until_fixed">die terminal-tastenleiste ist die standardleiste, bis der fehler behoben ist: %1$s</string>
     <string name="gestures_strip_until_fixed">die app-leiste ist die standardleiste, bis der fehler behoben ist: %1$s</string>

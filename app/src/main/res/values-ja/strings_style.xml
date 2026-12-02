@@ -150,6 +150,7 @@
     <string name="gestures_stock_drawer">標準のドロワー</string>
     <string name="gestures_drawer_shows">ドロワーは「%1$s」になります</string>
     <string name="gestures_swipe_down_nothing">下スワイプでは何も開きません</string>
+    <string name="gestures_swipe_down_stock">下にスワイプすると標準のコントロールパネルが開きます</string>
     <string name="gestures_until_fixed">修正されるまで、%1$s：%2$s</string>
     <string name="gestures_keybar_until_fixed">修正されるまで、ターミナルのキーバーは標準のものになります：%1$s</string>
     <string name="gestures_strip_until_fixed">修正されるまで、アプリのバーは標準のものになります：%1$s</string>

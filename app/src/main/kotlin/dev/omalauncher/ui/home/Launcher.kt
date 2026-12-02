@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.clickable
@@ -35,6 +36,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -210,6 +214,19 @@ private fun DesktopScreen(
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.widgets.drawerPanel()
+    val drawerInstance = drawer?.let { runtime.widgets.panelInstance(it)?.second }
+    val edge = remember(drawerInstance, Palette.current) { mutableStateOf(declaredDrawerEdge(drawerInstance)) }
+    val updateEdge = remember(edge) { { color: Color -> edge.value = color } }
+    val observeEdge = panelShown && LauncherStyle.style[Style.STATUS_BAR_SHOWN] &&
+        state.pulled == null && !state.homeMenuOpen &&
+        state.shared == null && state.sharing == null && runtime.widgets.openScreen == null
+    val statusLight by remember(edge, observeEdge, state) {
+        derivedStateOf {
+            if (observeEdge) darkDrawerStatusIcons(edge.value, Palette.background, state.drawer.value, Palette.isLight) else Palette.isLight
+        }
+    }
+    SideEffect { state.drawerStatusLight = statusLight }
+    DisposableEffect(state) { onDispose { state.drawerStatusLight = null } }
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }
@@ -221,7 +238,7 @@ private fun DesktopScreen(
     }
 
     if (panelShown) {
-        val opacity = drawer?.let { runtime.widgets.panelInstance(it)?.second?.panelOpacity() } ?: 0.97f
+        val opacity = drawerInstance?.panelOpacity() ?: 0.97f
         Box(
             Modifier
                 .fillMaxSize()
@@ -235,6 +252,12 @@ private fun DesktopScreen(
                 .clickable { state.close() }
                 .drawerSwipe(state),
         )
+        if (observeEdge) {
+            Canvas(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)) {
+                val color = edge.value
+                drawRect(color.copy(alpha = color.alpha * state.drawer.value.coerceIn(0f, 1f)))
+            }
+        }
     }
     val locked = runtime.terminals.locked
     if (side != null && !panelShown) {
@@ -273,7 +296,8 @@ private fun DesktopScreen(
                     val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                     val hidden = remember(state) { { state.drawer.value <= 0.01f } }
                     CompositionLocalProvider(LocalMenuOpened provides release) {
-                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
+                        val sample = if (observeEdge) Modifier.observeDrawerEdge(Palette.background, updateEdge) else Modifier
+                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys).then(sample))
                     }
                 }
             }

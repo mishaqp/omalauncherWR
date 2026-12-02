@@ -186,6 +186,7 @@
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->
     <string name="gestures_drawer_shows">کشو این را نشان می‌دهد: ⁨%1$s⁩</string>
     <string name="gestures_swipe_down_nothing">تند کشیدن به پایین چیزی باز نمی‌کند</string>
+    <string name="gestures_swipe_down_stock">کشیدن به پایین پنل کنترل پیش‌فرض را باز می‌کند</string>
     <!-- %1$s is what happens meanwhile, like "the drawer shows the stock drawer"; %2$s the widget language's error, in English. -->
     <string name="gestures_until_fixed">تا وقتی درست شود، %1$s. خطا: ⁨%2$s⁩</string>
     <!-- %1$s is the widget language's error, in English. -->

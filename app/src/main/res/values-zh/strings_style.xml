@@ -150,6 +150,7 @@
     <string name="gestures_stock_drawer">默认抽屉</string>
     <string name="gestures_drawer_shows">应用抽屉改用“%1$s”</string>
     <string name="gestures_swipe_down_nothing">下滑不会打开任何内容</string>
+    <string name="gestures_swipe_down_stock">下滑会打开默认控制面板</string>
     <string name="gestures_until_fixed">修复之前，%1$s：%2$s</string>
     <string name="gestures_keybar_until_fixed">修复之前，终端按键栏使用默认按键：%1$s</string>
     <string name="gestures_strip_until_fixed">修复之前，应用栏使用默认版本：%1$s</string>
