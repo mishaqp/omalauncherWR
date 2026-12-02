@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.3 (versionCode 93)
+
+- Use the current page for long presses after the home screen finishes loading.
+- Reuse recorded SVG drawing commands and restore them when Android discards them.
+- Show home widgets before compiling OWL apps. Show feedback if a pinned OWL app is still loading when tapped.
+
 ## 1.15.0-panel.2 (versionCode 92)
 
 - Match the background of the status bar to the open app drawer.
