@@ -19,11 +19,17 @@ sealed interface WidgetImage {
     data class Raster(val bitmap: ImageBitmap) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
-        val node: RenderNode by lazy {
+        private val node by lazy {
             RenderNode("svg").apply {
                 setPosition(0, 0, picture.width, picture.height)
+            }
+        }
+
+        fun recordedNode(): RenderNode = node.apply {
+            if (!hasDisplayList()) {
+                val recording = beginRecording(picture.width, picture.height)
                 try {
-                    beginRecording(picture.width, picture.height).drawPicture(picture)
+                    recording.drawPicture(picture)
                 } finally {
                     endRecording()
                 }
@@ -72,7 +78,7 @@ fun drawPicture(
         }
     canvas.translate(x, y)
     canvas.scale(w / picture.width, h / picture.height)
-    if (canvas.isHardwareAccelerated) canvas.drawRenderNode(image.node) else canvas.drawPicture(picture)
+    if (canvas.isHardwareAccelerated) canvas.drawRenderNode(image.recordedNode()) else canvas.drawPicture(picture)
     canvas.restoreToCount(save)
 }
 

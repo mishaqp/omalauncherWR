@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -641,7 +642,13 @@ class Runtime(
         shortcut.linux?.let { pinned -> launch(linuxApps.apps.firstOrNull { it.id == pinned.id } ?: pinned) }
         shortcut.component?.let { c -> androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile) }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }
-        shortcut.owl?.let(::openOwlApp)
+        shortcut.owl?.let { name ->
+            if (!widgets.allLoaded && !widgets.isApp(name)) {
+                Toast.makeText(context, R.string.home_owl_app_loading, Toast.LENGTH_SHORT).show()
+            } else {
+                openOwlApp(name)
+            }
+        }
     }
 
     fun launch(app: LinuxApp) {
