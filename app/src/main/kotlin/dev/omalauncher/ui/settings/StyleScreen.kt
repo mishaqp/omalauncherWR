@@ -169,6 +169,7 @@ fun StyleScreen(
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
+            BottomPanelOption(runtime, onAgent)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
@@ -280,6 +281,51 @@ private val STRIP_TEXTS =
         R.string.style_strip_restore_title,
         R.string.style_strip_restore_message,
     )
+
+@Composable
+private fun BottomPanelOption(
+    runtime: Runtime,
+    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+) {
+    val style = runtime.style
+    val panel = Style.BOTTOM_PANEL
+    StyleOption(
+        R.string.style_bottom_panel,
+        listOf(
+            stringResource(R.string.style_panel_standard),
+            stringResource(R.string.style_panel_custom),
+            stringResource(R.string.style_panel_hidden),
+        ),
+        panel.options.indexOf(style.style[panel]),
+    ) { i -> style.update { it.with(panel, panel.options[i]) } }
+
+    val agent = runtime.agents.default
+    val edit = if (agent == null) stringResource(R.string.style_keybar_edit)
+        else stringResource(R.string.style_edit_bottom_panel_with_agent, agent.name)
+    val scope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    BracketAction(edit, Palette.accent, Modifier.padding(vertical = 4.dp)) {
+        if (opening) return@BracketAction
+        opening = true
+        failed = false
+        scope.launch {
+            try {
+                val spec = runtime.widgets.restoreBottomPanelIfMissing()
+                if (spec == null) failed = true
+                else onAgent(edit) { bin -> editWidgetCommand(bin, spec) }
+            } finally {
+                opening = false
+            }
+        }
+    }
+    if (failed) {
+        BasicText(
+            stringResource(R.string.style_failed, WidgetEngine.BOTTOM_PANEL),
+            style = Mono.copy(color = Palette.red),
+        )
+    }
+}
 
 @Composable
 private fun BarFileOption(
@@ -553,7 +599,9 @@ private fun HomePreview(runtime: Runtime) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(32.dp).tile())
+        if (runtime.style.style[Style.BOTTOM_PANEL] != "hidden") {
+            Box(Modifier.fillMaxWidth().height(32.dp).tile())
+        }
     }
 }
 

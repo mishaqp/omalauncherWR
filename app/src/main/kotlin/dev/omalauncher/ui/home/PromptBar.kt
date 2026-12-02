@@ -105,6 +105,7 @@ internal fun PromptBar(
     runtime: Runtime,
     state: LauncherState,
     modifier: Modifier = Modifier,
+    searchOnly: Boolean = false,
 ) {
     val context = LocalContext.current
     val speech = remember { Speech(context.applicationContext) }
@@ -129,7 +130,7 @@ internal fun PromptBar(
 
     fun send(prompt: String) {
         val p = prompt.trim()
-        if (p.isEmpty()) return
+        if (p.isEmpty() || searchOnly) return
         if (!linux) return offerLinux()
         val target = runtime.agents.default
         if (target == null) {
@@ -147,7 +148,11 @@ internal fun PromptBar(
     fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
     fun submit() {
-        if (drawer()?.submit(text) == true) state.query = "" else send(text)
+        if (drawer()?.submit(text, searchOnly) == true) {
+            if (!searchOnly) state.query = ""
+        } else {
+            send(text)
+        }
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
@@ -198,7 +203,7 @@ internal fun PromptBar(
                 keyboard?.show()
             }
             PromptRequest.Send -> send(text)
-            PromptRequest.Listen -> tapMic()
+            PromptRequest.Listen -> if (!searchOnly) tapMic()
             PromptRequest.Release -> {
                 focusManager.clearFocus()
                 keyboard?.hide()
@@ -210,8 +215,11 @@ internal fun PromptBar(
     LaunchedEffect(panelShown) {
         // Focusing the field can raise the soft keyboard.
         if (panelShown && !speech.listening) {
-            focus.requestFocus()
-            if (runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
+            val autoShowKeyboard = drawer()?.program?.keyboard != false
+            if (autoShowKeyboard || !searchOnly) {
+                focus.requestFocus()
+                if (autoShowKeyboard) keyboard?.show() else keyboard?.hide()
+            }
         } else if (!panelShown && focused) {
             focusManager.clearFocus()
             keyboard?.hide()
@@ -227,7 +235,7 @@ internal fun PromptBar(
     var frame by remember { mutableIntStateOf(0) }
     val gap = with(LocalDensity.current) { HomeGap.roundToPx() }
     val edge = with(LocalDensity.current) { EdgeGap.roundToPx() }
-    LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown) state.barHeight = frame + gap + edge }
+    LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown && !searchOnly) state.barHeight = frame + gap + edge }
     Column(
         modifier
             .fillMaxWidth()
@@ -259,10 +267,10 @@ internal fun PromptBar(
                     .fillMaxWidth()
                     .heightIn(min = PromptBarHeight)
                     .tile(listening || focused)
-                    .padding(start = 2.dp),
+                    .padding(start = if (searchOnly) 12.dp else 2.dp, end = if (searchOnly) 12.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                if (!searchOnly) AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -271,11 +279,12 @@ internal fun PromptBar(
                         speech.error = null
                     },
                     readOnly = listening,
+                    singleLine = searchOnly,
                     maxLines = 5,
                     textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) Palette.accent else Palette.foreground),
                     cursorBrush = SolidColor(Palette.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { submit() }),
+                    keyboardOptions = KeyboardOptions(imeAction = if (searchOnly) ImeAction.Search else ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSearch = { submit() }, onSend = { submit() }),
                     modifier =
                         Modifier
                             .weight(1f)
@@ -314,7 +323,7 @@ internal fun PromptBar(
                             val hint =
                                 when {
                                     listening -> stringResource(R.string.prompt_listening)
-                                    !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
+                                    searchOnly || !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
                             BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -324,12 +333,12 @@ internal fun PromptBar(
                     },
                 )
                 val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
-                if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
+                if (!searchOnly && text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
                 }
-                MicButton(
+                if (!searchOnly) MicButton(
                     listening = listening,
                     voice = opensVoice,
                     onTap = { if (speech.listening) speech.stop() else tapMic() },

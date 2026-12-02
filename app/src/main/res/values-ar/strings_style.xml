@@ -25,6 +25,11 @@
     <string name="style_boxed">بإطار</string>
     <string name="style_icon_only">أيقونة فقط</string>
     <string name="style_recent_apps">شريط التطبيقات</string>
+    <string name="style_bottom_panel">اللوحة السفلية</string>
+    <string name="style_panel_standard">قياسية</string>
+    <string name="style_panel_custom">مخصصة (OWL)</string>
+    <string name="style_panel_hidden">مخفية</string>
+    <string name="style_edit_bottom_panel_with_agent">تعديل اللوحة باستخدام %1$s</string>
     <string name="style_shown">إظهار</string>
     <string name="style_hidden">إخفاء</string>
     <string name="style_empty_page_left">صفحة فارغة يسارا</string>

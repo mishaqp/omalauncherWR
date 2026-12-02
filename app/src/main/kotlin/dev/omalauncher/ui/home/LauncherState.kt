@@ -21,6 +21,8 @@ import dev.omalauncher.ui.settings.SettingsPage
 
 class LauncherState {
     val drawer = Animatable(0f)
+    var drawerCommitted by mutableStateOf(false)
+        private set
 
     var onSettings: (SettingsPage, Int) -> Unit = { _, _ -> }
 
@@ -52,6 +54,8 @@ class LauncherState {
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 
     var barHeight by mutableIntStateOf(0)
+    var customPanelHeight by mutableIntStateOf(-1)
+    var customPanelWidth by mutableIntStateOf(-1)
 
     var faceShowing by mutableStateOf(false)
 
@@ -88,12 +92,19 @@ class LauncherState {
     ) = composeScope?.launch { drawer.animateTo(target, spring(stiffness = stiffness)) }
         ?: scope.launch { drawer.snapTo(target) }
 
-    fun open() = animate(1f, Spring.StiffnessMediumLow)
+    fun open() {
+        drawerCommitted = true
+        animate(1f, Spring.StiffnessMediumLow)
+    }
 
-    fun close() = animate(0f, Spring.StiffnessMedium)
+    fun close() {
+        drawerCommitted = false
+        animate(0f, Spring.StiffnessMedium)
+    }
 
     /** Compose animations pause while the launcher is in the background, and could leave an invisible drawer catching touches. */
-    fun closeNow() =
+    fun closeNow() {
+        drawerCommitted = false
         scope.launch {
             drawer.snapTo(0f)
             if (pulled != null && pull.targetValue > 0.5f) {
@@ -103,6 +114,8 @@ class LauncherState {
                 pulled = null
             }
         }
+
+    }
 
     fun toggle() = if (drawer.targetValue > 0.5f) close() else open()
 

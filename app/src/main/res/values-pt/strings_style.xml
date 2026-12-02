@@ -21,6 +21,11 @@
     <string name="style_boxed">em caixa</string>
     <string name="style_icon_only">só ícone</string>
     <string name="style_recent_apps">apps recentes</string>
+    <string name="style_bottom_panel">painel inferior</string>
+    <string name="style_panel_standard">padrão</string>
+    <string name="style_panel_custom">personalizado (OWL)</string>
+    <string name="style_panel_hidden">oculto</string>
+    <string name="style_edit_bottom_panel_with_agent">editar o painel com %1$s</string>
     <string name="style_shown">visíveis</string>
     <string name="style_hidden">ocultos</string>
     <string name="style_empty_page_left">página vazia à esquerda</string>

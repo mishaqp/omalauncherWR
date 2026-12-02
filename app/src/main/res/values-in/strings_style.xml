@@ -21,6 +21,11 @@
     <string name="style_boxed">dalam kotak</string>
     <string name="style_icon_only">ikon saja</string>
     <string name="style_recent_apps">aplikasi yang baru dibuka</string>
+    <string name="style_bottom_panel">panel bawah</string>
+    <string name="style_panel_standard">standar</string>
+    <string name="style_panel_custom">kustom (OWL)</string>
+    <string name="style_panel_hidden">tersembunyi</string>
+    <string name="style_edit_bottom_panel_with_agent">edit panel dengan %1$s</string>
     <string name="style_shown">tampil</string>
     <string name="style_hidden">tersembunyi</string>
     <string name="style_empty_page_left">halaman kosong kiri</string>

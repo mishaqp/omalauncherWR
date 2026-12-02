@@ -56,6 +56,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 
 class WidgetSpec(
     val file: File,
@@ -269,6 +272,28 @@ class WidgetEngine(
     fun stripSpec(): WidgetSpec? = listOf(STRIP, STOCK_STRIP).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Strip && it.program != null } }
 
     fun stripInstance(): WidgetInstance? = stripSpec()?.let(::instance)
+
+    fun bottomPanelSpec(): WidgetSpec? = specs.firstOrNull { it.file.name == BOTTOM_PANEL }
+
+    fun bottomPanelInstance(): WidgetInstance? {
+        val spec = bottomPanelSpec() ?: return null
+        if (spec.program == null || waitsForLinux(spec) || !missing[BOTTOM_PANEL].isNullOrEmpty()) return null
+        return instance(spec)
+    }
+
+    suspend fun restoreBottomPanelIfMissing(): WidgetSpec? {
+        val file = File(dir, BOTTOM_PANEL).toPath()
+        try {
+            withContext(Dispatchers.IO) {
+                if (!Files.exists(file)) context.assets.open("widgets/$BOTTOM_PANEL").use { Files.copy(it, file) }
+            }
+        } catch (_: FileAlreadyExistsException) {
+        } catch (e: IOException) {
+            Log.w("widgets", "Cannot restore $BOTTOM_PANEL", e)
+            return null
+        }
+        return withTimeoutOrNull(3_000) { snapshotFlow { bottomPanelSpec() }.first { it != null } }
+    }
 
     var stripVertical by mutableStateOf(false)
 
@@ -861,7 +886,10 @@ class WidgetEngine(
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
-        if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+        if (spec.kind == OwlKind.Strip) {
+            if (spec.file.name == BOTTOM_PANEL) return LauncherStyle.style[Style.BOTTOM_PANEL] == "custom"
+            return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+        }
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
         if (!onHome(spec)) return false
@@ -879,18 +907,22 @@ class WidgetEngine(
         val bytes = runCatching { file.readBytes() }.getOrElse { return broken(file, previous, stamp, it.message ?: "can't read", "") }
         val text = String(bytes)
         val hash = sha256Hex(bytes)
+        val expectedKind = OwlKind.Strip.takeIf { file.name == BOTTOM_PANEL }
         hashes[file.name] = hash
         return try {
             val p = Compiler.compile(text)
+            if (expectedKind != null && p.kind != expectedKind) {
+                return broken(file, previous, stamp, "$BOTTOM_PANEL must declare a strip.", hash, expectedKind)
+            }
             writeError(file, null)
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
             WidgetSpec(file, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
-            broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
+            broken(file, previous, stamp, Source(text).format(e), hash, expectedKind ?: OwlKind.of(text))
         } catch (e: RuntimeException) {
-            broken(file, previous, stamp, e.toString(), hash, OwlKind.of(text))
+            broken(file, previous, stamp, e.toString(), hash, expectedKind ?: OwlKind.of(text))
         }
     }
 
@@ -900,7 +932,7 @@ class WidgetEngine(
         stamp: Long,
         error: String,
         hash: String,
-        kind: OwlKind = previous?.kind ?: OwlKind.Widget,
+        kind: OwlKind = if (file.name == BOTTOM_PANEL) OwlKind.Strip else previous?.kind ?: OwlKind.Widget,
     ): WidgetSpec {
         writeError(file, error)
         writeCheck(file, hash, "error")
@@ -1057,6 +1089,8 @@ class WidgetEngine(
         const val STOCK_KEYBAR = ".stock-keybar.owl"
 
         const val STRIP = "strip.owl"
+
+        const val BOTTOM_PANEL = "bottom-panel.owl"
 
         const val STOCK_STRIP = ".stock-strip.owl"
         private const val STRIP_HEIGHT = "strip_height_px"

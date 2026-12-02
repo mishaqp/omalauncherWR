@@ -21,6 +21,11 @@
     <string name="style_boxed">en cadre</string>
     <string name="style_icon_only">icône seule</string>
     <string name="style_recent_apps">applis récentes</string>
+    <string name="style_bottom_panel">panneau du bas</string>
+    <string name="style_panel_standard">standard</string>
+    <string name="style_panel_custom">personnalisé (OWL)</string>
+    <string name="style_panel_hidden">masqué</string>
+    <string name="style_edit_bottom_panel_with_agent">modifier le panneau avec %1$s</string>
     <string name="style_shown">visible</string>
     <string name="style_hidden">masqué</string>
     <string name="style_empty_page_left">page vide à gauche</string>

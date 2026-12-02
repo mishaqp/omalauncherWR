@@ -1,0 +1,48 @@
+strip "battery" {
+  meta { owl: 24; description: "The phone's charge on the home panel"; category: "system" }
+  source battery = android.battery
+  source panel = android.strip
+
+  let level = clamp(battery.level ?? 0, 0, 100)
+  let ink = battery.charging ? green : level <= 15 ? red : accent
+  let track = alpha(foreground, 0.2)
+
+  component Percent() {
+    Text { text: battery.level == null ? "…" : "${level}%"; color: foreground; maxLines: 1 }
+  }
+
+  if panel.vertical {
+    Column {
+      width: 48
+      fill: height
+      align: center
+      padding: [2, 8]
+      gap: 6
+      background: alpha(background, tileOpacity)
+      radius: 12 * corners
+      onTap: settings("battery")
+      Percent { }
+      Canvas {
+        width: 6
+        weight: 1
+        let charge = height * level / 100
+        rect(0, 0, width, height, radius: 3, fill: track)
+        rect(0, height - charge, width, charge, radius: 3, fill: ink)
+      }
+    }
+  } else {
+    Row {
+      fill: width
+      height: 44
+      align: center
+      padding: [14, 0]
+      gap: 12
+      background: alpha(background, tileOpacity)
+      radius: 12 * corners
+      onTap: settings("battery")
+      Text { text: battery.charging ? "Charging" : "Battery"; color: foreground }
+      Progress { value: level; max: 100; color: ink; track: track; height: 6; weight: 1 }
+      Percent { }
+    }
+  }
+}

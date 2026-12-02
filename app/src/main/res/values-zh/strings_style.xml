@@ -21,6 +21,11 @@
     <string name="style_boxed">带框</string>
     <string name="style_icon_only">仅图标</string>
     <string name="style_recent_apps">最近应用</string>
+    <string name="style_bottom_panel">底部面板</string>
+    <string name="style_panel_standard">标准</string>
+    <string name="style_panel_custom">自定义（OWL）</string>
+    <string name="style_panel_hidden">隐藏</string>
+    <string name="style_edit_bottom_panel_with_agent">用 %1$s 编辑面板</string>
     <string name="style_shown">显示</string>
     <string name="style_hidden">隐藏</string>
     <string name="style_empty_page_left">左侧空白页</string>

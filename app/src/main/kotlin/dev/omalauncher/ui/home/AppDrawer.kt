@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -233,9 +232,14 @@ internal fun stripRoom(
 }
 
 @Composable
-private fun stripMax(vertical: Boolean): Dp {
+internal fun stripMax(vertical: Boolean): Dp {
     val config = LocalConfiguration.current
     return if (vertical) (config.screenWidthDp / 4).dp else (config.screenHeightDp / 3).dp
+}
+
+internal fun WidgetInstance.stripIsTurning(vertical: Boolean): Boolean {
+    val renderedVertical = (androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool
+    return renderedVertical != null && renderedVertical.v != vertical
 }
 
 @Composable
@@ -248,10 +252,8 @@ internal fun RecentStrip(
     side: HomeSide? = null,
 ) {
     val widgets = runtime.widgets
-    LaunchedEffect(widgets, vertical) { widgets.stripVertical = vertical }
     val inst = widgets.stripInstance()
-    val turning = ((inst?.androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool)?.let { it.v != vertical } == true
-    if (inst == null || turning) {
+    if (inst == null || inst.stripIsTurning(vertical)) {
         val room = stripRoom(runtime, vertical)
         Spacer(if (vertical) modifier.width(room) else modifier.height(room))
         return

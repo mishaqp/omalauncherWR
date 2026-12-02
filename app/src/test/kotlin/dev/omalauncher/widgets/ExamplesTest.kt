@@ -38,6 +38,13 @@ class ExamplesTest {
         for (f in examples) assertEquals(f.name, emptyList<String>(), compile(f.name, f.readText()).warnings)
     }
 
+    @Test fun bundledBottomPanelWorksAsAStripWithoutLinux() {
+        val file = File("src/main/assets/widgets/bottom-panel.owl")
+        val panel = compile(file.name, file.readText())
+        assertEquals(OwlKind.Strip, panel.kind)
+        assertTrue("the bottom panel must work without Linux", !panel.needsLinux)
+    }
+
     @Test fun phoneKeypadPastesANumber() {
         val src = File("src/main/assets/widgets/examples/phone.owl").readText()
         val start = src.indexOf("onLongPress: {\n          clip = paste()")

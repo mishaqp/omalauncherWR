@@ -25,6 +25,11 @@
     <string name="style_boxed">قاب‌دار</string>
     <string name="style_icon_only">فقط نماد</string>
     <string name="style_recent_apps">برنامه‌های اخیر</string>
+    <string name="style_bottom_panel">پنل پایین</string>
+    <string name="style_panel_standard">استاندارد</string>
+    <string name="style_panel_custom">سفارشی (OWL)</string>
+    <string name="style_panel_hidden">پنهان</string>
+    <string name="style_edit_bottom_panel_with_agent">ویرایش پنل با %1$s</string>
     <string name="style_shown">نمایان</string>
     <string name="style_hidden">پنهان</string>
     <string name="style_empty_page_left">صفحه خالی چپ</string>

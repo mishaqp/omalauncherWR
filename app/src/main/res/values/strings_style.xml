@@ -25,6 +25,11 @@
     <string name="style_boxed">boxed</string>
     <string name="style_icon_only">icon only</string>
     <string name="style_recent_apps">recent apps</string>
+    <string name="style_bottom_panel">bottom panel</string>
+    <string name="style_panel_standard">standard</string>
+    <string name="style_panel_custom">custom (OWL)</string>
+    <string name="style_panel_hidden">hidden</string>
+    <string name="style_edit_bottom_panel_with_agent">edit panel with %1$s</string>
     <string name="style_shown">shown</string>
     <string name="style_hidden">hidden</string>
     <string name="style_empty_page_left">empty page left</string>

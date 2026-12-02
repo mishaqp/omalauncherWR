@@ -112,9 +112,10 @@ import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.keyActivated
 
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     runtime: Runtime,
     state: LauncherState,
+    bottomPanel: BottomPanel,
     modifier: Modifier = Modifier,
 ) {
     val engine = runtime.widgets
@@ -314,8 +315,11 @@ fun HomeScreen(
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
-    val sideRoom = sideWidth(runtime)
-    val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
+    val sideRoom = if (side == null) 0.dp else sideWidth(runtime, state, bottomPanel)
+    val barRoom = if (side == null) bottomPanel.room(state, vertical = false) else 0.dp
+    val hasBottomEntry = LauncherStyle.recentApps || bottomPanel == BottomPanel.Custom ||
+        (side != null && bottomPanel == BottomPanel.Standard)
+    fun focusBottom() = hasBottomEntry && state.drawer.value <= 0.01f && !terminals.typing && state.stripEntry.requestFocus()
     LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }
     Box(
         modifier
@@ -387,7 +391,7 @@ fun HomeScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     // Compose's focus search passes over the recent apps going Down out of the tiles.
-                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) state.stripEntry.requestFocus() } }
+                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) focusBottom() } }
                     .then(
                         if (side == null) {
                             Modifier
@@ -400,7 +404,7 @@ fun HomeScreen(
                                         Key.DirectionRight -> FocusDirection.Right.takeIf { side == HomeSide.Right }
                                         else -> null
                                     } ?: return@onKeyEvent false
-                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || state.stripEntry.requestFocus())
+                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || focusBottom())
                             }
                         },
                     )

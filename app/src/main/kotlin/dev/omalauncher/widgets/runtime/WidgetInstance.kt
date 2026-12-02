@@ -505,6 +505,8 @@ class WidgetInstance(
         }
     }
 
+    private var submittingAppSearch = false
+
     override fun act(
         name: String,
         args: List<Value>,
@@ -534,6 +536,7 @@ class WidgetInstance(
         // An agent or an app opening on its own, from a timer or a fetched value, over whatever the user is doing: like
         // sound(...), a trigger does it only while the app or screen is open.
         val key = args.firstOrNull().textOrNull()
+        if (submittingAppSearch && (name == "ask" || name == "launcher" && (key == "linux" || key == "agents"))) return
         if ((name == "ask" || name == "open" || (name == "calendar" && key == "open") || (name == "calls" && (key == "open" || key == "contact")) || (name == "sms" && key == "open")) && inTrigger && !foreground()) return report("$name(...) in a trigger works only while the app or screen is open")
         if (name == "sms" && key == "send" && inTrigger) return report("sms(\"send\", …) works in onTap, not in a trigger")
         if (name == "calls" && key == "call" && inTrigger) return report("calls(\"call\", …) works in onTap, not in a trigger")
@@ -1107,9 +1110,15 @@ class WidgetInstance(
 
     fun panelOpacity(): Float = program.opacity?.let { eval(it, root, "opacity").num()?.toFloat()?.coerceIn(0f, 1f) } ?: 0.97f
 
-    fun submit(text: String): Boolean {
+    fun submit(text: String, searchOnly: Boolean = false): Boolean {
         val action = program.onSubmit ?: return false
-        action.run(root, listOf(Str(text)))
+        val previous = submittingAppSearch
+        submittingAppSearch = searchOnly
+        try {
+            action.run(root, listOf(Str(text)))
+        } finally {
+            submittingAppSearch = previous
+        }
         return true
     }
 

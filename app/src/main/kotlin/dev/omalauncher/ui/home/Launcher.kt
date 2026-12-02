@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.ui.settings.LinkComputerScreen
 import dev.omalauncher.Runtime
@@ -141,14 +142,25 @@ private fun DesktopScreen(
     }
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
+    val mode = runtime.style.style[Style.BOTTOM_PANEL]
+    val customPanel = if (mode == "custom") runtime.widgets.bottomPanelInstance() else null
+    val bottomPanel = BottomPanel.resolve(mode, customReady = customPanel != null)
+    val side = homeSide()
     val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
-        HomeScreen(runtime, state, Modifier.fillMaxSize())
+        HomeScreen(runtime, state, bottomPanel, Modifier.fillMaxSize())
     }
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
+    val stripsVertical = side != null && !panelShown
+    LaunchedEffect(runtime.widgets, stripsVertical) { runtime.widgets.stripVertical = stripsVertical }
     LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
+    val input = bottomPanel.input(panelShown, state.drawerCommitted)
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(input) {
+        if (input == BottomPanel.Input.None && !runtime.terminals.typing) keyboard?.hide()
+    }
 
     fun launch(hit: AppHit) {
         state.query = ""
@@ -225,12 +237,14 @@ private fun DesktopScreen(
         )
     }
     val locked = runtime.terminals.locked
-    val side = homeSide()
     if (side != null && !panelShown) {
         if (!runtime.terminals.typing) {
             CompositionLocalProvider(LocalBackdrop provides backdrop) {
                 LeftToRight {
-                    SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+                    SideRail(
+                        runtime, state, handlers, side, bottomPanel, customPanel,
+                        Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked),
+                    )
                 }
             }
         }
@@ -279,7 +293,15 @@ private fun DesktopScreen(
                                 home = state.homeEntry,
                             )
                         }
-                        PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                        val touch = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
+                        when (input) {
+                            BottomPanel.Input.Agent -> PromptBar(runtime, state, modifier = touch)
+                            BottomPanel.Input.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true)
+                            BottomPanel.Input.None -> if (customPanel != null) {
+                                val entry = if (LauncherStyle.recentApps) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup()
+                                CustomBottomPanel(customPanel, state, vertical = false, modifier = touch.then(entry))
+                            }
+                        }
                     }
                 }
             }

@@ -21,6 +21,11 @@
     <string name="style_boxed">kutulu</string>
     <string name="style_icon_only">yalnızca simge</string>
     <string name="style_recent_apps">son uygulamalar</string>
+    <string name="style_bottom_panel">alt panel</string>
+    <string name="style_panel_standard">standart</string>
+    <string name="style_panel_custom">özel (OWL)</string>
+    <string name="style_panel_hidden">gizli</string>
+    <string name="style_edit_bottom_panel_with_agent">paneli %1$s ile düzenle</string>
     <string name="style_shown">görünür</string>
     <string name="style_hidden">gizli</string>
     <string name="style_empty_page_left">solda boş sayfa</string>

@@ -208,7 +208,10 @@ class MainActivity : ComponentActivity() {
                 } else {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
-            KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type
+            KeyEvent.KEYCODE_A -> {
+                if (runtime.style.style[Style.BOTTOM_PANEL] != "standard") state.open()
+                state.promptRequest = PromptRequest.Type
+            }
             in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> state.requestedPage = keyCode - KeyEvent.KEYCODE_0
             else -> return false
         }

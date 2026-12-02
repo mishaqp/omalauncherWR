@@ -105,6 +105,23 @@ class StyleTest {
         assertFalse(decoded.style[Style.KEYBOARD_BUTTON])
     }
 
+    @Test fun bottomPanelRoundTripsAndKeepsItsLastValidMode() {
+        val key = "home.bottom-panel"
+        assertEquals("standard", Toml.parse(StyleFile.defaultsText())[key])
+        for (mode in listOf("standard", "custom", "hidden")) {
+            val table = Toml.parse("[home]\nbottom-panel = \"$mode\"")
+            val decoded = StyleFile.decode(table)
+            assertEquals(emptyList<String>(), decoded.problems)
+            val written = Toml.parse(Toml.write(StyleFile.encode(table, decoded.style)))
+            assertEquals(mode.takeUnless { it == "standard" }, written[key])
+            assertEquals(decoded.style, StyleFile.decode(written).style)
+        }
+        val custom = StyleFile.decode(mapOf(key to "custom")).style
+        val invalid = StyleFile.decode(mapOf(key to "unknown"), custom)
+        assertEquals(listOf(key), invalid.problems.map { it.substringBefore(':') })
+        assertEquals("custom", StyleFile.encode(emptyMap(), invalid.style)[key])
+    }
+
     @Test fun eachBarHasItsOwnBorderWidth() {
         val decoded = StyleFile.decode(mapOf("status-bar.border-width" to 0.0, "navigation-bar.border-width" to 9.0))
         assertEquals(0.0, decoded.style[Style.STATUS_BAR.borderWidth], 0.0)

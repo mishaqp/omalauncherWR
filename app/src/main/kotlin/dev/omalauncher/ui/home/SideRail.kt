@@ -55,6 +55,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
+import dev.omalauncher.widgets.runtime.WidgetInstance
 
 enum class HomeSide { Left, Right }
 
@@ -203,11 +204,19 @@ private const val TYPE_HINGE_ANGLE = 36
 private val TWO_PAGES_MIN_WIDTH = 320.dp
 
 @Composable
-internal fun sideWidth(runtime: Runtime): Dp {
-    val strip = stripRoom(runtime, vertical = true)
+internal fun sideWidth(
+    runtime: Runtime,
+    state: LauncherState,
+    bottomPanel: BottomPanel,
+): Dp {
+    val hasPanel = bottomPanel != BottomPanel.Hidden
+    val hasStrip = LauncherStyle.recentApps
+    if (!hasPanel && !hasStrip) return 0.dp
+    val strip = if (hasStrip) stripRoom(runtime, vertical = true) else 0.dp
+    val panel = bottomPanel.room(state, vertical = true)
     return with(LocalDensity.current) {
-        val gap = HomeGap.roundToPx()
-        ((if (LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
+        val gap = if (hasPanel && hasStrip) HomeGap.roundToPx() else 0
+        (strip.roundToPx() + panel.roundToPx() + EdgeGap.roundToPx() + gap).toDp()
     }
 }
 
@@ -217,33 +226,48 @@ internal fun SideRail(
     state: LauncherState,
     handlers: AppHandlers,
     side: HomeSide,
+    bottomPanel: BottomPanel,
+    customPanel: WidgetInstance?,
     modifier: Modifier = Modifier,
 ) {
+    val hasStrip = LauncherStyle.recentApps
+    val hasPanel = bottomPanel != BottomPanel.Hidden
+    if (!hasStrip && !hasPanel) return
     Row(
         modifier.fillMaxHeight().padding(vertical = EdgeGap),
         horizontalArrangement = if (side == HomeSide.Left) Arrangement.Start else Arrangement.End,
     ) {
-        val alone = !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val alone = !(hasStrip && recentApps(runtime, 1).isNotEmpty())
+        val entry = Modifier.focusRequester(state.stripEntry).focusGroup()
         val strip = @Composable {
-            if (LauncherStyle.recentApps) {
+            if (hasStrip) {
                 RecentStrip(
                     runtime,
-                    if (alone) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup(),
+                    if (alone && bottomPanel == BottomPanel.Standard) Modifier else entry,
                     vertical = true,
                     home = state.homeEntry,
                     side = side,
                 )
             }
         }
+        val panel = @Composable {
+            when (bottomPanel) {
+                BottomPanel.Standard -> PromptRail(runtime, state, side, alone)
+                BottomPanel.Custom -> customPanel?.let {
+                    CustomBottomPanel(it, state, vertical = true, modifier = if (hasStrip) Modifier else entry)
+                }
+                BottomPanel.Hidden -> Unit
+            }
+        }
         if (side == HomeSide.Left) {
             Spacer(Modifier.width(EdgeGap))
-            PromptRail(runtime, state, side, alone)
-            Spacer(Modifier.width(HomeGap))
+            panel()
+            if (hasPanel && hasStrip) Spacer(Modifier.width(HomeGap))
             strip()
         } else {
             strip()
-            Spacer(Modifier.width(HomeGap))
-            PromptRail(runtime, state, side, alone)
+            if (hasPanel && hasStrip) Spacer(Modifier.width(HomeGap))
+            panel()
             Spacer(Modifier.width(EdgeGap))
         }
     }

@@ -69,3 +69,15 @@ its edge.
 `strip.owl` is the stock strip: the recent apps, the long-press menu with shortcuts, and both directions.
 `examples/strip-pinned` keeps apps in place first, sized to share the strip, with the recent ones after them; move it
 up into this folder as `strip.owl` to use it. `owl-check strip.owl` draws the strip above where the bar would be.
+
+## Home bottom panel
+
+The appearance settings offer three modes for the panel below the recent apps. **Standard** keeps the prompt bar,
+**Custom (OWL)** uses `bottom-panel.owl`, and **Hidden** gives its space back to the home grid.
+The same options are `bottom-panel = "standard"`, `"custom"`, or `"hidden"` in the `[home]` section of
+`~/.config/omalauncher/style/style.toml`. The app drawer keeps its search field in every mode.
+
+The custom panel is a separate `strip "…" { }` file in the widgets folder. The supplied battery panel lays itself out
+in both directions with `android.strip.vertical`. Edit the file in Linux or use the edit action in the appearance
+settings. Run `owl-check bottom-panel.owl` to check the file. If it is missing, invalid, or needs unavailable packages,
+Custom mode uses the standard bar while you fix it.
