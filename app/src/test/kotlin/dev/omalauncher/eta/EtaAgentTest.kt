@@ -100,6 +100,122 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun etaReturnsStructuredTruncationToTheModelWithoutExecutingTheCall() = runBlocking {
+        val partial = chunk(call("truncated", "inspect_home", "{"), "length")
+        val final = chunk(JSONObject().put("content", "No change"), "stop")
+        mock(listOf(partial, final)) { agent, requests ->
+            assertEquals("No change", agent.run(config, emptyList(), "Inspect home", events::add))
+            val messages = requests.last().getJSONArray("messages")
+            val reply = messages.getJSONObject(messages.length() - 1)
+            assertEquals("truncated", reply.getString("tool_call_id"))
+            assertEquals("TRUNCATED_TOOL_CALL", JSONObject(reply.getString("content")).getString("code"))
+            assertTrue(seen.isEmpty())
+        }
+    }
+
+    @Test fun structuredRunHistoryRecoversAStoppedBatchWithoutReplayingTheTool() = runBlocking {
+        var checkpoint = emptyList<EtaMessage>()
+        val user = EtaMessage("user", "Inspect home")
+        mock(listOf(callRound)) { agent, _ ->
+            val failure = runCatching {
+                agent.run(config, emptyList(), user.text, "Home context", { rows ->
+                    checkpoint = rows
+                    throw kotlinx.coroutines.CancellationException("Test stopped after assistant checkpoint")
+                }, events::add)
+            }.exceptionOrNull()
+            assertTrue(failure is kotlinx.coroutines.CancellationException)
+            assertTrue(seen.isEmpty())
+            assertEquals("assistant", checkpoint.single().role)
+        }
+        val final = chunk(JSONObject().put("content", "It was interrupted"), "stop")
+        mock(listOf(final)) { agent, requests ->
+            val answer = agent.run(config, listOf(user) + checkpoint, "What happened?", events::add)
+            assertEquals("It was interrupted", answer)
+            val messages = requests.single().getJSONArray("messages")
+            val result = messages.getJSONObject(messages.length() - 2)
+            assertEquals("tool", result.getString("role"))
+            assertEquals("call-42", result.getString("tool_call_id"))
+            assertEquals("TOOL_INTERRUPTED", JSONObject(result.getString("content")).getString("code"))
+            assertTrue(seen.isEmpty())
+        }
+    }
+
+    @Test fun checkpointIncludesAssistantAndConsecutiveToolResultsAndKeepsProviderMetadata() = runBlocking {
+        var checkpoint = emptyList<EtaMessage>()
+        val thinking = JSONObject().put("reasoning_content", "thinking")
+        val final = chunk(JSONObject().put("content", "Finished"), "stop")
+        mock(listOf(chunk(thinking) + callRound, final)) { agent, requests ->
+            agent.run(config, emptyList(), "Inspect", "Current tile 42", { checkpoint = it }, events::add)
+            assertTrue(requests.first().getJSONArray("messages").toString().contains("Current tile 42"))
+            assertEquals(listOf("assistant", "tool", "assistant"), checkpoint.map { it.role })
+            assertEquals("call-42", JSONObject(checkpoint[1].providerMessage!!).getString("tool_call_id"))
+            assertTrue(checkpoint.first().providerMessage!!.contains("thinking"))
+        }
+        mock(listOf(final)) { agent, requests ->
+            agent.run(config, listOf(EtaMessage("user", "Inspect")) + checkpoint, "Again?", events::add)
+            val messages = requests.first().getJSONArray("messages")
+            assertEquals("call-42", messages.getJSONObject(messages.length() - 3).getString("tool_call_id"))
+            assertEquals(1, seen.size)
+        }
+    }
+
+    private val codexSession = EtaConfig("", "test/codex", EtaProviderId.CODEX, EtaCodexSession("account", "subject", "test-token", "test-refresh", Long.MAX_VALUE))
+
+    @Test fun switchingProviderOnlyTransfersVisibleConversation() = runBlocking {
+        var transcript = emptyList<EtaMessage>()
+        val fakeCodex = EtaProvider { _, messages, _, _ ->
+            if (messages.getJSONObject(messages.length() - 1).getString("role") == "user") {
+                call("private-call", "inspect_home", "{}").put("finish_reason", "tool_calls")
+                    .put("_eta_codex_output", JSONArray().put("signed-private-output"))
+            } else JSONObject().put("content", "It is on page 2").put("finish_reason", "stop")
+        }
+        EtaAgent(tools, codex = fakeCodex).run(codexSession, emptyList(), "Locate", "", { transcript = it }, events::add)
+        assertTrue(transcript.all { it.providerOrigin == EtaProviderId.CODEX })
+        assertTrue(transcript.first().providerMessage!!.contains("signed-private-output"))
+        val final = chunk(JSONObject().put("content", "All right"), "stop")
+        mock(listOf(final)) { agent, requests ->
+            agent.run(config, listOf(EtaMessage("user", "Locate")) + transcript, "Thanks", events::add)
+            val payload = requests.single().getJSONArray("messages").toString()
+            assertTrue(payload.contains("It is on page 2"))
+            assertFalse(payload.contains("signed-private-output"))
+            assertFalse(payload.contains("private-call"))
+            assertFalse(payload.contains("widget 42"))
+        }
+    }
+
+    @Test fun aTransientProviderRetryReusesThePreviousToolReplyAndDoesNotRerunIt() = runBlocking {
+        var tries = 0
+        val requests = mutableListOf<String>()
+        val provider = EtaProvider { _, messages, _, _ ->
+            requests += messages.toString()
+            when (++tries) {
+                1 -> call("retry-call", "inspect_home", "{}").put("finish_reason", "tool_calls")
+                2 -> throw EtaHttpException(503)
+                else -> JSONObject().put("content", "Done").put("finish_reason", "stop")
+            }
+        }
+        val answer = EtaAgent(tools, codex = provider).run(codexSession, emptyList(), "Inspect", events::add)
+        assertEquals("Done", answer)
+        assertEquals(1, seen.size)
+        assertEquals(3, tries)
+        assertEquals(requests[1], requests[2])
+    }
+
+    @Test fun directDeepSeekReplaysItsReasoningOnTheToolTurn() = runBlocking {
+        val thinking = chunk(JSONObject().put("reasoning_content", "provider thought signature"))
+        val end = chunk(JSONObject().put("content", "Checked"), "stop")
+        mock(listOf(thinking + callRound, end)) { agent, requests ->
+            val direct = config.copy(provider = EtaProviderId.DEEPSEEK, model = "deepseek-chat")
+            agent.run(direct, emptyList(), "Inspect", events::add)
+            assertEquals("deepseek-chat", requests.last().getString("model"))
+            val messages = requests.last().getJSONArray("messages")
+            val assistant = messages.getJSONObject(messages.length() - 2)
+            assertEquals("provider thought signature", assistant.getString("reasoning_content"))
+            assertFalse(assistant.has("reasoning"))
+            assertFalse(assistant.has("finish_reason"))
+        }
+    }
+
     @Test fun brokenOrTruncatedProviderTurnsNeverDispatchHalfACommand() = runBlocking {
         val call = call("x", "inspect_home", "{}")
         for (incomplete in listOf(chunk(call), chunk(call, "length") + stop, chunk(call, "error") + stop)) {

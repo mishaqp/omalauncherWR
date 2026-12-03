@@ -1,0 +1,163 @@
+/*
+ * Copyright © 2026 蛮吉 (Mangi-11). Adapted from Eta v4.0.0.
+ * https://github.com/Mangi-11/Eta/tree/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/openai
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Omalauncher Personal modification, 2026-12-03.
+ */
+package dev.omalauncher.eta
+
+import java.io.IOException
+import java.io.InputStream
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal const val ETA_CODEX_OUTPUT = "_eta_codex_output"
+
+internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArray): JSONObject {
+    val input = JSONArray()
+    val instructions = mutableListOf<String>()
+    for (index in 0 until messages.length()) {
+        val message = messages.getJSONObject(index)
+        val content = message.opt("content")
+        when (val role = message.getString("role")) {
+            "system", "developer" -> if (content is String && content.isNotBlank()) instructions += content
+            "user" -> input.put(JSONObject().put("type", "message").put("role", "user").put("content", convertUserContent(content)))
+            "tool" -> input.put(JSONObject().put("type", "function_call_output")
+                .put("call_id", message.getString("tool_call_id")).put("output", message.optString("content")))
+            "assistant" -> {
+                val items = message.optJSONArray(ETA_CODEX_OUTPUT)
+                if (items != null) {
+                    for (i in 0 until items.length()) input.put(items.getJSONObject(i))
+                } else {
+                    if (content is String && content.isNotBlank()) {
+                        input.put(JSONObject().put("type", "message").put("role", "assistant").put("content", content))
+                    }
+                    val calls = message.optJSONArray("tool_calls") ?: continue
+                    for (i in 0 until calls.length()) {
+                        val call = calls.getJSONObject(i)
+                        val function = call.getJSONObject("function")
+                        input.put(JSONObject().put("type", "function_call").put("call_id", call.getString("id"))
+                            .put("name", function.getString("name")).put("arguments", function.getString("arguments")))
+                    }
+                }
+            }
+            else -> throw IOException("Unsupported conversation role: " + role.take(32))
+        }
+    }
+    val schema = JSONArray()
+    for (index in 0 until tools.length()) {
+        val function = tools.getJSONObject(index).getJSONObject("function")
+        schema.put(JSONObject().put("type", "function").put("name", function.getString("name"))
+            .put("description", function.optString("description"))
+            .put("parameters", function.optJSONObject("parameters") ?: JSONObject()).put("strict", false))
+    }
+    return JSONObject().put("model", model)
+        .put("instructions", instructions.joinToString("\n\n").ifBlank { "Help the user within Omalauncher." })
+        .put("input", input).put("stream", true).put("store", false)
+        .put("parallel_tool_calls", true)
+        .put("include", JSONArray().put("reasoning.encrypted_content"))
+        .also { if (schema.length() > 0) it.put("tools", schema).put("tool_choice", "auto") }
+}
+
+private fun convertUserContent(raw: Any?): Any {
+    if (raw is String) return raw
+    val source = raw as? JSONArray ?: return ""
+    return JSONArray().also { converted ->
+        for (index in 0 until source.length()) {
+            val part = source.optJSONObject(index) ?: continue
+            when (part.optString("type")) {
+                "text", "input_text" -> converted.put(JSONObject().put("type", "input_text").put("text", part.getString("text")))
+                "image_url", "input_image" -> {
+                    val url = part.optJSONObject("image_url")?.optString("url") ?: part.optString("image_url")
+                    if (url.startsWith("data:image/")) converted.put(JSONObject().put("type", "input_image").put("image_url", url))
+                }
+            }
+        }
+    }
+}
+
+internal suspend fun readEtaCodexResponse(stream: InputStream, onText: suspend (String) -> Unit): JSONObject {
+    val emitted = StringBuilder()
+    val typedItems = sortedMapOf<Int, JSONObject>()
+    var terminal: JSONObject? = null
+    var terminalCompletion = false
+    readProviderSse(stream) { data ->
+        if (data.trim() == "[DONE]") return@readProviderSse false
+        val event = JSONObject(data)
+        if (!event.isNull("error")) throw IOException("Codex reported a streaming error")
+        when (val type = event.optString("type")) {
+            "response.output_text.delta", "response.refusal.delta" -> {
+                val delta = event.optString("delta")
+                if (delta.isNotEmpty()) {
+                    if (emitted.length + delta.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
+                    emitted.append(delta)
+                    onText(delta)
+                }
+            }
+            "response.output_item.done" -> {
+                val index = event.getInt("output_index")
+                if (index !in 0..127) throw IOException("Codex returned too many output items")
+                typedItems[index] = event.getJSONObject("item")
+            }
+            "response.completed", "response.done" -> {
+                terminal = event.optJSONObject("response") ?: event
+                terminalCompletion = terminal.optString("status", "completed") == "completed"
+                return@readProviderSse false
+            }
+            "response.incomplete", "response.failed", "response.cancelled", "error" ->
+                throw IOException("Codex did not complete the response (" + type + ")")
+        }
+        true
+    }
+    if (!terminalCompletion) throw IOException("Codex stream ended before completion")
+    val raw = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 } ?: JSONArray(typedItems.values)
+    if (raw.length() > 128) throw IOException("Codex returned too many output items")
+    val output = JSONArray()
+    val calls = JSONArray()
+    val text = StringBuilder()
+    for (index in 0 until raw.length()) {
+        val item = raw.getJSONObject(index)
+        when (item.optString("type")) {
+            "reasoning" -> output.put(item)
+            "message" -> {
+                if (item.optString("role") != "assistant") throw IOException("Invalid Codex assistant message")
+                val parts = item.optJSONArray("content") ?: continue
+                for (i in 0 until parts.length()) {
+                    val part = parts.getJSONObject(i)
+                    when (part.optString("type")) {
+                        "output_text" -> text.append(part.getString("text"))
+                        "refusal" -> text.append(part.getString("refusal"))
+                    }
+                    if (text.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
+                }
+                output.put(item)
+            }
+            "function_call" -> {
+                val id = item.getString("call_id")
+                val name = item.getString("name")
+                val arguments = item.getString("arguments")
+                if (calls.length() >= ETA_MAX_CALLS || !id.matches(Regex("[a-zA-Z0-9_:-]{1,256}")) ||
+                    !name.matches(Regex("[a-zA-Z0-9_-]{1,64}")) || arguments.length > 96 * 1024 ||
+                    !item.optString("status", "completed").equals("completed")) {
+                    throw IOException("Codex returned an invalid tool call")
+                }
+                calls.put(JSONObject().put("id", id).put("type", "function")
+                    .put("function", JSONObject().put("name", name).put("arguments", arguments)))
+                output.put(item)
+            }
+        }
+    }
+    val completeText = text.toString().ifEmpty { emitted.toString() }
+    if (completeText.isEmpty() && calls.length() == 0) throw IOException("Codex returned an empty answer")
+    if (emitted.isEmpty() && completeText.isNotEmpty()) {
+        onText(completeText)
+    } else if (completeText.length > emitted.length && completeText.startsWith(emitted)) {
+        onText(completeText.substring(emitted.length))
+    }
+    return JSONObject().put("role", "assistant").put("content", completeText)
+        .put("finish_reason", if (calls.length() > 0) "tool_calls" else "stop")
+        .also {
+            if (output.length() > 0) it.put(ETA_CODEX_OUTPUT, output)
+            if (calls.length() > 0) it.put("tool_calls", calls)
+        }
+}

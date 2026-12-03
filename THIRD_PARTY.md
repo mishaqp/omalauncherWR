@@ -14,11 +14,24 @@ The launcher includes the [license text](app/src/main/assets/licenses/gpl-3.0.tx
   from [ProviderSseReader.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/ProviderSseReader.kt)
   and the indexed tool-call accumulation and assistant message construction from
   [OpenAiChatCompletionsProvider.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/openai/OpenAiChatCompletionsProvider.kt).
-* `app/src/main/kotlin/dev/omalauncher/eta/EtaAgent.kt` adapts the same provider's streaming
-  request and function definitions to OpenRouter. Omalauncher's transport, cancellation
-  handling, resource limits and local tool dispatch integrate it with this launcher.
+* `app/src/main/kotlin/dev/omalauncher/eta/vendor/AgentLoop.kt` adapts turn completion,
+  tool batch recovery decisions, serial host execution and transcript publication from
+  [AgentLoop.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt).
+  The launcher supplies its own tool catalog and coroutine lifecycle and bounds each run.
+* `eta/vendor/AgentConversationCodec.kt` adapts assistant and tool result serialization
+  from [AgentConversationCodec.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentConversationCodec.kt)
+  and interrupted batch recovery from [AgentToolBatchRecovery.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentToolBatchRecovery.kt).
+* `eta/vendor/AgentModelRetry.kt` adapts [AgentModelRetry.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/AgentModelRetry.kt)
+  and transient error classification for the launcher's provider requests.
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaAgent.kt` adapts Eta's Chat Completions
+  request to the launcher's transport and connects its providers to the ported loop.
 * `app/src/main/kotlin/dev/omalauncher/eta/EtaTypingIndicator.kt` adapts the typing animation
   from [`AITypingIndicator` in `ChatMessageItem.kt`](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L211-L238).
+* `eta/EtaV4Navigation.kt` and `eta/EtaV4ChatBody.kt` adapt the model picker, conversation pane,
+  chat timeline and composer from Eta's native UI. The source headers link the exact donor components.
+* `eta/EtaCodexAuth.kt`, `eta/EtaCodexOidc.kt`, `eta/EtaCodexProvider.kt` and
+  `eta/EtaCodexResponses.kt` adapt Eta's Codex account connection, token handling, model catalogue
+  and Responses provider to the launcher. Each source header links the pinned originals.
 
 ## Coding agent logos
 

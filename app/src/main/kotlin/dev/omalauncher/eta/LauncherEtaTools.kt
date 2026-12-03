@@ -15,11 +15,13 @@ import org.json.JSONObject
 internal class LauncherEtaTools(
     private val runtime: Runtime,
     private val context: Context,
-    private val target: String? = null,
+    private val entry: EtaLaunchContext = EtaLaunchContext.Settings,
 ) : EtaTools {
-    private val owl = EtaOwlTools(runtime, context, target)
-    private val owlNames = owl.specs.mapTo(HashSet()) { it.name }
-    override val specs = nativeSpecs() + owl.specs
+    private val target get() = entry.target
+    private val modules = listOf(EtaOwlTools(runtime, context, target), EtaKwgtTools(runtime, target),
+        EtaArchTools(runtime), EtaAndroidAppTools(runtime, context))
+    private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
+    override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
         when (name) {
@@ -34,8 +36,7 @@ internal class LauncherEtaTools(
             "arch_install_package" -> install(arguments)
             "arch_list_apps" -> listApps(arguments)
             "arch_open_app" -> openApp(arguments)
-            in owlNames -> owl.execute(name, arguments)
-            else -> etaError("Unknown Eta tool.")
+            else -> routed[name]?.execute(name, arguments) ?: etaError("Unknown Eta tool.")
         }
     }
 
@@ -43,6 +44,7 @@ internal class LauncherEtaTools(
         val state = JSONObject()
             .put("launcher", context.packageName)
             .put("selectedTarget", target ?: JSONObject.NULL)
+            .put("entry", entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning))
             .put("screen", runtime.widgets.layout.screen.key)
             .put("currentPage", runtime.widgets.activePage)
             .put("linuxRunning", runtime.linuxRunning)

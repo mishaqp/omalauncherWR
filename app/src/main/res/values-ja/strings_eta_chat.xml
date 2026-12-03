@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Eta チャット</string>
-    <string name="eta_chat_settings">接続</string>
-    <string name="eta_chat_setup">チャットを始めるには OpenRouter を設定してください。</string>
+    <string name="eta_chat_settings">モデルプロバイダー</string>
+    <string name="eta_chat_setup">チャットを始めるには、モデルプロバイダーを設定してください。</string>
     <string name="eta_chat_empty">会話を始めましょう。</string>
     <string name="eta_chat_prompt">メッセージを入力…</string>
-    <string name="eta_chat_model">OpenRouter モデル ID</string>
-    <string name="eta_chat_key">OpenRouter API キー</string>
+    <string name="eta_chat_model">モデル ID</string>
+    <string name="eta_chat_key">API キー</string>
     <string name="eta_chat_key_saved">キーが保存されています。変更するには新しいキーを入力してください。</string>
     <string name="eta_chat_save">保存</string>
-    <string name="eta_chat_config_invalid">モデル ID と OpenRouter API キーを入力してください。</string>
+    <string name="eta_chat_config_invalid">モデル ID と有効な API キーを入力してください。</string>
     <string name="eta_chat_storage_error">Eta のデータの読み込みまたは保存に失敗しました。</string>
     <string name="eta_chat_run_error">Eta がリクエストを完了できませんでした。接続とモデルを確認してください。</string>
-    <string name="eta_chat_http_error">OpenRouter が HTTP %1$d を返しました。</string>
+    <string name="eta_chat_http_error">%1$s が HTTP %2$d を返しました。</string>
     <string name="eta_chat_running">Eta の応答を待っています…</string>
     <string name="eta_chat_cancelled">リクエストを停止しました。</string>
     <string name="eta_chat_package_continues">Linux ではパッケージのインストールが続き、完了する場合があります。</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">あなた</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">送信前にメッセージから API キーを削除してください。</string>
-    <string name="eta_chat_open_settings">OpenRouter を設定</string>
-    <string name="eta_chat_provider_data">メッセージ、選択したファイルの内容、ツールの結果は、設定した OpenRouter モデルに送信されます。</string>
+    <string name="eta_chat_open_settings">モデルプロバイダーを設定</string>
+    <string name="eta_chat_provider_data">メッセージ、選択したファイルの内容、ツールの結果は、設定したモデルプロバイダーに送信されます。</string>
     <string name="eta_chat_target">%1$s を編集中</string>
     <string name="eta_chat_clear">チャットを消去</string>
     <string name="eta_chat_clear_question">このチャットの履歴を消去しますか？</string>
     <string name="eta_chat_clear_confirm">消去</string>
     <string name="eta_chat_forget">キーを削除</string>
+    <string name="eta_chat_history">会話</string>
+    <string name="eta_chat_history_empty">会話はまだありません。</string>
+    <string name="eta_chat_new">新しいチャット</string>
+    <string name="eta_chat_models">モデル</string>
+    <string name="eta_chat_search_models">モデルを検索</string>
+    <string name="eta_chat_search_history">会話を検索</string>
+    <string name="eta_chat_no_matches">結果がありません</string>
+    <string name="eta_chat_provider">プロバイダー</string>
+    <string name="eta_chat_select_model">モデルを選択</string>
+    <string name="eta_chat_add_model">モデルを追加</string>
+    <string name="eta_chat_filter_all">すべて</string>
+    <string name="eta_chat_back">戻る</string>
+    <string name="eta_chat_codex_login">ChatGPT でログイン</string>
+    <string name="eta_chat_codex_waiting">ChatGPT でのログインを待っています…</string>
+    <string name="eta_chat_codex_connected">ChatGPT でログイン済みです。</string>
+    <string name="eta_chat_codex_disconnect">ChatGPT の連携を解除</string>
 </resources>

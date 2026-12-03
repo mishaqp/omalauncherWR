@@ -32,6 +32,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -44,7 +45,7 @@ import kotlin.math.roundToInt
 internal class KwgtWidgets(private val context: Context, private val runtime: Runtime) {
     data class Session(val token: String, val page: Int, val columns: Int, val rows: Int, val seedPath: String? = null, val face: String? = null)
 
-    private data class Draft(val session: Session, val metrics: HomeGridMetrics, val remote: Boolean, var target: Target? = null, val newGrid: Boolean = false, val seedDir: File? = null) {
+    private data class Draft(val session: Session, val metrics: HomeGridMetrics, val remote: Boolean, var target: Target? = null, val newGrid: Boolean = false, val seedDir: File? = null, val nativeDesign: Boolean = false, val emptyPage: Boolean = false) {
         val screen get() = metrics.screen
     }
 
@@ -80,7 +81,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     fun available() = versionCode() != null && catalog.resolve(PROVIDER) != null
 
-    fun begin(target: String, remote: Boolean = false): Session? {
+    fun begin(target: String, remote: Boolean = false, nativeDesign: Boolean = false): Session? {
         if (!widgets.loaded || (remote && !widgets.home.acceptsPlacements)) return null
         val screen = layout.screen
         val pages = widgets.itemsByPageOn(screen)
@@ -95,19 +96,24 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         if (isFacePage(page) && face == null) return null
         val metrics = layout.measured(face != null) ?: return null
         val session = Session(UUID.randomUUID().toString(), page, metrics.columns, metrics.rows, face = face)
-        rememberDraft(Draft(session, metrics, remote, newGrid = target == "new-grid"))
+        rememberDraft(Draft(session, metrics, remote, newGrid = target == "new-grid", nativeDesign = nativeDesign, emptyPage = page !in pages))
         return session
     }
 
     fun canEdit(widget: AndroidWidget) = widget.provider == PROVIDER && bound(widget.id) && archives().any { kwgtArchiveOwner(it.name) == widget.id }
 
-    suspend fun beginEdit(widget: AndroidWidget, remote: Boolean = false): Session? {
+    suspend fun beginEdit(widget: AndroidWidget, remote: Boolean = false, nativeDesign: Boolean = false): Session? {
         if (!canEdit(widget)) return null
         val screen = layout.screen
         val face = layout.owner(widgets.itemsOn(widget.page))?.key
         val metrics = layout.measured(face != null) ?: return null
         val source = activeArchive(widget.id) ?: return null
         val token = UUID.randomUUID().toString()
+        if (nativeDesign) {
+            val session = Session(token, widget.page, metrics.columns, metrics.rows, face = face)
+            rememberDraft(Draft(session, metrics, remote, Target(widget.id, source), nativeDesign = true))
+            return session
+        }
         val seed = File(runtime.proot.runtimeDir, "$EDIT_SEED$token")
         var remembered = false
         try {
@@ -131,24 +137,33 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun rememberDraft(draft: Draft) = drafts.remember(draft.session.token, draft, running)
 
-    suspend fun handle(args: List<String>): Answer {
+    suspend fun nativeDesignSeed(token: String): JSONObject? {
+        val draft = requireNotNull(drafts[token]?.takeIf { it.nativeDesign }) { "This KWGT design draft has expired." }
+        val archive = draft.target?.archive ?: return null
+        return withContext(Dispatchers.IO) { KwgtDraft.designFromArchive(archive) }
+    }
+
+    suspend fun handle(args: List<String>, nativeDesign: Boolean = false, preset: ByteArray? = null): Answer {
         val command = args.firstOrNull()
         val token = args.getOrNull(1)
         when (command) {
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
-            "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current") else Answer.Usage(KWGT_USAGE)
-            "edit" -> return if (args.size == 2) editFromBridge(token) else Answer.Usage(KWGT_USAGE)
+            "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current", nativeDesign) else Answer.Usage(KWGT_USAGE)
+            "edit" -> return if (args.size == 2) editFromBridge(token, nativeDesign) else Answer.Usage(KWGT_USAGE)
         }
         if (token == null || command !in setOf("apply", "apps", "layout", "apply-free", "layout-free")) return Answer.Usage(KWGT_USAGE)
         val draft = drafts[token] ?: return Answer.Denied("use omalauncher kwgt begin <page or face.owl> or kwgt edit <id> to start a draft in this session")
+        if (draft.nativeDesign != nativeDesign) return Answer.Denied("this draft belongs to another editing session")
+        if (nativeDesign && !draftPageAvailable(draft)) return Answer.Error("the screen or target page of this KWGT draft changed")
+        if (nativeDesign && command?.startsWith("apply") == true && (preset == null || preset.size !in 1..256 * 1024)) return Answer.Usage("supply a validated native KWGT design")
         if (command == "apps") return if (args.size == 3 && args[2].isNotBlank()) apps(args[2]) else Answer.Usage(KWGT_USAGE)
         if (command == "apply-free" || command == "layout-free") {
             val frame = FaceFrame.parse(args.drop(2)) ?: return Answer.Usage("use <width> <height> <left> <top>, for example 80% 88dp center bottom-16dp")
             if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
             if (draft.session.face == null) return Answer.Error("free placement is only available on a full-screen OWL face")
             if (command == "layout-free") return relayout(draft, 2, 1, null, frame)
-            draft.target?.let { return replayFreePlacement(draft, it, frame) }
-            return install(draft, 2, 1, null, frame)
+            draft.target?.let { return replayFreePlacement(draft, it, frame, preset) }
+            return install(draft, 2, 1, null, frame, preset)
         }
         val width = args.getOrNull(2)?.toIntOrNull()
         val height = args.getOrNull(3)?.toIntOrNull()
@@ -169,10 +184,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             if ((width != null && height != null && current.size != (width to height)) || (origin != null && origin != cell?.let { it.x to it.y })) {
                 return Answer.Usage("apply without dimensions to edit the preset; use kwgt layout <draft-id> <columns> <rows> <x> <y> to move or resize it")
             }
-            return update(draft, target)
+            return update(draft, target, preset)
         }
         if (width == null || height == null) return Answer.Usage("include <columns> <rows> to place a new KWGT widget")
-        return install(draft, width, height, origin)
+        return install(draft, width, height, origin, preset = preset)
     }
 
     private fun pages(): Answer {
@@ -218,25 +233,25 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         )))
     }
 
-    private suspend fun beginFromBridge(target: String): Answer {
+    private suspend fun beginFromBridge(target: String, nativeDesign: Boolean): Answer {
         if (!available()) return Answer.Error("install or re-enable Kustom Widget (KWGT) in the same Android profile")
         val session = if (target.endsWith(".owl", ignoreCase = true)) withTimeoutOrNull(5_000L) {
             var ready: Session?
             do {
-                ready = begin(target, remote = true)
+                ready = begin(target, remote = true, nativeDesign = nativeDesign)
                 if (ready == null) delay(150)
             } while (ready == null)
             ready
-        } else begin(target, remote = true)
+        } else begin(target, remote = true, nativeDesign = nativeDesign)
         return if (session != null) draftAnswer(session) else Answer.Error("the target page isn’t ready; use kwgt pages, and wait for a new OWL face to load before beginning")
     }
 
-    private suspend fun editFromBridge(value: String?): Answer {
+    private suspend fun editFromBridge(value: String?, nativeDesign: Boolean): Answer {
         val id = value?.toIntOrNull()?.takeIf { it > 0 } ?: return Answer.Usage(KWGT_USAGE)
         if (!widgets.home.acceptsPlacements) return Answer.Error("the home layout isn't ready")
         val widget = widgets.itemsByPageOn(layout.screen).values.flatten().filterIsInstance<AndroidWidget>().firstOrNull { it.id == id }
             ?: return Answer.Error("no such widget on this screen")
-        val draft = beginEdit(widget, remote = true) ?: return Answer.Error("no confirmed Omalauncher KWGT preset to edit for that widget")
+        val draft = beginEdit(widget, remote = true, nativeDesign = nativeDesign) ?: return Answer.Error("no confirmed Omalauncher KWGT preset to edit for that widget")
         return draftAnswer(draft)
     }
 
@@ -268,7 +283,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }))
     }
 
-    private suspend fun install(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, frame: FaceFrame? = null): Answer {
+    private suspend fun install(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, frame: FaceFrame? = null, preset: ByteArray? = null): Answer {
         val info = catalog.resolve(PROVIDER) ?: return Answer.Error("install or re-enable Kustom Widget (KWGT) in the same Android profile")
         val version = versionCode() ?: return Answer.Error("this version of KWGT does not expose its external preset loader")
         if (spot(draft, width, height, origin, frame = frame) == null) return noRoom(draft, width, height, frame)
@@ -281,7 +296,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             id = catalog.reserve(token)
             if (id <= 0) return Answer.Error("Android could not reserve an app widget ID")
             val ready = newArchive(id).also { archive = it }
-            val title = pack(draft, ready, edit = false)
+            val title = pack(draft, ready, edit = false, preset = preset)
             if (!catalog.bind(id, info) && !bound(id) && !askToBind(id, info, draft.remote)) {
                 return Answer.Denied("Android did not allow the bind. If Omalauncher shows a widget permission notification, tap it. If notifications are disabled, keep Home visible when retrying from this same session")
             }
@@ -324,7 +339,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }
     }
 
-    private suspend fun replayFreePlacement(draft: Draft, target: Target, frame: FaceFrame): Answer {
+    private suspend fun replayFreePlacement(draft: Draft, target: Target, frame: FaceFrame, preset: ByteArray?): Answer {
         val id = target.id
         val notReplay = Answer.Usage("this draft refers to existing widget $id; use kwgt layout-free to move or resize it, and kwgt apply without dimensions to edit its preset")
         val face = draft.session.face ?: return notReplay
@@ -337,7 +352,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return layout.faceFrame(widget.key, draft.screen)?.let { KwgtPlacedFrame(widget.page, it) }
             }
             val confirmed = confirmsKwgtFreeReplay(target.firstFrame, frame, ::currentFrame) {
-                pack(draft, candidate, edit = false)
+                pack(draft, candidate, edit = false, preset = preset)
                 val observed = status(id)
                 withContext(Dispatchers.IO) {
                     revisions.reconcile(id, observed, retireUnfetched = false) &&
@@ -353,7 +368,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }
     }
 
-    private suspend fun update(draft: Draft, target: Target): Answer {
+    private suspend fun update(draft: Draft, target: Target, preset: ByteArray?): Answer {
         val id = target.id
         val version = versionCode() ?: return Answer.Error("this version of KWGT does not expose its external preset loader")
         if (!bound(id)) return Answer.Error("the original KWGT widget is no longer bound")
@@ -379,7 +394,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Error("KWGT confirmed the revision, but Omalauncher could not save its title")
             }
             val next = newArchive(id).also { archive = it }
-            val title = pack(draft, next, edit = true)
+            val title = pack(draft, next, edit = true, preset = preset)
             val unchanged = withContext(Dispatchers.IO) { KwgtDraft.sameContent(previous, next) }
             if (unchanged) {
                 if (status(id)?.matches(previousMarker) != true) return Answer.Error("the widget was changed in another edit; reopen Edit on that widget to read the current preset")
@@ -431,6 +446,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun placement(draft: Draft, id: Int): AndroidWidget? {
         val item = widgets.androidWidgets.onGrid(draft.screen).firstOrNull { it.id == id } ?: return null
+        if (draft.nativeDesign && (item.page != draft.session.page || !draftPageAvailable(draft))) return null
         val size = layout.cell(item.key, draft.screen)?.let { it.w to it.h } ?: item.size
         return item.copy(size = size)
     }
@@ -472,12 +488,27 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun newArchive(id: Int) = File(presetDirectory(context), "$id-${UUID.randomUUID()}.kwgt")
 
-    private suspend fun pack(draft: Draft, archive: File, edit: Boolean): String = withContext(Dispatchers.IO) {
-        val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
+    private fun draftPageAvailable(draft: Draft): Boolean {
+        if (layout.screen != draft.screen || !widgets.home.acceptsPlacements) return false
+        val pages = widgets.itemsByPageOn(draft.screen)
+        val items = pages[draft.session.page] ?: return draft.emptyPage && draft.session.face == null && draft.session.page == newGridPage(pages)
+        if (draft.emptyPage && draft.target == null) return false
+        return layout.owner(items, draft.screen)?.key == draft.session.face
+    }
+
+    private suspend fun pack(draft: Draft, archive: File, edit: Boolean, preset: ByteArray?): String = withContext(Dispatchers.IO) {
         val tmp = File(archive.parentFile, ".${archive.name}.tmp")
         try {
             tmp.parentFile?.mkdirs()
-            val title = tmp.outputStream().use { KwgtDraft.pack(runtime.proot.filesDir, relative, it, archive.name.takeIf { edit }) }
+            val title = tmp.outputStream().use { output ->
+                val revision = archive.name.takeIf { edit }
+                if (preset != null) {
+                    KwgtDraft.packNative(draft.target?.archive, preset, output, revision)
+                } else {
+                    val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
+                    KwgtDraft.pack(runtime.proot.filesDir, relative, output, revision)
+                }
+            }
             if (!tmp.renameTo(archive)) throw IOException("cannot save the generated KWGT archive")
             title
         } finally {
@@ -517,7 +548,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
     private fun newGridPage(pages: Map<Int, List<HomeItem>>) = (pages.keys.filter { it > 0 }.maxOrNull() ?: 0) + 1
 
     private fun spot(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, exceptId: Int? = null, frame: FaceFrame? = null): Spot? {
-        if (!widgets.home.acceptsPlacements) return null
+        if (!widgets.home.acceptsPlacements || draft.nativeDesign && !draftPageAvailable(draft)) return null
         val face = draft.session.face
         val pages = widgets.itemsByPageOn(draft.screen)
         val page = when {

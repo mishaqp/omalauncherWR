@@ -1,160 +1,161 @@
 package dev.omalauncher.eta
 
-import android.view.WindowManager
-import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import dev.omalauncher.R
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.LeftToRight
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 
 @Composable
-internal fun EtaChatScreen(model: EtaChatModel, target: String?, onClose: () -> Unit) {
+internal fun EtaChatScreen(
+    model: EtaChatModel,
+    target: String?,
+    onClose: () -> Unit,
+    onCodexLogin: () -> Unit,
+) {
+    var paneOpen by rememberSaveable { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var configuration by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val canChange = !model.loading && !model.saving && !model.running
-    val configured = model.config != null
-
-    OverlayPanel(
-        stringResource(R.string.eta_chat_title), onClose, contentWidth = ReadingWidth,
-        actions = {
-            EtaAction(stringResource(R.string.eta_chat_settings), canChange) { configuration = true }
-        },
-    ) {
-        Column(Modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            target?.let {
-                BasicText(
-                    stringResource(R.string.eta_chat_target, it),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-            model.config?.let { config ->
-                BasicText(config.model, maxLines = 1, overflow = TextOverflow.Ellipsis, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
-            }
-            if (model.messages.isEmpty() && !model.running && model.streamed.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val text = when {
-                            model.loading -> R.string.settings_checking
-                            !configured -> R.string.eta_chat_setup
-                            else -> R.string.eta_chat_empty
-                        }
-                        BasicText(stringResource(text), style = Mono.copy(color = Palette.muted))
-                        if (!configured && !model.loading) {
-                            EtaAction(stringResource(R.string.eta_chat_open_settings), canChange, primary = true) { configuration = true }
-                        }
-                    }
-                }
-            } else {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    reverseLayout = true,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    if (model.streamed.isNotEmpty()) item { EtaMessageCard(EtaMessage("assistant", model.streamed)) }
-                    if (model.running && model.streamed.isEmpty() && model.cards.none { it.status == EtaToolStatus.Running }) {
-                        item {
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                EtaTypingIndicator()
-                                BasicText(stringResource(R.string.eta_chat_running), style = Mono.copy(color = Palette.muted))
-                            }
-                        }
-                    }
-                    items(model.cards.asReversed()) { tool -> EtaToolCardView(tool) }
-                    items(model.messages.asReversed()) { message -> EtaMessageCard(message) }
-                }
-            }
-            model.notice?.let { notice ->
-                val httpStatus = model.httpStatus
-                val text = if (notice == R.string.eta_chat_http_error && httpStatus != null) stringResource(notice, httpStatus) else stringResource(notice)
-                BasicText(
-                    text,
-                    style = Mono.copy(color = if (notice == R.string.eta_chat_cancelled) Palette.muted else Palette.red, fontSize = TextSize.Small),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                EtaField(
-                    value = model.draft,
-                    onChange = { if (it.length <= ETA_PROMPT_LIMIT) model.draft = it },
-                    placeholder = stringResource(R.string.eta_chat_prompt),
-                    modifier = Modifier.weight(1f),
-                    enabled = configured && !model.loading && !model.saving,
-                    multiline = true,
-                )
-                if (model.running) {
-                    EtaAction(stringResource(R.string.voice_stop), primary = true, onClick = model::cancel)
-                } else {
-                    EtaAction(stringResource(R.string.voice_send), configured && canChange && model.draft.isNotBlank(), primary = true, onClick = model::send)
-                }
-            }
+    val title = model.conversations.firstOrNull { it.id == model.activeConversationId }?.title
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val openConfiguration = {
+        paneOpen = false
+        pickerOpen = false
+        configuration = true
+    }
+    BackHandler(enabled = paneOpen) { paneOpen = false }
+    LaunchedEffect(paneOpen) {
+        if (paneOpen) {
+            focus.clearFocus()
+            keyboard?.hide()
         }
     }
 
+    Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().imePadding()) {
+        val mainSemantics = if (paneOpen) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize().then(mainSemantics)) {
+            EtaTopBarChatHeader(title, model.config, canChange, { paneOpen = true }, { pickerOpen = true }, onClose)
+            key(model.activeConversationId) {
+                EtaAgentChatBody(model, openConfiguration, Modifier.weight(1f))
+            }
+            model.notice?.let { notice ->
+                val httpStatus = model.httpStatus
+                val text = if (notice == R.string.eta_chat_http_error && httpStatus != null) {
+                    stringResource(notice, model.config?.provider?.label.orEmpty(), httpStatus)
+                } else stringResource(notice)
+                EtaText(
+                    text,
+                    Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                    size = 13,
+                    color = if (notice == R.string.eta_chat_cancelled) Palette.muted else Palette.red,
+                )
+            }
+            if (model.signingIn) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EtaTypingIndicator()
+                    EtaText(stringResource(R.string.eta_chat_codex_waiting), Modifier.weight(1f), size = 13, color = Palette.muted)
+                    EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
+                }
+            }
+            EtaAgentChatInputBar(model, target)
+        }
+        EtaConversationPanePanel(
+            visible = paneOpen,
+            conversations = model.conversations,
+            selected = model.activeConversationId,
+            canChange = canChange,
+            canClear = model.messages.isNotEmpty(),
+            onSelect = { id -> model.selectConversation(id); paneOpen = false },
+            onNew = { model.newConversation(); paneOpen = false },
+            onProviders = openConfiguration,
+            onAskClear = {
+                paneOpen = false
+                confirmClear = true
+            },
+            onDismiss = { paneOpen = false },
+        )
+    }
+
+    if (pickerOpen) {
+        EtaModelPickerSheetContent(
+            profiles = model.profiles,
+            selected = model.config,
+            onSelect = { profile ->
+                if (canChange) {
+                    model.selectProfile(profile)
+                    pickerOpen = false
+                }
+            },
+            onAdd = openConfiguration,
+            onDismiss = { pickerOpen = false },
+        )
+    }
     if (configuration) {
-        EtaConnectionDialog(
+        EtaProviderDialog(
             model = model,
             onDismiss = { if (!model.saving) configuration = false },
-            onAskClear = {
+            onSaved = { configuration = false },
+            onCodexLogin = {
                 configuration = false
-                confirmClear = true
+                onCodexLogin()
             },
         )
     }
     if (confirmClear) {
-        DialogFrame(onDismiss = { confirmClear = false }) {
-            BasicText(stringResource(R.string.eta_chat_clear_question), style = Mono.copy(fontWeight = FontWeight.Medium))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                EtaAction(stringResource(R.string.files_cancel)) { confirmClear = false }
-                EtaAction(stringResource(R.string.eta_chat_clear_confirm), canChange, primary = true) {
-                    confirmClear = false
-                    model.clearHistory()
+        Dialog(onDismissRequest = { confirmClear = false }) {
+            Column(
+                Modifier.fillMaxWidth().background(Palette.surface, RoundedCornerShape(24.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                EtaText(stringResource(R.string.eta_chat_clear_question), size = 17, strong = true)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    EtaPill(stringResource(R.string.files_cancel)) { confirmClear = false }
+                    EtaPill(stringResource(R.string.eta_chat_clear_confirm), canChange, primary = true) {
+                        confirmClear = false
+                        model.clearHistory()
+                    }
                 }
             }
         }
@@ -162,136 +163,64 @@ internal fun EtaChatScreen(model: EtaChatModel, target: String?, onClose: () -> 
 }
 
 @Composable
-private fun EtaConnectionDialog(model: EtaChatModel, onDismiss: () -> Unit, onAskClear: () -> Unit) {
-    var modelId by remember { mutableStateOf(model.config?.model.orEmpty()) }
-    var key by remember { mutableStateOf("") }
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        val flag = WindowManager.LayoutParams.FLAG_SECURE
-        val alreadySecure = window != null && window.attributes.flags and flag != 0
-        window?.addFlags(flag)
-        onDispose { if (!alreadySecure) window?.clearFlags(flag) }
-    }
-    DialogFrame(onDismiss = onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BasicText(stringResource(R.string.eta_chat_settings), style = Mono.copy(fontSize = TextSize.Title, fontWeight = FontWeight.Medium))
-            BasicText(stringResource(R.string.eta_chat_provider_data), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val label = stringResource(R.string.eta_chat_model)
-                BasicText(label, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                LeftToRight {
-                    EtaField(modelId, { if (it.length <= ETA_MODEL_ID_LIMIT) modelId = it }, label, enabled = !model.saving)
+private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit) {
+    var provider by remember { mutableStateOf(model.config?.provider ?: EtaProviderId.OPENROUTER) }
+    val selected = model.config?.takeIf { it.provider == provider } ?: model.profiles.firstOrNull { it.provider == provider }
+    var modelId by remember(provider) { mutableStateOf(selected?.model.orEmpty()) }
+    var keyDraft by remember(provider) { mutableStateOf("") }
+    val codex = provider == EtaProviderId.CODEX
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
+        Column(
+            Modifier.fillMaxWidth().background(Palette.surface, RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            EtaText(stringResource(R.string.eta_chat_settings), size = 21, strong = true)
+            EtaText(stringResource(R.string.eta_chat_provider_data), size = 13, color = Palette.muted)
+            EtaText(stringResource(R.string.eta_chat_provider), size = 13, color = Palette.muted)
+            LazyRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(EtaProviderId.entries) { choice ->
+                    EtaPill(choice.label, !model.saving, selected = provider == choice) {
+                        provider = choice
+                        if (provider == EtaProviderId.CODEX && model.profiles.none { it.provider == provider }) onCodexLogin()
+                    }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val label = stringResource(R.string.eta_chat_key)
-                BasicText(label, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            if (codex && selected == null) {
+                EtaPill(stringResource(R.string.eta_chat_codex_login), !model.saving, primary = true, onClick = onCodexLogin)
+            } else {
+                val modelLabel = stringResource(R.string.eta_chat_model)
+                EtaText(modelLabel, size = 13, color = Palette.muted)
                 LeftToRight {
-                    EtaField(key, { if (it.length <= ETA_KEY_LIMIT) key = it }, label, enabled = !model.saving, password = true)
+                    EtaField(modelId, { if (it.length <= ETA_MODEL_ID_LIMIT) modelId = it }, modelLabel, enabled = !model.saving)
                 }
-                if (model.config != null) {
-                    BasicText(stringResource(R.string.eta_chat_key_saved), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                if (codex) {
+                    EtaText(stringResource(R.string.eta_chat_codex_connected), size = 13, color = Palette.muted)
+                } else {
+                    val keyLabel = stringResource(R.string.eta_chat_key)
+                    EtaText(keyLabel, size = 13, color = Palette.muted)
+                    LeftToRight {
+                        EtaField(keyDraft, { if (it.length <= ETA_KEY_LIMIT) keyDraft = it }, keyLabel, enabled = !model.saving, password = true)
+                    }
+                    if (selected != null) EtaText(stringResource(R.string.eta_chat_key_saved), size = 13, color = Palette.muted)
                 }
             }
             val notice = model.notice
             if (notice == R.string.eta_chat_config_invalid || notice == R.string.eta_chat_storage_error) {
-                BasicText(stringResource(notice), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+                EtaText(stringResource(notice), size = 13, color = Palette.red)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                EtaAction(stringResource(R.string.files_cancel), !model.saving, onClick = onDismiss)
-                EtaAction(stringResource(R.string.eta_chat_save), !model.saving, primary = true) {
-                    model.configure(modelId, key, onDismiss)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                EtaPill(stringResource(R.string.files_cancel), !model.saving, onClick = onDismiss)
+                if (!codex || selected != null) {
+                    EtaPill(stringResource(R.string.eta_chat_save), !model.saving, primary = true) {
+                        model.configure(provider, modelId, keyDraft, onSaved)
+                    }
                 }
             }
-            if (model.config != null) {
-                EtaAction(stringResource(R.string.eta_chat_forget), !model.saving) { model.forgetKey(onDismiss) }
+            if (selected != null) {
+                EtaPill(stringResource(if (codex) R.string.eta_chat_codex_disconnect else R.string.eta_chat_forget), !model.saving) {
+                    model.forgetProfile(provider, onSaved)
+                }
             }
-            if (model.messages.isNotEmpty()) EtaAction(stringResource(R.string.eta_chat_clear), !model.saving, onClick = onAskClear)
         }
-    }
-}
-
-@Composable
-private fun EtaField(
-    value: String,
-    onChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    multiline: Boolean = false,
-    password: Boolean = false,
-) {
-    BasicTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = 44.dp).frame(1.dp, Palette.border, Palette.background, 8.dp),
-        enabled = enabled,
-        textStyle = Mono,
-        singleLine = !multiline,
-        maxLines = if (multiline) 5 else 1,
-        keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-        cursorBrush = SolidColor(Palette.accent),
-        decorationBox = { input ->
-            Box(Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) BasicText(placeholder, style = Mono.copy(color = Palette.muted))
-                input()
-            }
-        },
-    )
-}
-
-@Composable
-private fun EtaMessageCard(message: EtaMessage) {
-    val user = message.role == "user"
-    val color = if (user) Palette.accent else Palette.muted
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (user) Alignment.CenterEnd else Alignment.CenterStart) {
-        Column(
-            Modifier.fillMaxWidth(if (user) 0.88f else 1f).frame(1.dp, Palette.border, Palette.surface, 12.dp).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            BasicText(stringResource(if (user) R.string.eta_chat_user else R.string.eta_chat_assistant), style = Mono.copy(color = color, fontSize = TextSize.Small))
-            SelectionContainer { BasicText(message.text, style = Mono) }
-        }
-    }
-}
-
-@Composable
-private fun EtaToolCardView(tool: EtaToolCard) {
-    val color = when (tool.status) {
-        EtaToolStatus.Running -> Palette.accent
-        EtaToolStatus.Failed -> Palette.red
-        else -> Palette.muted
-    }
-    Column(
-        Modifier.fillMaxWidth().frame(1.dp, Palette.border, Palette.background, 8.dp).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (tool.status == EtaToolStatus.Running) EtaTypingIndicator()
-            val label = if (tool.status == EtaToolStatus.PackageMayContinue) stringResource(tool.status.label()) else stringResource(tool.status.label(), tool.name)
-            BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Small))
-        }
-        tool.text?.let { text ->
-            SelectionContainer { BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
-        }
-    }
-}
-
-@Composable
-private fun EtaAction(text: String, enabled: Boolean = true, primary: Boolean = false, onClick: () -> Unit) {
-    val color = when {
-        !enabled -> Palette.muted
-        primary -> Palette.background
-        else -> Palette.accent
-    }
-    Box(
-        Modifier.heightIn(min = 44.dp)
-            .frame(1.dp, if (enabled) Palette.accent else Palette.border, if (primary && enabled) Palette.accent else Palette.surface, 8.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(text, style = Mono.copy(color = color, fontSize = TextSize.Small))
     }
 }

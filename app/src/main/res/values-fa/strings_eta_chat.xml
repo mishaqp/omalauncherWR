@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">گفت‌وگو با Eta</string>
-    <string name="eta_chat_settings">اتصال</string>
-    <string name="eta_chat_setup">برای شروع گفت‌وگو، OpenRouter را تنظیم کنید.</string>
+    <string name="eta_chat_settings">ارائه‌دهندگان مدل</string>
+    <string name="eta_chat_setup">برای شروع گفت‌وگو، یک ارائه‌دهندهٔ مدل تنظیم کنید.</string>
     <string name="eta_chat_empty">گفت‌وگویی را شروع کنید.</string>
     <string name="eta_chat_prompt">پیامی بنویسید…</string>
-    <string name="eta_chat_model">شناسهٔ مدل OpenRouter</string>
-    <string name="eta_chat_key">کلید API ‏OpenRouter</string>
+    <string name="eta_chat_model">شناسهٔ مدل</string>
+    <string name="eta_chat_key">کلید API</string>
     <string name="eta_chat_key_saved">یک کلید ذخیره شده است. برای جایگزینی، کلید تازه‌ای وارد کنید.</string>
     <string name="eta_chat_save">ذخیره</string>
-    <string name="eta_chat_config_invalid">شناسهٔ مدل و کلید API ‏OpenRouter را وارد کنید.</string>
+    <string name="eta_chat_config_invalid">شناسهٔ مدل و یک کلید API معتبر وارد کنید.</string>
     <string name="eta_chat_storage_error">خواندن یا ذخیرهٔ داده‌های Eta ممکن نبود.</string>
     <string name="eta_chat_run_error">Eta نتوانست درخواست را کامل کند. اتصال و مدل را بررسی کنید.</string>
-    <string name="eta_chat_http_error">OpenRouter کد HTTP %1$d را برگرداند.</string>
+    <string name="eta_chat_http_error">⁨%1$s⁩ کد HTTP ⁨%2$d⁩ را برگرداند.</string>
     <string name="eta_chat_running">در انتظار Eta…</string>
     <string name="eta_chat_cancelled">درخواست متوقف شد.</string>
     <string name="eta_chat_package_continues">ممکن است نصب بسته در Linux همچنان ادامه پیدا کند و کامل شود.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">شما</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">پیش از ارسال پیام، کلید API را از آن حذف کنید.</string>
-    <string name="eta_chat_open_settings">تنظیم OpenRouter</string>
-    <string name="eta_chat_provider_data">پیام‌ها، محتوای فایل‌های انتخاب‌شده و نتایج ابزارها به مدل تنظیم‌شدهٔ OpenRouter ارسال می‌شوند.</string>
+    <string name="eta_chat_open_settings">تنظیم ارائه‌دهندهٔ مدل</string>
+    <string name="eta_chat_provider_data">پیام‌ها، محتوای فایل‌های انتخاب‌شده و نتایج ابزارها به ارائه‌دهندهٔ مدلِ تنظیم‌شده ارسال می‌شوند.</string>
     <string name="eta_chat_target">در حال ویرایش ⁨%1$s⁩</string>
     <string name="eta_chat_clear">پاک کردن گفت‌وگو</string>
     <string name="eta_chat_clear_question">سابقهٔ این گفت‌وگو پاک شود؟</string>
     <string name="eta_chat_clear_confirm">پاک کردن</string>
     <string name="eta_chat_forget">حذف کلید</string>
+    <string name="eta_chat_history">گفت‌وگوها</string>
+    <string name="eta_chat_history_empty">هنوز گفت‌وگویی وجود ندارد.</string>
+    <string name="eta_chat_new">گفت‌وگوی جدید</string>
+    <string name="eta_chat_models">مدل‌ها</string>
+    <string name="eta_chat_search_models">جست‌وجوی مدل‌ها</string>
+    <string name="eta_chat_search_history">جست‌وجوی گفت‌وگوها</string>
+    <string name="eta_chat_no_matches">نتیجه‌ای یافت نشد</string>
+    <string name="eta_chat_provider">ارائه‌دهنده</string>
+    <string name="eta_chat_select_model">انتخاب مدل</string>
+    <string name="eta_chat_add_model">افزودن مدل</string>
+    <string name="eta_chat_filter_all">همه</string>
+    <string name="eta_chat_back">بازگشت</string>
+    <string name="eta_chat_codex_login">ورود با ChatGPT</string>
+    <string name="eta_chat_codex_waiting">در انتظار تکمیل ورود با ChatGPT…</string>
+    <string name="eta_chat_codex_connected">با ChatGPT وارد شده‌اید.</string>
+    <string name="eta_chat_codex_disconnect">قطع اتصال ChatGPT</string>
 </resources>

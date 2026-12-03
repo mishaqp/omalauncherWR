@@ -44,6 +44,16 @@ fun AgentsScreen(
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "builtin-eta") {
+                ActionsRow(
+                    modifier = Modifier.card(10.dp),
+                    actions = {
+                        BracketAction(stringResource(R.string.agents_open), Palette.green, Modifier.takesPassedKeys()) { runtime.openEta() }
+                    },
+                ) {
+                    BasicText(stringResource(R.string.eta_chat_title), style = Mono.copy(fontSize = TextSize.Item))
+                }
+            }
             items(AGENTS, key = { it.bin }) { agent ->
                 AgentRow(
                     agent = agent,

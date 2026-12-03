@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Чат Eta</string>
-    <string name="eta_chat_settings">підключення</string>
-    <string name="eta_chat_setup">Налаштуйте OpenRouter, щоб почати спілкування.</string>
+    <string name="eta_chat_settings">постачальники моделей</string>
+    <string name="eta_chat_setup">Налаштуйте постачальника моделей, щоб почати спілкування.</string>
     <string name="eta_chat_empty">Почніть розмову.</string>
     <string name="eta_chat_prompt">Напишіть повідомлення…</string>
-    <string name="eta_chat_model">Ідентифікатор моделі OpenRouter</string>
-    <string name="eta_chat_key">Ключ API OpenRouter</string>
+    <string name="eta_chat_model">Ідентифікатор моделі</string>
+    <string name="eta_chat_key">Ключ API</string>
     <string name="eta_chat_key_saved">Ключ збережено. Щоб замінити його, введіть новий.</string>
     <string name="eta_chat_save">зберегти</string>
-    <string name="eta_chat_config_invalid">Введіть ідентифікатор моделі та ключ API OpenRouter.</string>
+    <string name="eta_chat_config_invalid">Введіть ідентифікатор моделі та дійсний ключ API.</string>
     <string name="eta_chat_storage_error">Не вдалося прочитати або зберегти дані Eta.</string>
     <string name="eta_chat_run_error">Eta не вдалося виконати запит. Перевірте підключення та модель.</string>
-    <string name="eta_chat_http_error">OpenRouter повернув код HTTP %1$d.</string>
+    <string name="eta_chat_http_error">%1$s повернув код HTTP %2$d.</string>
     <string name="eta_chat_running">Очікуємо на відповідь Eta…</string>
     <string name="eta_chat_cancelled">Запит зупинено.</string>
     <string name="eta_chat_package_continues">Встановлення пакета в Linux усе ще може завершитися.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">Ви</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">Видаліть ключ API з повідомлення перед надсиланням.</string>
-    <string name="eta_chat_open_settings">Налаштувати OpenRouter</string>
-    <string name="eta_chat_provider_data">Повідомлення, вміст вибраних файлів і результати роботи інструментів надсилаються налаштованій моделі OpenRouter.</string>
+    <string name="eta_chat_open_settings">Налаштувати постачальника моделей</string>
+    <string name="eta_chat_provider_data">Повідомлення, вміст вибраних файлів і результати роботи інструментів надсилаються налаштованому постачальнику моделей.</string>
     <string name="eta_chat_target">Редагування %1$s</string>
     <string name="eta_chat_clear">очистити чат</string>
     <string name="eta_chat_clear_question">Очистити історію цього чату?</string>
     <string name="eta_chat_clear_confirm">очистити</string>
     <string name="eta_chat_forget">видалити ключ</string>
+    <string name="eta_chat_history">чати</string>
+    <string name="eta_chat_history_empty">Чатів поки немає.</string>
+    <string name="eta_chat_new">новий чат</string>
+    <string name="eta_chat_models">моделі</string>
+    <string name="eta_chat_search_models">Пошук моделей</string>
+    <string name="eta_chat_search_history">Пошук у чатах</string>
+    <string name="eta_chat_no_matches">Нічого не знайдено</string>
+    <string name="eta_chat_provider">Постачальник</string>
+    <string name="eta_chat_select_model">Виберіть модель</string>
+    <string name="eta_chat_add_model">додати модель</string>
+    <string name="eta_chat_filter_all">усі</string>
+    <string name="eta_chat_back">Назад</string>
+    <string name="eta_chat_codex_login">Увійти через ChatGPT</string>
+    <string name="eta_chat_codex_waiting">Очікуємо на завершення входу через ChatGPT…</string>
+    <string name="eta_chat_codex_connected">Вхід через ChatGPT виконано.</string>
+    <string name="eta_chat_codex_disconnect">Від’єднати ChatGPT</string>
 </resources>

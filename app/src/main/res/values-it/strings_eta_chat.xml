@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Chat di Eta</string>
-    <string name="eta_chat_settings">connessione</string>
-    <string name="eta_chat_setup">Configura OpenRouter per iniziare a chattare.</string>
+    <string name="eta_chat_settings">provider di modelli</string>
+    <string name="eta_chat_setup">Configura un provider di modelli per iniziare a chattare.</string>
     <string name="eta_chat_empty">Inizia una conversazione.</string>
     <string name="eta_chat_prompt">Scrivi un messaggio…</string>
-    <string name="eta_chat_model">ID modello OpenRouter</string>
-    <string name="eta_chat_key">Chiave API OpenRouter</string>
+    <string name="eta_chat_model">ID del modello</string>
+    <string name="eta_chat_key">Chiave API</string>
     <string name="eta_chat_key_saved">C’è già una chiave salvata. Inseriscine una nuova per sostituirla.</string>
     <string name="eta_chat_save">salva</string>
-    <string name="eta_chat_config_invalid">Inserisci un ID modello e una chiave API OpenRouter.</string>
+    <string name="eta_chat_config_invalid">Inserisci un ID modello e una chiave API valida.</string>
     <string name="eta_chat_storage_error">Impossibile leggere o salvare i dati di Eta.</string>
     <string name="eta_chat_run_error">Eta non ha potuto completare la richiesta. Controlla la connessione e il modello.</string>
-    <string name="eta_chat_http_error">OpenRouter ha restituito il codice HTTP %1$d.</string>
+    <string name="eta_chat_http_error">%1$s ha restituito il codice HTTP %2$d.</string>
     <string name="eta_chat_running">In attesa di Eta…</string>
     <string name="eta_chat_cancelled">Richiesta interrotta.</string>
     <string name="eta_chat_package_continues">L’installazione del pacchetto può comunque completarsi in Linux.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">Tu</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">Rimuovi la chiave API dal messaggio prima di inviarlo.</string>
-    <string name="eta_chat_open_settings">Configura OpenRouter</string>
-    <string name="eta_chat_provider_data">I messaggi, il contenuto dei file selezionati e i risultati degli strumenti vengono inviati al modello OpenRouter configurato.</string>
+    <string name="eta_chat_open_settings">Configura un provider di modelli</string>
+    <string name="eta_chat_provider_data">I messaggi, il contenuto dei file selezionati e i risultati degli strumenti vengono inviati al provider di modelli configurato.</string>
     <string name="eta_chat_target">Modifica di %1$s</string>
     <string name="eta_chat_clear">svuota la chat</string>
     <string name="eta_chat_clear_question">Cancellare la cronologia di questa chat?</string>
     <string name="eta_chat_clear_confirm">cancella</string>
     <string name="eta_chat_forget">rimuovi la chiave</string>
+    <string name="eta_chat_history">conversazioni</string>
+    <string name="eta_chat_history_empty">Non ci sono ancora conversazioni.</string>
+    <string name="eta_chat_new">nuova chat</string>
+    <string name="eta_chat_models">modelli</string>
+    <string name="eta_chat_search_models">Cerca modelli</string>
+    <string name="eta_chat_search_history">Cerca conversazioni</string>
+    <string name="eta_chat_no_matches">Nessun risultato</string>
+    <string name="eta_chat_provider">Provider</string>
+    <string name="eta_chat_select_model">Seleziona un modello</string>
+    <string name="eta_chat_add_model">aggiungi un modello</string>
+    <string name="eta_chat_filter_all">tutti</string>
+    <string name="eta_chat_back">Indietro</string>
+    <string name="eta_chat_codex_login">Accedi con ChatGPT</string>
+    <string name="eta_chat_codex_waiting">In attesa del completamento dell’accesso con ChatGPT…</string>
+    <string name="eta_chat_codex_connected">Accesso con ChatGPT effettuato.</string>
+    <string name="eta_chat_codex_disconnect">Disconnetti ChatGPT</string>
 </resources>

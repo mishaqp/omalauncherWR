@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.eta.EtaEntryOrigin
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
@@ -482,9 +484,9 @@ internal fun HomeScreen(
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
-                        if (spec != null && !engine.isAgentWidget(spec)) EditAction(stringResource(R.string.eta_chat_title)) {
+                        if (item is WidgetItem && spec != null && !engine.isAgentWidget(spec)) EditAction(stringResource(R.string.eta_chat_title)) {
                             state.editing = null
-                            runtime.openEta(spec.file.name)
+                            runtime.openEta(spec.file.name, EtaEntryOrigin.Widget)
                         }
                         if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
@@ -498,7 +500,7 @@ internal fun HomeScreen(
                             if (editable) {
                                 EditAction(stringResource(R.string.eta_chat_title)) {
                                     state.editing = null
-                                    runtime.openEta("kwgt:${item.id}")
+                                    runtime.openEta("kwgt:${item.id}", EtaEntryOrigin.Widget)
                                 }
                                 val agent = runtime.agents.default?.name
                                 val label = if (agent == null) stringResource(R.string.home_edit) else stringResource(R.string.kwgt_edit_in_agent, agent)

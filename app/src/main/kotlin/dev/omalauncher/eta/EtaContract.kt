@@ -2,11 +2,37 @@ package dev.omalauncher.eta
 
 import org.json.JSONObject
 
-internal data class EtaConfig(val apiKey: String, val model: String) {
-    override fun toString() = "EtaConfig(model=$model)"
+internal enum class EtaProviderId(val label: String, val completionsUrl: String?) {
+    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1/chat/completions"),
+    DEEPSEEK("DeepSeek", "https://api.deepseek.com/chat/completions"),
+    OPENAI("OpenAI API", "https://api.openai.com/v1/chat/completions"),
+    CODEX("Codex (ChatGPT)", null),
 }
 
-internal data class EtaMessage(val role: String, val text: String)
+internal data class EtaCodexSession(val accountId: String, val subject: String, val accessToken: String, val refreshToken: String, val expiresAt: Long) {
+    override fun toString() = "EtaCodexSession(expiresAt=$expiresAt)"
+}
+
+internal data class EtaConfig(
+    val apiKey: String,
+    val model: String,
+    val provider: EtaProviderId = EtaProviderId.OPENROUTER,
+    val codex: EtaCodexSession? = null,
+) {
+    val profileKey get() = "${provider.name}:$model"
+    fun redact(text: String): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
+        .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret -> result.replace(secret, "[redacted]") }
+    fun hasSecretIn(text: String): Boolean = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
+        .filterNotNull().any { it.isNotEmpty() && it in text }
+    override fun toString() = "EtaConfig(provider=$provider, model=$model)"
+}
+
+internal data class EtaMessage(val role: String, val text: String, val providerMessage: String? = null, val providerOrigin: EtaProviderId? = null)
+
+internal fun String.etaTextPrefix(limit: Int): String {
+    val end = length.coerceAtMost(limit)
+    return substring(0, if (end > 0 && this[end - 1].isHighSurrogate()) end - 1 else end)
+}
 
 internal data class EtaToolSpec(val name: String, val description: String, val parameters: JSONObject)
 

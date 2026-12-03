@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Eta chat</string>
-    <string name="eta_chat_settings">connection</string>
-    <string name="eta_chat_setup">Configure OpenRouter to start chatting.</string>
+    <string name="eta_chat_settings">model providers</string>
+    <string name="eta_chat_setup">Configure a model provider to start chatting.</string>
     <string name="eta_chat_empty">Start a conversation.</string>
     <string name="eta_chat_prompt">Type a message…</string>
-    <string name="eta_chat_model">OpenRouter model ID</string>
-    <string name="eta_chat_key">OpenRouter API key</string>
+    <string name="eta_chat_model">Model ID</string>
+    <string name="eta_chat_key">API key</string>
     <string name="eta_chat_key_saved">A key is saved. Enter a new key to replace it.</string>
     <string name="eta_chat_save">save</string>
-    <string name="eta_chat_config_invalid">Enter a model ID and an OpenRouter API key.</string>
+    <string name="eta_chat_config_invalid">Enter a model ID and a valid API key.</string>
     <string name="eta_chat_storage_error">Could not read or save Eta data.</string>
     <string name="eta_chat_run_error">Eta could not complete the request. Check the connection and model.</string>
-    <string name="eta_chat_http_error">OpenRouter returned HTTP %1$d.</string>
+    <string name="eta_chat_http_error">%1$s returned HTTP %2$d.</string>
     <string name="eta_chat_running">Waiting for Eta…</string>
     <string name="eta_chat_cancelled">Request stopped.</string>
     <string name="eta_chat_package_continues">The package installation may still finish in Linux.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">You</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">Remove your API key from the message before sending.</string>
-    <string name="eta_chat_open_settings">Set up OpenRouter</string>
-    <string name="eta_chat_provider_data">Messages, selected file contents, and tool results are sent to the configured OpenRouter model.</string>
+    <string name="eta_chat_open_settings">Set up a model provider</string>
+    <string name="eta_chat_provider_data">Messages, selected file contents, and tool results are sent to the configured model provider.</string>
     <string name="eta_chat_target">Editing %1$s</string>
     <string name="eta_chat_clear">clear chat</string>
     <string name="eta_chat_clear_question">Clear this chat history?</string>
     <string name="eta_chat_clear_confirm">clear</string>
     <string name="eta_chat_forget">remove key</string>
+    <string name="eta_chat_history">conversations</string>
+    <string name="eta_chat_history_empty">No conversations yet.</string>
+    <string name="eta_chat_new">new chat</string>
+    <string name="eta_chat_models">models</string>
+    <string name="eta_chat_search_models">Search models</string>
+    <string name="eta_chat_search_history">Search conversations</string>
+    <string name="eta_chat_no_matches">No results</string>
+    <string name="eta_chat_provider">Provider</string>
+    <string name="eta_chat_select_model">Select a model</string>
+    <string name="eta_chat_add_model">add a model</string>
+    <string name="eta_chat_filter_all">all</string>
+    <string name="eta_chat_back">Back</string>
+    <string name="eta_chat_codex_login">Sign in with ChatGPT</string>
+    <string name="eta_chat_codex_waiting">Waiting for ChatGPT sign-in…</string>
+    <string name="eta_chat_codex_connected">Connected with ChatGPT.</string>
+    <string name="eta_chat_codex_disconnect">Disconnect ChatGPT</string>
 </resources>

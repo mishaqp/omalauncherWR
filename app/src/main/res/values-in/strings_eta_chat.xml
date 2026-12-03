@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Obrolan Eta</string>
-    <string name="eta_chat_settings">koneksi</string>
-    <string name="eta_chat_setup">Siapkan OpenRouter untuk mulai mengobrol.</string>
+    <string name="eta_chat_settings">penyedia model</string>
+    <string name="eta_chat_setup">Siapkan penyedia model untuk mulai mengobrol.</string>
     <string name="eta_chat_empty">Mulai percakapan.</string>
     <string name="eta_chat_prompt">Ketik pesan…</string>
-    <string name="eta_chat_model">ID model OpenRouter</string>
-    <string name="eta_chat_key">Kunci API OpenRouter</string>
+    <string name="eta_chat_model">ID model</string>
+    <string name="eta_chat_key">Kunci API</string>
     <string name="eta_chat_key_saved">Kunci sudah tersimpan. Masukkan kunci baru untuk menggantinya.</string>
     <string name="eta_chat_save">simpan</string>
-    <string name="eta_chat_config_invalid">Masukkan ID model dan kunci API OpenRouter.</string>
+    <string name="eta_chat_config_invalid">Masukkan ID model dan kunci API yang valid.</string>
     <string name="eta_chat_storage_error">Data Eta tidak dapat dibaca atau disimpan.</string>
     <string name="eta_chat_run_error">Eta tidak dapat menyelesaikan permintaan. Periksa koneksi dan model.</string>
-    <string name="eta_chat_http_error">OpenRouter mengembalikan kode HTTP %1$d.</string>
+    <string name="eta_chat_http_error">%1$s mengembalikan kode HTTP %2$d.</string>
     <string name="eta_chat_running">Menunggu Eta…</string>
     <string name="eta_chat_cancelled">Permintaan dihentikan.</string>
     <string name="eta_chat_package_continues">Pemasangan paket mungkin tetap selesai di Linux.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">Anda</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">Hapus kunci API dari pesan sebelum mengirimnya.</string>
-    <string name="eta_chat_open_settings">Siapkan OpenRouter</string>
-    <string name="eta_chat_provider_data">Pesan, isi berkas yang dipilih, dan hasil alat dikirim ke model OpenRouter yang telah disetel.</string>
+    <string name="eta_chat_open_settings">Siapkan penyedia model</string>
+    <string name="eta_chat_provider_data">Pesan, isi berkas yang dipilih, dan hasil alat dikirim ke penyedia model yang telah disetel.</string>
     <string name="eta_chat_target">Mengedit %1$s</string>
     <string name="eta_chat_clear">hapus obrolan</string>
     <string name="eta_chat_clear_question">Hapus riwayat obrolan ini?</string>
     <string name="eta_chat_clear_confirm">hapus</string>
     <string name="eta_chat_forget">hapus kunci</string>
+    <string name="eta_chat_history">percakapan</string>
+    <string name="eta_chat_history_empty">Belum ada percakapan.</string>
+    <string name="eta_chat_new">obrolan baru</string>
+    <string name="eta_chat_models">model</string>
+    <string name="eta_chat_search_models">Cari model</string>
+    <string name="eta_chat_search_history">Cari percakapan</string>
+    <string name="eta_chat_no_matches">Tidak ada hasil</string>
+    <string name="eta_chat_provider">Penyedia</string>
+    <string name="eta_chat_select_model">Pilih model</string>
+    <string name="eta_chat_add_model">tambah model</string>
+    <string name="eta_chat_filter_all">semua</string>
+    <string name="eta_chat_back">Kembali</string>
+    <string name="eta_chat_codex_login">Masuk dengan ChatGPT</string>
+    <string name="eta_chat_codex_waiting">Menunggu proses masuk dengan ChatGPT selesai…</string>
+    <string name="eta_chat_codex_connected">Terhubung dengan ChatGPT.</string>
+    <string name="eta_chat_codex_disconnect">Putuskan sambungan ChatGPT</string>
 </resources>

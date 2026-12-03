@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eta_chat_title">Eta sohbeti</string>
-    <string name="eta_chat_settings">bağlantı</string>
-    <string name="eta_chat_setup">Sohbete başlamak için OpenRouter’ı ayarlayın.</string>
+    <string name="eta_chat_settings">model sağlayıcıları</string>
+    <string name="eta_chat_setup">Sohbete başlamak için bir model sağlayıcısı ayarlayın.</string>
     <string name="eta_chat_empty">Bir sohbet başlatın.</string>
     <string name="eta_chat_prompt">Bir mesaj yazın…</string>
-    <string name="eta_chat_model">OpenRouter model kimliği</string>
-    <string name="eta_chat_key">OpenRouter API anahtarı</string>
+    <string name="eta_chat_model">Model kimliği</string>
+    <string name="eta_chat_key">API anahtarı</string>
     <string name="eta_chat_key_saved">Kayıtlı bir anahtar var. Değiştirmek için yeni bir anahtar girin.</string>
     <string name="eta_chat_save">kaydet</string>
-    <string name="eta_chat_config_invalid">Bir model kimliği ve OpenRouter API anahtarı girin.</string>
+    <string name="eta_chat_config_invalid">Bir model kimliği ve geçerli bir API anahtarı girin.</string>
     <string name="eta_chat_storage_error">Eta verileri okunamadı veya kaydedilemedi.</string>
     <string name="eta_chat_run_error">Eta isteği tamamlayamadı. Bağlantıyı ve modeli kontrol edin.</string>
-    <string name="eta_chat_http_error">OpenRouter HTTP %1$d kodunu döndürdü.</string>
+    <string name="eta_chat_http_error">%1$s HTTP %2$d kodunu döndürdü.</string>
     <string name="eta_chat_running">Eta’nın yanıtı bekleniyor…</string>
     <string name="eta_chat_cancelled">İstek durduruldu.</string>
     <string name="eta_chat_package_continues">Paket kurulumu Linux’ta devam edip tamamlanabilir.</string>
@@ -23,11 +23,27 @@
     <string name="eta_chat_user">Siz</string>
     <string name="eta_chat_assistant">Eta</string>
     <string name="eta_chat_key_in_message">Mesajı göndermeden önce API anahtarınızı kaldırın.</string>
-    <string name="eta_chat_open_settings">OpenRouter’ı ayarla</string>
-    <string name="eta_chat_provider_data">Mesajlar, seçilen dosyaların içeriği ve araç sonuçları, ayarlanan OpenRouter modeline gönderilir.</string>
+    <string name="eta_chat_open_settings">Model sağlayıcısı ayarla</string>
+    <string name="eta_chat_provider_data">Mesajlar, seçilen dosyaların içeriği ve araç sonuçları, ayarlanan model sağlayıcısına gönderilir.</string>
     <string name="eta_chat_target">Düzenleniyor: %1$s</string>
     <string name="eta_chat_clear">sohbeti temizle</string>
     <string name="eta_chat_clear_question">Bu sohbetin geçmişi temizlensin mi?</string>
     <string name="eta_chat_clear_confirm">temizle</string>
     <string name="eta_chat_forget">anahtarı kaldır</string>
+    <string name="eta_chat_history">sohbetler</string>
+    <string name="eta_chat_history_empty">Henüz sohbet yok.</string>
+    <string name="eta_chat_new">yeni sohbet</string>
+    <string name="eta_chat_models">modeller</string>
+    <string name="eta_chat_search_models">Model ara</string>
+    <string name="eta_chat_search_history">Sohbetlerde ara</string>
+    <string name="eta_chat_no_matches">Sonuç bulunamadı</string>
+    <string name="eta_chat_provider">Sağlayıcı</string>
+    <string name="eta_chat_select_model">Bir model seçin</string>
+    <string name="eta_chat_add_model">model ekle</string>
+    <string name="eta_chat_filter_all">tümü</string>
+    <string name="eta_chat_back">Geri</string>
+    <string name="eta_chat_codex_login">ChatGPT ile giriş yap</string>
+    <string name="eta_chat_codex_waiting">ChatGPT ile girişin tamamlanması bekleniyor…</string>
+    <string name="eta_chat_codex_connected">ChatGPT ile giriş yapıldı.</string>
+    <string name="eta_chat_codex_disconnect">ChatGPT bağlantısını kes</string>
 </resources>

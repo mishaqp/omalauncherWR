@@ -35,6 +35,18 @@ internal object KwgtDraft {
         }
     }
 
+    fun designFromArchive(archive: File): JSONObject = ZipFile(archive).use { editablePreset(it, archive.name) }
+
+    fun packNative(archive: File?, preset: ByteArray, output: OutputStream, revision: String?): String {
+        require(preset.size in 1..256 * 1024) { "The native KWGT design exceeds the 256 KiB limit." }
+        val (title, published) = publish(preset, revision)
+        ZipOutputStream(output).use { writer ->
+            writer.add("preset.json", published)
+            if (archive != null) ZipFile(archive).use { original -> original.copyAssets(published.size) { name, bytes -> writer.add(name, bytes) } }
+        }
+        return title
+    }
+
     fun archiveTitle(archive: File): String = ZipFile(archive).use { zip -> preset(zip).getJSONObject("preset_info").getString("title") }
 
     fun sameContent(first: File, second: File): Boolean = ZipFile(first).use { a ->
@@ -55,16 +67,22 @@ internal object KwgtDraft {
             val json = editablePreset(zip, archive.name).toString().toByteArray()
             titleOf(json)
             File(dir, "preset.json").writeBytes(json)
-            var left = TOTAL_LIMIT - json.size
-            var count = 0
-            for (entry in zip.entries()) {
-                if (entry.name == "preset.json") continue
-                val parts = entry.name.split('/')
-                if (parts.size != 2 || !validAsset(parts[0], parts[1]) || ++count > 32) throw IOException("Invalid KWGT archive entry")
-                val data = zip.read(entry, minOf(ASSET_LIMIT, left))
-                left -= data.size
-                File(dir, entry.name).apply { parentFile?.mkdirs(); writeBytes(data) }
+            zip.copyAssets(json.size) { name, data ->
+                File(dir, name).apply { parentFile?.mkdirs(); writeBytes(data) }
             }
+        }
+    }
+
+    private fun ZipFile.copyAssets(jsonSize: Int, add: (String, ByteArray) -> Unit) {
+        var left = TOTAL_LIMIT - jsonSize
+        var count = 0
+        for (entry in entries()) {
+            if (entry.name == "preset.json") continue
+            val parts = entry.name.split('/')
+            if (parts.size != 2 || !validAsset(parts[0], parts[1]) || ++count > 32) throw IOException("Invalid KWGT archive entry")
+            val data = read(entry, minOf(ASSET_LIMIT, left))
+            left -= data.size
+            add(entry.name, data)
         }
     }
 
@@ -103,11 +121,7 @@ internal object KwgtDraft {
 
     private fun packDirectory(draft: SecureDirectoryStream<Path>, output: OutputStream, revision: String?): String {
         val json = read(draft, File("preset.json").toPath(), JSON_LIMIT)
-        val title = titleOf(json)
-        val published = if (revision == null) json else JSONObject(json.toString(Charsets.UTF_8)).apply {
-            getJSONObject("preset_info").put("title", revisionTitle(title, revision))
-        }.toString().toByteArray()
-        if (published.size > JSON_LIMIT + 160) throw IOException("preset.json exceeds the KWGT preset size limit")
+        val (title, published) = publish(json, revision)
         var left = TOTAL_LIMIT - published.size
         var count = 0
         ZipOutputStream(output).use { zip ->
@@ -133,6 +147,15 @@ internal object KwgtDraft {
             }
         }
         return title
+    }
+
+    private fun publish(json: ByteArray, revision: String?): Pair<String, ByteArray> {
+        val title = titleOf(json)
+        val published = if (revision == null) json else JSONObject(json.toString(Charsets.UTF_8)).apply {
+            getJSONObject("preset_info").put("title", revisionTitle(title, revision))
+        }.toString().toByteArray()
+        if (published.size > JSON_LIMIT + 160) throw IOException("preset.json exceeds the KWGT preset size limit")
+        return title to published
     }
 
     fun revisionTitle(title: String, archiveName: String): String = title + revisionSuffix(archiveName)

@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.16 (versionCode 106)
+
+- Embed Eta's chat, model picker, conversation history and adapted agent loop in Personal. Choose direct DeepSeek, OpenAI API, OpenRouter, or the built-in Codex account mode. The chat can find and open Android apps, use the existing Arch guest for local coding and package operations, and create, update or move launcher-managed widget drafts.
+
 ## 1.15.0-panel.15 (versionCode 105)
 
 - Add a native Eta-based assistant in Personal with a configurable OpenRouter model. Open it from Home or Settings, or open it with an existing widget as context. Its launcher actions use the existing OWL, KWGT and Arch services, without installing a second Linux or replacing Codex.

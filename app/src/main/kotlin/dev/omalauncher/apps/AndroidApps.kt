@@ -272,6 +272,10 @@ class AndroidAppCatalog(
     /** The system may ask for the work PIN before it turns work apps back on. */
     fun open(app: AndroidApp) = open(app.component, app.user)
 
+    internal enum class Dispatch { Requested, ProfilePaused, Failed }
+
+    internal fun dispatch(app: AndroidApp): Dispatch = dispatch(app.component, app.user, wakeProfile = false)
+
     fun open(
         component: ComponentName,
         profile: Long?,
@@ -288,8 +292,11 @@ class AndroidAppCatalog(
         component: ComponentName,
         user: UserHandle,
     ) {
-        if (resume(user)) return
-        runCatching {
+        dispatch(component, user, wakeProfile = true)
+    }
+
+    private fun dispatch(component: ComponentName, user: UserHandle, wakeProfile: Boolean): Dispatch = runCatching {
+            if (if (wakeProfile) resume(user) else userManager.isQuietModeEnabled(user)) return Dispatch.ProfilePaused
             if (user == Process.myUserHandle()) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
                 context.startActivity(
@@ -301,8 +308,8 @@ class AndroidAppCatalog(
             } else {
                 launcherApps.startMainActivity(component, user, null, null)
             }
-        }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }
-    }
+            Dispatch.Requested
+        }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }.getOrDefault(Dispatch.Failed)
 
     fun open(shortcut: AndroidShortcut) = open(shortcut.ref, shortcut.user)
 
