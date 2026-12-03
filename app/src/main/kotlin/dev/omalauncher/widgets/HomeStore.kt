@@ -98,18 +98,28 @@ class HomeStore(
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
-        val gone = apply(decoded.layout, problems)
-        for (screen in Screen.entries) {
-            if (screen == Screen.MAIN) continue
-            val section = decoded.screens[screen]
-            if (section != null) applyOn(screen, section, problems) else if (layout.has(screen)) {
-                androidWidgets.resetLayerVisibility(screen)
-                layout.reset(screen)
+        val gone: Boolean?
+        var accepted = true
+        applying = true
+        try {
+            gone = apply(decoded.layout, problems)
+            if (gone != null) for (screen in Screen.entries) {
+                if (screen == Screen.MAIN) continue
+                val section = decoded.screens[screen]
+                if (section != null) {
+                    if (!applyOn(screen, section, problems)) accepted = false
+                } else if (layout.has(screen)) {
+                    androidWidgets.resetLayerVisibility(screen)
+                    layout.reset(screen)
+                }
             }
+        } finally {
+            applying = false
         }
-        if (atStart && gone) problems.removeAll { it.endsWith(MISSING) }
+        if (atStart && gone == true) problems.removeAll { it.endsWith(MISSING) }
         synced.setProblems(problems)
-        if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
+        synced.readable = gone != null && accepted
+        if ((atStart && gone == true) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
     }
 
     private fun snapshot(screen: Screen): HomeLayout {
@@ -144,15 +154,14 @@ class HomeStore(
         screen: Screen,
         section: HomeLayout,
         problems: MutableList<String>,
-    ) {
+    ): Boolean {
         val numbers = HomeFile.numbers(section.pages)
         val cols = layout.columnsOf(screen)
         val onHome = engine.itemsByPageOn(Screen.MAIN).values.flatten().associateBy { it.key }
         val specs = engine.specs.filter(engine::onHome).associateBy { it.file.name }
         val placed = HashSet<String>()
         val moves = ArrayList<Pair<HomeItem, Int>>()
-        val cells = HashMap<String, Cell?>()
-        val frames = HashMap<String, FaceFrame>()
+        val positions = LinkedHashMap<String, HomePlacement>()
         val prefix = "${screen.key}."
 
         fun item(
@@ -215,34 +224,26 @@ class HomeStore(
                 }
                 moves += item to page
                 if (entry is FacePage && tile is AndroidTile && tile.frame != null) {
-                    frames[item.key] = tile.frame
+                    positions[item.key] = HomePlacement(item.key, page, frame = tile.frame)
                     return@forEachIndexed
                 }
                 val size = if (item is AndroidWidget) sizeOf(item, screen) else sizeOf(item.key, screen, specs, cols)
-                cells[item.key] = cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems)
+                positions[item.key] = HomePlacement(item.key, page, cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems))
             }
         }
 
-        applying = true
-        try {
-            for ((item, page) in moves) if (layout.page(item.key, screen) != page || (item is AndroidWidget && screen in item.hiddenLayerScreens)) {
-                engine.moveToPage(item, page, screen)
-            }
-            for ((key, cell) in cells) if (cell == null) {
-                layout.setFaceFrame(key, null, screen)
-                layout.clearCell(key, screen)
-            } else layout.set(key, cell, screen)
-            for ((key, frame) in frames) layout.setFaceFrame(key, frame, screen)
-            layout.save()
-        } finally {
-            applying = false
+        if (!checkPositions(screen, positions.values.toList(), problems)) return false
+        for ((item, page) in moves) if (layout.page(item.key, screen) != page || (item is AndroidWidget && screen in item.hiddenLayerScreens)) {
+            engine.moveToPage(item, page, screen)
         }
+        savePositions(screen, positions.values)
+        return true
     }
 
     private fun apply(
         file: HomeLayout,
         problems: MutableList<String>,
-    ): Boolean {
+    ): Boolean? {
         val numbers = HomeFile.numbers(file.pages)
         val specs = engine.specs.filter(engine::onHome).associateBy { it.file.name }
         val cols = layout.columnsOf(Screen.MAIN)
@@ -252,8 +253,7 @@ class HomeStore(
         val androids = ArrayList<Pair<AndroidWidget, Int>>()
         val apps = ArrayList<Shortcut>()
         val folders = ArrayList<FolderEntry>()
-        val cells = HashMap<String, Cell?>()
-        val frames = HashMap<String, FaceFrame>()
+        val positions = LinkedHashMap<String, HomePlacement>()
         val known = shortcuts.items.associateBy { it.key }
         val savedWidgets = androidWidgets.items.associateBy { it.id }
 
@@ -348,30 +348,59 @@ class HomeStore(
                         size = 1 to 1
                     }
                 }
-                if (key in cells || key in frames) return@forEachIndexed
+                if (key in positions) return@forEachIndexed
                 if (entry is FacePage && tile is AndroidTile && tile.frame != null) {
-                    frames[key] = tile.frame
+                    positions[key] = HomePlacement(key, page, frame = tile.frame)
                     return@forEachIndexed
                 }
-                cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidTile, taken, at, problems)
+                positions[key] = HomePlacement(key, page, cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidTile, taken, at, problems))
             }
         }
 
-        applying = true
-        try {
-            for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
-            for ((widget, page) in androids) if (widget.page != page) androidWidgets.move(widget.key, page, Screen.MAIN)
-            shortcuts.replace(apps, folders)
-            for ((key, cell) in cells) if (cell == null) {
-                layout.setFaceFrame(key, null, Screen.MAIN)
-                layout.clearCell(key, Screen.MAIN)
-            } else layout.set(key, cell, Screen.MAIN)
-            for ((key, frame) in frames) layout.setFaceFrame(key, frame, Screen.MAIN)
-            layout.save()
-        } finally {
-            applying = false
-        }
+        if (!checkPositions(Screen.MAIN, positions.values.toList(), problems) { item -> item.key in positions || item !is Shortcut && item !is Folder }) return null
+        for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
+        for ((widget, page) in androids) if (widget.page != page) androidWidgets.move(widget.key, page, Screen.MAIN)
+        shortcuts.replace(apps, folders)
+        savePositions(Screen.MAIN, positions.values)
         return gone
+    }
+
+    private fun checkPositions(
+        screen: Screen,
+        requested: List<HomePlacement>,
+        problems: MutableList<String>,
+        retain: (HomeItem) -> Boolean = { true },
+    ): Boolean {
+        val current = engine.itemsByPageOn(screen).values.flatten()
+        val saved = current.filterNot(HomeItem::isFace).map { item ->
+            val cell = layout.cell(item.key, screen)?.let { if (item.resizable) it else it.copy(w = 1, h = 1) }
+            HomePlacement(item.key, item.page, cell, layout.faceFrame(item.key, screen))
+        }
+        val removed = current.filterNot(retain).mapTo(HashSet()) { it.key }
+        val fixedUsedRows = current.filter(HomeItem::isFace).maxOfOrNull { item -> layout.cell(item.key, screen)?.let { it.y + 1 } ?: 0 } ?: 0
+        val metrics = layout.measured(face = true)?.takeIf { it.screen == screen }
+        val conflicts = homePlacementConflicts(saved, requested, metrics, removed, fixedUsedRows)
+        for ((key, other, needsMeasurement, fromRowChange) in conflicts) {
+            val reason = when {
+                needsMeasurement -> "open the ${screen.key} home screen, then save an edit to layout.toml to check $key against $other"
+                fromRowChange -> "changing the number of grid rows makes $key overlap $other"
+                else -> "$key overlaps $other"
+            }
+            problems += "${screen.key}: $reason; the saved positions for this screen were kept"
+        }
+        return conflicts.isEmpty()
+    }
+
+    private fun savePositions(screen: Screen, positions: Collection<HomePlacement>) {
+        for ((key, _, cell, frame) in positions) when {
+            frame != null -> layout.setFaceFrame(key, frame, screen)
+            cell != null -> layout.set(key, cell, screen)
+            else -> {
+                layout.setFaceFrame(key, null, screen)
+                layout.clearCell(key, screen)
+            }
+        }
+        layout.save()
     }
 
     private fun sizeOf(

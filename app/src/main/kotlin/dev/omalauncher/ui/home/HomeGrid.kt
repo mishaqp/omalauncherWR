@@ -30,6 +30,7 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.HomeGridMetrics
 import dev.omalauncher.widgets.FaceViewport
+import dev.omalauncher.widgets.faceLayersForDrawing
 import dev.omalauncher.widgets.intersectsFrame
 import dev.omalauncher.widgets.WidgetLayout
 import dev.omalauncher.widgets.isFaceLayer
@@ -102,7 +103,8 @@ private class Grid(
     private val across = width - pad.left - pad.right + gap
     private val down = height - pad.top - pad.bottom + gap
 
-    val rows = maxOf(if (turned) portraitRows ?: squareRows(down, across, cols) else squareRows(across, down, cols), used)
+    val minimumRows = if (turned) portraitRows ?: squareRows(down, across, cols) else squareRows(across, down, cols)
+    val rows = maxOf(minimumRows, used)
 
     val cellW = across / (if (turned) rows else cols).toFloat()
     val cellH = down / (if (turned) cols else rows).toFloat()
@@ -180,7 +182,7 @@ private fun WidgetLayout.placed(
     g: Grid,
 ): List<Pair<HomeItem, Cell>> {
     val owner = owner(items)
-    val tiles = if (owner == null) items else items.filter(HomeItem::isFaceLayer)
+    val tiles = if (owner == null) items else faceLayersForDrawing(items)
     val placed = tiles.mapNotNull { item -> cell(item.key)?.let { item to g.fit(it, item) } }
     return if (owner == null) placed else listOf(owner to Cell(0, 0, g.cols, g.rows)) + placed
 }
@@ -188,7 +190,7 @@ private fun WidgetLayout.placed(
 private fun WidgetLayout.floating(items: List<HomeItem>, grid: Grid, density: Float): List<Pair<HomeItem, IntRect>> {
     if (owner(items) == null) return emptyList()
     val viewport = grid.viewport(density)
-    return items.filter(HomeItem::isFaceLayer).mapNotNull { item ->
+    return faceLayersForDrawing(items).mapNotNull { item ->
         faceFrame(item.key)?.resolve(viewport, fit = true)?.let { item to it }
     }
 }
@@ -364,7 +366,10 @@ internal fun HomeGrid(
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
             layout.tileMetrics = HomeGridMetrics(layout.screen, grid.cols, grid.rows, Triple(grid.cellW, grid.cellH, gap), turned)
-            layout.faceMetrics = HomeGridMetrics(layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned, wide.viewport(density.density))
+            layout.faceMetrics = HomeGridMetrics(
+                layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned,
+                wide.viewport(density.density), minimumRows = maxOf(grid.minimumRows, wide.minimumRows),
+            )
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }

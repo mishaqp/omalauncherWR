@@ -27,6 +27,7 @@ import dev.omalauncher.widgets.lang.bool
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,7 +43,7 @@ import kotlin.math.roundToInt
 internal class KwgtWidgets(private val context: Context, private val runtime: Runtime) {
     data class Session(val token: String, val page: Int, val columns: Int, val rows: Int, val seedPath: String? = null, val face: String? = null)
 
-    private data class Draft(val session: Session, val metrics: HomeGridMetrics, val remote: Boolean, var target: Target? = null, val newGrid: Boolean = false) {
+    private data class Draft(val session: Session, val metrics: HomeGridMetrics, val remote: Boolean, var target: Target? = null, val newGrid: Boolean = false, val seedDir: File? = null) {
         val screen get() = metrics.screen
     }
 
@@ -66,7 +67,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private data class Consent(val token: String, val intent: Intent, val result: CompletableDeferred<Boolean>, var screen: WeakReference<KwgtBindActivity>? = null)
 
-    private val drafts = LinkedHashMap<String, Draft>()
+    private val drafts = KwgtDraftSessions<Draft> { it.seedDir }
     private var running: String? = null
     private var pendingConsent: Consent? = null
     private val catalog get() = runtime.appWidgets
@@ -104,26 +105,29 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val face = layout.owner(widgets.itemsOn(widget.page))?.key
         val metrics = layout.measured(face != null) ?: return null
         val source = activeArchive(widget.id) ?: return null
-        val seed = withContext(Dispatchers.IO) {
-            val dir = Files.createTempDirectory(context.noBackupFilesDir.toPath(), EDIT_SEED).toFile()
-            try {
-                KwgtDraft.seed(source, dir)
-                Files.move(dir.toPath(), File(runtime.proot.runtimeDir, dir.name).toPath(), ATOMIC_MOVE)
-                "${Proot.GUEST_RUNTIME_DIR}/${dir.name}"
-            } catch (e: Exception) {
-                LauncherData.deleteTree(dir)
-                throw e
+        val token = UUID.randomUUID().toString()
+        val seed = File(runtime.proot.runtimeDir, "$EDIT_SEED$token")
+        var remembered = false
+        try {
+            withContext(Dispatchers.IO) {
+                val dir = Files.createTempDirectory(context.noBackupFilesDir.toPath(), EDIT_SEED).toFile()
+                try {
+                    KwgtDraft.seed(source, dir)
+                    Files.move(dir.toPath(), seed.toPath(), ATOMIC_MOVE)
+                } finally {
+                    discardKwgtEditSeed(dir)
+                }
             }
+            val session = Session(token, widget.page, metrics.columns, metrics.rows, "${Proot.GUEST_RUNTIME_DIR}/${seed.name}", face)
+            rememberDraft(Draft(session, metrics, remote, Target(widget.id, source), seedDir = seed))
+            remembered = true
+            return session
+        } finally {
+            if (!remembered) withContext(Dispatchers.IO + NonCancellable) { discardKwgtEditSeed(seed) }
         }
-        val session = Session(UUID.randomUUID().toString(), widget.page, metrics.columns, metrics.rows, seed, face)
-        rememberDraft(Draft(session, metrics, remote, Target(widget.id, source)))
-        return session
     }
 
-    private fun rememberDraft(draft: Draft) {
-        if (drafts.size >= 24) drafts.keys.firstOrNull { it != running }?.let(drafts::remove)
-        drafts[draft.session.token] = draft
-    }
+    private fun rememberDraft(draft: Draft) = drafts.remember(draft.session.token, draft, running)
 
     suspend fun handle(args: List<String>): Answer {
         val command = args.firstOrNull()
@@ -320,6 +324,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         if (!bound(id)) return Answer.Error("the original KWGT widget is no longer bound")
         running = draft.session.token
         var archive: File? = null
+        var staging = false
         var sent = false
         try {
             val observed = status(id)
@@ -332,10 +337,22 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Error("the widget was changed in another edit; reopen Edit on that widget to read the current preset")
             }
             target.archive = previous
+            target.awaiting = null
+            val previousMarker = requireNotNull(observed?.title)
+            if (!bound(id) || placement(draft, id)?.provider != PROVIDER) return Answer.Error("the original KWGT widget was removed")
+            if (!widgets.androidWidgets.rename(id, KwgtDraft.displayTitle(previousMarker, previous.name))) {
+                return Answer.Error("KWGT confirmed the revision, but Omalauncher could not save its title")
+            }
             val next = newArchive(id).also { archive = it }
             val title = pack(draft, next, edit = true)
+            val unchanged = withContext(Dispatchers.IO) { KwgtDraft.sameContent(previous, next) }
+            if (unchanged) {
+                if (status(id)?.matches(previousMarker) != true) return Answer.Error("the widget was changed in another edit; reopen Edit on that widget to read the current preset")
+                return confirmedUpdate(draft, id, title)
+            }
             val marker = KwgtDraft.revisionTitle(title, next.name)
             if (!bound(id) || placement(draft, id) == null) return Answer.Error("the original KWGT widget was removed")
+            staging = true
             withContext(Dispatchers.IO) { revisions.stage(previous, next, marker, bootCount = boot) }
             if (!bound(id) || placement(draft, id) == null) return Answer.Error("the original KWGT widget was removed")
             fire(id, next.name, version)
@@ -346,21 +363,35 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 withContext(Dispatchers.IO) { revisions.reconcile(id, null, retireUnfetched = true) }
                 return Answer.Error("KWGT has not confirmed the new revision. The same Android widget is still in place. Check KWGT Pro and retry if needed")
             }
-            if (!bound(id)) return Answer.Error("the KWGT widget was removed while the revision was loading")
-            val current = placement(draft, id) ?: return Answer.Error("the KWGT widget no longer has a home placement")
             target.archive = next
             target.awaiting = null
             withContext(Dispatchers.IO) { revisions.reconcile(id, confirmed, retireUnfetched = false) }
-            return success(current.copy(label = title), draft.screen, "updated")
+            return confirmedUpdate(draft, id, title)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "could not update KWGT preset", e)
             return Answer.Error(e.message ?: "could not update the KWGT widget")
         } finally {
-            if (!sent) archive?.delete()
-            running = null
+            try {
+                if (!sent) {
+                    if (staging) withContext(Dispatchers.IO + NonCancellable) {
+                        runCatching { revisions.reconcile(id, null, retireUnfetched = true) }
+                            .onFailure { Log.w(TAG, "could not retire an unsent KWGT revision", it) }
+                    }
+                    archive?.delete()
+                }
+            } finally {
+                running = null
+            }
         }
+    }
+
+    private fun confirmedUpdate(draft: Draft, id: Int, title: String): Answer {
+        if (!bound(id)) return Answer.Error("the KWGT widget was removed while the revision was loading")
+        val current = placement(draft, id)?.takeIf { it.provider == PROVIDER } ?: return Answer.Error("the KWGT widget no longer has a home placement")
+        if (!widgets.androidWidgets.rename(id, title)) return Answer.Error("KWGT confirmed the revision, but Omalauncher could not save its title")
+        return success(current.copy(label = title), draft.screen, "updated")
     }
 
     private fun placement(draft: Draft, id: Int): AndroidWidget? {
@@ -438,6 +469,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         } finally {
             pendingConsent = null
             if (!result.isCompleted) consent.screen?.get()?.expire()
+            if (remote) KwgtBindActivity.dismissNotification(context, token)
         }
     }
 

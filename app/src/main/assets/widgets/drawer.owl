@@ -146,6 +146,7 @@ panel "app drawer" {
   let cols = max(1, floor(((screenWidth ?? 400) - 24) / 76))
   let typed = trim(query)
   let searching = typed != ""
+  let searchOnly = d.searchOnly == true
   let mine = d.apps.filter(a => (tab == "work") == (a.profile == "work"))
   // Each section's id keys its rows; its title is the one shown.
   let sections = tab == "work" ? [
@@ -167,14 +168,14 @@ panel "app drawer" {
   let hits = searching ? rank(d.apps, typed) : []
   let hitRows = chunk(hits, cols).map((cells, r) => {key: "q:" + r, start: r * cols, cells: cells})
   // Enter opens the best match when it names an app well, as the bar does; anything else, a prompt of more lines among it, goes to the agent.
-  let opens = len(hits) > 0 && strongMatch(hits[0], typed)
+  let opens = len(hits) > 0 && (searchOnly || strongMatch(hits[0], typed))
   // What Enter acts on: a result by its place in hits, or -1 for the ask row.
-  let chosen = pick ?? (opens ? 0 : -1)
+  let chosen = len(hits) == 0 ? -1 : clamp(pick ?? (opens ? 0 : -1), searchOnly ? 0 : -1, len(hits) - 1)
   let agent = ag.default
   // With a keyboard: Up and Tab move the pick away from the bar, Down and Shift+Tab back; the ask row sits lowest.
   onKey: {
-    if searching {
-      pick = clamp(chosen + (value == "up" || value == "tab" ? 1 : -1), -1, len(hits) - 1)
+    if searching && len(hits) > 0 {
+      pick = clamp(chosen + (value == "up" || value == "tab" ? 1 : -1), searchOnly ? 0 : -1, len(hits) - 1)
     }
   }
 
@@ -184,16 +185,18 @@ panel "app drawer" {
   // How much the drawer covers home: near-opaque, as home's widgets showing through make the icons hard to read.
   opacity: 0.97
   // keyboard: false (with owl: 15 in meta) leaves the keyboard down as the drawer opens, until the bar is tapped.
-  enter: searching ? (chosen >= 0 ? "▸ " + str.open : "⏎ " + str.ask) : ""
+  enter: searching && (chosen >= 0 || !searchOnly) ? (chosen >= 0 ? "▸ " + str.open : "⏎ " + str.ask) : ""
   // An empty bar's Enter does nothing, as on home.
   onSubmit: {
     if searching {
       if chosen >= 0 {
         open(hits[chosen].key)
-      } else if !linux {
-        launcher("linux")
-      } else {
-        ask(value)
+      } else if !searchOnly {
+        if !linux {
+          launcher("linux")
+        } else {
+          ask(value)
+        }
       }
     }
   }
@@ -366,7 +369,7 @@ panel "app drawer" {
     }
     // The one line above the bar that sends what's typed to the agent; outlined when that's what Enter does.
     Row {
-      visible: searching
+      visible: searching && !searchOnly
       fill: width
       gap: 4
       padding: [12, 10]

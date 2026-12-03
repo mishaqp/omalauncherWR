@@ -63,7 +63,17 @@ internal data class HomeGridMetrics(
     val geometry: Triple<Float, Float, Int>,
     val turned: Boolean,
     val viewport: FaceViewport? = null,
+    val minimumRows: Int = rows,
 ) {
+    fun withUsedRows(used: Int): HomeGridMetrics {
+        val view = viewport ?: return this
+        val next = maxOf(minimumRows, used)
+        if (next == rows) return this
+        val (w, h, gap) = geometry
+        val changed = if (turned) Triple((view.width + gap) / next.toFloat(), h, gap) else Triple(w, (view.height + gap) / next.toFloat(), gap)
+        return copy(rows = next, geometry = changed)
+    }
+
     fun fitCell(cell: Cell): Cell {
         val w = cell.w.coerceIn(1, columns)
         val h = cell.h.coerceIn(1, rows)

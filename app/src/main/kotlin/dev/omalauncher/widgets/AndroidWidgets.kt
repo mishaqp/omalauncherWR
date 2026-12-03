@@ -103,6 +103,19 @@ class AndroidWidgets(context: Context, private val layout: WidgetLayout) {
         }
     }
 
+    internal fun rename(id: Int, label: String): Boolean {
+        val index = placements.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        val widget = placements[index]
+        if (widget.label == label) return true
+        val renamed = widget.copy(label = label)
+        val next = placements.toMutableList().apply { set(index, renamed) }
+        if (!save(next)) return false
+        placements[index] = renamed
+        onSave()
+        return true
+    }
+
     fun replace(old: AndroidWidget, widget: AndroidWidget): Boolean {
         val i = placements.indexOfFirst { it.id == old.id && it.provider == old.provider }
         if (i < 0 || widget.provider != old.provider || (widget.id != old.id && widget.id in ids)) return false

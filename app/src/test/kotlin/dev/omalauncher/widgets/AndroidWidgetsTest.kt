@@ -44,10 +44,11 @@ class AndroidWidgetsTest {
             } as SharedPreferences
         }
 
-        fun savedIds(): List<Int> {
-            val data = JSONObject(files.getValue("app_widgets").getValue("items")).getJSONArray("data")
-            return (0 until data.length()).map { data.getJSONObject(it).getInt("id") }
+        fun savedWidgets() = JSONObject(files.getValue("app_widgets").getValue("items")).getJSONArray("data").let { data ->
+            (0 until data.length()).map(data::getJSONObject)
         }
+
+        fun savedIds() = savedWidgets().map { it.getInt("id") }
     }
 
     @Test fun releaseOnlyAfterPlacementRemovalSucceeds() {
@@ -74,6 +75,26 @@ class AndroidWidgetsTest {
         assertTrue(store.remove(widget.key))
         assertFalse(store.remove(widget.key))
         assertEquals(listOf(42), released)
+    }
+
+    @Test fun persistsAnUpdatedLabelWithoutChangingGridPlacement() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val store = AndroidWidgets(prefs, layout)
+        val widget = AndroidWidget(42, 4, ComponentName("org.kustom.widget", "Widget"), "Morning", 2 to 2, 1 to 1)
+        assertTrue(store.add(widget))
+        val cell = Cell(1, 2, 3, 2)
+        layout.set(widget.key, cell)
+        val before = prefs.savedWidgets().single()
+        prefs.failPlacement = true
+        assertFalse(store.rename(widget.id, "Evening"))
+        assertEquals("Morning", store.items.single().label)
+        assertEquals("Morning", prefs.savedWidgets().single().getString("label"))
+        prefs.failPlacement = false
+        assertTrue(store.rename(widget.id, "Evening"))
+        assertEquals("Evening", store.items.single().label)
+        assertEquals(before.put("label", "Evening").toString(), prefs.savedWidgets().single().toString())
+        assertEquals(cell, layout.cell(widget.key))
     }
 
     @Test fun replacementInheritsCellsAndPageOverridesAcrossScreens() {

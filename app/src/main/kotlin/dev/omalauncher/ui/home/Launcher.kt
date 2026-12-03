@@ -254,10 +254,12 @@ private fun DesktopScreen(
     SideEffect {
         state.drawerStatusLight = statusLight
         state.drawerNavigationLight = navLight
+        runtime.widgets.drawerSearchOnly = bottomContent == BottomPanel.Content.AppSearch
     }
-    DisposableEffect(state) { onDispose {
+    DisposableEffect(state, runtime.widgets) { onDispose {
         state.drawerStatusLight = null
         state.drawerNavigationLight = null
+        runtime.widgets.drawerSearchOnly = false
     } }
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
@@ -365,8 +367,8 @@ private fun DesktopScreen(
                         }
                         val touch = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
                         when (bottomContent) {
-                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch, searchStyle = searchStyle, searchSkin = searchSkin)
-                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true, searchStyle = searchStyle, searchSkin = searchSkin)
+                            BottomPanel.Content.Agent -> PromptBar(runtime, state, drawerInstance, modifier = touch, searchStyle = searchStyle, searchSkin = searchSkin)
+                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, drawerInstance, modifier = touch, searchOnly = true, searchStyle = searchStyle, searchSkin = searchSkin)
                             BottomPanel.Content.Widget -> if (customPanel != null) {
                                 val entry = if (LauncherStyle.recentApps) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup()
                                 CustomBottomPanel(customPanel, state, vertical = false, modifier = touch.then(entry))
@@ -379,7 +381,7 @@ private fun DesktopScreen(
         }
     }
 
-    HomeMenu(runtime, state)
+    HomeMenu(runtime, state, bottomPanel.drawerMenuFallback(runtime.gestures.swipeUp))
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

@@ -76,6 +76,7 @@ The appearance settings offer three modes for the panel below the recent apps. *
 **Custom (OWL)** uses `bottom-panel.owl`, and **Hidden** gives its space back to the home grid.
 The same options are `bottom-panel = "standard"`, `"custom"`, or `"hidden"` in the `[home]` section of
 `~/.config/omalauncher/style/style.toml`. The app drawer keeps its search field in every mode.
+If you also turn off the upward swipe, touch and hold an empty area on Home and choose **Find an app**.
 
 The custom panel is a separate `strip "…" { }` file in the widgets folder. The supplied battery panel lays itself out
 in both directions with `android.strip.vertical`. Edit the file in Linux or use the edit action in the appearance

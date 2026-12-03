@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import android.content.ComponentName
 import androidx.compose.ui.unit.IntRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,5 +32,18 @@ class FaceFrameTest {
         assertTrue(cell.intersectsFrame(IntRect(300, 100, 350, 150)))
         assertFalse(cell.intersectsFrame(IntRect(302, 100, 350, 150)))
         assertEquals(grid.gridRect(Cell(3, 7, 1, 1)), grid.gridRect(Cell(14, 30, 1, 1)))
+    }
+
+    @Test fun shrinkingKeepsOverlappingFramesAndTheHigherIdPaintsLast() {
+        val provider = ComponentName("org.kustom.widget", "org.kustom.widget.Widget")
+        val low = AndroidWidget(42, 0, provider, "Left", 1 to 1, 1 to 1, faceLayer = true)
+        val high = low.copy(id = 43, label = "Right")
+        val left = requireNotNull(FaceFrame.parse(listOf("160dp", "40dp", "0dp", "0dp")))
+        val right = requireNotNull(FaceFrame.parse(listOf("160dp", "40dp", "right", "0dp")))
+        val small = FaceViewport(12, 20, 200, 400, 1f)
+        val wide = small.copy(width = 400)
+        assertTrue(left.resolve(small, fit = true)!!.intersectsFrame(right.resolve(small, fit = true)!!))
+        assertEquals(listOf(42, 43), faceLayersForDrawing(listOf(high, low)).map(AndroidWidget::id))
+        assertFalse(left.resolve(wide)!!.intersectsFrame(right.resolve(wide)!!))
     }
 }

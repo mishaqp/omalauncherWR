@@ -246,7 +246,7 @@ class Style(
             Setting.Text(
                 "gestures.swipe-up",
                 "drawer.owl",
-                "The app drawer, which swiping up opens: a panel's file name in ~/.config/omalauncher/widgets, by default drawer.owl; \"none\" leaves only tapping the bar to open drawer.owl. One that's gone or doesn't compile falls back to drawer.owl, then to .stock-drawer.owl, the drawer as it ships.",
+                "The app drawer, which swiping up opens: a panel's file name in ~/.config/omalauncher/widgets, by default drawer.owl; \"none\" disables that swipe. Tap the standard prompt bar to open the drawer, or use Find an app in Home's long-press menu if the bar is custom or hidden. An unavailable panel falls back to drawer.owl, then to .stock-drawer.owl, the drawer as it ships.",
             )
         val SWIPE_DOWN =
             Setting.Text(

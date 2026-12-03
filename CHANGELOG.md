@@ -6,6 +6,13 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.13 (versionCode 103)
+
+- Cancel a pending KWGT command without leaving Android widget consent behind. Retrying an unchanged, confirmed design no longer submits it again, and the launcher keeps the confirmed widget name.
+- Keep app search reachable when the home bar and swipe-up are disabled, honor keyboard preferences, and only select available search actions.
+- Check widget placement collisions and improve sizing and initial configuration for new Android widgets. Existing KWGT page associations are unchanged.
+- Stop suggesting APKs from the original application as Personal updates.
+
 ## 1.15.0-panel.12 (versionCode 102)
 
 - Position and resize KWGT widgets over full-screen OWL pages with dp or percentages, centered or aligned to an edge. Existing grid placement and ordinary home pages still work as before.

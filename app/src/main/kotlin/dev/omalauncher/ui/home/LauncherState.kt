@@ -9,6 +9,8 @@ import androidx.compose.animation.core.spring
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,7 +75,13 @@ class LauncherState {
 
     var currentPage by mutableStateOf(1)
 
-    var query by mutableStateOf("")
+    internal val queryField = TextFieldState()
+
+    var query: String
+        get() = queryField.text.toString()
+        set(value) {
+            if (value != query) queryField.setTextAndPlaceCursorAtEnd(value)
+        }
 
     var promptRequest by mutableStateOf<PromptRequest?>(null)
 

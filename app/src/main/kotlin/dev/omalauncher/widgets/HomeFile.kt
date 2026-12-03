@@ -74,6 +74,9 @@ object HomeFile {
         |# A face can have `overlays` with Android widget ids placed by the KWGT bridge. Their cells
         |# are relative to that face's full-width grid; keep the `face` and `overlays` in the same page.
         |# A free overlay uses frame = ["80%", "88dp", "center", "bottom-16dp"] instead of x, y, w and h.
+        |# When editing around a free overlay, keep that home screen visible so overlap can be checked.
+        |# A smaller window can draw overlays on top of each other without changing their saved positions.
+        |# Free overlays are above grid overlays. In the same mode, a larger Android widget id is on top.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.

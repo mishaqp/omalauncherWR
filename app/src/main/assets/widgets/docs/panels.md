@@ -18,7 +18,8 @@ The drawer is the panel picked for swiping up, else `drawer.owl`, else `.stock-d
 launcher ships it, which it keeps that way. So a drawer that's removed or stops compiling never locks anyone out of
 their apps (a panel picked for swiping down that's broken opens nothing). Home's banner says which, and settings list it
 with "(has errors)". Compare `drawer.owl` with `.stock-drawer.owl` to see what changed in the stock drawer since. With
-nothing on swipe up, tapping the bar still opens the drawer. Use `.stock-drawer.owl` as a read-only reference.
+nothing on swipe up, tapping the standard prompt bar still opens the drawer. With a custom or hidden bottom panel,
+use **Find an app** in Home's long-press menu. Use `.stock-drawer.owl` as a read-only reference.
 If it is the only working drawer, put improvements in `drawer.owl`. Preserve existing edits there, or copy
 the stock file to that name if `drawer.owl` is missing.
 
@@ -30,6 +31,10 @@ boxes inside it is fine.
 Opening the drawer brings up the keyboard, so search is ready. For a drawer that's more for scrolling, `keyboard: false`
 (owl 15) leaves it down: tap the prompt bar to search, and a hardware keyboard types into it as before. It's `true` or
 `false` in the file, not an expression; a panel from the top has no bar, so there it changes nothing.
+
+The drawer can read `d.searchOnly == true` from `android.drawer` (owl 30) when the native field is for app
+search only. In this mode, hide actions for sending the query to an agent and use Enter to open an app result.
+Test for `true` explicitly to keep the ordinary prompt on older launchers that do not supply this field.
 
 In the Personal launcher (panel.5 and later), the native search field stays below the drawer. Since panel.6,
 the footer takes its color from the visible bottom edge, including images, gradients and layered panels.

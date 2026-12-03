@@ -34,8 +34,11 @@ import dev.omalauncher.widgets.runtime.Aap
 import dev.omalauncher.widgets.runtime.AirPods
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.PhoneLocation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -101,7 +104,14 @@ internal class PhoneBridge(
 
     private suspend fun receive(id: String) {
         val request = File(inbox, "$id.req")
-        val args = withContext(Dispatchers.IO) { runCatching { request.readText() }.getOrNull().also { request.delete() } }?.removeSuffix("\u0000")?.split('\u0000') ?: return
+        val ack = File(inbox, "$id.ack")
+        val text = withContext(Dispatchers.IO) {
+            runCatching { request.readText() }.getOrNull().also { contents ->
+                request.delete()
+                if (contents == null) ack.delete()
+            }
+        } ?: return
+        val args = text.removeSuffix("\u0000").split('\u0000')
         val reply =
             try {
                 when (args[0]) {
@@ -119,16 +129,21 @@ internal class PhoneBridge(
                     "pick" -> pick(args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: Proot.GUEST_DOWNLOADS)
                     "link" -> link().handle(args.drop(1), deviceSync())
                     "devices" -> link().devices(args.drop(1), deviceSync())
-                    "kwgt" -> kwgt.handle(args.drop(1))
+                    "kwgt" -> whilePhoneRequestIsAcknowledged(ack) { kwgt.handle(args.drop(1)) }
                     else -> Answer.Usage("unknown command '${args[0]}'")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "phone ${args[0]} failed", e)
                 Answer.Error("${args[0]} failed: ${e.message}")
             }
-        val text = reply.text
         withContext(Dispatchers.IO) {
-            if (File(inbox, "$id.ack").exists()) runCatching { writeAtomically(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
+            if (ack.exists()) runCatching {
+                val done = File(inbox, "$id.done")
+                writeAtomically(done, (reply.text + "\n").toByteArray())
+                if (!ack.exists()) done.delete()
+            }
         }
     }
 
@@ -345,5 +360,19 @@ internal class PhoneBridge(
             var last: T? = null
             return withTimeoutOrNull(ms) { onEach { last = it }.first(done) } ?: last
         }
+    }
+}
+
+internal suspend fun <T> whilePhoneRequestIsAcknowledged(ack: File, work: suspend () -> T): T = coroutineScope {
+    val request = this
+    if (!withContext(Dispatchers.IO) { ack.exists() }) throw CancellationException("phone client stopped waiting")
+    val watcher = launch(Dispatchers.IO) {
+        while (ack.exists()) delay(100)
+        request.cancel("phone client stopped waiting")
+    }
+    try {
+        work()
+    } finally {
+        watcher.cancel()
     }
 }

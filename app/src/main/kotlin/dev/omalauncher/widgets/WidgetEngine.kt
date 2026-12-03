@@ -277,6 +277,7 @@ class WidgetEngine(
 
     var shownPanels by mutableStateOf(emptySet<String>())
     var drawerSearchShown by mutableStateOf(false)
+    var drawerSearchOnly by mutableStateOf(false)
 
     val panelCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 

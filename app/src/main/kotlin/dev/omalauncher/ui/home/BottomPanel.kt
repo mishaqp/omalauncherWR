@@ -27,6 +27,8 @@ internal enum class BottomPanel {
 
     enum class Content { Agent, AppSearch, Widget, None }
 
+    fun drawerMenuFallback(swipeUp: String) = this != Standard && swipeUp == Gestures.NONE
+
     fun content(drawerShown: Boolean, drawerCommitted: Boolean, faceShowing: Boolean): Content =
         when {
             drawerShown && faceShowing -> if (drawerCommitted) Content.AppSearch else Content.None

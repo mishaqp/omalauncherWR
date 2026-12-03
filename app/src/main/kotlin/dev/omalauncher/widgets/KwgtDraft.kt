@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.DataInputStream
@@ -36,12 +37,22 @@ internal object KwgtDraft {
 
     fun archiveTitle(archive: File): String = ZipFile(archive).use { zip -> preset(zip).getJSONObject("preset_info").getString("title") }
 
+    fun sameContent(first: File, second: File): Boolean = ZipFile(first).use { a ->
+        ZipFile(second).use { b ->
+            val entries = a.entries().toList().associateBy { it.name }
+            val other = b.entries().toList().associateBy { it.name }
+            entries.keys == other.keys && sameJson(editablePreset(a, first.name), editablePreset(b, second.name)) &&
+                entries.all { (name, entry) ->
+                    name == "preset.json" || other.getValue(name).let { candidate ->
+                        entry.size == candidate.size && a.read(entry, ASSET_LIMIT).contentEquals(b.read(candidate, ASSET_LIMIT))
+                    }
+                }
+        }
+    }
+
     fun seed(archive: File, dir: File) {
         ZipFile(archive).use { zip ->
-            val stored = preset(zip)
-            val info = stored.getJSONObject("preset_info")
-            info.put("title", info.getString("title").removeSuffix(revisionSuffix(archive.name)))
-            val json = stored.toString().toByteArray()
+            val json = editablePreset(zip, archive.name).toString().toByteArray()
             titleOf(json)
             File(dir, "preset.json").writeBytes(json)
             var left = TOTAL_LIMIT - json.size
@@ -55,6 +66,20 @@ internal object KwgtDraft {
                 File(dir, entry.name).apply { parentFile?.mkdirs(); writeBytes(data) }
             }
         }
+    }
+
+    private fun editablePreset(zip: ZipFile, name: String) = preset(zip).apply {
+        val info = getJSONObject("preset_info")
+        info.put("title", displayTitle(info.getString("title"), name))
+    }
+
+    private fun sameJson(a: Any?, b: Any?): Boolean = when {
+        a is JSONObject && b is JSONObject -> {
+            val keys = a.keys().asSequence().toSet()
+            keys == b.keys().asSequence().toSet() && keys.all { sameJson(a.get(it), b.get(it)) }
+        }
+        a is JSONArray && b is JSONArray -> a.length() == b.length() && (0 until a.length()).all { sameJson(a.get(it), b.get(it)) }
+        else -> a == b
     }
 
     private fun preset(zip: ZipFile): JSONObject {
@@ -111,6 +136,8 @@ internal object KwgtDraft {
     }
 
     fun revisionTitle(title: String, archiveName: String): String = title + revisionSuffix(archiveName)
+
+    fun displayTitle(title: String, archiveName: String): String = title.removeSuffix(revisionSuffix(archiveName))
 
     private fun revisionSuffix(archiveName: String): String {
         require(kwgtArchiveOwner(archiveName) != null)

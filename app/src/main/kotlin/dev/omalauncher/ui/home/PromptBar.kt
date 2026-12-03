@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
@@ -104,10 +106,22 @@ enum class PromptRequest { Type, Send, Listen, Release }
 
 val PromptBarHeight = 48.dp
 
+internal fun promptKeyboardOptions(searchOnly: Boolean, drawerKeyboard: Boolean?, keyboardRequested: Boolean) =
+    KeyboardOptions(
+        imeAction = if (searchOnly) ImeAction.Search else ImeAction.Send,
+        showKeyboardOnFocus = keyboardRequested || drawerKeyboard != false,
+    )
+
+internal fun KeyboardOptions.focusDrawerPrompt(requestFocus: () -> Unit, showKeyboard: () -> Unit) {
+    requestFocus()
+    if (showKeyboardOnFocus != false) showKeyboard()
+}
+
 @Composable
 internal fun PromptBar(
     runtime: Runtime,
     state: LauncherState,
+    drawerInstance: WidgetInstance?,
     modifier: Modifier = Modifier,
     searchOnly: Boolean = false,
     searchStyle: DrawerSearchStyle? = null,
@@ -126,6 +140,8 @@ internal fun PromptBar(
     val accent = searchStyle?.accent ?: Palette.accent
     val textSize = searchStyle?.textSize ?: TextSize.Item
     var focused by remember { mutableStateOf(false) }
+    var keyboardRequested by remember { mutableStateOf(false) }
+    val keyboardOptions = promptKeyboardOptions(searchOnly, drawerInstance?.program?.keyboard, keyboardRequested)
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val agent = runtime.agents.default
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
@@ -155,7 +171,7 @@ internal fun PromptBar(
         state.closeNow()
     }
 
-    fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
+    fun drawer() = drawerInstance.takeIf { panelShown }
 
     fun submit() {
         if (drawer()?.submit(text, searchOnly) == true) {
@@ -206,16 +222,20 @@ internal fun PromptBar(
         runtime.openVoice()
     }
 
+    fun type() {
+        keyboardRequested = true
+        focus.requestFocus()
+        keyboard?.show()
+    }
+
     LaunchedEffect(state.promptRequest) {
         when (state.promptRequest) {
-            PromptRequest.Type -> {
-                focus.requestFocus()
-                keyboard?.show()
-            }
+            PromptRequest.Type -> type()
             PromptRequest.Send -> send(text)
             PromptRequest.Listen -> if (!searchOnly) tapMic()
             PromptRequest.Release -> {
                 focusManager.clearFocus()
+                keyboardRequested = false
                 keyboard?.hide()
             }
             null -> {}
@@ -225,19 +245,22 @@ internal fun PromptBar(
     LaunchedEffect(panelShown) {
         // Focusing the field can raise the soft keyboard.
         if (panelShown && !speech.listening) {
-            val autoShowKeyboard = drawer()?.program?.keyboard != false
-            if (autoShowKeyboard || !searchOnly) {
-                focus.requestFocus()
-                if (autoShowKeyboard) keyboard?.show() else keyboard?.hide()
+            keyboardOptions.focusDrawerPrompt({ focus.requestFocus() }, { keyboard?.show() })
+        } else if (!panelShown) {
+            if (focused) {
+                focusManager.clearFocus()
+                keyboard?.hide()
             }
-        } else if (!panelShown && focused) {
-            focusManager.clearFocus()
-            keyboard?.hide()
+            keyboardRequested = false
         }
     }
     BackHandler(enabled = speech.listening) { speech.cancel() }
 
     val listening = speech.listening
+    val transcript = remember { TextFieldState() }
+    val shown = if (listening) speech.text else text
+    LaunchedEffect(listening, shown) { if (listening) transcript.setTextAndPlaceCursorAtEnd(shown) }
+    LaunchedEffect(text) { speech.error = null }
     val level = remember { Animatable(0f) }
     LaunchedEffect(speech, listening) {
         snapshotFlow { if (listening) speech.level else 0f }.collectLatest { level.animateTo(it) }
@@ -248,10 +271,7 @@ internal fun PromptBar(
     LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown && !searchOnly) state.barHeight = frame + gap + edge }
     val sideGap = if (searchStyle == null) EdgeGap else searchStyle.sideMargin ?: maxOf(EdgeGap, 12.dp)
     val tapToType = Modifier.pointerInput(focus, keyboard) {
-        detectTapGestures {
-            focus.requestFocus()
-            keyboard?.show()
-        }
+        detectTapGestures { type() }
     }
     Column(
         modifier
@@ -285,20 +305,14 @@ internal fun PromptBar(
             ) {
                 if (!searchOnly) AgentName(runtime, agentsOpen, hintColor, accent, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 if (searchStyle?.showIcon == true) DrawerSearchIcon(if (focused) accent else hintColor)
-                val shown = if (listening) speech.text else text
                 BasicTextField(
-                    value = shown,
-                    onValueChange = {
-                        if (!listening) state.query = it
-                        speech.error = null
-                    },
+                    state = if (listening) transcript else state.queryField,
                     readOnly = listening,
-                    singleLine = searchOnly,
-                    maxLines = 5,
+                    lineLimits = if (searchOnly) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
                     textStyle = Mono.copy(fontSize = textSize, color = if (listening) accent else ink),
                     cursorBrush = SolidColor(accent),
-                    keyboardOptions = KeyboardOptions(imeAction = if (searchOnly) ImeAction.Search else ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }, onSend = { submit() }),
+                    keyboardOptions = keyboardOptions,
+                    onKeyboardAction = { submit() },
                     modifier =
                         Modifier
                             .weight(1f)
@@ -331,7 +345,7 @@ internal fun PromptBar(
                                 }
                                 true
                             },
-                    decorationBox = { inner ->
+                    decorator = { inner ->
                         Box(Modifier.padding(vertical = 12.dp)) {
                         if (shown.isEmpty()) {
                             val hint =

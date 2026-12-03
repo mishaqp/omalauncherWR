@@ -1,5 +1,10 @@
 package dev.omalauncher.linux
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +49,7 @@ class OmalauncherScriptTest {
                         File(inbox, "$id.ack").createNewFile()
                         Thread {
                             Thread.sleep(answerAfterMs)
+                            if (!File(inbox, "$id.ack").exists()) return@Thread
                             File(inbox, ".$id.tmp").writeText(reply(args) + "\n")
                             File(inbox, ".$id.tmp").renameTo(File(inbox, "$id.done"))
                         }.apply { isDaemon = true }.start()
@@ -67,12 +73,14 @@ class OmalauncherScriptTest {
         val err: String,
     )
 
+    private fun start(vararg args: String): Process =
+        ProcessBuilder(listOf(BASH!!, script.absolutePath) + args)
+            .directory(dir)
+            .apply { environment()["OMALAUNCHER_INBOX"] = inbox.path }
+            .start()
+
     private fun run(vararg args: String): Run {
-        val p =
-            ProcessBuilder(listOf(BASH!!, script.absolutePath) + args)
-                .directory(dir)
-                .apply { environment()["OMALAUNCHER_INBOX"] = inbox.path }
-                .start()
+        val p = start(*args)
         assertTrue("omalauncher ${args.joinToString(" ")} hung", p.waitFor(30, TimeUnit.SECONDS))
         return Run(p.exitValue(), p.inputStream.bufferedReader().readText(), p.errorStream.bufferedReader().readText())
     }
@@ -219,6 +227,57 @@ class OmalauncherScriptTest {
         val r = run("battery")
         assertEquals(r.err, 0, r.code)
         assertEquals(0, inbox.listFiles().orEmpty().size)
+    }
+
+    @Test fun stoppingTheCliTakesBackAnAcknowledgedKwgtRequest() {
+        answerAfterMs = 7_000
+        for ((signal, code) in listOf("INT" to 130, "TERM" to 143, "HUP" to 129)) {
+            val caller = start("kwgt", "apply", "draft")
+            try {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (inbox.listFiles().orEmpty().none { it.extension == "ack" } && System.nanoTime() < deadline) Thread.sleep(10)
+                val ack = inbox.listFiles().orEmpty().single { it.extension == "ack" }
+                val kill = ProcessBuilder("kill", "-s", signal, ack.nameWithoutExtension.substringAfterLast('-')).start()
+                assertEquals(0, kill.waitFor())
+                assertTrue("the CLI exited on $signal", caller.waitFor(5, TimeUnit.SECONDS))
+                assertEquals(code, caller.exitValue())
+                assertEquals("no request remains after $signal", emptyList<File>(), inbox.listFiles().orEmpty().toList())
+            } finally {
+                if (caller.isAlive) caller.destroyForcibly()
+            }
+        }
+    }
+
+    @Test fun aTakenBackRequestCancelsTheOutstandingWork() = runBlocking {
+        val ack = File(inbox, "wait.ack").apply { createNewFile() }
+        val waiting = CompletableDeferred<Unit>()
+        val cleanedUp = CompletableDeferred<Unit>()
+        val work = async {
+            whilePhoneRequestIsAcknowledged(ack) {
+                try {
+                    waiting.complete(Unit)
+                    awaitCancellation()
+                } finally {
+                    cleanedUp.complete(Unit)
+                }
+            }
+        }
+        withTimeout(3_000) {
+            waiting.await()
+            assertTrue(ack.delete())
+            work.join()
+            assertTrue(work.isCancelled)
+            assertTrue(cleanedUp.isCompleted)
+        }
+    }
+
+    @Test fun aRequestTakenBackBeforeWorkStartsDoesNotRun() = runBlocking {
+        val ack = File(inbox, "missing.ack")
+        var started = false
+        val work = async { whilePhoneRequestIsAcknowledged(ack) { started = true } }
+        withTimeout(3_000) { work.join() }
+        assertTrue(work.isCancelled)
+        assertEquals(false, started)
     }
 
     @Test fun commandsAgree() {

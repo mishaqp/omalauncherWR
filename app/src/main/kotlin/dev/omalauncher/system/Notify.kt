@@ -16,6 +16,7 @@ fun Context.postNotification(
     text: String?,
     openIntent: Intent? = null,
     expiresIn: Long? = null,
+    tag: String? = null,
 ): Boolean {
     val nm = getSystemService(NotificationManager::class.java)
     if (!nm.areNotificationsEnabled()) return false
@@ -34,7 +35,7 @@ fun Context.postNotification(
             .setAutoCancel(true)
             .apply { if (expiresIn != null) setTimeoutAfter(expiresIn) }
             .build()
-    nm.notify(channel, id, n)
+    nm.notify(tag ?: channel, if (tag == null) id else 0, n)
     return true
 }
 

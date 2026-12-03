@@ -109,6 +109,53 @@ class KwgtDraftTest {
         ZipFile(archive).use { assertTrue(it.getEntry("preset.json").size > 0) }
     }
 
+    @Test fun detectsAnAlreadyConfirmedDraftDespiteFreshRevisionStamps() {
+        val draft = files.newFolder()
+        val input = File(draft, "preset.json").apply { writeText(presetText()) }
+        val bitmap = File(draft, "bitmaps/sun.png").apply {
+            parentFile!!.mkdir()
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        val dir = files.newFolder()
+        val confirmed = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        val retry = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt")
+        confirmed.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, confirmed.name) }
+        val parsed = JSONObject(input.readText())
+        input.writeText(JSONObject().put("preset_root", parsed.getJSONObject("preset_root")).put("preset_info", parsed.getJSONObject("preset_info")).toString(2))
+        retry.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, retry.name) }
+        assertTrue(KwgtDraft.sameContent(confirmed, retry))
+
+        bitmap.writeBytes(byteArrayOf(3, 2, 1))
+        retry.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, retry.name) }
+        assertFalse(KwgtDraft.sameContent(confirmed, retry))
+
+        bitmap.delete()
+        retry.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, retry.name) }
+        assertFalse(KwgtDraft.sameContent(confirmed, retry))
+    }
+
+    @Test fun neverAcknowledgesADifferentTitleAsThePreviousRevision() {
+        val draft = files.newFolder()
+        val input = File(draft, "preset.json").apply { writeText(presetText()) }
+        val dir = files.newFolder()
+        val original = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        val renamed = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt")
+        original.outputStream().use { pack(draft, it) }
+        input.writeText(presetText().replace("Morning", "Evening"))
+        renamed.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, renamed.name) }
+        assertFalse(KwgtDraft.sameContent(original, renamed))
+    }
+
+    @Test fun evictsOnlyExpiredEditSeedsAndRetainsTheRunningDraft() {
+        val sessions = KwgtDraftSessions<File> { it }
+        val seeds = (1..25).associateWith { index -> files.newFolder().also { File(it, "preset.json").writeText(presetText()) } }
+        for ((index, seed) in seeds) sessions.remember(index.toString(), seed, running = "1")
+        assertEquals(seeds.getValue(1), sessions["1"])
+        assertNull(sessions["2"])
+        assertFalse(seeds.getValue(2).exists())
+        for (index in (3..25) + 1) assertTrue(seeds.getValue(index).isDirectory)
+    }
+
     @Test fun createsTheKustomSingleTapShapeWithTheExactSelectedIntent() {
         val intent = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=example/.Clock;end"
         val json = kwgtLaunchTap(intent)

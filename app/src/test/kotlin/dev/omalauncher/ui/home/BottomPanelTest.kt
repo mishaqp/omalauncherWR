@@ -1,9 +1,19 @@
 package dev.omalauncher.ui.home
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BottomPanelTest {
+    @Test
+    fun hiddenOrCustomPanelWithSwipeUpOffLeavesAMenuEntryToTheDrawer() {
+        assertTrue(BottomPanel.Hidden.drawerMenuFallback(Gestures.NONE))
+        assertTrue(BottomPanel.Custom.drawerMenuFallback(Gestures.NONE))
+        assertFalse(BottomPanel.Standard.drawerMenuFallback(Gestures.NONE))
+        assertFalse(BottomPanel.Hidden.drawerMenuFallback("drawer.owl"))
+    }
+
     @Test
     fun onlyCustomModeUsesTheWidget() {
         assertEquals(BottomPanel.Custom, BottomPanel.resolve("custom", customReady = true))

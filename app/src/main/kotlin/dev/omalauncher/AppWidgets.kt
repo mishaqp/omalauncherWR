@@ -13,7 +13,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.LauncherApps
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
@@ -213,9 +215,7 @@ class AppWidgetCatalog(
         return intent.setComponent(handler)
     }
 
-    fun needsConfiguring(info: AppWidgetProviderInfo) =
-        info.configure != null &&
-            (android.os.Build.VERSION.SDK_INT < 31 || info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0)
+    fun needsConfiguring(info: AppWidgetProviderInfo) = needsAppWidgetConfiguration(info, Build.VERSION.SDK_INT)
 
     fun reconfigurable(info: AppWidgetProviderInfo) = info.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
 
@@ -266,30 +266,22 @@ class AppWidgetCatalog(
         val metrics = context.resources.displayMetrics
         val columns = layout.columnsOf(screen)
         val current = layout.screen == screen
-        val (cellW, cellH, gap) =
+        val geometry =
             layout.geometry.takeIf { current } ?: run {
                 val gap = Math.round(6 * metrics.density)
                 val cell = (metrics.widthPixels - gap) / columns.toFloat()
                 Triple(cell, cell, gap)
             }
         val rows = layout.grid?.second?.takeIf { current && it > 0 } ?: Int.MAX_VALUE
-        fun span(px: Int, cell: Float) = ceil((px + gap) / cell.coerceAtLeast(1f)).toInt().coerceAtLeast(1)
-
-        fun cells(
-            across: Int,
-            down: Int,
-        ): Pair<Int, Int> {
-            val (w, h) = if (current && layout.turned) span(down, cellH) to span(across, cellW) else span(across, cellW) to span(down, cellH)
-            return w.coerceAtMost(columns) to h.coerceAtMost(rows)
-        }
-        val size = cells(info.minWidth, info.minHeight)
-        val resizes = info.resizeMode
-        val min =
-            cells(
-                if (resizes and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0 && info.minResizeWidth > 0) info.minResizeWidth else info.minWidth,
-                if (resizes and AppWidgetProviderInfo.RESIZE_VERTICAL != 0 && info.minResizeHeight > 0) info.minResizeHeight else info.minHeight,
-            )
-        return AndroidWidget(id, page, info.provider, label(info), size, minOf(min.first, size.first) to minOf(min.second, size.second))
+        val padding = Rect()
+        AppWidgetHostView.getDefaultPaddingForWidget(context, info.provider, padding)
+        val size = widgetGridSize(
+            info, geometry, columns to rows, current && layout.turned,
+            (padding.left + padding.right) to (padding.top + padding.bottom),
+            target = if (Build.VERSION.SDK_INT >= 31) info.targetCellWidth to info.targetCellHeight else null,
+            maxResize = if (Build.VERSION.SDK_INT >= 31) info.maxResizeWidth to info.maxResizeHeight else null,
+        )
+        return AndroidWidget(id, page, info.provider, label(info), size.initial, size.minimum)
     }
 
     fun label(info: AppWidgetProviderInfo): String = runCatching { info.loadLabel(context.packageManager) }.getOrNull() ?: info.provider.shortClassName
@@ -300,6 +292,44 @@ class AppWidgetCatalog(
         private const val HOST_ID = 1024
         private const val MAX_PENDING_AGE = 24 * 60 * 60 * 1000L
     }
+}
+
+internal fun needsAppWidgetConfiguration(info: AppWidgetProviderInfo, sdk: Int): Boolean {
+    val optional = AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL or AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
+    return info.configure != null && (sdk < 31 || info.widgetFeatures and optional != optional)
+}
+
+internal data class WidgetGridSize(
+    val initial: Pair<Int, Int>,
+    val minimum: Pair<Int, Int>,
+)
+
+internal fun widgetGridSize(
+    info: AppWidgetProviderInfo,
+    geometry: Triple<Float, Float, Int>,
+    grid: Pair<Int, Int>,
+    turned: Boolean,
+    padding: Pair<Int, Int>,
+    target: Pair<Int, Int>? = null,
+    maxResize: Pair<Int, Int>? = null,
+): WidgetGridSize {
+    val (cellW, cellH, gap) = geometry
+    val (columns, rows) = grid
+    val (widthLimit, heightLimit) = if (turned) rows to columns else grid
+    fun span(px: Int, pad: Int, cell: Float) = ceil((px.toDouble() + pad + gap) / cell.coerceAtLeast(1f)).toInt().coerceAtLeast(1)
+    fun width(px: Int) = span(px, padding.first, cellW)
+    fun height(px: Int) = span(px, padding.second, cellH)
+    fun logical(w: Int, h: Int) = if (turned) minOf(h, columns) to minOf(w, rows) else minOf(w, columns) to minOf(h, rows)
+
+    val horizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0
+    val vertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0
+    val minW = width(info.minResizeWidth.takeIf { horizontal && it in 1..info.minWidth } ?: info.minWidth)
+    val minH = height(info.minResizeHeight.takeIf { vertical && it in 1..info.minHeight } ?: info.minHeight)
+    val maxW = maxResize?.first?.takeIf { horizontal && it > 0 && it >= info.minWidth }?.let(::width) ?: widthLimit
+    val maxH = maxResize?.second?.takeIf { vertical && it > 0 && it >= info.minHeight }?.let(::height) ?: heightLimit
+    val (w, h) = target?.takeIf { (w, h) -> w in minW..minOf(maxW, widthLimit) && h in minH..minOf(maxH, heightLimit) }
+        ?: (width(info.minWidth) to height(info.minHeight))
+    return WidgetGridSize(logical(w, h), logical(minOf(minW, w), minOf(minH, h)))
 }
 
 private class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
@@ -379,7 +409,7 @@ fun sizeWidget(
     width: Float,
     height: Float,
 ) {
-    if (android.os.Build.VERSION.SDK_INT >= 31) {
+    if (Build.VERSION.SDK_INT >= 31) {
         view.updateAppWidgetSize(Bundle(), listOf(SizeF(width, height)))
     } else {
         @Suppress("DEPRECATION")

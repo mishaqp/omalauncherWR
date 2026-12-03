@@ -1,5 +1,6 @@
 package dev.omalauncher
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -41,12 +42,18 @@ class KwgtBindActivity : ComponentActivity() {
         private const val TOKEN = "kwgt-draft"
         private const val BIND = 1
 
+        private fun notificationTag(token: String) = "kwgt-bind/$token"
+
+        internal fun dismissNotification(context: Context, token: String) {
+            context.getSystemService(NotificationManager::class.java).cancel(notificationTag(token), 0)
+        }
+
         internal fun open(context: Context, token: String, remote: Boolean) {
             val intent = Intent(context, KwgtBindActivity::class.java).putExtra(TOKEN, token)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             if (remote && context.postNotification(
                     "linux", context.getString(R.string.linux_notify_channel), context.getString(R.string.android_widgets_title),
-                    context.getString(R.string.kwgt_bind_request), openIntent = intent, expiresIn = 70_000L,
+                    context.getString(R.string.kwgt_bind_request), openIntent = intent, expiresIn = 70_000L, tag = notificationTag(token),
                 )
             ) return
             context.startActivity(intent)

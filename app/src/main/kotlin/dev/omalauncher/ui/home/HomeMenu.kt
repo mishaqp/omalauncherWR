@@ -78,6 +78,7 @@ internal fun VoiceEditAction(onClick: () -> Unit) {
 fun HomeMenu(
     runtime: Runtime,
     state: LauncherState,
+    drawerFallback: Boolean,
 ) {
     if (!state.homeMenuOpen) return
     val engine = runtime.widgets
@@ -127,6 +128,12 @@ fun HomeMenu(
             SettingsButton(runtime) {
                 state.homeMenuOpen = false
                 state.show()
+            }
+        }
+        if (drawerFallback) {
+            MenuItem(stringResource(R.string.drawer_search_apps)) {
+                state.homeMenuOpen = false
+                state.open()
             }
         }
         MenuItem(stringResource(R.string.home_browse_store)) {

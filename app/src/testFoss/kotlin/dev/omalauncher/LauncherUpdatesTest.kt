@@ -2,12 +2,25 @@ package dev.omalauncher
 
 import dev.omalauncher.LauncherUpdates.Companion.compareVersions
 import dev.omalauncher.LauncherUpdates.Companion.newerRelease
+import dev.omalauncher.LauncherUpdates.Companion.releaseFeed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LauncherUpdatesTest {
+    @Test fun personalBuildDoesNotCheckOfficialReleases() {
+        assertNull(releaseFeed("dev.omalauncher.personal", installer = null))
+    }
+
+    @Test fun upstreamSideloadUsesTheOfficialReleaseFeed() {
+        assertEquals("https://api.github.com/repos/SimonSchubert/omalauncher/releases?per_page=20", releaseFeed("dev.omalauncher", installer = null))
+    }
+
+    @Test fun fdroidManagesUpdatesForItsInstalls() {
+        assertNull(releaseFeed("dev.omalauncher", installer = "org.fdroid.fdroid"))
+    }
+
     private fun release(
         tag: String,
         draft: Boolean = false,

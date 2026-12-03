@@ -199,6 +199,12 @@ enable -f /usr/lib/bash/sleep sleep 2>/dev/null && fast=1
 enable -f /usr/lib/bash/rm rm 2>/dev/null
 
 id="${EPOCHREALTIME/./}-$$"
+if [ "$1" = kwgt ]; then
+  trap 'rm -f -- "$inbox/$id.req" "$inbox/$id.ack" "$inbox/$id.done"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+fi
 # Each ended by a NUL: a notification's text can span lines. Written in place, not
 # moved there: the launcher reads it once it's closed.
 printf '%s\0' "$@" >"$inbox/$id.req"
@@ -213,6 +219,7 @@ while :; do
     IFS= read -r -d '' reply <"$inbox/$id.done"
     reply=${reply%$'\n'}
     rm -f "$inbox/$id.done" "$inbox/$id.ack"
+    trap - EXIT
     case ${reply%%$'\n'*} in
       ok)
         [ "$reply" = ok ] || printf '%s\n' "${reply#*$'\n'}"
