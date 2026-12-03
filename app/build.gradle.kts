@@ -24,8 +24,8 @@ android {
         applicationId = "dev.omalauncher.personal"
         minSdk = 29
         targetSdk = 37
-        versionCode = 106
-        versionName = "1.15.0-panel.16"
+        versionCode = 107
+        versionName = "1.15.0-panel.17"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -198,6 +198,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.commons.compress)
+    implementation(libs.markdown)
     implementation(libs.androidsvg)
     implementation(libs.zxing.core)
     implementation(project(":owl"))

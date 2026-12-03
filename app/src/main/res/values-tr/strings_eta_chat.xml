@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">ChatGPT ile girişin tamamlanması bekleniyor…</string>
     <string name="eta_chat_codex_connected">ChatGPT ile giriş yapıldı.</string>
     <string name="eta_chat_codex_disconnect">ChatGPT bağlantısını kes</string>
+    <string name="eta_chat_prompt_arch_status">Arch ortamım hazır mı?</string>
+    <string name="eta_chat_prompt_linux_apps">Linux uygulamalarımı göster.</string>
+    <string name="eta_chat_prompt_widget_review">Bu widget’ı incele ve bir iyileştirme öner.</string>
+    <string name="eta_chat_tool_show_output">Sonucu göster</string>
+    <string name="eta_chat_tool_hide_output">Sonucu gizle</string>
+    <string name="eta_chat_latest">Son mesaja git</string>
+    <string name="eta_chat_history_changed">Bu sohbet başka bir pencerede değişti. En güncel sürümü yükledim.</string>
+    <string name="eta_chat_provider_connected">Bağlı</string>
+    <string name="eta_chat_provider_not_configured">Yapılandırılmadı</string>
+    <string name="eta_chat_codex_reconnect_notice">ChatGPT oturumunun süresi doldu. Devam etmek için yeniden oturum aç.</string>
+    <string name="eta_chat_codex_reconnect">Yeniden oturum aç</string>
+    <string name="eta_chat_history_full">Bu sohbet depolama sınırına ulaştı. Devam etmek için yeni bir sohbet başlat.</string>
 </resources>

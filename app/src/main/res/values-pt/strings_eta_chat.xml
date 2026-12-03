@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">Aguardando a conclusão do login com ChatGPT…</string>
     <string name="eta_chat_codex_connected">Sessão iniciada com ChatGPT.</string>
     <string name="eta_chat_codex_disconnect">Desconectar o ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">Meu ambiente Arch está pronto?</string>
+    <string name="eta_chat_prompt_linux_apps">Mostre meus aplicativos Linux.</string>
+    <string name="eta_chat_prompt_widget_review">Revise este widget e sugira uma melhoria.</string>
+    <string name="eta_chat_tool_show_output">Mostrar resultado</string>
+    <string name="eta_chat_tool_hide_output">Ocultar resultado</string>
+    <string name="eta_chat_latest">Ir para a última mensagem</string>
+    <string name="eta_chat_history_changed">Esta conversa mudou em outra janela. A versão mais recente foi carregada.</string>
+    <string name="eta_chat_provider_connected">Conectado</string>
+    <string name="eta_chat_provider_not_configured">Não configurado</string>
+    <string name="eta_chat_codex_reconnect_notice">Sua sessão do ChatGPT expirou. Entre novamente para continuar.</string>
+    <string name="eta_chat_codex_reconnect">Entrar novamente</string>
+    <string name="eta_chat_history_full">Esta conversa atingiu o limite de armazenamento. Inicie uma nova conversa para continuar.</string>
 </resources>

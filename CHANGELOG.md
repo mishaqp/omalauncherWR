@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.17 (versionCode 107)
+
+- Render Markdown in Eta replies, with formatted lists and headings, copyable code and scrollable tables. Make chat bubbles, the composer, history, model selection and provider setup easier to read across launcher themes.
+- Keep full saved conversations independent of the model's shorter context and prevent one chat window from overwriting or restoring a conversation changed in another. Offer a direct ChatGPT reconnect when the saved session is no longer valid.
+
 ## 1.15.0-panel.16 (versionCode 106)
 
 - Embed Eta's chat, model picker, conversation history and adapted agent loop in Personal. Choose direct DeepSeek, OpenAI API, OpenRouter, or the built-in Codex account mode. The chat can find and open Android apps, use the existing Arch guest for local coding and package operations, and create, update or move launcher-managed widget drafts.

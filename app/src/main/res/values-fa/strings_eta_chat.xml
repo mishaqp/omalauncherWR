@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">در انتظار تکمیل ورود با ChatGPT…</string>
     <string name="eta_chat_codex_connected">با ChatGPT وارد شده‌اید.</string>
     <string name="eta_chat_codex_disconnect">قطع اتصال ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">آیا محیط Arch من آماده است؟</string>
+    <string name="eta_chat_prompt_linux_apps">برنامه‌های لینوکس من را نشان بده.</string>
+    <string name="eta_chat_prompt_widget_review">این ابزارک را بررسی کن و پیشنهادی برای بهتر شدنش بده.</string>
+    <string name="eta_chat_tool_show_output">نمایش نتیجه</string>
+    <string name="eta_chat_tool_hide_output">پنهان کردن نتیجه</string>
+    <string name="eta_chat_latest">رفتن به آخرین پیام</string>
+    <string name="eta_chat_history_changed">این گفتگو در پنجرهٔ دیگری تغییر کرده است. آخرین نسخه را بارگیری کردم.</string>
+    <string name="eta_chat_provider_connected">متصل</string>
+    <string name="eta_chat_provider_not_configured">تنظیم نشده</string>
+    <string name="eta_chat_codex_reconnect_notice">نشست ChatGPT شما منقضی شده است. برای ادامه دوباره وارد شوید.</string>
+    <string name="eta_chat_codex_reconnect">ورود دوباره</string>
+    <string name="eta_chat_history_full">این گفتگو به سقف فضای ذخیره‌سازی رسیده است. برای ادامه یک گفتگوی جدید شروع کنید.</string>
 </resources>

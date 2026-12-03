@@ -1,0 +1,125 @@
+package dev.omalauncher.eta
+
+import java.io.IOException
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal class EtaHistoryConflict : IOException("The conversation changed")
+internal class EtaHistoryFull : IOException("The conversation storage limit was reached")
+
+internal data class EtaHistorySnapshot(val revision: String? = null, val messages: List<EtaMessage> = emptyList())
+internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
+
+internal class EtaConversationArchive(
+    private val historyName: String,
+    private val read: (String, Int) -> String?,
+    private val write: (String, String) -> Unit,
+    private val delete: (String) -> Unit,
+) {
+    private data class Entry(val summary: EtaConversationSummary, val revision: String)
+    private val indexName = "index-$historyName"
+
+    private companion object {
+        val lock = Any()
+        val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+        const val ORIGINAL = "original"
+        const val BODY_LIMIT = 8 * 1024 * 1024
+        const val INDEX_LIMIT = 1024 * 1024
+        const val ENCRYPTION_OVERHEAD = 28
+        const val CONVERSATION_LIMIT = 512
+    }
+
+    private fun validId(id: String) = id == "legacy" || uuid.matches(id)
+
+    private fun bodyName(entry: Entry): String {
+        val id = entry.summary.id
+        val original = if (id == "legacy") historyName else "$id-$historyName"
+        return if (entry.revision == ORIGINAL) original else "${entry.revision}-$original"
+    }
+
+    private fun summary(id: String, messages: List<EtaMessage>) = EtaConversationSummary(
+        id,
+        messages.firstOrNull { it.role == "user" }?.text.orEmpty().trim().etaTextPrefix(100),
+        messages.lastOrNull { it.role in setOf("assistant", "user") && it.text.isNotBlank() }?.text.orEmpty().trim().etaTextPrefix(140),
+    )
+
+    private fun decodeBody(text: String): List<EtaMessage> {
+        val rows = JSONArray(text)
+        return List(rows.length()) { i ->
+            val row = rows.getJSONObject(i)
+            val provider = EtaProviderId.entries.firstOrNull { it.name == row.optString("provider") }
+            EtaMessage(row.getString("role"), row.getString("text"), row.optString("message").ifBlank { null }, provider)
+        }
+    }
+
+    private fun index(): List<Entry> {
+        val text = read(indexName, INDEX_LIMIT)
+        if (text == null) {
+            val messages = read(historyName, BODY_LIMIT)?.let(::decodeBody).orEmpty()
+            return if (messages.isEmpty()) emptyList() else listOf(Entry(summary("legacy", messages), ORIGINAL))
+        }
+        val rows = JSONArray(text)
+        return List(rows.length()) { i ->
+            val row = rows.getJSONObject(i)
+            val id = row.getString("id")
+            val revision = row.optString("revision", ORIGINAL)
+            require(validId(id) && (revision == ORIGINAL || uuid.matches(revision)))
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision)
+        }
+    }
+
+    fun conversations(): List<EtaConversationSummary> = synchronized(lock) { index().map { it.summary } }
+
+    fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
+        require(validId(id))
+        val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
+        val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
+        EtaHistorySnapshot(entry.revision, decodeBody(body))
+    }
+
+    fun checkRevision(id: String, expected: String?) = synchronized(lock) {
+        require(validId(id))
+        if (index().firstOrNull { it.summary.id == id }?.revision != expected) throw EtaHistoryConflict()
+    }
+
+    fun save(id: String, expected: String?, messages: List<EtaMessage>): EtaHistoryCommit = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val old = entries.firstOrNull { it.summary.id == id }
+        if (old?.revision != expected) throw EtaHistoryConflict()
+        val remaining = entries.filter { it.summary.id != id }
+        val fresh = if (messages.isEmpty()) null else {
+            if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
+            Entry(summary(id, messages), UUID.randomUUID().toString())
+        }
+        val next = listOfNotNull(fresh) + remaining
+        val newIndex = JSONArray(next.map { entry ->
+            JSONObject().put("id", entry.summary.id).put("title", entry.summary.title)
+                .put("preview", entry.summary.preview).put("revision", entry.revision)
+        }).toString()
+        ensureFits(newIndex, INDEX_LIMIT)
+        if (fresh != null) {
+            val body = JSONArray(messages.map { message ->
+                JSONObject().put("role", message.role).put("text", message.text)
+                    .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
+            }).toString()
+            ensureFits(body, BODY_LIMIT)
+            write(bodyName(fresh), body)
+        }
+        try {
+            write(indexName, newIndex)
+        } catch (failure: Exception) {
+            if (fresh != null) runCatching { delete(bodyName(fresh)) }
+            throw failure
+        }
+        if (old != null) runCatching { delete(bodyName(old)) }
+        EtaHistoryCommit(fresh?.revision, next.map { it.summary })
+    }
+
+    private fun ensureFits(text: String, limit: Int) {
+        if (text.length > limit - ENCRYPTION_OVERHEAD || text.encodeToByteArray().size > limit - ENCRYPTION_OVERHEAD) {
+            throw EtaHistoryFull()
+        }
+    }
+}

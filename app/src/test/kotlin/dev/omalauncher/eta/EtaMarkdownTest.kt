@@ -1,0 +1,77 @@
+package dev.omalauncher.eta
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class EtaMarkdownTest {
+    @Test fun russianHeadingAndEmphasizedListAreReadableWithoutTheirMarkers() {
+        val blocks = parseEtaMarkdown("## Результат\n\n- **KWGT** установлен\n- Выберите *виджет* и `OWL`")
+        val heading = blocks[0] as EtaMd.Heading
+        assertEquals(2, heading.level)
+        assertEquals("Результат", heading.body.text)
+        val items = (blocks[1] as EtaMd.Items).items
+        val first = (items[0].blocks.single() as EtaMd.Paragraph).body
+        assertEquals("KWGT установлен", first.text)
+        assertEquals("KWGT", first.styled(EtaMdMark.Bold))
+        val second = (items[1].blocks.single() as EtaMd.Paragraph).body
+        assertEquals("Выберите виджет и OWL", second.text)
+        assertEquals("виджет", second.styled(EtaMdMark.Italic))
+        assertEquals("OWL", second.styled(EtaMdMark.Code))
+    }
+
+    @Test fun orderedStartNestedListsQuotesAndFencesKeepTheirStructure() {
+        val blocks = parseEtaMarkdown("3. Шаг\n   - вложенный\n4. Готово\n\n> Цитата\n\n```kotlin\nval text = \"**буквально**\"\n  println(text)\n```")
+        val items = (blocks[0] as EtaMd.Items).items
+        assertEquals(listOf("3.", "4."), items.map { it.marker })
+        assertTrue(items.first().blocks.last() is EtaMd.Items)
+        assertEquals("Цитата", (((blocks[1] as EtaMd.Quote).blocks.single()) as EtaMd.Paragraph).body.text)
+        assertEquals(EtaMd.Code("kotlin", "val text = \"**буквально**\"\n  println(text)"), blocks.last())
+    }
+
+    @Test fun tablesContainStyledCellsAndNormalizeMissingData() {
+        val table = parseEtaMarkdown("| Имя | Значение |\n| --- | :---: |\n| **A** | 42 |\n| B |").single() as EtaMd.Table
+        assertEquals(listOf("Имя", "Значение"), table.rows.first().map { it.text })
+        assertEquals("A", table.rows[1][0].styled(EtaMdMark.Bold))
+        assertEquals("", table.rows[2][1].text)
+    }
+
+    @Test fun linksAreExplicitWebTargetsAndImagesAndHtmlAreInert() {
+        val body = (parseEtaMarkdown("[Сайт](https://example.org/a) [Запуск](intent://bad) ![Фото](https://tracker.test/pixel) <i>текст</i>").single() as EtaMd.Paragraph).body
+        assertEquals(listOf("https://example.org/a"), body.marks.mapNotNull { it.url })
+        assertTrue(body.text.contains("Запуск"))
+        assertTrue(body.text.contains("Фото"))
+        assertFalse(body.text.contains("tracker.test"))
+        assertTrue(body.text.contains("<i>текст</i>"))
+    }
+
+    @Test fun openFenceAndUnmatchedEmphasisRemainReadableWhileStreaming() {
+        assertEquals(EtaMd.Code("sh", "echo '**x**'"), parseEtaMarkdown("```sh\necho '**x**'").single())
+        assertEquals("Пока **не", (parseEtaMarkdown("Пока **не").single() as EtaMd.Paragraph).body.text)
+        assertEquals("готово", (parseEtaMarkdown("**готово**").single() as EtaMd.Paragraph).body.styled(EtaMdMark.Bold))
+        val escaped = (parseEtaMarkdown("\\*буквально\\* и `имя_файла`").single() as EtaMd.Paragraph).body
+        assertEquals("*буквально* и имя_файла", escaped.text)
+    }
+
+    @Test fun boundedRenderingKeepsOversizeInputAsSelectablePlainText() {
+        val text = "абв".repeat(12_000)
+        assertEquals(text, (parseEtaMarkdown(text).single() as EtaMd.Paragraph).body.text)
+    }
+
+    @Test fun malformedReferenceDestinationsCannotBreakOtherChatRows() {
+        val text = "[ссылка][x]\n\n[x]: https://example.org/&#xffffffff;"
+        val parsed = parseEtaMarkdown(text)
+        assertTrue(parsed.isNotEmpty())
+        assertTrue((parsed.first() as EtaMd.Paragraph).body.text.contains("ссылка"))
+    }
+
+    @Test fun textEntitiesDecodeWhileInlineCodeAndEscapedEntitiesStayLiteral() {
+        val raw = "5 &lt; 7 &amp; &#x1F326; и `&lt;` и \\&amp;"
+        val body = (parseEtaMarkdown(raw).single() as EtaMd.Paragraph).body
+        assertEquals("5 < 7 & 🌦 и &lt; и &amp;", body.text)
+    }
+
+    private fun EtaRich.styled(mark: EtaMdMark): String {
+        val span = marks.single { it.kind == mark }
+        return text.substring(span.start, span.end)
+    }
+}

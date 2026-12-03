@@ -29,6 +29,9 @@ The launcher includes the [license text](app/src/main/assets/licenses/gpl-3.0.tx
   from [`AITypingIndicator` in `ChatMessageItem.kt`](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L211-L238).
 * `eta/EtaV4Navigation.kt` and `eta/EtaV4ChatBody.kt` adapt the model picker, conversation pane,
   chat timeline and composer from Eta's native UI. The source headers link the exact donor components.
+* `eta/EtaMarkdownParser.kt` adapts Eta's Markdown document conversion under GPL-3.0-only.
+  The original source is linked in the file header. The [JetBrains Markdown JVM library](https://github.com/JetBrains/markdown)
+  is bundled at version `0.7.18` under [Apache-2.0](app/src/main/assets/licenses/apache-2.0.txt).
 * `eta/EtaCodexAuth.kt`, `eta/EtaCodexOidc.kt`, `eta/EtaCodexProvider.kt` and
   `eta/EtaCodexResponses.kt` adapt Eta's Codex account connection, token handling, model catalogue
   and Responses provider to the launcher. Each source header links the pinned originals.

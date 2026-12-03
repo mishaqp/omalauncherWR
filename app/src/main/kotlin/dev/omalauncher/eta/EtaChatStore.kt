@@ -20,15 +20,33 @@ internal const val ETA_PROMPT_LIMIT = 4_000
 internal const val ETA_REPLY_LIMIT = 16_000
 internal const val ETA_MODEL_ID_LIMIT = 180
 internal const val ETA_KEY_LIMIT = 512
-private const val HISTORY_MESSAGES = 40
-private const val HISTORY_CHARACTERS = 64 * 1024
 private const val TRANSCRIPT_CHARACTERS = 160 * 1024
-private const val HISTORY_FILE_BYTES = TRANSCRIPT_CHARACTERS * 6 + 4096
-private const val MAX_CONVERSATIONS = 512
 private const val MAX_PROFILES = 128
 
 internal data class EtaProfiles(val selected: String?, val profiles: List<EtaConfig>) {
     val active: EtaConfig? get() = profiles.firstOrNull { it.profileKey == selected }
+}
+
+internal fun EtaProfiles.withConfiguredModel(
+    provider: EtaProviderId,
+    model: String,
+    newKey: String,
+    editingSession: EtaCodexSession?,
+): EtaProfiles? {
+    if (model.length !in 1..ETA_MODEL_ID_LIMIT || model.any { it.isWhitespace() || it.isISOControl() }) return null
+    val existing = profiles.firstOrNull { it.provider == provider }
+    val session = if (provider == EtaProviderId.CODEX) {
+        val current = existing?.codex ?: return null
+        if (editingSession?.accountId != current.accountId || editingSession.subject != current.subject) return null
+        current
+    } else null
+    val key = if (session != null) "" else newKey.ifEmpty { existing?.apiKey.orEmpty() }
+    if (session == null && (key.length !in 12..ETA_KEY_LIMIT || key.any { it.isWhitespace() || it.isISOControl() })) return null
+    val profile = EtaConfig(key, model, provider, session)
+    val others = profiles.filter { it.profileKey != profile.profileKey }.map {
+        if (it.provider == provider && session == null) it.copy(apiKey = key) else it
+    }
+    return EtaProfiles(profile.profileKey, listOf(profile) + others)
 }
 
 internal data class EtaConversationSummary(val id: String, val title: String, val preview: String)
@@ -51,18 +69,9 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
     return result.toList()
 }
 
-internal fun retainEtaHistory(messages: List<EtaMessage>): List<EtaMessage> {
-    val recent = ArrayList<EtaMessage>(HISTORY_MESSAGES)
-    var characters = 0
-    for (message in messages.asReversed()) {
-        if (message.role !in listOf("user", "assistant") || message.text.isBlank()) continue
-        val text = message.text.etaTextPrefix(ETA_REPLY_LIMIT)
-        if (recent.size == HISTORY_MESSAGES || characters + text.length > HISTORY_CHARACTERS) break
-        recent += EtaMessage(message.role, text)
-        characters += text.length
-    }
-    return recent.asReversed().dropWhile { it.role != "user" }
-}
+internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> =
+    messages.filter { it.role in setOf("user", "assistant") && it.text.isNotBlank() }
+        .map { EtaMessage(it.role, it.text) }
 
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")
@@ -72,8 +81,12 @@ internal class EtaChatStore(context: Context, target: String?) {
     private val configFile = AtomicFile(File(directory, "config.bin"))
     private val profilesFile = AtomicFile(File(directory, "profiles.bin"))
     private val historyName = target?.let { "history-${sha256Hex(it.toByteArray())}.bin" } ?: "history.bin"
-    private val historyFile = AtomicFile(File(directory, historyName))
-    private val conversationFile = AtomicFile(File(directory, "index-$historyName"))
+    val archive = EtaConversationArchive(
+        historyName,
+        { name, limit -> read(AtomicFile(File(directory, name)), limit) },
+        { name, text -> write(AtomicFile(File(directory, name)), text) },
+        { name -> delete(AtomicFile(File(directory, name))) },
+    )
 
     private fun legacyConfig(): EtaConfig? = read(configFile, 8192)?.let { text ->
         val data = JSONObject(text)
@@ -113,61 +126,6 @@ internal class EtaChatStore(context: Context, target: String?) {
     fun changeProfiles(operation: (EtaProfiles) -> EtaProfiles): EtaProfiles = synchronized(files) {
         operation(profiles()).also(::saveProfiles)
     }
-
-    fun conversations(): List<EtaConversationSummary> {
-        val content = read(conversationFile, 1024 * 1024) ?: return history(LEGACY).takeIf(List<EtaMessage>::isNotEmpty)
-            ?.let { listOf(summary(LEGACY, it)) }.orEmpty()
-        val rows = JSONArray(content)
-        return (0 until rows.length().coerceAtMost(MAX_CONVERSATIONS)).mapNotNull { i ->
-            val row = rows.getJSONObject(i)
-            val id = row.getString("id")
-            if (!validConversation(id)) null else EtaConversationSummary(id, row.getString("title"), row.getString("preview"))
-        }.distinctBy { it.id }
-    }
-
-    fun history(id: String): List<EtaMessage> {
-        val file = conversationHistory(id)
-        val data = read(file, HISTORY_FILE_BYTES)?.let(::JSONArray) ?: return emptyList()
-        return retainEtaTranscript(List(data.length().coerceAtMost(140)) { index ->
-            val row = data.getJSONObject(index)
-            val provider = runCatching { EtaProviderId.valueOf(row.optString("provider")) }.getOrNull()
-            EtaMessage(row.getString("role"), row.getString("text"), row.optString("message").ifBlank { null }, provider)
-        })
-    }
-
-    fun saveHistory(id: String, messages: List<EtaMessage>): List<EtaConversationSummary> = synchronized(files) {
-        val file = conversationHistory(id)
-        val existing = conversations().filter { it.id != id }
-        val stored = retainEtaTranscript(messages)
-        require(stored.isEmpty() || existing.size < MAX_CONVERSATIONS) { "Eta conversation limit reached" }
-        val order = if (stored.isEmpty()) {
-            delete(file)
-            existing
-        } else {
-            val data = JSONArray()
-            for (message in stored) {
-                data.put(JSONObject().put("role", message.role).put("text", message.text)
-                    .put("message", message.providerMessage).put("provider", message.providerOrigin?.name))
-            }
-            write(file, data.toString())
-            listOf(summary(id, stored)) + existing
-        }
-        write(conversationFile, JSONArray(order.map {
-            JSONObject().put("id", it.id).put("title", it.title).put("preview", it.preview)
-        }).toString())
-        order
-    }
-
-    private fun conversationHistory(id: String): AtomicFile {
-        require(validConversation(id))
-        return if (id == LEGACY) historyFile else AtomicFile(File(directory, "$id-$historyName"))
-    }
-
-    private fun validConversation(id: String) = id == LEGACY || UUID_PATTERN.matches(id)
-
-    private fun summary(id: String, items: List<EtaMessage>) = EtaConversationSummary(id,
-        items.firstOrNull { it.role == "user" }?.text.orEmpty().trim().etaTextPrefix(100),
-        items.lastOrNull { it.role in setOf("assistant", "user") && it.text.isNotBlank() }?.text.orEmpty().trim().etaTextPrefix(140))
 
     private fun read(file: AtomicFile, limit: Int): String? = synchronized(files) {
         val bytes = try {
@@ -210,8 +168,6 @@ internal class EtaChatStore(context: Context, target: String?) {
         const val ALIAS = "omalauncher-eta-chat-v1"
         const val CIPHER = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
-        const val LEGACY = "legacy"
-        val UUID_PATTERN = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
         val files = Any()
 
         fun key(): SecretKey {

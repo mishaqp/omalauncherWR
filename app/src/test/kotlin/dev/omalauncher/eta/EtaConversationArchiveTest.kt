@@ -1,0 +1,150 @@
+package dev.omalauncher.eta
+
+import java.io.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EtaConversationArchiveTest {
+    private val id = "11111111-2222-4333-8444-555555555555"
+    private val firstTurn = listOf(EtaMessage("user", "First question"), EtaMessage("assistant", "First answer"))
+
+    private class Files {
+        val contents = mutableMapOf<String, String>()
+        var failNextIndexWrite = false
+
+        fun open() = EtaConversationArchive(
+            "history.bin",
+            { name, limit -> contents[name]?.also { require(it.encodeToByteArray().size <= limit) } },
+            { name, text ->
+                if (name == "index-history.bin" && failNextIndexWrite) {
+                    failNextIndexWrite = false
+                    throw IOException("Simulated index write failure")
+                }
+                contents[name] = text
+            },
+            { name -> contents.remove(name) },
+        )
+    }
+
+    @Test
+    fun opensOldIndexAndBothOriginalHistoryFilenames() {
+        val files = Files()
+        files.contents["index-history.bin"] = """
+            [
+              {"id":"legacy","title":"Oldest chat","preview":"Oldest reply"},
+              {"id":"$id","title":"Another chat","preview":"Another reply"}
+            ]
+        """.trimIndent()
+        files.contents["history.bin"] = """
+            [{"role":"user","text":"Oldest chat"},{"role":"assistant","text":"Oldest reply"}]
+        """.trimIndent()
+        files.contents["$id-history.bin"] = """
+            [{"role":"user","text":"Another chat"},{"role":"assistant","text":"Another reply","message":"original wire data","provider":"DEEPSEEK"}]
+        """.trimIndent()
+        val archive = files.open()
+        val oldest = listOf(EtaMessage("user", "Oldest chat"), EtaMessage("assistant", "Oldest reply"))
+        val another = listOf(
+            EtaMessage("user", "Another chat"),
+            EtaMessage("assistant", "Another reply", "original wire data", EtaProviderId.DEEPSEEK),
+        )
+
+        assertEquals(
+            listOf(
+                EtaConversationSummary("legacy", "Oldest chat", "Oldest reply"),
+                EtaConversationSummary(id, "Another chat", "Another reply"),
+            ),
+            archive.conversations(),
+        )
+        assertEquals(oldest, archive.history("legacy").messages)
+        val original = archive.history(id)
+        assertEquals(another, original.messages)
+        val updated = another + EtaMessage("user", "Follow-up")
+        val committed = archive.save(id, original.revision, updated)
+
+        val reopened = files.open()
+        assertEquals(updated, reopened.history(id).messages)
+        assertEquals(committed.revision, reopened.history(id).revision)
+        assertEquals(oldest, reopened.history("legacy").messages)
+    }
+
+    @Test
+    fun staleWindowCannotReplaceOrClearANewerEditOrReviveAClearedChat() {
+        val files = Files()
+        val firstWindow = files.open()
+        val secondWindow = files.open()
+        val beforeCreation = secondWindow.history(id)
+        assertNull(beforeCreation.revision)
+        val initial = firstWindow.save(id, beforeCreation.revision, firstTurn)
+        assertNotNull(initial.revision)
+        assertThrows(EtaHistoryConflict::class.java) { secondWindow.save(id, beforeCreation.revision, firstTurn) }
+
+        val older = secondWindow.history(id)
+        assertEquals(initial.revision, older.revision)
+        val edited = firstTurn + EtaMessage("user", "Second question")
+        val newer = firstWindow.save(id, initial.revision, edited)
+        assertNotEquals(older.revision, newer.revision)
+        assertThrows(EtaHistoryConflict::class.java) { secondWindow.checkRevision(id, older.revision) }
+        assertThrows(EtaHistoryConflict::class.java) { secondWindow.save(id, older.revision, firstTurn) }
+        assertThrows(EtaHistoryConflict::class.java) { secondWindow.save(id, older.revision, emptyList()) }
+        assertEquals(edited, secondWindow.history(id).messages)
+
+        secondWindow.save(id, newer.revision, emptyList())
+        assertThrows(EtaHistoryConflict::class.java) { firstWindow.save(id, newer.revision, edited) }
+        assertTrue(files.open().history(id).messages.isEmpty())
+        assertTrue(files.open().conversations().isEmpty())
+    }
+
+    @Test
+    fun failedIndexWritePreservesReadableMessagesRevisionAndSummaryForEditsAndClears() {
+        val files = Files()
+        val writer = files.open()
+        val committed = writer.save(id, null, firstTurn)
+        val before = writer.conversations()
+
+        for (replacement in listOf(firstTurn + EtaMessage("user", "New question"), emptyList())) {
+            files.failNextIndexWrite = true
+            assertThrows(IOException::class.java) { writer.save(id, committed.revision, replacement) }
+            val reader = files.open()
+            val persisted = reader.history(id)
+            assertEquals(committed.revision, persisted.revision)
+            assertEquals(firstTurn, persisted.messages)
+            assertEquals(before, reader.conversations())
+        }
+    }
+
+    @Test
+    fun longConversationRoundTripsWhileDisplayHidesRawToolRows() {
+        val files = Files()
+        val turns = (1..190).flatMap { turn ->
+            listOf(EtaMessage("user", "Question $turn"), EtaMessage("assistant", "Answer $turn"))
+        }
+        val transcript = turns.toMutableList().apply {
+            add(1, EtaMessage("tool", "raw result", "wire data", EtaProviderId.DEEPSEEK))
+        }
+        val saved = files.open().save(id, null, transcript)
+
+        val reloaded = files.open().history(id)
+        assertEquals(saved.revision, reloaded.revision)
+        assertEquals(transcript, reloaded.messages)
+        assertEquals(turns, etaDisplayHistory(reloaded.messages))
+    }
+
+    @Test
+    fun oversizedUpdateLeavesPreviousConversationReadable() {
+        val files = Files()
+        val writer = files.open()
+        val before = writer.save(id, null, firstTurn)
+        val tooLarge = firstTurn + EtaMessage("user", "x".repeat(8 * 1024 * 1024 + 1))
+
+        assertThrows(Exception::class.java) { writer.save(id, before.revision, tooLarge) }
+
+        val persisted = files.open().history(id)
+        assertEquals(before.revision, persisted.revision)
+        assertEquals(firstTurn, persisted.messages)
+    }
+}

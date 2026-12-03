@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">في انتظار اكتمال تسجيل الدخول باستخدام ChatGPT…</string>
     <string name="eta_chat_codex_connected">تم تسجيل الدخول باستخدام ChatGPT.</string>
     <string name="eta_chat_codex_disconnect">قطع اتصال ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">هل بيئة Arch لديّ جاهزة؟</string>
+    <string name="eta_chat_prompt_linux_apps">اعرض تطبيقات Linux لديّ.</string>
+    <string name="eta_chat_prompt_widget_review">راجع هذه الأداة المصغّرة واقترح تحسينًا.</string>
+    <string name="eta_chat_tool_show_output">عرض النتيجة</string>
+    <string name="eta_chat_tool_hide_output">إخفاء النتيجة</string>
+    <string name="eta_chat_latest">الانتقال إلى أحدث رسالة</string>
+    <string name="eta_chat_history_changed">تغيّرت هذه المحادثة في نافذة أخرى. أعدت تحميل أحدث نسخة.</string>
+    <string name="eta_chat_provider_connected">متصل</string>
+    <string name="eta_chat_provider_not_configured">غير مُعَدّ</string>
+    <string name="eta_chat_codex_reconnect_notice">انتهت صلاحية جلسة ChatGPT. سجّل الدخول مرة أخرى للمتابعة.</string>
+    <string name="eta_chat_codex_reconnect">تسجيل الدخول من جديد</string>
+    <string name="eta_chat_history_full">وصلت هذه المحادثة إلى الحد الأقصى للتخزين. ابدأ محادثة جديدة للمتابعة.</string>
 </resources>

@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">Очікуємо на завершення входу через ChatGPT…</string>
     <string name="eta_chat_codex_connected">Вхід через ChatGPT виконано.</string>
     <string name="eta_chat_codex_disconnect">Від’єднати ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">Чи готове моє середовище Arch?</string>
+    <string name="eta_chat_prompt_linux_apps">Покажи мої програми Linux.</string>
+    <string name="eta_chat_prompt_widget_review">Переглянь цей віджет і запропонуй, як його покращити.</string>
+    <string name="eta_chat_tool_show_output">Показати результат</string>
+    <string name="eta_chat_tool_hide_output">Приховати результат</string>
+    <string name="eta_chat_latest">До останнього повідомлення</string>
+    <string name="eta_chat_history_changed">Чат змінився в іншому вікні. Завантажено останню версію.</string>
+    <string name="eta_chat_provider_connected">Підключено</string>
+    <string name="eta_chat_provider_not_configured">Не налаштовано</string>
+    <string name="eta_chat_codex_reconnect_notice">Сеанс ChatGPT завершився. Увійдіть знову, щоб продовжити.</string>
+    <string name="eta_chat_codex_reconnect">Увійти знову</string>
+    <string name="eta_chat_history_full">Досягнуто ліміту зберігання історії цього чату. Почніть новий чат, щоб продовжити.</string>
 </resources>

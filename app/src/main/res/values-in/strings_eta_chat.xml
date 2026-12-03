@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">Menunggu proses masuk dengan ChatGPT selesai…</string>
     <string name="eta_chat_codex_connected">Terhubung dengan ChatGPT.</string>
     <string name="eta_chat_codex_disconnect">Putuskan sambungan ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">क्या मेरा Arch परिवेश तैयार है?</string>
+    <string name="eta_chat_prompt_linux_apps">मेरे Linux ऐप दिखाओ।</string>
+    <string name="eta_chat_prompt_widget_review">इस विजेट की समीक्षा करो और कोई सुधार सुझाओ।</string>
+    <string name="eta_chat_tool_show_output">नतीजा दिखाएँ</string>
+    <string name="eta_chat_tool_hide_output">नतीजा छिपाएँ</string>
+    <string name="eta_chat_latest">नए संदेश पर जाएँ</string>
+    <string name="eta_chat_history_changed">यह चैट दूसरी विंडो में बदल गई थी। उसका नवीनतम संस्करण लोड कर दिया गया है।</string>
+    <string name="eta_chat_provider_connected">कनेक्ट है</string>
+    <string name="eta_chat_provider_not_configured">सेट अप नहीं है</string>
+    <string name="eta_chat_codex_reconnect_notice">आपका ChatGPT सत्र समाप्त हो गया है। जारी रखने के लिए फिर से साइन इन करें।</string>
+    <string name="eta_chat_codex_reconnect">फिर से साइन इन करें</string>
+    <string name="eta_chat_history_full">यह चैट अपनी स्टोरेज सीमा तक पहुँच गई है। जारी रखने के लिए नई चैट शुरू करें।</string>
 </resources>

@@ -12,6 +12,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +29,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     private var runJob: Job? = null
     private var loginJob: Job? = null
     private var transcript: List<EtaMessage> = emptyList()
+    private var revision: String? = null
     private var signingInSession: EtaCodexSession? = null
 
     var config by mutableStateOf<EtaConfig?>(null)
@@ -62,14 +64,13 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         viewModelScope.launch {
             val saved = withinStore {
                 val config = store.profiles()
-                val sessions = store.conversations()
-                Triple(config, sessions, sessions.firstOrNull()?.let { store.history(it.id) }.orEmpty())
+                val sessions = store.archive.conversations()
+                Triple(config, sessions, sessions.firstOrNull()?.let { store.archive.history(it.id) } ?: EtaHistorySnapshot())
             }
             saved.getOrNull()?.let { (settings, sessions, history) ->
                 updateProfiles(settings)
                 conversations = sessions
-                activeConversationId = sessions.firstOrNull()?.id
-                showTranscript(history)
+                showSnapshot(sessions.firstOrNull()?.id, history)
             } ?: run { notice = R.string.eta_chat_storage_error }
             loading = false
         }
@@ -77,25 +78,14 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
 
     fun configure(provider: EtaProviderId, model: String, newKey: String, onSaved: () -> Unit) {
         if (loading || saving || running) return
-        val name = model.trim()
-        val existing = profiles.firstOrNull { it.provider == provider }
-        val session = existing?.codex.takeIf { provider == EtaProviderId.CODEX }
-        val key = if (provider == EtaProviderId.CODEX) "" else newKey.trim().ifEmpty { existing?.apiKey.orEmpty() }
-        if (name.length !in 1..ETA_MODEL_ID_LIMIT || (provider != EtaProviderId.CODEX && key.length !in 12..ETA_KEY_LIMIT) ||
-            (provider == EtaProviderId.CODEX && session == null) ||
-            (name + key).any { it.isWhitespace() || it.isISOControl() }
-        ) {
-            notice = R.string.eta_chat_config_invalid
-            return
-        }
-        val profile = EtaConfig(key, name, provider, session)
+        val editingSession = profiles.firstOrNull { it.provider == provider }?.codex
         updateSaved(onSaved) { stored ->
-            val other = stored.profiles.filter { it.profileKey != profile.profileKey }.map {
-                if (it.provider != provider || provider == EtaProviderId.CODEX) it else it.copy(apiKey = key)
-            }
-            EtaProfiles(profile.profileKey, listOf(profile) + other)
+            stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession)
+                ?: throw ProfileEditRejected(stored)
         }
     }
+
+    private class ProfileEditRejected(val current: EtaProfiles) : Exception()
 
     fun selectProfile(profile: EtaConfig) = updateSaved({}) { stored ->
         require(stored.profiles.any { it.profileKey == profile.profileKey })
@@ -117,24 +107,33 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
             try {
                 val session = codexAuth.login(openBrowser)
                 signingInSession = session
-                val models = runCatching { codex.models(session) }.getOrElse { failure ->
-                    if (failure is CancellationException) throw failure
+                val models = try {
+                    codex.models(session)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    if (failure is EtaCodexAuthException || (failure as? EtaHttpException)?.status == 401) throw failure
                     emptyList()
                 }
                 val latest = signingInSession ?: session
-                val options = models.take(12).map { EtaConfig("", it.slug, EtaProviderId.CODEX, latest) }
-                    .ifEmpty { listOf(EtaConfig("", "gpt-5.3-codex", EtaProviderId.CODEX, latest)) }
                 val result = withinStore {
                     store.changeProfiles { stored ->
-                        val picked = options.first()
+                        val sameAccount = stored.profiles.filter {
+                            it.provider == EtaProviderId.CODEX &&
+                                it.codex?.accountId == latest.accountId && it.codex.subject == latest.subject
+                        }.map { it.copy(codex = latest) }
+                        val options = (models.take(12).map { EtaConfig("", it.slug, EtaProviderId.CODEX, latest) } + sameAccount)
+                            .distinctBy { it.profileKey }
+                            .ifEmpty { listOf(EtaConfig("", "gpt-5.3-codex", EtaProviderId.CODEX, latest)) }
+                        val picked = sameAccount.firstOrNull { it.profileKey == stored.selected } ?: options.first()
                         EtaProfiles(picked.profileKey, options + stored.profiles.filter { it.provider != EtaProviderId.CODEX })
                     }
                 }.getOrThrow()
                 updateProfiles(result)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                notice = R.string.eta_chat_run_error
+            } catch (failure: Exception) {
+                reportProviderError(EtaProviderId.CODEX, failure)
             } finally {
                 signingInSession = null
                 signingIn = false
@@ -176,15 +175,21 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
             } finally {
                 saving = false
             }
-            saved.getOrNull()?.let {
+            saved.fold(onSuccess = {
                 updateProfiles(it)
                 onSaved()
-            } ?: run { notice = R.string.eta_chat_storage_error }
+            }, onFailure = {
+                if (it is ProfileEditRejected) {
+                    updateProfiles(it.current)
+                    notice = R.string.eta_chat_config_invalid
+                } else notice = R.string.eta_chat_storage_error
+            })
         }
     }
 
     fun newConversation() {
         if (running || saving || loading) return
+        revision = null
         activeConversationId = null
         notice = null
         draft = ""
@@ -198,13 +203,10 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         saving = true
         viewModelScope.launch {
             try {
-                withinStore { store.history(id) }.getOrNull()?.let {
-                    activeConversationId = id
-                    draft = ""
-                    cards = emptyList()
-                    streamed = ""
-                    showTranscript(it)
-                } ?: run { notice = R.string.eta_chat_storage_error }
+                reloadConversation(id)
+                draft = ""
+            } catch (_: Exception) {
+                notice = R.string.eta_chat_storage_error
             } finally { saving = false }
         }
     }
@@ -216,13 +218,15 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         notice = null
         viewModelScope.launch {
             try {
-                withinStore { store.saveHistory(id, emptyList()) }.getOrNull()?.let {
-                    conversations = it
-                    activeConversationId = null
-                    showTranscript(emptyList())
-                    cards = emptyList()
-                    streamed = ""
-                } ?: run { notice = R.string.eta_chat_storage_error }
+                val committed = withinStore { store.archive.save(id, revision, emptyList()) }.getOrThrow()
+                conversations = committed.conversations
+                showSnapshot(null, EtaHistorySnapshot())
+                cards = emptyList()
+                streamed = ""
+            } catch (_: EtaHistoryConflict) {
+                refreshAfterConflict(id)
+            } catch (_: Exception) {
+                notice = R.string.eta_chat_storage_error
             } finally {
                 saving = false
             }
@@ -238,11 +242,13 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
             return
         }
 
-        val id = activeConversationId ?: UUID.randomUUID().toString()
+        val previousId = activeConversationId
+        val id = previousId ?: UUID.randomUUID().toString()
         val prior = transcript
-        val withPrompt = retainEtaTranscript(prior + EtaMessage("user", prompt))
+        val withPrompt = prior + EtaMessage("user", prompt)
         val context = entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning)
         running = true
+        httpStatus = null
         notice = null
         cards = emptyList()
         streamed = ""
@@ -251,41 +257,44 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         showTranscript(withPrompt)
         runJob = viewModelScope.launch {
             val fragments = StringBuilder()
-            var completed = emptyList<EtaMessage>()
+            var persisted = prior
+            suspend fun checkpoint(rows: List<EtaMessage>) {
+                withContext(NonCancellable) {
+                    val committed = archiveOperation { store.archive.save(id, revision, rows) }
+                    revision = committed.revision
+                    conversations = committed.conversations
+                    persisted = rows
+                }
+            }
             try {
                 val latest = withinStore { store.profiles() }.getOrNull()
                 if (latest?.active != current) {
                     latest?.let(::updateProfiles)
+                    activeConversationId = previousId
                     showTranscript(prior)
                     draft = prompt
                     notice = if (latest == null) R.string.eta_chat_storage_error else R.string.eta_chat_config_invalid
                     return@launch
                 }
                 if (latest.profiles.any { it.hasSecretIn(prompt) }) {
+                    activeConversationId = previousId
                     showTranscript(prior)
                     draft = prompt
                     notice = R.string.eta_chat_key_in_message
                     return@launch
                 }
                 fun redact(text: String): String = latest.profiles.fold(text) { result, profile -> profile.redact(result) }
-                val providerHistory = prior.mapNotNull { item ->
+                val providerHistory = retainEtaTranscript(prior).mapNotNull { item ->
                     if (item.providerOrigin == current.provider) item
                     else if (item.role in setOf("user", "assistant") && item.text.isNotBlank()) item.copy(providerMessage = null)
                     else null
                 }.map { row -> row.copy(text = redact(row.text), providerMessage = row.providerMessage?.let(::redact)) }
-                val index = withinStore { store.saveHistory(id, withPrompt) }.getOrNull()
-                if (index == null) {
-                    showTranscript(prior)
-                    draft = prompt
-                    notice = R.string.eta_chat_storage_error
-                    return@launch
-                }
-                conversations = index
+                checkpoint(withPrompt)
                 val final = agent.run(current, providerHistory, prompt, context.toString(), onTranscript = { rows ->
-                    completed = rows.map {
+                    val completed = rows.map {
                         it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact), providerOrigin = current.provider)
                     }
-                    withContext(Dispatchers.IO) { store.saveHistory(id, retainEtaTranscript(withPrompt + completed)) }
+                    checkpoint(withPrompt + completed)
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
                         when (event) {
@@ -294,6 +303,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                                 streamed = redact(fragments.toString())
                             }
                             is EtaEvent.ToolStarted -> {
+                                archiveOperation { store.archive.checkRevision(id, revision) }
                                 cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running)).takeLast(32)
                             }
                             is EtaEvent.ToolFinished -> markTool(
@@ -306,24 +316,38 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 }
                 val answer = redact(final).etaTextPrefix(ETA_REPLY_LIMIT)
                 if (answer.isNotBlank()) {
-                    val records = if (completed.lastOrNull()?.let { it.role == "assistant" && it.text.isNotBlank() } == true) completed
-                    else completed + EtaMessage("assistant", answer, providerOrigin = current.provider)
-                    val complete = retainEtaTranscript(withPrompt + records)
-                    showTranscript(complete)
+                    if (persisted.lastOrNull()?.let { it.role == "assistant" && it.text.isNotBlank() } != true) {
+                        checkpoint(persisted + EtaMessage("assistant", answer, providerOrigin = current.provider))
+                    }
+                    showTranscript(persisted)
                     streamed = ""
-                    withinStore { store.saveHistory(id, complete) }.getOrNull()?.let { conversations = it }
-                        ?: run { notice = R.string.eta_chat_storage_error }
                 }
             } catch (cancelled: CancellationException) {
-                if (completed.isNotEmpty()) showTranscript(retainEtaTranscript(withPrompt + completed))
+                streamed = ""
+                showTranscript(persisted)
+                if (persisted === prior) {
+                    activeConversationId = previousId
+                    draft = prompt
+                }
                 stopActiveTools(EtaToolStatus.Stopped)
                 notice = R.string.eta_chat_cancelled
                 throw cancelled
+            } catch (_: EtaHistoryConflict) {
+                refreshAfterConflict(id)
+                if (persisted === prior || activeConversationId == null) draft = prompt
             } catch (failure: Exception) {
-                if (completed.isNotEmpty()) showTranscript(retainEtaTranscript(withPrompt + completed))
+                streamed = ""
+                showTranscript(persisted)
+                if (persisted === prior) {
+                    activeConversationId = previousId
+                    draft = prompt
+                }
                 stopActiveTools(EtaToolStatus.Failed)
-                httpStatus = (failure as? EtaHttpException)?.status?.takeIf { it in 100..599 }
-                notice = if (httpStatus == null) R.string.eta_chat_run_error else R.string.eta_chat_http_error
+                when (failure) {
+                    is EtaHistoryFull -> notice = R.string.eta_chat_history_full
+                    is ArchiveFailure -> notice = R.string.eta_chat_storage_error
+                    else -> reportProviderError(current.provider, failure)
+                }
             } finally {
                 running = false
                 runJob = null
@@ -336,9 +360,53 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         loginJob?.cancel()
     }
 
+    private suspend fun reloadConversation(id: String) {
+        val (all, snapshot) = withinStore { store.archive.conversations() to store.archive.history(id) }.getOrThrow()
+        conversations = all
+        showSnapshot(id, snapshot)
+        cards = emptyList()
+        streamed = ""
+        notice = if (snapshot.revision == null) R.string.eta_chat_history_changed else null
+    }
+
+    private suspend fun refreshAfterConflict(id: String) {
+        try {
+            reloadConversation(id)
+            notice = R.string.eta_chat_history_changed
+        } catch (_: Exception) {
+            notice = R.string.eta_chat_storage_error
+        }
+    }
+
+    private fun showSnapshot(id: String?, snapshot: EtaHistorySnapshot) {
+        activeConversationId = id.takeIf { snapshot.revision != null }
+        revision = snapshot.revision
+        showTranscript(snapshot.messages)
+    }
+
+    private class ArchiveFailure(cause: Throwable) : Exception(cause)
+
+    private suspend fun <T> archiveOperation(operation: () -> T): T = withinStore(operation).getOrElse { failure ->
+        when (failure) {
+            is EtaHistoryConflict, is EtaHistoryFull -> throw failure
+            else -> throw ArchiveFailure(failure)
+        }
+    }
+
+    private fun reportProviderError(provider: EtaProviderId, failure: Exception) {
+        httpStatus = (failure as? EtaHttpException)?.status?.takeIf { it in 100..599 }
+        notice = when {
+            provider == EtaProviderId.CODEX && (httpStatus == 401 ||
+                (failure as? EtaCodexAuthException)?.code in setOf("oauth_session_expired", "oauth_session_missing", "oauth_account_mismatch")) ->
+                R.string.eta_chat_codex_reconnect_notice
+            httpStatus != null -> R.string.eta_chat_http_error
+            else -> R.string.eta_chat_run_error
+        }
+    }
+
     private fun showTranscript(value: List<EtaMessage>) {
         transcript = value
-        messages = retainEtaHistory(value)
+        messages = etaDisplayHistory(value)
     }
 
     private fun markTool(name: String, status: EtaToolStatus, text: String) {

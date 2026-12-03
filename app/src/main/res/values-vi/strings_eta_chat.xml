@@ -46,4 +46,16 @@
     <string name="eta_chat_codex_waiting">Đang chờ đăng nhập bằng ChatGPT…</string>
     <string name="eta_chat_codex_connected">Đã đăng nhập bằng ChatGPT.</string>
     <string name="eta_chat_codex_disconnect">Ngắt kết nối ChatGPT</string>
+    <string name="eta_chat_prompt_arch_status">Môi trường Arch của tôi đã sẵn sàng chưa?</string>
+    <string name="eta_chat_prompt_linux_apps">Hiển thị các ứng dụng Linux của tôi.</string>
+    <string name="eta_chat_prompt_widget_review">Xem xét tiện ích này và đề xuất một cải tiến.</string>
+    <string name="eta_chat_tool_show_output">Hiện kết quả</string>
+    <string name="eta_chat_tool_hide_output">Ẩn kết quả</string>
+    <string name="eta_chat_latest">Đến tin nhắn mới nhất</string>
+    <string name="eta_chat_history_changed">Cuộc trò chuyện này đã thay đổi ở cửa sổ khác. Tôi đã tải phiên bản mới nhất.</string>
+    <string name="eta_chat_provider_connected">Đã kết nối</string>
+    <string name="eta_chat_provider_not_configured">Chưa thiết lập</string>
+    <string name="eta_chat_codex_reconnect_notice">Phiên ChatGPT của bạn đã hết hạn. Hãy đăng nhập lại để tiếp tục.</string>
+    <string name="eta_chat_codex_reconnect">Đăng nhập lại</string>
+    <string name="eta_chat_history_full">Cuộc trò chuyện này đã đạt giới hạn lưu trữ. Hãy bắt đầu cuộc trò chuyện mới để tiếp tục.</string>
 </resources>
