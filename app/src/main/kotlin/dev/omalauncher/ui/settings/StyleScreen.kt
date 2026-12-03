@@ -94,6 +94,7 @@ import dev.omalauncher.theme.ThemeDownload
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.editDrawerCommand
 import dev.omalauncher.widgets.editWidgetCommand
 import java.io.File
 import kotlin.math.ceil
@@ -314,9 +315,7 @@ private fun DrawerSearchOption(
         listOf(stringResource(R.string.style_panel_standard), stringResource(R.string.style_panel_custom)),
         mode.options.indexOf(store.style[mode]),
     ) { i -> store.update { it.with(mode, mode.options[i]) } }
-    EditStripAction(runtime, WidgetEngine.DRAWER_SEARCH_BAR, R.string.style_edit_search_with_agent, onAgent) {
-        store.update { it.with(mode, "custom") }
-    }
+    EditStripAction(runtime, WidgetEngine.DRAWER_SEARCH_BAR, R.string.style_edit_search_with_agent, onAgent)
 }
 
 @Composable
@@ -325,7 +324,6 @@ private fun EditStripAction(
     file: String,
     @StringRes label: Int,
     onAgent: (String, (String) -> String) -> Unit,
-    onStart: () -> Unit = {},
 ) {
     val agent = runtime.agents.default
     val edit = if (agent == null) stringResource(R.string.style_keybar_edit)
@@ -334,6 +332,10 @@ private fun EditStripAction(
     var opening by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     BracketAction(edit, Palette.accent, Modifier.padding(vertical = 4.dp)) {
+        if (file == WidgetEngine.DRAWER_SEARCH_BAR) {
+            onAgent(edit) { bin -> editDrawerCommand(bin, runtime.widgets.drawerPanel(), fromSearchBar = true) }
+            return@BracketAction
+        }
         if (opening) return@BracketAction
         opening = true
         failed = false
@@ -341,10 +343,7 @@ private fun EditStripAction(
             try {
                 val spec = runtime.widgets.restoreCustomStripIfMissing(file)
                 if (spec == null) failed = true
-                else onAgent(edit) { bin ->
-                    onStart()
-                    editWidgetCommand(bin, spec)
-                }
+                else onAgent(edit) { bin -> editWidgetCommand(bin, spec) }
             } finally {
                 opening = false
             }

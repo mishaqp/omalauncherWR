@@ -50,24 +50,43 @@ fun editWidgetCommand(
     agentBin: String,
     spec: WidgetSpec,
     problem: String? = null,
+    drawerFile: String? = null,
 ): String {
     val file = spec.file.name
+    if (problem == null) {
+        if (file == WidgetEngine.DRAWER_SEARCH_BAR) return editDrawerCommand(agentBin, drawerFile, fromSearchBar = true)
+        if (spec.kind == OwlKind.Panel && file == drawerFile) return editDrawerCommand(agentBin, drawerFile)
+    }
     val what = spec.kind.noun()
     val prompt =
         if (problem != null) {
             "The $what \"${spec.name}\" in $file has a problem: $problem Read README.md for the widget language " +
                 "and $file, find out what's wrong, and fix it; ask me before changing the system beyond installing packages. $CHECK"
-        } else if (file == WidgetEngine.DRAWER_SEARCH_BAR) {
-            "I want to change the search bar below my app drawer. Read $file and the Drawer search bar section in docs/panels.md. " +
-                "Ask me what I want to change first. Edit only $file. It is the shared decorative strip behind the real search input. " +
-                "Use meta.drawerSearch for the field, its placeholder, icon and frame, and OWL nodes for artwork. " +
-                "The launcher handles typing, clearing, keyboard and search. Save the edits and run owl-check $file to see the result."
         } else {
             "I want to change the $what \"${spec.name}\" in $file. Read README.md for the widget language " +
                 "and $file, and run owl-check $file to see it and its problems. $DEPENDENCIES $CHECK Saved changes show up on my " +
                 "phone within seconds. Ask me what to change."
         }
     return agentCommand(agentBin, prompt)
+}
+
+internal fun editDrawerCommand(agentBin: String, drawerFile: String?, fromSearchBar: Boolean = false): String {
+    val bar = WidgetEngine.DRAWER_SEARCH_BAR
+    val style = "~/${StyleStore.GUEST_DIR}/${StyleStore.FILE}"
+    val drawer = drawerFile ?: "the drawer selected by gestures.swipe-up in $style"
+    val subject = if (fromSearchBar) "the search bar below my app drawer" else "my app drawer"
+    val stock = if (drawerFile == WidgetEngine.STOCK_DRAWER)
+        "Use $drawer as a read-only reference and put drawer edits in ${WidgetEngine.DRAWER}, preserving any existing work there. " else ""
+    return agentCommand(
+        agentBin,
+        "I want to change $subject. Read README.md for the widget language, then docs/panels.md, $drawer, and $bar if present. " +
+            "Check the home.drawer-search-bar mode in $style. " + stock +
+            "Preview the editable files with owl-check. Ask me what to change and wait for my answer. " +
+            "When I ask to restyle the drawer, match the bottom search bar to its colors, shape and spacing. " +
+            "When I ask to change only the search bar or a menu function, keep the edit to that part. " +
+            "After saving, run owl-check on each changed OWL file and look at the previews. " +
+            "If you edited the strip, set the search mode to \"custom\" once it passes. Saved changes show up on my phone within seconds.",
+    )
 }
 
 private fun OwlKind.noun() =

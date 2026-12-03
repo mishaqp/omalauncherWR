@@ -31,7 +31,6 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.WidgetEngine
-import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.editWidgetCommand
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -232,7 +231,7 @@ fun GesturesScreen(
     val nothing = Gestures.NONE to stringResource(R.string.gestures_nothing)
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
         GestureRow(stringResource(R.string.gestures_swipe_up), panels + listOf(nothing), gestures.swipeUp) { gestures.swipeUp = it }
-        EditPanel(runtime, gestures.swipeUp, onAgent)
+        EditPanel(runtime, gestures.swipeUp, onAgent, appDrawer = true)
         Spacer(Modifier.height(8.dp))
         GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + panels, gestures.swipeDown) { gestures.swipeDown = it }
         EditPanel(runtime, gestures.swipeDown, onAgent)
@@ -249,20 +248,23 @@ private fun EditPanel(
     runtime: Runtime,
     choice: String,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    appDrawer: Boolean = false,
 ) {
-    EditFile(runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return, onAgent)
-}
-
-@Composable
-private fun EditFile(
-    spec: WidgetSpec,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
-) {
+    val widgets = runtime.widgets
+    val selected = widgets.panels().firstOrNull { it.file.name == choice }
+    val spec = selected ?: run {
+        if (!appDrawer) return
+        widgets.drawerPanel()?.let { widgets.panelInstance(it)?.first } ?: return
+    }
     Row(
         Modifier
             .padding(start = 6.dp, top = 2.dp)
             .fillMaxWidth()
-            .clickable { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+            .clickable {
+                onAgent("Edit ${spec.name}") { bin ->
+                    editWidgetCommand(bin, spec, drawerFile = spec.file.name.takeIf { appDrawer })
+                }
+            }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

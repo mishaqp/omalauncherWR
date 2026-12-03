@@ -3,8 +3,8 @@
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
 A panel is a file of its own that a swipe on home opens: swiping up opens the app drawer, above the prompt bar;
-swiping down brings one from the top. The app drawer is a panel too, `drawer.owl`: edit it to change the drawer, or
-read it to see how a whole drawer is put together. The launcher ships one more, `controls.owl`, for swiping down (off until it's picked): the
+swiping down brings one from the top. The default app drawer, `drawer.owl`, shows how a whole drawer is put together.
+Edit the panel selected for swiping up to change the menu in use. The launcher ships one more, `controls.owl`, for swiping down (off until it's picked): the
 phone's switches, the volume, what's playing, the next alarm and the notifications. Which panel each swipe opens
 is picked in settings › gestures, or in style.toml as the panel's file name (see `defaults.toml`):
 
@@ -18,7 +18,9 @@ The drawer is the panel picked for swiping up, else `drawer.owl`, else `.stock-d
 launcher ships it, which it keeps that way. So a drawer that's removed or stops compiling never locks anyone out of
 their apps (a panel picked for swiping down that's broken opens nothing). Home's banner says which, and settings list it
 with "(has errors)". Compare `drawer.owl` with `.stock-drawer.owl` to see what changed in the stock drawer since. With
-nothing on swipe up, tapping the bar still opens the drawer.
+nothing on swipe up, tapping the bar still opens the drawer. Use `.stock-drawer.owl` as a read-only reference.
+If it is the only working drawer, put improvements in `drawer.owl`. Preserve existing edits there, or copy
+the stock file to that name if `drawer.owl` is missing.
 
 Behind a panel the launcher draws the theme's background, as opaque as the panel's `opacity` says: from 0, home shows
 through, to 1, solid; without one 0.97, so home barely shows (owl 13). `drawer.owl` and `controls.owl` both have 0.97. Leave
@@ -86,9 +88,23 @@ panel as opening an app from the drawer does, and `close()` slides it away. Besi
 
 ## Drawer search bar
 
-Settings › Appearance › Search bar › Edit with your agent edits `drawer-search-bar.owl` and selects
-**Custom (OWL)**. It works across drawer panels and themes. **Standard** uses each drawer's automatic
-colors or its own `meta.drawerSearch` hints. Switching modes keeps the custom file for later.
+Settings › Gestures › Swipe up › Edit opens the agent for the menu and its bottom search field.
+Settings › Appearance › Search bar › Edit with your agent starts with the field. Read the selected drawer,
+`drawer-search-bar.owl` if it exists, and the guide before asking what to change. Opening either editor
+keeps the current design and search mode. For a drawer restyle, match the field to the palette, outlines
+and spacing of the menu. A change to a filter or sort order only needs the menu.
+
+Read `home.drawer-search-bar` in `~/.config/omalauncher/style/style.toml`. **Standard** (the default)
+takes colors from the open drawer and its `meta.drawerSearch`. For a color change in this mode, set the
+hints in that drawer or let the footer inherit its bottom edge. **Custom (OWL)** also draws
+`drawer-search-bar.owl`, a shared strip that can override those colors. Match any existing overrides and
+artwork when restyling the menu. Use theme colors for details that should follow future theme changes.
+
+For an edit to the field alone, keep its design in the strip. To use custom geometry or artwork, edit
+the current strip, or create it from the example below if missing. Check each edited OWL file with
+`owl-check`. Once the strip passes, activate it by setting only `drawer-search-bar = "custom"` under
+`[home]` in the existing style.toml. The launcher picks up the changes automatically.
+Switching back to **Standard** keeps the saved strip. The home dock in `bottom-panel.owl` is separate.
 
 The file is a `strip`. Its nodes draw behind the real field, so use them for artwork such as gradients,
 patterns or an icon. The launcher supplies the editable text, keyboard, clear button and submit behavior.

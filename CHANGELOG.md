@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.7 (versionCode 97)
+
+- The coding agent reads the selected app drawer and its bottom search bar together, then asks what to change. A drawer restyle includes the search field. Opening the editor preserves the current search mode until a custom design is applied.
+
 ## 1.15.0-panel.6 (versionCode 96)
 
 - Edit the drawer search bar with your selected coding agent from Appearance. The separate OWL file styles the field and its artwork across drawers, with a switch back to the standard field.

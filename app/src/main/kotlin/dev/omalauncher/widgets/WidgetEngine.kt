@@ -1190,11 +1190,13 @@ class WidgetEngine(
             write it as an owl app unless they ask for something else, such as a web page or a Linux program; README.md
             lists games and other examples to start from.
 
-            The app drawer is the panel drawer.owl there: to change the drawer, edit it; .stock-drawer.owl is the drawer
-            as this launcher ships it. Likewise keybar.owl (`keybar "name" { }`) is the terminal key bar over the soft
+            The app drawer uses the panel selected by gestures.swipe-up, falling back to drawer.owl and then the
+            read-only .stock-drawer.owl. For a drawer restyle, read that panel and drawer-search-bar.owl if present,
+            then match the menu and its bottom search field as docs/panels.md describes. When opening an edit
+            session, read the files first and ask what to change. Keep requests about a single part scoped to it.
+            Likewise keybar.owl (`keybar "name" { }`) is the terminal key bar over the soft
             keyboard while typing in a terminal, and .stock-keybar.owl the bar as shipped; strip.owl (`strip "name" { }`)
             is the strip of recent apps above home's prompt bar, and .stock-strip.owl the strip as shipped.
-            The app drawer's editable search field uses drawer-search-bar.owl. See "Drawer search bar" in docs/panels.md.
 
             Saved files show up on the phone within a second. After saving, run `owl-check <file>`: it prints the errors
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/

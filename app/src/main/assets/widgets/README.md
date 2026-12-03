@@ -109,7 +109,7 @@ sources and states it reads (`load`, `cpu`) declared there.
 | docs/faces.md | faces: a whole home page |
 | docs/apps.md | apps in the app drawer, and their icons |
 | docs/browser.md | a web page in a tile: `Browser`, and `web` to steer it |
-| docs/panels.md | panels a swipe opens, the app drawer and its editable search bar (`drawer-search-bar.owl`) |
+| docs/panels.md | panels a swipe opens, restyling the selected swipe-up menu together with its bottom search bar (`drawer-search-bar.owl`) |
 | docs/keybar.md | the terminal key bar over the keyboard |
 | docs/strip.md | the strip of recent apps above home's prompt bar |
 | docs/home.md | home's layout.toml, and reaching a running widget from scripts with `owl-send` |

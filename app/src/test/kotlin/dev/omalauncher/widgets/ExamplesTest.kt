@@ -54,8 +54,8 @@ class ExamplesTest {
         for (agent in listOf("codex", "qwen")) {
             val cmd = editWidgetCommand(agent, spec)
             assertTrue(cmd, "&& $agent " in cmd)
-            assertTrue(cmd, "Edit only ${file.name}" in cmd)
-            assertTrue(cmd, "owl-check ${file.name}" in cmd)
+            assertTrue(cmd, file.name in cmd && "only the search bar" in cmd)
+            assertTrue(cmd, "owl-check" in cmd)
             assertTrue(cmd, WidgetEngine.BOTTOM_PANEL !in cmd)
         }
     }
