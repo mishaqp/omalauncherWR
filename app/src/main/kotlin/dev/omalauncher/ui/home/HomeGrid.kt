@@ -28,7 +28,9 @@ import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.HomeGridMetrics
 import dev.omalauncher.widgets.WidgetLayout
+import dev.omalauncher.widgets.isFaceLayer
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -173,9 +175,14 @@ private fun WidgetLayout.placed(
     items: List<HomeItem>,
     g: Grid,
 ): List<Pair<HomeItem, Cell>> {
-    val owner = owner(items)?.key
-    return items.mapNotNull { item -> if (item.key == owner) item to Cell(0, 0, g.cols, g.rows) else cell(item.key)?.let { item to g.fit(it, item) } }
+    val owner = owner(items)
+    val tiles = if (owner == null) items else items.filter(HomeItem::isFaceLayer)
+    val placed = tiles.mapNotNull { item -> cell(item.key)?.let { item to g.fit(it, item) } }
+    return if (owner == null) placed else listOf(owner to Cell(0, 0, g.cols, g.rows)) + placed
 }
+
+internal fun acceptsHomeDrop(item: HomeItem, page: Int, owner: HomeItem?): Boolean =
+    if (owner == null) !isFacePage(page) || item.isFace else item.key == owner.key || item.isFaceLayer
 
 @Immutable
 internal data class GridPad(
@@ -344,6 +351,8 @@ internal fun HomeGrid(
             layout.geometry = Triple(grid.cellW, grid.cellH, gap)
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
+            layout.tileMetrics = HomeGridMetrics(layout.screen, grid.cols, grid.rows, Triple(grid.cellW, grid.cellH, gap), turned)
+            layout.faceMetrics = HomeGridMetrics(layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned)
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
@@ -462,17 +471,21 @@ internal fun HomeGrid(
                                 continue
                             }
                             arrange.page = page
-                            val others = placedOn(page, g).filter { it.first.key != item.key }
+                            val owner = layout.owner(itemsOn(page))
+                            val sourceOwner = layout.owner(itemsOn(from))
+                            val others = placedOn(page, g).filter { it.first.key != item.key && !(item.isFaceLayer && it.first.key == owner?.key) }
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
                             val target = under?.takeIf { (other, otherCell) ->
-                                groups || (!inFolder && !item.isFace && !other.isFace && canSwapTiles(item, cell, other, otherCell))
+                                groups || (!inFolder && !item.isFace && !other.isFace && acceptsHomeDrop(other, from, sourceOwner) && canSwapTiles(item, cell, other, otherCell))
                             }
-                            val onlyFaces = isFacePage(page) && !item.isFace
+                            val allowed = acceptsHomeDrop(item, page, owner) &&
+                                !(item.isFace && page != from && itemsOn(from).any(HomeItem::isFaceLayer))
                             arrange.grouping = groups
                             arrange.swapWith = target?.first?.key
                             arrange.preview =
-                                if (onlyFaces) {
+                                if (!allowed) {
+                                    arrange.swapWith = null
                                     null
                                 } else if (under != null) {
                                     target?.second
@@ -599,7 +612,7 @@ internal fun HomeGrid(
                                 val edges = if (item.resizable) g.edges(edgesAt(rect, selAt, grab, sideGrab).allowedBy(currentResizeAxes)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
-                                        val others = placed.filter { it.first.key != item.key }.map { it.second }
+                                        val others = placed.filter { it.first.key != item.key && !(item.isFaceLayer && it.first.isFace) }.map { it.second }
                                         trackUntilUp(down.id) { position ->
                                             val minW = item.minSize.first.coerceAtMost(cell.w)
                                             val minH = item.minSize.second.coerceAtMost(cell.h)
@@ -808,7 +821,8 @@ private fun TiledPage(
                     item,
                     Modifier
                         .offset { IntOffset(rect.left, rect.top) }
-                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
+                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
+                        .zIndex(if (item.isFace) -1f else 0f),
                     selected == item.key || arrange.swapWith == item.key,
                 )
             }

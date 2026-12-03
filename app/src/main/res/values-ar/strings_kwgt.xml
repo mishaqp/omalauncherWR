@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">ثبّت أو فعّل إصدارًا من Kustom Widget يدعم تحميل الإعدادات المسبقة الخارجية.</string>
     <string name="kwgt_cant_start">تعذّر بدء مسودة KWGT في هذه الصفحة.</string>
     <string name="kwgt_edit_in_agent">تعديل باستخدام %1$s</string>
+    <string name="kwgt_bind_request">انقر للسماح لـ Omalauncher بطلب إضافة أداة KWGT من أندرويد.</string>
 </resources>

@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import dev.omalauncher.ui.home.canSwapTiles
+import dev.omalauncher.ui.home.acceptsHomeDrop
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,5 +157,37 @@ class AndroidWidgetsTest {
         layout.set(clock.key, Cell(0, 0, 2, 2))
         assertEquals(face, layout.owner(listOf(face, clock)))
         assertEquals(listOf(clock), layout.place(listOf(face, clock), cols = 4, rows = 4))
+    }
+
+    @Test fun explicitKwgtLayerStaysOnTheFaceWithoutLettingOtherTilesReplaceTheFace() {
+        val layout = WidgetLayout(Prefs())
+        val face = WidgetItem(WidgetSpec(File("panel.owl"), "Face", 0, 0, null, kind = dev.omalauncher.widgets.lang.OwlKind.Face))
+        val layer = AndroidWidget(42, 0, ComponentName("org.kustom.widget", "Widget"), "Clock", 2 to 2, 1 to 1, faceLayer = true)
+        val other = layer.copy(id = 43, faceLayer = false)
+        layout.set(face.key, Cell(0, 0, 6, 8))
+        layout.set(layer.key, Cell(2, 3, 2, 2))
+        assertEquals(face, layout.owner(listOf(face, layer, other)))
+        assertEquals(listOf(other), layout.place(listOf(face, layer, other), cols = 6, rows = 8))
+        assertEquals(Cell(2, 3, 2, 2), layout.cell(layer.key))
+        assertFalse(layout.claim(other, listOf(face, layer)))
+        assertTrue(layout.claim(layer.copy(id = 44), listOf(face, layer)))
+        assertEquals(Cell(0, 0, 2, 2), layout.cell(AndroidWidget.keyOf(44)))
+        assertTrue(acceptsHomeDrop(layer, 0, face))
+        assertTrue(acceptsHomeDrop(layer, 2, face))
+        assertFalse(acceptsHomeDrop(other, 2, face))
+        assertFalse(acceptsHomeDrop(layer, -1, null))
+    }
+
+    @Test fun aLayerUsesIndependentScreenPagesWithoutBleedingOntoAnUnrelatedFace() {
+        val layout = WidgetLayout(Prefs())
+        val store = AndroidWidgets(Prefs(), layout)
+        val widget = AndroidWidget(42, -2, ComponentName("org.kustom.widget", "Widget"), "Clock", 2 to 2, 1 to 1,
+            faceLayer = true, hiddenLayerScreens = setOf(Screen.UNFOLDED))
+        assertTrue(store.add(widget, Screen.MAIN, otherPages = mapOf(Screen.COVER to 3)))
+        assertEquals(-2, store.onGrid(Screen.MAIN).single().page)
+        assertEquals(3, store.onGrid(Screen.COVER).single().page)
+        assertTrue(store.onGrid(Screen.UNFOLDED).isEmpty())
+        store.move(widget.key, 4, Screen.UNFOLDED)
+        assertEquals(4, store.onGrid(Screen.UNFOLDED).single().page)
     }
 }

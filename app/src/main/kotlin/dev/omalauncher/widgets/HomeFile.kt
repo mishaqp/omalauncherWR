@@ -31,6 +31,7 @@ sealed interface PageEntry
 
 data class FacePage(
     val file: String,
+    val overlays: List<AndroidTile> = emptyList(),
 ) : PageEntry
 
 data class TilePage(
@@ -69,6 +70,8 @@ object HomeFile {
         |# profile's), "linux:<desktop id>" or "owl:<file>".
         |# An Android widget added on the phone uses { android = "pkg/provider", id = 42 }. Keep its
         |# provider and id when moving it. Leaving one out keeps it on home.
+        |# A face can have `overlays` with Android widget ids placed by the KWGT bridge. Their cells
+        |# are relative to that face's full-width grid; keep the `face` and `overlays` in the same page.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
@@ -112,7 +115,9 @@ object HomeFile {
     private fun encodePages(layout: HomeLayout) =
         layout.pages.map { page ->
             when (page) {
-                is FacePage -> linkedMapOf<String, Any>("face" to page.file)
+                is FacePage -> linkedMapOf<String, Any>("face" to page.file).apply {
+                    if (page.overlays.isNotEmpty()) put("overlays", page.overlays.map(::encodeTile))
+                }
                 is TilePage -> linkedMapOf<String, Any>("tiles" to page.tiles.map(::encodeTile))
             }
         }
@@ -180,11 +185,23 @@ object HomeFile {
                 problems += "$where: write each page as [[$pageKey]]"
                 return@forEachIndexed
             }
-            for (k in p.keys) if (k != "face" && k != "tiles") problems += "$where: $k isn't a page's; a page has a face or tiles"
+            for (k in p.keys) if (k != "face" && k != "tiles" && k != "overlays") problems += "$where: $k isn't a page's; a page has a face or tiles"
             val face = p["face"]
-            if (face != null) {
-                if (face is String && face.isNotBlank()) pages += FacePage(face) else problems += "$where: face takes a widget file name in quotes"
+            val overlays = when (val value = p["overlays"]) {
+                null -> emptyList()
+                is List<*> -> value.mapIndexedNotNull { j, raw ->
+                    val at = "$where, overlay ${j + 1}"
+                    when (val decoded = tile(raw, at, problems)) {
+                        is AndroidTile -> decoded
+                        null -> null
+                        else -> null.also { problems += "$at: an overlay takes an Android widget id" }
+                    }
+                }
+                else -> emptyList<AndroidTile>().also { problems += "$where: overlays takes a list of Android widgets" }
             }
+            if (face != null) {
+                if (face is String && face.isNotBlank()) pages += FacePage(face, overlays) else problems += "$where: face takes a widget file name in quotes"
+            } else if (p["overlays"] != null) problems += "$where: overlays must be attached to a face"
             val tiles = p["tiles"]
             if (tiles != null) {
                 if (face != null) problems += "$where: a face fills its page; its tiles went on the next"

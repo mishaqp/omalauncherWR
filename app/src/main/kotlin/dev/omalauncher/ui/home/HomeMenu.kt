@@ -107,7 +107,7 @@ fun HomeMenu(
                             agent == null -> state.show(SettingsPage.Agents)
                             !runtime.kwgt.available() -> Toast.makeText(context, R.string.kwgt_unavailable, Toast.LENGTH_LONG).show()
                             else -> {
-                                val draft = runCatching { runtime.kwgt.begin(state.homeMenuPage) }.getOrNull()
+                                val draft = runCatching { runtime.kwgt.begin(state.homeMenuFace ?: state.homeMenuPage.toString()) }.getOrNull()
                                 if (draft == null) Toast.makeText(context, R.string.kwgt_cant_start, Toast.LENGTH_SHORT).show()
                                 else state.withAgent(runtime, "New KWGT widget") { newKwgtCommand(it, draft) }
                             }

@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.11 (versionCode 101)
+
+- Create and edit KWGT presets from an already-open Codex session, including Codex connected to GPT. Inspect the active phone grid and place or resize a native widget at exact cell coordinates without starting another agent.
+- Put native KWGT widgets in front of a full-screen OWL face. Keep the face and its widget placements together when saving the page.
+
 ## 1.15.0-panel.10 (versionCode 100)
 
 - Edit a KWGT widget created with the coding agent, including one made in `.panel.9`. Apply the updated design to the same Android widget without changing its placement. Look up installed apps to set native touch actions such as opening Clock.

@@ -54,10 +54,13 @@ enum class Screen(
     fun fromMain(page: Int) = if (this == UNFOLDED && page >= 1) (page + 1) / 2 else page
 }
 
+internal data class HomeGridMetrics(val screen: Screen, val columns: Int, val rows: Int, val geometry: Triple<Float, Float, Int>, val turned: Boolean)
+
 fun seedUnfolded(
     main: List<Triple<String, Int, Cell?>>,
     mainColumns: Int,
     columns: Int,
+    faceLayers: Set<String> = emptySet(),
     minWidth: (String) -> Int,
 ): Map<String, Pair<Int, Cell?>> {
     val kept = HashMap<Int, MutableList<Cell>>()
@@ -65,9 +68,9 @@ fun seedUnfolded(
         val to = Screen.UNFOLDED.fromMain(page)
         val placed =
             cell
-                ?.takeIf { page >= 1 }
-                ?.let { if (page % 2 == 0) it.copy(x = it.x + mainColumns) else it }
-                ?.rescaled(2 * mainColumns, columns, minWidth(key))
+                ?.takeIf { page >= 1 || key in faceLayers }
+                ?.let { if (key !in faceLayers && page % 2 == 0) it.copy(x = it.x + mainColumns) else it }
+                ?.rescaled(if (key in faceLayers) mainColumns else 2 * mainColumns, columns, minWidth(key))
                 ?.takeIf { c -> kept[to].orEmpty().none { it.overlaps(c) } }
                 ?.also { kept.getOrPut(to) { ArrayList() } += it }
         key to (to to placed)
@@ -231,7 +234,16 @@ class WidgetLayout(
     var grid: Pair<Int, Int>? = null
         private set
 
-    fun owner(items: List<HomeItem>): HomeItem? {
+    @Volatile internal var tileMetrics: HomeGridMetrics? = null
+
+    @Volatile internal var faceMetrics: HomeGridMetrics? = null
+
+    internal fun measured(face: Boolean): HomeGridMetrics? =
+        (if (face) faceMetrics else tileMetrics)?.takeIf { it.screen == screen && it.columns == columns }
+
+    fun owner(items: List<HomeItem>, screen: Screen = this.screen): HomeItem? {
+        val pages = pagesOf.getValue(screen)
+        val cells = cellsOf.getValue(screen)
         val face = items.filter { it.isFace }.sortedBy { !pages.containsKey(it.key) }.firstOrNull() ?: return null
         return face.takeIf { items.none { !it.isFace && it !is AndroidWidget && cells[it.key] != null } }
     }
@@ -244,17 +256,18 @@ class WidgetLayout(
     ): List<HomeItem> {
         grid = cols to rows
         val owner = owner(items)
-        if (owner != null) return items.filter { it.key != owner.key }
-        val displaced = relocateAndroidWidgets(items)
+        val available = if (owner == null) items else items.filter(HomeItem::isFaceLayer)
+        val displaced = relocateAndroidWidgets(available)
         var changed = displaced.isNotEmpty()
         val homeless = ArrayList<HomeItem>()
         for (item in items) {
-            if (item.isFace) {
+            if (item.key == owner?.key) continue
+            if (item.isFace || (owner != null && !item.isFaceLayer) || (owner == null && item.isFaceLayer && isFacePage(item.page))) {
                 homeless += item
                 continue
             }
             if (cells[item.key] != null) continue
-            val spot = freeSpot(item, items, cols, rows, displaced[item.key])
+            val spot = freeSpot(item, available, cols, rows, displaced[item.key])
             if (spot == null) {
                 homeless += item
                 continue
@@ -289,12 +302,13 @@ class WidgetLayout(
         item: HomeItem,
         others: List<HomeItem>,
     ): Boolean {
-        val (cols, rows) = grid ?: return false
         val rest = others.filter { it.key != item.key }
         if (item.isFace) return rest.isEmpty()
-        if (rest.any { it.isFace }) return false
+        val owner = owner(rest)
+        if (rest.any { it.isFace } && (owner == null || !item.isFaceLayer)) return false
+        val (cols, rows) = measured(owner != null)?.let { it.columns to it.rows } ?: grid ?: return false
         place(rest, cols, rows)
-        cells[item.key] = freeSpot(item, others, cols, rows) ?: return false
+        cells[item.key] = freeSpot(item, if (owner == null) others else others.filter(HomeItem::isFaceLayer), cols, rows) ?: return false
         save()
         return true
     }

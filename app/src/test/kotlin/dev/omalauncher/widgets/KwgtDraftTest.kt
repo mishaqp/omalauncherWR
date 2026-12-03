@@ -180,6 +180,15 @@ class KwgtDraftTest {
         assertEquals(null, kwgtFreeCell(5, 3, 0, 1, existing))
     }
 
+    @Test fun exactAgentCoordinatesDoNotFallBackToAnotherSpotOrOverflowTheGrid() {
+        val occupied = listOf(Cell(0, 0, 2, 2))
+        assertEquals(Cell(3, 2, 2, 2), kwgtFreeCell(5, 4, 2, 2, occupied, origin = 3 to 2))
+        assertNull(kwgtFreeCell(5, 4, 2, 2, occupied, origin = 1 to 1))
+        assertNull(kwgtFreeCell(5, 4, 2, 2, occupied, origin = 4 to 2))
+        assertNull(kwgtFreeCell(5, 4, 1, 1, occupied, origin = Int.MAX_VALUE to 0))
+        assertNull(kwgtFreeCell(5, 4, 1, 1, occupied, origin = 1 to -1))
+    }
+
     @Test fun packagesTheActualShippedTemplate() {
         val draft = files.newFolder()
         val example = File("src/main/assets/kwgt/preset-example.json")

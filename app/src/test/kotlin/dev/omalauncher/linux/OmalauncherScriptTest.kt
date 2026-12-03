@@ -117,6 +117,19 @@ class OmalauncherScriptTest {
         assertEquals(null, received)
     }
 
+    @Test fun aRemoteAgentCanFindAndPlaceADraftWithoutLaunchingAnotherAgent() {
+        assertEquals(0, run("kwgt", "pages").code)
+        assertEquals(listOf("kwgt", "pages"), received)
+        assertEquals(0, run("kwgt", "begin", "Dashboard face.owl").code)
+        assertEquals(listOf("kwgt", "begin", "Dashboard face.owl"), received)
+        assertEquals(0, run("kwgt", "apply", "draft", "3", "2", "1", "4").code)
+        assertEquals(listOf("kwgt", "apply", "draft", "3", "2", "1", "4"), received)
+        assertEquals(0, run("kwgt", "layout", "draft", "4", "2", "0", "3").code)
+        assertEquals(listOf("kwgt", "layout", "draft", "4", "2", "0", "3"), received)
+        assertEquals(0, run("kwgt", "edit", "17").code)
+        assertEquals(listOf("kwgt", "edit", "17"), received)
+    }
+
     @Test fun doubleDashPassesWordsThatStartWithADash() {
         assertEquals(0, run("notify", "--", "-5 degrees", "--out").code)
         assertEquals(listOf("notify", "-5 degrees", "--out"), received)

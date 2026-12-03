@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">Cài đặt hoặc bật phiên bản Kustom Widget có thể tải mẫu bên ngoài.</string>
     <string name="kwgt_cant_start">Không thể tạo bản nháp KWGT trên trang này.</string>
     <string name="kwgt_edit_in_agent">sửa với %1$s</string>
+    <string name="kwgt_bind_request">Chạm để Omalauncher xin Android cho phép thêm tiện ích KWGT.</string>
 </resources>

@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">Instal atau aktifkan versi Kustom Widget yang bisa memuat preset eksternal.</string>
     <string name="kwgt_cant_start">Draf KWGT tidak dapat dimulai di halaman ini.</string>
     <string name="kwgt_edit_in_agent">edit dengan %1$s</string>
+    <string name="kwgt_bind_request">Ketuk agar Omalauncher dapat meminta Android menambahkan widget KWGT.</string>
 </resources>

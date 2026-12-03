@@ -55,7 +55,9 @@ internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): Str
         "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. Read $dir/README.md and $dir/preset-example.json, " +
             "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
             "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
-            "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows>` to add it in my chosen size. " +
+            (session.face?.let { "It belongs on top of the full-screen OWL face $it. " } ?: "") +
+            "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows> [<x> <y>]` to add it at my chosen size and position. " +
+            "Use `omalauncher kwgt layout ${session.token} <columns> <rows> <x> <y>` to move or resize it afterward. " +
             "For later changes, use the same draft and apply again without dimensions to update that widget in place. ${kwgtTapHelp(session)} " +
             "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. " +
             "Only say it is installed after the command returns the installed widget's ID, title and size.",

@@ -363,13 +363,16 @@ class WidgetEngine(
     }
 
     private fun seedUnfoldedScreen() {
-        val main = itemsByPageOn(Screen.MAIN).values.flatten()
+        val pages = itemsByPageOn(Screen.MAIN).values
+        val main = pages.flatten()
         val minWidth = main.associate { it.key to it.minSize.first }
+        val layers = pages.filter { layout.owner(it, Screen.MAIN) != null }.flatten().filter(HomeItem::isFaceLayer).mapTo(HashSet()) { it.key }
         val seed =
             seedUnfolded(
                 main.map { Triple(it.key, it.page, layout.cell(it.key, Screen.MAIN)) },
                 layout.columnsOf(Screen.MAIN),
                 layout.columnsOf(Screen.UNFOLDED),
+                layers,
             ) { minWidth[it] ?: 1 }
         layout.seed(Screen.UNFOLDED, seed)
     }
@@ -389,7 +392,8 @@ class WidgetEngine(
             if (item.isFace && item.page <= FACE_PAGE) {
                 newFacePage()
             } else {
-                pages.firstOrNull { it > item.page && layout.claim(item, itemsOn(it)) } ?: ((pages.maxOrNull() ?: 1) + 1)
+                pages.firstOrNull { it > item.page && (!isFacePage(it) || layout.owner(itemsOn(it)) != null) && layout.claim(item, itemsOn(it)) }
+                    ?: ((pages.maxOrNull() ?: 1).coerceAtLeast(0) + 1)
             }
         moveToPage(item, page)
         return page
@@ -399,9 +403,15 @@ class WidgetEngine(
 
     fun arrangePages(order: List<Int>) {
         if (!loaded || order.sorted() != pages) return
-        val first = order.indexOfFirst { p -> itemsOn(p).any { !it.isFace } }.let { if (it < 0) order.size else it }
+        val first = order.indexOfFirst(::isTilePage).let { if (it < 0) order.size else it }
         val moves = order.mapIndexed { i, p -> itemsOn(p) to i - first + 1 }
         for ((items, to) in moves) for (item in items) if (item.page != to) moveToPage(item, to)
+    }
+
+    private fun isTilePage(page: Int): Boolean {
+        val items = itemsOn(page)
+        val owner = layout.owner(items)
+        return items.any { !it.isFace && (owner == null || !it.isFaceLayer) }
     }
 
     fun removePage(page: Int) {
@@ -729,7 +739,7 @@ class WidgetEngine(
         if (allLoaded) changed.forEach(::requestPreview)
         if (!loaded) {
             loaded = true
-            val first = pages.firstOrNull { p -> itemsOn(p).any { !it.isFace } }
+            val first = pages.firstOrNull(::isTilePage)
             if (first != null && first != 1) arrangePages(pages)
         }
         if (!complete) return
@@ -1239,8 +1249,10 @@ class WidgetEngine(
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
             know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for files, to send them on
             with an app the user picks. `omalauncher version` prints the launcher's version and the commands it has.
-            `omalauncher kwgt apply` places or updates a Kustom Widget from the user's session draft. `omalauncher kwgt apps`
-            returns installed app actions for taps. Read ~/${KwgtDraft.GUEST_DIR}/README.md before editing a KWGT preset.
+            `omalauncher kwgt pages` and `omalauncher kwgt begin <face.owl>` let this session create a KWGT draft for a home page.
+            You do not need to ask the user to open another agent. You can put KWGT over a full-screen OWL face. `omalauncher kwgt apply`
+            sets the preset and initial size and position, `kwgt layout` moves and resizes, and `kwgt apps` returns exact app tap actions.
+            Read ~/${KwgtDraft.GUEST_DIR}/README.md for the workflow from an existing chat and the syntax.
 
             ## Other devices
 

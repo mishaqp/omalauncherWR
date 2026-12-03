@@ -200,7 +200,7 @@ internal fun PagesScreen(
         val owner = engine.layout.owner(items) as? WidgetItem
         ConfirmDialog(
             if (owner != null) stringResource(R.string.pages_remove_named, owner.spec.name) else stringResource(R.string.pages_remove_page),
-            if (owner != null) {
+            if (owner != null && items.size == 1) {
                 stringResource(R.string.pages_remove_face_message)
             } else {
                 stringResource(R.string.pages_remove_tiles_message, pageContents(items))

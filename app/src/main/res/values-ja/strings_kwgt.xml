@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">外部プリセットを読み込めるバージョンの Kustom Widget をインストールするか、有効にしてください。</string>
     <string name="kwgt_cant_start">このページで KWGT の下書きを開始できませんでした。</string>
     <string name="kwgt_edit_in_agent">%1$s で編集</string>
+    <string name="kwgt_bind_request">タップすると、Omalauncher が KWGT ウィジェットを追加する許可を Android に求めます。</string>
 </resources>

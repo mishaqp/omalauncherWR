@@ -43,6 +43,8 @@ class HomeStore(
 
     private var applying = false
 
+    internal val acceptsPlacements get() = ready && !applying && synced.readable
+
     fun changed() {
         if (ready && !applying) synced.save()
     }
@@ -100,7 +102,10 @@ class HomeStore(
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
             val section = decoded.screens[screen]
-            if (section != null) applyOn(screen, section, problems) else if (layout.has(screen)) layout.reset(screen)
+            if (section != null) applyOn(screen, section, problems) else if (layout.has(screen)) {
+                androidWidgets.resetLayerVisibility(screen)
+                layout.reset(screen)
+            }
         }
         if (atStart && gone) problems.removeAll { it.endsWith(MISSING) }
         synced.setProblems(problems)
@@ -112,10 +117,14 @@ class HomeStore(
         val byPage = engine.itemsByPageOn(screen)
         for (page in byPage.keys.sorted()) {
             val items = byPage.getValue(page)
-            for (item in items) if (item is WidgetItem && item.isFace) pages += FacePage(item.key)
+            val owner = layout.owner(items, screen)
+            val overlays = if (owner == null) emptyList() else items.filterIsInstance<AndroidWidget>().filter { it.faceLayer }
+            for (item in items) if (item is WidgetItem && item.isFace) {
+                pages += FacePage(item.key, if (item.key == owner?.key) overlays.map { AndroidTile(it.provider.flattenToShortString(), it.id, layout.cell(it.key, screen)) } else emptyList())
+            }
             val tiles =
                 items
-                    .filterNot { it.isFace }
+                    .filterNot { it.isFace || (owner != null && it.isFaceLayer) }
                     .sortedWith(compareBy({ layout.cell(it.key, screen)?.y ?: Int.MAX_VALUE }, { layout.cell(it.key, screen)?.x ?: Int.MAX_VALUE }))
                     .map { item ->
                         val cell = layout.cell(item.key, screen)
@@ -179,31 +188,41 @@ class HomeStore(
         section.pages.forEachIndexed { i, entry ->
             val page = numbers[i]
             val where = "${prefix}page ${i + 1}"
-            when (entry) {
+            val tiles = when (entry) {
                 is FacePage -> {
                     val item = item(WidgetTile(entry.file), where) ?: return@forEachIndexed
-                    if (!item.isFace) problems += "$where: ${entry.file} isn't a face; write it as a tile" else moves += item to page
-                }
-                is TilePage -> {
-                    val taken = ArrayList<Cell>()
-                    entry.tiles.forEachIndexed { j, tile ->
-                        val at = "$where, tile ${j + 1}"
-                        val item = item(tile, at) ?: return@forEachIndexed
-                        if (item.isFace) {
-                            problems += "$at: ${item.key} is a face; write it as a page, face = \"${item.key}\""
-                            return@forEachIndexed
-                        }
-                        moves += item to page
-                        val size = if (item is AndroidWidget) sizeOf(item, screen) else sizeOf(item.key, screen, specs, cols)
-                        cells[item.key] = cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems)
+                    if (!item.isFace) {
+                        problems += "$where: ${entry.file} isn't a face; write it as a tile"
+                        return@forEachIndexed
                     }
+                    moves += item to page
+                    entry.overlays
                 }
+                is TilePage -> entry.tiles
+            }
+            val taken = ArrayList<Cell>()
+            tiles.forEachIndexed { j, tile ->
+                val at = "$where, tile ${j + 1}"
+                val item = item(tile, at) ?: return@forEachIndexed
+                if (item.isFace) {
+                    problems += "$at: ${item.key} is a face; write it as a page, face = \"${item.key}\""
+                    return@forEachIndexed
+                }
+                if (entry is FacePage && !item.isFaceLayer) {
+                    problems += "$at: ${item.key} was not created as a KWGT layer"
+                    return@forEachIndexed
+                }
+                moves += item to page
+                val size = if (item is AndroidWidget) sizeOf(item, screen) else sizeOf(item.key, screen, specs, cols)
+                cells[item.key] = cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems)
             }
         }
 
         applying = true
         try {
-            for ((item, page) in moves) if (layout.page(item.key, screen) != page) engine.moveToPage(item, page, screen)
+            for ((item, page) in moves) if (layout.page(item.key, screen) != page || (item is AndroidWidget && screen in item.hiddenLayerScreens)) {
+                engine.moveToPage(item, page, screen)
+            }
             for ((key, cell) in cells) if (cell == null) layout.clearCell(key, screen) else layout.set(key, cell, screen)
             layout.save()
         } finally {
@@ -268,56 +287,59 @@ class HomeStore(
         file.pages.forEachIndexed { i, entry ->
             val page = numbers[i]
             val where = "page ${i + 1}"
-            when (entry) {
-                is FacePage -> widget(entry.file, page, face = true, where)
-                is TilePage -> {
-                    val taken = ArrayList<Cell>()
-                    entry.tiles.forEachIndexed { j, tile ->
-                        val at = "$where, tile ${j + 1}"
-                        val key: String
-                        val size: Pair<Int, Int>
-                        when (tile) {
-                            is WidgetTile -> {
-                                if (!widget(tile.file, page, face = false, at)) return@forEachIndexed
-                                key = tile.file
-                                size = sizeOf(key, Screen.MAIN, specs, cols)
-                            }
-                            is AppTile -> {
-                                key = app(tile.app, page, null, at)?.key ?: return@forEachIndexed
-                                size = 1 to 1
-                            }
-                            is AndroidTile -> {
-                                val widget = savedWidgets[tile.id]
-                                if (widget == null) {
-                                    problems += "$at: Android widget ${tile.id} isn't on this phone; add it from the Android widgets menu"
-                                    return@forEachIndexed
-                                }
-                                if (!tile.matches(widget)) {
-                                    problems += "$at: Android widget ${tile.id} belongs to a different provider"
-                                    return@forEachIndexed
-                                }
-                                if (!placed.add(widget.key)) {
-                                    problems += "$at: Android widget ${tile.id} is on home already; left out here"
-                                    return@forEachIndexed
-                                }
-                                androids += widget to page
-                                key = widget.key
-                                size = sizeOf(widget, Screen.MAIN)
-                            }
-                            is FolderTile -> {
-                                val first = tile.apps.firstNotNullOfOrNull(::shortcutKey)
-                                val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
-                                val members = tile.apps.mapNotNull { app(it, page, folder, at) }
-                                if (members.isEmpty()) return@forEachIndexed
-                                folders += FolderEntry(folder, page, tile.name)
-                                key = folder
-                                size = 1 to 1
-                            }
+            val tiles = when (entry) {
+                is FacePage -> if (widget(entry.file, page, face = true, where)) entry.overlays else emptyList()
+                is TilePage -> entry.tiles
+            }
+            val taken = ArrayList<Cell>()
+            tiles.forEachIndexed { j, tile ->
+                val at = "$where, tile ${j + 1}"
+                val key: String
+                val size: Pair<Int, Int>
+                when (tile) {
+                    is WidgetTile -> {
+                        if (!widget(tile.file, page, face = false, at)) return@forEachIndexed
+                        key = tile.file
+                        size = sizeOf(key, Screen.MAIN, specs, cols)
+                    }
+                    is AppTile -> {
+                        key = app(tile.app, page, null, at)?.key ?: return@forEachIndexed
+                        size = 1 to 1
+                    }
+                    is AndroidTile -> {
+                        val widget = savedWidgets[tile.id]
+                        if (widget == null) {
+                            problems += "$at: Android widget ${tile.id} isn't on this phone; add it from the Android widgets menu"
+                            return@forEachIndexed
                         }
-                        if (key in cells) return@forEachIndexed
-                        cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidTile, taken, at, problems)
+                        if (entry is FacePage && !widget.faceLayer) {
+                            problems += "$at: Android widget ${tile.id} was not created as a KWGT layer"
+                            return@forEachIndexed
+                        }
+                        if (!tile.matches(widget)) {
+                            problems += "$at: Android widget ${tile.id} belongs to a different provider"
+                            return@forEachIndexed
+                        }
+                        if (!placed.add(widget.key)) {
+                            problems += "$at: Android widget ${tile.id} is on home already; left out here"
+                            return@forEachIndexed
+                        }
+                        androids += widget to page
+                        key = widget.key
+                        size = sizeOf(widget, Screen.MAIN)
+                    }
+                    is FolderTile -> {
+                        val first = tile.apps.firstNotNullOfOrNull(::shortcutKey)
+                        val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
+                        val members = tile.apps.mapNotNull { app(it, page, folder, at) }
+                        if (members.isEmpty()) return@forEachIndexed
+                        folders += FolderEntry(folder, page, tile.name)
+                        key = folder
+                        size = 1 to 1
                     }
                 }
+                if (key in cells) return@forEachIndexed
+                cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidTile, taken, at, problems)
             }
         }
 

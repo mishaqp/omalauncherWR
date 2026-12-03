@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import dev.omalauncher.system.postNotification
 
 class KwgtBindActivity : ComponentActivity() {
     private val kwgt get() = (application as App).runtime.kwgt
@@ -40,9 +41,15 @@ class KwgtBindActivity : ComponentActivity() {
         private const val TOKEN = "kwgt-draft"
         private const val BIND = 1
 
-        internal fun open(context: Context, token: String) = context.startActivity(
-            Intent(context, KwgtBindActivity::class.java).putExtra(TOKEN, token)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
-        )
+        internal fun open(context: Context, token: String, remote: Boolean) {
+            val intent = Intent(context, KwgtBindActivity::class.java).putExtra(TOKEN, token)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            if (remote && context.postNotification(
+                    "linux", context.getString(R.string.linux_notify_channel), context.getString(R.string.android_widgets_title),
+                    context.getString(R.string.kwgt_bind_request), openIntent = intent, expiresIn = 70_000L,
+                )
+            ) return
+            context.startActivity(intent)
+        }
     }
 }

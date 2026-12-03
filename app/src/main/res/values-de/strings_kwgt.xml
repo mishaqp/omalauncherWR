@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">installiere oder aktiviere eine version von Kustom Widget, die externe vorlagen laden kann.</string>
     <string name="kwgt_cant_start">KWGT-entwurf konnte auf dieser seite nicht gestartet werden.</string>
     <string name="kwgt_edit_in_agent">mit %1$s bearbeiten</string>
+    <string name="kwgt_bind_request">tippe, damit Omalauncher Android fragt, ob es dein KWGT-widget hinzufügen darf.</string>
 </resources>

@@ -48,6 +48,12 @@ class SeedUnfoldedTest {
         assertEquals(-1 to null, seed(listOf(Placed("left", -1, Cell(0, 0, 6, 6))))["left"])
     }
 
+    @Test fun aLayerUsesTheFullFaceWidthOnTheInnerScreen() {
+        val seeded = seedUnfolded(listOf(Triple("face", 0, null), Triple("kwgt", 0, Cell(2, 1, 2, 3))), 6, 12, setOf("kwgt")) { 1 }
+        assertEquals(0 to null, seeded["face"])
+        assertEquals(0 to Cell(4, 1, 4, 3), seeded["kwgt"])
+    }
+
     @Test fun sixColumnsOntoTwelveIsTheShiftAlone() {
         val main = listOf(Placed("a", 1, Cell(2, 1, 3, 2)), Placed("b", 2, Cell(0, 0, 6, 4)), Placed("c", 2, Cell(4, 5, 2, 1)))
         val seeded = seed(main)

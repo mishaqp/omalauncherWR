@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeFileTest {
+    @Test fun anOwlFaceAndItsKwgtLayersRoundTripAsOnePageOnEachScreen() {
+        val overlay = AndroidTile("org.kustom.widget/.providers.WidgetProvider1x1", 17, Cell(2, 3, 2, 2))
+        val grid = TilePage(listOf(WidgetTile("notes.owl")))
+        val main = HomeLayout(6, listOf(FacePage("dashboard.owl", overlays = listOf(overlay)), grid))
+        val unfolded = HomeLayout(10, listOf(FacePage("dashboard.owl", overlays = listOf(overlay.copy(cell = Cell(6, 3, 2, 2)))), grid))
+        val encoded = Toml.write(HomeFile.encode(emptyMap(), main, mapOf(Screen.UNFOLDED to unfolded)), HomeFile.HEADER)
+        val decoded = HomeFile.decode(Toml.parse(encoded), 6)
+        assertEquals(main, decoded.layout)
+        assertEquals(unfolded, decoded.screens[Screen.UNFOLDED])
+        assertEquals(listOf(0, 1), HomeFile.numbers(decoded.layout.pages))
+        assertEquals(emptyList<String>(), decoded.problems)
+    }
+
     private val layout =
         HomeLayout(
             6,

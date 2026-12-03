@@ -37,6 +37,7 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
     var homeMenuPage = 1
+    var homeMenuFace: String? = null
 
     val homeCovered: Boolean
         get() = drawer.value > 0.99f || shared != null || sharing != null

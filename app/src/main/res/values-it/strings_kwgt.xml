@@ -3,4 +3,5 @@
     <string name="kwgt_unavailable">Installa o attiva una versione di Kustom Widget che possa caricare preset esterni.</string>
     <string name="kwgt_cant_start">Impossibile iniziare una bozza KWGT in questa pagina.</string>
     <string name="kwgt_edit_in_agent">modifica con %1$s</string>
+    <string name="kwgt_bind_request">Tocca per consentire a Omalauncher di chiedere ad Android di aggiungere il widget KWGT.</string>
 </resources>

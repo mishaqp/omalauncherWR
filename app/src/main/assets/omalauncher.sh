@@ -45,9 +45,15 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   files from anywhere on the phone (Download
                                   too); copies them into dir (~/Downloads) and
                                   prints their paths
-       omalauncher kwgt apply <draft-id> [<columns> <rows>]
-                                  place a new KWGT draft with a size, or update
-                                  the existing widget without changing its size
+       omalauncher kwgt pages    home pages and grids on the active screen
+       omalauncher kwgt begin [<page>|<face.owl>|new-grid]
+                                  create a draft for the target in this session
+       omalauncher kwgt edit <id> open a launcher-created KWGT draft for editing
+       omalauncher kwgt apply <draft-id> [<columns> <rows> [<x> <y>]]
+                                  place a new sized KWGT draft, or update the
+                                  existing widget without changing its size
+       omalauncher kwgt layout <draft-id> <columns> <rows> <x> <y>
+                                  move and resize the placed widget on its page
        omalauncher kwgt apps <draft-id> <name>
                                   look up launch actions for installed apps
        omalauncher devices        the connected devices (other phones, Omarchy
@@ -158,9 +164,17 @@ case $1 in
   devices) [ $# -le 5 ] || usage ;;
   kwgt)
     if [ "${2-}" = apply ]; then
-      [ $# -eq 3 ] || [ $# -eq 5 ] || usage
+      [ $# -eq 3 ] || [ $# -eq 5 ] || [ $# -eq 7 ] || usage
     elif [ "${2-}" = apps ]; then
       [ $# -eq 4 ] && [ -n "$4" ] || usage
+    elif [ "${2-}" = pages ]; then
+      [ $# -eq 2 ] || usage
+    elif [ "${2-}" = begin ]; then
+      [ $# -le 3 ] || usage
+    elif [ "${2-}" = edit ]; then
+      [ $# -eq 3 ] || usage
+    elif [ "${2-}" = layout ]; then
+      [ $# -eq 7 ] || usage
     else
       usage
     fi
