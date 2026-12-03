@@ -70,6 +70,7 @@ import dev.omalauncher.wayland.OutputInfo
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.HomeStore
+import dev.omalauncher.widgets.KwgtWidgets
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
@@ -124,6 +125,7 @@ class Runtime(
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
+    internal val kwgt = KwgtWidgets(context, this)
 
     val dictation = Dictation(context)
 
@@ -134,7 +136,7 @@ class Runtime(
     val phoneFolders = PhoneFolders(context)
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, scope) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, kwgt, scope) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -303,6 +305,7 @@ class Runtime(
                 preserved.isSuccess
             }
             appWidgets.cleanExpiredRequests(widgets.androidWidgets.ids)
+            scope.launch { kwgt.pruneArchives() }
             if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
             widgets.start()
             themes.load()

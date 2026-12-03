@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import dev.omalauncher.AndroidWidgetPickerActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.newKwgtCommand
 import dev.omalauncher.widgets.newOwlCommand
 import kotlinx.coroutines.launch
 import dev.omalauncher.ui.BracketAction
@@ -93,13 +95,28 @@ fun HomeMenu(
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 10.dp)) {
                 BasicText(createWithLabel(agent?.name), style = Mono.copy(fontSize = TextSize.Item))
                 FlowRow(Modifier.offset(x = (-8).dp)) {
-                    val kinds: List<Triple<Int, String, (String) -> String>> =
-                        listOf(
-                            Triple(R.string.home_create_widget, "widget") { newOwlCommand(it, OwlKind.Widget) },
-                            Triple(R.string.home_create_app, "app") { newOwlCommand(it, OwlKind.App) },
-                            Triple(R.string.home_create_panel, "panel") { newOwlCommand(it, OwlKind.Panel) },
-                        )
-                    for ((title, label, command) in kinds) {
+                    BracketAction(stringResource(R.string.kwgt_format_owl), Palette.accent) {
+                        state.homeMenuOpen = false
+                        if (linux) state.withAgent(runtime, "New widget") { newOwlCommand(it, OwlKind.Widget) }
+                        else state.show(SettingsPage.Linux)
+                    }
+                    BracketAction(stringResource(R.string.kwgt_format), Palette.accent) {
+                        state.homeMenuOpen = false
+                        when {
+                            !linux -> state.show(SettingsPage.Linux)
+                            agent == null -> state.show(SettingsPage.Agents)
+                            !runtime.kwgt.available() -> Toast.makeText(context, R.string.kwgt_unavailable, Toast.LENGTH_LONG).show()
+                            else -> {
+                                val draft = runCatching { runtime.kwgt.begin(state.homeMenuPage) }.getOrNull()
+                                if (draft == null) Toast.makeText(context, R.string.kwgt_cant_start, Toast.LENGTH_SHORT).show()
+                                else state.withAgent(runtime, "New KWGT widget") { newKwgtCommand(it, draft) }
+                            }
+                        }
+                    }
+                    for ((title, label, command) in listOf<Triple<Int, String, (String) -> String>>(
+                        Triple(R.string.home_create_app, "app") { newOwlCommand(it, OwlKind.App) },
+                        Triple(R.string.home_create_panel, "panel") { newOwlCommand(it, OwlKind.Panel) },
+                    )) {
                         BracketAction(stringResource(title), Palette.accent) {
                             state.homeMenuOpen = false
                             if (linux) state.withAgent(runtime, "New $label", command) else state.show(SettingsPage.Linux)

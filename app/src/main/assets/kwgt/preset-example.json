@@ -1,0 +1,46 @@
+{
+  "preset_info": {
+    "title": "Dawn gauge",
+    "description": "A live local clock with battery level on a slate panel.",
+    "author": "Omalauncher",
+    "features": "",
+    "pflags": 0,
+    "locked": false,
+    "release": 1000000,
+    "version": 11,
+    "width": 480,
+    "height": 240
+  },
+  "preset_root": {
+    "internal_type": "RootLayerModule",
+    "viewgroup_items": [
+      {
+        "internal_type": "ShapeModule",
+        "internal_title": "Slate",
+        "shape_type": "RECT",
+        "shape_width": 460,
+        "shape_height": 220,
+        "paint_color": "#DC172534"
+      },
+      {
+        "internal_type": "TextModule",
+        "internal_title": "Time",
+        "text_expression": "$df(HH:mm)$",
+        "text_family": "kfile://org.kustom.provider/fonts/Roboto-Bold.ttf",
+        "text_size": 90,
+        "text_align": "CENTER",
+        "position_offset_y": -26,
+        "paint_color": "#FFF8F3DE"
+      },
+      {
+        "internal_type": "TextModule",
+        "internal_title": "Battery",
+        "text_expression": "$bi(level)$%",
+        "text_size": 34,
+        "text_align": "CENTER",
+        "position_offset_y": 65,
+        "paint_color": "#FF8FDEC9"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">Installa o attiva una versione di Kustom Widget che possa caricare preset esterni.</string>
+    <string name="kwgt_cant_start">Impossibile iniziare una bozza KWGT in questa pagina.</string>
+</resources>

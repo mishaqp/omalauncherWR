@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">请安装或启用支持加载外部预设的 Kustom Widget 版本。</string>
+    <string name="kwgt_cant_start">无法在此页面创建 KWGT 草稿。</string>
+</resources>

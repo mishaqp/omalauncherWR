@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">نسخه‌ای از Kustom Widget را نصب یا فعال کن که بتواند پیش‌تنظیم‌های خارجی را بار کند.</string>
+    <string name="kwgt_cant_start">ایجاد پیش‌نویس KWGT در این صفحه ممکن نبود.</string>
+</resources>

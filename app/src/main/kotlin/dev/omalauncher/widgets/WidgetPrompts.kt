@@ -46,6 +46,20 @@ fun newOwlCommand(
         "$DEPENDENCIES $CHECK",
 )
 
+internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): String {
+    val dir = "~/${KwgtDraft.GUEST_DIR}"
+    val draft = "$dir/drafts/${session.token}"
+    return agentCommand(
+        agentBin,
+        "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. Read $dir/README.md and $dir/preset-example.json, " +
+            "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
+            "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
+            "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows>` to add it in my chosen size. " +
+            "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. " +
+            "Only say it is installed after the command returns the installed widget's ID, title and size.",
+    )
+}
+
 fun editWidgetCommand(
     agentBin: String,
     spec: WidgetSpec,

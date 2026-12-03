@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_format_owl" translatable="false">OWL</string>
+    <string name="kwgt_format" translatable="false">KWGT</string>
+    <string name="kwgt_unavailable">Install or enable a version of Kustom Widget that can load external presets.</string>
+    <string name="kwgt_cant_start">Could not start a KWGT draft on this page.</string>
+</resources>

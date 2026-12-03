@@ -121,6 +121,9 @@ class WidgetEngine(
     val androidWidgets = AndroidWidgets(context, layout).also { store ->
         store.onDelete = { widget ->
             if (runtime.appWidgets.boundInfo(widget) != null) runtime.appWidgets.delete(widget.id)
+            if (widget.provider.packageName == KwgtWidgets.PACKAGE) scope.launch(Dispatchers.IO) {
+                presetDirectory(context).listFiles().orEmpty().filter { kwgtArchiveOwner(it.name) == widget.id }.forEach { it.delete() }
+            }
         }
     }
 
@@ -1111,6 +1114,9 @@ class WidgetEngine(
         listOf(Managed.text(File(proot.home, GUEST_GUIDE), Policy.Owned) { agentGuide(limits) }) +
             listOf("AGENTS.md", "CLAUDE.md").map { Managed.text(File(proot.home, it), Policy.Seeded) { agentGuideCopy(limits) } } +
             AGENT_GLOBAL_FILES.map { Managed.text(File(proot.home, it), Policy.Seeded) { AGENT_GLOBAL_POINTER } } +
+            listOf("README.md", "preset-example.json").map { name ->
+                Managed.asset(context, "kwgt/$name", File(proot.home, "${KwgtDraft.GUEST_DIR}/$name"), Policy.Owned)
+            } +
             listOf("owl-check", "owl-send").map { bin ->
                 Managed.asset(context, "$bin.sh", File(proot.rootfs, "usr/local/bin/$bin"), Policy.Owned, executable = true)
             }
@@ -1233,6 +1239,8 @@ class WidgetEngine(
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
             know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for files, to send them on
             with an app the user picks. `omalauncher version` prints the launcher's version and the commands it has.
+            `omalauncher kwgt apply` can add a Kustom Widget from a draft the user opened in the home menu. Follow
+            the session's draft path and read ~/${KwgtDraft.GUEST_DIR}/README.md before assigning a KWGT preset.
 
             ## Other devices
 

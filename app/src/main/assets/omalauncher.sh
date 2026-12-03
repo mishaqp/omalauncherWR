@@ -45,6 +45,9 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   files from anywhere on the phone (Download
                                   too); copies them into dir (~/Downloads) and
                                   prints their paths
+       omalauncher kwgt apply <draft-id> <columns> <rows>
+                                  place a preset from the home menu's KWGT draft;
+                                  Android may ask to allow this launcher to bind it
        omalauncher devices        the connected devices (other phones, Omarchy
                                   computers), both ways: [{id, name, follows,
                                   theme, background, widgets}]; follows is "this
@@ -151,6 +154,7 @@ case $1 in
     [ $# -eq 1 ] || set -- pick "$(absolute "$2")"
     ;;
   devices) [ $# -le 5 ] || usage ;;
+  kwgt) [ $# -eq 5 ] && [ "$2" = apply ] || usage ;;
   # A linked computer's request, from omalauncher-link (ComputerLink.kt); not for agents, so not in the usage.
   link) [ $# -ge 3 ] || usage ;;
   *) usage ;;

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">外部プリセットを読み込めるバージョンの Kustom Widget をインストールするか、有効にしてください。</string>
+    <string name="kwgt_cant_start">このページで KWGT の下書きを開始できませんでした。</string>
+</resources>

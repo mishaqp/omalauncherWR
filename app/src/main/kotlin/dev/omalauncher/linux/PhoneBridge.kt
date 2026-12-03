@@ -9,6 +9,7 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.PickActivity
 import dev.omalauncher.R
 import dev.omalauncher.ui.files.mimeOf
+import dev.omalauncher.widgets.KwgtWidgets
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.runtime.battery
 import android.content.ActivityNotFoundException
@@ -53,7 +54,7 @@ private const val TAG = "phone"
  * which the script tells apart by exit code; like owl-send's inbox. <id>.ack, made as soon as a request is seen,
  * tells the script the launcher is listening, so it waits longer for a slow answer.
  */
-class PhoneBridge(
+internal class PhoneBridge(
     private val context: Context,
     private val proot: Proot,
     private val location: PhoneLocation,
@@ -62,6 +63,7 @@ class PhoneBridge(
     private val folders: PhoneFolders,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
+    private val kwgt: KwgtWidgets,
     private val scope: CoroutineScope,
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
@@ -117,6 +119,7 @@ class PhoneBridge(
                     "pick" -> pick(args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: Proot.GUEST_DOWNLOADS)
                     "link" -> link().handle(args.drop(1), deviceSync())
                     "devices" -> link().devices(args.drop(1), deviceSync())
+                    "kwgt" -> kwgt.apply(args.drop(1))
                     else -> Answer.Usage("unknown command '${args[0]}'")
                 }
             } catch (e: Exception) {
@@ -309,7 +312,7 @@ class PhoneBridge(
         const val COMMAND = "omalauncher"
         const val OLD_COMMAND = "phone"
         const val SCRIPT = "$COMMAND.sh"
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "kwgt", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val LOCATION_MS = 10_000L

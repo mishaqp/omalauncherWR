@@ -1,0 +1,48 @@
+package dev.omalauncher
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+
+class KwgtBindActivity : ComponentActivity() {
+    private val kwgt get() = (application as App).runtime.kwgt
+    private val token get() = intent.getStringExtra(TOKEN)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val consent = token?.let { kwgt.attachConsentScreen(it, this) } ?: return finish()
+        @Suppress("DEPRECATION")
+        if (savedInstanceState == null) runCatching { startActivityForResult(consent, BIND) }.onFailure { finish() }
+    }
+
+    @Deprecated("Closes the system consent by request code if the bridge times out")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != BIND) return
+        token?.let { kwgt.consentResult(it, resultCode == RESULT_OK) }
+        finish()
+    }
+
+    internal fun expire() {
+        if (isFinishing || isDestroyed) return
+        finishActivity(BIND)
+        finish()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) token?.let { kwgt.consentResult(it, false) }
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TOKEN = "kwgt-draft"
+        private const val BIND = 1
+
+        internal fun open(context: Context, token: String) = context.startActivity(
+            Intent(context, KwgtBindActivity::class.java).putExtra(TOKEN, token)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+        )
+    }
+}

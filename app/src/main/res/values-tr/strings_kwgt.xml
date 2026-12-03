@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">Harici hazır ayarları yükleyebilen bir Kustom Widget sürümünü yükle veya etkinleştir.</string>
+    <string name="kwgt_cant_start">Bu sayfada KWGT taslağı başlatılamadı.</string>
+</resources>

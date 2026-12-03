@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">ثبّت أو فعّل إصدارًا من Kustom Widget يدعم تحميل الإعدادات المسبقة الخارجية.</string>
+    <string name="kwgt_cant_start">تعذّر بدء مسودة KWGT في هذه الصفحة.</string>
+</resources>

@@ -40,6 +40,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="org.kustom.widget" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -181,6 +182,22 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Omalauncher.Dialog" />
+
+        <activity
+            android:name=".KwgtBindActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Omalauncher.Dialog" />
+
+        <provider
+            android:name=".widgets.KwgtPresetProvider"
+            android:authorities="${applicationId}.kustom.provider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.kustom.provider.WIDGETS" />
+            </intent-filter>
+        </provider>
 
         <activity
             android:name=".LinuxWindowActivity"

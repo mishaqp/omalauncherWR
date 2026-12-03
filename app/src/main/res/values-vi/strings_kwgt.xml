@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kwgt_unavailable">Cài đặt hoặc bật phiên bản Kustom Widget có thể tải mẫu bên ngoài.</string>
+    <string name="kwgt_cant_start">Không thể tạo bản nháp KWGT trên trang này.</string>
+</resources>

@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.9 (versionCode 99)
+
+- Choose OWL or KWGT from Create with Codex on a home grid page. In a KWGT draft the selected agent can build a preset and place it with KWGT Pro, without opening the Kustom editor or importing it by hand. Android may ask permission to add the widget.
+
 ## 1.15.0-panel.8 (versionCode 98)
 
 - Add Android widgets from the home screen's long-press menu. Browse or search installed apps' widgets, then move, resize or remove them on the home grid.
