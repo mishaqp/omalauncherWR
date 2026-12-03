@@ -25,13 +25,15 @@ internal enum class BottomPanel {
     Custom,
     Hidden;
 
-    enum class Input { Agent, AppSearch, None }
+    enum class Content { Agent, AppSearch, Widget, None }
 
-    fun input(drawerShown: Boolean, drawerCommitted: Boolean): Input =
+    fun content(drawerShown: Boolean, drawerCommitted: Boolean, faceShowing: Boolean): Content =
         when {
-            this == Standard -> Input.Agent
-            drawerShown && drawerCommitted -> Input.AppSearch
-            else -> Input.None
+            drawerShown && faceShowing -> if (drawerCommitted) Content.AppSearch else Content.None
+            this == Standard -> Content.Agent
+            drawerShown && drawerCommitted -> Content.AppSearch
+            this == Custom -> Content.Widget
+            else -> Content.None
         }
 
     companion object {

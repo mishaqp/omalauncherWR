@@ -157,13 +157,15 @@ private fun DesktopScreen(
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
+    val drawerOverFace = panelShown && state.faceShowing
     val stripsVertical = side != null && !panelShown
     LaunchedEffect(runtime.widgets, stripsVertical) { runtime.widgets.stripVertical = stripsVertical }
     LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
-    val input = bottomPanel.input(panelShown, state.drawerCommitted)
+    val bottomContent = bottomPanel.content(panelShown, state.drawerCommitted, state.faceShowing)
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(input) {
-        if (input == BottomPanel.Input.None && !runtime.terminals.typing) keyboard?.hide()
+    val hasPrompt = bottomContent == BottomPanel.Content.Agent || bottomContent == BottomPanel.Content.AppSearch
+    LaunchedEffect(hasPrompt) {
+        if (!hasPrompt && !runtime.terminals.typing) keyboard?.hide()
     }
 
     fun launch(hit: AppHit) {
@@ -305,7 +307,7 @@ private fun DesktopScreen(
                 Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                     CompositionLocalProvider(LocalBackdrop provides backdrop) {
                         // Compose's focus search doesn't go between the strip and home's tiles.
-                        if (LauncherStyle.recentApps && !drawerOpen) {
+                        if (LauncherStyle.recentApps && !drawerOpen && !drawerOverFace) {
                             RecentStrip(
                                 runtime,
                                 Modifier
@@ -318,13 +320,14 @@ private fun DesktopScreen(
                             )
                         }
                         val touch = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
-                        when (input) {
-                            BottomPanel.Input.Agent -> PromptBar(runtime, state, modifier = touch)
-                            BottomPanel.Input.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true)
-                            BottomPanel.Input.None -> if (customPanel != null) {
+                        when (bottomContent) {
+                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch)
+                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true)
+                            BottomPanel.Content.Widget -> if (customPanel != null) {
                                 val entry = if (LauncherStyle.recentApps) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup()
                                 CustomBottomPanel(customPanel, state, vertical = false, modifier = touch.then(entry))
                             }
+                            BottomPanel.Content.None -> Unit
                         }
                     }
                 }

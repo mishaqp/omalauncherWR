@@ -18,24 +18,39 @@ class BottomPanelTest {
     }
 
     @Test
-    fun partialOrCancelledDrawerDragKeepsTheInputOffHome() {
+    fun customAndHiddenModesKeepTheirHomeContentDuringADrawerDragOnTilePages() {
+        assertEquals(BottomPanel.Content.Widget, BottomPanel.Custom.content(drawerShown = false, drawerCommitted = false, faceShowing = false))
+        assertEquals(BottomPanel.Content.Widget, BottomPanel.Custom.content(drawerShown = true, drawerCommitted = false, faceShowing = false))
+        assertEquals(BottomPanel.Content.None, BottomPanel.Hidden.content(drawerShown = false, drawerCommitted = false, faceShowing = false))
+        assertEquals(BottomPanel.Content.None, BottomPanel.Hidden.content(drawerShown = true, drawerCommitted = false, faceShowing = false))
+    }
+
+    @Test
+    fun committedDrawerOnATilePageShowsOnlyAppSearchInHiddenAndCustomModes() {
         for (panel in listOf(BottomPanel.Hidden, BottomPanel.Custom)) {
-            assertEquals(BottomPanel.Input.None, panel.input(drawerShown = false, drawerCommitted = false))
-            assertEquals(BottomPanel.Input.None, panel.input(drawerShown = true, drawerCommitted = false))
+            assertEquals(BottomPanel.Content.AppSearch, panel.content(drawerShown = true, drawerCommitted = true, faceShowing = false))
+        }
+        assertEquals(BottomPanel.Content.Widget, BottomPanel.Custom.content(drawerShown = false, drawerCommitted = true, faceShowing = false))
+        assertEquals(BottomPanel.Content.None, BottomPanel.Hidden.content(drawerShown = false, drawerCommitted = true, faceShowing = false))
+    }
+
+    @Test
+    fun standardModeKeepsTheAgentInputOnTilePages() {
+        assertEquals(BottomPanel.Content.Agent, BottomPanel.Standard.content(drawerShown = false, drawerCommitted = false, faceShowing = false))
+        assertEquals(BottomPanel.Content.Agent, BottomPanel.Standard.content(drawerShown = true, drawerCommitted = true, faceShowing = false))
+    }
+
+    @Test
+    fun aPartialOrCancelledDragOverAFaceDoesNotShowLauncherContent() {
+        for (panel in listOf(BottomPanel.Custom, BottomPanel.Standard, BottomPanel.Hidden)) {
+            assertEquals(panel.name, BottomPanel.Content.None, panel.content(drawerShown = true, drawerCommitted = false, faceShowing = true))
         }
     }
 
     @Test
-    fun committedDrawerShowsOnlyAppSearchInHiddenAndCustomModes() {
-        for (panel in listOf(BottomPanel.Hidden, BottomPanel.Custom)) {
-            assertEquals(BottomPanel.Input.None, panel.input(drawerShown = false, drawerCommitted = true))
-            assertEquals(BottomPanel.Input.AppSearch, panel.input(drawerShown = true, drawerCommitted = true))
+    fun anOpenedDrawerOverAFaceShowsSearchInsteadOfTheHomePanel() {
+        for (panel in BottomPanel.entries) {
+            assertEquals(panel.name, BottomPanel.Content.AppSearch, panel.content(drawerShown = true, drawerCommitted = true, faceShowing = true))
         }
-    }
-
-    @Test
-    fun standardModeKeepsTheAgentInput() {
-        assertEquals(BottomPanel.Input.Agent, BottomPanel.Standard.input(drawerShown = false, drawerCommitted = false))
-        assertEquals(BottomPanel.Input.Agent, BottomPanel.Standard.input(drawerShown = true, drawerCommitted = true))
     }
 }

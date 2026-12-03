@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.4 (versionCode 94)
+
+- Keep the home panel off fullscreen OWL pages during app drawer gestures. The drawer shows only app search when opened over a fullscreen page.
+
 ## 1.15.0-panel.3 (versionCode 93)
 
 - Use the current page for long presses after the home screen finishes loading.
