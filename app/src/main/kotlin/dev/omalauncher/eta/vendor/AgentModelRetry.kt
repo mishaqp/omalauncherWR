@@ -19,6 +19,7 @@ internal class AgentModelRetry(
     suspend fun complete(
         request: suspend (suspend (String) -> Unit) -> JSONObject,
         onText: suspend (String) -> Unit,
+        hasVisibleSummary: () -> Boolean = { false },
     ): JSONObject {
         var retries = 0
         while (true) {
@@ -36,7 +37,7 @@ internal class AgentModelRetry(
                     is SocketTimeoutException, is ConnectException -> true
                     else -> false
                 }
-                if (!retryable || emittedText || retries == MAX_RETRIES) throw failure
+                if (!retryable || emittedText || hasVisibleSummary() || retries == MAX_RETRIES) throw failure
                 retries += 1
                 val delayMs = BASE_DELAY_MS shl (retries - 1)
                 waitBeforeRetry(delayMs)

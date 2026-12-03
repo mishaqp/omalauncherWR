@@ -3,7 +3,7 @@
     <string name="eta_chat_title">گفت‌وگو با Eta</string>
     <string name="eta_chat_settings">ارائه‌دهندگان مدل</string>
     <string name="eta_chat_setup">برای شروع گفت‌وگو، یک ارائه‌دهندهٔ مدل تنظیم کنید.</string>
-    <string name="eta_chat_empty">گفت‌وگویی را شروع کنید.</string>
+    <string name="eta_chat_empty">چطور می‌توانم کمک کنم؟</string>
     <string name="eta_chat_prompt">پیامی بنویسید…</string>
     <string name="eta_chat_model">شناسهٔ مدل</string>
     <string name="eta_chat_key">کلید API</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">قطع اتصال ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">آیا محیط Arch من آماده است؟</string>
     <string name="eta_chat_prompt_linux_apps">برنامه‌های لینوکس من را نشان بده.</string>
+    <string name="eta_chat_prompt_owl">یک ابزارک OWL بساز</string>
+    <string name="eta_chat_prompt_kwgt">یک ابزارک KWGT طراحی کن</string>
     <string name="eta_chat_prompt_widget_review">این ابزارک را بررسی کن و پیشنهادی برای بهتر شدنش بده.</string>
     <string name="eta_chat_tool_show_output">نمایش نتیجه</string>
     <string name="eta_chat_tool_hide_output">پنهان کردن نتیجه</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">به سقف تعداد پیوست‌ها رسیده‌اید. ابتدا یک فایل را بردارید.</string>
     <string name="eta_chat_attach_key_in_file">این فایل متنی حاوی یک کلید ذخیره‌شده است. پیش از ارسال آن را حذف کنید.</string>
     <string name="eta_chat_tool_limit">Eta پس از رسیدن به سقف استفاده از ابزارها مکث کرد. پیش از ادامه نتایج را بررسی کنید.</string>
+    <string name="eta_run_channel">وظایف Eta</string>
+    <string name="eta_run_active">Eta در حال کار است</string>
+    <string name="eta_run_completed">وظیفهٔ Eta به پایان رسید</string>
+    <string name="eta_run_failed">وظیفهٔ Eta به پایان نرسید</string>
+    <string name="eta_run_stopped">وظیفهٔ Eta متوقف شد</string>
+    <string name="eta_run_stop">توقف</string>
+    <string name="eta_run_start_failed">Android نتوانست وظیفه‌ای را در پس‌زمینه شروع کند. Eta را باز کنید و دوباره امتحان کنید.</string>
+    <string name="eta_run_interrupted">وظیفهٔ قبلی قطع شد. پیش از ادامه نتایج ذخیره‌شده را بررسی کنید.</string>
+    <string name="eta_run_paused">وظیفهٔ Eta موقتاً متوقف شد</string>
+    <string name="eta_run_open">باز کردن گفتگو</string>
+    <string name="eta_run_details">پیشرفت وظیفه</string>
+    <string name="eta_run_round">درخواست %1$d به مدل</string>
+    <string name="eta_run_tools">فراخوانی ابزار در این مرحله: %1$d</string>
+    <string name="eta_run_elapsed">زمان سپری‌شده: %1$s</string>
+    <string name="eta_run_first_reply">اولین پاسخ: %1$s</string>
+    <string name="eta_run_summary">خلاصهٔ مدل</string>
+    <string name="eta_run_time_format">%1$d د %2$d ث</string>
+    <string name="eta_run_seconds_format">%1$d ث</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Chat de Eta</string>
     <string name="eta_chat_settings">proveedores de modelos</string>
     <string name="eta_chat_setup">Configura un proveedor de modelos para empezar a chatear.</string>
-    <string name="eta_chat_empty">Inicia una conversación.</string>
+    <string name="eta_chat_empty">¿Cómo puedo ayudarte?</string>
     <string name="eta_chat_prompt">Escribe un mensaje…</string>
     <string name="eta_chat_model">ID del modelo</string>
     <string name="eta_chat_key">Clave de API</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">Desconectar ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">¿Está listo mi entorno de Arch?</string>
     <string name="eta_chat_prompt_linux_apps">Muéstrame mis aplicaciones de Linux.</string>
+    <string name="eta_chat_prompt_owl">Crea un widget de OWL</string>
+    <string name="eta_chat_prompt_kwgt">Diseña un widget de KWGT</string>
     <string name="eta_chat_prompt_widget_review">Revisa este widget y sugiere una mejora.</string>
     <string name="eta_chat_tool_show_output">Mostrar resultado</string>
     <string name="eta_chat_tool_hide_output">Ocultar resultado</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Se ha alcanzado el límite de adjuntos. Quita un archivo primero.</string>
     <string name="eta_chat_attach_key_in_file">Este archivo de texto contiene una clave guardada. Elimínala antes de enviarlo.</string>
     <string name="eta_chat_tool_limit">Eta se ha detenido temporalmente al alcanzar el límite de uso de herramientas. Revisa los resultados antes de continuar.</string>
+    <string name="eta_run_channel">Tareas de Eta</string>
+    <string name="eta_run_active">Eta está trabajando</string>
+    <string name="eta_run_completed">Tarea de Eta finalizada</string>
+    <string name="eta_run_failed">No se pudo completar la tarea de Eta</string>
+    <string name="eta_run_stopped">Tarea de Eta detenida</string>
+    <string name="eta_run_stop">Detener</string>
+    <string name="eta_run_start_failed">Android no pudo iniciar una tarea en segundo plano. Abre Eta y vuelve a intentarlo.</string>
+    <string name="eta_run_interrupted">La tarea anterior se interrumpió. Revisa los resultados guardados antes de continuar.</string>
+    <string name="eta_run_paused">Tarea de Eta en pausa</string>
+    <string name="eta_run_open">Abrir el chat</string>
+    <string name="eta_run_details">Progreso de la tarea</string>
+    <string name="eta_run_round">Solicitud al modelo %1$d</string>
+    <string name="eta_run_tools">Llamadas a herramientas en este paso: %1$d</string>
+    <string name="eta_run_elapsed">Tiempo transcurrido: %1$s</string>
+    <string name="eta_run_first_reply">Primera respuesta: %1$s</string>
+    <string name="eta_run_summary">Resumen del modelo</string>
+    <string name="eta_run_time_format">%1$d min %2$d s</string>
+    <string name="eta_run_seconds_format">%1$d s</string>
 </resources>

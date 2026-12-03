@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Eta 聊天</string>
     <string name="eta_chat_settings">模型提供商</string>
     <string name="eta_chat_setup">配置模型提供商后即可开始聊天。</string>
-    <string name="eta_chat_empty">开始对话。</string>
+    <string name="eta_chat_empty">有什么可以帮你？</string>
     <string name="eta_chat_prompt">输入消息…</string>
     <string name="eta_chat_model">模型 ID</string>
     <string name="eta_chat_key">API 密钥</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">断开与 ChatGPT 的连接</string>
     <string name="eta_chat_prompt_arch_status">我的 Arch 环境准备好了吗？</string>
     <string name="eta_chat_prompt_linux_apps">显示我的 Linux 应用。</string>
+    <string name="eta_chat_prompt_owl">创建一个 OWL 小部件</string>
+    <string name="eta_chat_prompt_kwgt">设计一个 KWGT 小部件</string>
     <string name="eta_chat_prompt_widget_review">检查这个小部件并提出一项改进建议。</string>
     <string name="eta_chat_tool_show_output">显示结果</string>
     <string name="eta_chat_tool_hide_output">隐藏结果</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">已达附件数量上限，请先移除一个文件。</string>
     <string name="eta_chat_attach_key_in_file">此文本文件包含已保存的密钥，请在发送前移除密钥。</string>
     <string name="eta_chat_tool_limit">Eta 已达到工具调用上限并暂停。请查看结果后再继续。</string>
+    <string name="eta_run_channel">Eta 任务</string>
+    <string name="eta_run_active">Eta 正在处理</string>
+    <string name="eta_run_completed">Eta 任务已完成</string>
+    <string name="eta_run_failed">Eta 任务未能完成</string>
+    <string name="eta_run_stopped">Eta 任务已停止</string>
+    <string name="eta_run_stop">停止</string>
+    <string name="eta_run_start_failed">Android 无法启动后台任务。请打开 Eta 后重试。</string>
+    <string name="eta_run_interrupted">上一个任务已中断。请先查看已保存的结果，再继续。</string>
+    <string name="eta_run_paused">Eta 任务已暂停</string>
+    <string name="eta_run_open">打开聊天</string>
+    <string name="eta_run_details">任务进度</string>
+    <string name="eta_run_round">模型请求 %1$d</string>
+    <string name="eta_run_tools">此步骤的工具调用次数：%1$d</string>
+    <string name="eta_run_elapsed">已用时：%1$s</string>
+    <string name="eta_run_first_reply">首次回复：%1$s</string>
+    <string name="eta_run_summary">模型摘要</string>
+    <string name="eta_run_time_format">%1$d 分 %2$d 秒</string>
+    <string name="eta_run_seconds_format">%1$d 秒</string>
 </resources>

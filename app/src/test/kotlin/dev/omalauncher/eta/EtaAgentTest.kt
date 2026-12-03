@@ -95,8 +95,12 @@ class EtaAgentTest {
             assertTrue(result.getString("content").contains("widget 42"))
             assertFalse(requests.any { it.toString().contains(config.apiKey) })
             assertEquals(2, seen.single().getInt("page"))
-            assertEquals(listOf(EtaEvent.ToolStarted("inspect_home"), EtaEvent.ToolFinished("inspect_home", EtaToolResult("widget 42")),
-                EtaEvent.Text("Widget "), EtaEvent.Text("42")), events)
+            assertEquals(listOf(
+                EtaEvent.Progress(1, EtaPhase.Requesting), EtaEvent.Progress(1, EtaPhase.Tools, 1),
+                EtaEvent.ToolStarted("inspect_home"), EtaEvent.ToolFinished("inspect_home", EtaToolResult("widget 42")),
+                EtaEvent.Progress(2, EtaPhase.Requesting), EtaEvent.Progress(2, EtaPhase.FirstText),
+                EtaEvent.Text("Widget "), EtaEvent.Text("42"), EtaEvent.Progress(2, EtaPhase.Finished),
+            ), events)
         }
     }
 
@@ -260,6 +264,50 @@ class EtaAgentTest {
             assertEquals("provider thought signature", assistant.getString("reasoning_content"))
             assertFalse(assistant.has("reasoning"))
             assertFalse(assistant.has("finish_reason"))
+        }
+    }
+
+    @Test fun providerHistoryFilterAvoidsParsingSavedToolArgumentsAndPreservesCanonicalInput() {
+        val calls = call("old", "inspect_home", JSONObject().put("large", "a".repeat(90000)).toString()).getJSONArray("tool_calls")
+        val clean = JSONObject().put("role", "assistant").put("tool_calls", calls)
+        assertSame(clean, etaChatHistoryMessage(clean, EtaProviderId.OPENAI))
+        val private = JSONObject(clean.toString()).put(ETA_CODEX_OUTPUT, JSONArray().put("opaque"))
+            .put("reasoning", "provider thought").put("reasoning_details", JSONArray().put("private"))
+        val direct = etaChatHistoryMessage(private, EtaProviderId.DEEPSEEK)
+        assertFalse(direct.has(ETA_CODEX_OUTPUT))
+        assertFalse(direct.has("reasoning_details"))
+        assertEquals("provider thought", direct.getString("reasoning_content"))
+        assertSame(private.getJSONArray("tool_calls"), direct.getJSONArray("tool_calls"))
+        assertTrue(private.has(ETA_CODEX_OUTPUT))
+        assertFalse(private.has("reasoning_content"))
+    }
+
+    @Test fun explicitlyPublicSummaryHasItsOwnBoundedEventAndNoRetryAfterVisibleOutput() = runBlocking {
+        var attempts = 0
+        val provider = object : EtaProvider {
+            override suspend fun complete(config: EtaConfig, messages: JSONArray, tools: JSONArray, onText: suspend (String) -> Unit): JSONObject =
+                error("summary route expected")
+            override suspend fun completeWithSummary(config: EtaConfig, messages: JSONArray, tools: JSONArray,
+                onText: suspend (String) -> Unit, onSummary: suspend (String) -> Unit): JSONObject {
+                attempts++
+                onSummary("x".repeat(9000))
+                throw EtaHttpException(503)
+            }
+        }
+        val error = runCatching { EtaAgent(tools, codex = provider).run(codexSession, emptyList(), "Inspect", events::add) }.exceptionOrNull()
+        assertTrue(error is EtaHttpException)
+        assertEquals(1, attempts)
+        assertEquals(listOf(EtaEvent.Progress(1, EtaPhase.Requesting), EtaEvent.Summary("x".repeat(4096))), events)
+        assertTrue(seen.isEmpty())
+    }
+
+    @Test fun privateReasoningDoesNotStartResponseTextOrProduceASummary() = runBlocking {
+        val private = chunk(JSONObject().put("reasoning_content", "HIDDEN_THOUGHT"))
+        val text = chunk(JSONObject().put("content", "Ответ"), "stop")
+        mock(listOf(private + text)) { agent, _ ->
+            agent.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "Здравствуйте", events::add)
+            assertEquals(listOf(EtaEvent.Progress(1, EtaPhase.Requesting), EtaEvent.Progress(1, EtaPhase.FirstText),
+                EtaEvent.Text("Ответ"), EtaEvent.Progress(1, EtaPhase.Finished)), events)
         }
     }
 

@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Чат Eta</string>
     <string name="eta_chat_settings">постачальники моделей</string>
     <string name="eta_chat_setup">Налаштуйте постачальника моделей, щоб почати спілкування.</string>
-    <string name="eta_chat_empty">Почніть розмову.</string>
+    <string name="eta_chat_empty">Чим можу допомогти?</string>
     <string name="eta_chat_prompt">Напишіть повідомлення…</string>
     <string name="eta_chat_model">Ідентифікатор моделі</string>
     <string name="eta_chat_key">Ключ API</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">Від’єднати ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">Чи готове моє середовище Arch?</string>
     <string name="eta_chat_prompt_linux_apps">Покажи мої програми Linux.</string>
+    <string name="eta_chat_prompt_owl">Створи OWL-віджет</string>
+    <string name="eta_chat_prompt_kwgt">Розроби дизайн KWGT-віджета</string>
     <string name="eta_chat_prompt_widget_review">Переглянь цей віджет і запропонуй, як його покращити.</string>
     <string name="eta_chat_tool_show_output">Показати результат</string>
     <string name="eta_chat_tool_hide_output">Приховати результат</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Вичерпано ліміт вкладень. Спочатку приберіть один файл.</string>
     <string name="eta_chat_attach_key_in_file">У цьому текстовому файлі є збережений ключ. Видаліть його перед надсиланням.</string>
     <string name="eta_chat_tool_limit">Eta призупинила роботу, досягнувши ліміту викликів інструментів. Перевірте результати, перш ніж продовжувати.</string>
+    <string name="eta_run_channel">Завдання Eta</string>
+    <string name="eta_run_active">Eta працює</string>
+    <string name="eta_run_completed">Eta завершила завдання</string>
+    <string name="eta_run_failed">Eta не вдалося завершити завдання</string>
+    <string name="eta_run_stopped">Завдання Eta зупинено</string>
+    <string name="eta_run_stop">Зупинити</string>
+    <string name="eta_run_start_failed">Android не зміг запустити фонове завдання. Відкрийте Eta і спробуйте ще раз.</string>
+    <string name="eta_run_interrupted">Попереднє завдання було перервано. Перевірте збережені результати, перш ніж продовжувати.</string>
+    <string name="eta_run_paused">Завдання Eta призупинено</string>
+    <string name="eta_run_open">Відкрити чат</string>
+    <string name="eta_run_details">Хід завдання</string>
+    <string name="eta_run_round">Запит до моделі №%1$d</string>
+    <string name="eta_run_tools">Виклики інструментів на цьому кроці: %1$d</string>
+    <string name="eta_run_elapsed">Минуло: %1$s</string>
+    <string name="eta_run_first_reply">Перша відповідь: %1$s</string>
+    <string name="eta_run_summary">Підсумок від моделі</string>
+    <string name="eta_run_time_format">%1$d хв %2$d с</string>
+    <string name="eta_run_seconds_format">%1$d с</string>
 </resources>

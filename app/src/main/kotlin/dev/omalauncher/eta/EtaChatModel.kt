@@ -2,10 +2,12 @@ package dev.omalauncher.eta
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.omalauncher.R
@@ -22,12 +24,17 @@ import java.util.UUID
 internal enum class EtaToolStatus { Running, Done, Failed, Stopped, PackageMayContinue }
 internal data class EtaToolCard(val name: String, val status: EtaToolStatus, val text: String? = null)
 
-internal class EtaChatModel(context: Context, private val runtime: Runtime, private val entry: EtaLaunchContext) : ViewModel() {
+internal class EtaChatModel(context: Context, private val runtime: Runtime, entry: EtaLaunchContext) : ViewModel() {
+    private var entry = entry
+    private var visible = false
+    private var pendingReopen: String? = null
+    private var loadingConversationId: String? = null
     private val attachmentContext = context.applicationContext
     private val store = EtaChatStore(context, entry.target)
     private val codexAuth = EtaCodexAuth()
     private val codex = EtaCodexProvider(auth = codexAuth, onRefreshed = ::replaceCodexSession)
-    private val agent = EtaAgent(LauncherEtaTools(runtime, context, entry), codex = codex)
+    private val tools = LauncherEtaTools(runtime, context, entry, canPresentWindows = { visible })
+    private val agent = EtaAgent(tools, codex = codex)
     private var runJob: Job? = null
     private var loginJob: Job? = null
     private var importJob: Job? = null
@@ -52,6 +59,8 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         private set
     var running by mutableStateOf(false)
         private set
+    var telemetry by mutableStateOf<EtaRunTelemetry?>(null)
+        private set
     var importingAttachment by mutableStateOf(false)
         private set
     var attachments by mutableStateOf<List<EtaAttachment>>(emptyList())
@@ -68,6 +77,9 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     var httpStatus by mutableStateOf<Int?>(null)
         private set
 
+    val conversationToRestore get() = pendingReopen ?: loadingConversationId ?: activeConversationId
+    val canEvict get() = !visible && !loading && !running && !saving && !importingAttachment
+
     init {
         viewModelScope.launch {
             val saved = withinStore {
@@ -79,10 +91,39 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 updateProfiles(settings)
                 conversations = sessions
                 showSnapshot(sessions.firstOrNull()?.id, history)
+                if (history.inFlight) notice = R.string.eta_run_interrupted
             } ?: run { notice = R.string.eta_chat_storage_error }
             loading = false
             pendingAttachmentUri.also { pendingAttachmentUri = null }?.let(::addAttachment)
         }
+        viewModelScope.launch {
+            snapshotFlow { !loading && !running && !saving && !importingAttachment }.collect { ready ->
+                if (ready) openQueuedConversation()
+            }
+        }
+    }
+
+    fun reopen(value: EtaLaunchContext, conversationId: String?) {
+        require(value.target == entry.target)
+        entry = value
+        pendingReopen = conversationId?.takeUnless { it == activeConversationId }
+        openQueuedConversation()
+    }
+
+    fun setSurfaceVisible(visible: Boolean) {
+        this.visible = visible
+    }
+
+    fun closeSurface() {
+        setSurfaceVisible(false)
+        closeSurfaceJobs()
+    }
+
+    private fun openQueuedConversation() {
+        val id = pendingReopen ?: return
+        if (loading || saving || running || importingAttachment) return
+        pendingReopen = null
+        if (id != activeConversationId) selectConversation(id)
     }
 
     fun configure(provider: EtaProviderId, model: String, newKey: String, onSaved: () -> Unit) {
@@ -131,7 +172,9 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                             it.provider == EtaProviderId.CODEX &&
                                 it.codex?.accountId == latest.accountId && it.codex.subject == latest.subject
                         }.map { it.copy(codex = latest) }
-                        val options = (models.take(12).map { EtaConfig("", it.slug, EtaProviderId.CODEX, latest) } + sameAccount)
+                        val options = (models.take(12).map {
+                            EtaConfig("", it.slug, EtaProviderId.CODEX, latest, codexSummaries = it.supportsSummaries)
+                        } + sameAccount)
                             .distinctBy { it.profileKey }
                             .ifEmpty { listOf(EtaConfig("", "gpt-5.3-codex", EtaProviderId.CODEX, latest)) }
                         val picked = sameAccount.firstOrNull { it.profileKey == stored.selected } ?: options.first()
@@ -205,12 +248,14 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         attachments = emptyList()
         cards = emptyList()
         streamed = ""
+        telemetry = null
         showTranscript(emptyList())
     }
 
     fun selectConversation(id: String) {
         if (running || saving || loading || importingAttachment || conversations.none { it.id == id }) return
         saving = true
+        loadingConversationId = id
         viewModelScope.launch {
             try {
                 reloadConversation(id)
@@ -218,7 +263,10 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 attachments = emptyList()
             } catch (_: Exception) {
                 notice = R.string.eta_chat_storage_error
-            } finally { saving = false }
+            } finally {
+                loadingConversationId = null
+                saving = false
+            }
         }
     }
 
@@ -234,6 +282,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 showSnapshot(null, EtaHistorySnapshot())
                 cards = emptyList()
                 streamed = ""
+                telemetry = null
                 attachments = emptyList()
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(id)
@@ -316,8 +365,16 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         val id = previousId ?: UUID.randomUUID().toString()
         val prior = transcript
         val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = pending.map(EtaAttachment::name))
-        val context = entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning)
+        val route = entry
+        val context = route.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning)
+        val lease = EtaRunService.start(attachmentContext, route, id) { runJob?.cancel() }
+        if (lease == null) {
+            notice = R.string.eta_run_start_failed
+            return
+        }
+        tools.useEntry(route)
         running = true
+        telemetry = EtaRunTelemetry(SystemClock.elapsedRealtime())
         httpStatus = null
         notice = null
         cards = emptyList()
@@ -330,10 +387,13 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
             val fragments = StringBuilder()
             var persisted = prior
             var providerActivity = false
-            suspend fun checkpoint(rows: List<EtaMessage>) {
+            var runRevision: String? = null
+            var outcome = EtaRunOutcome.Failed
+            suspend fun checkpoint(rows: List<EtaMessage>, inFlight: Boolean = true) {
                 withContext(NonCancellable) {
-                    val committed = archiveOperation { store.archive.save(id, revision, rows) }
+                    val committed = archiveOperation { store.archive.save(id, revision, rows, inFlight) }
                     revision = committed.revision
+                    runRevision = committed.revision.takeIf { inFlight }
                     conversations = committed.conversations
                     persisted = rows
                 }
@@ -341,7 +401,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
             suspend fun restoreAttachmentDraftIfUnstarted() {
                 if (providerActivity || pending.isEmpty()) return
                 if (persisted !== prior) {
-                    val reset = runCatching { withContext(NonCancellable) { checkpoint(prior) } }
+                    val reset = runCatching { withContext(NonCancellable) { checkpoint(prior, inFlight = false) } }
                     if (reset.isFailure) return
                 }
                 activeConversationId = previousId
@@ -393,6 +453,13 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
                         when (event) {
+                            is EtaEvent.Progress -> telemetry = telemetry?.let { prior -> prior.copy(round = event.round, phase = event.phase,
+                                toolCount = event.toolCount, firstReply = if (event.phase == EtaPhase.FirstText) prior.firstReply ?: SystemClock.elapsedRealtime() else prior.firstReply,
+                                summary = if (event.phase == EtaPhase.Requesting && event.round != prior.round) "" else prior.summary) }
+                            is EtaEvent.Summary -> {
+                                providerActivity = true
+                                telemetry = telemetry?.let { row -> row.copy(summary = redact(row.summary + event.text).etaTextPrefix(3600)) }
+                            }
                             is EtaEvent.Text -> {
                                 if (event.delta.isNotEmpty()) providerActivity = true
                                 fragments.append(event.delta.take(ETA_REPLY_LIMIT - fragments.length))
@@ -419,7 +486,9 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     showTranscript(persisted)
                     streamed = ""
                 }
+                outcome = EtaRunOutcome.Completed
             } catch (cancelled: CancellationException) {
+                outcome = EtaRunOutcome.Stopped
                 restoreAttachmentDraftIfUnstarted()
                 streamed = ""
                 showTranscript(persisted)
@@ -448,21 +517,37 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 }
                 stopActiveTools(EtaToolStatus.Failed)
                 when (failure) {
-                    is EtaRunLimitException -> notice = R.string.eta_chat_tool_limit
+                    is EtaRunLimitException -> {
+                        outcome = EtaRunOutcome.Paused
+                        notice = R.string.eta_chat_tool_limit
+                    }
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error
                     else -> reportProviderError(current.provider, failure)
                 }
             } finally {
+                withContext(NonCancellable) {
+                    runRevision?.let { marker -> withinStore { store.archive.finishRun(id, marker) } }
+                }
+                telemetry = telemetry?.copy(ended = SystemClock.elapsedRealtime(), outcome = outcome)
                 running = false
                 runJob = null
+                lease.finish(outcome)
             }
         }
     }
 
     fun cancel() {
         runJob?.cancel()
+        closeSurfaceJobs()
+    }
+
+    fun cancelSignIn() {
         loginJob?.cancel()
+    }
+
+    private fun closeSurfaceJobs() {
+        cancelSignIn()
         importJob?.cancel()
         pendingAttachmentUri = null
     }
@@ -473,7 +558,12 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         showSnapshot(id, snapshot)
         cards = emptyList()
         streamed = ""
-        notice = if (snapshot.revision == null) R.string.eta_chat_history_changed else null
+        telemetry = null
+        notice = when {
+            snapshot.revision == null -> R.string.eta_chat_history_changed
+            snapshot.inFlight -> R.string.eta_run_interrupted
+            else -> null
+        }
     }
 
     private suspend fun refreshAfterConflict(id: String) {

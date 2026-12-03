@@ -42,7 +42,8 @@ internal fun EtaProfiles.withConfiguredModel(
     } else null
     val key = if (session != null) "" else newKey.ifEmpty { existing?.apiKey.orEmpty() }
     if (session == null && (key.length !in 12..ETA_KEY_LIMIT || key.any { it.isWhitespace() || it.isISOControl() })) return null
-    val profile = EtaConfig(key, model, provider, session)
+    val summaries = session != null && profiles.any { it.provider == provider && it.model == model && it.codexSummaries }
+    val profile = EtaConfig(key, model, provider, session, codexSummaries = summaries)
     val others = profiles.filter { it.profileKey != profile.profileKey }.map {
         if (it.provider == provider && session == null) it.copy(apiKey = key) else it
     }
@@ -107,7 +108,8 @@ internal class EtaChatStore(context: Context, target: String?) {
                 EtaCodexSession(it.getString("account"), it.getString("subject"), it.getString("access"), it.getString("refresh"), it.getLong("expires"))
             }
             if (provider == EtaProviderId.CODEX && codex == null) return@mapNotNull null
-            EtaConfig(row.getString("key"), row.getString("model"), provider, codex)
+            EtaConfig(row.getString("key"), row.getString("model"), provider, codex,
+                codexSummaries = codex != null && row.optBoolean("codex_summaries"))
         }
         return EtaProfiles(data.optString("selected").ifBlank { null }, values)
     }
@@ -119,7 +121,8 @@ internal class EtaChatStore(context: Context, target: String?) {
                 JSONObject().put("account", it.accountId).put("subject", it.subject).put("access", it.accessToken)
                     .put("refresh", it.refreshToken).put("expires", it.expiresAt)
             }
-            JSONObject().put("provider", profile.provider.name).put("model", profile.model).put("key", profile.apiKey).put("codex", session)
+            JSONObject().put("provider", profile.provider.name).put("model", profile.model).put("key", profile.apiKey)
+                .put("codex", session).put("codex_summaries", profile.codexSummaries)
         }
         write(profilesFile, JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values)).toString())
         delete(configFile)

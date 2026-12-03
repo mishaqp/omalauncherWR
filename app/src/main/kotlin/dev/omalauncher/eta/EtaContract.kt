@@ -18,6 +18,7 @@ internal data class EtaConfig(
     val model: String,
     val provider: EtaProviderId = EtaProviderId.OPENROUTER,
     val codex: EtaCodexSession? = null,
+    val codexSummaries: Boolean = false,
 ) {
     val profileKey get() = "${provider.name}:$model"
     fun redact(text: String): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
@@ -62,7 +63,11 @@ internal interface EtaTools {
     suspend fun execute(name: String, arguments: JSONObject): EtaToolResult
 }
 
+internal enum class EtaPhase { Requesting, FirstText, Tools, Finished }
+
 internal sealed interface EtaEvent {
+    data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0) : EtaEvent
+    data class Summary(val text: String) : EtaEvent
     data class Text(val delta: String) : EtaEvent
     data class ToolStarted(val name: String) : EtaEvent
     data class ToolFinished(val name: String, val result: EtaToolResult) : EtaEvent

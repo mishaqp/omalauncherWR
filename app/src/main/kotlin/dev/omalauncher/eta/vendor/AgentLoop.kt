@@ -7,6 +7,7 @@
 package dev.omalauncher.eta.vendor
 
 import dev.omalauncher.eta.EtaEvent
+import dev.omalauncher.eta.EtaPhase
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
 import dev.omalauncher.eta.EtaToolResult
@@ -29,7 +30,7 @@ internal class AgentLoop(
     private val messages: JSONArray,
     private val tools: EtaTools,
     private val providerId: EtaProviderId,
-    private val provider: suspend (JSONArray, JSONArray) -> JSONObject,
+    private val provider: suspend (Int, JSONArray, JSONArray) -> JSONObject,
     private val onTranscript: suspend (List<EtaMessage>) -> Unit,
     private val onEvent: suspend (EtaEvent) -> Unit,
 ) {
@@ -59,7 +60,8 @@ internal class AgentLoop(
         var round = 1
         while (true) {
             currentCoroutineContext().ensureActive()
-            val assistantMessage = provider(messages, definitions)
+            onEvent(EtaEvent.Progress(round, EtaPhase.Requesting))
+            val assistantMessage = provider(round, messages, definitions)
             currentCoroutineContext().ensureActive()
             val stopReason = assistantMessage.optString("finish_reason")
             if (stopReason in setOf("content_filter", "error", "refusal")) throw IOException("The provider stopped this response")
@@ -75,6 +77,7 @@ internal class AgentLoop(
                 }
                 requested += toolCalls.size
                 appendMessages(listOf(request))
+                onEvent(EtaEvent.Progress(round, EtaPhase.Tools, toolCalls.size))
                 executeToolBatch(toolCalls, stopReason)
                 round += 1
                 continue
@@ -82,6 +85,7 @@ internal class AgentLoop(
             val content = (assistantMessage.opt("content") as? String).orEmpty()
             require(stopReason in setOf("stop", "end_turn", "completed") && content.isNotBlank()) { "Provider returned an incomplete answer" }
             appendMessages(listOf(AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())))
+            onEvent(EtaEvent.Progress(round, EtaPhase.Finished))
             return content
         }
     }

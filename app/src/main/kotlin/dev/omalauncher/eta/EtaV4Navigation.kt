@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +64,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -199,7 +201,7 @@ internal fun EtaTopBarChatHeader(
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 val title = conversationTitle?.takeIf(String::isNotBlank) ?: stringResource(R.string.eta_chat_title)
                 EtaText(title, Modifier.padding(horizontal = 6.dp).semantics { heading() }, size = 14, color = colors.secondary, maxLines = 1)
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(24.dp)
                 Row(
                     Modifier.widthIn(max = 360.dp).clip(shape)
                         .clickable(enabled = canChange, role = Role.Button, onClickLabel = selectModel, onClick = onModels)
@@ -208,6 +210,7 @@ internal fun EtaTopBarChatHeader(
                         .border(1.dp, colors.outline, shape).padding(horizontal = 13.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
+                    config?.let { EtaProviderMark(it.provider) }
                     EtaText(config?.model ?: selectModel, Modifier.weight(1f, fill = false), size = 16, strong = true, maxLines = 1)
                     EtaMark(EtaIcon.Chevron, if (canChange) colors.accent else colors.secondary, Modifier.size(14.dp))
                 }
@@ -216,6 +219,23 @@ internal fun EtaTopBarChatHeader(
             else Spacer(Modifier.size(48.dp))
         }
         EtaRule()
+    }
+}
+
+@Composable
+private fun EtaProviderMark(provider: EtaProviderId) {
+    val colors = etaUi
+    val mark = Modifier.size(21.dp).clip(CircleShape)
+    if (provider == EtaProviderId.CODEX || provider == EtaProviderId.OPENAI) {
+        Image(painterResource(R.drawable.agent_codex), contentDescription = null, modifier = mark)
+    } else {
+        val tint = when (provider) {
+            EtaProviderId.DEEPSEEK -> Color(0xff3654c8)
+            else -> Color(0xff665187)
+        }
+        Box(mark.background(tint).border(1.dp, colors.outline.copy(alpha = .46f), CircleShape), contentAlignment = Alignment.Center) {
+            EtaText(provider.label.take(1), size = 11, color = Color.White, strong = true)
+        }
     }
 }
 

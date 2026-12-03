@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Eta chat</string>
     <string name="eta_chat_settings">model providers</string>
     <string name="eta_chat_setup">Configure a model provider to start chatting.</string>
-    <string name="eta_chat_empty">Start a conversation.</string>
+    <string name="eta_chat_empty">How can I help?</string>
     <string name="eta_chat_prompt">Type a message…</string>
     <string name="eta_chat_model">Model ID</string>
     <string name="eta_chat_key">API key</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">Disconnect ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">Is my Arch environment ready?</string>
     <string name="eta_chat_prompt_linux_apps">Show my Linux apps.</string>
+    <string name="eta_chat_prompt_owl">Create an OWL widget</string>
+    <string name="eta_chat_prompt_kwgt">Design a KWGT widget</string>
     <string name="eta_chat_prompt_widget_review">Review this widget and suggest an improvement.</string>
     <string name="eta_chat_tool_show_output">Show result</string>
     <string name="eta_chat_tool_hide_output">Hide result</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Attachment limit reached. Remove a file first.</string>
     <string name="eta_chat_attach_key_in_file">This text file contains a saved key. Remove it before sending.</string>
     <string name="eta_chat_tool_limit">Eta paused at the tool limit. Check the results before continuing.</string>
+    <string name="eta_run_channel">Eta tasks</string>
+    <string name="eta_run_active">Eta is working</string>
+    <string name="eta_run_completed">Eta task finished</string>
+    <string name="eta_run_failed">Eta task could not finish</string>
+    <string name="eta_run_stopped">Eta task stopped</string>
+    <string name="eta_run_stop">Stop</string>
+    <string name="eta_run_start_failed">Android could not start a background task. Open Eta and try again.</string>
+    <string name="eta_run_interrupted">The previous task was interrupted. Check the saved results before continuing.</string>
+    <string name="eta_run_paused">Eta task paused</string>
+    <string name="eta_run_open">Open chat</string>
+    <string name="eta_run_details">Task progress</string>
+    <string name="eta_run_round">Model request %1$d</string>
+    <string name="eta_run_tools">Tool calls in this step: %1$d</string>
+    <string name="eta_run_elapsed">Elapsed: %1$s</string>
+    <string name="eta_run_first_reply">First reply: %1$s</string>
+    <string name="eta_run_summary">Model summary</string>
+    <string name="eta_run_time_format">%1$d min %2$d s</string>
+    <string name="eta_run_seconds_format">%1$d s</string>
 </resources>

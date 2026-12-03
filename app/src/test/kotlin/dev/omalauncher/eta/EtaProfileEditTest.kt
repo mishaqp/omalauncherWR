@@ -32,4 +32,12 @@ class EtaProfileEditTest {
         assertNull(stored(fresh.copy(accountId = "other")).withConfiguredModel(codex, "model", "", old))
         assertNull(stored(fresh.copy(subject = "other")).withConfiguredModel(codex, "model", "", old))
     }
+
+    @Test
+    fun codexSummaryCapabilityIsNotInheritedByAnUnknownModel() {
+        val current = EtaConfig("", "known", codex, old, codexSummaries = true)
+        val stored = EtaProfiles(current.profileKey, listOf(current))
+        assertEquals(true, stored.withConfiguredModel(codex, "known", "", old)?.active?.codexSummaries)
+        assertEquals(false, stored.withConfiguredModel(codex, "unknown", "", old)?.active?.codexSummaries)
+    }
 }

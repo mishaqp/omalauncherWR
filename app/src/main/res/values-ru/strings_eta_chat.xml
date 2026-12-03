@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Чат Eta</string>
     <string name="eta_chat_settings">провайдеры моделей</string>
     <string name="eta_chat_setup">Настройте провайдера моделей, чтобы начать общение.</string>
-    <string name="eta_chat_empty">Начните разговор.</string>
+    <string name="eta_chat_empty">Чем могу помочь?</string>
     <string name="eta_chat_prompt">Напишите сообщение…</string>
     <string name="eta_chat_model">ID модели</string>
     <string name="eta_chat_key">Ключ API</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">Отключить ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">Готово ли моё окружение Arch?</string>
     <string name="eta_chat_prompt_linux_apps">Покажи мои приложения Linux.</string>
+    <string name="eta_chat_prompt_owl">Создай OWL-виджет</string>
+    <string name="eta_chat_prompt_kwgt">Разработай дизайн KWGT-виджета</string>
     <string name="eta_chat_prompt_widget_review">Посмотри этот виджет и предложи, как его улучшить.</string>
     <string name="eta_chat_tool_show_output">Показать результат</string>
     <string name="eta_chat_tool_hide_output">Скрыть результат</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Достигнут лимит вложений. Сначала уберите один файл.</string>
     <string name="eta_chat_attach_key_in_file">В этом текстовом файле есть сохранённый ключ. Удалите его перед отправкой.</string>
     <string name="eta_chat_tool_limit">Eta приостановила работу, достигнув лимита вызовов инструментов. Проверьте результаты перед продолжением.</string>
+    <string name="eta_run_channel">Задачи Eta</string>
+    <string name="eta_run_active">Eta работает</string>
+    <string name="eta_run_completed">Eta завершила задачу</string>
+    <string name="eta_run_failed">Eta не удалось завершить задачу</string>
+    <string name="eta_run_stopped">Задача Eta остановлена</string>
+    <string name="eta_run_stop">Остановить</string>
+    <string name="eta_run_start_failed">Android не смог запустить фоновую задачу. Откройте Eta и попробуйте ещё раз.</string>
+    <string name="eta_run_interrupted">Предыдущая задача была прервана. Проверьте сохранённые результаты, прежде чем продолжить.</string>
+    <string name="eta_run_paused">Задача Eta приостановлена</string>
+    <string name="eta_run_open">Открыть чат</string>
+    <string name="eta_run_details">Ход задачи</string>
+    <string name="eta_run_round">Запрос к модели №%1$d</string>
+    <string name="eta_run_tools">Вызовы инструментов на этом шаге: %1$d</string>
+    <string name="eta_run_elapsed">Прошло: %1$s</string>
+    <string name="eta_run_first_reply">Первый ответ: %1$s</string>
+    <string name="eta_run_summary">Резюме от модели</string>
+    <string name="eta_run_time_format">%1$d мин %2$d с</string>
+    <string name="eta_run_seconds_format">%1$d с</string>
 </resources>

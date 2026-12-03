@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Eta チャット</string>
     <string name="eta_chat_settings">モデルプロバイダー</string>
     <string name="eta_chat_setup">チャットを始めるには、モデルプロバイダーを設定してください。</string>
-    <string name="eta_chat_empty">会話を始めましょう。</string>
+    <string name="eta_chat_empty">どのようにお手伝いできますか？</string>
     <string name="eta_chat_prompt">メッセージを入力…</string>
     <string name="eta_chat_model">モデル ID</string>
     <string name="eta_chat_key">API キー</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">ChatGPT の連携を解除</string>
     <string name="eta_chat_prompt_arch_status">Arch 環境は準備できていますか？</string>
     <string name="eta_chat_prompt_linux_apps">Linux アプリを表示してください。</string>
+    <string name="eta_chat_prompt_owl">OWL ウィジェットを作成</string>
+    <string name="eta_chat_prompt_kwgt">KWGT ウィジェットをデザイン</string>
     <string name="eta_chat_prompt_widget_review">このウィジェットを確認して、改善案を提案してください。</string>
     <string name="eta_chat_tool_show_output">結果を表示</string>
     <string name="eta_chat_tool_hide_output">結果を非表示</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">添付ファイル数の上限に達しました。先にファイルを削除してください。</string>
     <string name="eta_chat_attach_key_in_file">このテキストファイルに保存済みのキーが含まれています。送信前に取り除いてください。</string>
     <string name="eta_chat_tool_limit">Eta はツールの使用上限に達したため一時停止しました。続ける前に結果を確認してください。</string>
+    <string name="eta_run_channel">Eta のタスク</string>
+    <string name="eta_run_active">Eta が作業中です</string>
+    <string name="eta_run_completed">Eta のタスクが完了しました</string>
+    <string name="eta_run_failed">Eta のタスクを完了できませんでした</string>
+    <string name="eta_run_stopped">Eta のタスクを停止しました</string>
+    <string name="eta_run_stop">停止</string>
+    <string name="eta_run_start_failed">Android がバックグラウンドタスクを開始できませんでした。Eta を開いて、もう一度お試しください。</string>
+    <string name="eta_run_interrupted">前回のタスクは中断されました。続ける前に保存済みの結果を確認してください。</string>
+    <string name="eta_run_paused">Eta のタスクを一時停止しました</string>
+    <string name="eta_run_open">チャットを開く</string>
+    <string name="eta_run_details">タスクの進行状況</string>
+    <string name="eta_run_round">モデルへのリクエスト %1$d</string>
+    <string name="eta_run_tools">このステップのツール呼び出し回数: %1$d</string>
+    <string name="eta_run_elapsed">経過時間: %1$s</string>
+    <string name="eta_run_first_reply">最初の応答: %1$s</string>
+    <string name="eta_run_summary">モデルの要約</string>
+    <string name="eta_run_time_format">%1$d分%2$d秒</string>
+    <string name="eta_run_seconds_format">%1$d秒</string>
 </resources>

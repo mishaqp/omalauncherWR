@@ -21,6 +21,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaCodexProtocolTest {
+    @Test fun publicSummaryIsRequestedOnlyForAnAdvertisedCapability() {
+        val models = etaCodexModels(JSONObject("""{"models":[{"slug":"yes","visibility":"list","supports_reasoning_summaries":true},{"slug":"unknown","visibility":"list"}]}"""))
+        assertTrue(models[0].supportsSummaries)
+        assertFalse(models[1].supportsSummaries)
+        val optedIn = etaCodexRequest("yes", JSONArray(), JSONArray(), publicSummary = models[0].supportsSummaries)
+        val ordinary = etaCodexRequest("unknown", JSONArray(), JSONArray())
+        assertEquals("auto", optedIn.getJSONObject("reasoning").getString("summary"))
+        assertFalse(optedIn.getJSONObject("reasoning").has("effort"))
+        assertFalse(ordinary.has("reasoning"))
+    }
+
+    @Test fun onlyExplicitSummaryIsShownOnceAndNeverAsAssistantAnswer() = runBlocking {
+        val stream = listOf(
+            """{"type":"response.reasoning_text.delta","delta":"PRIVATE"}""",
+            """{"type":"response.reasoning_summary_text.delta","output_index":0,"summary_index":0,"delta":"Проверяю"}""",
+            """{"type":"response.reasoning_summary_text.done","output_index":0,"summary_index":0,"text":"Проверяю контекст"}""",
+            """{"type":"response.reasoning_summary_text.done","output_index":0,"summary_index":1,"text":"Готово"}""",
+            """{"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","encrypted_content":"SECRET","content":[{"type":"reasoning_text","text":"HIDDEN"}],"summary":[{"type":"summary_text","text":"Проверяю контекст"},{"type":"summary_text","text":"Готово"}]},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Ответ"}]}]}}""",
+        ).joinToString("") { "data: $it\n\n" }
+        val summaries = StringBuilder()
+        val answer = StringBuilder()
+        val response = readEtaCodexResponse(stream.byteInputStream(), { summaries.append(it) }, { answer.append(it) })
+        assertEquals("Проверяю контекст\nГотово", summaries.toString())
+        assertEquals("Ответ", answer.toString())
+        assertEquals("Ответ", response.getString("content"))
+    }
+
     @Test
     fun callbackAcceptsOnlyMatchingStateAndSingleCode() {
         assertEquals("C+9", etaCodexCallbackCode("/auth/callback?state=s&code=C%2B9", "s"))

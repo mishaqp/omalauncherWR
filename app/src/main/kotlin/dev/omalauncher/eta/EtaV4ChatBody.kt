@@ -52,11 +52,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -135,12 +137,10 @@ private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -
     val configured = model.config != null
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.widthIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
+            Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            EtaAssistantBadge(54.dp)
-            EtaText(stringResource(R.string.eta_chat_assistant), size = 32, color = colors.text, strong = true)
             val message = when {
                 model.loading -> R.string.settings_checking
                 !configured -> R.string.eta_chat_setup
@@ -148,23 +148,42 @@ private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -
             }
             BasicText(
                 stringResource(message),
-                style = TextStyle(color = colors.secondary, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center),
+                Modifier.semantics { heading() },
+                style = TextStyle(color = colors.text, fontSize = 22.sp, lineHeight = 28.sp,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
             )
             if (!configured && !model.loading) {
+                Spacer(Modifier.height(20.dp))
                 EtaPill(stringResource(R.string.eta_chat_open_settings), primary = true, enabled = !model.saving, onClick = onConfigure)
             } else if (configured && !model.loading && !model.saving && !model.importingAttachment && model.draft.isBlank() && model.attachments.isEmpty()) {
-                val prompts = if (target == null) listOf(R.string.eta_chat_prompt_arch_status, R.string.eta_chat_prompt_linux_apps)
-                    else listOf(R.string.eta_chat_prompt_widget_review)
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    for (id in prompts) {
-                        val prompt = stringResource(id)
-                        val shape = RoundedCornerShape(16.dp)
-                        Box(
-                            Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.outline.copy(alpha = .52f), shape)
-                                .clickable(role = Role.Button) { model.draft = prompt }
-                                .heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 9.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) { EtaText(prompt, color = colors.text, size = 14) }
+                Spacer(Modifier.height(26.dp))
+                val suggestions = if (target == null) listOf(
+                    R.string.eta_chat_prompt_owl to EtaIcon.Plus,
+                    R.string.eta_chat_prompt_kwgt to EtaIcon.Settings,
+                    R.string.eta_chat_prompt_arch_status to EtaIcon.Check,
+                    R.string.eta_chat_prompt_linux_apps to EtaIcon.Search,
+                ) else listOf(R.string.eta_chat_prompt_widget_review to EtaIcon.Search)
+                val shape = RoundedCornerShape(15.dp)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (pair in suggestions.chunked(2)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            for ((id, icon) in pair) {
+                                val prompt = stringResource(id)
+                                Row(
+                                    Modifier.weight(1f).clip(shape).background(colors.surface)
+                                        .border(1.dp, colors.outline.copy(alpha = .46f), shape)
+                                        .clickable(role = Role.Button) { model.draft = prompt }
+                                        .heightIn(min = 60.dp).padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Box(Modifier.size(28.dp).background(colors.accentSoft, CircleShape), contentAlignment = Alignment.Center) {
+                                        EtaMark(icon, colors.accent, Modifier.size(15.dp))
+                                    }
+                                    EtaText(prompt, Modifier.weight(1f), color = colors.text, size = 14)
+                                }
+                            }
+                        }
                     }
                 }
             }

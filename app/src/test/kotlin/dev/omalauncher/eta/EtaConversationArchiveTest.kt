@@ -2,6 +2,8 @@ package dev.omalauncher.eta
 
 import java.io.IOException
 import dev.omalauncher.eta.vendor.AgentConversationCodec
+import org.json.JSONArray
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -16,6 +18,7 @@ class EtaConversationArchiveTest {
 
     private class Files {
         val contents = mutableMapOf<String, String>()
+        val writes = mutableListOf<String>()
         var failNextIndexWrite = false
 
         fun open() = EtaConversationArchive(
@@ -27,6 +30,7 @@ class EtaConversationArchiveTest {
                     throw IOException("Simulated index write failure")
                 }
                 contents[name] = text
+                writes += name
             },
             { name -> contents.remove(name) },
         )
@@ -63,6 +67,7 @@ class EtaConversationArchiveTest {
         )
         assertEquals(oldest, archive.history("legacy").messages)
         val original = archive.history(id)
+        assertFalse(original.inFlight)
         assertEquals(another, original.messages)
         val updated = another + EtaMessage("user", "Follow-up")
         val committed = archive.save(id, original.revision, updated)
@@ -71,6 +76,73 @@ class EtaConversationArchiveTest {
         assertEquals(updated, reopened.history(id).messages)
         assertEquals(committed.revision, reopened.history(id).revision)
         assertEquals(oldest, reopened.history("legacy").messages)
+    }
+
+    @Test
+    fun savingAnotherConversationPreservesAnExistingRunMarker() {
+        val files = Files()
+        files.contents["index-history.bin"] = """
+            [{"id":"$id","title":"Question","preview":"Working","in_flight":true}]
+        """.trimIndent()
+        val secondId = "22222222-2222-4333-8444-555555555555"
+        files.open().save(secondId, null, firstTurn)
+
+        val entries = JSONArray(files.contents.getValue("index-history.bin"))
+        val original = (0 until entries.length()).map(entries::getJSONObject).single { it.getString("id") == id }
+        assertTrue(original.optBoolean("in_flight"))
+    }
+
+    @Test
+    fun reopeningKeepsPartialProgressAndFinishingOnlyWritesTheIndex() {
+        val files = Files()
+        val writer = files.open()
+        val prompt = firstTurn.take(1)
+        val start = writer.save(id, null, prompt, inFlight = true)
+        val progress = prompt + EtaMessage("tool", "Already completed")
+        val checkpoint = writer.save(id, start.revision, progress, inFlight = true)
+
+        assertEquals(EtaHistorySnapshot(checkpoint.revision, progress, true), files.open().history(id))
+        files.writes.clear()
+        assertTrue(writer.finishRun(id, checkpoint.revision))
+        assertEquals(listOf("index-history.bin"), files.writes)
+        assertEquals(EtaHistorySnapshot(checkpoint.revision, progress), files.open().history(id))
+        assertTrue(writer.finishRun(id, checkpoint.revision))
+        assertEquals(listOf("index-history.bin"), files.writes)
+    }
+
+    @Test
+    fun staleCompletionCannotFinishANewerCheckpointOrReviveADeletedConversation() {
+        val files = Files()
+        val firstWindow = files.open()
+        val secondWindow = files.open()
+        val start = firstWindow.save(id, null, firstTurn, inFlight = true)
+        val newer = secondWindow.save(id, start.revision, firstTurn + EtaMessage("user", "Follow-up"), inFlight = true)
+
+        files.writes.clear()
+        assertFalse(firstWindow.finishRun(id, start.revision))
+        assertFalse(firstWindow.finishRun(id, null))
+        assertTrue(secondWindow.history(id).inFlight)
+        assertTrue(files.writes.isEmpty())
+
+        secondWindow.save(id, newer.revision, emptyList())
+        files.writes.clear()
+        assertFalse(firstWindow.finishRun(id, newer.revision))
+        assertFalse(firstWindow.finishRun(id, null))
+        assertEquals(EtaHistorySnapshot(), files.open().history(id))
+        assertTrue(files.writes.isEmpty())
+    }
+
+    @Test
+    fun failedCompletionKeepsCheckpointAndMarkerForRetry() {
+        val files = Files()
+        val writer = files.open()
+        val checkpoint = writer.save(id, null, firstTurn, inFlight = true)
+        files.failNextIndexWrite = true
+
+        assertThrows(IOException::class.java) { writer.finishRun(id, checkpoint.revision) }
+        assertEquals(EtaHistorySnapshot(checkpoint.revision, firstTurn, true), files.open().history(id))
+        assertTrue(writer.finishRun(id, checkpoint.revision))
+        assertFalse(files.open().history(id).inFlight)
     }
 
     @Test

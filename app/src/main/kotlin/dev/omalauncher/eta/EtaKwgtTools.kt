@@ -31,6 +31,7 @@ internal class EtaKwgtTools(
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = try {
         when (name) {
+            "kwgt_inspect" -> inspect(arguments)
             "kwgt_begin" -> begin(arguments)
             "kwgt_apps" -> lookup(arguments)
             "kwgt_design" -> design(arguments)
@@ -41,6 +42,13 @@ internal class EtaKwgtTools(
         throw e
     } catch (e: Exception) {
         etaError(e.message ?: "The KWGT operation failed.")
+    }
+
+    private suspend fun inspect(args: JSONObject): EtaToolResult {
+        require(args.only("id")) { "kwgt_inspect accepts only an exact Android widget ID." }
+        val id = args.kwgtInteger("id", 1..Int.MAX_VALUE)
+        require(target == null || target == "kwgt:$id") { "Use the KWGT widget selected for this chat." }
+        return native(listOf("inspect", id.toString()), null).etaResult()
     }
 
     private suspend fun begin(args: JSONObject): EtaToolResult {
@@ -63,9 +71,11 @@ internal class EtaKwgtTools(
         val page = (0 until entries.length()).map(entries::getJSONObject).firstOrNull { it.getInt("page") == loc.page }
         require(page != null || (loc.widget == null && loc.face == null && pages.getInt("newGridPage") == loc.page)) { "That page is no longer available." }
         require((page?.opt("face") as? String) == loc.face) { "Include the exact face filename for this page." }
-        if (loc.widget != null) {
+        val located = loc.widget?.let { id ->
             val widgets = page!!.getJSONArray("kwgt")
-            require((0 until widgets.length()).any { widgets.getJSONObject(it).getInt("id") == loc.widget }) { "That KWGT is no longer on the specified page." }
+            requireNotNull((0 until widgets.length()).map(widgets::getJSONObject).singleOrNull { it.getInt("id") == id }) {
+                "That KWGT is no longer on the specified page."
+            }
         }
         val command = if (loc.widget == null) listOf("begin", loc.face ?: loc.page.toString()) else listOf("edit", loc.widget.toString())
         val result = native(command, null).etaResult()
@@ -78,6 +88,12 @@ internal class EtaKwgtTools(
         require(UUID.fromString(token).toString() == token) { "Invalid native KWGT draft token." }
         val previous = if (loc.widget == null) null else requireNotNull(seed(token)) { "There is no confirmed preset for this widget." }
         require(previous == null || previous.toString().toByteArray().size <= 256 * 1024) { "This preset exceeds Eta's 256 KiB editing limit." }
+        if (previous != null) {
+            val label = located?.opt("title") as? String
+            val presetTitle = previous.getJSONObject("preset_info").getString("title")
+            info.put("identityAtOpen", JSONObject().put("launcherLabel", label ?: JSONObject.NULL)
+                .put("confirmedPresetTitle", presetTitle).put("labelMismatch", label?.let { it != presetTitle } ?: JSONObject.NULL))
+        }
         info.remove("draftDir")
         info.remove("seedDir")
         val draft = Draft(token, loc, info, previous)

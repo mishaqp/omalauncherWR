@@ -6,6 +6,13 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.19 (versionCode 109)
+
+- Keep Eta's run active when its chat is minimized or closed. A separate recent task and Android notification return to the same conversation. Stop remains explicit; an interrupted run is never silently replayed.
+- Display live request stages, elapsed time, time to the first reply and provider-published summaries when available. Prepare repeated tool requests with less local JSON work.
+- Match Eta's welcome screen and model selector more closely, with four tailored shortcuts and a provider mark alongside the model name.
+- Let Eta inspect the identity of an existing KWGT widget without changing its preset or placement when names disagree.
+
 ## 1.15.0-panel.18 (versionCode 108)
 
 - Attach screenshots, pictures, source files and other UTF-8 documents from Android's file picker. Stage and remove attachments before sending. The current request carries the contents, and saved chat history retains only the file names. Direct DeepSeek accepts textual attachments in Personal.

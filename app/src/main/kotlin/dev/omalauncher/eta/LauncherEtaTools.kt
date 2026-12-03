@@ -15,15 +15,25 @@ import org.json.JSONObject
 internal class LauncherEtaTools(
     private val runtime: Runtime,
     private val context: Context,
-    private val entry: EtaLaunchContext = EtaLaunchContext.Settings,
+    entry: EtaLaunchContext = EtaLaunchContext.Settings,
+    private val canPresentWindows: () -> Boolean = { true },
 ) : EtaTools {
+    private var entry = entry
     private val target get() = entry.target
     private val modules = listOf(EtaOwlTools(runtime, context, target), EtaKwgtTools(runtime, target),
         EtaArchTools(runtime), EtaAndroidAppTools(runtime, context))
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
     override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)
 
+    fun useEntry(value: EtaLaunchContext) {
+        require(value.target == target)
+        entry = value
+    }
+
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
+        if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
+            return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
+        }
         when (name) {
             "launcher_state" -> if (arguments.length() == 0) launcherState() else etaError("launcher_state takes no arguments.")
             "kwgt_layout" -> {

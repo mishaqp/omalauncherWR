@@ -13,7 +13,7 @@ import org.json.JSONObject
 
 internal const val ETA_CODEX_OUTPUT = "_eta_codex_output"
 
-internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArray): JSONObject {
+internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArray, publicSummary: Boolean = false): JSONObject {
     val input = JSONArray()
     val instructions = mutableListOf<String>()
     for (index in 0 until messages.length()) {
@@ -56,6 +56,7 @@ internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArra
         .put("input", input).put("stream", true).put("store", false)
         .put("parallel_tool_calls", true)
         .put("include", JSONArray().put("reasoning.encrypted_content"))
+        .also { if (publicSummary) it.put("reasoning", JSONObject().put("summary", "auto")) }
         .also { if (schema.length() > 0) it.put("tools", schema).put("tool_choice", "auto") }
 }
 
@@ -76,7 +77,35 @@ private fun convertUserContent(raw: Any?): Any {
     }
 }
 
-internal suspend fun readEtaCodexResponse(stream: InputStream, onText: suspend (String) -> Unit): JSONObject {
+private class CodexPublicSummaries(private val emit: suspend (String) -> Unit) {
+    private val parts = mutableMapOf<Pair<Int, Int>, StringBuilder>()
+    private var length = 0
+
+    suspend fun append(output: Int, part: Int, text: String, complete: Boolean) {
+        if (output !in 0..127 || part !in 0..63 || text.isEmpty() || length >= 4096) return
+        val key = output to part
+        val prior = parts[key]
+        val newText = when {
+            !complete || prior == null -> text
+            text.startsWith(prior) -> text.substring(prior.length)
+            else -> return
+        }
+        if (newText.isEmpty()) return
+        val separator = if (prior == null && parts.isNotEmpty()) "\n" else ""
+        val suffix = newText.etaTextPrefix((4096 - length - separator.length).coerceAtLeast(0))
+        if (suffix.isEmpty()) return
+        parts.getOrPut(key) { StringBuilder() }.append(suffix)
+        length += separator.length + suffix.length
+        emit(separator + suffix)
+    }
+}
+
+internal suspend fun readEtaCodexResponse(
+    stream: InputStream,
+    onSummary: suspend (String) -> Unit = {},
+    onText: suspend (String) -> Unit,
+): JSONObject {
+    val summaries = CodexPublicSummaries(onSummary)
     val emitted = StringBuilder()
     val typedItems = sortedMapOf<Int, JSONObject>()
     var terminal: JSONObject? = null
@@ -86,6 +115,11 @@ internal suspend fun readEtaCodexResponse(stream: InputStream, onText: suspend (
         val event = JSONObject(data)
         if (!event.isNull("error")) throw IOException("Codex reported a streaming error")
         when (val type = event.optString("type")) {
+            "response.reasoning_summary_text.delta", "response.reasoning_summary_text.done" -> {
+                val complete = type.endsWith(".done")
+                val text = event.opt(if (complete) "text" else "delta") as? String
+                if (text != null) summaries.append(event.optInt("output_index", -1), event.optInt("summary_index", -1), text, complete)
+            }
             "response.output_text.delta", "response.refusal.delta" -> {
                 val delta = event.optString("delta")
                 if (delta.isNotEmpty()) {
@@ -118,7 +152,16 @@ internal suspend fun readEtaCodexResponse(stream: InputStream, onText: suspend (
     for (index in 0 until raw.length()) {
         val item = raw.getJSONObject(index)
         when (item.optString("type")) {
-            "reasoning" -> output.put(item)
+            "reasoning" -> {
+                output.put(item)
+                val entries = item.optJSONArray("summary")
+                if (entries != null) for (part in 0 until minOf(entries.length(), 64)) {
+                    val summary = entries.optJSONObject(part) ?: continue
+                    if (summary.optString("type") == "summary_text") {
+                        (summary.opt("text") as? String)?.let { summaries.append(index, part, it, complete = true) }
+                    }
+                }
+            }
             "message" -> {
                 if (item.optString("role") != "assistant") throw IOException("Invalid Codex assistant message")
                 val parts = item.optJSONArray("content") ?: continue

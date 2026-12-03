@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Trò chuyện với Eta</string>
     <string name="eta_chat_settings">nhà cung cấp mô hình</string>
     <string name="eta_chat_setup">Thiết lập một nhà cung cấp mô hình để bắt đầu trò chuyện.</string>
-    <string name="eta_chat_empty">Bắt đầu một cuộc trò chuyện.</string>
+    <string name="eta_chat_empty">Tôi có thể giúp gì cho bạn?</string>
     <string name="eta_chat_prompt">Nhập tin nhắn…</string>
     <string name="eta_chat_model">Mã mô hình</string>
     <string name="eta_chat_key">Khóa API</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">Ngắt kết nối ChatGPT</string>
     <string name="eta_chat_prompt_arch_status">Môi trường Arch của tôi đã sẵn sàng chưa?</string>
     <string name="eta_chat_prompt_linux_apps">Hiển thị các ứng dụng Linux của tôi.</string>
+    <string name="eta_chat_prompt_owl">Tạo một tiện ích OWL</string>
+    <string name="eta_chat_prompt_kwgt">Thiết kế một tiện ích KWGT</string>
     <string name="eta_chat_prompt_widget_review">Xem xét tiện ích này và đề xuất một cải tiến.</string>
     <string name="eta_chat_tool_show_output">Hiện kết quả</string>
     <string name="eta_chat_tool_hide_output">Ẩn kết quả</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Đã đạt giới hạn tệp đính kèm. Hãy gỡ một tệp trước.</string>
     <string name="eta_chat_attach_key_in_file">Tệp văn bản này chứa một khóa đã lưu. Hãy xóa khóa đó trước khi gửi.</string>
     <string name="eta_chat_tool_limit">Eta đã tạm dừng vì đạt giới hạn sử dụng công cụ. Hãy kiểm tra kết quả trước khi tiếp tục.</string>
+    <string name="eta_run_channel">Tác vụ của Eta</string>
+    <string name="eta_run_active">Eta đang làm việc</string>
+    <string name="eta_run_completed">Tác vụ của Eta đã hoàn tất</string>
+    <string name="eta_run_failed">Không thể hoàn tất tác vụ của Eta</string>
+    <string name="eta_run_stopped">Tác vụ của Eta đã dừng</string>
+    <string name="eta_run_stop">Dừng</string>
+    <string name="eta_run_start_failed">Android không thể bắt đầu tác vụ nền. Hãy mở Eta và thử lại.</string>
+    <string name="eta_run_interrupted">Tác vụ trước đã bị gián đoạn. Hãy kiểm tra kết quả đã lưu trước khi tiếp tục.</string>
+    <string name="eta_run_paused">Tác vụ của Eta đã tạm dừng</string>
+    <string name="eta_run_open">Mở cuộc trò chuyện</string>
+    <string name="eta_run_details">Tiến độ tác vụ</string>
+    <string name="eta_run_round">Yêu cầu đến mô hình số %1$d</string>
+    <string name="eta_run_tools">Số lần gọi công cụ trong bước này: %1$d</string>
+    <string name="eta_run_elapsed">Thời gian đã qua: %1$s</string>
+    <string name="eta_run_first_reply">Phản hồi đầu tiên: %1$s</string>
+    <string name="eta_run_summary">Tóm tắt của mô hình</string>
+    <string name="eta_run_time_format">%1$d phút %2$d giây</string>
+    <string name="eta_run_seconds_format">%1$d giây</string>
 </resources>

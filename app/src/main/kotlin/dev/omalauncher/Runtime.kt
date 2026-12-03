@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import dev.omalauncher.eta.EtaChatActivity
 import dev.omalauncher.eta.EtaEntryOrigin
+import dev.omalauncher.eta.EtaLaunchContext
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -714,12 +715,8 @@ class Runtime(
     }
 
     internal fun openEta(target: String? = null, origin: EtaEntryOrigin = EtaEntryOrigin.Settings) {
-        val intent = Intent(context, EtaChatActivity::class.java)
-        if (target != null) intent.putExtra(EtaChatActivity.EXTRA_TARGET, target)
-        intent.putExtra(EtaChatActivity.EXTRA_ORIGIN, origin.name)
-        intent.putExtra(EtaChatActivity.EXTRA_SCREEN, widgets.layout.screen.key)
-        intent.putExtra(EtaChatActivity.EXTRA_PAGE, widgets.activePage)
-        InstantActivity.startInstantly(context, intent)
+        val entry = EtaLaunchContext(origin, target, widgets.layout.screen.key, widgets.activePage)
+        InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
     }
 
     fun editByVoice(spec: WidgetSpec) {

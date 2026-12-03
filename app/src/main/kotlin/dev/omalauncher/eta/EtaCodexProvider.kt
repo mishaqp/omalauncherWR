@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class EtaCodexModel(val slug: String, val name: String)
+internal data class EtaCodexModel(val slug: String, val name: String, val supportsSummaries: Boolean = false)
 
 internal class EtaCodexProvider(
     private val auth: EtaCodexAuth = EtaCodexAuth(),
@@ -39,15 +39,26 @@ internal class EtaCodexProvider(
         messages: JSONArray,
         tools: JSONArray,
         onText: suspend (String) -> Unit,
+    ): JSONObject = completeWithSummary(config, messages, tools, onText, {})
+
+    override suspend fun completeWithSummary(
+        config: EtaConfig,
+        messages: JSONArray,
+        tools: JSONArray,
+        onText: suspend (String) -> Unit,
+        onSummary: suspend (String) -> Unit,
     ): JSONObject {
         require(config.provider == EtaProviderId.CODEX)
         val session = config.codex ?: throw EtaCodexAuthException("oauth_session_missing", "Sign in to Codex")
         val request = withContext(Dispatchers.Default) {
-            etaCodexRequest(config.model, messages, tools).toString().toByteArray(Charsets.UTF_8)
+            etaCodexRequest(config.model, messages, tools, publicSummary = config.codexSummaries).toString().toByteArray(Charsets.UTF_8)
         }
         val caller = currentCoroutineContext().minusKey(Job)
         return authorized(session, ETA_CODEX_RESPONSES, "text/event-stream", request) {
-            readEtaCodexResponse(it.inputStream) { text -> withContext(caller) { onText(text) } }
+            readEtaCodexResponse(it.inputStream,
+                onSummary = { value -> withContext(caller) { onSummary(value) } },
+                onText = { value -> withContext(caller) { onText(value) } },
+            )
         }
     }
 
@@ -108,6 +119,6 @@ internal fun etaCodexModels(response: JSONObject): List<EtaCodexModel> {
         val slug = item.getString("slug")
         require(slug.matches(Regex("[a-zA-Z0-9_.-]{1,200}"))) { "Invalid Codex model ID" }
         val name = item.optString("display_name", slug).ifBlank { slug }.take(200)
-        item.optInt("priority", index) to EtaCodexModel(slug, name)
+        item.optInt("priority", index) to EtaCodexModel(slug, name, item.opt("supports_reasoning_summaries") == true)
     }.sortedBy { it.first }.map { it.second }.distinctBy { it.slug }
 }

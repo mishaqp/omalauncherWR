@@ -27,7 +27,7 @@ class EtaRunBudgetTest {
         }
 
         suspend fun run() = AgentLoop(messages, tools, EtaProviderId.OPENROUTER,
-            { _, _ -> reply(++rounds) }, checkpoints::add, events::add).run()
+            { _, _, _ -> reply(++rounds) }, checkpoints::add, events::add).run()
     }
 
     private fun batch(indices: IntRange): JSONObject {

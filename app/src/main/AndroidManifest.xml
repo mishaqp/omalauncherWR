@@ -396,9 +396,12 @@
 
         <activity
             android:name=".eta.EtaChatActivity"
+            android:excludeFromRecents="false"
             android:exported="false"
             android:label="@string/eta_chat_title"
+            android:launchMode="singleTask"
             android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.eta"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
@@ -467,6 +470,16 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <service
+            android:name=".eta.EtaRunService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Completes a user-started Eta coding task and provides progress and cancellation" />
         </service>
 
         <service

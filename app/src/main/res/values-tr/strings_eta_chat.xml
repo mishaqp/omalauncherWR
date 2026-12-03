@@ -3,7 +3,7 @@
     <string name="eta_chat_title">Eta sohbeti</string>
     <string name="eta_chat_settings">model sağlayıcıları</string>
     <string name="eta_chat_setup">Sohbete başlamak için bir model sağlayıcısı ayarlayın.</string>
-    <string name="eta_chat_empty">Bir sohbet başlatın.</string>
+    <string name="eta_chat_empty">Nasıl yardımcı olabilirim?</string>
     <string name="eta_chat_prompt">Bir mesaj yazın…</string>
     <string name="eta_chat_model">Model kimliği</string>
     <string name="eta_chat_key">API anahtarı</string>
@@ -48,6 +48,8 @@
     <string name="eta_chat_codex_disconnect">ChatGPT bağlantısını kes</string>
     <string name="eta_chat_prompt_arch_status">Arch ortamım hazır mı?</string>
     <string name="eta_chat_prompt_linux_apps">Linux uygulamalarımı göster.</string>
+    <string name="eta_chat_prompt_owl">Bir OWL widget’ı oluştur</string>
+    <string name="eta_chat_prompt_kwgt">Bir KWGT widget’ı tasarla</string>
     <string name="eta_chat_prompt_widget_review">Bu widget’ı incele ve bir iyileştirme öner.</string>
     <string name="eta_chat_tool_show_output">Sonucu göster</string>
     <string name="eta_chat_tool_hide_output">Sonucu gizle</string>
@@ -72,4 +74,22 @@
     <string name="eta_chat_attach_limit">Ek sınırına ulaşıldı. Önce bir dosyayı kaldır.</string>
     <string name="eta_chat_attach_key_in_file">Bu metin dosyasında kayıtlı bir anahtar var. Göndermeden önce anahtarı kaldır.</string>
     <string name="eta_chat_tool_limit">Eta araç kullanım sınırına ulaştığı için durakladı. Devam etmeden önce sonuçları kontrol et.</string>
+    <string name="eta_run_channel">Eta görevleri</string>
+    <string name="eta_run_active">Eta çalışıyor</string>
+    <string name="eta_run_completed">Eta görevi tamamlandı</string>
+    <string name="eta_run_failed">Eta görevi tamamlanamadı</string>
+    <string name="eta_run_stopped">Eta görevi durduruldu</string>
+    <string name="eta_run_stop">Durdur</string>
+    <string name="eta_run_start_failed">Android arka planda bir görev başlatamadı. Eta’yı açıp yeniden dene.</string>
+    <string name="eta_run_interrupted">Önceki görev kesintiye uğradı. Devam etmeden önce kaydedilen sonuçları kontrol et.</string>
+    <string name="eta_run_paused">Eta görevi duraklatıldı</string>
+    <string name="eta_run_open">Sohbeti aç</string>
+    <string name="eta_run_details">Görevin ilerleme durumu</string>
+    <string name="eta_run_round">Model isteği %1$d</string>
+    <string name="eta_run_tools">Bu adımdaki araç çağrıları: %1$d</string>
+    <string name="eta_run_elapsed">Geçen süre: %1$s</string>
+    <string name="eta_run_first_reply">İlk yanıt: %1$s</string>
+    <string name="eta_run_summary">Model özeti</string>
+    <string name="eta_run_time_format">%1$d dk %2$d sn</string>
+    <string name="eta_run_seconds_format">%1$d sn</string>
 </resources>

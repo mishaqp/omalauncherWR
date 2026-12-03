@@ -21,6 +21,7 @@ import dev.omalauncher.linux.Proot
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
+import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
@@ -148,6 +149,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val token = args.getOrNull(1)
         when (command) {
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
+            "inspect" -> {
+                val id = token?.toIntOrNull()?.takeIf { it > 0 }
+                return if (nativeDesign && args.size == 2 && id != null) inspect(id) else Answer.Usage(KWGT_USAGE)
+            }
             "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current", nativeDesign) else Answer.Usage(KWGT_USAGE)
             "edit" -> return if (args.size == 2) editFromBridge(token, nativeDesign) else Answer.Usage(KWGT_USAGE)
         }
@@ -188,6 +193,31 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }
         if (width == null || height == null) return Answer.Usage("include <columns> <rows> to place a new KWGT widget")
         return install(draft, width, height, origin, preset = preset)
+    }
+
+    private fun locatedWidget(id: Int): KwgtPlacementIdentity? {
+        if (!widgets.home.acceptsPlacements) return null
+        val screen = layout.screen
+        val item = widgets.androidWidgets.onGrid(screen).singleOrNull { it.id == id && it.provider == PROVIDER } ?: return null
+        val face = layout.owner(widgets.itemsByPageOn(screen)[item.page].orEmpty(), screen)?.key
+        return KwgtPlacementIdentity(id, screen, item.page, face, item.label)
+    }
+
+    private suspend fun inspect(id: Int): Answer {
+        val widget = locatedWidget(id) ?: return Answer.Error("KWGT ID $id was not found on the active screen or Home is still loading")
+        val isBound = bound(id)
+        val state = if (!isBound) null else try {
+            if (context.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName == PACKAGE) status(id) else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val report = withContext(Dispatchers.IO) {
+            widget.report(isBound, state, if (state?.configured == true && !state.title.isNullOrBlank()) archives() else emptyList())
+        }
+        if (widget != locatedWidget(id) || bound(id) != isBound) return Answer.Error("the widget or active screen changed during inspection; refresh launcher_state")
+        return Answer.Ok(report)
     }
 
     private fun pages(): Answer {
@@ -720,5 +750,27 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val KWGT_USAGE = "omalauncher kwgt pages | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
+    }
+}
+
+internal data class KwgtPlacementIdentity(val id: Int, val screen: Screen, val page: Int, val face: String?, val label: String) {
+    fun report(bound: Boolean, state: KwgtWidgetState?, archives: List<File>): Obj {
+        val reported = state?.title?.takeIf { bound && state.configured && it.isNotBlank() }
+        val archive = if (reported != null) activeKwgtArchive(archives, id, state) else null
+        val confirmed = if (archive != null && reported != null) KwgtDraft.displayTitle(reported, archive.name) else null
+        val status = when {
+            !bound -> "unbound"
+            state == null -> "provider_unavailable"
+            !state.configured -> "not_configured"
+            reported == null -> "title_unavailable"
+            confirmed == null -> "provider_only"
+            else -> "confirmed_archive"
+        }
+        return Obj(mapOf(
+            "id" to Num(id.toDouble()), "screen" to Str(screen.key), "page" to Num(page.toDouble()), "face" to (face?.let(::Str) ?: Null),
+            "launcherLabel" to Str(label), "kwgtReportedTitle" to (reported?.let(::Str) ?: Null),
+            "confirmedPresetTitle" to (confirmed?.let(::Str) ?: Null), "labelMismatch" to (confirmed?.let { bool(label != it) } ?: Null),
+            "titleStatus" to Str(status), "liveDesignInspected" to bool(false),
+        ))
     }
 }
