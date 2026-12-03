@@ -122,7 +122,7 @@ class WidgetEngine(
         store.onDelete = { widget ->
             if (runtime.appWidgets.boundInfo(widget) != null) runtime.appWidgets.delete(widget.id)
             if (widget.provider.packageName == KwgtWidgets.PACKAGE) scope.launch(Dispatchers.IO) {
-                presetDirectory(context).listFiles().orEmpty().filter { kwgtArchiveOwner(it.name) == widget.id }.forEach { it.delete() }
+                KwgtRevisions(presetDirectory(context)).forget(widget.id)
             }
         }
     }
@@ -1239,8 +1239,8 @@ class WidgetEngine(
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
             know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for files, to send them on
             with an app the user picks. `omalauncher version` prints the launcher's version and the commands it has.
-            `omalauncher kwgt apply` can add a Kustom Widget from a draft the user opened in the home menu. Follow
-            the session's draft path and read ~/${KwgtDraft.GUEST_DIR}/README.md before assigning a KWGT preset.
+            `omalauncher kwgt apply` places or updates a Kustom Widget from the user's session draft. `omalauncher kwgt apps`
+            returns installed app actions for taps. Read ~/${KwgtDraft.GUEST_DIR}/README.md before editing a KWGT preset.
 
             ## Other devices
 

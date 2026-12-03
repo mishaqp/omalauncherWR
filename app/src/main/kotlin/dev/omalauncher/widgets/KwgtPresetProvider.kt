@@ -16,8 +16,10 @@ class KwgtPresetProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("read only")
-        val file = file(uri) ?: throw FileNotFoundException("no such KWGT preset")
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        val dir = context?.let(::presetDirectory) ?: throw FileNotFoundException("no KWGT preset directory")
+        val name = name(uri) ?: throw FileNotFoundException("no such KWGT preset")
+        return KwgtRevisions(dir).read(name, closeOnError = ParcelFileDescriptor::close) { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+            ?: throw FileNotFoundException("no such KWGT preset")
     }
 
     override fun getType(uri: Uri): String? = kwgtArchiveName(uri.pathSegments)?.let { "application/octet-stream" }
@@ -36,11 +38,9 @@ class KwgtPresetProvider : ContentProvider() {
         }
     }
 
-    private fun file(uri: Uri): File? {
-        if (callingPackage != KwgtWidgets.PACKAGE) return null
-        val name = kwgtArchiveName(uri.pathSegments) ?: return null
-        return context?.let { File(presetDirectory(it), name).takeIf(File::isFile) }
-    }
+    private fun name(uri: Uri): String? = kwgtArchiveName(uri.pathSegments).takeIf { callingPackage == KwgtWidgets.PACKAGE }
+
+    private fun file(uri: Uri): File? = name(uri)?.let { path -> context?.let { File(presetDirectory(it), path).takeIf(File::isFile) } }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException("read only")
 

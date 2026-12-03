@@ -104,6 +104,19 @@ class OmalauncherScriptTest {
         assertEquals(null, received)
     }
 
+    @Test fun kwgtAcceptsAnInPlaceApplyAndAnAppNameAsOneArgument() {
+        assertEquals(0, run("kwgt", "apply", "draft").code)
+        assertEquals(listOf("kwgt", "apply", "draft"), received)
+        assertEquals(0, run("kwgt", "apply", "draft", "3", "2").code)
+        assertEquals(listOf("kwgt", "apply", "draft", "3", "2"), received)
+        assertEquals(0, run("kwgt", "apps", "draft", "Часы и будильник").code)
+        assertEquals(listOf("kwgt", "apps", "draft", "Часы и будильник"), received)
+        received = null
+        assertEquals(2, run("kwgt", "apply", "draft", "3").code)
+        assertEquals(2, run("kwgt", "apps", "draft").code)
+        assertEquals(null, received)
+    }
+
     @Test fun doubleDashPassesWordsThatStartWithADash() {
         assertEquals(0, run("notify", "--", "-5 degrees", "--out").code)
         assertEquals(listOf("notify", "-5 degrees", "--out"), received)

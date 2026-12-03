@@ -119,7 +119,7 @@ internal class PhoneBridge(
                     "pick" -> pick(args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: Proot.GUEST_DOWNLOADS)
                     "link" -> link().handle(args.drop(1), deviceSync())
                     "devices" -> link().devices(args.drop(1), deviceSync())
-                    "kwgt" -> kwgt.apply(args.drop(1))
+                    "kwgt" -> kwgt.handle(args.drop(1))
                     else -> Answer.Usage("unknown command '${args[0]}'")
                 }
             } catch (e: Exception) {

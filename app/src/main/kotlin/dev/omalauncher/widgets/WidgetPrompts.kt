@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.agentInvocation
+import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.lang.OwlKind
 
@@ -55,10 +56,31 @@ internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): Str
             "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
             "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
             "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows>` to add it in my chosen size. " +
+            "For later changes, use the same draft and apply again without dimensions to update that widget in place. ${kwgtTapHelp(session)} " +
             "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. " +
             "Only say it is installed after the command returns the installed widget's ID, title and size.",
     )
 }
+
+internal fun editKwgtCommand(agentBin: String, session: KwgtWidgets.Session): String {
+    val dir = "~/${KwgtDraft.GUEST_DIR}"
+    val draft = "$dir/drafts/${session.token}"
+    val absolute = shellQuote("${Proot.GUEST_HOME}/${KwgtDraft.GUEST_DIR}/drafts/${session.token}")
+    val source = checkNotNull(session.seedPath)
+    val prepare = "mkdir -p $absolute && cp -R -- ${shellQuote("$source/.")} $absolute && rm -rf -- ${shellQuote(source)}"
+    val agent = agentCommand(
+        agentBin,
+        "I want to change an existing KWGT widget on my Android home screen. Read $dir/README.md and $draft/preset.json. " +
+            "Ask me what to change and wait for my answer. Keep the existing design, data, assets and touch actions except for what I request. " +
+            "Edit only this draft. ${kwgtTapHelp(session)} " +
+            "After the change, run `omalauncher kwgt apply ${session.token}` to update the same native widget. " +
+            "Do not add another widget or open the Kustom editor. Only say it updated after the command confirms the new revision.",
+    )
+    return "$prepare && $agent"
+}
+
+private fun kwgtTapHelp(session: KwgtWidgets.Session) =
+    "To open an installed app on tap, run `omalauncher kwgt apps ${session.token} <app name>`, then use the selected result's `tap` object in `internal_events` as the guide shows."
 
 fun editWidgetCommand(
     agentBin: String,

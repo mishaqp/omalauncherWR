@@ -15,6 +15,7 @@ import java.nio.file.SecureDirectoryStream
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.attribute.BasicFileAttributeView
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 internal object KwgtDraft {
@@ -25,26 +26,68 @@ internal object KwgtDraft {
     private val suffixes = mapOf("bitmaps" to setOf("png", "jpg", "jpeg", "webp"), "fonts" to setOf("ttf", "otf"), "icons" to setOf("ttf", "json"))
     private val assetName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
-    fun pack(root: File, relative: Path, output: OutputStream): String {
+    fun pack(root: File, relative: Path, output: OutputStream, revision: String? = null): String {
         require(!relative.isAbsolute && relative.none { it.toString() in setOf("", ".", "..") })
         return Files.newDirectoryStream(root.toPath()).use { opened ->
             val base = opened as? SecureDirectoryStream<Path> ?: throw IOException("secure KWGT draft access is not available")
-            openDraft(base, relative.toList(), output)
+            openDraft(base, relative.toList(), output, revision)
         }
     }
 
-    private fun openDraft(current: SecureDirectoryStream<Path>, parts: List<Path>, output: OutputStream): String =
-        if (parts.isEmpty()) packDirectory(current, output)
-        else current.newDirectoryStream(parts.first(), NOFOLLOW_LINKS).use { openDraft(it, parts.drop(1), output) }
+    fun archiveTitle(archive: File): String = ZipFile(archive).use { zip -> preset(zip).getJSONObject("preset_info").getString("title") }
 
-    private fun packDirectory(draft: SecureDirectoryStream<Path>, output: OutputStream): String {
+    fun seed(archive: File, dir: File) {
+        ZipFile(archive).use { zip ->
+            val stored = preset(zip)
+            val info = stored.getJSONObject("preset_info")
+            info.put("title", info.getString("title").removeSuffix(revisionSuffix(archive.name)))
+            val json = stored.toString().toByteArray()
+            titleOf(json)
+            File(dir, "preset.json").writeBytes(json)
+            var left = TOTAL_LIMIT - json.size
+            var count = 0
+            for (entry in zip.entries()) {
+                if (entry.name == "preset.json") continue
+                val parts = entry.name.split('/')
+                if (parts.size != 2 || !validAsset(parts[0], parts[1]) || ++count > 32) throw IOException("Invalid KWGT archive entry")
+                val data = zip.read(entry, minOf(ASSET_LIMIT, left))
+                left -= data.size
+                File(dir, entry.name).apply { parentFile?.mkdirs(); writeBytes(data) }
+            }
+        }
+    }
+
+    private fun preset(zip: ZipFile): JSONObject {
+        val entry = zip.getEntry("preset.json") ?: throw IOException("KWGT archive has no preset.json")
+        return JSONObject(zip.read(entry, JSON_LIMIT + 160).toString(Charsets.UTF_8))
+    }
+
+    private fun ZipFile.read(entry: ZipEntry, limit: Int): ByteArray {
+        if (entry.isDirectory || entry.size !in 0..limit.toLong()) throw IOException("KWGT archive entry exceeds its size limit")
+        val data = ByteArray(entry.size.toInt())
+        DataInputStream(getInputStream(entry)).use { input ->
+            input.readFully(data)
+            if (input.read() != -1) throw IOException("Invalid KWGT archive entry size")
+        }
+        return data
+    }
+
+    private fun openDraft(current: SecureDirectoryStream<Path>, parts: List<Path>, output: OutputStream, revision: String?): String =
+        if (parts.isEmpty()) packDirectory(current, output, revision)
+        else current.newDirectoryStream(parts.first(), NOFOLLOW_LINKS).use { openDraft(it, parts.drop(1), output, revision) }
+
+    private fun packDirectory(draft: SecureDirectoryStream<Path>, output: OutputStream, revision: String?): String {
         val json = read(draft, File("preset.json").toPath(), JSON_LIMIT)
         val title = titleOf(json)
-        var left = TOTAL_LIMIT - json.size
+        val published = if (revision == null) json else JSONObject(json.toString(Charsets.UTF_8)).apply {
+            getJSONObject("preset_info").put("title", revisionTitle(title, revision))
+        }.toString().toByteArray()
+        if (published.size > JSON_LIMIT + 160) throw IOException("preset.json exceeds the KWGT preset size limit")
+        var left = TOTAL_LIMIT - published.size
         var count = 0
         ZipOutputStream(output).use { zip ->
-            zip.add("preset.json", json)
-            for ((folder, extensions) in suffixes) {
+            zip.add("preset.json", published)
+            for (folder in suffixes.keys) {
                 val dir = try {
                     draft.newDirectoryStream(File(folder).toPath(), NOFOLLOW_LINKS)
                 } catch (_: NoSuchFileException) {
@@ -53,7 +96,7 @@ internal object KwgtDraft {
                 dir.use { assets ->
                     for (path in assets) {
                         val file = path.fileName.toString()
-                        if (!assetName.matches(file) || file.substringAfterLast('.').lowercase() !in extensions) {
+                        if (!validAsset(folder, file)) {
                             throw IOException("Unsupported KWGT asset: $folder/$file")
                         }
                         if (++count > 32) throw IOException("Use no more than 32 KWGT assets")
@@ -66,6 +109,15 @@ internal object KwgtDraft {
         }
         return title
     }
+
+    fun revisionTitle(title: String, archiveName: String): String = title + revisionSuffix(archiveName)
+
+    private fun revisionSuffix(archiveName: String): String {
+        require(kwgtArchiveOwner(archiveName) != null)
+        return " [O-${archiveName.removeSuffix(".kwgt").takeLast(12)}]"
+    }
+
+    private fun validAsset(folder: String, file: String) = assetName.matches(file) && file.substringAfterLast('.').lowercase() in suffixes[folder].orEmpty()
 
     private fun titleOf(json: ByteArray): String {
         try {
@@ -108,6 +160,15 @@ internal object KwgtDraft {
         closeEntry()
     }
 }
+
+internal fun activeKwgtArchive(archives: List<File>, id: Int, state: KwgtWidgetState?): File? {
+    if (state?.configured != true || state.title.isNullOrBlank()) return null
+    return archives.singleOrNull { file ->
+        kwgtArchiveOwner(file.name) == id && runCatching { KwgtDraft.archiveTitle(file) }.getOrNull() == state.title
+    }
+}
+
+internal fun kwgtLaunchTap(intent: String) = JSONObject().put("type", "SINGLE_TAP").put("action", "LAUNCH_APP").put("intent", intent)
 
 internal data class KwgtWidgetState(val configured: Boolean, val title: String?) {
     fun matches(expected: String) = configured && title == expected

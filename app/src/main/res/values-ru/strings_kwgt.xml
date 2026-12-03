@@ -2,4 +2,5 @@
 <resources>
     <string name="kwgt_unavailable">Установи или включи версию Kustom Widget с поддержкой загрузки внешних пресетов.</string>
     <string name="kwgt_cant_start">Не удалось создать черновик KWGT на этой странице.</string>
+    <string name="kwgt_edit_in_agent">Изменить с %1$s</string>
 </resources>

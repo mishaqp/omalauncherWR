@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
@@ -29,6 +30,8 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
+import dev.omalauncher.widgets.editKwgtCommand
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -68,6 +71,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.focusGroup
@@ -126,6 +130,8 @@ internal fun HomeScreen(
 ) {
     val engine = runtime.widgets
     val linuxState = linuxPhase(runtime)
+    val context = LocalContext.current
+    val editScope = rememberCoroutineScope()
     val arrange = remember { Arrange() }
     val screen =
         when {
@@ -459,6 +465,23 @@ internal fun HomeScreen(
                             }
                         }
                         if (item is AndroidWidget) {
+                            val editable = remember(item.id, runtime.appWidgets.providers) { runtime.kwgt.canEdit(item) }
+                            if (editable) {
+                                val agent = runtime.agents.default?.name
+                                val label = if (agent == null) stringResource(R.string.home_edit) else stringResource(R.string.kwgt_edit_in_agent, agent)
+                                EditAction(label) {
+                                    state.editing = null
+                                    when {
+                                        linuxState != LinuxPhase.Installed -> state.show(SettingsPage.Linux)
+                                        agent == null -> state.show(SettingsPage.Agents)
+                                        else -> editScope.launch {
+                                            val draft = runCatching { runtime.kwgt.beginEdit(item) }.getOrNull()
+                                            if (draft == null) Toast.makeText(context, R.string.kwgt_cant_start, Toast.LENGTH_SHORT).show()
+                                            else state.withAgent(runtime, "Edit ${item.label}") { editKwgtCommand(it, draft) }
+                                        }
+                                    }
+                                }
+                            }
                             val activity = LocalActivity.current
                             val catalog = runtime.appWidgets
                             val info = remember(item.id, catalog.providers) { catalog.boundInfo(item) }

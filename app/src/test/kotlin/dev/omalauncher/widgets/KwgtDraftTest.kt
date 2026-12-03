@@ -4,6 +4,8 @@ import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -13,6 +15,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.Files
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 class KwgtDraftTest {
@@ -64,6 +67,109 @@ class KwgtDraftTest {
         assertFalse(KwgtWidgetState(false, "Morning").matches("Morning"))
         assertFalse(KwgtWidgetState(true, "Evening").matches("Morning"))
         assertTrue(KwgtWidgetState(true, "Morning").matches("Morning"))
+    }
+
+    @Test fun selectsTheLoadedRevisionAndNotAnUnconfirmedArchiveWithTheSameTitle() {
+        val draft = files.newFolder()
+        val source = File(draft, "preset.json").apply { writeText(presetText()) }
+        val directory = files.newFolder()
+        val legacy = File(directory, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        val edit = File(directory, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt")
+        val foreign = File(directory, "42-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        legacy.outputStream().use { pack(draft, it) }
+        legacy.copyTo(foreign)
+        val displayTitle = edit.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, edit.name) }
+        val stagedTitle = KwgtDraft.archiveTitle(edit)
+        assertEquals("Morning", displayTitle)
+        assertNotEquals("Morning", stagedTitle)
+        assertEquals("Morning", JSONObject(source.readText()).getJSONObject("preset_info").getString("title"))
+        val archives = listOf(edit, foreign, legacy)
+        assertEquals(legacy, activeKwgtArchive(archives, 41, KwgtWidgetState(true, "Morning")))
+        assertEquals(edit, activeKwgtArchive(archives, 41, KwgtWidgetState(true, stagedTitle)))
+        assertNull(activeKwgtArchive(archives, 41, KwgtWidgetState(false, stagedTitle)))
+        assertNull(activeKwgtArchive(archives, 999, KwgtWidgetState(true, "Morning")))
+    }
+
+    @Test fun seedsAnEditWithTheOriginalTitleLayersAndAssets() {
+        val draft = files.newFolder()
+        val original = JSONObject(presetText()).apply {
+            getJSONObject("preset_root").put("internal_events", org.json.JSONArray().put(JSONObject("""{"type":"SINGLE_TAP","action":"LAUNCH_APP","intent":"intent:#Intent;component=example/.Clock;end"}""")))
+        }
+        File(draft, "preset.json").writeText(original.toString())
+        val bytes = byteArrayOf(21, 28, 35)
+        File(draft, "bitmaps/texture.png").apply { parentFile!!.mkdir(); writeBytes(bytes) }
+        val archive = File(files.newFolder(), "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        archive.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, archive.name) }
+        val restored = files.newFolder()
+        KwgtDraft.seed(archive, restored)
+        val seeded = JSONObject(File(restored, "preset.json").readText())
+        assertEquals("Morning", seeded.getJSONObject("preset_info").getString("title"))
+        assertEquals(original.getJSONObject("preset_root").toString(), seeded.getJSONObject("preset_root").toString())
+        assertArrayEquals(bytes, File(restored, "bitmaps/texture.png").readBytes())
+        ZipFile(archive).use { assertTrue(it.getEntry("preset.json").size > 0) }
+    }
+
+    @Test fun createsTheKustomSingleTapShapeWithTheExactSelectedIntent() {
+        val intent = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=example/.Clock;end"
+        val json = kwgtLaunchTap(intent)
+        assertEquals("SINGLE_TAP", json.getString("type"))
+        assertEquals("LAUNCH_APP", json.getString("action"))
+        assertEquals(intent, json.getString("intent"))
+    }
+
+    @Test fun keepsAFetchedRevisionPendingAcrossSessionsUntilKwgtConfirmsThatExactRevision() {
+        val dir = files.newFolder()
+        val previous = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt").apply { writeText("previous") }
+        val next = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt").apply { writeText("next") }
+        val revisions = KwgtRevisions(dir)
+        revisions.stage(previous, next, "New title")
+        assertEquals("next", revisions.read(next.name, open = File::readText))
+        val restarted = KwgtRevisions(dir)
+        assertFalse(restarted.reconcile(41, KwgtWidgetState(true, "Previous title"), retireUnfetched = true))
+        assertTrue(previous.exists() && next.exists())
+        assertTrue(restarted.reconcile(41, KwgtWidgetState(true, "New title"), retireUnfetched = true))
+        assertFalse(previous.exists())
+        assertTrue(next.exists())
+    }
+
+    @Test fun retiresAnUnfetchedRevisionBeforeAnotherRequestCanReadIt() {
+        val dir = files.newFolder()
+        val previous = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt").apply { writeText("previous") }
+        val next = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt").apply { writeText("next") }
+        val revisions = KwgtRevisions(dir)
+        revisions.stage(previous, next, "Not loaded")
+        assertTrue(revisions.reconcile(41, null, retireUnfetched = true))
+        assertNull(revisions.read(next.name, open = File::readText))
+        assertTrue(previous.exists())
+    }
+
+    @Test fun aRebootCanRecoverAFetchedRevisionOnlyAfterKwgtRestoresThePreviousPreset() {
+        val source = files.newFolder()
+        File(source, "preset.json").writeText(presetText())
+        val dir = files.newFolder()
+        val previous = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        previous.outputStream().use { pack(source, it) }
+        val next = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt").apply { writeText("next") }
+        val revisions = KwgtRevisions(dir)
+        revisions.stage(previous, next, "New title", bootCount = 8)
+        revisions.read(next.name, open = File::readText)
+        val oldTitle = KwgtWidgetState(true, "Morning")
+        assertFalse(revisions.reconcile(41, oldTitle, retireUnfetched = true, bootCount = 8))
+        assertFalse(revisions.reconcile(41, null, retireUnfetched = true, bootCount = 9))
+        assertTrue(revisions.reconcile(41, oldTitle, retireUnfetched = true, bootCount = 9))
+        assertFalse(next.exists())
+        assertTrue(previous.exists())
+    }
+
+    @Test fun aFailedOpenDoesNotMarkTheRevisionAsFetched() {
+        val dir = files.newFolder()
+        val previous = File(dir, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt").apply { writeText("previous") }
+        val next = File(dir, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt").apply { writeText("next") }
+        val revisions = KwgtRevisions(dir)
+        revisions.stage(previous, next, "New title")
+        assertTrue(runCatching { revisions.read(next.name) { throw IOException("unable to open") } }.isFailure)
+        assertTrue(revisions.reconcile(41, null, retireUnfetched = true))
+        assertFalse(next.exists())
     }
 
     @Test fun findsAnExactCellWithoutShrinkingOrMovingOthers() {

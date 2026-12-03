@@ -9,12 +9,17 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.provider.Settings
 import android.util.Log
 import android.util.SizeF
 import androidx.annotation.MainThread
 import dev.omalauncher.KwgtBindActivity
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.PhoneBridge.Answer
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.widgets.lang.Json
+import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
@@ -27,14 +32,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.util.UUID
 import kotlin.math.roundToInt
 
 @MainThread
 internal class KwgtWidgets(private val context: Context, private val runtime: Runtime) {
-    data class Session(val token: String, val page: Int, val columns: Int, val rows: Int)
+    data class Session(val token: String, val page: Int, val columns: Int, val rows: Int, val seedPath: String? = null)
 
-    private data class Draft(val session: Session, val screen: Screen, val dimensions: GridDimensions, var installed: AndroidWidget? = null)
+    private data class Draft(val session: Session, val screen: Screen, val dimensions: GridDimensions, var target: Target? = null)
+
+    private data class Target(val id: Int, var archive: File, var awaiting: File? = null)
 
     private data class GridDimensions(val cellWidth: Float, val cellHeight: Float, val gap: Float, val turned: Boolean) {
         fun dp(width: Int, height: Int): Pair<Int, Int> {
@@ -52,6 +61,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
     private val widgets get() = runtime.widgets
     private val layout get() = widgets.layout
     private val manager get() = AppWidgetManager.getInstance(context)
+    private val revisions = KwgtRevisions(presetDirectory(context))
 
     fun available() = versionCode() != null && catalog.resolve(PROVIDER) != null
 
@@ -60,56 +70,95 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val (cols, rows) = layout.grid ?: return null
         if (page < 1 || cols < 1 || rows < 1 || !widgets.loaded) return null
         val session = Session(UUID.randomUUID().toString(), page, cols, rows)
-        if (drafts.size >= 24) drafts.keys.firstOrNull { it != running }?.let(drafts::remove)
-        drafts[session.token] = Draft(session, screen, dimensions())
+        rememberDraft(Draft(session, screen, dimensions()))
         return session
     }
 
-    suspend fun apply(args: List<String>): Answer {
+    fun canEdit(widget: AndroidWidget) = widget.provider == PROVIDER && bound(widget.id) && archives().any { kwgtArchiveOwner(it.name) == widget.id }
+
+    suspend fun beginEdit(widget: AndroidWidget): Session? {
+        if (!canEdit(widget)) return null
+        val screen = layout.screen
+        val (cols, rows) = layout.grid ?: return null
+        val dimensions = dimensions()
+        val source = activeArchive(widget.id) ?: return null
+        val seed = withContext(Dispatchers.IO) {
+            val dir = Files.createTempDirectory(context.noBackupFilesDir.toPath(), EDIT_SEED).toFile()
+            try {
+                KwgtDraft.seed(source, dir)
+                Files.move(dir.toPath(), File(runtime.proot.runtimeDir, dir.name).toPath(), ATOMIC_MOVE)
+                "${Proot.GUEST_RUNTIME_DIR}/${dir.name}"
+            } catch (e: Exception) {
+                LauncherData.deleteTree(dir)
+                throw e
+            }
+        }
+        val session = Session(UUID.randomUUID().toString(), widget.page, cols, rows, seed)
+        rememberDraft(Draft(session, screen, dimensions, Target(widget.id, source)))
+        return session
+    }
+
+    private fun rememberDraft(draft: Draft) {
+        if (drafts.size >= 24) drafts.keys.firstOrNull { it != running }?.let(drafts::remove)
+        drafts[draft.session.token] = draft
+    }
+
+    suspend fun handle(args: List<String>): Answer {
+        val command = args.firstOrNull()
+        val token = args.getOrNull(1)
+        if (token == null || command !in setOf("apply", "apps")) return Answer.Usage(KWGT_USAGE)
+        val draft = drafts[token] ?: return Answer.Denied("open Create with Codex > KWGT or Edit on an existing KWGT widget to start a draft")
+        if (command == "apps") return if (args.size == 3 && args[2].isNotBlank()) apps(args[2]) else Answer.Usage(KWGT_USAGE)
         val width = args.getOrNull(2)?.toIntOrNull()
         val height = args.getOrNull(3)?.toIntOrNull()
-        if (args.size != 4 || args[0] != "apply" || width == null || height == null || width < 1 || height < 1) {
-            return Answer.Usage("omalauncher kwgt apply <draft-id> <columns> <rows>")
+        if (args.size != 2 && (args.size != 4 || width == null || height == null || width < 1 || height < 1)) return Answer.Usage(KWGT_USAGE)
+        if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
+        draft.target?.let { target ->
+            val current = placement(draft, target.id) ?: return Answer.Error("the widget from this draft was removed")
+            if (width != null && height != null && current.size != (width to height)) {
+                return Answer.Usage("apply to the existing widget without dimensions; change its size on the home screen if needed")
+            }
+            return update(draft, target)
         }
-        val token = args[1]
-        val draft = drafts[token] ?: return Answer.Denied("open Create with Codex > KWGT on the home screen to start a new draft")
-        draft.installed?.let {
-            val current = widgets.androidWidgets.onGrid(draft.screen).firstOrNull { widget -> widget.id == it.id }
-            if (current == null || !bound(it.id)) return Answer.Error("the widget from this draft was removed; open a new KWGT draft")
-            if (it.size != (width to height)) return Answer.Error("this draft was already placed; start a new KWGT draft for a second widget")
-            val size = layout.cell(current.key, draft.screen)?.let { cell -> cell.w to cell.h } ?: current.size
-            return success(current.copy(size = size))
-        }
-        if (running != null) return Answer.Error("another KWGT installation is still running; try again when it finishes")
+        if (width == null || height == null) return Answer.Usage("include <columns> <rows> to place a new KWGT widget")
+        return install(draft, width, height)
+    }
+
+    private fun apps(query: String): Answer {
+        if (!runtime.androidApps.listed) return Answer.Error("Android apps are still loading; retry the lookup")
+        val text = query.trim()
+        val matching = runtime.androidApps.apps.filter { app ->
+            app.user == Process.myUserHandle() && (app.label.contains(text, ignoreCase = true) || app.component.flattenToString().contains(text, ignoreCase = true))
+        }.sortedWith(compareBy({ !it.label.equals(text, ignoreCase = true) }, { it.label })).take(25)
+        return Answer.Ok(Lst(matching.map { app ->
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
+                .putExtra("org.kustom.intent.label", app.label).toUri(Intent.URI_INTENT_SCHEME)
+            Obj(mapOf("label" to Str(app.label), "component" to Str(app.component.flattenToString()), "tap" to Json.parseOrText(kwgtLaunchTap(intent).toString())))
+        }))
+    }
+
+    private suspend fun install(draft: Draft, width: Int, height: Int): Answer {
         val info = catalog.resolve(PROVIDER) ?: return Answer.Error("install or re-enable Kustom Widget (KWGT) in the same Android profile")
         val version = versionCode() ?: return Answer.Error("this version of KWGT does not expose its external preset loader")
         if (spot(draft, width, height) == null) return noRoom(draft, width, height)
+        val token = draft.session.token
         running = token
         var id = AppWidgetManager.INVALID_APPWIDGET_ID
         var archive: File? = null
-        var temp: File? = null
         var installed = false
         try {
             id = catalog.reserve(token)
             if (id <= 0) return Answer.Error("Android could not reserve an app widget ID")
-            val name = "$id-${UUID.randomUUID()}.kwgt"
-            val ready = File(presetDirectory(context), name).also { archive = it }
-            val tmp = File(ready.parentFile, ".$name.tmp").also { temp = it }
-            val title = withContext(Dispatchers.IO) {
-                val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/$token")
-                tmp.parentFile?.mkdirs()
-                val title = tmp.outputStream().use { KwgtDraft.pack(runtime.proot.filesDir, relative, it) }
-                if (!tmp.renameTo(ready)) throw IOException("cannot save the generated KWGT archive")
-                title
-            }
+            val ready = newArchive(id).also { archive = it }
+            val title = pack(draft, ready, edit = false)
             if (!catalog.bind(id, info) && !bound(id) && !askToBind(id, info)) {
                 return Answer.Denied("Android did not allow the bind; keep the terminal visible and allow the launcher to add the KWGT widget")
             }
             if (!bound(id)) return Answer.Error("Android did not bind the requested KWGT widget")
             updateSize(id, draft, width, height)
-            if (!waitFor(id, 12_000L) { true }) return Answer.Error("KWGT did not register the new Android widget ID; check that KWGT has completed its first-run setup")
-            fire(id, name, version)
-            if (!waitFor(id, 22_000L) { it.matches(title) }) {
+            if (awaitStatus(id, 12_000L) { true } == null) return Answer.Error("KWGT did not register the new Android widget ID; check that KWGT has completed its first-run setup")
+            fire(id, ready.name, version)
+            if (awaitStatus(id, 22_000L) { it.matches(title) } == null) {
                 return Answer.Error("KWGT did not confirm the preset '$title'. Check that KWGT Pro is active and correct preset.json before retrying")
             }
             if (!bound(id)) return Answer.Error("the KWGT binding was removed while the preset was loading")
@@ -121,9 +170,9 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Error("could not save the widget on the home screen")
             }
             installed = true
-            draft.installed = widget
+            draft.target = Target(id, ready)
             layout.save()
-            return success(widget)
+            return success(widget, "placed")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -133,8 +182,91 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             val kept = installed || (id > 0 && id in widgets.androidWidgets.ids)
             if (id > 0) catalog.finishRequest(token, id, placed = kept)
             if (!kept) archive?.delete()
-            temp?.delete()
             running = null
+        }
+    }
+
+    private suspend fun update(draft: Draft, target: Target): Answer {
+        val id = target.id
+        val version = versionCode() ?: return Answer.Error("this version of KWGT does not expose its external preset loader")
+        if (!bound(id)) return Answer.Error("the original KWGT widget is no longer bound")
+        running = draft.session.token
+        var archive: File? = null
+        var sent = false
+        try {
+            val observed = status(id)
+            val boot = bootCount()
+            val previous = withContext(Dispatchers.IO) {
+                if (!revisions.reconcile(id, observed, retireUnfetched = true, bootCount = boot)) return@withContext null
+                activeKwgtArchive(archives(), id, observed)
+            } ?: return Answer.Error("KWGT has not confirmed the current revision. Wait for KWGT to finish loading before applying another edit")
+            if (previous != target.archive && previous != target.awaiting) {
+                return Answer.Error("the widget was changed in another edit; reopen Edit on that widget to read the current preset")
+            }
+            target.archive = previous
+            val next = newArchive(id).also { archive = it }
+            val title = pack(draft, next, edit = true)
+            val marker = KwgtDraft.revisionTitle(title, next.name)
+            if (!bound(id) || placement(draft, id) == null) return Answer.Error("the original KWGT widget was removed")
+            withContext(Dispatchers.IO) { revisions.stage(previous, next, marker, bootCount = boot) }
+            if (!bound(id) || placement(draft, id) == null) return Answer.Error("the original KWGT widget was removed")
+            fire(id, next.name, version)
+            sent = true
+            target.awaiting = next
+            val confirmed = awaitStatus(id, 22_000L) { it.matches(marker) }
+            if (confirmed == null) {
+                withContext(Dispatchers.IO) { revisions.reconcile(id, null, retireUnfetched = true) }
+                return Answer.Error("KWGT has not confirmed the new revision. The same Android widget is still in place. Check KWGT Pro and retry if needed")
+            }
+            if (!bound(id)) return Answer.Error("the KWGT widget was removed while the revision was loading")
+            val current = placement(draft, id) ?: return Answer.Error("the KWGT widget no longer has a home placement")
+            target.archive = next
+            target.awaiting = null
+            withContext(Dispatchers.IO) { revisions.reconcile(id, confirmed, retireUnfetched = false) }
+            return success(current.copy(label = title), "updated")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "could not update KWGT preset", e)
+            return Answer.Error(e.message ?: "could not update the KWGT widget")
+        } finally {
+            if (!sent) archive?.delete()
+            running = null
+        }
+    }
+
+    private fun placement(draft: Draft, id: Int): AndroidWidget? {
+        val item = widgets.androidWidgets.onGrid(draft.screen).firstOrNull { it.id == id } ?: return null
+        val size = layout.cell(item.key, draft.screen)?.let { it.w to it.h } ?: item.size
+        return item.copy(size = size)
+    }
+
+    private fun archives() = presetDirectory(context).listFiles().orEmpty().toList()
+
+    private suspend fun activeArchive(id: Int): File? {
+        val state = status(id)
+        return withContext(Dispatchers.IO) {
+            revisions.reconcile(id, state, retireUnfetched = false, bootCount = bootCount())
+            activeKwgtArchive(archives(), id, state)
+        }
+    }
+
+    private fun bootCount(): Int? = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
+    }.getOrNull()
+
+    private fun newArchive(id: Int) = File(presetDirectory(context), "$id-${UUID.randomUUID()}.kwgt")
+
+    private suspend fun pack(draft: Draft, archive: File, edit: Boolean): String = withContext(Dispatchers.IO) {
+        val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
+        val tmp = File(archive.parentFile, ".${archive.name}.tmp")
+        try {
+            tmp.parentFile?.mkdirs()
+            val title = tmp.outputStream().use { KwgtDraft.pack(runtime.proot.filesDir, relative, it, archive.name.takeIf { edit }) }
+            if (!tmp.renameTo(archive)) throw IOException("cannot save the generated KWGT archive")
+            title
+        } finally {
+            tmp.delete()
         }
     }
 
@@ -218,45 +350,49 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             .putExtra("com.twofortyfouram.locale.intent.extra.BUNDLE", payload))
     }
 
-    private suspend fun waitFor(id: Int, timeout: Long, matches: (KwgtWidgetState) -> Boolean): Boolean =
+    private suspend fun awaitStatus(id: Int, timeout: Long, matches: (KwgtWidgetState) -> Boolean): KwgtWidgetState? =
         withTimeoutOrNull(timeout) {
-            val uri = Uri.parse("content://$AUTHORITY/kwgt/$id/info")
-            var ready: Boolean
+            var ready: KwgtWidgetState?
             do {
-                val state = withContext(Dispatchers.IO) {
-                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        if (!cursor.moveToFirst()) null else KwgtWidgetState(
-                            cursor.getInt(cursor.getColumnIndexOrThrow("configured")) == 1,
-                            cursor.getString(cursor.getColumnIndexOrThrow("title")),
-                        )
-                    }
-                }
-                ready = state != null && matches(state)
-                if (!ready) delay(400)
-            } while (!ready)
-            true
-        } == true
+                ready = status(id)?.takeIf(matches)
+                if (ready == null) delay(400)
+            } while (ready == null)
+            ready
+        }
+
+    private suspend fun status(id: Int): KwgtWidgetState? = withContext(Dispatchers.IO) {
+        val uri = Uri.parse("content://$AUTHORITY/kwgt/$id/info")
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) null else KwgtWidgetState(
+                cursor.getInt(cursor.getColumnIndexOrThrow("configured")) == 1,
+                cursor.getString(cursor.getColumnIndexOrThrow("title")),
+            )
+        }
+    }
 
     suspend fun pruneArchives() {
         val used = widgets.androidWidgets.ids
         val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
         withContext(Dispatchers.IO) {
-            for (file in presetDirectory(context).listFiles().orEmpty()) {
-                val owner = kwgtArchiveOwner(file.name.removePrefix(".").removeSuffix(".tmp")) ?: continue
-                if (owner !in used && file.lastModified() < cutoff) file.delete()
+            revisions.prune(used, cutoff)
+            for (file in context.noBackupFilesDir.listFiles().orEmpty()) {
+                if (file.name.startsWith(EDIT_SEED) && file.lastModified() < cutoff) LauncherData.deleteTree(file)
             }
         }
     }
 
-    private fun success(widget: AndroidWidget) = Answer.Ok(Obj(mapOf(
+    private fun success(widget: AndroidWidget, operation: String) = Answer.Ok(Obj(mapOf(
         "id" to Num(widget.id.toDouble()), "title" to Str(widget.label), "page" to Num(widget.page.toDouble()),
         "columns" to Num(widget.size.first.toDouble()), "rows" to Num(widget.size.second.toDouble()),
+        "operation" to Str(operation),
     )))
 
     companion object {
         const val PACKAGE = "org.kustom.widget"
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
+        private const val EDIT_SEED = "omalauncher-kwgt-edit-"
+        private const val KWGT_USAGE = "omalauncher kwgt apply <draft-id> [<columns> <rows>] | kwgt apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }

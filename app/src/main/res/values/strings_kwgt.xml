@@ -4,4 +4,5 @@
     <string name="kwgt_format" translatable="false">KWGT</string>
     <string name="kwgt_unavailable">Install or enable a version of Kustom Widget that can load external presets.</string>
     <string name="kwgt_cant_start">Could not start a KWGT draft on this page.</string>
+    <string name="kwgt_edit_in_agent">edit with %1$s</string>
 </resources>

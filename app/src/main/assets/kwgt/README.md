@@ -1,4 +1,4 @@
-# Create a Kustom Widget (KWGT)
+# Create or edit a Kustom Widget (KWGT)
 
 This guide is for the **KWGT** action in Omalauncher's home-screen create menu. KWGT is an Android widget rendered by Kustom Widget, not an OWL program. Confirm what the user wants before writing a design. The user can put OWL and KWGT widgets on the same home grid.
 
@@ -8,9 +8,22 @@ This guide is for the **KWGT** action in Omalauncher's home-screen create menu. 
 4. Put any images or fonts the design owns in `bitmaps/`, `fonts/` or `icons/` inside the draft. Reference bundled resources with `kfile://org.kustom.provider/<folder>/<filename>` and use the Kustom field for that resource. Use simple ASCII filenames, no links and no nested subdirectories. Standard assets include `.png`, `.jpg`, `.jpeg`, `.webp`, `.ttf` and `.otf`; icon-font metadata may be `.json`. Up to 32 assets, 8 MiB each, 16 MiB including the JSON. Do not embed local paths, private files or credentials in the preset.
 5. After the user describes the widget, run the session's `omalauncher kwgt apply <draft-id> <columns> <rows>`. These are **home-grid cells**, e.g. `2 1`, `3 2` or `4 4` if the page has room. Do not pass an arbitrary file path. The launcher reads only the assigned draft, builds the `.kwgt` archive, binds a standard Android widget and asks KWGT to load the design. KWGT must be set up and have Pro enabled for its external preset action. Android may show its standard widget binding permission the first time. No manual import or Save is needed in KWGT.
 
-Apply can take up to about two minutes, including the Android permission dialog. A JSON reply with an ID means the launcher saw that title in KWGT and placed it. A failure leaves the existing page intact. Keep the draft and fix the error. If the requested size has no room, ask about a smaller size or start another KWGT draft on a different page. One draft adds one widget. Repeating the successful command does not create duplicates.
+First placement can take up to two minutes, including the Android permission dialog. A successful response contains the Android widget ID and `operation: placed`. If the requested size has no room, ask about a smaller size or start a new draft on a different page.
+
+## Edit the same widget
+
+After the first placement, change that draft and run `omalauncher kwgt apply <draft-id>` without dimensions. To return to a Codex-created widget later, long-press it and choose **Edit with** the selected agent. The launcher copies its last confirmed archive and assets into the new draft, including widgets made in `.panel.9`. Edits made separately in Kustom's editor are not read back. Don't start from the example or add a new widget in an edit session. Preserve the design and behaviors the user didn't ask to change.
+
+An edit does not rebind the widget or move it. `operation: updated` means KWGT confirmed the new revision at the same Android widget ID. The launcher uses a revision stamp in the published KWGT metadata title for this check. Do not copy the revision stamp back into your draft. If KWGT has not even read the archive, the launcher can retire it and accept a retry. If KWGT read it but did not confirm, do not send a competing edit or duplicate the widget. Poll by applying again later. If KWGT remains stuck, after a device restart and once the previous preset is visible again the launcher can safely retry on the same widget.
+
+## Open an installed app on tap
+
+Run `omalauncher kwgt apps <draft-id> 'Clock'` (or use the actual app name, e.g. `'Часы'`) to look up that phone's installed launcher activities. Use the best matching result's **`tap` object** verbatim. It contains `type: SINGLE_TAP`, `action: LAUNCH_APP` and the correctly encoded Android `intent`. Never guess the package or class name. If more than one app genuinely matches the request, ask which one the user wants. The lookup does not open the app.
+
+For a tap anywhere, put the object in `preset_root.internal_events`. For a particular area, put it in `internal_events` on that item under `viewgroup_items`. Replace a conflicting single tap on that same surface, including `KUSTOM_ACTION` when it opens Kustom's editor (`ADVANCED_EDITOR`). Remove the editor-opening event on the root when it would intercept the requested tap. Preserve unrelated actions on other layers. Save `preset.json` and apply to the existing widget without dimensions. The user can test the action by tapping their widget on Home, no manual Save in Kustom.
 
 To make an OWL widget instead, use the separate OWL action and its documentation. `owl-check` checks OWL, not KWGT. The KWGT command validates the archive structure and checks the result, but cannot preview the artwork in the terminal.
 
 - [Kustom formulas](https://docs.kustom.rocks/docs/reference/functions/)
 - [Kustom resource URI reference](https://docs.kustom.rocks/docs/reference/resources/)
+- [Kustom touch actions](https://docs.kustom.rocks/docs/common_issues/disable_touch_kwgt/)
