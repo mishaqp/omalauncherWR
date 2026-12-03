@@ -236,7 +236,8 @@ fun GesturesScreen(
         GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + panels, gestures.swipeDown) { gestures.swipeDown = it }
         EditPanel(runtime, gestures.swipeDown, onAgent)
         BasicText(
-            stringResource(R.string.gestures_hint),
+            if (gestures.swipeUp == Gestures.NONE) stringResource(R.string.gestures_drawer_menu_hint, stringResource(R.string.drawer_search_apps))
+            else stringResource(R.string.gestures_hint),
             Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )

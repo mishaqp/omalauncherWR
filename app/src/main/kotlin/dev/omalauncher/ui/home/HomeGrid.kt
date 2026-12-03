@@ -30,6 +30,7 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.HomeGridMetrics
 import dev.omalauncher.widgets.FaceViewport
+import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.faceLayersForDrawing
 import dev.omalauncher.widgets.intersectsFrame
 import dev.omalauncher.widgets.WidgetLayout
@@ -111,6 +112,9 @@ private class Grid(
 
     fun viewport(density: Float) = FaceViewport(pad.left, pad.top, width - pad.left - pad.right, height - pad.top - pad.bottom, density)
 
+    fun faceMetrics(screen: Screen, density: Float, minimumRows: Int = this.minimumRows) =
+        HomeGridMetrics(screen, cols, rows, Triple(cellW, cellH, gap), turned, viewport(density), minimumRows)
+
     fun rect(c: Cell) =
         if (turned) {
             rect(c.y, c.x, c.bottom, c.right)
@@ -189,10 +193,7 @@ private fun WidgetLayout.placed(
 
 private fun WidgetLayout.floating(items: List<HomeItem>, grid: Grid, density: Float): List<Pair<HomeItem, IntRect>> {
     if (owner(items) == null) return emptyList()
-    val viewport = grid.viewport(density)
-    return faceLayersForDrawing(items).mapNotNull { item ->
-        faceFrame(item.key)?.resolve(viewport, fit = true)?.let { item to it }
-    }
+    return displayedFaceFrames(items, grid.faceMetrics(screen, density))
 }
 
 internal fun acceptsHomeDrop(item: HomeItem, page: Int, owner: HomeItem?): Boolean =
@@ -349,7 +350,7 @@ internal fun HomeGrid(
         val window = LocalWindowInfo.current.containerSize
         val windowSize = "${minOf(window.width, window.height)}x${maxOf(window.width, window.height)}"
         val used by remember(slots, itemsOn, layout) {
-            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> layout.cell(item.key)?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0 } ?: 0 }
+            derivedStateOf { layout.usedRows(slots.flatten().flatMap(itemsOn)) }
         }
         val cols = layout.columns
         val grid =
@@ -366,10 +367,7 @@ internal fun HomeGrid(
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
             layout.tileMetrics = HomeGridMetrics(layout.screen, grid.cols, grid.rows, Triple(grid.cellW, grid.cellH, gap), turned)
-            layout.faceMetrics = HomeGridMetrics(
-                layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned,
-                wide.viewport(density.density), minimumRows = maxOf(grid.minimumRows, wide.minimumRows),
-            )
+            layout.faceMetrics = wide.faceMetrics(layout.screen, density.density, maxOf(grid.minimumRows, wide.minimumRows))
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
@@ -512,7 +510,9 @@ internal fun HomeGrid(
                                     Cell(x, y, cell.w, cell.h).takeIf { n -> others.none { it.second.overlaps(n) } }
                                 }
                             val preview = arrange.preview
-                            if (preview != null && !item.isFace && layout.floating(itemsOn(page), g, density.density).any { (_, rect) -> rect.intersectsFrame(g.rect(preview)) }) {
+                            if (preview != null && !item.isFace && owner != null &&
+                                layout.faceFrameObstacles(itemsOn(page), g.faceMetrics(layout.screen, density.density), except = item.key).any { it.intersectsFrame(g.rect(preview)) }
+                            ) {
                                 arrange.preview = null
                                 arrange.swapWith = null
                                 arrange.grouping = false
@@ -652,8 +652,11 @@ internal fun HomeGrid(
                                             val y0 = if (edges.top) g.rowLine(p).coerceAtMost(cell.bottom - minH) else cell.y
                                             val y1 = if (edges.bottom) g.rowLine(p).coerceAtLeast(cell.y + minH) else cell.bottom
                                             val next = Cell(x0, y0, x1 - x0, y1 - y0)
-                                            val floating = layout.floating(itemsOn(shown[selSide]), g, density.density)
-                                            if (others.none { it.overlaps(next) } && floating.none { (_, r) -> r.intersectsFrame(g.rect(next)) }) layout.set(item.key, next)
+                                            val faceItems = itemsOn(shown[selSide])
+                                            val floating = if (layout.owner(faceItems) == null) emptyList() else {
+                                                layout.faceFrameObstacles(faceItems, g.faceMetrics(layout.screen, density.density), except = item.key)
+                                            }
+                                            if (others.none { it.overlaps(next) } && floating.none { it.intersectsFrame(g.rect(next)) }) layout.set(item.key, next)
                                         }
                                         layout.save()
                                     }

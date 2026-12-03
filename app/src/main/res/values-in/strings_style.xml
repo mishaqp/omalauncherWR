@@ -149,6 +149,7 @@
     <string name="gestures_missing">%1$s (hilang)</string>
     <string name="gestures_edit">edit</string>
     <string name="gestures_hint">panel adalah file owl, termasuk laci aplikasi: edit seperti widget, atau buat baru dengan agenmu dari menu layar utama. jika geser ke atas diatur ke tidak ada, mengetuk bilah tetap membuka laci aplikasi</string>
+    <string name="gestures_drawer_menu_hint">Jika usap ke atas dinonaktifkan, ketuk bilah input standar. Jika bilah disembunyikan atau diubah, sentuh dan tahan layar utama, lalu pilih %1$s. Pada halaman layar penuh, tindakan Kembali Android membuka menu itu.</string>
     <string name="gestures_stock_drawer">laci aplikasi bawaan</string>
     <string name="gestures_drawer_shows">laci aplikasi: %1$s</string>
     <string name="gestures_swipe_down_nothing">geser ke bawah tidak membuka apa pun</string>

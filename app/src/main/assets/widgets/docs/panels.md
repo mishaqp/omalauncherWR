@@ -19,7 +19,9 @@ launcher ships it, which it keeps that way. So a drawer that's removed or stops 
 their apps (a panel picked for swiping down that's broken opens nothing). Home's banner says which, and settings list it
 with "(has errors)". Compare `drawer.owl` with `.stock-drawer.owl` to see what changed in the stock drawer since. With
 nothing on swipe up, tapping the standard prompt bar still opens the drawer. With a custom or hidden bottom panel,
-use **Find an app** in Home's long-press menu. Use `.stock-drawer.owl` as a read-only reference.
+use **Find an app** in Home's long-press menu. On a fullscreen face with swipe up disabled, Android Back
+opens that menu regardless of the bottom panel setting when nothing else needs Back.
+Use `.stock-drawer.owl` as a read-only reference.
 If it is the only working drawer, put improvements in `drawer.owl`. Preserve existing edits there, or copy
 the stock file to that name if `drawer.owl` is missing.
 

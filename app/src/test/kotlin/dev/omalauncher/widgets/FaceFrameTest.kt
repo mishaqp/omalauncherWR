@@ -46,4 +46,42 @@ class FaceFrameTest {
         assertEquals(listOf(42, 43), faceLayersForDrawing(listOf(high, low)).map(AndroidWidget::id))
         assertFalse(left.resolve(wide)!!.intersectsFrame(right.resolve(wide)!!))
     }
+
+    @Test fun a300dpViewportSeparatesTwoFramesThatFitSideBySideAt500dp() {
+        val frames = mapOf(43 to frame("220dp", "80dp", "right", "0dp"), 42 to frame("220dp", "80dp", "0dp", "0dp"))
+        val wide = FaceViewport(12, 20, 500, 300, 1f)
+        val narrow = wide.copy(width = 300)
+        val original = mapOf(42 to IntRect(12, 20, 232, 100), 43 to IntRect(292, 20, 512, 100))
+        assertEquals(original, resolveFaceFrames(wide, emptyList(), frames))
+        assertEquals(mapOf(42 to IntRect(12, 20, 232, 100), 43 to IntRect(92, 100, 312, 180)), resolveFaceFrames(narrow, emptyList(), frames))
+        assertEquals(original, resolveFaceFrames(wide, emptyList(), frames))
+    }
+
+    @Test fun transientPlacementAvoidsGridCellsAndDoesNotMoveAnUncontestedFrame() {
+        val viewport = FaceViewport(12, 20, 300, 400, 1f)
+        val grid = HomeGridMetrics(Screen.MAIN, 3, 5, Triple(100f, 80f, 0), false, viewport)
+        val gridCell = requireNotNull(grid.gridRect(Cell(0, 2, 3, 1)))
+        val frames = mapOf(
+            42 to frame("220dp", "80dp", "0dp", "0dp"),
+            43 to frame("220dp", "80dp", "right", "0dp"),
+            44 to frame("220dp", "80dp", "0dp", "80dp"),
+        )
+        val shown = resolveFaceFrames(viewport, listOf(gridCell), frames)
+        assertEquals(IntRect(92, 260, 312, 340), shown[43])
+        assertEquals(IntRect(12, 100, 232, 180), shown[44])
+    }
+
+    @Test fun anImpossibleFitKeepsBothFramesAtTheirFittedSizeAndAnchor() {
+        val viewport = FaceViewport(12, 20, 300, 80, 1f)
+        val frames = mapOf(42 to frame("220dp", "80dp", "0dp", "0dp"), 43 to frame("220dp", "80dp", "right", "0dp"))
+        assertEquals(mapOf(42 to IntRect(12, 20, 232, 100), 43 to IntRect(92, 20, 312, 100)), resolveFaceFrames(viewport, emptyList(), frames))
+    }
+
+    @Test fun twoCenteredFramesCanBothShiftWhenNeitherFitsAroundTheOtherAnchor() {
+        val viewport = FaceViewport(12, 20, 300, 150, 1f)
+        val frames = mapOf(42 to frame("220dp", "70dp", "0dp", "center"), 43 to frame("220dp", "70dp", "right", "center"))
+        assertEquals(mapOf(42 to IntRect(12, 20, 232, 90), 43 to IntRect(92, 90, 312, 160)), resolveFaceFrames(viewport, emptyList(), frames))
+    }
+
+    private fun frame(vararg words: String) = requireNotNull(FaceFrame.parse(words.toList()))
 }

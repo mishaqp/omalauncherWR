@@ -62,3 +62,102 @@ class FaceFrame private constructor(val words: List<String>, private val w: Meas
 }
 
 internal fun IntRect.intersectsFrame(other: IntRect) = left < other.right && other.left < right && top < other.bottom && other.top < bottom
+
+internal fun resolveFaceFrames(view: FaceViewport, fixed: List<IntRect>, frames: Map<Int, FaceFrame>): Map<Int, IntRect> {
+    val grid = fixed.filter { it.width > 0 && it.height > 0 }
+    val authored = frames.toSortedMap().mapNotNull { (id, frame) -> frame.resolve(view, fit = true)?.let { id to it } }
+    val occupied = grid.toMutableList()
+    val visible = HashMap<Int, IntRect>()
+    val displaced = ArrayList<Pair<Int, IntRect>>()
+    for ((id, rect) in authored) {
+        if (occupied.none(rect::intersectsFrame)) {
+            visible[id] = rect
+            occupied += rect
+        } else {
+            displaced += id to rect
+        }
+    }
+    var complete = true
+    for ((id, rect) in displaced.largestFirst()) {
+        val open = nearestFreeFrame(view, rect, occupied)
+        if (open == null) complete = false
+        val at = open ?: rect
+        visible[id] = at
+        occupied += at
+    }
+    return if (complete) visible else repackCollidingFrames(view, grid, authored) ?: visible
+}
+
+private fun List<Pair<Int, IntRect>>.largestFirst() = sortedByDescending { (_, rect) -> rect.width.toLong() * rect.height }
+
+private fun repackCollidingFrames(view: FaceViewport, grid: List<IntRect>, authored: List<Pair<Int, IntRect>>): Map<Int, IntRect>? {
+    val (moving, pinned) = authored.partition { (id, rect) ->
+        grid.any(rect::intersectsFrame) || authored.any { (otherId, other) -> otherId != id && rect.intersectsFrame(other) }
+    }
+    if (moving.size < 2) return null
+    val order = moving.largestFirst()
+    fun pack(top: Boolean): Map<Int, IntRect>? {
+        val visible = pinned.toMap().toMutableMap()
+        val occupied = (grid + visible.values).toMutableList()
+        for ((id, rect) in order) {
+            val y = if (top) view.top else view.top + view.height - rect.height
+            val prefer = IntRect(rect.left, y, rect.right, y + rect.height)
+            val at = nearestFreeFrame(view, prefer, occupied) ?: return null
+            visible[id] = at
+            occupied += at
+        }
+        return visible
+    }
+    return listOfNotNull(pack(top = true), pack(top = false)).minByOrNull { fit ->
+        moving.sumOf { (id, before) ->
+            val after = fit.getValue(id)
+            val dx = after.left.toLong() - before.left
+            val dy = after.top.toLong() - before.top
+            dx * dx + dy * dy
+        }
+    }
+}
+
+private fun nearestFreeFrame(view: FaceViewport, wanted: IntRect, occupied: List<IntRect>): IntRect? {
+    val maxLeft = view.left + view.width - wanted.width
+    val maxTop = view.top + view.height - wanted.height
+    val xEdges = buildSet {
+        add(wanted.left)
+        add(view.left)
+        add(maxLeft)
+        for (r in occupied) {
+            add((r.left - wanted.width).coerceIn(view.left, maxLeft))
+            add(r.right.coerceIn(view.left, maxLeft))
+        }
+    }
+    val byTop = occupied.sortedBy(IntRect::top)
+    var closest: IntRect? = null
+    var bestDistance = Long.MAX_VALUE
+
+    for (x in xEdges) {
+        val right = x + wanted.width
+        val dx = x.toLong() - wanted.left
+        if (dx * dx > bestDistance) continue
+        fun consider(min: Int, max: Int) {
+            val y = wanted.top.coerceIn(min, max)
+            val dy = y.toLong() - wanted.top
+            val distance = dx * dx + dy * dy
+            val best = closest
+            if (best == null || distance < bestDistance || distance == bestDistance && (y < best.top || y == best.top && x < best.left)) {
+                closest = IntRect(x, y, right, y + wanted.height)
+                bestDistance = distance
+            }
+        }
+
+        var firstFreeTop = view.top
+        for (r in byTop) {
+            if (x >= r.right || r.left >= right || r.bottom <= firstFreeTop) continue
+            val freeUntil = minOf(r.top - wanted.height, maxTop)
+            if (freeUntil >= firstFreeTop) consider(firstFreeTop, freeUntil)
+            firstFreeTop = r.bottom
+            if (firstFreeTop > maxTop) break
+        }
+        if (firstFreeTop <= maxTop) consider(firstFreeTop, maxTop)
+    }
+    return closest
+}

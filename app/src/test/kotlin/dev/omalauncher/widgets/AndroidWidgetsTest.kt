@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import androidx.compose.ui.unit.IntRect
 import dev.omalauncher.ui.home.canSwapTiles
 import dev.omalauncher.ui.home.acceptsHomeDrop
 import org.json.JSONObject
@@ -49,6 +50,25 @@ class AndroidWidgetsTest {
         }
 
         fun savedIds() = savedWidgets().map { it.getInt("id") }
+    }
+
+    @Test fun movingALayerUsesTheSpaceOtherFramesWillActuallyOccupyWithoutIt() {
+        val layout = WidgetLayout(Prefs())
+        val provider = ComponentName("org.kustom.widget", "org.kustom.widget.Widget")
+        val moving = AndroidWidget(42, 0, provider, "Moving", 2 to 1, 1 to 1, faceLayer = true)
+        val staying = moving.copy(id = 43, label = "Staying")
+        val metrics = HomeGridMetrics(Screen.MAIN, 5, 1, Triple(20f, 40f, 0), false, FaceViewport(0, 0, 100, 40, 1f))
+        val prospective = IntRect(60, 0, 100, 40)
+        layout.setFaceFrame(staying.key, requireNotNull(FaceFrame.parse(listOf("40dp", "40dp", "right-40dp", "0dp"))))
+        layout.setFaceFrame(moving.key, requireNotNull(FaceFrame.parse(listOf("40dp", "40dp", "0dp", "0dp"))))
+
+        val items = listOf(moving, staying)
+        assertTrue(layout.faceFrameObstacles(items, metrics).any(prospective::intersectsFrame))
+        assertEquals(listOf(IntRect(20, 0, 60, 40)), layout.faceFrameObstacles(items, metrics, except = moving.key))
+
+        layout.set(moving.key, Cell(0, 0, 2, 1))
+        assertTrue(layout.faceFrameObstacles(items, metrics).any(prospective::intersectsFrame))
+        assertEquals(listOf(IntRect(20, 0, 60, 40)), layout.faceFrameObstacles(items, metrics, except = moving.key))
     }
 
     @Test fun releaseOnlyAfterPlacementRemovalSucceeds() {

@@ -181,6 +181,7 @@
     <string name="gestures_missing">%1$s (không tìm thấy)</string>
     <string name="gestures_edit">chỉnh sửa</string>
     <string name="gestures_hint">bảng là các tệp owl, kể cả danh sách ứng dụng: chỉnh sửa chúng như tiện ích, hoặc tạo bảng mới cùng tác nhân từ menu của màn hình chính. khi vuốt lên không mở gì, chạm vào thanh vẫn mở danh sách ứng dụng</string>
+    <string name="gestures_drawer_menu_hint">Khi tắt vuốt lên, hãy chạm vào thanh nhập mặc định. Nếu thanh đã bị ẩn hoặc được tùy chỉnh, hãy chạm và giữ màn hình chính rồi chọn %1$s. Trên trang toàn màn hình, thao tác Quay lại của Android sẽ mở menu đó.</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">danh sách ứng dụng mặc định</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntRect
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
 import org.json.JSONArray
@@ -299,6 +300,27 @@ class WidgetLayout(
     internal fun measured(face: Boolean): HomeGridMetrics? =
         (if (face) faceMetrics else tileMetrics)?.takeIf { it.screen == screen && it.columns == columns }
 
+    internal fun displayedFaceFrames(items: List<HomeItem>, metrics: HomeGridMetrics): List<Pair<AndroidWidget, IntRect>> {
+        val view = metrics.viewport ?: return emptyList()
+        val layers = faceLayersForDrawing(items)
+        val frames = layers.mapNotNull { item -> faceFrame(item.key, metrics.screen)?.let { item.id to it } }.toMap()
+        if (frames.isEmpty()) return emptyList()
+        val fixed = layers.mapNotNull { item -> cell(item.key, metrics.screen)?.let(metrics::gridRect) }
+        val visible = resolveFaceFrames(view, fixed, frames)
+        return layers.mapNotNull { item -> visible[item.id]?.let { item to it } }
+    }
+
+    internal fun faceFrameObstacles(items: List<HomeItem>, metrics: HomeGridMetrics, except: String? = null): List<IntRect> {
+        val view = metrics.viewport ?: return emptyList()
+        val remaining = if (except == null) items else items.filterNot { it.key == except }
+        val anchored = remaining.mapNotNull { faceFrame(it.key, metrics.screen)?.resolve(view, fit = true) }
+        val displayed = displayedFaceFrames(remaining, metrics).map { it.second }
+        return (anchored + displayed).distinct()
+    }
+
+    internal fun usedRows(items: Iterable<HomeItem>, screen: Screen = this.screen): Int =
+        items.maxOfOrNull { item -> cell(item.key, screen)?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0 } ?: 0
+
     fun owner(items: List<HomeItem>, screen: Screen = this.screen): HomeItem? {
         val pages = pagesOf.getValue(screen)
         val cells = cellsOf.getValue(screen)
@@ -385,7 +407,7 @@ class WidgetLayout(
         val w = pw.coerceIn(1, cols)
         val h = ph.coerceIn(1, rows)
         val metrics = measured(face = true)?.takeIf { item.isFaceLayer && it.columns == cols && it.rows == rows }
-        val free = metrics?.viewport?.let { view -> items.mapNotNull { if (it.key == item.key) null else faceFrame(it.key)?.resolve(view, fit = true) } }.orEmpty()
+        val free = metrics?.let { faceFrameObstacles(items, it, except = item.key) }.orEmpty()
         return kwgtFreeCell(cols, rows, w, h, others, fits = { c ->
             val rect = if (free.isEmpty()) null else metrics?.gridRect(c)
             rect == null || free.none(rect::intersectsFrame)

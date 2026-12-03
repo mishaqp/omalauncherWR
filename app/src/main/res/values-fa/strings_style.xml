@@ -183,6 +183,7 @@
     <string name="gestures_missing">⁨%1$s⁩ (نیست)</string>
     <string name="gestures_edit">ویرایش</string>
     <string name="gestures_hint">پنل‌ها فایل owl هستند و کشو هم یکی از آن‌هاست: مثل ابزارک ویرایششان کنید، یا از منوی صفحه اصلی با عاملتان یکی بسازید. اگر برای تند کشیدن به بالا «هیچ‌چیز» انتخاب شود، ضربه زدن روی نوار همچنان کشو را باز می‌کند</string>
+    <string name="gestures_drawer_menu_hint">وقتی کشیدن به بالا خاموش است، روی نوار ورودی استاندارد بزنید. اگر نوار پنهان یا سفارشی است، روی صفحهٔ اصلی نگه دارید و %1$s را انتخاب کنید. در نمای تمام‌صفحه، فرمان بازگشت اندروید این منو را باز می‌کند.</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">کشوی پیش‌فرض</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->

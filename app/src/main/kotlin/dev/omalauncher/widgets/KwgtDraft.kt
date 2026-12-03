@@ -201,6 +201,15 @@ internal data class KwgtWidgetState(val configured: Boolean, val title: String?)
     fun matches(expected: String) = configured && title == expected
 }
 
+internal data class KwgtPlacedFrame(val page: Int, val frame: FaceFrame)
+
+internal suspend fun confirmsKwgtFreeReplay(
+    original: KwgtPlacedFrame?,
+    requested: FaceFrame,
+    current: () -> KwgtPlacedFrame?,
+    samePreset: suspend () -> Boolean,
+): Boolean = original != null && original.frame == requested && current() == original && samePreset() && current() == original
+
 internal fun kwgtFreeCell(cols: Int, rows: Int, width: Int, height: Int, occupied: List<Cell>, origin: Pair<Int, Int>? = null, fits: (Cell) -> Boolean = { true }): Cell? {
     if (width !in 1..cols || height !in 1..rows) return null
     origin?.let { (x, y) ->

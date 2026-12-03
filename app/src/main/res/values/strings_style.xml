@@ -186,6 +186,7 @@
     <string name="gestures_missing">%1$s (missing)</string>
     <string name="gestures_edit">edit</string>
     <string name="gestures_hint">panels are owl files, the drawer among them: edit them like widgets, or create one with your agent from home\'s menu. with nothing on swipe up, tapping the bar still opens the drawer</string>
+    <string name="gestures_drawer_menu_hint">With swiping up off, tap the standard prompt. If it’s hidden or custom, touch and hold Home and choose %1$s. On a fullscreen face, Android Back opens that menu.</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">the stock drawer</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->

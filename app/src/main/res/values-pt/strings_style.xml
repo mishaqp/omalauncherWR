@@ -153,6 +153,7 @@
     <string name="gestures_missing">%1$s (ausente)</string>
     <string name="gestures_edit">editar</string>
     <string name="gestures_hint">os painéis são arquivos owl, a gaveta entre eles: edite-os como widgets, ou crie um com seu agente pelo menu do início. sem nada em deslizar para cima, tocar na barra ainda abre a gaveta</string>
+    <string name="gestures_drawer_menu_hint">Com o gesto de deslizar para cima desativado, toque na barra de entrada padrão. Se ela estiver oculta ou personalizada, toque e segure a tela inicial e escolha %1$s. Em uma página de tela inteira, a ação Voltar do Android abre esse menu.</string>
     <string name="gestures_stock_drawer">a gaveta original</string>
     <string name="gestures_drawer_shows">a gaveta mostra %1$s</string>
     <string name="gestures_swipe_down_nothing">deslizar para baixo não abre nada</string>

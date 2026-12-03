@@ -153,6 +153,7 @@
     <string name="gestures_missing">%1$s (falta)</string>
     <string name="gestures_edit">editar</string>
     <string name="gestures_hint">los paneles son archivos owl, el cajón de apps entre ellos: edítalos como widgets, o crea uno con tu agente desde el menú de inicio. sin nada al deslizar hacia arriba, tocar la barra sigue abriendo el cajón</string>
+    <string name="gestures_drawer_menu_hint">Si desactivas el gesto de deslizar hacia arriba, toca la barra estándar. Si está oculta o personalizada, mantén pulsada la pantalla de inicio y elige %1$s. En una página a pantalla completa, la acción Atrás de Android abre ese menú.</string>
     <string name="gestures_stock_drawer">el cajón original</string>
     <string name="gestures_drawer_shows">el cajón muestra %1$s</string>
     <string name="gestures_swipe_down_nothing">deslizar hacia abajo no abre nada</string>

@@ -70,6 +70,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
@@ -318,11 +319,35 @@ internal fun HomeScreen(
         runtime.editByVoice(spec)
     }
 
+    fun openHomeMenu(page: Int) {
+        state.homeMenuFace = faceOn(page)?.key
+        state.homeMenuPage = page.takeIf { it >= 1 && !full(it) }
+            ?: engine.pages.firstOrNull { it >= 1 && !full(it) }
+            ?: (engine.pages.last() + 1).coerceAtLeast(1)
+        state.homeMenuOpen = true
+    }
+
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     @OptIn(ExperimentalLayoutApi::class)
     val imeTarget = WindowInsets.imeAnimationTarget
     val statusBar = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+    val faceMenuPage = shown.singleOrNull()?.takeIf { faceShowing && faceOn(it) != null }
+    val launcherCovered by remember(state, engine) {
+        derivedStateOf {
+            state.drawerCommitted || state.drawer.isRunning || state.drawer.value > 0f || state.homeMenuOpen ||
+                state.pulled != null || state.shared != null || state.sharing != null || engine.openScreen != null
+        }
+    }
+    val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val offerBack = offerFaceDrawerMenuOnBack(
+        swipeUp = runtime.gestures.swipeUp,
+        onFace = faceMenuPage != null,
+        launcherCovered = launcherCovered,
+        homeBusy = editing || terminals.locked || terminals.typing || pager.isScrollInProgress,
+        imeVisible = imeVisible,
+    )
+    BackHandler(enabled = offerBack) { faceMenuPage?.let(::openHomeMenu) }
     // Android: Back with the soft keyboard up only reaches the keyboard app, which closes itself. Hiding it again while a
     // back swipe still drives its animation leaves home taking no touches.
     LaunchedEffect(terminals) {
@@ -502,13 +527,7 @@ internal fun HomeScreen(
             turned = turned,
             side = side,
             per = per,
-            onLongPressEmpty = { page ->
-                state.homeMenuFace = faceOn(page)?.key
-                state.homeMenuPage = page.takeIf { it >= 1 && !full(it) }
-                    ?: engine.pages.firstOrNull { it >= 1 && !full(it) }
-                    ?: (engine.pages.last() + 1).coerceAtLeast(1)
-                state.homeMenuOpen = true
-            },
+            onLongPressEmpty = ::openHomeMenu,
             feed = { page ->
                 val agent = runtime.agents.default?.name
                 LauncherDirection {

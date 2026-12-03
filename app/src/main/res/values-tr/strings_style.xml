@@ -151,6 +151,7 @@
     <string name="gestures_missing">%1$s (eksik)</string>
     <string name="gestures_edit">düzenle</string>
     <string name="gestures_hint">paneller owl dosyalarıdır, çekmece de bunlardan biri: onları widget’lar gibi düzenle ya da ana ekranın menüsünden ajanınla yeni bir tane oluştur. yukarı kaydırmaya hiçbir şey atanmadıysa çubuğa dokunmak yine de çekmeceyi açar</string>
+    <string name="gestures_drawer_menu_hint">Yukarı kaydırma kapalıyken standart giriş çubuğuna dokun. Çubuk gizliyse veya özelleştirilmişse ana ekrana dokunup basılı tut ve %1$s öğesini seç. Tam ekran sayfada Android’in Geri komutu bu menüyü açar.</string>
     <string name="gestures_stock_drawer">varsayılan çekmece</string>
     <string name="gestures_drawer_shows">çekmece olarak %1$s açılır</string>
     <string name="gestures_swipe_down_nothing">aşağı kaydırma hiçbir şey açmıyor</string>

@@ -153,6 +153,7 @@
     <string name="gestures_missing">%1$s (manca)</string>
     <string name="gestures_edit">modifica</string>
     <string name="gestures_hint">i pannelli sono file owl, elenco app compreso: modificali come i widget, o creane uno con il tuo agente dal menu della home. se lo scorrimento verso l’alto non apre niente, un tocco sulla barra apre comunque l’elenco app</string>
+    <string name="gestures_drawer_menu_hint">Se lo scorrimento verso l’alto è disattivato, tocca la barra di immissione standard. Se è nascosta o personalizzata, tieni premuta la schermata Home e scegli %1$s. In una pagina a schermo intero, Indietro di Android apre quel menu.</string>
     <string name="gestures_stock_drawer">l’elenco app originale</string>
     <string name="gestures_drawer_shows">l’elenco app mostra: %1$s</string>
     <string name="gestures_swipe_down_nothing">scorrere verso il basso non apre niente</string>

@@ -381,7 +381,7 @@ private fun DesktopScreen(
         }
     }
 
-    HomeMenu(runtime, state, bottomPanel.drawerMenuFallback(runtime.gestures.swipeUp))
+    HomeMenu(runtime, state, bottomPanel.drawerMenuFallback(runtime.gestures.swipeUp, onFace = state.faceShowing))
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

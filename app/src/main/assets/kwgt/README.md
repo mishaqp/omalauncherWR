@@ -16,7 +16,7 @@ Use `omalauncher kwgt pages` and choose the exact face filename. For each face `
 
 - Create with `omalauncher kwgt apply-free <draft-id> 80% 88dp center bottom-16dp` to center an 88dp-tall widget, use 80% of the available width, and leave 16dp at the bottom of the safe area.
 - Move or resize with `omalauncher kwgt layout-free <draft-id> <width> <height> <left> <top>`. This keeps the same widget ID, preset and face. Width, height, left and top can be `dp` or `%` (left/width use the viewport's width, top/height its height). Both axes accept `center`, the horizontal axis also accepts `right` or `right-12dp`, the vertical axis `bottom` or `bottom-16dp`. Use `0dp` at the leading edge. To return to the grid, use `kwgt layout` with cell dimensions and coordinates.
-- Check `frame.boundsDp` in the reply and in `kwgt pages`. The command does not move another widget if the frame is outside the viewport or overlaps another widget. Keep existing frames on their own screen layout. If the screen temporarily becomes smaller, live bounds may fit to the viewport without rewriting the saved placement.
+- Check `frame.boundsDp` in the reply and in `kwgt pages` for the widget's visible bounds. The command rejects a requested frame that is outside the viewport or overlaps another widget. When the viewport shrinks, Home tries to move a colliding free overlay at the same size, leaving grid overlays fixed. If no such position is available, the overlays can still overlap. Free overlays draw above grid overlays, and higher Android widget IDs draw above lower ones in the same mode. These adjustments never change the saved frames or screen layouts.
 - To edit the KWGT content, still use `kwgt apply <draft-id>` without dimensions. To move a freely placed widget use `layout-free` with the agent rather than dragging it on the grid.
 
 ## Design and apply the draft
@@ -28,6 +28,8 @@ Use `omalauncher kwgt pages` and choose the exact face filename. For each face `
 5. After the user describes the widget, run the session's `omalauncher kwgt apply <draft-id> <columns> <rows>`. These are **home-grid cells**, e.g. `2 1`, `3 2` or `4 4` if the page has room. Do not pass an arbitrary file path. The launcher reads only the assigned draft, builds the `.kwgt` archive, binds a standard Android widget and asks KWGT to load the design. KWGT must be set up and have Pro enabled for its external preset action. Android may show its standard widget binding permission the first time. No manual import or Save is needed in KWGT.
 
 First placement can take up to two minutes, including the Android permission dialog. A successful response contains the Android widget ID and `operation: placed`. If the requested size has no room, ask about a smaller size or start a new draft on a different page.
+
+If the first `apply-free` lost its reply, retry the same draft with the same four frame values. When its frame and active preset still match, the launcher confirms the same widget ID without installing another widget or resending the preset.
 
 Stopping the command with Ctrl+C or normal process termination cancels outstanding launcher work, including a pending Android permission dialog. It cannot undo a design already sent to Kustom. Check the existing widget and retry the same draft unchanged if confirmation was interrupted.
 

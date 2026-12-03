@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -144,6 +145,40 @@ class KwgtDraftTest {
         input.writeText(presetText().replace("Morning", "Evening"))
         renamed.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, renamed.name) }
         assertFalse(KwgtDraft.sameContent(original, renamed))
+    }
+
+    @Test fun confirmsTheSameFreePlacementAfterTheFirstReplyWasLost() = runBlocking {
+        val frame = requireNotNull(FaceFrame.parse(listOf("80%", "88dp", "center", "bottom-16dp")))
+        val original = KwgtPlacedFrame(2, frame)
+        val draft = files.newFolder()
+        val input = File(draft, "preset.json").apply { writeText(presetText()) }
+        val archives = files.newFolder()
+        val placed = File(archives, "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        val submitted = File(archives, "41-60c87462-5406-42f3-8db6-b5bdb114c953.kwgt")
+        placed.outputStream().use { pack(draft, it) }
+        submitted.outputStream().use { pack(draft, it) }
+        val confirm = { KwgtDraft.sameContent(placed, submitted) }
+
+        assertTrue(confirmsKwgtFreeReplay(original, frame, { original }) { confirm() })
+
+        input.writeText(presetText().replace("Morning", "Evening"))
+        submitted.outputStream().use { pack(draft, it) }
+        assertFalse(confirmsKwgtFreeReplay(original, frame, { original }) { confirm() })
+    }
+
+    @Test fun doesNotAcceptAFreePlacementThatWasNotCreatedHereOrHasMoved() = runBlocking {
+        val frame = requireNotNull(FaceFrame.parse(listOf("80%", "88dp", "center", "bottom-16dp")))
+        val otherFrame = requireNotNull(FaceFrame.parse(listOf("80%", "88dp", "center", "0dp")))
+        val original = KwgtPlacedFrame(2, frame)
+        val moved = original.copy(page = 3)
+        assertFalse(confirmsKwgtFreeReplay(null, frame, { original }) { error("not a replay") })
+        assertFalse(confirmsKwgtFreeReplay(original, otherFrame, { original }) { error("requested frame changed") })
+        assertFalse(confirmsKwgtFreeReplay(original, frame, { moved }) { error("placement already moved") })
+        var current = original
+        assertFalse(confirmsKwgtFreeReplay(original, frame, { current }) {
+            current = moved
+            true
+        })
     }
 
     @Test fun evictsOnlyExpiredEditSeedsAndRetainsTheRunningDraft() {

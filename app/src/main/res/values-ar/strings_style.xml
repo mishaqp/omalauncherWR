@@ -191,6 +191,7 @@
     <string name="gestures_missing">⁨%1$s⁩ (غير موجود)</string>
     <string name="gestures_edit">تعديل</string>
     <string name="gestures_hint">اللوحات ملفات owl، ومنها الدرج: عدّلها كما تعدّل الأدوات، أو أنشئ لوحة عبر وكيلك من قائمة الشاشة الرئيسية. إذا لم يُعيَّن شيء للسحب للأعلى، يبقى النقر على شريط الإدخال يفتح الدرج</string>
+    <string name="gestures_drawer_menu_hint">عند إيقاف السحب لأعلى، اضغط على شريط الإدخال القياسي. إذا كان مخفيًا أو مخصصًا، اضغط مطولًا على الشاشة الرئيسية واختر %1$s. على واجهة بملء الشاشة، يفتح الرجوع في Android هذه القائمة.</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">الدرج الأصلي</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->

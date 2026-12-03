@@ -15,6 +15,35 @@ class BottomPanelTest {
     }
 
     @Test
+    fun fullscreenFaceWithSwipeUpOffGetsTheDrawerMenuEntryEvenInStandardMode() {
+        assertTrue(BottomPanel.Standard.drawerMenuFallback(Gestures.NONE, onFace = true))
+        assertFalse(BottomPanel.Standard.drawerMenuFallback(Gestures.NONE, onFace = false))
+        assertFalse(BottomPanel.Standard.drawerMenuFallback("drawer.owl", onFace = true))
+    }
+
+    @Test
+    fun backOpensTheDrawerMenuOnlyOnAnIdleFullscreenFaceWithSwipeUpDisabled() {
+        fun fallback(swipeUp: String, onFace: Boolean) = offerFaceDrawerMenuOnBack(
+            swipeUp = swipeUp,
+            onFace = onFace,
+            launcherCovered = false,
+            homeBusy = false,
+            imeVisible = false,
+        )
+
+        assertTrue(fallback(Gestures.NONE, onFace = true))
+        assertFalse(fallback("drawer.owl", onFace = true))
+        assertFalse(fallback(Gestures.NONE, onFace = false))
+    }
+
+    @Test
+    fun backLeavesTheDrawerMenuClosedWhenNavigationLockOrImeAlreadyOwnsBack() {
+        assertFalse(offerFaceDrawerMenuOnBack(Gestures.NONE, onFace = true, launcherCovered = true, homeBusy = false, imeVisible = false))
+        assertFalse(offerFaceDrawerMenuOnBack(Gestures.NONE, onFace = true, launcherCovered = false, homeBusy = true, imeVisible = false))
+        assertFalse(offerFaceDrawerMenuOnBack(Gestures.NONE, onFace = true, launcherCovered = false, homeBusy = false, imeVisible = true))
+    }
+
+    @Test
     fun onlyCustomModeUsesTheWidget() {
         assertEquals(BottomPanel.Custom, BottomPanel.resolve("custom", customReady = true))
         assertEquals(BottomPanel.Standard, BottomPanel.resolve("standard", customReady = true))

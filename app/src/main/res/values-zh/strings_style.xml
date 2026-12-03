@@ -149,6 +149,7 @@
     <string name="gestures_missing">%1$s（缺失）</string>
     <string name="gestures_edit">编辑</string>
     <string name="gestures_hint">面板是 owl 文件，应用抽屉也是其中之一：可以像小组件一样编辑，也可以在主屏幕菜单里让智能体新建一个。上滑未设置时，点按输入栏仍会打开应用抽屉</string>
+    <string name="gestures_drawer_menu_hint">关闭上滑后，点按标准输入栏。如果底部面板已隐藏或自定义，请长按主屏幕并选择“%1$s”。在全屏页面上，使用 Android 的返回操作可打开此菜单。</string>
     <string name="gestures_stock_drawer">默认抽屉</string>
     <string name="gestures_drawer_shows">应用抽屉改用“%1$s”</string>
     <string name="gestures_swipe_down_nothing">下滑不会打开任何内容</string>

@@ -151,6 +151,7 @@
     <string name="gestures_missing">%1$s (fehlt)</string>
     <string name="gestures_edit">bearbeiten</string>
     <string name="gestures_hint">panels sind owl-dateien, die app-übersicht auch: bearbeite sie wie widgets oder lass deinen agenten eins bauen, übers menü des startbildschirms. ist nach oben wischen frei, öffnet ein tipp auf die leiste trotzdem die app-übersicht</string>
+    <string name="gestures_drawer_menu_hint">wenn nach oben wischen deaktiviert ist, tippe auf die standard-eingabeleiste. ist sie ausgeblendet oder angepasst, halte den startbildschirm gedrückt und wähle %1$s. auf einer vollbildseite öffnet die android-zurückfunktion dieses menü.</string>
     <string name="gestures_stock_drawer">die standard-app-übersicht</string>
     <string name="gestures_drawer_shows">die app-übersicht zeigt %1$s</string>
     <string name="gestures_swipe_down_nothing">nach unten wischen öffnet nichts</string>

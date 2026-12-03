@@ -27,7 +27,8 @@ internal enum class BottomPanel {
 
     enum class Content { Agent, AppSearch, Widget, None }
 
-    fun drawerMenuFallback(swipeUp: String) = this != Standard && swipeUp == Gestures.NONE
+    fun drawerMenuFallback(swipeUp: String, onFace: Boolean = false) =
+        swipeUp == Gestures.NONE && (onFace || this != Standard)
 
     fun content(drawerShown: Boolean, drawerCommitted: Boolean, faceShowing: Boolean): Content =
         when {
@@ -47,6 +48,14 @@ internal enum class BottomPanel {
             }
     }
 }
+
+internal fun offerFaceDrawerMenuOnBack(
+    swipeUp: String,
+    onFace: Boolean,
+    launcherCovered: Boolean,
+    homeBusy: Boolean,
+    imeVisible: Boolean,
+) = swipeUp == Gestures.NONE && onFace && !launcherCovered && !homeBusy && !imeVisible
 
 @Composable
 internal fun BottomPanel.room(

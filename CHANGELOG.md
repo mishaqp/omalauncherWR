@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.14 (versionCode 104)
+
+- End stalled KWGT status checks without holding up the launcher, and confirm a repeated free placement without adding another widget if the first reply went missing.
+- Fit free KWGT overlays around other tiles when the available space gets smaller, without rewriting the saved frames or page associations.
+- On an idle full-screen face with no bar shortcut or upward swipe, Back can open the Home menu as a fallback for app search.
+
 ## 1.15.0-panel.13 (versionCode 103)
 
 - Cancel a pending KWGT command without leaving Android widget consent behind. Retrying an unchanged, confirmed design no longer submits it again, and the launcher keeps the confirmed widget name.
