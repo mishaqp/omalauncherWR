@@ -89,7 +89,6 @@ import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -99,6 +98,7 @@ import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.tile
 import dev.omalauncher.voice.Speech
+import dev.omalauncher.widgets.runtime.WidgetInstance
 
 enum class PromptRequest { Type, Send, Listen, Release }
 
@@ -111,6 +111,7 @@ internal fun PromptBar(
     modifier: Modifier = Modifier,
     searchOnly: Boolean = false,
     searchStyle: DrawerSearchStyle? = null,
+    searchSkin: WidgetInstance? = null,
 ) {
     val context = LocalContext.current
     val speech = remember { Speech(context.applicationContext) }
@@ -123,6 +124,7 @@ internal fun PromptBar(
     val ink = searchStyle?.foreground ?: Palette.foreground
     val hintColor = searchStyle?.hint ?: Palette.muted
     val accent = searchStyle?.accent ?: Palette.accent
+    val textSize = searchStyle?.textSize ?: TextSize.Item
     var focused by remember { mutableStateOf(false) }
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val agent = runtime.agents.default
@@ -244,18 +246,19 @@ internal fun PromptBar(
     val gap = with(LocalDensity.current) { HomeGap.roundToPx() }
     val edge = with(LocalDensity.current) { EdgeGap.roundToPx() }
     LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown && !searchOnly) state.barHeight = frame + gap + edge }
-    val sideGap = if (searchStyle == null) EdgeGap else maxOf(EdgeGap, 12.dp)
+    val sideGap = if (searchStyle == null) EdgeGap else searchStyle.sideMargin ?: maxOf(EdgeGap, 12.dp)
+    val tapToType = Modifier.pointerInput(focus, keyboard) {
+        detectTapGestures {
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     Column(
         modifier
             .fillMaxWidth()
             // Compose's focus search passes over home's tiles from the bar: the pages span the whole screen, under the bar too.
             .focusProperties { if (!panelShown && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())) up = state.homeEntry }
-            .pointerInput(Unit) {
-                detectTapGestures {
-                    focus.requestFocus()
-                    keyboard?.show()
-                }
-            }.padding(start = sideGap, top = HomeGap, end = sideGap, bottom = if (searchStyle == null) EdgeGap else maxOf(EdgeGap, 6.dp)),
+            .then(tapToType).padding(start = sideGap, top = HomeGap, end = sideGap, bottom = if (searchStyle == null) EdgeGap else maxOf(EdgeGap, 6.dp)),
     ) {
         speech.error?.takeIf { !listening }?.let {
             BasicText(
@@ -270,22 +273,18 @@ internal fun PromptBar(
                 style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
             )
         }
-        Box(Modifier.onSizeChanged { frame = it.height }) {
+        SearchFieldFrame(searchStyle, searchSkin, focused || listening, Modifier.onSizeChanged { frame = it.height }) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = PromptBarHeight)
-                    .then(
-                        if (searchStyle == null) Modifier.tile(listening || focused)
-                        else Modifier.frame(if (focused || listening) 2.dp else 1.dp, if (focused || listening) accent else searchStyle.border, searchStyle.fill, 14.dp),
-                    )
-                    .padding(start = if (searchOnly) 12.dp else 2.dp, end = if (searchOnly && (searchStyle == null || text.isEmpty())) 12.dp else 0.dp),
+                    .heightIn(min = searchStyle?.height ?: PromptBarHeight)
+                    .then(if (searchStyle == null) Modifier.tile(listening || focused) else Modifier)
+                    .then(if (searchSkin == null) Modifier else tapToType)
+                    .padding(start = searchStyle?.leadingInset ?: if (searchOnly) 12.dp else 2.dp, end = if (searchOnly && (searchStyle == null || text.isEmpty())) 12.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!searchOnly) AgentName(runtime, agentsOpen, hintColor, accent, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
-                if (searchStyle != null) {
-                    Image(Icons.Search, null, Modifier.padding(end = 8.dp).size(18.dp), colorFilter = ColorFilter.tint(if (focused) accent else hintColor))
-                }
+                if (searchStyle?.showIcon == true) DrawerSearchIcon(if (focused) accent else hintColor)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -296,7 +295,7 @@ internal fun PromptBar(
                     readOnly = listening,
                     singleLine = searchOnly,
                     maxLines = 5,
-                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) accent else ink),
+                    textStyle = Mono.copy(fontSize = textSize, color = if (listening) accent else ink),
                     cursorBrush = SolidColor(accent),
                     keyboardOptions = KeyboardOptions(imeAction = if (searchOnly) ImeAction.Search else ImeAction.Send),
                     keyboardActions = KeyboardActions(onSearch = { submit() }, onSend = { submit() }),
@@ -338,11 +337,12 @@ internal fun PromptBar(
                             val hint =
                                 when {
                                     listening -> stringResource(R.string.prompt_listening)
+                                    searchStyle?.placeholder != null -> searchStyle.placeholder
                                     searchStyle != null && (searchOnly || !linux || agent == null) -> stringResource(R.string.drawer_search_apps)
                                     searchOnly || !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
-                            BasicText(hint, style = Mono.copy(color = hintColor, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(hint, style = Mono.copy(color = hintColor, fontSize = textSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                         }

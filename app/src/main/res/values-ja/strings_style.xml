@@ -26,6 +26,8 @@
     <string name="style_panel_custom">カスタム（OWL）</string>
     <string name="style_panel_hidden">非表示</string>
     <string name="style_edit_bottom_panel_with_agent">%1$s でパネルを編集</string>
+    <string name="style_drawer_search_bar">検索バー</string>
+    <string name="style_edit_search_with_agent">%1$s で編集</string>
     <string name="style_shown">表示</string>
     <string name="style_hidden">非表示</string>
     <string name="style_empty_page_left">左の空ページ</string>

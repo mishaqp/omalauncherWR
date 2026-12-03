@@ -26,6 +26,8 @@
     <string name="style_panel_custom">eigene (OWL)</string>
     <string name="style_panel_hidden">ausgeblendet</string>
     <string name="style_edit_bottom_panel_with_agent">leiste mit %1$s bearbeiten</string>
+    <string name="style_drawer_search_bar">suchleiste</string>
+    <string name="style_edit_search_with_agent">mit %1$s bearbeiten</string>
     <string name="style_shown">sichtbar</string>
     <string name="style_hidden">ausgeblendet</string>
     <string name="style_empty_page_left">leere seite links</string>

@@ -45,6 +45,21 @@ class ExamplesTest {
         assertTrue("the bottom panel must work without Linux", !panel.needsLinux)
     }
 
+    @Test fun theSearchBarOpensItsOwnFileWithTheChosenAgent() {
+        val file = File("src/main/assets/widgets", WidgetEngine.DRAWER_SEARCH_BAR)
+        val program = compile(file.name, file.readText())
+        assertEquals(OwlKind.Strip, program.kind)
+        assertTrue(!program.needsLinux)
+        val spec = WidgetSpec(file, program.name, 1, 0, program, kind = program.kind)
+        for (agent in listOf("codex", "qwen")) {
+            val cmd = editWidgetCommand(agent, spec)
+            assertTrue(cmd, "&& $agent " in cmd)
+            assertTrue(cmd, "Edit only ${file.name}" in cmd)
+            assertTrue(cmd, "owl-check ${file.name}" in cmd)
+            assertTrue(cmd, WidgetEngine.BOTTOM_PANEL !in cmd)
+        }
+    }
+
     @Test fun phoneKeypadPastesANumber() {
         val src = File("src/main/assets/widgets/examples/phone.owl").readText()
         val start = src.indexOf("onLongPress: {\n          clip = paste()")

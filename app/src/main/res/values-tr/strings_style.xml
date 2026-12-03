@@ -26,6 +26,8 @@
     <string name="style_panel_custom">özel (OWL)</string>
     <string name="style_panel_hidden">gizli</string>
     <string name="style_edit_bottom_panel_with_agent">paneli %1$s ile düzenle</string>
+    <string name="style_drawer_search_bar">arama çubuğu</string>
+    <string name="style_edit_search_with_agent">%1$s ile düzenle</string>
     <string name="style_shown">görünür</string>
     <string name="style_hidden">gizli</string>
     <string name="style_empty_page_left">solda boş sayfa</string>

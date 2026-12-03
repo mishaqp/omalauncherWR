@@ -30,6 +30,8 @@
     <string name="style_panel_custom">سفارشی (OWL)</string>
     <string name="style_panel_hidden">پنهان</string>
     <string name="style_edit_bottom_panel_with_agent">ویرایش پنل با %1$s</string>
+    <string name="style_drawer_search_bar">نوار جستجو</string>
+    <string name="style_edit_search_with_agent">ویرایش با %1$s</string>
     <string name="style_shown">نمایان</string>
     <string name="style_hidden">پنهان</string>
     <string name="style_empty_page_left">صفحه خالی چپ</string>

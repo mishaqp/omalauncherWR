@@ -57,6 +57,11 @@ fun editWidgetCommand(
         if (problem != null) {
             "The $what \"${spec.name}\" in $file has a problem: $problem Read README.md for the widget language " +
                 "and $file, find out what's wrong, and fix it; ask me before changing the system beyond installing packages. $CHECK"
+        } else if (file == WidgetEngine.DRAWER_SEARCH_BAR) {
+            "I want to change the search bar below my app drawer. Read $file and the Drawer search bar section in docs/panels.md. " +
+                "Ask me what I want to change first. Edit only $file. It is the shared decorative strip behind the real search input. " +
+                "Use meta.drawerSearch for the field, its placeholder, icon and frame, and OWL nodes for artwork. " +
+                "The launcher handles typing, clearing, keyboard and search. Save the edits and run owl-check $file to see the result."
         } else {
             "I want to change the $what \"${spec.name}\" in $file. Read README.md for the widget language " +
                 "and $file, and run owl-check $file to see it and its problems. $DEPENDENCIES $CHECK Saved changes show up on my " +

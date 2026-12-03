@@ -1,0 +1,10 @@
+strip "Drawer search bar" {
+  meta {
+    owl: 29
+    description: "Appearance of the search field below the app drawer"
+    drawerSearch: { height: 48, showIcon: true }
+  }
+  // The launcher draws the live text and controls over this layer.
+  // Add artwork here. See "Drawer search bar" in docs/panels.md for the field's own settings.
+  Box { fill: true }
+}

@@ -26,6 +26,8 @@
     <string name="style_panel_custom">kustom (OWL)</string>
     <string name="style_panel_hidden">tersembunyi</string>
     <string name="style_edit_bottom_panel_with_agent">edit panel dengan %1$s</string>
+    <string name="style_drawer_search_bar">bilah pencarian</string>
+    <string name="style_edit_search_with_agent">edit dengan %1$s</string>
     <string name="style_shown">tampil</string>
     <string name="style_hidden">tersembunyi</string>
     <string name="style_empty_page_left">halaman kosong kiri</string>

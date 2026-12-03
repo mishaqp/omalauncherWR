@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.6 (versionCode 96)
+
+- Edit the drawer search bar with your selected coding agent from Appearance. The separate OWL file styles the field and its artwork across drawers, with a switch back to the standard field.
+- Match the search footer to the visible bottom edge of gradient, image and layered OWL drawers, also when the status bar is hidden. Keep the drawer's explicit search colors.
+
 ## 1.15.0-panel.5 (versionCode 95)
 
 - Match the native bottom search field and the area behind the navigation bar to the open app drawer. OWL drawers can set the field's colors, transparency and outline in their metadata.

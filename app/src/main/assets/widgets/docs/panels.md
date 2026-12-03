@@ -29,9 +29,9 @@ Opening the drawer brings up the keyboard, so search is ready. For a drawer that
 (owl 15) leaves it down: tap the prompt bar to search, and a hardware keyboard types into it as before. It's `true` or
 `false` in the file, not an expression; a panel from the top has no bar, so there it changes nothing.
 
-In the Personal launcher (panel.5 and later), the native search field stays below the drawer. The footer follows
-a plain outer container's background color when the panel changes it. For a drawer with several roots, an image or a gradient,
-give the footer a matching `backdrop`. Without a declared color the launcher uses its theme.
+In the Personal launcher (panel.5 and later), the native search field stays below the drawer. Since panel.6,
+the footer takes its color from the visible bottom edge, including images, gradients and layered panels.
+A transparent drawer uses the launcher theme. Set `backdrop` to choose a specific footer color.
 
 To style search, add `drawerSearch` to the panel's existing `meta` block. All fields are optional.
 This uses existing OWL metadata. Keep the file's current OWL level. Earlier builds ignore this hint.
@@ -83,3 +83,43 @@ highlight (drawer.owl keeps a `pick`). Up and Down come only while what's typed 
 between its lines. Without `onKey`, the keys stay with the bar and do what they do in any text field. `open(...)` and `appAction(...)` leave the
 panel as opening an app from the drawer does, and `close()` slides it away. Besides `enter`, `opacity`, `keyboard` and
 `fps`, a panel has no properties, title or icon; like an app's, its nodes are the screen's. Give a long list `lazy: true`.
+
+## Drawer search bar
+
+Settings › Appearance › Search bar › Edit with your agent edits `drawer-search-bar.owl` and selects
+**Custom (OWL)**. It works across drawer panels and themes. **Standard** uses each drawer's automatic
+colors or its own `meta.drawerSearch` hints. Switching modes keeps the custom file for later.
+
+The file is a `strip`. Its nodes draw behind the real field, so use them for artwork such as gradients,
+patterns or an icon. The launcher supplies the editable text, keyboard, clear button and submit behavior.
+Keep the artwork clear of the text. For a painted icon, set `showIcon: false` and use `leadingInset` to
+reserve its space. Keep contrast with the colors behind the input by setting `fill` to a matching base color.
+
+The strip's `meta.drawerSearch` overrides individual drawer hints. Omitted colors follow the active drawer.
+Options include `backdrop`, `fill`, `border`, `foreground` and `accent`. These accept OWL colors and
+`transparent`. Set `borderWidth: 0` for a borderless field, including during input. The cursor stays visible.
+
+| Field | Effect |
+|---|---|
+| `height` | Minimum row height, 48–88 dp |
+| `radius` | Corner radius, 0–44 dp. Omit to use the launcher's corners |
+| `borderWidth` | Outline thickness, 0–6 dp |
+| `sideMargin` | Space on each side, 0–48 dp |
+| `leadingInset` | Space before the icon or text inside the row, 0–64 dp |
+| `textSize` | Size of the query and its placeholder, 12–28 sp |
+| `placeholder` | Custom text for an empty field. Omit for the localized default |
+| `showIcon` | Show the native magnifier (`true` by default) |
+
+```owl
+strip "Violet search" {
+  meta {
+    owl: 29
+    drawerSearch: { height: 52, radius: 26, borderWidth: 0, sideMargin: 12,
+      fill: #242135, foreground: #f5f2ff, accent: #c9bcff }
+  }
+  Box { fill: true; background: linear(0, 0, 1, 0, [#242135, #35304b]) }
+}
+```
+
+Save and run `owl-check drawer-search-bar.owl` for the field preview on the current launcher theme.
+Opening the app drawer shows the saved design over its own backdrop. A missing or invalid file falls back to standard search.

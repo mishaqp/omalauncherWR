@@ -267,6 +267,7 @@ class WidgetEngine(
     }
 
     var shownPanels by mutableStateOf(emptySet<String>())
+    var drawerSearchShown by mutableStateOf(false)
 
     val panelCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
@@ -285,26 +286,27 @@ class WidgetEngine(
 
     fun stripInstance(): WidgetInstance? = stripSpec()?.let(::instance)
 
-    fun bottomPanelSpec(): WidgetSpec? = specs.firstOrNull { it.file.name == BOTTOM_PANEL }
+    private fun stripFile(name: String): WidgetSpec? = specs.firstOrNull { it.file.name == name }
 
-    fun bottomPanelInstance(): WidgetInstance? {
-        val spec = bottomPanelSpec() ?: return null
-        if (spec.program == null || waitsForLinux(spec) || !missing[BOTTOM_PANEL].isNullOrEmpty()) return null
+    fun customStripInstance(name: String): WidgetInstance? {
+        val spec = stripFile(name) ?: return null
+        if (spec.program?.kind != OwlKind.Strip || waitsForLinux(spec) || !missing[name].isNullOrEmpty()) return null
         return instance(spec)
     }
 
-    suspend fun restoreBottomPanelIfMissing(): WidgetSpec? {
-        val file = File(dir, BOTTOM_PANEL).toPath()
+    suspend fun restoreCustomStripIfMissing(name: String): WidgetSpec? {
+        require(name in CUSTOM_STRIPS)
+        val file = File(dir, name).toPath()
         try {
             withContext(Dispatchers.IO) {
-                if (!Files.exists(file)) context.assets.open("widgets/$BOTTOM_PANEL").use { Files.copy(it, file) }
+                if (!Files.exists(file)) context.assets.open("widgets/$name").use { Files.copy(it, file) }
             }
         } catch (_: FileAlreadyExistsException) {
         } catch (e: IOException) {
-            Log.w("widgets", "Cannot restore $BOTTOM_PANEL", e)
+            Log.w("widgets", "Cannot restore $name", e)
             return null
         }
-        return withTimeoutOrNull(3_000) { snapshotFlow { bottomPanelSpec() }.first { it != null } }
+        return withTimeoutOrNull(3_000) { snapshotFlow { stripFile(name) }.first { it != null } }
     }
 
     var stripVertical by mutableStateOf(false)
@@ -915,6 +917,7 @@ class WidgetEngine(
         if (!visible) return false
         if (spec.kind == OwlKind.Strip) {
             if (spec.file.name == BOTTOM_PANEL) return LauncherStyle.style[Style.BOTTOM_PANEL] == "custom"
+            if (spec.file.name == DRAWER_SEARCH_BAR) return drawerSearchShown
             return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
         }
         if (spec.file.name == openScreen) return true
@@ -934,12 +937,12 @@ class WidgetEngine(
         val bytes = runCatching { file.readBytes() }.getOrElse { return broken(file, previous, stamp, it.message ?: "can't read", "") }
         val text = String(bytes)
         val hash = sha256Hex(bytes)
-        val expectedKind = OwlKind.Strip.takeIf { file.name == BOTTOM_PANEL }
+        val expectedKind = OwlKind.Strip.takeIf { file.name in CUSTOM_STRIPS }
         hashes[file.name] = hash
         return try {
             val p = Compiler.compile(text)
             if (expectedKind != null && p.kind != expectedKind) {
-                return broken(file, previous, stamp, "$BOTTOM_PANEL must declare a strip.", hash, expectedKind)
+                return broken(file, previous, stamp, "${file.name} must declare a strip.", hash, expectedKind)
             }
             writeError(file, null)
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
@@ -959,7 +962,7 @@ class WidgetEngine(
         stamp: Long,
         error: String,
         hash: String,
-        kind: OwlKind = if (file.name == BOTTOM_PANEL) OwlKind.Strip else previous?.kind ?: OwlKind.Widget,
+        kind: OwlKind = if (file.name in CUSTOM_STRIPS) OwlKind.Strip else previous?.kind ?: OwlKind.Widget,
     ): WidgetSpec {
         writeError(file, error)
         writeCheck(file, hash, "error")
@@ -1121,6 +1124,8 @@ class WidgetEngine(
         const val STRIP = "strip.owl"
 
         const val BOTTOM_PANEL = "bottom-panel.owl"
+        const val DRAWER_SEARCH_BAR = "drawer-search-bar.owl"
+        private val CUSTOM_STRIPS = setOf(BOTTOM_PANEL, DRAWER_SEARCH_BAR)
 
         const val STOCK_STRIP = ".stock-strip.owl"
         private val STOCK_WIDGET_FILES = setOf(STOCK_DRAWER, STOCK_CONTROLS, STOCK_KEYBAR, STOCK_STRIP)
@@ -1189,6 +1194,7 @@ class WidgetEngine(
             as this launcher ships it. Likewise keybar.owl (`keybar "name" { }`) is the terminal key bar over the soft
             keyboard while typing in a terminal, and .stock-keybar.owl the bar as shipped; strip.owl (`strip "name" { }`)
             is the strip of recent apps above home's prompt bar, and .stock-strip.owl the strip as shipped.
+            The app drawer's editable search field uses drawer-search-bar.owl. See "Drawer search bar" in docs/panels.md.
 
             Saved files show up on the phone within a second. After saving, run `owl-check <file>`: it prints the errors
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/

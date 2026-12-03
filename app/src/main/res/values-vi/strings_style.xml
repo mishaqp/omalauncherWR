@@ -30,6 +30,8 @@
     <string name="style_panel_custom">tùy chỉnh (OWL)</string>
     <string name="style_panel_hidden">ẩn</string>
     <string name="style_edit_bottom_panel_with_agent">chỉnh sửa thanh dưới bằng %1$s</string>
+    <string name="style_drawer_search_bar">thanh tìm kiếm</string>
+    <string name="style_edit_search_with_agent">chỉnh sửa bằng %1$s</string>
     <string name="style_shown">hiện</string>
     <string name="style_hidden">ẩn</string>
     <string name="style_empty_page_left">trang trống bên trái</string>

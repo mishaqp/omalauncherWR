@@ -30,6 +30,8 @@
     <string name="style_panel_custom">custom (OWL)</string>
     <string name="style_panel_hidden">hidden</string>
     <string name="style_edit_bottom_panel_with_agent">edit panel with %1$s</string>
+    <string name="style_drawer_search_bar">search bar</string>
+    <string name="style_edit_search_with_agent">edit with %1$s</string>
     <string name="style_shown">shown</string>
     <string name="style_hidden">hidden</string>
     <string name="style_empty_page_left">empty page left</string>

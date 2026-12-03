@@ -26,6 +26,8 @@
     <string name="style_panel_custom">власна (OWL)</string>
     <string name="style_panel_hidden">прихована</string>
     <string name="style_edit_bottom_panel_with_agent">змінити панель за допомогою %1$s</string>
+    <string name="style_drawer_search_bar">Рядок пошуку</string>
+    <string name="style_edit_search_with_agent">Змінити за допомогою %1$s</string>
     <string name="style_shown">показувати</string>
     <string name="style_hidden">не показувати</string>
     <string name="style_empty_page_left">порожня сторінка зліва</string>

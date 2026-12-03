@@ -141,6 +141,20 @@ class StyleTest {
         assertFalse(decoded.style[Style.KEYBOARD_BUTTON])
     }
 
+    @Test fun drawerSearchModeIsIndependentFromTheHomeBottomPanel() {
+        val key = Style.DRAWER_SEARCH_BAR
+        assertEquals("standard", Style()[key])
+        val table = Toml.parse("""[home]
+            bottom-panel = "hidden"
+            drawer-search-bar = "custom"
+        """.trimIndent())
+        val decoded = StyleFile.decode(table)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals("custom", decoded.style[key])
+        assertEquals("hidden", decoded.style[Style.BOTTOM_PANEL])
+        assertEquals("custom", StyleFile.encode(table, decoded.style)[key.key])
+    }
+
     @Test fun bottomPanelRoundTripsAndKeepsItsLastValidMode() {
         val key = "home.bottom-panel"
         assertEquals("standard", Toml.parse(StyleFile.defaultsText())[key])

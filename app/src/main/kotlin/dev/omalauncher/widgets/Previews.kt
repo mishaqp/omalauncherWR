@@ -28,6 +28,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.KeybarPreview
 import dev.omalauncher.ui.home.StripPreview
+import dev.omalauncher.ui.home.DrawerSearchPreview
 import dev.omalauncher.ui.home.LocalOffscreen
 import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.ui.home.PanelPreview
@@ -85,7 +86,7 @@ internal class Previews(
                 OwlKind.App -> OwlAppWindow(spec, instance)
                 OwlKind.Panel -> PanelPreview(instance)
                 OwlKind.Keybar -> KeybarPreview(instance)
-                OwlKind.Strip -> StripPreview(instance)
+                OwlKind.Strip -> if (spec.file.name == WidgetEngine.DRAWER_SEARCH_BAR) DrawerSearchPreview(instance) else StripPreview(instance)
                 else -> WidgetScreenPanel(spec, instance, onDismiss = {})
             }
         }

@@ -26,6 +26,8 @@
     <string name="style_panel_custom">自定义（OWL）</string>
     <string name="style_panel_hidden">隐藏</string>
     <string name="style_edit_bottom_panel_with_agent">用 %1$s 编辑面板</string>
+    <string name="style_drawer_search_bar">搜索栏</string>
+    <string name="style_edit_search_with_agent">使用 %1$s 编辑</string>
     <string name="style_shown">显示</string>
     <string name="style_hidden">隐藏</string>
     <string name="style_empty_page_left">左侧空白页</string>

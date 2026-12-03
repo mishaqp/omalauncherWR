@@ -170,6 +170,7 @@ fun StyleScreen(
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
             BottomPanelOption(runtime, onAgent)
+            DrawerSearchOption(runtime, onAgent)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
@@ -298,10 +299,37 @@ private fun BottomPanelOption(
         ),
         panel.options.indexOf(style.style[panel]),
     ) { i -> style.update { it.with(panel, panel.options[i]) } }
+    EditStripAction(runtime, WidgetEngine.BOTTOM_PANEL, R.string.style_edit_bottom_panel_with_agent, onAgent)
+}
 
+@Composable
+private fun DrawerSearchOption(
+    runtime: Runtime,
+    onAgent: (String, (String) -> String) -> Unit,
+) {
+    val mode = Style.DRAWER_SEARCH_BAR
+    val store = runtime.style
+    StyleOption(
+        R.string.style_drawer_search_bar,
+        listOf(stringResource(R.string.style_panel_standard), stringResource(R.string.style_panel_custom)),
+        mode.options.indexOf(store.style[mode]),
+    ) { i -> store.update { it.with(mode, mode.options[i]) } }
+    EditStripAction(runtime, WidgetEngine.DRAWER_SEARCH_BAR, R.string.style_edit_search_with_agent, onAgent) {
+        store.update { it.with(mode, "custom") }
+    }
+}
+
+@Composable
+private fun EditStripAction(
+    runtime: Runtime,
+    file: String,
+    @StringRes label: Int,
+    onAgent: (String, (String) -> String) -> Unit,
+    onStart: () -> Unit = {},
+) {
     val agent = runtime.agents.default
     val edit = if (agent == null) stringResource(R.string.style_keybar_edit)
-        else stringResource(R.string.style_edit_bottom_panel_with_agent, agent.name)
+        else stringResource(label, agent.name)
     val scope = rememberCoroutineScope()
     var opening by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -311,9 +339,12 @@ private fun BottomPanelOption(
         failed = false
         scope.launch {
             try {
-                val spec = runtime.widgets.restoreBottomPanelIfMissing()
+                val spec = runtime.widgets.restoreCustomStripIfMissing(file)
                 if (spec == null) failed = true
-                else onAgent(edit) { bin -> editWidgetCommand(bin, spec) }
+                else onAgent(edit) { bin ->
+                    onStart()
+                    editWidgetCommand(bin, spec)
+                }
             } finally {
                 opening = false
             }
@@ -321,7 +352,7 @@ private fun BottomPanelOption(
     }
     if (failed) {
         BasicText(
-            stringResource(R.string.style_failed, WidgetEngine.BOTTOM_PANEL),
+            stringResource(R.string.style_failed, file),
             style = Mono.copy(color = Palette.red),
         )
     }

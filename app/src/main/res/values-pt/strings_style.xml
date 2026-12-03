@@ -26,6 +26,8 @@
     <string name="style_panel_custom">personalizado (OWL)</string>
     <string name="style_panel_hidden">oculto</string>
     <string name="style_edit_bottom_panel_with_agent">editar o painel com %1$s</string>
+    <string name="style_drawer_search_bar">barra de pesquisa</string>
+    <string name="style_edit_search_with_agent">editar com %1$s</string>
     <string name="style_shown">visíveis</string>
     <string name="style_hidden">ocultos</string>
     <string name="style_empty_page_left">página vazia à esquerda</string>

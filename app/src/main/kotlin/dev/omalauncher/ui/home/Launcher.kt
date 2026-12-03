@@ -73,6 +73,7 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
 import dev.omalauncher.widgets.checkSecretsCommand
+import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.widgets.publishWidgetCommand
 import dev.omalauncher.widgets.reviewSharedWidgetCommand
@@ -152,7 +153,7 @@ private fun DesktopScreen(
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
     val mode = runtime.style.style[Style.BOTTOM_PANEL]
-    val customPanel = if (mode == "custom") runtime.widgets.bottomPanelInstance() else null
+    val customPanel = if (mode == "custom") runtime.widgets.customStripInstance(WidgetEngine.BOTTOM_PANEL) else null
     val bottomPanel = BottomPanel.resolve(mode, customReady = customPanel != null)
     val side = homeSide()
     val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
@@ -223,13 +224,26 @@ private fun DesktopScreen(
     val drawer = runtime.widgets.drawerPanel()
     val drawerInstance = drawer?.let { runtime.widgets.panelInstance(it)?.second }
     val edge = remember(drawerInstance, Palette.current) { mutableStateOf(declaredDrawerEdge(drawerInstance)) }
-    val updateEdge = remember(edge) { { color: Color -> edge.value = color } }
+    val bottomEdge = remember(drawerInstance, Palette.current) { mutableStateOf<Color?>(null) }
+    val updateEdges = remember(edge, bottomEdge) { { colors: DrawerEdges ->
+        edge.value = colors.top
+        bottomEdge.value = colors.bottom
+    } }
     val drawerInFront = panelShown && state.pulled == null && !state.homeMenuOpen &&
         state.shared == null && state.sharing == null && runtime.widgets.openScreen == null
     val observeEdge = drawerInFront && LauncherStyle.style[Style.STATUS_BAR_SHOWN]
     val showFooter = !runtime.terminals.typing || runtime.terminals.keyboardLeaving
-    val searchStyle = if (drawerInFront && state.drawerCommitted && hasPrompt && showFooter) {
-        remember(drawerInstance) { derivedStateOf(structuralEqualityPolicy()) { drawerSearchStyle(drawerInstance, Palette.current) } }.value
+    val showDrawerSearch = drawerInFront && state.drawerCommitted && hasPrompt && showFooter
+    val searchSkin = if (showDrawerSearch && LauncherStyle.style[Style.DRAWER_SEARCH_BAR] == "custom")
+        runtime.widgets.customStripInstance(WidgetEngine.DRAWER_SEARCH_BAR) else null
+    if (searchSkin != null) DisposableEffect(runtime.widgets) {
+        runtime.widgets.drawerSearchShown = true
+        onDispose { runtime.widgets.drawerSearchShown = false }
+    }
+    val searchStyle = if (showDrawerSearch) {
+        remember(drawerInstance, bottomEdge, searchSkin) {
+            derivedStateOf(structuralEqualityPolicy()) { drawerSearchStyle(drawerInstance, Palette.current, bottomEdge.value, searchSkin) }
+        }.value
     } else null
     val statusLight by remember(edge, observeEdge, state) {
         derivedStateOf {
@@ -328,7 +342,7 @@ private fun DesktopScreen(
                     val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                     val hidden = remember(state) { { state.drawer.value <= 0.01f } }
                     CompositionLocalProvider(LocalMenuOpened provides release) {
-                        val sample = if (observeEdge) Modifier.observeDrawerEdge(Palette.background, updateEdge) else Modifier
+                        val sample = if (observeEdge || showDrawerSearch) Modifier.observeDrawerEdges(Palette.background, updateEdges) else Modifier
                         UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys).then(sample))
                     }
                 }
@@ -351,8 +365,8 @@ private fun DesktopScreen(
                         }
                         val touch = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
                         when (bottomContent) {
-                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch, searchStyle = searchStyle)
-                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true, searchStyle = searchStyle)
+                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch, searchStyle = searchStyle, searchSkin = searchSkin)
+                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true, searchStyle = searchStyle, searchSkin = searchSkin)
                             BottomPanel.Content.Widget -> if (customPanel != null) {
                                 val entry = if (LauncherStyle.recentApps) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup()
                                 CustomBottomPanel(customPanel, state, vertical = false, modifier = touch.then(entry))

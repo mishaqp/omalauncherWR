@@ -195,8 +195,8 @@ fun Modifier.frame(
     color: Color,
     fill: Color = Color.Transparent,
     radius: Dp = 16.dp,
+    shape: Shape = LauncherStyle.shape(radius),
 ): Modifier {
-    val shape = LauncherStyle.shape(radius)
     // 0.dp is Compose's hairline, which border() still draws.
     return clip(shape).background(fill, shape).then(if (width > 0.dp) Modifier.border(width, color, shape) else Modifier)
 }
