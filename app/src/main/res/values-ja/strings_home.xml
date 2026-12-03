@@ -70,4 +70,6 @@
     <string name="home_news_hours">時間</string>
     <string name="home_news_minutes">分</string>
     <string name="home_news_seconds">秒</string>
+    <string name="drawer_search_apps">アプリを検索</string>
+    <string name="drawer_clear_search">検索をクリア</string>
 </resources>

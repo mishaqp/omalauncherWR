@@ -74,4 +74,6 @@
     <string name="home_news_hours">heures</string>
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">sec</string>
+    <string name="drawer_search_apps">Rechercher une application</string>
+    <string name="drawer_clear_search">Effacer la recherche</string>
 </resources>

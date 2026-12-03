@@ -45,7 +45,7 @@ fun hexColor(hex: String?): Color? {
     }
 }
 
-private fun contrast(
+internal fun contrast(
     a: Color,
     b: Color,
 ): Float {
@@ -297,13 +297,17 @@ fun applySystemBars(
 
 /** A fold puts the bars back as the window had them at the start: white icons on a theme that had turned light since. */
 @Composable
-fun SystemBarsEffect(activity: androidx.activity.ComponentActivity, statusLight: Boolean = Palette.isLight) {
+fun SystemBarsEffect(activity: androidx.activity.ComponentActivity, statusLight: Boolean = Palette.isLight, navigationLight: Boolean = Palette.isLight) {
     val configuration = LocalConfiguration.current
     val currentStatusLight by rememberUpdatedState(statusLight)
+    val currentNavigationLight by rememberUpdatedState(navigationLight)
     LaunchedEffect(Palette.isLight, configuration) {
         applySystemBars(activity, Palette.isLight)
         val bars = androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        snapshotFlow { currentStatusLight }.collect { bars.isAppearanceLightStatusBars = it }
+        snapshotFlow { currentStatusLight to currentNavigationLight }.collect { (status, navigation) ->
+            bars.isAppearanceLightStatusBars = status
+            bars.isAppearanceLightNavigationBars = navigation
+        }
     }
 }
 

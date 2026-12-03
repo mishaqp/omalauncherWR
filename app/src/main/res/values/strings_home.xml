@@ -100,4 +100,6 @@
     <string name="home_news_hours">hours</string>
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">sec</string>
+    <string name="drawer_search_apps">Find an app</string>
+    <string name="drawer_clear_search">Clear search</string>
 </resources>

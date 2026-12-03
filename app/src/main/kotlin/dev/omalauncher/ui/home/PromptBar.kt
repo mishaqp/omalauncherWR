@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -46,6 +47,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,6 +88,8 @@ import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.HomeGap
+import dev.omalauncher.ui.Icons
+import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -106,6 +110,7 @@ internal fun PromptBar(
     state: LauncherState,
     modifier: Modifier = Modifier,
     searchOnly: Boolean = false,
+    searchStyle: DrawerSearchStyle? = null,
 ) {
     val context = LocalContext.current
     val speech = remember { Speech(context.applicationContext) }
@@ -115,6 +120,9 @@ internal fun PromptBar(
     val keyboard = LocalSoftwareKeyboardController.current
     val haptics = LocalHapticFeedback.current
     val text = state.query
+    val ink = searchStyle?.foreground ?: Palette.foreground
+    val hintColor = searchStyle?.hint ?: Palette.muted
+    val accent = searchStyle?.accent ?: Palette.accent
     var focused by remember { mutableStateOf(false) }
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val agent = runtime.agents.default
@@ -236,6 +244,7 @@ internal fun PromptBar(
     val gap = with(LocalDensity.current) { HomeGap.roundToPx() }
     val edge = with(LocalDensity.current) { EdgeGap.roundToPx() }
     LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown && !searchOnly) state.barHeight = frame + gap + edge }
+    val sideGap = if (searchStyle == null) EdgeGap else maxOf(EdgeGap, 12.dp)
     Column(
         modifier
             .fillMaxWidth()
@@ -246,7 +255,7 @@ internal fun PromptBar(
                     focus.requestFocus()
                     keyboard?.show()
                 }
-            }.padding(start = EdgeGap, top = HomeGap, end = EdgeGap, bottom = EdgeGap),
+            }.padding(start = sideGap, top = HomeGap, end = sideGap, bottom = if (searchStyle == null) EdgeGap else maxOf(EdgeGap, 6.dp)),
     ) {
         speech.error?.takeIf { !listening }?.let {
             BasicText(
@@ -266,11 +275,17 @@ internal fun PromptBar(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = PromptBarHeight)
-                    .tile(listening || focused)
-                    .padding(start = if (searchOnly) 12.dp else 2.dp, end = if (searchOnly) 12.dp else 0.dp),
+                    .then(
+                        if (searchStyle == null) Modifier.tile(listening || focused)
+                        else Modifier.frame(if (focused || listening) 2.dp else 1.dp, if (focused || listening) accent else searchStyle.border, searchStyle.fill, 14.dp),
+                    )
+                    .padding(start = if (searchOnly) 12.dp else 2.dp, end = if (searchOnly && (searchStyle == null || text.isEmpty())) 12.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!searchOnly) AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                if (!searchOnly) AgentName(runtime, agentsOpen, hintColor, accent, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                if (searchStyle != null) {
+                    Image(Icons.Search, null, Modifier.padding(end = 8.dp).size(18.dp), colorFilter = ColorFilter.tint(if (focused) accent else hintColor))
+                }
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -281,8 +296,8 @@ internal fun PromptBar(
                     readOnly = listening,
                     singleLine = searchOnly,
                     maxLines = 5,
-                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) Palette.accent else Palette.foreground),
-                    cursorBrush = SolidColor(Palette.accent),
+                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) accent else ink),
+                    cursorBrush = SolidColor(accent),
                     keyboardOptions = KeyboardOptions(imeAction = if (searchOnly) ImeAction.Search else ImeAction.Send),
                     keyboardActions = KeyboardActions(onSearch = { submit() }, onSend = { submit() }),
                     modifier =
@@ -323,24 +338,34 @@ internal fun PromptBar(
                             val hint =
                                 when {
                                     listening -> stringResource(R.string.prompt_listening)
+                                    searchStyle != null && (searchOnly || !linux || agent == null) -> stringResource(R.string.drawer_search_apps)
                                     searchOnly || !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
-                            BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(hint, style = Mono.copy(color = hintColor, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                         }
                     },
                 )
+                if (searchStyle != null && searchOnly && text.isNotEmpty()) {
+                    Box(
+                        Modifier.size(PromptBarHeight).clickable(role = androidx.compose.ui.semantics.Role.Button) { state.query = ""; focus.requestFocus() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(Icons.Close, stringResource(R.string.drawer_clear_search), Modifier.size(18.dp), colorFilter = ColorFilter.tint(hintColor))
+                    }
+                }
                 val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
                 if (!searchOnly && text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
+                    ) { BasicText(enter, style = Mono.copy(color = accent)) }
                 }
                 if (!searchOnly) MicButton(
                     listening = listening,
                     voice = opensVoice,
+                    ink = ink,
                     onTap = { if (speech.listening) speech.stop() else tapMic() },
                     onHold = { talk(hold = true) },
                     onRelease = { if (speech.listening) speech.stop() },
@@ -370,6 +395,7 @@ private const val HOLD_MILLIS = 250L
 private fun MicButton(
     listening: Boolean,
     voice: Boolean,
+    ink: Color,
     onTap: () -> Unit,
     onHold: () -> Unit,
     onRelease: () -> Unit,
@@ -424,7 +450,7 @@ private fun MicButton(
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { if (voice && !listening) VoiceIcon(Palette.foreground) else MicIcon(if (listening) Palette.background else Palette.foreground) }
+    ) { if (voice && !listening) VoiceIcon(ink) else MicIcon(if (listening) Palette.background else ink) }
 }
 
 @Composable
@@ -476,6 +502,8 @@ internal fun MicIcon(color: Color) {
 private fun AgentName(
     runtime: Runtime,
     open: Boolean,
+    hint: Color,
+    accent: Color,
     onToggle: () -> Unit,
     onManage: () -> Unit,
 ) {
@@ -486,8 +514,8 @@ private fun AgentName(
             .padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) Palette.muted else Palette.accent))
-        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
+        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) hint else accent))
+        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, hint, Modifier.padding(start = 4.dp))
     }
 }
 

@@ -98,4 +98,6 @@
     <string name="home_news_hours">giờ</string>
     <string name="home_news_minutes">phút</string>
     <string name="home_news_seconds">giây</string>
+    <string name="drawer_search_apps">Tìm ứng dụng</string>
+    <string name="drawer_clear_search">Xóa tìm kiếm</string>
 </resources>

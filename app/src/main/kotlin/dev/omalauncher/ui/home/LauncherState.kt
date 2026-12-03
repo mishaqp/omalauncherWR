@@ -23,6 +23,7 @@ class LauncherState {
     val drawer = Animatable(0f)
 
     internal var drawerStatusLight by mutableStateOf<Boolean?>(null)
+    internal var drawerNavigationLight by mutableStateOf<Boolean?>(null)
     var drawerCommitted by mutableStateOf(false)
         private set
 

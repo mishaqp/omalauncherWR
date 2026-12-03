@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
-            SystemBarsEffect(this@MainActivity, state.drawerStatusLight ?: Palette.isLight)
+            SystemBarsEffect(this@MainActivity, state.drawerStatusLight ?: Palette.isLight, state.drawerNavigationLight ?: Palette.isLight)
             val fullScreen by remember { derivedStateOf { state.fullScreen && runtime.widgets.openScreen == null } }
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import dev.omalauncher.widgets.lang.Builtins
+import dev.omalauncher.widgets.lang.Ev
 import dev.omalauncher.widgets.lang.WNode
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import kotlinx.coroutines.CancellationException
@@ -27,13 +28,14 @@ private const val EQUAL_ICON_CONTRAST_LUMINANCE = 0.17913f
 private val surfaceContainers = setOf("Column", "Row", "Box", "Grid")
 private val customShape = setOf("opacity", "visible", "offset", "size", "width", "radius", "rotation", "scale")
 
-internal fun declaredDrawerEdge(inst: WidgetInstance?): Color {
-    val root = inst?.program?.screen?.singleOrNull() as? WNode.Element ?: return Color.Transparent
-    if (root.kind !in surfaceContainers || root.animations.isNotEmpty()) return Color.Transparent
-    if (root.props.keys.any { it in customShape }) return Color.Transparent
-    val color = root.props["background"]?.const ?: return Color.Transparent
-    return Builtins.argb(color, inst)?.let(::Color) ?: Color.Transparent
+internal fun drawerSurfaceBackground(inst: WidgetInstance?): Ev? {
+    val root = inst?.program?.screen?.singleOrNull() as? WNode.Element ?: return null
+    if (root.kind !in surfaceContainers || root.animations.isNotEmpty() || root.props.keys.any { it in customShape }) return null
+    return root.props["background"]
 }
+
+internal fun declaredDrawerEdge(inst: WidgetInstance?): Color =
+    drawerSurfaceBackground(inst)?.const?.let { Builtins.argb(it, inst) }?.let(::Color) ?: Color.Transparent
 
 internal fun drawerEdgeColor(pixels: IntArray, base: Color): Color {
     val colors = pixels.map(::Color).sortedBy { it.compositeOver(base).luminance() }

@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.5 (versionCode 95)
+
+- Match the native bottom search field and the area behind the navigation bar to the open app drawer. OWL drawers can set the field's colors, transparency and outline in their metadata.
+
 ## 1.15.0-panel.4 (versionCode 94)
 
 - Keep the home panel off fullscreen OWL pages during app drawer gestures. The drawer shows only app search when opened over a fullscreen page.

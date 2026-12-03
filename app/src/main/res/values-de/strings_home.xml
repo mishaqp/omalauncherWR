@@ -73,4 +73,6 @@
     <string name="home_news_hours">std</string>
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">sek</string>
+    <string name="drawer_search_apps">app suchen</string>
+    <string name="drawer_clear_search">suche leeren</string>
 </resources>

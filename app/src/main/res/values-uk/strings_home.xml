@@ -76,4 +76,6 @@
     <string name="home_news_hours">год</string>
     <string name="home_news_minutes">хв</string>
     <string name="home_news_seconds">с</string>
+    <string name="drawer_search_apps">Знайти застосунок</string>
+    <string name="drawer_clear_search">Очистити пошук</string>
 </resources>

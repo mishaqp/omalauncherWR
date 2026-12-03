@@ -29,12 +29,28 @@ Opening the drawer brings up the keyboard, so search is ready. For a drawer that
 (owl 15) leaves it down: tap the prompt bar to search, and a hardware keyboard types into it as before. It's `true` or
 `false` in the file, not an expression; a panel from the top has no bar, so there it changes nothing.
 
+In the Personal launcher (panel.5 and later), the native search field stays below the drawer. The footer follows
+a plain outer container's background color when the panel changes it. For a drawer with several roots, an image or a gradient,
+give the footer a matching `backdrop`. Without a declared color the launcher uses its theme.
+
+To style search, add `drawerSearch` to the panel's existing `meta` block. All fields are optional.
+This uses existing OWL metadata. Keep the file's current OWL level. Earlier builds ignore this hint.
+
+`backdrop` colors the area around the field down to the gesture bar. `fill` colors the field itself.
+`border` colors its idle outline. `accent` colors the cursor and the focused outline. Use OWL colors,
+including `#RRGGBBAA` for partial opacity. For a transparent field without an idle outline set both
+`fill` and `border` to `transparent`. The launcher keeps the text legible. Use the existing native input
+with `query` and `onSubmit` when editing the drawer.
+
 A panel that animates with `time` can say how many frames a second it needs with `fps:`, as a widget does (owl 19,
 see docs/declarations.md).
 
 ```owl
 panel "my drawer" {
-  meta { owl: 11 }
+  meta {
+    owl: 11
+    drawerSearch: { backdrop: #07182b, fill: transparent, border: transparent, accent: #43caff }
+  }
   source d = android.drawer
   let shown = query == "" ? d.apps : rank(d.apps, query)
   // Enter in the prompt bar: open the best match when it names an app well, as the bar does; a sentence asks the agent.

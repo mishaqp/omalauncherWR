@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +57,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -219,16 +224,27 @@ private fun DesktopScreen(
     val drawerInstance = drawer?.let { runtime.widgets.panelInstance(it)?.second }
     val edge = remember(drawerInstance, Palette.current) { mutableStateOf(declaredDrawerEdge(drawerInstance)) }
     val updateEdge = remember(edge) { { color: Color -> edge.value = color } }
-    val observeEdge = panelShown && LauncherStyle.style[Style.STATUS_BAR_SHOWN] &&
-        state.pulled == null && !state.homeMenuOpen &&
+    val drawerInFront = panelShown && state.pulled == null && !state.homeMenuOpen &&
         state.shared == null && state.sharing == null && runtime.widgets.openScreen == null
+    val observeEdge = drawerInFront && LauncherStyle.style[Style.STATUS_BAR_SHOWN]
+    val showFooter = !runtime.terminals.typing || runtime.terminals.keyboardLeaving
+    val searchStyle = if (drawerInFront && state.drawerCommitted && hasPrompt && showFooter) {
+        remember(drawerInstance) { derivedStateOf(structuralEqualityPolicy()) { drawerSearchStyle(drawerInstance, Palette.current) } }.value
+    } else null
     val statusLight by remember(edge, observeEdge, state) {
         derivedStateOf {
             if (observeEdge) darkDrawerStatusIcons(edge.value, Palette.background, state.drawer.value, Palette.isLight) else Palette.isLight
         }
     }
-    SideEffect { state.drawerStatusLight = statusLight }
-    DisposableEffect(state) { onDispose { state.drawerStatusLight = null } }
+    val navLight = searchStyle?.let { darkDrawerStatusIcons(it.backdrop, Palette.background, 1f, Palette.isLight) }
+    SideEffect {
+        state.drawerStatusLight = statusLight
+        state.drawerNavigationLight = navLight
+    }
+    DisposableEffect(state) { onDispose {
+        state.drawerStatusLight = null
+        state.drawerNavigationLight = null
+    } }
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }
@@ -260,6 +276,15 @@ private fun DesktopScreen(
                 drawRect(color.copy(alpha = color.alpha * state.drawer.value.coerceIn(0f, 1f)))
             }
         }
+        if (searchStyle != null && searchStyle.backdrop.alpha > 0f) {
+            val nav = WindowInsets.navigationBars
+            Canvas(Modifier.fillMaxSize()) {
+                val left = nav.getLeft(this, layoutDirection).toFloat()
+                val right = nav.getRight(this, layoutDirection).toFloat()
+                if (left > 0f) drawRect(searchStyle.backdrop, size = Size(left, size.height))
+                if (right > 0f) drawRect(searchStyle.backdrop, Offset(size.width - right, 0f), Size(right, size.height))
+            }
+        }
     }
     val locked = runtime.terminals.locked
     if (side != null && !panelShown) {
@@ -274,14 +299,19 @@ private fun DesktopScreen(
             }
         }
     } else {
+        val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val readingWidth = if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier
+        val horizontal = Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+        val outer =
+            if (searchStyle == null) Modifier.safePadding().imePadding().then(readingWidth)
+            else Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Top)).imePadding()
+        val listWidth = if (searchStyle == null) Modifier else horizontal.then(readingWidth)
+        val footer = if (searchStyle == null) Modifier else Modifier.fillMaxWidth().then(horizontal)
+            .background(searchStyle.backdrop).windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)).then(readingWidth)
         Column(
-            Modifier
-                .fillMaxSize()
-                .safePadding()
-                .imePadding()
-                .then(if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier),
+            Modifier.fillMaxSize().then(outer),
         ) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(listWidth)) {
                 val slide =
                     Modifier.graphicsLayer {
                         val progress = state.drawer.value
@@ -303,8 +333,8 @@ private fun DesktopScreen(
                     }
                 }
             }
-            if (!runtime.terminals.typing || runtime.terminals.keyboardLeaving) {
-                Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
+            if (showFooter) {
+                Column(footer.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                     CompositionLocalProvider(LocalBackdrop provides backdrop) {
                         // Compose's focus search doesn't go between the strip and home's tiles.
                         if (LauncherStyle.recentApps && !drawerOpen && !drawerOverFace) {
@@ -321,8 +351,8 @@ private fun DesktopScreen(
                         }
                         val touch = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
                         when (bottomContent) {
-                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch)
-                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true)
+                            BottomPanel.Content.Agent -> PromptBar(runtime, state, modifier = touch, searchStyle = searchStyle)
+                            BottomPanel.Content.AppSearch -> PromptBar(runtime, state, modifier = touch, searchOnly = true, searchStyle = searchStyle)
                             BottomPanel.Content.Widget -> if (customPanel != null) {
                                 val entry = if (LauncherStyle.recentApps) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup()
                                 CustomBottomPanel(customPanel, state, vertical = false, modifier = touch.then(entry))
