@@ -12,6 +12,7 @@ internal data class EtaHistorySnapshot(
     val revision: String? = null,
     val messages: List<EtaMessage> = emptyList(),
     val inFlight: Boolean = false,
+    val workspace: String? = null,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -21,7 +22,7 @@ internal class EtaConversationArchive(
     private val write: (String, String) -> Unit,
     private val delete: (String) -> Unit,
 ) {
-    private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false)
+    private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false, val workspace: String? = null)
     private val indexName = "index-$historyName"
 
     private companion object {
@@ -81,7 +82,8 @@ internal class EtaConversationArchive(
             val id = row.getString("id")
             val revision = row.optString("revision", ORIGINAL)
             require(validId(id) && (revision == ORIGINAL || uuid.matches(revision)))
-            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision, row.optBoolean("in_flight", false))
+            val workspace = (row.opt("arch_workspace") as? String)?.takeIf(EtaWorkspace::valid)
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision, row.optBoolean("in_flight", false), workspace)
         }
     }
 
@@ -91,7 +93,7 @@ internal class EtaConversationArchive(
         require(validId(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
-        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight)
+        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace)
     }
 
     fun checkRevision(id: String, expected: String?) = synchronized(lock) {
@@ -112,15 +114,28 @@ internal class EtaConversationArchive(
         true
     }
 
-    fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false): EtaHistoryCommit = synchronized(lock) {
+    fun setWorkspace(id: String, expected: String?, path: String?) = synchronized(lock) {
+        require(validId(id) && (path == null || EtaWorkspace.valid(path)))
+        val entries = index()
+        val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+        if (entry.revision != expected) throw EtaHistoryConflict()
+        if (entry.workspace != path) {
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(workspace = path) else it }))
+        }
+    }
+
+    fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false,
+        initialWorkspace: String? = null): EtaHistoryCommit = synchronized(lock) {
         require(validId(id))
+        require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         val entries = index()
         val old = entries.firstOrNull { it.summary.id == id }
         if (old?.revision != expected) throw EtaHistoryConflict()
         val remaining = entries.filter { it.summary.id != id }
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
-            Entry(summary(id, messages), UUID.randomUUID().toString(), inFlight)
+            Entry(summary(id, messages), UUID.randomUUID().toString(), inFlight,
+                if (old == null) initialWorkspace else old.workspace)
         }
         val next = listOfNotNull(fresh) + remaining
         val newIndex = encodeIndex(next)
@@ -152,6 +167,7 @@ internal class EtaConversationArchive(
             JSONObject().put("id", entry.summary.id).put("title", entry.summary.title)
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
+                .put("arch_workspace", entry.workspace)
         }
         return JSONArray(records).toString().also { ensureFits(it, INDEX_LIMIT) }
     }

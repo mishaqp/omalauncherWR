@@ -40,4 +40,23 @@ class EtaProfileEditTest {
         assertEquals(true, stored.withConfiguredModel(codex, "known", "", old)?.active?.codexSummaries)
         assertEquals(false, stored.withConfiguredModel(codex, "unknown", "", old)?.active?.codexSummaries)
     }
+
+    @Test
+    fun catalogRefreshUsesTheSavedCodexProfileAndOnlyRetainsSupportedEffort() {
+        val high = EtaReasoningEffort.HIGH
+        val low = EtaReasoningEffort.LOW
+        val current = EtaConfig("", "known", codex, old,
+            codexReasoning = EtaReasoningOptions("known", listOf(low, high)), reasoningEffort = high)
+        val other = EtaConfig("api-key-value-1234", "deepseek", EtaProviderId.DEEPSEEK)
+        val stored = EtaProfiles(current.profileKey, listOf(current, other))
+        val offers = listOf(EtaCodexModel("known", "Friendly", true, EtaReasoningOptions("known", listOf(low))))
+        val refreshed = stored.withCodexCatalog(old, offers, preferCodex = false)
+        assertEquals("Friendly", refreshed.active?.modelLabel)
+        assertEquals(listOf(low), refreshed.active?.availableReasoning)
+        assertNull(refreshed.active?.effectiveReasoning)
+        assertEquals(other, refreshed.profiles.last())
+        val noCapability = refreshed.withConfiguredModel(codex, "unknown", "", old)?.active
+        assertEquals(emptyList<EtaReasoningEffort>(), noCapability?.availableReasoning)
+        assertNull(noCapability?.effectiveReasoning)
+    }
 }

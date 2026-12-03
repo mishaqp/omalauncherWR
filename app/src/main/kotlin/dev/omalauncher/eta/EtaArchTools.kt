@@ -27,28 +27,31 @@ internal class EtaArchTools(
     private val start: (String) -> Process,
     private val stop: (Process) -> Unit,
     private val packageLock: Mutex = Mutex(),
+    private val workspace: () -> String? = { null },
 ) : EtaTools {
-    constructor(runtime: Runtime) : this(
+    constructor(runtime: Runtime, workspace: () -> String? = { null }) : this(
         { runtime.linuxRunning },
         { runtime.proot.process(it).redirectErrorStream(false).start() },
         ::killOwnedGuest,
         runtime.pacman.lock,
+        workspace,
     )
 
     override val specs = listOf(
-        spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. cwd is an optional absolute guest path. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
-        spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Use offsetBytes to continue a long file. Relative paths start at cwd, or the guest home.", listOf("path"), "path", "cwd", "offsetBytes"),
-        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
-        spec("arch_search_files", "Search an explicitly chosen Arch project directory (cwd) for literal text. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("cwd", "query"), "cwd", "query"),
+        spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
+        spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes"),
+        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
+        spec("arch_search_files", "Search for literal text in the selected Arch folder. Supply cwd when no folder is selected, or to search a different directory. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("query"), "cwd", "query"),
     )
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
         return try {
             val command = command(name, arguments)
-            val cwd = if (arguments.has("cwd")) arguments.string("cwd", 1024).also {
-                require(it.startsWith('/') && it.none(Char::isISOControl)) { "cwd must be an absolute guest directory." }
-            } else null
-            val script = (cwd?.let { "cd ${shellQuote(it)} || exit 72\n" } ?: "") + command
+            val requested = if (arguments.has("cwd")) arguments.string("cwd", EtaWorkspace.MAX_BYTES) else null
+            val absoluteFile = name in setOf("arch_read_file", "arch_write_file") && arguments.getString("path").startsWith('/')
+            val cwd = if (absoluteFile && requested == null) null else EtaWorkspace.cwd(workspace(), requested)
+            require(name != "arch_search_files" || cwd != null) { "Select an Arch folder or supply cwd for the search." }
+            val script = cwd?.let { enter(it) + command } ?: command
             val timeout = arguments.integer("timeoutSeconds", 30, 1..120)
             if (!running()) return etaError("The launcher's Arch session is not running.")
             val answer = when (name) {
@@ -77,13 +80,29 @@ internal class EtaArchTools(
         }
     }
 
+    suspend fun checkWorkspace(path: String): EtaWorkspaceCheck {
+        if (!EtaWorkspace.valid(path)) return EtaWorkspaceCheck.Invalid
+        if (!running()) return EtaWorkspaceCheck.Unavailable
+        return try {
+            when (invoke(enter(path), 5).optInt("exitCode", -1)) {
+                0 -> EtaWorkspaceCheck.Ready
+                72 -> EtaWorkspaceCheck.Missing
+                else -> EtaWorkspaceCheck.Unavailable
+            }
+        } catch (_: IOException) {
+            EtaWorkspaceCheck.Unavailable
+        }
+    }
+
+    private fun enter(path: String) = "cd ${shellQuote(path)} || exit 72\n"
+
     private fun command(name: String, args: JSONObject): String {
         if (name == "arch_run") {
             require(args.only("command", "cwd", "timeoutSeconds")) { "Unexpected arch_run argument." }
             return args.string("command", 16 * 1024).also { require(it.isNotBlank()) { "Supply a shell command." } }
         }
         if (name == "arch_search_files") {
-            require(args.has("cwd") && args.only("query", "cwd")) { "Supply a literal query and project cwd." }
+            require(args.only("query", "cwd")) { "Supply a literal query and optional project cwd." }
             val query = args.string("query", 256)
             require(query.none(Char::isISOControl)) { "Supply one line of search text." }
             return """find . -mindepth 1 \( -name '.*' -o -name node_modules -o -name __pycache__ \) -prune -o -type f -size -1048577c -exec /bin/sh -c 'grep -IFnH -- "$@" ; result=$?; [ "${'$'}result" -le 1 ]' _ ${shellQuote(query)} {} +"""

@@ -4,13 +4,11 @@
 // https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatInputBar.kt#L336-L547
 package dev.omalauncher.eta
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,8 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,12 +52,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
@@ -78,8 +73,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modi
             }
         }
     }
-    val waiting = model.running && model.streamed.isEmpty() && model.cards.none { it.status == EtaToolStatus.Running }
-    if (visibleMessages.isEmpty() && !model.running && model.streamed.isEmpty() && model.cards.isEmpty()) {
+    val run = model.telemetry
+    val waiting = run == null && model.running && model.streamed.isEmpty() && model.cards.none { it.status == EtaToolStatus.Running }
+    if (visibleMessages.isEmpty() && !model.running && model.streamed.isEmpty() && model.cards.isEmpty() && run == null) {
         EtaEmptyChat(model, target, onConfigure, modifier)
         return
     }
@@ -90,9 +86,10 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modi
     LaunchedEffect(dragging, state.canScrollForward) {
         if (dragging || !state.canScrollForward) followBottom = !state.canScrollForward
     }
-    val trailing = visibleMessages.lastOrNull()?.takeIf { it.role == "assistant" && !model.running && model.cards.isNotEmpty() }
+    val trailing = visibleMessages.lastOrNull()?.takeIf { it.role == "assistant" && run?.outcome == EtaRunOutcome.Completed }
     val preceding = if (trailing == null) visibleMessages else visibleMessages.dropLast(1)
-    val count = visibleMessages.size + model.cards.size + (if (waiting) 1 else 0) + (if (model.streamed.isEmpty()) 0 else 1)
+    val count = visibleMessages.size + (if (run == null) model.cards.size else 1) +
+        (if (waiting) 1 else 0) + (if (model.streamed.isEmpty()) 0 else 1)
     LaunchedEffect(count, model.streamed.length) {
         if (count > 0 && followBottom && !dragging) state.scrollToItem(count)
     }
@@ -105,11 +102,19 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modi
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(preceding) { EtaTimelineMessage(it) }
-            items(model.cards) { EtaToolActivity(it) }
+            if (run != null) {
+                item(key = "run-${run.began}") {
+                    EtaRunDetails(run, onExpand = { followBottom = false }) {
+                        for (tool in model.cards) EtaToolActivity(tool)
+                    }
+                }
+            } else {
+                items(model.cards) { EtaToolActivity(it) }
+            }
             if (waiting) {
                 item {
                     Row(
-                        Modifier.clip(RoundedCornerShape(18.dp)).background(colors.raised).padding(horizontal = 13.dp, vertical = 10.dp),
+                        Modifier.padding(vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
@@ -126,7 +131,10 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modi
             EtaPill(
                 stringResource(R.string.eta_chat_latest), primary = true,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = gutter, bottom = 7.dp),
-            ) { scope.launch { state.scrollToItem(count) } }
+            ) {
+                followBottom = true
+                scope.launch { state.scrollToItem(count) }
+            }
         }
     }
 }
@@ -192,29 +200,6 @@ private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -
 }
 
 @Composable
-private fun EtaAssistantBadge(side: Dp) {
-    val colors = etaUi
-    val shape = RoundedCornerShape(side * .32f)
-    Canvas(
-        Modifier.size(side).clip(shape).background(Brush.linearGradient(listOf(colors.accentSoft, colors.raised)))
-            .border(1.dp, colors.accent.copy(alpha = .44f), shape),
-    ) {
-        val icon = Path().apply {
-            moveTo(size.width * .50f, size.height * .18f)
-            lineTo(size.width * .60f, size.height * .40f)
-            lineTo(size.width * .82f, size.height * .50f)
-            lineTo(size.width * .60f, size.height * .60f)
-            lineTo(size.width * .50f, size.height * .82f)
-            lineTo(size.width * .40f, size.height * .60f)
-            lineTo(size.width * .18f, size.height * .50f)
-            lineTo(size.width * .40f, size.height * .40f)
-            close()
-        }
-        drawPath(icon, colors.accent)
-    }
-}
-
-@Composable
 private fun EtaTimelineMessage(message: EtaMessage) {
     val colors = etaUi
     if (message.role == "user") {
@@ -222,7 +207,7 @@ private fun EtaTimelineMessage(message: EtaMessage) {
             val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
             Column(
                 Modifier.widthIn(max = minOf(maxWidth * .86f, 520.dp)).background(colors.bubble, shape)
-                    .border(1.dp, colors.accent.copy(alpha = .30f), shape).padding(horizontal = 15.dp, vertical = 11.dp),
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 if (message.attachmentNames.isNotEmpty()) EtaSentAttachments(message.attachmentNames)
@@ -230,13 +215,7 @@ private fun EtaTimelineMessage(message: EtaMessage) {
             }
         }
     } else {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EtaAssistantBadge(22.dp)
-                EtaText(stringResource(R.string.eta_chat_assistant), color = colors.text, size = 13, strong = true)
-            }
-            EtaMarkdown(message.text, Modifier.fillMaxWidth())
-        }
+        EtaMarkdown(message.text, Modifier.fillMaxWidth())
     }
 }
 
@@ -251,34 +230,26 @@ private fun EtaToolActivity(tool: EtaToolCard) {
     }
     val output = remember(tool.text) { tool.text?.takeIf(String::isNotBlank)?.let(::formatEtaToolOutput) }
     var expanded by rememberSaveable(tool.name) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .59f), shape),
-    ) {
-        val action = if (output == null) Modifier else {
-            val state = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
-            Modifier.semantics { stateDescription = state }.clickable(role = Role.Button) { expanded = !expanded }
-        }
+    val action = if (output == null) Modifier else {
+        val label = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
+        Modifier.clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
+    }
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().then(action).heightIn(min = 46.dp).padding(horizontal = 13.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().then(action).heightIn(min = if (output == null) 28.dp else 48.dp)
+                .padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (tool.status == EtaToolStatus.Running) EtaTypingIndicator() else Box(Modifier.size(7.dp).background(color, CircleShape))
+            if (tool.status == EtaToolStatus.Running) EtaTypingIndicator()
+            else Box(Modifier.size(5.dp).background(color, CircleShape))
             val label = if (tool.status == EtaToolStatus.PackageMayContinue) stringResource(tool.status.label()) else stringResource(tool.status.label(), tool.name)
-            EtaText(label, Modifier.weight(1f), size = 13, color = colors.text, strong = true)
-            if (output != null) {
-                EtaText(
-                    stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output),
-                    size = 12, color = colors.accent, strong = true,
-                )
-            }
+            EtaText(label, Modifier.weight(1f), size = 13, color = if (tool.status == EtaToolStatus.Failed) color else colors.secondary)
+            if (output != null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (expanded) 180f else 0f))
         }
         if (expanded && output != null) {
-            Box(Modifier.fillMaxWidth().padding(start = 9.dp, end = 9.dp, bottom = 9.dp).background(colors.background, RoundedCornerShape(10.dp)).padding(11.dp)) {
-                SelectionContainer {
-                    BasicText(output, style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 19.sp, fontFamily = FontFamily.Monospace))
-                }
+            SelectionContainer(Modifier.fillMaxWidth().padding(start = 13.dp, end = 2.dp, bottom = 8.dp)) {
+                BasicText(output, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
             }
         }
     }
@@ -296,15 +267,12 @@ internal fun EtaAgentChatInputBar(
     val configured = model.config != null
     val importing = model.importingAttachment
     val canInput = configured && !model.loading && !model.saving && !importing
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(20.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gutter = if (maxWidth < 360.dp) 9.dp else 16.dp
+        val gutter = if (maxWidth < 360.dp) 8.dp else 12.dp
         Column(
-            Modifier.fillMaxWidth().padding(start = gutter, end = gutter, bottom = 11.dp, top = 5.dp).clip(shape)
-                .background(colors.input).border(if (focused) 2.dp else 1.dp, if (focused) colors.accent else colors.outline, shape)
-                .padding(start = 10.dp, end = 7.dp, top = 5.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(start = gutter, end = gutter, bottom = 6.dp, top = 2.dp).clip(shape)
+                .background(colors.input).padding(horizontal = 4.dp, vertical = 1.dp),
         ) {
             if (model.attachments.isNotEmpty()) {
                 EtaAttachmentTray(
@@ -322,17 +290,20 @@ internal fun EtaAgentChatInputBar(
                     EtaText(stringResource(R.string.eta_chat_attach_importing), size = 13, color = colors.secondary)
                 }
             }
+            target?.let {
+                EtaText(stringResource(R.string.eta_chat_target, it), Modifier.padding(start = 10.dp, top = 4.dp),
+                    size = 12, color = colors.secondary, maxLines = 1)
+            }
             BasicTextField(
                 value = model.draft,
                 onValueChange = { if (it.length <= ETA_PROMPT_LIMIT) model.draft = it },
                 enabled = canInput,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
                 textStyle = TextStyle(color = if (canInput) colors.text else colors.secondary, fontSize = 16.sp, lineHeight = 24.sp),
                 cursorBrush = SolidColor(colors.accent),
-                interactionSource = interaction,
                 maxLines = 5,
                 decorationBox = { input ->
-                    Box(Modifier.fillMaxWidth().padding(start = 7.dp, top = 8.dp, bottom = 7.dp, end = 6.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth().padding(start = 10.dp, top = 5.dp, bottom = 2.dp, end = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (model.draft.isEmpty()) {
                             val placeholder = if (!configured && !model.loading) R.string.eta_chat_open_settings else R.string.eta_chat_prompt
                             EtaText(stringResource(placeholder), size = 16, color = colors.secondary)
@@ -341,16 +312,15 @@ internal fun EtaAgentChatInputBar(
                     }
                 },
             )
-            Row(Modifier.fillMaxWidth().padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton(
                     EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canInput && !model.running,
                     onClick = onAttach,
                 )
-                val label = target?.let { stringResource(R.string.eta_chat_target, it) } ?: model.config?.provider?.label.orEmpty()
-                if (label.isBlank()) {
-                    Spacer(Modifier.weight(1f))
-                } else {
-                    EtaText(label, Modifier.weight(1f).padding(end = 7.dp), size = 12, color = colors.secondary, maxLines = 1)
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    EtaWorkspaceControl(model)
+                    EtaReasoningControl(model)
                 }
                 when {
                     model.running -> EtaIconButton(EtaIcon.Stop, stringResource(R.string.voice_stop), primary = true, onClick = model::cancel)

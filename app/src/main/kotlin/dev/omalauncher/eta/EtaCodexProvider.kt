@@ -19,7 +19,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class EtaCodexModel(val slug: String, val name: String, val supportsSummaries: Boolean = false)
+internal data class EtaCodexModel(
+    val slug: String,
+    val name: String,
+    val supportsSummaries: Boolean = false,
+    val reasoning: EtaReasoningOptions? = null,
+)
 
 internal class EtaCodexProvider(
     private val auth: EtaCodexAuth = EtaCodexAuth(),
@@ -51,7 +56,8 @@ internal class EtaCodexProvider(
         require(config.provider == EtaProviderId.CODEX)
         val session = config.codex ?: throw EtaCodexAuthException("oauth_session_missing", "Sign in to Codex")
         val request = withContext(Dispatchers.Default) {
-            etaCodexRequest(config.model, messages, tools, publicSummary = config.codexSummaries).toString().toByteArray(Charsets.UTF_8)
+            etaCodexRequest(config.model, messages, tools, publicSummary = config.codexSummaries, effort = config.effectiveReasoning)
+                .toString().toByteArray(Charsets.UTF_8)
         }
         val caller = currentCoroutineContext().minusKey(Job)
         return authorized(session, ETA_CODEX_RESPONSES, "text/event-stream", request) {
@@ -119,6 +125,11 @@ internal fun etaCodexModels(response: JSONObject): List<EtaCodexModel> {
         val slug = item.getString("slug")
         require(slug.matches(Regex("[a-zA-Z0-9_.-]{1,200}"))) { "Invalid Codex model ID" }
         val name = item.optString("display_name", slug).ifBlank { slug }.take(200)
-        item.optInt("priority", index) to EtaCodexModel(slug, name, item.opt("supports_reasoning_summaries") == true)
+        val rawLevels = item.optJSONArray("supported_reasoning_levels")
+        val levels = (0 until (rawLevels?.length() ?: 0)).mapNotNull { pos ->
+            EtaReasoningEffort.fromWire(rawLevels?.optJSONObject(pos)?.opt("effort") as? String)
+        }.distinct()
+        val reasoning = if (levels.isEmpty()) null else EtaReasoningOptions(slug, levels)
+        item.optInt("priority", index) to EtaCodexModel(slug, name, item.opt("supports_reasoning_summaries") == true, reasoning)
     }.sortedBy { it.first }.map { it.second }.distinctBy { it.slug }
 }

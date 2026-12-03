@@ -19,7 +19,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.util.UUID
 import java.nio.file.attribute.FileTime
 
-internal class EtaOwlFiles(private val directory: File, private val target: String?) {
+internal class EtaOwlFiles(private val directory: File, private val target: String?, private val preservePage: Boolean = false) {
     @Volatile var creationFile = newName()
         private set
 
@@ -50,7 +50,14 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
         return SourceFile(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(), sha256Hex(bytes))
     }
 
-    fun save(name: String, source: String, expectedSha: String?, beforePublish: () -> Unit = {}): Saved {
+    fun save(name: String, source: String, expectedSha: String?, beforePublish: () -> Unit = {}): Saved =
+        prepare(name, source, expectedSha).use { it.publish(beforePublish) }
+
+    class Pending(private val staged: java.nio.file.Path, val publish: (() -> Unit) -> Saved) : java.io.Closeable {
+        override fun close() { Files.deleteIfExists(staged) }
+    }
+
+    fun prepare(name: String, source: String, expectedSha: String?): Pending {
         val file = path(name)
         val creating = target == null
         if (creating) {
@@ -73,6 +80,11 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
         val staged = Files.createTempFile(file.parent, ".eta-", ".tmp")
         try {
             FileOutputStream(staged.toFile()).use { it.write(bytes); it.fd.sync() }
+        } catch (e: Throwable) {
+            Files.deleteIfExists(staged)
+            throw e
+        }
+        return Pending(staged) { beforePublish ->
             synchronized(publishLock) {
                 if (creating) {
                     require(name == creationFile) { "The page creation request was already used. Check owl_list." }
@@ -87,6 +99,10 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
                     val current = read(name)
                     require(current.sha == expectedSha) { "The widget changed since owl_read. Read it again before editing." }
                     require(OwlKind.of(current.text) == program.kind) { "Keep the original OWL declaration type." }
+                    if (preservePage) {
+                        val originalPage = try { Compiler.compile(current.text).page } catch (_: CompileError) { if (program.isFace) 0 else 1 }
+                        require(program.page == originalPage) { "Keep the widget's page declaration while editing its appearance." }
+                    }
                     val before = Files.getLastModifiedTime(file, NOFOLLOW_LINKS).toMillis()
                     if (Files.getLastModifiedTime(staged).toMillis() == before) {
                         Files.setLastModifiedTime(staged, FileTime.fromMillis(before + 1))
@@ -95,10 +111,8 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
                     Files.move(staged, file, ATOMIC_MOVE, REPLACE_EXISTING)
                 }
             }
-        } finally {
-            Files.deleteIfExists(staged)
+            Saved(hash, program)
         }
-        return Saved(hash, program)
     }
 
     companion object {
@@ -110,5 +124,62 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
 
         fun validName(name: String) = name.length in 5..255 && name.toByteArray().size <= 255 &&
             !name.startsWith('.') && name.endsWith(".owl") && name.none { it == '/' || it == '\\' || it.isISOControl() }
+    }
+}
+
+internal data class EtaOwlLocation(val screen: String, val page: Int, val file: String)
+
+internal class EtaOwlSelection(private val target: String?) {
+    private var prompt = ""
+    private var entryScreen: String? = null
+    private var entryPage: Int? = null
+    private val reads = mutableMapOf<EtaOwlLocation, String>()
+
+    fun usePrompt(prompt: String, screen: String, page: Int) {
+        this.prompt = prompt
+        entryScreen = screen
+        entryPage = page
+        reads.clear()
+    }
+
+    fun requireAccess(location: EtaOwlLocation, knownFiles: List<String>, widgetCount: Int) {
+        val file = location.file
+        require(EtaOwlFiles.validName(file) && file in knownFiles) { "That OWL file is no longer installed. Refresh owl_list." }
+        if (target != null) {
+            require(target == file) { "Only the OWL file selected for this chat can be edited." }
+            return
+        }
+        require(entryScreen == location.screen && prompt.isNotBlank()) { "The active screen changed. Ask the user which screen and widget they want." }
+        val pageRefs = (PAGE_FIRST.findAll(prompt).map { it.groupValues[1] } + PAGE_LAST.findAll(prompt).map { it.groupValues[1] })
+            .mapNotNull(String::toIntOrNull).toSet()
+        require(pageRefs.isEmpty() || pageRefs.singleOrNull() == location.page) { "The requested page does not match that widget. Use owl_list for the page named by the user." }
+        if (prompt.contains(".owl", ignoreCase = true)) {
+            val quoted = knownFiles.distinct().filter { name ->
+                QUOTES.any { (start, end) -> prompt.contains("$start$name$end") }
+            }
+            val named = quoted.ifEmpty {
+                knownFiles.distinct().filter { name ->
+                    Regex("(?<![\\p{L}\\p{N}\\p{M}._/\\\\-])${Regex.escape(name)}(?![\\p{L}\\p{N}\\p{M}._/\\\\-])").containsMatchIn(prompt)
+                }
+            }
+            require(named.singleOrNull() == file) { "Ask the user for the exact .owl filename from owl_list in this chat." }
+        } else {
+            require(location.page == entryPage || location.page in pageRefs) { "List the requested page. Ask for the exact .owl filename to work on another page." }
+            require(widgetCount == 1) { "This page has several widgets. List its candidates and ask the user to reply with the exact .owl filename here." }
+        }
+    }
+
+    fun recordRead(location: EtaOwlLocation, sha: String) {
+        reads[location] = sha
+    }
+
+    fun requireRead(location: EtaOwlLocation, sha: String?) {
+        require(sha != null && reads[location] == sha) { "Read this exact file on its current screen and page with owl_read for this request, then supply that base_sha256." }
+    }
+
+    private companion object {
+        val QUOTES = listOf("`" to "`", "\"" to "\"", "'" to "'", "«" to "»", "“" to "”")
+        val PAGE_FIRST = Regex("""(?iu)(?:^|[^\p{L}\p{N}])(?:pages?|страниц[а-яё]*|стр\.)\s*[№#]?\s*(-?\d+)\b""")
+        val PAGE_LAST = Regex("""(?iu)(?<![\p{L}\p{N}])(-?\d+)(?:-?(?:й|я|ю|ую|ой|ая|ою|st|nd|rd|th))?\s+(?:pages?|страниц[а-яё]*|стр\.)(?!\p{L})""")
     }
 }

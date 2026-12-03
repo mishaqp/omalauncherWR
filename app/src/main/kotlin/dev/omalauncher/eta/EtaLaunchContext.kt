@@ -10,7 +10,7 @@ internal data class EtaLaunchContext(
     val screen: String?,
     val page: Int?,
 ) {
-    fun snapshot(liveScreen: String, livePage: Int, theme: String?, archRunning: Boolean): JSONObject = JSONObject()
+    fun snapshot(liveScreen: String, livePage: Int, theme: String?, archRunning: Boolean, archWorkspace: String? = null): JSONObject = JSONObject()
         .put("origin", origin.name.lowercase())
         .put("target", target ?: JSONObject.NULL)
         .put("entryScreen", screen ?: JSONObject.NULL)
@@ -19,6 +19,7 @@ internal data class EtaLaunchContext(
         .put("livePage", livePage)
         .put("theme", theme ?: JSONObject.NULL)
         .put("archRunning", archRunning)
+        .put("archWorkspace", archWorkspace ?: JSONObject.NULL)
 
     companion object {
         val Settings = EtaLaunchContext(EtaEntryOrigin.Settings, null, null, null)

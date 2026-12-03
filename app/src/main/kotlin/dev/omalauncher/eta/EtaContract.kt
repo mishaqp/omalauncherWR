@@ -13,13 +13,30 @@ internal data class EtaCodexSession(val accountId: String, val subject: String, 
     override fun toString() = "EtaCodexSession(expiresAt=$expiresAt)"
 }
 
+internal enum class EtaReasoningEffort(val wire: String) {
+    NONE("none"), MINIMAL("minimal"), LOW("low"), MEDIUM("medium"), HIGH("high"), XHIGH("xhigh"), MAX("max");
+
+    companion object {
+        fun fromWire(value: String?): EtaReasoningEffort? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+internal data class EtaReasoningOptions(val model: String, val levels: List<EtaReasoningEffort>)
+
 internal data class EtaConfig(
     val apiKey: String,
     val model: String,
     val provider: EtaProviderId = EtaProviderId.OPENROUTER,
     val codex: EtaCodexSession? = null,
     val codexSummaries: Boolean = false,
+    val codexReasoning: EtaReasoningOptions? = null,
+    val reasoningEffort: EtaReasoningEffort? = null,
+    val displayName: String? = null,
 ) {
+    val modelLabel: String get() = displayName?.takeIf(String::isNotBlank) ?: model
+    val availableReasoning: List<EtaReasoningEffort> get() =
+        codexReasoning?.takeIf { provider == EtaProviderId.CODEX && it.model == model }?.levels.orEmpty().distinct()
+    val effectiveReasoning: EtaReasoningEffort? get() = reasoningEffort?.takeIf { it in availableReasoning }
     val profileKey get() = "${provider.name}:$model"
     fun redact(text: String): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
         .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret -> result.replace(secret, "[redacted]") }

@@ -20,14 +20,20 @@ internal class LauncherEtaTools(
 ) : EtaTools {
     private var entry = entry
     private val target get() = entry.target
-    private val modules = listOf(EtaOwlTools(runtime, context, target), EtaKwgtTools(runtime, target),
-        EtaArchTools(runtime), EtaAndroidAppTools(runtime, context))
+    private var workspace: String? = null
+    private val owl = EtaOwlTools(runtime, context, target)
+    private val arch = EtaArchTools(runtime) { workspace }
+    private val modules = listOf(owl, EtaKwgtTools(runtime, target), arch, EtaAndroidAppTools(runtime, context))
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
     override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)
 
-    fun useEntry(value: EtaLaunchContext) {
+    suspend fun checkWorkspace(path: String): EtaWorkspaceCheck = arch.checkWorkspace(path)
+
+    fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?) {
         require(value.target == target)
         entry = value
+        workspace = selectedWorkspace
+        owl.usePrompt(prompt)
     }
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
@@ -54,11 +60,13 @@ internal class LauncherEtaTools(
         val state = JSONObject()
             .put("launcher", context.packageName)
             .put("selectedTarget", target ?: JSONObject.NULL)
-            .put("entry", entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning))
+            .put("entry", entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning, workspace))
             .put("screen", runtime.widgets.layout.screen.key)
             .put("currentPage", runtime.widgets.activePage)
             .put("linuxRunning", runtime.linuxRunning)
             .put("linuxStopped", runtime.linuxStopped)
+            .put("archGuest", JSONObject().put("identity", "root").put("home", EtaWorkspace.HOME)
+                .put("selectedWorkspace", workspace ?: JSONObject.NULL))
         val pages = runtime.kwgt.handle(listOf("pages"))
         if (pages is Answer.Ok) state.put("home", JSONObject(pages.etaResult().text))
         else state.put("homeUnavailable", pages.text)

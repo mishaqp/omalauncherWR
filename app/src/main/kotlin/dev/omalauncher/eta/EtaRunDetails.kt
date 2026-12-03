@@ -1,8 +1,8 @@
 package dev.omalauncher.eta
 
 import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -37,10 +37,21 @@ import dev.omalauncher.R
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun EtaRunDetails(run: EtaRunTelemetry, modifier: Modifier = Modifier) {
+internal fun EtaRunDetails(
+    run: EtaRunTelemetry,
+    modifier: Modifier = Modifier,
+    onExpand: () -> Unit = {},
+    tools: @Composable () -> Unit = {},
+) {
     val colors = etaUi
-    val shape = RoundedCornerShape(15.dp)
     var expanded by rememberSaveable(run.began) { mutableStateOf(false) }
+    fun showDetails(visible: Boolean): Boolean {
+        if (expanded == visible) return false
+        expanded = visible
+        if (visible) onExpand()
+        return true
+    }
+    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "run details")
     var now by remember(run.began) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val ended = run.ended
     LaunchedEffect(run.began, ended) {
@@ -71,36 +82,32 @@ internal fun EtaRunDetails(run: EtaRunTelemetry, modifier: Modifier = Modifier) 
         EtaRunOutcome.Failed -> colors.danger
         else -> colors.secondary
     }
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 3.dp).clip(shape).background(colors.surface)
-            .border(1.dp, colors.outline.copy(alpha = .46f), shape),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
+    Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 45.dp).semantics { stateDescription = phase }
-                .clickable(role = Role.Button, onClickLabel = details) { expanded = !expanded }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                .semantics {
+                    stateDescription = phase
+                    if (expanded) collapse { showDetails(false) } else expand { showDetails(true) }
+                }
+                .clickable(role = Role.Button, onClickLabel = details) { showDetails(!expanded) }
+                .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (ended == null) EtaTypingIndicator() else Box(Modifier.size(7.dp).background(statusInk, CircleShape))
-            Column(Modifier.weight(1f)) {
-                EtaText(details, color = colors.text, size = 13, strong = true, maxLines = 1)
-                EtaText(phase, color = statusInk, size = 11, maxLines = 1)
-            }
+            EtaText(phase, Modifier.weight(1f), color = statusInk, size = 13, maxLines = 2)
             EtaText(elapsed, color = colors.secondary, size = 12, maxLines = 1)
-            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (expanded) 180f else 0f))
+            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(chevronRotation))
         }
         if (expanded) {
-            Column(Modifier.fillMaxWidth().padding(start = 11.dp, end = 11.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                tools()
                 EtaText(stringResource(R.string.eta_run_elapsed, elapsed), color = colors.secondary, size = 13)
                 run.firstReply?.let { first ->
                     EtaText(stringResource(R.string.eta_run_first_reply, runTime(first - run.began)), color = colors.secondary, size = 13)
                 }
                 if (run.summary.isNotBlank()) {
                     EtaText(stringResource(R.string.eta_run_summary), color = colors.text, size = 13, strong = true)
-                    Box(Modifier.fillMaxWidth().heightIn(max = 164.dp).verticalScroll(rememberScrollState())) {
-                        EtaMarkdown(run.summary)
-                    }
+                    EtaMarkdown(run.summary, Modifier.fillMaxWidth())
                 }
             }
         }

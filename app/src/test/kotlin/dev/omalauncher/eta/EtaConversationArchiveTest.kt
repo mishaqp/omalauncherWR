@@ -111,6 +111,26 @@ class EtaConversationArchiveTest {
     }
 
     @Test
+    fun workspaceIsScopedToItsChatAndSurvivesCheckpointAndProcessReopen() {
+        val files = Files()
+        val archive = files.open()
+        val secondId = "22222222-2222-4333-8444-555555555555"
+        val start = archive.save(id, null, firstTurn, inFlight = true, initialWorkspace = EtaWorkspace.HOME)
+        archive.save(secondId, null, firstTurn)
+        assertEquals(EtaWorkspace.HOME, files.open().history(id).workspace)
+        assertNull(files.open().history(secondId).workspace)
+        archive.setWorkspace(id, start.revision, EtaWorkspace.WIDGETS)
+        assertTrue(files.open().history(id).inFlight)
+        val updated = archive.save(id, start.revision, firstTurn, initialWorkspace = EtaWorkspace.HOME)
+        assertEquals(EtaWorkspace.WIDGETS, files.open().history(id).workspace)
+        assertThrows(EtaHistoryConflict::class.java) { archive.setWorkspace(id, start.revision, null) }
+        archive.setWorkspace(id, updated.revision, null)
+        assertNull(files.open().history(id).workspace)
+        assertEquals(firstTurn, files.open().history(id).messages)
+        assertThrows(IllegalArgumentException::class.java) { archive.setWorkspace(id, updated.revision, "relative") }
+    }
+
+    @Test
     fun staleCompletionCannotFinishANewerCheckpointOrReviveADeletedConversation() {
         val files = Files()
         val firstWindow = files.open()

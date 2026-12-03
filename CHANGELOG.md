@@ -6,6 +6,13 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.20 (versionCode 110)
+
+- Pick a working folder for each Eta conversation in the existing local Arch guest. `/root`, launcher widget and style folders, and a custom guest path are supported. No Android root or separate guest is required.
+- Discover OWL files placed on an actual page and edit the verified widget from the current chat, without relaunching Eta. Ambiguous widget edits still require an exact choice and a fresh source digest.
+- Choose the model and reasoning levels advertised by Codex. Model display names and settings can be refreshed without another sign-in. Auto leaves the reasoning level to Codex.
+- Slim the composer, group tool output and keep completed progress with the reply rather than permanently above the input field.
+
 ## 1.15.0-panel.19 (versionCode 109)
 
 - Keep Eta's run active when its chat is minimized or closed. A separate recent task and Android notification return to the same conversation. Stop remains explicit; an interrupted run is never silently replayed.

@@ -27,6 +27,24 @@ internal data class EtaProfiles(val selected: String?, val profiles: List<EtaCon
     val active: EtaConfig? get() = profiles.firstOrNull { it.profileKey == selected }
 }
 
+internal fun EtaProfiles.withCodexCatalog(session: EtaCodexSession, models: List<EtaCodexModel>, preferCodex: Boolean): EtaProfiles {
+    val sameAccount = profiles.filter {
+        it.provider == EtaProviderId.CODEX && it.codex?.accountId == session.accountId && it.codex.subject == session.subject
+    }.map { it.copy(codex = session) }
+    val saved = sameAccount.associateBy(EtaConfig::model)
+    val known = models.associateBy(EtaCodexModel::slug)
+    fun profile(model: EtaCodexModel): EtaConfig = EtaConfig("", model.slug, EtaProviderId.CODEX, session,
+        codexSummaries = model.supportsSummaries, codexReasoning = model.reasoning, displayName = model.name,
+        reasoningEffort = saved[model.slug]?.reasoningEffort?.takeIf { it in model.reasoning?.levels.orEmpty() })
+    val options = (models.take(12).map(::profile) + sameAccount.map { old ->
+        known[old.model]?.let(::profile) ?: if (models.isEmpty()) old else
+            old.copy(codexSummaries = false, codexReasoning = null, reasoningEffort = null)
+    }).distinctBy(EtaConfig::profileKey).ifEmpty { listOf(EtaConfig("", "gpt-5.3-codex", EtaProviderId.CODEX, session)) }
+    val all = options + profiles.filter { it.provider != EtaProviderId.CODEX }
+    val candidates = if (preferCodex) options else all
+    return EtaProfiles(selected?.takeIf { selection -> candidates.any { it.profileKey == selection } } ?: options.first().profileKey, all)
+}
+
 internal fun EtaProfiles.withConfiguredModel(
     provider: EtaProviderId,
     model: String,
@@ -42,8 +60,10 @@ internal fun EtaProfiles.withConfiguredModel(
     } else null
     val key = if (session != null) "" else newKey.ifEmpty { existing?.apiKey.orEmpty() }
     if (session == null && (key.length !in 12..ETA_KEY_LIMIT || key.any { it.isWhitespace() || it.isISOControl() })) return null
-    val summaries = session != null && profiles.any { it.provider == provider && it.model == model && it.codexSummaries }
-    val profile = EtaConfig(key, model, provider, session, codexSummaries = summaries)
+    val known = profiles.firstOrNull { it.provider == provider && it.model == model }
+    val profile = EtaConfig(key, model, provider, session, codexSummaries = session != null && known?.codexSummaries == true,
+        codexReasoning = known?.codexReasoning?.takeIf { session != null },
+        reasoningEffort = known?.effectiveReasoning, displayName = known?.displayName)
     val others = profiles.filter { it.profileKey != profile.profileKey }.map {
         if (it.provider == provider && session == null) it.copy(apiKey = key) else it
     }
@@ -108,8 +128,17 @@ internal class EtaChatStore(context: Context, target: String?) {
                 EtaCodexSession(it.getString("account"), it.getString("subject"), it.getString("access"), it.getString("refresh"), it.getLong("expires"))
             }
             if (provider == EtaProviderId.CODEX && codex == null) return@mapNotNull null
-            EtaConfig(row.getString("key"), row.getString("model"), provider, codex,
-                codexSummaries = codex != null && row.optBoolean("codex_summaries"))
+            val model = row.getString("model")
+            val levels = row.optJSONArray("codex_reasoning_levels")?.let { values ->
+                (0 until minOf(values.length(), EtaReasoningEffort.entries.size)).mapNotNull { index ->
+                    EtaReasoningEffort.fromWire(values.opt(index) as? String)
+                }.distinct()
+            }.orEmpty().takeIf { codex != null && it.isNotEmpty() }
+            EtaConfig(row.getString("key"), model, provider, codex,
+                codexSummaries = codex != null && row.optBoolean("codex_summaries"),
+                codexReasoning = levels?.let { EtaReasoningOptions(model, it) },
+                reasoningEffort = EtaReasoningEffort.fromWire(row.opt("reasoning_effort") as? String)?.takeIf { it in levels.orEmpty() },
+                displayName = (row.opt("display_name") as? String)?.take(200))
         }
         return EtaProfiles(data.optString("selected").ifBlank { null }, values)
     }
@@ -123,6 +152,8 @@ internal class EtaChatStore(context: Context, target: String?) {
             }
             JSONObject().put("provider", profile.provider.name).put("model", profile.model).put("key", profile.apiKey)
                 .put("codex", session).put("codex_summaries", profile.codexSummaries)
+                .put("codex_reasoning_levels", profile.availableReasoning.takeIf { it.isNotEmpty() }?.let { levels -> JSONArray(levels.map { it.wire }) })
+                .put("reasoning_effort", profile.effectiveReasoning?.wire).put("display_name", profile.displayName)
         }
         write(profilesFile, JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values)).toString())
         delete(configFile)

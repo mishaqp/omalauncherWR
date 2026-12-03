@@ -13,7 +13,13 @@ import org.json.JSONObject
 
 internal const val ETA_CODEX_OUTPUT = "_eta_codex_output"
 
-internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArray, publicSummary: Boolean = false): JSONObject {
+internal fun etaCodexRequest(
+    model: String,
+    messages: JSONArray,
+    tools: JSONArray,
+    publicSummary: Boolean = false,
+    effort: EtaReasoningEffort? = null,
+): JSONObject {
     val input = JSONArray()
     val instructions = mutableListOf<String>()
     for (index in 0 until messages.length()) {
@@ -56,7 +62,14 @@ internal fun etaCodexRequest(model: String, messages: JSONArray, tools: JSONArra
         .put("input", input).put("stream", true).put("store", false)
         .put("parallel_tool_calls", true)
         .put("include", JSONArray().put("reasoning.encrypted_content"))
-        .also { if (publicSummary) it.put("reasoning", JSONObject().put("summary", "auto")) }
+        .also { request ->
+            if (publicSummary || effort != null) {
+                val reasoning = JSONObject()
+                if (publicSummary) reasoning.put("summary", "auto")
+                if (effort != null) reasoning.put("effort", effort.wire)
+                request.put("reasoning", reasoning)
+            }
+        }
         .also { if (schema.length() > 0) it.put("tools", schema).put("tool_choice", "auto") }
 }
 

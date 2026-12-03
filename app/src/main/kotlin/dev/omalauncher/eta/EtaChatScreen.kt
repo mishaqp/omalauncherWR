@@ -88,12 +88,8 @@ internal fun EtaChatScreen(
                 } else stringResource(notice)
                 val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed ||
                     notice == R.string.eta_chat_tool_limit || notice == R.string.eta_run_interrupted
-                val shape = RoundedCornerShape(14.dp)
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
-                        .background(colors.surface, shape)
-                        .border(1.dp, if (info) colors.outline.copy(alpha = .46f) else colors.danger.copy(alpha = .65f), shape)
-                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     EtaText(text, size = 13, color = if (info) colors.secondary else colors.danger)
@@ -113,7 +109,6 @@ internal fun EtaChatScreen(
                     EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
                 }
             }
-            model.telemetry?.let { EtaRunDetails(it) }
             EtaAgentChatInputBar(model, target, onConfigure = openConfiguration, onAttach = { attachmentOpen = true })
         }
         EtaConversationPanePanel(

@@ -301,6 +301,19 @@ class EtaAgentTest {
         assertTrue(seen.isEmpty())
     }
 
+    @Test fun ordinaryChatEndpointsNeverSendCodexEffortFromAnUnrelatedProfile() = runBlocking {
+        val final = chunk(JSONObject().put("content", "Done"), "stop")
+        for (provider in listOf(EtaProviderId.DEEPSEEK, EtaProviderId.OPENAI, EtaProviderId.OPENROUTER)) {
+            mock(listOf(final)) { agent, requests ->
+                val leakedSelection = config.copy(provider = provider, reasoningEffort = EtaReasoningEffort.HIGH,
+                    codexReasoning = EtaReasoningOptions(config.model, listOf(EtaReasoningEffort.HIGH)))
+                agent.run(leakedSelection, emptyList(), "Hello", events::add)
+                assertFalse(requests.single().has("reasoning"))
+                assertFalse(requests.single().has("reasoning_effort"))
+            }
+        }
+    }
+
     @Test fun privateReasoningDoesNotStartResponseTextOrProduceASummary() = runBlocking {
         val private = chunk(JSONObject().put("reasoning_content", "HIDDEN_THOUGHT"))
         val text = chunk(JSONObject().put("content", "Ответ"), "stop")

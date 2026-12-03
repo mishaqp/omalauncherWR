@@ -16,11 +16,64 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaCodexProtocolTest {
+    @Test fun catalogExposesOnlyRecognizedOrdinaryEffortsForEachExactModel() {
+        val catalog = etaCodexModels(JSONObject("""{"models":[
+            {"slug":"model-a", "display_name":"Model A", "visibility":"list", "supported_reasoning_levels":[
+                {"effort":"low","description":"Quick"}, {"effort":"xhigh"}, {"effort":"low"}, {"effort":"max"},
+                {"effort":"ultra"}, {"effort":"persistent"}, {"effort":"future"}, {"effort":"HIGH"}, "medium", {}]},
+            {"slug":"model-b","visibility":"list","supported_reasoning_levels":[{"effort":"minimal"}]},
+            {"slug":"legacy","visibility":"list"},{"slug":"future","visibility":"list","supported_reasoning_levels":[{"effort":"ultra"}]}
+        ]}""")).associateBy { it.slug }
+        assertEquals(EtaReasoningOptions("model-a", listOf(EtaReasoningEffort.LOW, EtaReasoningEffort.XHIGH, EtaReasoningEffort.MAX)),
+            catalog.getValue("model-a").reasoning)
+        assertEquals(listOf(EtaReasoningEffort.MINIMAL), catalog.getValue("model-b").reasoning?.levels)
+        assertNull(catalog.getValue("legacy").reasoning)
+        assertNull(catalog.getValue("future").reasoning)
+        assertNull(EtaReasoningEffort.fromWire("auto"))
+        assertNull(EtaReasoningEffort.fromWire("ultra"))
+        assertEquals(EtaReasoningEffort.NONE, EtaReasoningEffort.fromWire("none"))
+    }
+
+    @Test fun responsesSendsThePerRequestEffortAndNeverTransfersItToAnUnsupportedModel() = runBlocking {
+        val routed = mutableListOf<FixtureConnection>()
+        val terminal = """data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Done"}]}]}}"""
+        val http = EtaCodexHttp { url -> FixtureConnection(url, 200, terminal + "\n\n").also(routed::add) }
+        val session = EtaCodexSession("account", "subject", "test-token", "test-refresh", Long.MAX_VALUE)
+        val provider = EtaCodexProvider(EtaCodexAuth(http))
+        val choices = EtaReasoningOptions("model-a", listOf(EtaReasoningEffort.LOW, EtaReasoningEffort.HIGH))
+        val config = EtaConfig("", "model-a", EtaProviderId.CODEX, session,
+            codexSummaries = true, codexReasoning = choices, displayName = "Model A")
+        val tools = object : EtaTools {
+            override val specs = emptyList<EtaToolSpec>()
+            override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = error("No tools requested")
+        }
+        val agent = EtaAgent(tools, codex = provider)
+        suspend fun request(selection: EtaConfig): JSONObject {
+            assertEquals("Done", agent.run(selection, emptyList(), "Check my launcher") {})
+            return JSONObject(routed.last().payload.toString())
+        }
+        val high = config.copy(reasoningEffort = EtaReasoningEffort.HIGH)
+        assertEquals("Model A", config.modelLabel)
+        assertEquals("model-a", config.copy(displayName = " ").modelLabel)
+        val reasoning = request(high).getJSONObject("reasoning")
+        assertEquals("auto", reasoning.getString("summary"))
+        assertEquals("high", reasoning.getString("effort"))
+        assertEquals("low", request(config.copy(codexSummaries = false, reasoningEffort = EtaReasoningEffort.LOW))
+            .getJSONObject("reasoning").getString("effort"))
+        assertFalse(request(config).getJSONObject("reasoning").has("effort"))
+        assertFalse(request(high.copy(model = "model-b")).getJSONObject("reasoning").has("effort"))
+        assertFalse(request(config.copy(reasoningEffort = EtaReasoningEffort.XHIGH)).getJSONObject("reasoning").has("effort"))
+        assertFalse(request(high.copy(codexSummaries = false, codexReasoning = null)).has("reasoning"))
+        assertTrue(config.copy(provider = EtaProviderId.DEEPSEEK).availableReasoning.isEmpty())
+        assertNull(config.copy(provider = EtaProviderId.DEEPSEEK, reasoningEffort = EtaReasoningEffort.LOW).effectiveReasoning)
+    }
+
     @Test fun publicSummaryIsRequestedOnlyForAnAdvertisedCapability() {
         val models = etaCodexModels(JSONObject("""{"models":[{"slug":"yes","visibility":"list","supports_reasoning_summaries":true},{"slug":"unknown","visibility":"list"}]}"""))
         assertTrue(models[0].supportsSummaries)

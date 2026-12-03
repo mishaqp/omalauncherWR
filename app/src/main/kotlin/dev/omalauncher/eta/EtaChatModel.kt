@@ -45,6 +45,15 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
 
     var config by mutableStateOf<EtaConfig?>(null)
         private set
+    var workspace by mutableStateOf<String?>(null)
+        private set
+    var checkingWorkspace by mutableStateOf(false)
+        private set
+    var checkingCatalog by mutableStateOf(false)
+        private set
+    var catalogCheckFailed by mutableStateOf(false)
+        private set
+    private var checkedCatalogAccount: Pair<String, String>? = null
     var profiles by mutableStateOf<List<EtaConfig>>(emptyList())
         private set
     var conversations by mutableStateOf<List<EtaConversationSummary>>(emptyList())
@@ -79,6 +88,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
 
     val conversationToRestore get() = pendingReopen ?: loadingConversationId ?: activeConversationId
     val canEvict get() = !visible && !loading && !running && !saving && !importingAttachment
+    val canChooseOptions get() = !loading && !saving && !running && !importingAttachment
 
     init {
         viewModelScope.launch {
@@ -142,6 +152,85 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         stored.copy(selected = profile.profileKey)
     }
 
+    fun selectReasoning(effort: EtaReasoningEffort?) {
+        val selected = config?.takeIf { it.provider == EtaProviderId.CODEX } ?: return
+        if (effort != null && effort !in selected.availableReasoning) return
+        updateSaved({}) { stored ->
+            val current = stored.active?.takeIf { it.profileKey == selected.profileKey &&
+                it.codex?.accountId == selected.codex?.accountId && it.codex?.subject == selected.codex?.subject }
+                ?: throw ProfileEditRejected(stored)
+            if (effort != null && effort !in current.availableReasoning) throw ProfileEditRejected(stored)
+            stored.copy(profiles = stored.profiles.map { if (it.profileKey == current.profileKey) it.copy(reasoningEffort = effort) else it })
+        }
+    }
+
+    fun refreshCodexCatalog(force: Boolean) {
+        val active = config?.takeIf { it.provider == EtaProviderId.CODEX } ?: return
+        val session = active.codex ?: return
+        val account = session.accountId to session.subject
+        if (!canChooseOptions || (!force && (checkedCatalogAccount == account || active.codexReasoning != null))) return
+        saving = true
+        checkingCatalog = true
+        catalogCheckFailed = false
+        viewModelScope.launch {
+            try {
+                val models = codex.models(session)
+                val result = withinStore {
+                    store.changeProfiles { stored ->
+                        val latest = stored.active?.codex?.takeIf { it.accountId == account.first && it.subject == account.second }
+                            ?: throw ProfileEditRejected(stored)
+                        stored.withCodexCatalog(latest, models, preferCodex = false)
+                    }
+                }.getOrThrow()
+                checkedCatalogAccount = account
+                updateProfiles(result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                catalogCheckFailed = true
+                if (failure is EtaCodexAuthException || (failure as? EtaHttpException)?.status == 401) {
+                    reportProviderError(EtaProviderId.CODEX, failure)
+                }
+            } finally {
+                checkingCatalog = false
+                saving = false
+            }
+        }
+    }
+
+    fun selectWorkspace(path: String?, result: (Int?) -> Unit) {
+        if (!canChooseOptions) return
+        val id = activeConversationId
+        val expected = revision
+        saving = true
+        checkingWorkspace = true
+        viewModelScope.launch {
+            var error: Int? = null
+            try {
+                if (path != null) {
+                    error = when (tools.checkWorkspace(path)) {
+                        EtaWorkspaceCheck.Ready -> null
+                        EtaWorkspaceCheck.Invalid -> R.string.eta_workspace_invalid
+                        EtaWorkspaceCheck.Missing -> R.string.eta_workspace_missing
+                        EtaWorkspaceCheck.Unavailable -> R.string.eta_workspace_unavailable
+                    }
+                }
+                if (error == null) {
+                    if (id != null) withinStore { store.archive.setWorkspace(id, expected, path) }.getOrThrow()
+                    workspace = path
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = R.string.eta_workspace_storage
+            } finally {
+                checkingWorkspace = false
+                saving = false
+            }
+            result(error)
+        }
+    }
+
     fun forgetProfile(provider: EtaProviderId, onSaved: () -> Unit) = updateSaved(onSaved) { stored ->
         val remaining = stored.profiles.filter { it.provider != provider }
         val selected = stored.selected?.takeIf { id -> remaining.any { it.profileKey == id } } ?: remaining.firstOrNull()?.profileKey
@@ -166,21 +255,9 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
                     emptyList()
                 }
                 val latest = signingInSession ?: session
-                val result = withinStore {
-                    store.changeProfiles { stored ->
-                        val sameAccount = stored.profiles.filter {
-                            it.provider == EtaProviderId.CODEX &&
-                                it.codex?.accountId == latest.accountId && it.codex.subject == latest.subject
-                        }.map { it.copy(codex = latest) }
-                        val options = (models.take(12).map {
-                            EtaConfig("", it.slug, EtaProviderId.CODEX, latest, codexSummaries = it.supportsSummaries)
-                        } + sameAccount)
-                            .distinctBy { it.profileKey }
-                            .ifEmpty { listOf(EtaConfig("", "gpt-5.3-codex", EtaProviderId.CODEX, latest)) }
-                        val picked = sameAccount.firstOrNull { it.profileKey == stored.selected } ?: options.first()
-                        EtaProfiles(picked.profileKey, options + stored.profiles.filter { it.provider != EtaProviderId.CODEX })
-                    }
-                }.getOrThrow()
+                val result = withinStore { store.changeProfiles { it.withCodexCatalog(latest, models, preferCodex = true) } }.getOrThrow()
+                checkedCatalogAccount = (latest.accountId to latest.subject).takeIf { models.isNotEmpty() }
+                catalogCheckFailed = false
                 updateProfiles(result)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -243,6 +320,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         if (running || saving || loading || importingAttachment) return
         revision = null
         activeConversationId = null
+        workspace = null
         notice = null
         draft = ""
         attachments = emptyList()
@@ -366,13 +444,18 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         val prior = transcript
         val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = pending.map(EtaAttachment::name))
         val route = entry
-        val context = route.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning)
+        val folder = workspace
+        if (folder != null && profiles.any { it.hasSecretIn(folder) }) {
+            notice = R.string.eta_chat_key_in_message
+            return
+        }
+        val context = route.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning, folder)
         val lease = EtaRunService.start(attachmentContext, route, id) { runJob?.cancel() }
         if (lease == null) {
             notice = R.string.eta_run_start_failed
             return
         }
-        tools.useEntry(route)
+        tools.prepare(route, prompt, folder)
         running = true
         telemetry = EtaRunTelemetry(SystemClock.elapsedRealtime())
         httpStatus = null
@@ -391,7 +474,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
             var outcome = EtaRunOutcome.Failed
             suspend fun checkpoint(rows: List<EtaMessage>, inFlight: Boolean = true) {
                 withContext(NonCancellable) {
-                    val committed = archiveOperation { store.archive.save(id, revision, rows, inFlight) }
+                    val committed = archiveOperation { store.archive.save(id, revision, rows, inFlight, initialWorkspace = folder) }
                     revision = committed.revision
                     runRevision = committed.revision.takeIf { inFlight }
                     conversations = committed.conversations
@@ -578,6 +661,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     private fun showSnapshot(id: String?, snapshot: EtaHistorySnapshot) {
         activeConversationId = id.takeIf { snapshot.revision != null }
         revision = snapshot.revision
+        workspace = snapshot.workspace
         showTranscript(snapshot.messages)
     }
 
