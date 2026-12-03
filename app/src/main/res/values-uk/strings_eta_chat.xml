@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">Сеанс ChatGPT завершився. Увійдіть знову, щоб продовжити.</string>
     <string name="eta_chat_codex_reconnect">Увійти знову</string>
     <string name="eta_chat_history_full">Досягнуто ліміту зберігання історії цього чату. Почніть новий чат, щоб продовжити.</string>
+    <string name="eta_chat_attach">Прикріпити файл</string>
+    <string name="eta_chat_attach_image">Зображення</string>
+    <string name="eta_chat_attach_text">Текстовий файл</string>
+    <string name="eta_chat_attach_image_unavailable">Це підключення до DeepSeek приймає лише текстові файли.</string>
+    <string name="eta_chat_attach_remove">Прибрати %1$s</string>
+    <string name="eta_chat_attach_importing">Додаємо вкладення…</string>
+    <string name="eta_chat_attach_picker_unavailable">Вибір файлів в Android недоступний.</string>
+    <string name="eta_chat_attach_notice">Eta не зберігає копію вкладення. У чаті залишається його назва.</string>
+    <string name="eta_chat_attach_unsupported">Виберіть зображення JPEG, PNG або WebP чи текстовий файл у кодуванні UTF-8.</string>
+    <string name="eta_chat_attach_too_large">Файл завеликий для вкладення.</string>
+    <string name="eta_chat_attach_unreadable">Не вдалося прочитати цей файл.</string>
+    <string name="eta_chat_attach_limit">Вичерпано ліміт вкладень. Спочатку приберіть один файл.</string>
+    <string name="eta_chat_attach_key_in_file">У цьому текстовому файлі є збережений ключ. Видаліть його перед надсиланням.</string>
+    <string name="eta_chat_tool_limit">Eta призупинила роботу, досягнувши ліміту викликів інструментів. Перевірте результати, перш ніж продовжувати.</string>
 </resources>

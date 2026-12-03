@@ -10,6 +10,7 @@ package dev.omalauncher.eta
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
@@ -41,7 +42,9 @@ internal class EtaCodexProvider(
     ): JSONObject {
         require(config.provider == EtaProviderId.CODEX)
         val session = config.codex ?: throw EtaCodexAuthException("oauth_session_missing", "Sign in to Codex")
-        val request = etaCodexRequest(config.model, messages, tools).toString().toByteArray(Charsets.UTF_8)
+        val request = withContext(Dispatchers.Default) {
+            etaCodexRequest(config.model, messages, tools).toString().toByteArray(Charsets.UTF_8)
+        }
         val caller = currentCoroutineContext().minusKey(Job)
         return authorized(session, ETA_CODEX_RESPONSES, "text/event-stream", request) {
             readEtaCodexResponse(it.inputStream) { text -> withContext(caller) { onText(text) } }

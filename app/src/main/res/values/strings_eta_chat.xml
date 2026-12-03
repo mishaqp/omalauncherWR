@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">Your ChatGPT session expired. Sign in again to continue.</string>
     <string name="eta_chat_codex_reconnect">Sign in again</string>
     <string name="eta_chat_history_full">This conversation has reached its storage limit. Start a new chat to continue.</string>
+    <string name="eta_chat_attach">Attach a file</string>
+    <string name="eta_chat_attach_image">Image</string>
+    <string name="eta_chat_attach_text">Text file</string>
+    <string name="eta_chat_attach_image_unavailable">This DeepSeek connection accepts text files only.</string>
+    <string name="eta_chat_attach_remove">Remove %1$s</string>
+    <string name="eta_chat_attach_importing">Adding attachment…</string>
+    <string name="eta_chat_attach_picker_unavailable">The Android file picker is unavailable.</string>
+    <string name="eta_chat_attach_notice">Eta does not keep a copy of the attached file. Its name is saved in chat.</string>
+    <string name="eta_chat_attach_unsupported">Choose a JPEG, PNG, WebP or UTF-8 text file.</string>
+    <string name="eta_chat_attach_too_large">The file is too large to attach.</string>
+    <string name="eta_chat_attach_unreadable">This file could not be read.</string>
+    <string name="eta_chat_attach_limit">Attachment limit reached. Remove a file first.</string>
+    <string name="eta_chat_attach_key_in_file">This text file contains a saved key. Remove it before sending.</string>
+    <string name="eta_chat_tool_limit">Eta paused at the tool limit. Check the results before continuing.</string>
 </resources>

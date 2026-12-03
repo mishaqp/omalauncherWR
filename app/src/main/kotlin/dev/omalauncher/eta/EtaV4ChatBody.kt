@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -66,7 +68,13 @@ import kotlinx.coroutines.launch
 internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modifier: Modifier = Modifier, target: String? = null) {
     val colors = etaUi
     val visibleMessages = remember(model.messages) {
-        model.messages.filter { (it.role == "user" || it.role == "assistant") && it.text.isNotBlank() }
+        model.messages.filter { row ->
+            when (row.role) {
+                "user" -> row.text.isNotBlank() || row.attachmentNames.isNotEmpty()
+                "assistant" -> row.text.isNotBlank()
+                else -> false
+            }
+        }
     }
     val waiting = model.running && model.streamed.isEmpty() && model.cards.none { it.status == EtaToolStatus.Running }
     if (visibleMessages.isEmpty() && !model.running && model.streamed.isEmpty() && model.cards.isEmpty()) {
@@ -144,7 +152,7 @@ private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -
             )
             if (!configured && !model.loading) {
                 EtaPill(stringResource(R.string.eta_chat_open_settings), primary = true, enabled = !model.saving, onClick = onConfigure)
-            } else if (configured && !model.loading && !model.saving && model.draft.isBlank()) {
+            } else if (configured && !model.loading && !model.saving && !model.importingAttachment && model.draft.isBlank() && model.attachments.isEmpty()) {
                 val prompts = if (target == null) listOf(R.string.eta_chat_prompt_arch_status, R.string.eta_chat_prompt_linux_apps)
                     else listOf(R.string.eta_chat_prompt_widget_review)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -193,10 +201,14 @@ private fun EtaTimelineMessage(message: EtaMessage) {
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
-            Box(
+            Column(
                 Modifier.widthIn(max = minOf(maxWidth * .86f, 520.dp)).background(colors.bubble, shape)
                     .border(1.dp, colors.accent.copy(alpha = .30f), shape).padding(horizontal = 15.dp, vertical = 11.dp),
-            ) { SelectionContainer { EtaText(message.text, size = 16, color = colors.text) } }
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                if (message.attachmentNames.isNotEmpty()) EtaSentAttachments(message.attachmentNames)
+                if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 16, color = colors.text) }
+            }
         }
     } else {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -259,10 +271,12 @@ internal fun EtaAgentChatInputBar(
     target: String?,
     modifier: Modifier = Modifier,
     onConfigure: (() -> Unit)? = null,
+    onAttach: () -> Unit,
 ) {
     val colors = etaUi
     val configured = model.config != null
-    val canInput = configured && !model.loading && !model.saving
+    val importing = model.importingAttachment
+    val canInput = configured && !model.loading && !model.saving && !importing
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(24.dp)
@@ -273,6 +287,22 @@ internal fun EtaAgentChatInputBar(
                 .background(colors.input).border(if (focused) 2.dp else 1.dp, if (focused) colors.accent else colors.outline, shape)
                 .padding(start = 10.dp, end = 7.dp, top = 5.dp, bottom = 6.dp),
         ) {
+            if (model.attachments.isNotEmpty()) {
+                EtaAttachmentTray(
+                    model.attachments, !model.running && !importing, model::removeAttachment,
+                    Modifier.padding(start = 4.dp, top = 4.dp, bottom = 5.dp),
+                )
+            }
+            if (importing) {
+                Row(
+                    Modifier.padding(start = 8.dp, top = 5.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    EtaTypingIndicator()
+                    EtaText(stringResource(R.string.eta_chat_attach_importing), size = 13, color = colors.secondary)
+                }
+            }
             BasicTextField(
                 value = model.draft,
                 onValueChange = { if (it.length <= ETA_PROMPT_LIMIT) model.draft = it },
@@ -292,7 +322,11 @@ internal fun EtaAgentChatInputBar(
                     }
                 },
             )
-            Row(Modifier.fillMaxWidth().padding(start = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                EtaIconButton(
+                    EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canInput && !model.running,
+                    onClick = onAttach,
+                )
                 val label = target?.let { stringResource(R.string.eta_chat_target, it) } ?: model.config?.provider?.label.orEmpty()
                 if (label.isBlank()) {
                     Spacer(Modifier.weight(1f))
@@ -302,7 +336,13 @@ internal fun EtaAgentChatInputBar(
                 when {
                     model.running -> EtaIconButton(EtaIcon.Stop, stringResource(R.string.voice_stop), primary = true, onClick = model::cancel)
                     !configured && !model.loading && onConfigure != null -> EtaPill(stringResource(R.string.eta_chat_settings), !model.saving, onClick = onConfigure)
-                    else -> EtaIconButton(EtaIcon.Send, stringResource(R.string.voice_send), canInput && model.draft.isNotBlank(), primary = true, onClick = model::send)
+                    else -> EtaIconButton(
+                        EtaIcon.Send,
+                        stringResource(R.string.voice_send),
+                        canInput && (model.draft.isNotBlank() || model.attachments.isNotEmpty()),
+                        primary = true,
+                        onClick = model::send,
+                    )
                 }
             }
         }

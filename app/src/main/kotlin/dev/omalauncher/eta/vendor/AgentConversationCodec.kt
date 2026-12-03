@@ -71,7 +71,15 @@ internal object AgentConversationCodec {
             if (remaining < 0) break
             val raw = if (wire == null) null else try { JSONObject(wire) } catch (_: JSONException) { null }
             val message = when {
-                row.role == "user" -> JSONObject().put("role", "user").put("content", row.text)
+                row.role == "user" -> {
+                    val content = if (row.attachmentNames.isEmpty()) row.text else buildString {
+                        if (row.text.isNotBlank()) append(row.text).append('\n').append('\n')
+                        append("[Previously attached files (names only; contents are not part of this turn): ")
+                        append(row.attachmentNames.joinToString(", "))
+                        append(']')
+                    }
+                    JSONObject().put("role", "user").put("content", content)
+                }
                 row.role == "assistant" && raw?.optString("role") == "assistant" -> assistantHistoryMessage(raw, parseToolCalls(raw))
                 row.role == "assistant" -> JSONObject().put("role", "assistant").put("content", row.text)
                 raw?.optString("role") == "tool" -> toolResultMessage(raw.optString("tool_call_id"), row.text)

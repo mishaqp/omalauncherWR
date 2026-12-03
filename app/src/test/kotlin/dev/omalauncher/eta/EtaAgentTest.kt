@@ -100,6 +100,53 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun imageAndTextSurviveTheToolRoundWithoutPersistingInputContents() = runBlocking {
+        val image = EtaAttachment.Image("screen.jpg", byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0x11, 0x22, 0xff.toByte(), 0xd9.toByte()))
+        val file = EtaAttachment.Text("layout.txt", "private attachment body")
+        val final = chunk(JSONObject().put("content", "Checked"), "stop")
+        for (provider in listOf(EtaProviderId.OPENROUTER, EtaProviderId.OPENAI)) {
+            mock(listOf(callRound, final)) { agent, requests ->
+                var transcript = emptyList<EtaMessage>()
+                val answer = agent.run(config.copy(provider = provider), emptyList(), "Inspect", "Home", listOf(image, file),
+                    { transcript = it }, events::add)
+                assertEquals("Checked", answer)
+                assertEquals(2, requests.size)
+                val sent = requests.map { request ->
+                    val messages = request.getJSONArray("messages")
+                    (0 until messages.length()).map(messages::getJSONObject).single { it.getString("role") == "user" }.getJSONArray("content")
+                }
+                assertEquals(sent[0].toString(), sent[1].toString())
+                val parts = (0 until sent[0].length()).map(sent[0]::getJSONObject)
+                val picture = parts.single { it.getString("type") == "image_url" }.getJSONObject("image_url").getString("url")
+                assertTrue(picture.startsWith("data:image/jpeg;base64,"))
+                assertArrayEquals(image.jpeg, java.util.Base64.getDecoder().decode(picture.substringAfter(',')))
+                assertTrue(parts.any { it.optString("text").contains(file.content) })
+                val stored = transcript.map { it.text + it.providerMessage.orEmpty() }
+                assertFalse(stored.any { picture in it || file.content in it || file.name in it })
+                assertEquals(listOf("assistant", "tool", "assistant"), transcript.map { it.role })
+            }
+        }
+        assertEquals(2, seen.size)
+    }
+
+    @Test fun directDeepSeekRejectsImagesBeforeOpeningConnectionAndAcceptsTextOnly() = runBlocking {
+        val direct = config.copy(provider = EtaProviderId.DEEPSEEK)
+        val image = EtaAttachment.Image("a.jpg", byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xd9.toByte()))
+        mock(emptyList()) { agent, requests ->
+            val failure = runCatching { agent.run(direct, emptyList(), "", "", listOf(image), {}, events::add) }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException && "DeepSeek" in failure.message.orEmpty())
+            assertTrue(requests.isEmpty())
+        }
+        mock(listOf(chunk(JSONObject().put("content", "Read"), "stop"))) { agent, requests ->
+            agent.run(direct, emptyList(), "", "", listOf(EtaAttachment.Text("note.txt", "Файл")), {}, events::add)
+            val messages = requests.single().getJSONArray("messages")
+            val user = messages.getJSONObject(messages.length() - 1)
+            assertTrue(user.get("content") is String)
+            assertTrue(user.getString("content").contains("Файл"))
+        }
+        assertTrue(seen.isEmpty())
+    }
+
     @Test fun etaReturnsStructuredTruncationToTheModelWithoutExecutingTheCall() = runBlocking {
         val partial = chunk(call("truncated", "inspect_home", "{"), "length")
         val final = chunk(JSONObject().put("content", "No change"), "stop")

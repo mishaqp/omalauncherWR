@@ -59,7 +59,8 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
         val turn = messages.subList(starts[group], starts.getOrElse(group + 1) { messages.size })
         val count = turn.sumOf { it.text.length + (it.providerMessage?.length ?: 0) }
         val eligible = turn.size <= 100 && count <= TRANSCRIPT_CHARACTERS
-        val safeTurn = if (eligible) turn else turn.filter { it.role in setOf("user", "assistant") && it.text.isNotBlank() }
+        val safeTurn = if (eligible) turn else turn.filter { it.role == "assistant" && it.text.isNotBlank() ||
+            it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty()) }
             .map { it.copy(text = it.text.etaTextPrefix(ETA_REPLY_LIMIT), providerMessage = null) }.take(8)
         val added = safeTurn.sumOf { it.text.length + (it.providerMessage?.length ?: 0) }
         if (result.size + safeTurn.size > 140 || length + added > TRANSCRIPT_CHARACTERS) break
@@ -70,8 +71,9 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 }
 
 internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> =
-    messages.filter { it.role in setOf("user", "assistant") && it.text.isNotBlank() }
-        .map { EtaMessage(it.role, it.text) }
+    messages.filter { (it.role == "assistant" && it.text.isNotBlank()) ||
+        (it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty())) }
+        .map { EtaMessage(it.role, it.text, attachmentNames = if (it.role == "user") it.attachmentNames else emptyList()) }
 
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")

@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">La tua sessione ChatGPT è scaduta. Accedi di nuovo per continuare.</string>
     <string name="eta_chat_codex_reconnect">Accedi di nuovo</string>
     <string name="eta_chat_history_full">Questa conversazione ha raggiunto il limite di archiviazione. Avvia una nuova chat per continuare.</string>
+    <string name="eta_chat_attach">Allega un file</string>
+    <string name="eta_chat_attach_image">Immagine</string>
+    <string name="eta_chat_attach_text">File di testo</string>
+    <string name="eta_chat_attach_image_unavailable">Questa connessione DeepSeek accetta solo file di testo.</string>
+    <string name="eta_chat_attach_remove">Rimuovi %1$s</string>
+    <string name="eta_chat_attach_importing">Aggiunta dell’allegato…</string>
+    <string name="eta_chat_attach_picker_unavailable">Il selettore di file di Android non è disponibile.</string>
+    <string name="eta_chat_attach_notice">Eta non conserva una copia del file allegato. Il nome del file resta nella chat.</string>
+    <string name="eta_chat_attach_unsupported">Scegli un’immagine JPEG, PNG o WebP oppure un file di testo UTF-8.</string>
+    <string name="eta_chat_attach_too_large">Il file è troppo grande per essere allegato.</string>
+    <string name="eta_chat_attach_unreadable">Impossibile leggere questo file.</string>
+    <string name="eta_chat_attach_limit">Hai raggiunto il limite di allegati. Rimuovi prima un file.</string>
+    <string name="eta_chat_attach_key_in_file">Questo file di testo contiene una chiave salvata. Rimuovila prima dell’invio.</string>
+    <string name="eta_chat_tool_limit">Eta ha raggiunto il limite di utilizzo degli strumenti e si è messa in pausa. Controlla i risultati prima di continuare.</string>
 </resources>

@@ -6,7 +6,6 @@
  */
 package dev.omalauncher.eta.vendor
 
-import dev.omalauncher.eta.ETA_MAX_CALLS
 import dev.omalauncher.eta.EtaEvent
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
@@ -20,6 +19,11 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
+
+internal class EtaRunLimitException : IOException("The work limit for this request was reached")
+
+private const val MAX_PROVIDER_ROUNDS = 16
+private const val MAX_REQUESTED_CALLS = 24
 
 internal class AgentLoop(
     private val messages: JSONArray,
@@ -39,9 +43,11 @@ internal class AgentLoop(
         }
     }
 
-    private suspend fun appendMessage(message: JSONObject) {
-        messages.put(message)
-        transcript += AgentConversationCodec.transcriptMessage(message, providerId)
+    private suspend fun appendMessages(batch: List<JSONObject>) {
+        for (message in batch) {
+            messages.put(message)
+            transcript += AgentConversationCodec.transcriptMessage(message, providerId)
+        }
         onTranscript(transcript.toList())
     }
 
@@ -49,7 +55,7 @@ internal class AgentLoop(
         for (i in 0 until messages.length()) {
             AgentConversationCodec.parseToolCalls(messages.getJSONObject(i)).forEach { seenIds += it.id }
         }
-        var dispatched = 0
+        var requested = 0
         var round = 1
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -59,17 +65,23 @@ internal class AgentLoop(
             if (stopReason in setOf("content_filter", "error", "refusal")) throw IOException("The provider stopped this response")
             val toolCalls = AgentConversationCodec.parseToolCalls(assistantMessage)
             if (toolCalls.isNotEmpty()) {
-                check(round < 8 && dispatched + toolCalls.size <= ETA_MAX_CALLS) { "Tool-use limit reached" }
                 toolCalls.forEach { check(seenIds.add(it.id)) { "Provider repeated a tool call ID" } }
-                dispatched += toolCalls.size
-                appendMessage(AgentConversationCodec.assistantHistoryMessage(assistantMessage, toolCalls))
+                val request = AgentConversationCodec.assistantHistoryMessage(assistantMessage, toolCalls)
+                if (round == MAX_PROVIDER_ROUNDS || requested + toolCalls.size > MAX_REQUESTED_CALLS) {
+                    val refusal = JSONObject().put("ok", false).put("code", "RUN_LIMIT")
+                        .put("result", "This entire batch was skipped at the work limit. None of its calls ran.").toString()
+                    appendMessages(listOf(request) + toolCalls.map { AgentConversationCodec.toolResultMessage(it.id, refusal) })
+                    throw EtaRunLimitException()
+                }
+                requested += toolCalls.size
+                appendMessages(listOf(request))
                 executeToolBatch(toolCalls, stopReason)
                 round += 1
                 continue
             }
             val content = (assistantMessage.opt("content") as? String).orEmpty()
             require(stopReason in setOf("stop", "end_turn", "completed") && content.isNotBlank()) { "Provider returned an incomplete answer" }
-            appendMessage(AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList()))
+            appendMessages(listOf(AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())))
             return content
         }
     }
@@ -90,7 +102,7 @@ internal class AgentLoop(
             currentCoroutineContext().ensureActive()
             val body = JSONObject().put("ok", !result.isError).put("result", jsonValue(result.text) ?: result.text)
             if (code != null) body.put("code", code)
-            appendMessage(AgentConversationCodec.toolResultMessage(call.id, body.toString()))
+            appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
             onEvent(EtaEvent.ToolFinished(call.name, result))
         }
     }

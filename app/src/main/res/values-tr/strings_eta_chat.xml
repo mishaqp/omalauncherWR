@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">ChatGPT oturumunun süresi doldu. Devam etmek için yeniden oturum aç.</string>
     <string name="eta_chat_codex_reconnect">Yeniden oturum aç</string>
     <string name="eta_chat_history_full">Bu sohbet depolama sınırına ulaştı. Devam etmek için yeni bir sohbet başlat.</string>
+    <string name="eta_chat_attach">Dosya ekle</string>
+    <string name="eta_chat_attach_image">Görsel</string>
+    <string name="eta_chat_attach_text">Metin dosyası</string>
+    <string name="eta_chat_attach_image_unavailable">Bu DeepSeek bağlantısı yalnızca metin dosyalarını kabul eder.</string>
+    <string name="eta_chat_attach_remove">%1$s dosyasını kaldır</string>
+    <string name="eta_chat_attach_importing">Ek ekleniyor…</string>
+    <string name="eta_chat_attach_picker_unavailable">Android dosya seçici kullanılamıyor.</string>
+    <string name="eta_chat_attach_notice">Eta ekli dosyanın bir kopyasını saklamaz. Dosyanın adı sohbette kayıtlı kalır.</string>
+    <string name="eta_chat_attach_unsupported">JPEG, PNG veya WebP görseli ya da UTF-8 metin dosyası seç.</string>
+    <string name="eta_chat_attach_too_large">Bu dosya eklenemeyecek kadar büyük.</string>
+    <string name="eta_chat_attach_unreadable">Bu dosya okunamadı.</string>
+    <string name="eta_chat_attach_limit">Ek sınırına ulaşıldı. Önce bir dosyayı kaldır.</string>
+    <string name="eta_chat_attach_key_in_file">Bu metin dosyasında kayıtlı bir anahtar var. Göndermeden önce anahtarı kaldır.</string>
+    <string name="eta_chat_tool_limit">Eta araç kullanım sınırına ulaştığı için durakladı. Devam etmeden önce sonuçları kontrol et.</string>
 </resources>

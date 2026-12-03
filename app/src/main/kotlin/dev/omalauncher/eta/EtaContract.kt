@@ -27,7 +27,25 @@ internal data class EtaConfig(
     override fun toString() = "EtaConfig(provider=$provider, model=$model)"
 }
 
-internal data class EtaMessage(val role: String, val text: String, val providerMessage: String? = null, val providerOrigin: EtaProviderId? = null)
+internal data class EtaMessage(
+    val role: String,
+    val text: String,
+    val providerMessage: String? = null,
+    val providerOrigin: EtaProviderId? = null,
+    val attachmentNames: List<String> = emptyList(),
+)
+
+internal sealed interface EtaAttachment {
+    val name: String
+
+    data class Image(override val name: String, val jpeg: ByteArray) : EtaAttachment {
+        override fun toString() = "EtaAttachment.Image(${jpeg.size} bytes)"
+    }
+
+    data class Text(override val name: String, val content: String) : EtaAttachment {
+        override fun toString() = "EtaAttachment.Text(${content.length} characters)"
+    }
+}
 
 internal fun String.etaTextPrefix(limit: Int): String {
     val end = length.coerceAtMost(limit)

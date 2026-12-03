@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">你的 ChatGPT 会话已过期。请重新登录以继续。</string>
     <string name="eta_chat_codex_reconnect">重新登录</string>
     <string name="eta_chat_history_full">此对话已达到存储上限。请开始新对话以继续。</string>
+    <string name="eta_chat_attach">附加文件</string>
+    <string name="eta_chat_attach_image">图片</string>
+    <string name="eta_chat_attach_text">文本文件</string>
+    <string name="eta_chat_attach_image_unavailable">此 DeepSeek 连接仅接受文本文件。</string>
+    <string name="eta_chat_attach_remove">移除 %1$s</string>
+    <string name="eta_chat_attach_importing">正在添加附件…</string>
+    <string name="eta_chat_attach_picker_unavailable">Android 文件选择器不可用。</string>
+    <string name="eta_chat_attach_notice">Eta 不会保留附件的副本。文件名会保存在聊天中。</string>
+    <string name="eta_chat_attach_unsupported">请选择 JPEG、PNG 或 WebP 图片，或 UTF-8 文本文件。</string>
+    <string name="eta_chat_attach_too_large">此文件过大，无法添加为附件。</string>
+    <string name="eta_chat_attach_unreadable">无法读取此文件。</string>
+    <string name="eta_chat_attach_limit">已达附件数量上限，请先移除一个文件。</string>
+    <string name="eta_chat_attach_key_in_file">此文本文件包含已保存的密钥，请在发送前移除密钥。</string>
+    <string name="eta_chat_tool_limit">Eta 已达到工具调用上限并暂停。请查看结果后再继续。</string>
 </resources>

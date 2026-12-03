@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.eta.vendor.EtaRunLimitException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -22,12 +23,15 @@ internal enum class EtaToolStatus { Running, Done, Failed, Stopped, PackageMayCo
 internal data class EtaToolCard(val name: String, val status: EtaToolStatus, val text: String? = null)
 
 internal class EtaChatModel(context: Context, private val runtime: Runtime, private val entry: EtaLaunchContext) : ViewModel() {
+    private val attachmentContext = context.applicationContext
     private val store = EtaChatStore(context, entry.target)
     private val codexAuth = EtaCodexAuth()
     private val codex = EtaCodexProvider(auth = codexAuth, onRefreshed = ::replaceCodexSession)
     private val agent = EtaAgent(LauncherEtaTools(runtime, context, entry), codex = codex)
     private var runJob: Job? = null
     private var loginJob: Job? = null
+    private var importJob: Job? = null
+    private var pendingAttachmentUri: Uri? = null
     private var transcript: List<EtaMessage> = emptyList()
     private var revision: String? = null
     private var signingInSession: EtaCodexSession? = null
@@ -47,6 +51,10 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     var signingIn by mutableStateOf(false)
         private set
     var running by mutableStateOf(false)
+        private set
+    var importingAttachment by mutableStateOf(false)
+        private set
+    var attachments by mutableStateOf<List<EtaAttachment>>(emptyList())
         private set
     var messages by mutableStateOf<List<EtaMessage>>(emptyList())
         private set
@@ -73,11 +81,12 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 showSnapshot(sessions.firstOrNull()?.id, history)
             } ?: run { notice = R.string.eta_chat_storage_error }
             loading = false
+            pendingAttachmentUri.also { pendingAttachmentUri = null }?.let(::addAttachment)
         }
     }
 
     fun configure(provider: EtaProviderId, model: String, newKey: String, onSaved: () -> Unit) {
-        if (loading || saving || running) return
+        if (loading || saving || running || importingAttachment) return
         val editingSession = profiles.firstOrNull { it.provider == provider }?.codex
         updateSaved(onSaved) { stored ->
             stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession)
@@ -99,7 +108,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     }
 
     fun loginCodex(openBrowser: (Uri) -> Unit) {
-        if (loading || saving || running) return
+        if (loading || saving || running || importingAttachment) return
         saving = true
         signingIn = true
         notice = null
@@ -166,7 +175,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     }
 
     private fun updateSaved(onSaved: () -> Unit, operation: (EtaProfiles) -> EtaProfiles) {
-        if (loading || saving || running) return
+        if (loading || saving || running || importingAttachment) return
         saving = true
         notice = null
         viewModelScope.launch {
@@ -188,23 +197,25 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     }
 
     fun newConversation() {
-        if (running || saving || loading) return
+        if (running || saving || loading || importingAttachment) return
         revision = null
         activeConversationId = null
         notice = null
         draft = ""
+        attachments = emptyList()
         cards = emptyList()
         streamed = ""
         showTranscript(emptyList())
     }
 
     fun selectConversation(id: String) {
-        if (running || saving || loading || conversations.none { it.id == id }) return
+        if (running || saving || loading || importingAttachment || conversations.none { it.id == id }) return
         saving = true
         viewModelScope.launch {
             try {
                 reloadConversation(id)
                 draft = ""
+                attachments = emptyList()
             } catch (_: Exception) {
                 notice = R.string.eta_chat_storage_error
             } finally { saving = false }
@@ -212,7 +223,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     }
 
     fun clearHistory() {
-        if (loading || saving || running) return
+        if (loading || saving || running || importingAttachment) return
         val id = activeConversationId ?: return
         saving = true
         notice = null
@@ -223,6 +234,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                 showSnapshot(null, EtaHistorySnapshot())
                 cards = emptyList()
                 streamed = ""
+                attachments = emptyList()
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(id)
             } catch (_: Exception) {
@@ -233,19 +245,77 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         }
     }
 
+    fun addAttachment(uri: Uri) {
+        if (loading) {
+            pendingAttachmentUri = uri
+            return
+        }
+        if (saving || running || importingAttachment || config == null) return
+        if (attachments.size >= ETA_ATTACHMENT_COUNT) {
+            notice = R.string.eta_chat_attach_limit
+            return
+        }
+        importingAttachment = true
+        httpStatus = null
+        notice = null
+        importJob = viewModelScope.launch {
+            try {
+                val next = loadEtaAttachment(attachmentContext, uri)
+                val all = attachments + next
+                notice = attachmentNotice(all, config?.provider, profiles)
+                if (notice == null) attachments = all
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: EtaAttachmentLoadException) {
+                notice = when (failure.reason) {
+                    EtaAttachmentFailure.Unsupported -> R.string.eta_chat_attach_unsupported
+                    EtaAttachmentFailure.TooLarge -> R.string.eta_chat_attach_too_large
+                    EtaAttachmentFailure.Unreadable -> R.string.eta_chat_attach_unreadable
+                }
+            } catch (_: Exception) {
+                notice = R.string.eta_chat_attach_unreadable
+            } finally {
+                importingAttachment = false
+                importJob = null
+            }
+        }
+    }
+
+    fun removeAttachment(attachment: EtaAttachment) {
+        if (running || importingAttachment) return
+        attachments = attachments.filter { it !== attachment }
+        if (notice in setOf(R.string.eta_chat_attach_image_unavailable, R.string.eta_chat_attach_limit, R.string.eta_chat_attach_key_in_file)) notice = null
+    }
+
+    private fun attachmentNotice(items: List<EtaAttachment>, provider: EtaProviderId?, credentials: List<EtaConfig>): Int? {
+        val images = items.filterIsInstance<EtaAttachment.Image>()
+        val texts = items.filterIsInstance<EtaAttachment.Text>()
+        if (images.isNotEmpty() && provider == EtaProviderId.DEEPSEEK) return R.string.eta_chat_attach_image_unavailable
+        if (items.size > ETA_ATTACHMENT_COUNT || images.size > ETA_ATTACHMENT_IMAGE_COUNT) return R.string.eta_chat_attach_limit
+        if (images.sumOf { it.jpeg.size } > ETA_ATTACHMENT_IMAGE_BYTES || texts.sumOf { it.content.encodeToByteArray().size } > ETA_ATTACHMENT_TEXT_BYTES) {
+            return R.string.eta_chat_attach_too_large
+        }
+        if (credentials.any { profile -> items.any { profile.hasSecretIn(it.name) || (it is EtaAttachment.Text && profile.hasSecretIn(it.content)) } }) {
+            return R.string.eta_chat_attach_key_in_file
+        }
+        return null
+    }
+
     fun send() {
         val current = config ?: return
         val prompt = draft.trim()
-        if (loading || saving || running || prompt.isEmpty()) return
+        val pending = attachments
+        if (loading || saving || running || importingAttachment || (prompt.isEmpty() && pending.isEmpty())) return
         if (profiles.any { it.hasSecretIn(prompt) }) {
             notice = R.string.eta_chat_key_in_message
             return
         }
+        attachmentNotice(pending, current.provider, profiles)?.let { notice = it; return }
 
         val previousId = activeConversationId
         val id = previousId ?: UUID.randomUUID().toString()
         val prior = transcript
-        val withPrompt = prior + EtaMessage("user", prompt)
+        val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = pending.map(EtaAttachment::name))
         val context = entry.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning)
         running = true
         httpStatus = null
@@ -253,11 +323,13 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
         cards = emptyList()
         streamed = ""
         draft = ""
+        attachments = emptyList()
         activeConversationId = id
         showTranscript(withPrompt)
         runJob = viewModelScope.launch {
             val fragments = StringBuilder()
             var persisted = prior
+            var providerActivity = false
             suspend fun checkpoint(rows: List<EtaMessage>) {
                 withContext(NonCancellable) {
                     val committed = archiveOperation { store.archive.save(id, revision, rows) }
@@ -266,6 +338,16 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     persisted = rows
                 }
             }
+            suspend fun restoreAttachmentDraftIfUnstarted() {
+                if (providerActivity || pending.isEmpty()) return
+                if (persisted !== prior) {
+                    val reset = runCatching { withContext(NonCancellable) { checkpoint(prior) } }
+                    if (reset.isFailure) return
+                }
+                activeConversationId = previousId
+                draft = prompt
+                attachments = pending
+            }
             try {
                 val latest = withinStore { store.profiles() }.getOrNull()
                 if (latest?.active != current) {
@@ -273,6 +355,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     activeConversationId = previousId
                     showTranscript(prior)
                     draft = prompt
+                    attachments = pending
                     notice = if (latest == null) R.string.eta_chat_storage_error else R.string.eta_chat_config_invalid
                     return@launch
                 }
@@ -280,17 +363,29 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     activeConversationId = previousId
                     showTranscript(prior)
                     draft = prompt
+                    attachments = pending
                     notice = R.string.eta_chat_key_in_message
+                    return@launch
+                }
+                attachmentNotice(pending, current.provider, latest.profiles)?.let {
+                    activeConversationId = previousId
+                    showTranscript(prior)
+                    draft = prompt
+                    attachments = pending
+                    notice = it
                     return@launch
                 }
                 fun redact(text: String): String = latest.profiles.fold(text) { result, profile -> profile.redact(result) }
                 val providerHistory = retainEtaTranscript(prior).mapNotNull { item ->
                     if (item.providerOrigin == current.provider) item
-                    else if (item.role in setOf("user", "assistant") && item.text.isNotBlank()) item.copy(providerMessage = null)
+                    else if (item.role == "user" && (item.text.isNotBlank() || item.attachmentNames.isNotEmpty()) ||
+                        item.role == "assistant" && item.text.isNotBlank()) item.copy(providerMessage = null)
                     else null
-                }.map { row -> row.copy(text = redact(row.text), providerMessage = row.providerMessage?.let(::redact)) }
+                }.map { row -> row.copy(text = redact(row.text), providerMessage = row.providerMessage?.let(::redact),
+                    attachmentNames = row.attachmentNames.map(::redact)) }
                 checkpoint(withPrompt)
-                val final = agent.run(current, providerHistory, prompt, context.toString(), onTranscript = { rows ->
+                val final = agent.run(current, providerHistory, prompt, context.toString(), attachments = pending, onTranscript = { rows ->
+                    if (rows.isNotEmpty()) providerActivity = true
                     val completed = rows.map {
                         it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact), providerOrigin = current.provider)
                     }
@@ -299,10 +394,12 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     withContext(Dispatchers.Main.immediate) {
                         when (event) {
                             is EtaEvent.Text -> {
+                                if (event.delta.isNotEmpty()) providerActivity = true
                                 fragments.append(event.delta.take(ETA_REPLY_LIMIT - fragments.length))
                                 streamed = redact(fragments.toString())
                             }
                             is EtaEvent.ToolStarted -> {
+                                providerActivity = true
                                 archiveOperation { store.archive.checkRevision(id, revision) }
                                 cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running)).takeLast(32)
                             }
@@ -323,27 +420,35 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
                     streamed = ""
                 }
             } catch (cancelled: CancellationException) {
+                restoreAttachmentDraftIfUnstarted()
                 streamed = ""
                 showTranscript(persisted)
                 if (persisted === prior) {
                     activeConversationId = previousId
                     draft = prompt
+                    attachments = pending
                 }
                 stopActiveTools(EtaToolStatus.Stopped)
                 notice = R.string.eta_chat_cancelled
                 throw cancelled
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(id)
-                if (persisted === prior || activeConversationId == null) draft = prompt
+                if (persisted === prior || activeConversationId == null) {
+                    draft = prompt
+                    attachments = pending
+                }
             } catch (failure: Exception) {
+                restoreAttachmentDraftIfUnstarted()
                 streamed = ""
                 showTranscript(persisted)
                 if (persisted === prior) {
                     activeConversationId = previousId
                     draft = prompt
+                    attachments = pending
                 }
                 stopActiveTools(EtaToolStatus.Failed)
                 when (failure) {
+                    is EtaRunLimitException -> notice = R.string.eta_chat_tool_limit
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error
                     else -> reportProviderError(current.provider, failure)
@@ -358,6 +463,8 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, priv
     fun cancel() {
         runJob?.cancel()
         loginJob?.cancel()
+        importJob?.cancel()
+        pendingAttachmentUri = null
     }
 
     private suspend fun reloadConversation(id: String) {

@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">ChatGPT のセッションが期限切れです。続けるには再度ログインしてください。</string>
     <string name="eta_chat_codex_reconnect">再ログイン</string>
     <string name="eta_chat_history_full">このチャットは保存容量の上限に達しました。続けるには新しいチャットを開始してください。</string>
+    <string name="eta_chat_attach">ファイルを添付</string>
+    <string name="eta_chat_attach_image">画像</string>
+    <string name="eta_chat_attach_text">テキストファイル</string>
+    <string name="eta_chat_attach_image_unavailable">この DeepSeek 接続ではテキストファイルのみ添付できます。</string>
+    <string name="eta_chat_attach_remove">%1$s を削除</string>
+    <string name="eta_chat_attach_importing">添付ファイルを追加中…</string>
+    <string name="eta_chat_attach_picker_unavailable">Android のファイル選択機能を利用できません。</string>
+    <string name="eta_chat_attach_notice">Eta は添付ファイルのコピーを保存しません。ファイル名はチャットに保存されます。</string>
+    <string name="eta_chat_attach_unsupported">JPEG、PNG、WebP の画像、または UTF-8 のテキストファイルを選択してください。</string>
+    <string name="eta_chat_attach_too_large">ファイルが大きすぎるため添付できません。</string>
+    <string name="eta_chat_attach_unreadable">このファイルを読み込めませんでした。</string>
+    <string name="eta_chat_attach_limit">添付ファイル数の上限に達しました。先にファイルを削除してください。</string>
+    <string name="eta_chat_attach_key_in_file">このテキストファイルに保存済みのキーが含まれています。送信前に取り除いてください。</string>
+    <string name="eta_chat_tool_limit">Eta はツールの使用上限に達したため一時停止しました。続ける前に結果を確認してください。</string>
 </resources>

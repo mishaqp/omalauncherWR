@@ -54,6 +54,16 @@ internal class EtaAgent(
         systemContext: String,
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
+    ): String = run(config, history, prompt, systemContext, emptyList(), onTranscript, onEvent)
+
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        systemContext: String,
+        attachments: List<EtaAttachment> = emptyList(),
+        onTranscript: suspend (List<EtaMessage>) -> Unit,
+        onEvent: suspend (EtaEvent) -> Unit,
     ): String {
         if (config.provider == EtaProviderId.CODEX) {
             require(config.codex != null) { "Sign in to Codex" }
@@ -61,12 +71,15 @@ internal class EtaAgent(
             require(config.apiKey.isNotBlank() && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
         }
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
-        require(prompt.isNotBlank() && prompt.length <= 64 * 1024) { "Message is empty or too long" }
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024) { "Message is empty or too long" }
 
         val messages = JSONArray().put(message("system", ETA_AGENT_PROMPT))
         if (systemContext.isNotBlank()) messages.put(message("system", systemContext.take(16 * 1024)))
         AgentConversationCodec.restore(history, config.provider).forEach(messages::put)
-        messages.put(message("user", prompt))
+        val user = if (attachments.isEmpty()) message("user", prompt) else withContext(Dispatchers.Default) {
+            etaAttachmentMessage(prompt, attachments, config.provider)
+        }
+        messages.put(user)
 
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
         val retry = AgentModelRetry()
@@ -85,7 +98,12 @@ internal class EtaAgent(
     ): JSONObject {
         val history = JSONArray()
         for (index in 0 until messages.length()) {
-            val item = JSONObject(messages.getJSONObject(index).toString())
+            val stored = messages.getJSONObject(index)
+            if (stored.getString("role") != "assistant") {
+                history.put(stored)
+                continue
+            }
+            val item = JSONObject(stored.toString())
             item.remove("_eta_codex_output")
             when (config.provider) {
                 EtaProviderId.DEEPSEEK -> {

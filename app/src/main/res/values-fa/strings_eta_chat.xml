@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">نشست ChatGPT شما منقضی شده است. برای ادامه دوباره وارد شوید.</string>
     <string name="eta_chat_codex_reconnect">ورود دوباره</string>
     <string name="eta_chat_history_full">این گفتگو به سقف فضای ذخیره‌سازی رسیده است. برای ادامه یک گفتگوی جدید شروع کنید.</string>
+    <string name="eta_chat_attach">پیوست کردن فایل</string>
+    <string name="eta_chat_attach_image">تصویر</string>
+    <string name="eta_chat_attach_text">فایل متنی</string>
+    <string name="eta_chat_attach_image_unavailable">این اتصال به DeepSeek فقط فایل متنی می‌پذیرد.</string>
+    <string name="eta_chat_attach_remove">برداشتن %1$s</string>
+    <string name="eta_chat_attach_importing">در حال افزودن پیوست…</string>
+    <string name="eta_chat_attach_picker_unavailable">انتخابگر فایل Android در دسترس نیست.</string>
+    <string name="eta_chat_attach_notice">Eta نسخه‌ای از فایل پیوست نگه نمی‌دارد. نام آن در گفتگو ذخیره می‌شود.</string>
+    <string name="eta_chat_attach_unsupported">یک تصویر JPEG، PNG یا WebP، یا یک فایل متنی UTF-8 انتخاب کنید.</string>
+    <string name="eta_chat_attach_too_large">فایل برای پیوست کردن بیش از حد بزرگ است.</string>
+    <string name="eta_chat_attach_unreadable">این فایل خوانده نشد.</string>
+    <string name="eta_chat_attach_limit">به سقف تعداد پیوست‌ها رسیده‌اید. ابتدا یک فایل را بردارید.</string>
+    <string name="eta_chat_attach_key_in_file">این فایل متنی حاوی یک کلید ذخیره‌شده است. پیش از ارسال آن را حذف کنید.</string>
+    <string name="eta_chat_tool_limit">Eta پس از رسیدن به سقف استفاده از ابزارها مکث کرد. پیش از ادامه نتایج را بررسی کنید.</string>
 </resources>

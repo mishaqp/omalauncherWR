@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">deine ChatGPT-Sitzung ist abgelaufen. melde dich erneut an, um fortzufahren.</string>
     <string name="eta_chat_codex_reconnect">erneut anmelden</string>
     <string name="eta_chat_history_full">dieser Chat hat seine Speichergrenze erreicht. starte einen neuen Chat, um fortzufahren.</string>
+    <string name="eta_chat_attach">Datei anhängen</string>
+    <string name="eta_chat_attach_image">Bild</string>
+    <string name="eta_chat_attach_text">Textdatei</string>
+    <string name="eta_chat_attach_image_unavailable">diese DeepSeek-Verbindung akzeptiert nur Textdateien.</string>
+    <string name="eta_chat_attach_remove">%1$s entfernen</string>
+    <string name="eta_chat_attach_importing">Anhang wird hinzugefügt…</string>
+    <string name="eta_chat_attach_picker_unavailable">die Android-Dateiauswahl ist nicht verfügbar.</string>
+    <string name="eta_chat_attach_notice">Eta speichert keine Kopie des Anhangs. Der Dateiname bleibt im Chat.</string>
+    <string name="eta_chat_attach_unsupported">wähle ein JPEG-, PNG- oder WebP-Bild oder eine UTF-8-Textdatei.</string>
+    <string name="eta_chat_attach_too_large">die Datei ist zu groß für einen Anhang.</string>
+    <string name="eta_chat_attach_unreadable">diese Datei konnte nicht gelesen werden.</string>
+    <string name="eta_chat_attach_limit">das Limit für Anhänge ist erreicht. entferne zuerst eine Datei.</string>
+    <string name="eta_chat_attach_key_in_file">diese Textdatei enthält einen gespeicherten Schlüssel. entferne ihn vor dem Senden.</string>
+    <string name="eta_chat_tool_limit">Eta hat beim Limit für Werkzeugaufrufe pausiert. prüfe die Ergebnisse, bevor du fortfährst.</string>
 </resources>

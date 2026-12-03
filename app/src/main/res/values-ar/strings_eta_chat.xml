@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">انتهت صلاحية جلسة ChatGPT. سجّل الدخول مرة أخرى للمتابعة.</string>
     <string name="eta_chat_codex_reconnect">تسجيل الدخول من جديد</string>
     <string name="eta_chat_history_full">وصلت هذه المحادثة إلى الحد الأقصى للتخزين. ابدأ محادثة جديدة للمتابعة.</string>
+    <string name="eta_chat_attach">إرفاق ملف</string>
+    <string name="eta_chat_attach_image">صورة</string>
+    <string name="eta_chat_attach_text">ملف نصي</string>
+    <string name="eta_chat_attach_image_unavailable">لا يقبل اتصال DeepSeek هذا إلا الملفات النصية.</string>
+    <string name="eta_chat_attach_remove">إزالة %1$s</string>
+    <string name="eta_chat_attach_importing">جارٍ إضافة المرفق…</string>
+    <string name="eta_chat_attach_picker_unavailable">أداة اختيار الملفات في Android غير متاحة.</string>
+    <string name="eta_chat_attach_notice">لا تحتفظ Eta بنسخة من الملف المرفق. يُحفظ اسمه في المحادثة.</string>
+    <string name="eta_chat_attach_unsupported">اختر صورة JPEG أو PNG أو WebP، أو ملفًا نصيًا بترميز UTF-8.</string>
+    <string name="eta_chat_attach_too_large">الملف كبير جدًا ولا يمكن إرفاقه.</string>
+    <string name="eta_chat_attach_unreadable">تعذّرت قراءة هذا الملف.</string>
+    <string name="eta_chat_attach_limit">بلغت الحد الأقصى للمرفقات. أزل ملفًا أولًا.</string>
+    <string name="eta_chat_attach_key_in_file">يحتوي هذا الملف النصي على مفتاح محفوظ. احذفه قبل الإرسال.</string>
+    <string name="eta_chat_tool_limit">توقفت Eta مؤقتًا عند بلوغ الحد الأقصى لاستخدام الأدوات. راجع النتائج قبل المتابعة.</string>
 </resources>

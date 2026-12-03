@@ -28,6 +28,7 @@ internal class EtaConversationArchive(
         const val INDEX_LIMIT = 1024 * 1024
         const val ENCRYPTION_OVERHEAD = 28
         const val CONVERSATION_LIMIT = 512
+        const val MAX_ARCHIVED_ATTACHMENTS = 3
     }
 
     private fun validId(id: String) = id == "legacy" || uuid.matches(id)
@@ -40,18 +41,29 @@ internal class EtaConversationArchive(
 
     private fun summary(id: String, messages: List<EtaMessage>) = EtaConversationSummary(
         id,
-        messages.firstOrNull { it.role == "user" }?.text.orEmpty().trim().etaTextPrefix(100),
-        messages.lastOrNull { it.role in setOf("assistant", "user") && it.text.isNotBlank() }?.text.orEmpty().trim().etaTextPrefix(140),
+        messages.firstOrNull { it.role == "user" }?.let(::summaryText).orEmpty().etaTextPrefix(100),
+        messages.lastOrNull { it.role in setOf("assistant", "user") && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty()) }
+            ?.let(::summaryText).orEmpty().etaTextPrefix(140),
     )
+
+    private fun summaryText(message: EtaMessage) = message.text.trim().ifBlank { message.attachmentNames.joinToString(", ") }
 
     private fun decodeBody(text: String): List<EtaMessage> {
         val rows = JSONArray(text)
         return List(rows.length()) { i ->
             val row = rows.getJSONObject(i)
             val provider = EtaProviderId.entries.firstOrNull { it.name == row.optString("provider") }
-            EtaMessage(row.getString("role"), row.getString("text"), row.optString("message").ifBlank { null }, provider)
+            val role = row.getString("role")
+            val names = if (role == "user") row.optJSONArray("attachment_names")?.let { array ->
+                attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
+            }.orEmpty() else emptyList()
+            EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names)
         }
     }
+
+    private fun attachmentNames(names: List<String>) = names.asSequence()
+        .map { name -> name.filterNot { it.isISOControl() }.trim().etaTextPrefix(96) }
+        .filter(String::isNotBlank).take(MAX_ARCHIVED_ATTACHMENTS).toList()
 
     private fun index(): List<Entry> {
         val text = read(indexName, INDEX_LIMIT)
@@ -103,6 +115,11 @@ internal class EtaConversationArchive(
             val body = JSONArray(messages.map { message ->
                 JSONObject().put("role", message.role).put("text", message.text)
                     .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
+                    .also { row ->
+                        if (message.role == "user" && message.attachmentNames.isNotEmpty()) {
+                            row.put("attachment_names", JSONArray(attachmentNames(message.attachmentNames)))
+                        }
+                    }
             }).toString()
             ensureFits(body, BODY_LIMIT)
             write(bodyName(fresh), body)

@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.18 (versionCode 108)
+
+- Attach screenshots, pictures, source files and other UTF-8 documents from Android's file picker. Stage and remove attachments before sending. The current request carries the contents, and saved chat history retains only the file names. Direct DeepSeek accepts textual attachments in Personal.
+- Let Eta complete longer tool-assisted tasks in one request. Show a checkpoint when it reaches the run limit, preserving previous results without running operations in the rejected batch.
+
 ## 1.15.0-panel.17 (versionCode 107)
 
 - Render Markdown in Eta replies, with formatted lists and headings, copyable code and scrollable tables. Make chat bubbles, the composer, history, model selection and provider setup easier to read across launcher themes.

@@ -56,7 +56,8 @@ internal fun EtaChatScreen(
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var configuration by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    val canChange = !model.loading && !model.saving && !model.running
+    var attachmentOpen by rememberSaveable { mutableStateOf(false) }
+    val canChange = !model.loading && !model.saving && !model.running && !model.importingAttachment
     val title = model.conversations.firstOrNull { it.id == model.activeConversationId }?.title
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -66,8 +67,8 @@ internal fun EtaChatScreen(
         configuration = true
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    LaunchedEffect(paneOpen, pickerOpen, configuration, confirmClear) {
-        if (paneOpen || pickerOpen || configuration || confirmClear) {
+    LaunchedEffect(paneOpen, pickerOpen, configuration, confirmClear, attachmentOpen) {
+        if (paneOpen || pickerOpen || configuration || confirmClear || attachmentOpen) {
             focus.clearFocus()
             keyboard?.hide()
         }
@@ -85,7 +86,8 @@ internal fun EtaChatScreen(
                 val text = if (notice == R.string.eta_chat_http_error && httpStatus != null) {
                     stringResource(notice, model.config?.provider?.label.orEmpty(), httpStatus)
                 } else stringResource(notice)
-                val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed
+                val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed ||
+                    notice == R.string.eta_chat_tool_limit
                 val shape = RoundedCornerShape(14.dp)
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
@@ -111,7 +113,7 @@ internal fun EtaChatScreen(
                     EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
                 }
             }
-            EtaAgentChatInputBar(model, target, onConfigure = openConfiguration)
+            EtaAgentChatInputBar(model, target, onConfigure = openConfiguration, onAttach = { attachmentOpen = true })
         }
         EtaConversationPanePanel(
             visible = paneOpen,
@@ -129,6 +131,13 @@ internal fun EtaChatScreen(
             onDismiss = { paneOpen = false },
         )
     }
+
+    EtaAttachmentPicker(
+        visible = attachmentOpen && canChange && model.config != null,
+        visionAvailable = model.config?.provider != EtaProviderId.DEEPSEEK,
+        onPick = model::addAttachment,
+        onDismiss = { attachmentOpen = false },
+    )
 
     if (pickerOpen) {
         EtaModelPickerSheetContent(

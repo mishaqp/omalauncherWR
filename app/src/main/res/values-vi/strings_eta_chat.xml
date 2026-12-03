@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">Phiên ChatGPT của bạn đã hết hạn. Hãy đăng nhập lại để tiếp tục.</string>
     <string name="eta_chat_codex_reconnect">Đăng nhập lại</string>
     <string name="eta_chat_history_full">Cuộc trò chuyện này đã đạt giới hạn lưu trữ. Hãy bắt đầu cuộc trò chuyện mới để tiếp tục.</string>
+    <string name="eta_chat_attach">Đính kèm tệp</string>
+    <string name="eta_chat_attach_image">Hình ảnh</string>
+    <string name="eta_chat_attach_text">Tệp văn bản</string>
+    <string name="eta_chat_attach_image_unavailable">Kết nối DeepSeek này chỉ nhận tệp văn bản.</string>
+    <string name="eta_chat_attach_remove">Gỡ %1$s</string>
+    <string name="eta_chat_attach_importing">Đang thêm tệp đính kèm…</string>
+    <string name="eta_chat_attach_picker_unavailable">Trình chọn tệp của Android không khả dụng.</string>
+    <string name="eta_chat_attach_notice">Eta không lưu bản sao của tệp đính kèm. Tên tệp được lưu trong cuộc trò chuyện.</string>
+    <string name="eta_chat_attach_unsupported">Hãy chọn ảnh JPEG, PNG, WebP hoặc tệp văn bản UTF-8.</string>
+    <string name="eta_chat_attach_too_large">Tệp quá lớn để đính kèm.</string>
+    <string name="eta_chat_attach_unreadable">Không thể đọc tệp này.</string>
+    <string name="eta_chat_attach_limit">Đã đạt giới hạn tệp đính kèm. Hãy gỡ một tệp trước.</string>
+    <string name="eta_chat_attach_key_in_file">Tệp văn bản này chứa một khóa đã lưu. Hãy xóa khóa đó trước khi gửi.</string>
+    <string name="eta_chat_tool_limit">Eta đã tạm dừng vì đạt giới hạn sử dụng công cụ. Hãy kiểm tra kết quả trước khi tiếp tục.</string>
 </resources>

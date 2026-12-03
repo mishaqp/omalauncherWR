@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">आपका ChatGPT सत्र समाप्त हो गया है। जारी रखने के लिए फिर से साइन इन करें।</string>
     <string name="eta_chat_codex_reconnect">फिर से साइन इन करें</string>
     <string name="eta_chat_history_full">यह चैट अपनी स्टोरेज सीमा तक पहुँच गई है। जारी रखने के लिए नई चैट शुरू करें।</string>
+    <string name="eta_chat_attach">फ़ाइल अटैच करें</string>
+    <string name="eta_chat_attach_image">इमेज</string>
+    <string name="eta_chat_attach_text">टेक्स्ट फ़ाइल</string>
+    <string name="eta_chat_attach_image_unavailable">इस DeepSeek कनेक्शन में सिर्फ़ टेक्स्ट फ़ाइलें भेजी जा सकती हैं।</string>
+    <string name="eta_chat_attach_remove">%1$s हटाएँ</string>
+    <string name="eta_chat_attach_importing">अटैचमेंट जोड़ा जा रहा है…</string>
+    <string name="eta_chat_attach_picker_unavailable">Android का फ़ाइल पिकर उपलब्ध नहीं है।</string>
+    <string name="eta_chat_attach_notice">Eta अटैच की गई फ़ाइल की कॉपी नहीं रखती। उसका नाम चैट में सेव रहता है।</string>
+    <string name="eta_chat_attach_unsupported">JPEG, PNG या WebP इमेज या UTF-8 टेक्स्ट फ़ाइल चुनें।</string>
+    <string name="eta_chat_attach_too_large">यह फ़ाइल अटैच करने के लिए बहुत बड़ी है।</string>
+    <string name="eta_chat_attach_unreadable">इस फ़ाइल को पढ़ा नहीं जा सका।</string>
+    <string name="eta_chat_attach_limit">अटैचमेंट की सीमा पूरी हो गई है। पहले कोई फ़ाइल हटाएँ।</string>
+    <string name="eta_chat_attach_key_in_file">इस टेक्स्ट फ़ाइल में एक सेव की गई कुंजी है। भेजने से पहले उसे हटाएँ।</string>
+    <string name="eta_chat_tool_limit">टूल इस्तेमाल की सीमा पर Eta रुक गई है। आगे बढ़ने से पहले नतीजे देखें।</string>
 </resources>

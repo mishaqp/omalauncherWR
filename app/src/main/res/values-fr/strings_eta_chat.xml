@@ -58,4 +58,18 @@
     <string name="eta_chat_codex_reconnect_notice">Ta session ChatGPT a expiré. Reconnecte-toi pour continuer.</string>
     <string name="eta_chat_codex_reconnect">Se reconnecter</string>
     <string name="eta_chat_history_full">Cette conversation a atteint sa limite de stockage. Démarre une nouvelle conversation pour continuer.</string>
+    <string name="eta_chat_attach">Joindre un fichier</string>
+    <string name="eta_chat_attach_image">Image</string>
+    <string name="eta_chat_attach_text">Fichier texte</string>
+    <string name="eta_chat_attach_image_unavailable">Cette connexion DeepSeek accepte uniquement les fichiers texte.</string>
+    <string name="eta_chat_attach_remove">Retirer %1$s</string>
+    <string name="eta_chat_attach_importing">Ajout de la pièce jointe…</string>
+    <string name="eta_chat_attach_picker_unavailable">Le sélecteur de fichiers Android est indisponible.</string>
+    <string name="eta_chat_attach_notice">Eta ne conserve pas de copie du fichier joint. Son nom reste dans la conversation.</string>
+    <string name="eta_chat_attach_unsupported">Choisis une image JPEG, PNG ou WebP, ou un fichier texte UTF-8.</string>
+    <string name="eta_chat_attach_too_large">Ce fichier est trop volumineux pour être joint.</string>
+    <string name="eta_chat_attach_unreadable">Impossible de lire ce fichier.</string>
+    <string name="eta_chat_attach_limit">Limite de pièces jointes atteinte. Retire d’abord un fichier.</string>
+    <string name="eta_chat_attach_key_in_file">Ce fichier texte contient une clé enregistrée. Supprime-la avant l’envoi.</string>
+    <string name="eta_chat_tool_limit">Eta a atteint la limite d’utilisation des outils et s’est mise en pause. Vérifie les résultats avant de continuer.</string>
 </resources>

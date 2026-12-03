@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import java.io.IOException
+import dev.omalauncher.eta.vendor.AgentConversationCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -132,6 +133,26 @@ class EtaConversationArchiveTest {
         assertEquals(saved.revision, reloaded.revision)
         assertEquals(transcript, reloaded.messages)
         assertEquals(turns, etaDisplayHistory(reloaded.messages))
+    }
+
+    @Test
+    fun attachmentOnlyMessageSurvivesReopeningWithFileNamesAndNoContent() {
+        val files = Files()
+        val archive = files.open()
+        val photo = EtaAttachment.Image("Домашний экран.jpg", byteArrayOf(91, 73, 24))
+        val textFile = EtaAttachment.Text("layout.owl", "local payload that must not enter the archive")
+        val names = listOf(photo.name, textFile.name)
+        val user = EtaMessage("user", "", attachmentNames = names)
+        archive.save(id, null, listOf(user))
+
+        val reloaded = files.open()
+        assertEquals(listOf(user), reloaded.history(id).messages)
+        assertEquals(listOf(user), etaDisplayHistory(reloaded.history(id).messages))
+        assertEquals("Домашний экран.jpg, layout.owl", reloaded.conversations().single().title)
+        assertTrue(files.contents.values.none { "local payload" in it || "W0kY" in it })
+        assertTrue("local payload" !in textFile.toString())
+        val wire = AgentConversationCodec.restore(reloaded.history(id).messages, EtaProviderId.OPENAI).single()
+        assertEquals("[Previously attached files (names only; contents are not part of this turn): Домашний экран.jpg, layout.owl]", wire.getString("content"))
     }
 
     @Test
