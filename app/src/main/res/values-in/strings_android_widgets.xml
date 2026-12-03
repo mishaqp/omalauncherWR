@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">widget Android</string>
+    <string name="android_widgets_search">cari widget</string>
+    <string name="android_widgets_none">tidak ada widget yang tersedia</string>
+    <string name="android_widgets_no_match">tidak ada widget yang cocok</string>
+    <string name="android_widgets_restore">ketuk untuk menambahkannya lagi</string>
+    <string name="android_widgets_unavailable">widget tidak tersedia</string>
+    <string name="android_widgets_reconfigure">setelan widget</string>
+    <string name="android_widgets_loading">memuat widget…</string>
+    <string name="android_widgets_add_failed">widget tidak dapat ditambahkan</string>
+</resources>

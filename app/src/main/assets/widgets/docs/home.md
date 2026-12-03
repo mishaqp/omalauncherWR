@@ -41,6 +41,13 @@ tiles = [
 - A widget file left out of the file stays where it is, and a new file goes by
   its `page:`, `order:` and `size:`. To take a widget off home, move its file to
   `.removed/`.
+- To add a widget from an installed Android app, long-press an empty space on
+  home and select **Android widgets**. Android may ask for permission and the
+  widget may open its settings. Hold an added widget to move, resize or remove it.
+- The layout saves Android widgets as `{ android = "pkg/provider", id = 42 }`.
+  Keep the provider and ID when editing the page, cells or size. Leaving one
+  out of the file keeps it on home. If its Android binding is missing after an
+  update or transfer, tap its tile to add it back in the same position.
 - What couldn't be read is in `errors.txt` next to it, and on the phone's home.
   A file that doesn't parse changes nothing, and isn't saved over until it's fixed.
 

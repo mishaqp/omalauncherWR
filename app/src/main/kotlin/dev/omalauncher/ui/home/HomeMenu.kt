@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import dev.omalauncher.AndroidWidgetPickerActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.OwlKind
@@ -77,6 +79,7 @@ fun HomeMenu(
 ) {
     if (!state.homeMenuOpen) return
     val engine = runtime.widgets
+    val context = LocalContext.current
     val agent = runtime.agents.default
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val scope = rememberCoroutineScope()
@@ -112,6 +115,10 @@ fun HomeMenu(
         MenuItem(stringResource(R.string.home_browse_store)) {
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
+        }
+        MenuItem(stringResource(R.string.android_widgets_title)) {
+            state.homeMenuOpen = false
+            AndroidWidgetPickerActivity.open(context, state.homeMenuPage, engine.layout.screen)
         }
         Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             ThemeStrip(

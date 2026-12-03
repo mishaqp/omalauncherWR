@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        runtime.appWidgets.startListening()
         runtime.widgets.homeStarted()
         runtime.screenStarted()
         BrowserPages.started(true)
@@ -191,9 +192,15 @@ class MainActivity : ComponentActivity() {
         away = true
         state.closeNow()
         runtime.usage.settle()
+        runtime.appWidgets.stopListening()
         runtime.widgets.homeStopped()
         runtime.screenStopped()
         BrowserPages.started(false)
+    }
+
+    override fun onDestroy() {
+        if (application is App) runtime.appWidgets.homeDestroyed()
+        super.onDestroy()
     }
 
     private fun shortcut(keyCode: Int): Boolean {

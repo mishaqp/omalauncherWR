@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">Android widget’ları</string>
+    <string name="android_widgets_search">widget ara</string>
+    <string name="android_widgets_none">kullanılabilir widget yok</string>
+    <string name="android_widgets_no_match">eşleşen widget yok</string>
+    <string name="android_widgets_restore">yeniden eklemek için dokun</string>
+    <string name="android_widgets_unavailable">widget kullanılamıyor</string>
+    <string name="android_widgets_reconfigure">widget ayarları</string>
+    <string name="android_widgets_loading">widget’lar yükleniyor…</string>
+    <string name="android_widgets_add_failed">widget eklenemedi</string>
+</resources>

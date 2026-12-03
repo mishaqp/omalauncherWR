@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">ویجت‌های Android</string>
+    <string name="android_widgets_search">جستجوی ویجت</string>
+    <string name="android_widgets_none">هیچ ویجتی در دسترس نیست</string>
+    <string name="android_widgets_no_match">هیچ ویجتی پیدا نشد</string>
+    <string name="android_widgets_restore">برای افزودن دوباره ضربه بزنید</string>
+    <string name="android_widgets_unavailable">ویجت در دسترس نیست</string>
+    <string name="android_widgets_reconfigure">تنظیمات ویجت</string>
+    <string name="android_widgets_loading">در حال بارگیری ویجت‌ها…</string>
+    <string name="android_widgets_add_failed">افزودن ویجت ممکن نشد</string>
+</resources>

@@ -6,7 +6,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import android.app.WallpaperManager
+import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +20,9 @@ import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.Folder
+import dev.omalauncher.widgets.AndroidWidget
+import dev.omalauncher.ui.AppWidgetTile
+import dev.omalauncher.ui.restoreAndroidWidget
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.Shortcut
@@ -47,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.padding
@@ -156,6 +162,14 @@ internal fun HomeScreen(
 
     val terminals = runtime.terminals
     val editing = state.editing != null || arrange.folder != null
+    val editedWidget = engine.androidWidgets.items.firstOrNull { it.key == state.editing }
+    val resizeAxes = if (editedWidget != null) {
+        val mode = runtime.appWidgets.provider(editedWidget.provider)?.resizeMode ?: AppWidgetProviderInfo.RESIZE_NONE
+        ResizeAxes(
+            horizontal = mode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
+            vertical = mode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
+        )
+    } else ResizeAxes()
     SideEffect { terminals.editing = editing }
     // A BackHandler composed later takes Back first.
     BackHandler(enabled = terminals.locked) { terminals.unlock() }
@@ -280,6 +294,10 @@ internal fun HomeScreen(
         when (item) {
             is WidgetItem -> engine.removeWidget(item.spec)
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
+            is AndroidWidget -> {
+                engine.androidWidgets.remove(item.key)
+                return
+            }
         }
         engine.layout.remove(item.key)
     }
@@ -411,8 +429,12 @@ internal fun HomeScreen(
                     .focusRequester(state.homeEntry)
                     .focusGroup(),
             selected = state.editing,
+            resizeAxes = resizeAxes,
             locked = terminals.locked,
-            onSelect = { state.editing = it },
+            onSelect = { key ->
+                engine.androidWidgets.items.firstOrNull { it.key == key }?.let { runtime.appWidgets.cancelTouch(it.id) }
+                state.editing = key
+            },
             actions = { item ->
                 val app = (item as? Shortcut)?.component?.let { runtime.androidApps.pinned(it, item.profile) }
                 val (menu, offered) =
@@ -436,6 +458,17 @@ internal fun HomeScreen(
                                 state.sharing = spec
                             }
                         }
+                        if (item is AndroidWidget) {
+                            val activity = LocalActivity.current
+                            val catalog = runtime.appWidgets
+                            val info = remember(item.id, catalog.providers) { catalog.boundInfo(item) }
+                            if (activity != null && info != null && catalog.reconfigurable(info)) {
+                                EditAction(stringResource(R.string.android_widgets_reconfigure)) {
+                                    state.editing = null
+                                    catalog.configure(activity, item.id, requestCode = 0)
+                                }
+                            }
+                        }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }
                 } }
@@ -446,7 +479,12 @@ internal fun HomeScreen(
             turned = turned,
             side = side,
             per = per,
-            onLongPressEmpty = { state.homeMenuOpen = true },
+            onLongPressEmpty = { page ->
+                state.homeMenuPage = page.takeIf { it >= 1 && !full(it) }
+                    ?: engine.pages.firstOrNull { it >= 1 && !full(it) }
+                    ?: (engine.pages.last() + 1).coerceAtLeast(1)
+                state.homeMenuOpen = true
+            },
             feed = { page ->
                 val agent = runtime.agents.default?.name
                 LauncherDirection {
@@ -621,6 +659,7 @@ private fun HomeTile(
     val engine = runtime.widgets
     val terminals = runtime.terminals
     val density = LocalDensity.current
+    val context = LocalContext.current
     val open: () -> Unit =
         when (item) {
             is WidgetItem -> { -> engine.tap(item.spec) }
@@ -629,6 +668,7 @@ private fun HomeTile(
                 runtime.open(item)
             }
             is Folder -> { -> arrange.folder = item.key }
+            is AndroidWidget -> { -> restoreAndroidWidget(context, runtime, item) }
         }
     var keyed by remember(item.key) { mutableStateOf(false) }
     val inside = remember(item.key) { FocusRequester() }
@@ -686,6 +726,7 @@ private fun HomeTile(
                 onTap = open,
                 dot = item.apps.any(runtime::hasDot),
             )
+        is AndroidWidget -> AppWidgetTile(item, runtime.appWidgets, highlighted, tile, onRestore = open)
     }
 }
 

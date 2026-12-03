@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.8 (versionCode 98)
+
+- Add Android widgets from the home screen's long-press menu. Browse or search installed apps' widgets, then move, resize or remove them on the home grid.
+- Read Android widgets saved by earlier Personal builds and keep their positions where there is room. Tap a detached widget to connect it again.
+
 ## 1.15.0-panel.7 (versionCode 97)
 
 - The coding agent reads the selected app drawer and its bottom search bar together, then asks what to change. A drawer restyle includes the search field. Opening the editor preserves the current search mode until a custom design is applied.

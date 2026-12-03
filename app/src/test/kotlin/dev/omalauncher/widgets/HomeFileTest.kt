@@ -34,6 +34,7 @@ class HomeFileTest {
         when (t) {
             is WidgetTile -> t
             is AppTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
+            is AndroidTile -> t
             is FolderTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
         }
 
@@ -89,6 +90,41 @@ class HomeFileTest {
         val decoded = HomeFile.decode(Toml.parse("[[page]]\ntiles = [ { widget = \"a.owl\" }, { app = \"b\", x = 2, y = 1 } ]\n"), 6)
         assertEquals(emptyList<String>(), decoded.problems)
         assertEquals(TilePage(listOf(WidgetTile("a.owl", null), AppTile("b", Cell(2, 1, 0, 0)))), decoded.layout.pages.single())
+    }
+
+    @Test fun keepsNativeWidgetIdsAndCellsFromOlderPersonalLayouts() {
+        val old = Toml.parse(
+            """
+            version = 1
+            columns = 6
+            [[page]]
+            tiles = [{ android = "org.example/.Clock", id = 42, x = 0, y = 1, w = 3, h = 2 }, { widget = "notes.owl" }]
+            [cover]
+            columns = 4
+            [[cover.page]]
+            tiles = [{ android = "org.example/.Clock", id = 42, x = 1, y = 0, w = 2, h = 3 }]
+            [unfolded]
+            columns = 12
+            [[unfolded.page]]
+            tiles = [{ android = "org.example/.Clock", id = 42, x = 7, y = 0, w = 4, h = 2 }]
+            """.trimIndent(),
+        )
+        val decoded = HomeFile.decode(old, 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(old, HomeFile.encode(old, decoded.layout, decoded.screens))
+    }
+
+    @Test fun rejectsNativeWidgetsWithoutAUsableIdAndKeepsOwlTiles() {
+        val old = Toml.parse(
+            """
+            [[page]]
+            tiles = [{ android = "org.example/.Clock" }, { android = "org.example/.Clock", id = 0 }, { widget = "notes.owl" }]
+            """.trimIndent(),
+        )
+        val decoded = HomeFile.decode(old, 6)
+        assertEquals(TilePage(listOf(WidgetTile("notes.owl"))), decoded.layout.pages.single())
+        assertEquals(2, decoded.problems.size)
+        assertTrue(decoded.problems.toString(), decoded.problems.all { " id " in it })
     }
 
     @Test fun saysWhatItCouldntRead() {

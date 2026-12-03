@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.zIndex
+import dev.omalauncher.widgets.AndroidWidget
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
@@ -186,6 +187,15 @@ internal data class GridPad(
 
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 
+@Immutable
+internal data class ResizeAxes(
+    val horizontal: Boolean = true,
+    val vertical: Boolean = true,
+)
+
+internal fun canSwapTiles(item: HomeItem, from: Cell, target: HomeItem, to: Cell): Boolean =
+    (item !is AndroidWidget && target !is AndroidWidget) || (from.w == to.w && from.h == to.h)
+
 private data class Edges(
     val left: Boolean,
     val top: Boolean,
@@ -193,6 +203,8 @@ private data class Edges(
     val bottom: Boolean,
 ) {
     val any get() = left || top || right || bottom
+
+    fun allowedBy(axes: ResizeAxes) = Edges(left && axes.horizontal, top && axes.vertical, right && axes.horizontal, bottom && axes.vertical)
 }
 
 /** Android's back gesture claims the outermost strip of the screen's side edges. */
@@ -259,11 +271,12 @@ internal fun HomeGrid(
     layout: WidgetLayout,
     arrange: Arrange,
     selected: String?,
+    resizeAxes: ResizeAxes,
     locked: Boolean,
     onSelect: (String?) -> Unit,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
-    onLongPressEmpty: () -> Unit,
+    onLongPressEmpty: (Int) -> Unit,
     feed: @Composable (Int) -> Unit,
     invite: @Composable () -> Unit,
     onNoRoom: (HomeItem) -> Unit,
@@ -336,6 +349,7 @@ internal fun HomeGrid(
         val sideGrab = with(density) { 36.dp.roundToPx() }
         val edge = with(density) { 28.dp.roundToPx() }
         val current by rememberUpdatedState(Triple(slots, grid to wide, selected))
+        val currentResizeAxes by rememberUpdatedState(resizeAxes)
         // The gesture below outlives recomposition.
         val lockedNow by rememberUpdatedState(locked)
 
@@ -451,7 +465,9 @@ internal fun HomeGrid(
                             val others = placedOn(page, g).filter { it.first.key != item.key }
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
-                            val target = under?.takeIf { groups || (!inFolder && !item.isFace && !it.first.isFace) }
+                            val target = under?.takeIf { (other, otherCell) ->
+                                groups || (!inFolder && !item.isFace && !other.isFace && canSwapTiles(item, cell, other, otherCell))
+                            }
                             val onlyFaces = isFacePage(page) && !item.isFace
                             arrange.grouping = groups
                             arrange.swapWith = target?.first?.key
@@ -473,8 +489,9 @@ internal fun HomeGrid(
                         arrange.drop()
                         when {
                             target != null && grouping && moved -> onGroup(item as Shortcut, target)
-                            target != null ->
-                                layout.cell(target.key)?.let { other ->
+                            target != null -> {
+                                val other = if (item is AndroidWidget || target is AndroidWidget) drop else layout.cell(target.key)
+                                if (other != null) {
                                     layout.set(target.key, cell)
                                     layout.set(item.key, other)
                                     if (page != from) {
@@ -482,6 +499,7 @@ internal fun HomeGrid(
                                         onMove(item, page)
                                     }
                                 }
+                            }
                             drop != null && moved -> {
                                 if (!item.isFace) layout.set(item.key, drop)
                                 if (page != from || inFolder) onMove(item, page)
@@ -578,13 +596,13 @@ internal fun HomeGrid(
                             arrange.holding = true
                             try {
                                 val rect = g.rect(item, cell)
-                                val edges = if (item.resizable) g.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
+                                val edges = if (item.resizable) g.edges(edgesAt(rect, selAt, grab, sideGrab).allowedBy(currentResizeAxes)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
                                         val others = placed.filter { it.first.key != item.key }.map { it.second }
                                         trackUntilUp(down.id) { position ->
-                                            val minW = item.minSize.first.coerceAtMost(g.cols)
-                                            val minH = item.minSize.second
+                                            val minW = item.minSize.first.coerceAtMost(cell.w)
+                                            val minH = item.minSize.second.coerceAtMost(cell.h)
                                             val p = g.local(position, selSide)
                                             val x0 = if (edges.left) g.colLine(p).coerceAtMost(cell.right - minW) else cell.x
                                             val x1 = if (edges.right) g.colLine(p).coerceAtLeast(cell.x + minW) else cell.right
@@ -614,14 +632,14 @@ internal fun HomeGrid(
                             withTimeoutOrNull(CLAIM_MS) { while (true) awaitPointerEvent(PointerEventPass.Initial) }
                             if (claims.at < held - viewConfiguration.longPressTimeoutMillis) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onLongPressEmpty()
+                                onLongPressEmpty(page)
                             }
                             return@awaitEachGesture
                         }
                         if (!awaitLongPress(down.id, start)) return@awaitEachGesture
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (hit == null) {
-                            onLongPressEmpty()
+                            onLongPressEmpty(page)
                             return@awaitEachGesture
                         }
                         onSelect(hit.first.key)
@@ -648,7 +666,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    TiledPage(page, itemsOn(page), layout, g, arrange, selected, resizeAxes, tile, actions, onNoRoom, feed, invite)
                                 }
                             }
                         }
@@ -734,6 +752,7 @@ private fun TiledPage(
     grid: Grid,
     arrange: Arrange,
     selected: String?,
+    resizeAxes: ResizeAxes,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
     onNoRoom: (HomeItem) -> Unit,
@@ -806,12 +825,17 @@ private fun TiledPage(
                         size = androidx.compose.ui.geometry.Size(r.width.toFloat(), r.height.toFloat()),
                         style = Stroke(3.dp.toPx()),
                     )
-                    for (p in listOf(
-                        Offset(r.center.x.toFloat(), r.top.toFloat()),
-                        Offset(r.center.x.toFloat(), r.bottom.toFloat()),
-                        Offset(r.left.toFloat(), r.center.y.toFloat()),
-                        Offset(r.right.toFloat(), r.center.y.toFloat()),
-                    )) {
+                    val points = buildList {
+                        if (resizeAxes.vertical) {
+                            add(Offset(r.center.x.toFloat(), r.top.toFloat()))
+                            add(Offset(r.center.x.toFloat(), r.bottom.toFloat()))
+                        }
+                        if (resizeAxes.horizontal) {
+                            add(Offset(r.left.toFloat(), r.center.y.toFloat()))
+                            add(Offset(r.right.toFloat(), r.center.y.toFloat()))
+                        }
+                    }
+                    for (p in points) {
                         drawCircle(Palette.background, handle / 2f + 2.dp.toPx(), p)
                         drawCircle(Palette.accent, handle / 2f, p)
                     }
@@ -819,7 +843,7 @@ private fun TiledPage(
                 // Android honours at most 200dp of back gesture exclusion per edge.
                 val zoneW = with(density) { 48.dp.roundToPx() }
                 val zoneH = minOf(r.height, with(density) { 160.dp.roundToPx() })
-                for (x in listOf(r.left, r.right)) {
+                for (x in if (resizeAxes.horizontal) listOf(r.left, r.right) else emptyList()) {
                     Box(
                         Modifier
                             .offset { IntOffset(x - zoneW / 2, r.center.y - zoneH / 2) }

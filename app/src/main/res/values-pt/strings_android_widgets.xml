@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">widgets do Android</string>
+    <string name="android_widgets_search">procurar um widget</string>
+    <string name="android_widgets_none">nenhum widget disponível</string>
+    <string name="android_widgets_no_match">nenhum widget encontrado</string>
+    <string name="android_widgets_restore">toque para adicionar novamente</string>
+    <string name="android_widgets_unavailable">widget indisponível</string>
+    <string name="android_widgets_reconfigure">configurações do widget</string>
+    <string name="android_widgets_loading">carregando widgets…</string>
+    <string name="android_widgets_add_failed">não foi possível adicionar o widget</string>
+</resources>

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.AndroidWidget
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
@@ -217,7 +218,13 @@ private val RowGap = 8.dp
 
 @Composable
 private fun pageContents(items: List<HomeItem>): String {
-    val widgets = items.filterIsInstance<WidgetItem>().map { it.spec.name }
+    val widgets = items.mapNotNull {
+        when (it) {
+            is WidgetItem -> it.spec.name
+            is AndroidWidget -> it.label
+            else -> null
+        }
+    }
     val apps = items.size - widgets.size
     val appCount = if (apps > 0) pluralStringResource(R.plurals.pages_apps, apps, apps) else null
     return (widgets + listOfNotNull(appCount)).joinToString(", ").ifEmpty { stringResource(R.string.pages_empty) }

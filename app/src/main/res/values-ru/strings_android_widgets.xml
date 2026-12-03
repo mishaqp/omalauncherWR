@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">Виджеты Android</string>
+    <string name="android_widgets_search">Найти виджет</string>
+    <string name="android_widgets_none">Нет доступных виджетов</string>
+    <string name="android_widgets_no_match">Подходящих виджетов нет</string>
+    <string name="android_widgets_restore">Нажмите, чтобы добавить снова</string>
+    <string name="android_widgets_unavailable">Виджет недоступен</string>
+    <string name="android_widgets_reconfigure">Настройки виджета</string>
+    <string name="android_widgets_loading">Загрузка виджетов…</string>
+    <string name="android_widgets_add_failed">Не удалось добавить виджет</string>
+</resources>

@@ -15,6 +15,12 @@ data class AppTile(
     override val cell: Cell? = null,
 ) : Tile
 
+data class AndroidTile(
+    val provider: String,
+    val id: Int,
+    override val cell: Cell? = null,
+) : Tile
+
 data class FolderTile(
     val name: String?,
     val apps: List<String>,
@@ -61,6 +67,8 @@ object HomeFile {
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>" or "owl:<file>".
+        |# An Android widget added on the phone uses { android = "pkg/provider", id = 42 }. Keep its
+        |# provider and id when moving it. Leaving one out keeps it on home.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
@@ -114,12 +122,16 @@ object HomeFile {
         when (tile) {
             is WidgetTile -> out["widget"] = tile.file
             is AppTile -> out["app"] = tile.app
+            is AndroidTile -> {
+                out["android"] = tile.provider
+                out["id"] = tile.id.toDouble()
+            }
             is FolderTile -> out["folder"] = tile.name.orEmpty()
         }
         tile.cell?.let { c ->
             out["x"] = c.x.toDouble()
             out["y"] = c.y.toDouble()
-            if (tile is WidgetTile) {
+            if (tile is WidgetTile || tile is AndroidTile) {
                 out["w"] = c.w.toDouble()
                 out["h"] = c.h.toDouble()
             }
@@ -193,26 +205,39 @@ object HomeFile {
         problems: MutableList<String>,
     ): Tile? {
         if (t !is Map<*, *>) {
-            problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" } or { folder = \"…\", apps = [...] }"
+            problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" }, { folder = \"…\", apps = [...] } or { android = \"…\", id = 42 }"
             return null
         }
-        val kinds = listOf("widget", "app", "folder").filter { it in t }
+        val kinds = listOf("widget", "app", "folder", "android").filter { it in t }
         if (kinds.size != 1) {
-            problems += "$where: a tile is one of widget, app or folder"
+            problems += "$where: a tile is one of widget, app, folder or android"
             return null
         }
         val kind = kinds[0]
-        val known = setOf(kind, "x", "y", "w", "h") + if (kind == "folder") setOf("apps") else emptySet()
+        val known = setOf(kind, "x", "y", "w", "h") + when (kind) {
+            "folder" -> setOf("apps")
+            "android" -> setOf("id")
+            else -> emptySet()
+        }
         for (k in t.keys) if (k !in known) problems += "$where: $k isn't a $kind tile's"
         val name = t[kind] as? String
         if (name == null || (kind != "folder" && name.isBlank())) {
             problems += "$where: $kind takes a name in quotes"
             return null
         }
-        val cell = cell(t, kind == "widget", where, problems)
+        val cell = cell(t, kind == "widget" || kind == "android", where, problems)
         return when (kind) {
             "widget" -> WidgetTile(name, cell)
             "app" -> AppTile(name, cell)
+            "android" -> {
+                val id = (t["id"] as? Double)
+                    ?.takeIf { it == Math.rint(it) && it >= Int.MIN_VALUE && it <= Int.MAX_VALUE && it != 0.0 }
+                    ?.toInt()
+                if (id == null) {
+                    problems += "$where: id takes the Android widget's nonzero integer id from this phone"
+                    null
+                } else AndroidTile(name, id, cell)
+            }
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
                 if (t["apps"] !is List<*> || apps.size != (t["apps"] as List<*>).size) problems += "$where: apps takes a list of apps in quotes"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">أدوات Android</string>
+    <string name="android_widgets_search">البحث عن أداة</string>
+    <string name="android_widgets_none">لا توجد أدوات متاحة</string>
+    <string name="android_widgets_no_match">لا توجد أدوات مطابقة</string>
+    <string name="android_widgets_restore">انقر لإضافتها مجددًا</string>
+    <string name="android_widgets_unavailable">الأداة غير متاحة</string>
+    <string name="android_widgets_reconfigure">إعدادات الأداة</string>
+    <string name="android_widgets_loading">جارٍ تحميل الأدوات…</string>
+    <string name="android_widgets_add_failed">تعذّرت إضافة الأداة</string>
+</resources>

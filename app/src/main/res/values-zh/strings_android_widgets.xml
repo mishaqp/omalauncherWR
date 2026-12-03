@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_widgets_title">Android 小组件</string>
+    <string name="android_widgets_search">查找小组件</string>
+    <string name="android_widgets_none">没有可用的小组件</string>
+    <string name="android_widgets_no_match">没有匹配的小组件</string>
+    <string name="android_widgets_restore">点按以重新添加</string>
+    <string name="android_widgets_unavailable">小组件不可用</string>
+    <string name="android_widgets_reconfigure">小组件设置</string>
+    <string name="android_widgets_loading">正在加载小组件…</string>
+    <string name="android_widgets_add_failed">无法添加小组件</string>
+</resources>

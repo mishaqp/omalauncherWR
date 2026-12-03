@@ -233,7 +233,7 @@ class WidgetLayout(
 
     fun owner(items: List<HomeItem>): HomeItem? {
         val face = items.filter { it.isFace }.sortedBy { !pages.containsKey(it.key) }.firstOrNull() ?: return null
-        return face.takeIf { items.none { !it.isFace && cells[it.key] != null } }
+        return face.takeIf { items.none { !it.isFace && it !is AndroidWidget && cells[it.key] != null } }
     }
 
     /** Never rewrites saved cells: a page made small for a while (keyboard, rotation) must not destroy the user's layout. */
@@ -245,7 +245,8 @@ class WidgetLayout(
         grid = cols to rows
         val owner = owner(items)
         if (owner != null) return items.filter { it.key != owner.key }
-        var changed = false
+        val displaced = relocateAndroidWidgets(items)
+        var changed = displaced.isNotEmpty()
         val homeless = ArrayList<HomeItem>()
         for (item in items) {
             if (item.isFace) {
@@ -253,7 +254,7 @@ class WidgetLayout(
                 continue
             }
             if (cells[item.key] != null) continue
-            val spot = freeSpot(item, items, cols, rows)
+            val spot = freeSpot(item, items, cols, rows, displaced[item.key])
             if (spot == null) {
                 homeless += item
                 continue
@@ -263,6 +264,25 @@ class WidgetLayout(
         }
         if (changed) save()
         return homeless
+    }
+
+    private fun relocateAndroidWidgets(items: List<HomeItem>): Map<String, Pair<Int, Int>> {
+        val widgets = items.filterIsInstance<AndroidWidget>()
+        if (widgets.isEmpty()) return emptyMap()
+        val occupied = items.filterNot { it is AndroidWidget }.mapNotNull { item ->
+            cells[item.key]?.let { if (item.resizable) it else it.copy(w = 1, h = 1) }
+        }.toMutableList()
+        val displaced = HashMap<String, Pair<Int, Int>>()
+        for (widget in widgets) {
+            val cell = cells[widget.key] ?: continue
+            if (occupied.any { it.overlaps(cell) }) {
+                displaced[widget.key] = cell.w to cell.h
+                cells.remove(widget.key)
+            } else {
+                occupied += cell
+            }
+        }
+        return displaced
     }
 
     fun claim(
@@ -284,10 +304,11 @@ class WidgetLayout(
         items: List<HomeItem>,
         cols: Int,
         rows: Int,
+        preferredSize: Pair<Int, Int>? = null,
     ): Cell? {
         // Shortcuts always show as 1x1, whatever an old saved cell says.
         val others = items.mapNotNull { other -> if (other.key == item.key) null else cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
-        val (pw, ph) = item.size ?: (cols / 2 to 3)
+        val (pw, ph) = preferredSize ?: item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
         val h = ph.coerceIn(1, rows)
         for (y in 0..rows - h) for (x in 0..cols - w) {
@@ -302,6 +323,25 @@ class WidgetLayout(
         screen: Screen = this.screen,
     ) {
         cellsOf.getValue(screen).remove(name)
+    }
+
+    internal fun copyPlacement(from: String, to: String): Boolean {
+        val previous = Screen.entries.associateWith { cell(to, it) to page(to, it) }
+        for (screen in Screen.entries) {
+            cell(from, screen)?.let { set(to, it, screen) }
+            page(from, screen)?.let { pagesOf.getValue(screen)[to] = it }
+        }
+        if (!layoutEditor().commit()) {
+            for ((screen, at) in previous) {
+                val (cell, page) = at
+                if (cell == null) clearCell(to, screen) else set(to, cell, screen)
+                val pages = pagesOf.getValue(screen)
+                if (page == null) pages.remove(to) else pages[to] = page
+            }
+            return false
+        }
+        pageStamp++
+        return true
     }
 
     fun remove(name: String) {
@@ -334,6 +374,11 @@ class WidgetLayout(
     fun pagePx(metrics: android.util.DisplayMetrics) = pageSize ?: (metrics.widthPixels to (metrics.heightPixels * 0.8f).toInt())
 
     fun save() {
+        layoutEditor().apply()
+        onSave()
+    }
+
+    private fun layoutEditor(): android.content.SharedPreferences.Editor {
         val data = JSONObject().put("columns", mainColumns)
         for ((screen, c) in columnsBy) data.put("columns${suffix(screen)}", c.intValue)
         for (screen in Screen.entries) {
@@ -342,8 +387,7 @@ class WidgetLayout(
             for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
             data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
         }
-        prefs.edit().putString(LAYOUT, Versioned.write(VERSION, data)).apply()
-        onSave()
+        return prefs.edit().putString(LAYOUT, Versioned.write(VERSION, data))
     }
 
     var onSave: () -> Unit = {}

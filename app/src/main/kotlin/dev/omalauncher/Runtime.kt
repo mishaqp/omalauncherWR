@@ -115,6 +115,7 @@ class Runtime(
     val gestures = Gestures(context, style)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)
+    val appWidgets = AppWidgetCatalog(context)
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     private val audio = AudioBridge(proot)
@@ -288,6 +289,7 @@ class Runtime(
     fun start() {
         if (started) return
         started = true
+        appWidgets.start()
         scope.launch {
             canSaveHomeLayout = withContext(Dispatchers.IO) {
                 val preserved = runCatching {
@@ -300,6 +302,7 @@ class Runtime(
                 agents.load()
                 preserved.isSuccess
             }
+            appWidgets.cleanExpiredRequests(widgets.androidWidgets.ids)
             if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
             widgets.start()
             themes.load()
