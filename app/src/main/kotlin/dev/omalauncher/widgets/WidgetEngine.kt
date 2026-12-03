@@ -1252,6 +1252,7 @@ class WidgetEngine(
             `omalauncher kwgt pages` and `omalauncher kwgt begin <face.owl>` let this session create a KWGT draft for a home page.
             You do not need to ask the user to open another agent. You can put KWGT over a full-screen OWL face. `omalauncher kwgt apply`
             sets the preset and initial size and position, `kwgt layout` moves and resizes, and `kwgt apps` returns exact app tap actions.
+            On a full-screen face, use `kwgt apply-free` to place a new widget in dp or percentages and `kwgt layout-free` to update its frame.
             Read ~/${KwgtDraft.GUEST_DIR}/README.md for the workflow from an existing chat and the syntax.
 
             ## Other devices

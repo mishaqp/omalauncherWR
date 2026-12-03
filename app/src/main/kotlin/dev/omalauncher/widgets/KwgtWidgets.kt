@@ -46,7 +46,14 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val screen get() = metrics.screen
     }
 
-    private data class Spot(val page: Int, val metrics: HomeGridMetrics, val cell: Cell, val mainPage: Int)
+    private data class Spot(
+        val page: Int,
+        val metrics: HomeGridMetrics,
+        val cell: Cell?,
+        val mainPage: Int,
+        val frame: FaceFrame? = null,
+        val rect: androidx.compose.ui.unit.IntRect? = null,
+    )
 
     private data class Target(val id: Int, var archive: File, var awaiting: File? = null)
 
@@ -126,9 +133,17 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current") else Answer.Usage(KWGT_USAGE)
             "edit" -> return if (args.size == 2) editFromBridge(token) else Answer.Usage(KWGT_USAGE)
         }
-        if (token == null || command !in setOf("apply", "apps", "layout")) return Answer.Usage(KWGT_USAGE)
+        if (token == null || command !in setOf("apply", "apps", "layout", "apply-free", "layout-free")) return Answer.Usage(KWGT_USAGE)
         val draft = drafts[token] ?: return Answer.Denied("use omalauncher kwgt begin <page or face.owl> or kwgt edit <id> to start a draft in this session")
         if (command == "apps") return if (args.size == 3 && args[2].isNotBlank()) apps(args[2]) else Answer.Usage(KWGT_USAGE)
+        if (command == "apply-free" || command == "layout-free") {
+            val frame = FaceFrame.parse(args.drop(2)) ?: return Answer.Usage("use <width> <height> <left> <top>, for example 80% 88dp center bottom-16dp")
+            if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
+            if (draft.session.face == null) return Answer.Error("free placement is only available on a full-screen OWL face")
+            if (command == "layout-free") return relayout(draft, 2, 1, null, frame)
+            if (draft.target != null) return Answer.Usage("use kwgt layout-free to move or resize an existing widget, and kwgt apply without dimensions to edit its preset")
+            return install(draft, 2, 1, null, frame)
+        }
         val width = args.getOrNull(2)?.toIntOrNull()
         val height = args.getOrNull(3)?.toIntOrNull()
         val x = args.getOrNull(4)?.toIntOrNull()
@@ -173,17 +188,20 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                         put("columns", number(metrics.columns))
                         put("rows", number(metrics.rows))
                         put("turned", bool(metrics.turned))
+                        metrics.viewport?.let { put("viewportDp", viewportFields(it)) }
                     }
                     put("kwgt", Lst(items.filterIsInstance<AndroidWidget>().filter { it.provider == PROVIDER }.map { widget ->
                         Obj(buildMap {
                             put("id", number(widget.id))
                             put("title", Str(widget.label))
                             layout.cell(widget.key, screen)?.let { putAll(cellFields(it)) }
+                            layout.faceFrame(widget.key, screen)?.let { put("frame", frameFields(it, metrics)) }
                         })
                     }))
                     put("occupied", Lst(items.mapNotNull { item ->
                         if (item.isFace || (face != null && !item.isFaceLayer)) null
-                        else layout.cell(item.key, screen)?.let { cell -> Obj(cellFields(cell) + ("key" to Str(item.key))) }
+                        else layout.faceFrame(item.key, screen)?.let { Obj(mapOf("key" to Str(item.key), "frame" to frameFields(it, metrics))) }
+                            ?: layout.cell(item.key, screen)?.let { cell -> Obj(cellFields(cell) + ("key" to Str(item.key))) }
                     }))
                 })
             }),
@@ -219,7 +237,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         put("page", number(session.page))
         put("columns", number(session.columns))
         put("rows", number(session.rows))
-        drafts[session.token]?.let { put("turned", bool(it.metrics.turned)) }
+        drafts[session.token]?.let {
+            put("turned", bool(it.metrics.turned))
+            it.metrics.viewport?.let { area -> put("viewportDp", viewportFields(area)) }
+        }
         session.face?.let { put("face", Str(it)) }
         session.seedPath?.let { put("seedDir", Str(it)) }
     }))
@@ -237,10 +258,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }))
     }
 
-    private suspend fun install(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?): Answer {
+    private suspend fun install(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, frame: FaceFrame? = null): Answer {
         val info = catalog.resolve(PROVIDER) ?: return Answer.Error("install or re-enable Kustom Widget (KWGT) in the same Android profile")
         val version = versionCode() ?: return Answer.Error("this version of KWGT does not expose its external preset loader")
-        if (spot(draft, width, height, origin) == null) return noRoom(draft, width, height)
+        if (spot(draft, width, height, origin, frame = frame) == null) return noRoom(draft, width, height, frame)
         val token = draft.session.token
         running = token
         var id = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -255,7 +276,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Denied("Android did not allow the bind. If Omalauncher shows a widget permission notification, tap it. If notifications are disabled, keep Home visible when retrying from this same session")
             }
             if (!bound(id)) return Answer.Error("Android did not bind the requested KWGT widget")
-            val destination = spot(draft, width, height, origin) ?: return noRoom(draft, width, height)
+            val destination = spot(draft, width, height, origin, frame = frame) ?: return noRoom(draft, width, height, frame)
             updateSize(id, destination)
             if (awaitStatus(id, 12_000L) { true } == null) return Answer.Error("KWGT did not register the new Android widget ID; check that KWGT has completed its first-run setup")
             fire(id, ready.name, version)
@@ -263,15 +284,17 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Error("KWGT did not confirm the preset '$title'. Check that KWGT Pro is active and correct preset.json before retrying")
             }
             if (!bound(id)) return Answer.Error("the KWGT binding was removed while the preset was loading")
-            val final = spot(draft, width, height, origin) ?: return noRoom(draft, width, height)
+            val final = spot(draft, width, height, origin, frame = frame) ?: return noRoom(draft, width, height, frame)
+            if (final.rect != null && final.rect != destination.rect) updateSize(id, final)
             val otherFaces = draft.session.face?.let { face ->
                 Screen.entries.filter { it != Screen.MAIN && it != draft.screen && layout.has(it) }.associateWith { facePage(it, face) }
             }.orEmpty()
             val widget = AndroidWidget(id, final.page, info.provider, title, width to height, 1 to 1,
                 faceLayer = draft.session.face != null, hiddenLayerScreens = otherFaces.filterValues { it == null }.keys)
-            layout.set(widget.key, final.cell, draft.screen)
+            storeSpot(widget, final, draft.screen)
             if (!widgets.androidWidgets.add(widget, draft.screen, mainPage = final.mainPage, otherPages = otherFaces.mapNotNull { (screen, page) -> page?.let { screen to it } }.toMap())) {
                 layout.clearCell(widget.key, draft.screen)
+                layout.setFaceFrame(widget.key, null, draft.screen)
                 return Answer.Error("could not save the widget on the home screen")
             }
             installed = true
@@ -346,19 +369,25 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         return item.copy(size = size)
     }
 
-    private fun relayout(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>): Answer {
+    private fun relayout(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, frame: FaceFrame? = null): Answer {
         val id = draft.target?.id ?: return Answer.Error("apply this draft before changing its placement")
         val widget = placement(draft, id) ?: return Answer.Error("the widget from this draft was removed")
         if (!bound(id)) return Answer.Error("the original KWGT widget is no longer bound")
         val page = widgets.itemsByPageOn(draft.screen)[widget.page].orEmpty()
         val face = layout.owner(page, draft.screen)?.key
+        if (frame != null && (face == null || face != draft.session.face)) return Answer.Error("the original full-screen OWL face isn't available")
         if (face != null && !widget.faceLayer) return Answer.Error("this widget is not an overlay on that page")
         val metrics = layout.measured(face != null)?.takeIf { it.screen == draft.screen } ?: draft.metrics
         val current = draft.copy(session = draft.session.copy(page = widget.page, face = face), metrics = metrics)
-        val where = spot(current, width, height, origin, exceptId = id) ?: return noRoom(current, width, height)
-        layout.set(widget.key, where.cell, draft.screen)
+        val where = spot(current, width, height, origin, exceptId = id, frame = frame) ?: return noRoom(current, width, height, frame)
+        storeSpot(widget, where, draft.screen)
         layout.save()
         return success(widget.copy(size = width to height), draft.screen, "layout-updated")
+    }
+
+    private fun storeSpot(widget: AndroidWidget, spot: Spot, screen: Screen) {
+        val cell = spot.cell
+        if (cell != null) layout.set(widget.key, cell, screen) else layout.setFaceFrame(widget.key, requireNotNull(spot.frame), screen)
     }
 
     private fun archives() = presetDirectory(context).listFiles().orEmpty().toList()
@@ -420,7 +449,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun newGridPage(pages: Map<Int, List<HomeItem>>) = (pages.keys.filter { it > 0 }.maxOrNull() ?: 0) + 1
 
-    private fun spot(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, exceptId: Int? = null): Spot? {
+    private fun spot(draft: Draft, width: Int, height: Int, origin: Pair<Int, Int>?, exceptId: Int? = null, frame: FaceFrame? = null): Spot? {
         if (!widgets.home.acceptsPlacements) return null
         val face = draft.session.face
         val pages = widgets.itemsByPageOn(draft.screen)
@@ -429,36 +458,60 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             draft.newGrid && draft.target == null -> newGridPage(pages)
             else -> draft.session.page
         }
-        val metrics = layout.measured(face != null)?.takeIf { it.screen == draft.screen } ?: draft.metrics
+        val metrics = layout.measured(face != null)?.takeIf { it.screen == draft.screen } ?: if (frame == null) draft.metrics else return null
         val cols = metrics.columns.takeIf { it == layout.columnsOf(draft.screen) } ?: return null
         val rows = metrics.rows
-        if (width !in 1..cols || height !in 1..rows) return null
+        if (frame == null && (width !in 1..cols || height !in 1..rows)) return null
+        if (frame != null && (face == null || layout.screen != draft.screen)) return null
         val onPage = pages[page].orEmpty().filterNot { it is AndroidWidget && it.id == exceptId }
         if (face == null && (isFacePage(page) || onPage.any(HomeItem::isFace))) return null
         val layerItems = if (face == null) onPage else onPage.filter(HomeItem::isFaceLayer)
-        val occupied = layerItems.mapNotNull { item -> layout.cell(item.key, draft.screen)?.let { if (item.resizable) it else it.copy(w = 1, h = 1) } }.toMutableList()
-        for (item in layerItems.filter { layout.cell(it.key, draft.screen) == null }) {
+        val viewport = metrics.viewport
+        val floating = viewport?.let { area ->
+            layerItems.mapNotNull { item -> layout.faceFrame(item.key, draft.screen)?.resolve(area, fit = true) }
+        }.orEmpty()
+        fun clear(c: Cell) = metrics.gridRect(c)?.let { r -> floating.none(r::intersectsFrame) } ?: true
+        val occupied = layerItems.mapNotNull { item ->
+            val cell = layout.cell(item.key, draft.screen) ?: return@mapNotNull null
+            val sized = if (item.resizable) cell else cell.copy(w = 1, h = 1)
+            if (face == null) sized else metrics.fitCell(sized)
+        }.toMutableList()
+        for (item in layerItems.filter { layout.cell(it.key, draft.screen) == null && layout.faceFrame(it.key, draft.screen) == null }) {
             val (w, h) = item.size ?: (cols / 2 to 3)
-            kwgtFreeCell(cols, rows, w.coerceIn(1, cols), h.coerceIn(1, rows), occupied)?.let(occupied::add)
+            kwgtFreeCell(cols, rows, w.coerceIn(1, cols), h.coerceIn(1, rows), occupied, fits = ::clear)?.let(occupied::add)
         }
-        val cell = kwgtFreeCell(cols, rows, width, height, occupied, origin) ?: return null
+        val rect = frame?.let {
+            val bounds = it.resolve(viewport ?: return null) ?: return null
+            if (floating.any(bounds::intersectsFrame) || occupied.mapNotNull(metrics::gridRect).any(bounds::intersectsFrame)) return null
+            bounds
+        }
+        val cell = if (frame == null) kwgtFreeCell(cols, rows, width, height, occupied, origin, ::clear) ?: return null else null
         val main = when {
             draft.screen == Screen.MAIN -> page
             face != null -> facePage(Screen.MAIN, face) ?: return null
             draft.remote -> newGridPage(widgets.itemsByPageOn(Screen.MAIN))
             else -> 1
         }
-        return Spot(page, metrics, cell, main)
+        return Spot(page, metrics, cell, main, frame, rect)
     }
 
-    private fun noRoom(draft: Draft, width: Int, height: Int) =
+    private fun noRoom(draft: Draft, width: Int, height: Int, frame: FaceFrame?) = if (frame == null) {
         Answer.Error("the requested ${width}x$height rectangle does not fit on ${draft.session.face ?: "page ${draft.session.page}"}; check the grid and choose an open position")
+    } else {
+        Answer.Error("the free frame does not fit or overlaps another KWGT widget; check the current screen and viewportDp with kwgt pages")
+    }
 
     private fun updateSize(id: Int, spot: Spot) {
-        val (cellW, cellH, gap) = spot.metrics.geometry
-        val density = context.resources.displayMetrics.density
-        val dimensions = GridDimensions(cellW / density, cellH / density, gap / density, spot.metrics.turned)
-        val (w, h) = dimensions.dp(spot.cell.w, spot.cell.h)
+        val (w, h) = if (spot.rect != null) {
+            val density = requireNotNull(spot.metrics.viewport).density
+            (spot.rect.width / density).roundToInt().coerceAtLeast(1) to (spot.rect.height / density).roundToInt().coerceAtLeast(1)
+        } else {
+            val (cellW, cellH, gap) = spot.metrics.geometry
+            val density = context.resources.displayMetrics.density
+            val dimensions = GridDimensions(cellW / density, cellH / density, gap / density, spot.metrics.turned)
+            val cell = requireNotNull(spot.cell)
+            dimensions.dp(cell.w, cell.h)
+        }
         manager.updateAppWidgetOptions(id, Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w)
@@ -519,17 +572,38 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun cellFields(cell: Cell) = mapOf("x" to number(cell.x), "y" to number(cell.y), "columns" to number(cell.w), "rows" to number(cell.h))
 
+    private fun viewportFields(v: FaceViewport) = Obj(mapOf(
+        "width" to Num(v.width.toDouble() / v.density),
+        "height" to Num(v.height.toDouble() / v.density),
+    ))
+
+    private fun frameFields(frame: FaceFrame, metrics: HomeGridMetrics?) = Obj(buildMap {
+        listOf("width", "height", "left", "top").zip(frame.words).forEach { (key, text) -> put(key, Str(text)) }
+        metrics?.viewport?.let { v ->
+            frame.resolve(v, fit = true)?.let { r ->
+                put("boundsDp", Obj(mapOf("x" to Num((r.left - v.left).toDouble() / v.density), "y" to Num((r.top - v.top).toDouble() / v.density),
+                    "width" to Num(r.width.toDouble() / v.density), "height" to Num(r.height.toDouble() / v.density))))
+            }
+        }
+    })
+
     private fun success(widget: AndroidWidget, screen: Screen, operation: String) = Answer.Ok(Obj(buildMap {
         put("id", number(widget.id))
         put("title", Str(widget.label))
         put("page", number(widget.page))
         put("screen", Str(screen.key))
-        put("columns", number(widget.size.first))
-        put("rows", number(widget.size.second))
-        layout.cell(widget.key, screen)?.let { putAll(cellFields(it)) }
         val face = layout.owner(widgets.itemsByPageOn(screen)[widget.page].orEmpty(), screen)?.key
         if (face != null) put("face", Str(face))
-        layout.measured(face != null)?.takeIf { it.screen == screen }?.let { put("turned", bool(it.turned)) }
+        val metrics = layout.measured(face != null)?.takeIf { it.screen == screen }
+        val frame = layout.faceFrame(widget.key, screen)
+        if (frame != null) {
+            put("frame", frameFields(frame, metrics))
+        } else {
+            put("columns", number(widget.size.first))
+            put("rows", number(widget.size.second))
+            layout.cell(widget.key, screen)?.let { putAll(cellFields(it)) }
+        }
+        metrics?.let { put("turned", bool(it.turned)) }
         put("operation", Str(operation))
     }))
 
@@ -538,7 +612,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt pages | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt pages | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }

@@ -19,6 +19,20 @@ class HomeFileTest {
         assertEquals(emptyList<String>(), decoded.problems)
     }
 
+    @Test fun aFreeFrameSurvivesAHomeFileRoundTrip() {
+        val raw = """
+            version = 1
+            [[page]]
+            face = "dashboard.owl"
+            overlays = [{ android = "org.kustom.widget/.providers.WidgetProvider1x1", id = 17, frame = ["80%", "88dp", "center", "bottom-16dp"] }]
+        """.trimIndent()
+        val decoded = HomeFile.decode(Toml.parse(raw), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        val written = Toml.write(HomeFile.encode(emptyMap(), decoded.layout), HomeFile.HEADER)
+        assertTrue(written.contains("bottom-16dp"))
+        assertEquals(decoded.layout, HomeFile.decode(Toml.parse(written), 6).layout)
+    }
+
     private val layout =
         HomeLayout(
             6,

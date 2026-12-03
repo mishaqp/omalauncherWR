@@ -98,6 +98,39 @@ class AndroidWidgetsTest {
         assertNull(restored.cell(old, Screen.COVER))
     }
 
+    @Test fun freeFramesPersistAndCanMoveBackToTheGridOnOneScreenOnly() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val old = AndroidWidget.keyOf(42)
+        val replacement = AndroidWidget.keyOf(72)
+        val frame = requireNotNull(FaceFrame.parse(listOf("80%", "88dp", "center", "bottom-16dp")))
+        val cover = Cell(1, 0, 3, 2)
+        layout.set(old, cover, Screen.COVER)
+        layout.set(old, Cell(0, 1, 2, 2), Screen.MAIN)
+        layout.setFaceFrame(old, frame, Screen.MAIN)
+        layout.save()
+        assertEquals(frame, WidgetLayout(prefs).faceFrame(old, Screen.MAIN))
+        assertNull(WidgetLayout(prefs).cell(old, Screen.MAIN))
+        assertTrue(layout.copyPlacement(old, replacement))
+        assertEquals(frame, WidgetLayout(prefs).faceFrame(replacement, Screen.MAIN))
+        assertEquals(cover, WidgetLayout(prefs).cell(replacement, Screen.COVER))
+        layout.set(replacement, Cell(3, 4, 1, 2), Screen.MAIN)
+        layout.save()
+        assertNull(WidgetLayout(prefs).faceFrame(replacement, Screen.MAIN))
+        assertEquals(cover, WidgetLayout(prefs).cell(replacement, Screen.COVER))
+        assertEquals(frame, WidgetLayout(prefs).faceFrame(old, Screen.MAIN))
+    }
+
+    @Test fun automaticallyMovingAFreeWidgetToTheGridDoesNotKeepTwoPlacements() {
+        val layout = WidgetLayout(Prefs())
+        val widget = AndroidWidget(42, 1, ComponentName("org.kustom.widget", "Widget"), "Player", 2 to 1, 1 to 1, faceLayer = true)
+        val frame = requireNotNull(FaceFrame.parse(listOf("80%", "88dp", "center", "bottom-16dp")))
+        layout.setFaceFrame(widget.key, frame)
+        assertTrue(layout.place(listOf(widget), cols = 4, rows = 8).isEmpty())
+        assertNull(layout.faceFrame(widget.key))
+        assertEquals(Cell(0, 0, 2, 1), layout.cell(widget.key))
+    }
+
     @Test fun failedGridWriteDoesNotMoveTheOriginalPlacementToANewBinding() {
         val prefs = Prefs()
         val layout = WidgetLayout(prefs)

@@ -29,6 +29,8 @@ import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.HomeGridMetrics
+import dev.omalauncher.widgets.FaceViewport
+import dev.omalauncher.widgets.intersectsFrame
 import dev.omalauncher.widgets.WidgetLayout
 import dev.omalauncher.widgets.isFaceLayer
 import kotlin.math.roundToInt
@@ -105,6 +107,8 @@ private class Grid(
     val cellW = across / (if (turned) rows else cols).toFloat()
     val cellH = down / (if (turned) cols else rows).toFloat()
 
+    fun viewport(density: Float) = FaceViewport(pad.left, pad.top, width - pad.left - pad.right, height - pad.top - pad.bottom, density)
+
     fun rect(c: Cell) =
         if (turned) {
             rect(c.y, c.x, c.bottom, c.right)
@@ -179,6 +183,14 @@ private fun WidgetLayout.placed(
     val tiles = if (owner == null) items else items.filter(HomeItem::isFaceLayer)
     val placed = tiles.mapNotNull { item -> cell(item.key)?.let { item to g.fit(it, item) } }
     return if (owner == null) placed else listOf(owner to Cell(0, 0, g.cols, g.rows)) + placed
+}
+
+private fun WidgetLayout.floating(items: List<HomeItem>, grid: Grid, density: Float): List<Pair<HomeItem, IntRect>> {
+    if (owner(items) == null) return emptyList()
+    val viewport = grid.viewport(density)
+    return items.filter(HomeItem::isFaceLayer).mapNotNull { item ->
+        faceFrame(item.key)?.resolve(viewport, fit = true)?.let { item to it }
+    }
 }
 
 internal fun acceptsHomeDrop(item: HomeItem, page: Int, owner: HomeItem?): Boolean =
@@ -352,7 +364,7 @@ internal fun HomeGrid(
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
             layout.tileMetrics = HomeGridMetrics(layout.screen, grid.cols, grid.rows, Triple(grid.cellW, grid.cellH, gap), turned)
-            layout.faceMetrics = HomeGridMetrics(layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned)
+            layout.faceMetrics = HomeGridMetrics(layout.screen, wide.cols, wide.rows, Triple(wide.cellW, wide.cellH, gap), turned, wide.viewport(density.density))
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
@@ -385,7 +397,7 @@ internal fun HomeGrid(
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(pager) {
+                .pointerInput(pager, density.density) {
                     suspend fun AwaitPointerEventScope.moveDrag(
                         downId: PointerId,
                         start: Offset,
@@ -494,6 +506,12 @@ internal fun HomeGrid(
                                     val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
                                     Cell(x, y, cell.w, cell.h).takeIf { n -> others.none { it.second.overlaps(n) } }
                                 }
+                            val preview = arrange.preview
+                            if (preview != null && !item.isFace && layout.floating(itemsOn(page), g, density.density).any { (_, rect) -> rect.intersectsFrame(g.rect(preview)) }) {
+                                arrange.preview = null
+                                arrange.swapWith = null
+                                arrange.grouping = false
+                            }
                         }
                         val page = arrange.page
                         val target = arrange.swapWith?.let { key -> itemsOn(page).firstOrNull { it.key == key } }
@@ -602,7 +620,14 @@ internal fun HomeGrid(
                         val selSide = sideOf(sel, shown)
                         val selectedItem = shown.getOrNull(selSide)?.let { p -> placedOn(p, g).firstOrNull { it.first.key == sel } }
                         val selAt = g.local(start, selSide.coerceAtLeast(0))
-                        if (selectedItem != null && arrange.bar?.has(selAt) == true) return@awaitEachGesture
+                        val selectedFree = shown.getOrNull(selSide)?.let { p -> layout.floating(itemsOn(p), g, density.density).firstOrNull { it.first.key == sel } }
+                        if ((selectedItem != null || selectedFree != null) && arrange.bar?.has(selAt) == true) return@awaitEachGesture
+                        if (selectedFree != null) {
+                            down.consume()
+                            if (!selectedFree.second.has(selAt)) onSelect(null)
+                            trackUntilUp(down.id)
+                            return@awaitEachGesture
+                        }
                         if (selectedItem != null) {
                             down.consume()
                             val (item, cell) = selectedItem
@@ -622,7 +647,8 @@ internal fun HomeGrid(
                                             val y0 = if (edges.top) g.rowLine(p).coerceAtMost(cell.bottom - minH) else cell.y
                                             val y1 = if (edges.bottom) g.rowLine(p).coerceAtLeast(cell.y + minH) else cell.bottom
                                             val next = Cell(x0, y0, x1 - x0, y1 - y0)
-                                            if (others.none { it.overlaps(next) }) layout.set(item.key, next)
+                                            val floating = layout.floating(itemsOn(shown[selSide]), g, density.density)
+                                            if (others.none { it.overlaps(next) } && floating.none { (_, r) -> r.intersectsFrame(g.rect(next)) }) layout.set(item.key, next)
                                         }
                                         layout.save()
                                     }
@@ -638,6 +664,15 @@ internal fun HomeGrid(
                             return@awaitEachGesture
                         }
 
+                        val freeHit = layout.floating(itemsOn(page), g, density.density).lastOrNull { (_, rect) -> rect.has(at) }
+                        if (freeHit != null) {
+                            if (awaitLongPress(down.id, start)) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSelect(freeHit.first.key)
+                                trackUntilUp(down.id)
+                            }
+                            return@awaitEachGesture
+                        }
                         val hit = placed.lastOrNull { (i, c) -> g.rect(i, c).has(at) }
                         if (hit?.first?.isFace == true) {
                             if (!awaitLongPress(down.id, start)) return@awaitEachGesture
@@ -774,14 +809,16 @@ private fun TiledPage(
 ) {
     val density = LocalDensity.current
     val carried = arrange.carry?.item?.key
-    val unplaced = items.filter { layout.cell(it.key) == null }.map { it.key }
+    val floating = layout.floating(items, grid, density.density)
+    val floatingKeys = floating.mapTo(HashSet()) { it.first.key }
+    val unplaced = items.filter { layout.cell(it.key) == null && it.key !in floatingKeys }.map { it.key }
     LaunchedEffect(items.map { it.key }, unplaced, grid.cols, grid.rows) {
         layout.place(items, grid.cols, grid.rows).forEach(onNoRoom)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pageWidth = constraints.maxWidth
         val faceSelected = items.any { it.key == selected && it.isFace }
-        if ((selected != null && !faceSelected) || (carried != null && arrange.folder == null)) {
+        if ((selected != null && !faceSelected && selected !in floatingKeys) || (carried != null && arrange.folder == null)) {
             Canvas(Modifier.fillMaxSize()) {
                 for (x in 0 until grid.cols) {
                     for (y in 0 until grid.rows) {
@@ -812,26 +849,26 @@ private fun TiledPage(
             }
         }
         if (carried != null) DropPreview(page, grid, arrange)
-        val placed = layout.placed(items, grid)
-        for ((item, cell) in placed) {
+        val placed = layout.placed(items, grid).map { (item, cell) -> item to grid.rect(item, cell) } + floating
+        for ((item, rect) in placed) {
             if (item.key == carried) continue
-            val rect = grid.rect(item, cell)
             androidx.compose.runtime.key(item.key) {
                 render(
                     item,
                     Modifier
                         .offset { IntOffset(rect.left, rect.top) }
                         .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
-                        .zIndex(if (item.isFace) -1f else 0f),
+                        .zIndex(if (item.isFace) -1f else if (item.key in floatingKeys) 1f else 0f),
                     selected == item.key || arrange.swapWith == item.key,
                 )
             }
         }
-        val (sel, selCell) = placed.firstOrNull { it.first.key == selected } ?: (null to null)
-        if (sel != null && selCell != null && carried == null) {
-            val r = grid.rect(sel, selCell)
+        val selection = placed.firstOrNull { it.first.key == selected }
+        if (selection != null && carried == null) {
+            val (sel, r) = selection
             val handle = with(density) { 14.dp.roundToPx() }
             if (sel.resizable) {
+                val free = sel.key in floatingKeys
                 Canvas(Modifier.fillMaxSize().zIndex(2f)) {
                     drawRect(
                         Palette.accent,
@@ -839,7 +876,7 @@ private fun TiledPage(
                         size = androidx.compose.ui.geometry.Size(r.width.toFloat(), r.height.toFloat()),
                         style = Stroke(3.dp.toPx()),
                     )
-                    val points = buildList {
+                    val points = if (free) emptyList() else buildList {
                         if (resizeAxes.vertical) {
                             add(Offset(r.center.x.toFloat(), r.top.toFloat()))
                             add(Offset(r.center.x.toFloat(), r.bottom.toFloat()))
@@ -857,7 +894,7 @@ private fun TiledPage(
                 // Android honours at most 200dp of back gesture exclusion per edge.
                 val zoneW = with(density) { 48.dp.roundToPx() }
                 val zoneH = minOf(r.height, with(density) { 160.dp.roundToPx() })
-                for (x in if (resizeAxes.horizontal) listOf(r.left, r.right) else emptyList()) {
+                for (x in if (!free && resizeAxes.horizontal) listOf(r.left, r.right) else emptyList()) {
                     Box(
                         Modifier
                             .offset { IntOffset(x - zoneW / 2, r.center.y - zoneH / 2) }

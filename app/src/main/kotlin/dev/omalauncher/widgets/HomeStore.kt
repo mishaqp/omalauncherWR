@@ -120,7 +120,7 @@ class HomeStore(
             val owner = layout.owner(items, screen)
             val overlays = if (owner == null) emptyList() else items.filterIsInstance<AndroidWidget>().filter { it.faceLayer }
             for (item in items) if (item is WidgetItem && item.isFace) {
-                pages += FacePage(item.key, if (item.key == owner?.key) overlays.map { AndroidTile(it.provider.flattenToShortString(), it.id, layout.cell(it.key, screen)) } else emptyList())
+                pages += FacePage(item.key, if (item.key == owner?.key) overlays.map { AndroidTile(it.provider.flattenToShortString(), it.id, layout.cell(it.key, screen), layout.faceFrame(it.key, screen)) } else emptyList())
             }
             val tiles =
                 items
@@ -152,6 +152,7 @@ class HomeStore(
         val placed = HashSet<String>()
         val moves = ArrayList<Pair<HomeItem, Int>>()
         val cells = HashMap<String, Cell?>()
+        val frames = HashMap<String, FaceFrame>()
         val prefix = "${screen.key}."
 
         fun item(
@@ -213,6 +214,10 @@ class HomeStore(
                     return@forEachIndexed
                 }
                 moves += item to page
+                if (entry is FacePage && tile is AndroidTile && tile.frame != null) {
+                    frames[item.key] = tile.frame
+                    return@forEachIndexed
+                }
                 val size = if (item is AndroidWidget) sizeOf(item, screen) else sizeOf(item.key, screen, specs, cols)
                 cells[item.key] = cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems)
             }
@@ -223,7 +228,11 @@ class HomeStore(
             for ((item, page) in moves) if (layout.page(item.key, screen) != page || (item is AndroidWidget && screen in item.hiddenLayerScreens)) {
                 engine.moveToPage(item, page, screen)
             }
-            for ((key, cell) in cells) if (cell == null) layout.clearCell(key, screen) else layout.set(key, cell, screen)
+            for ((key, cell) in cells) if (cell == null) {
+                layout.setFaceFrame(key, null, screen)
+                layout.clearCell(key, screen)
+            } else layout.set(key, cell, screen)
+            for ((key, frame) in frames) layout.setFaceFrame(key, frame, screen)
             layout.save()
         } finally {
             applying = false
@@ -244,6 +253,7 @@ class HomeStore(
         val apps = ArrayList<Shortcut>()
         val folders = ArrayList<FolderEntry>()
         val cells = HashMap<String, Cell?>()
+        val frames = HashMap<String, FaceFrame>()
         val known = shortcuts.items.associateBy { it.key }
         val savedWidgets = androidWidgets.items.associateBy { it.id }
 
@@ -338,7 +348,11 @@ class HomeStore(
                         size = 1 to 1
                     }
                 }
-                if (key in cells) return@forEachIndexed
+                if (key in cells || key in frames) return@forEachIndexed
+                if (entry is FacePage && tile is AndroidTile && tile.frame != null) {
+                    frames[key] = tile.frame
+                    return@forEachIndexed
+                }
                 cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidTile, taken, at, problems)
             }
         }
@@ -348,7 +362,11 @@ class HomeStore(
             for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
             for ((widget, page) in androids) if (widget.page != page) androidWidgets.move(widget.key, page, Screen.MAIN)
             shortcuts.replace(apps, folders)
-            for ((key, cell) in cells) if (cell == null) layout.clearCell(key, Screen.MAIN) else layout.set(key, cell, Screen.MAIN)
+            for ((key, cell) in cells) if (cell == null) {
+                layout.setFaceFrame(key, null, Screen.MAIN)
+                layout.clearCell(key, Screen.MAIN)
+            } else layout.set(key, cell, Screen.MAIN)
+            for ((key, frame) in frames) layout.setFaceFrame(key, frame, Screen.MAIN)
             layout.save()
         } finally {
             applying = false

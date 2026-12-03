@@ -130,6 +130,15 @@ class OmalauncherScriptTest {
         assertEquals(listOf("kwgt", "edit", "17"), received)
     }
 
+    @Test fun kwgtAcceptsFreePlacementWithoutLosingUnitsOrAnchors() {
+        for (command in listOf("apply-free", "layout-free")) {
+            val args = listOf("kwgt", command, "draft", "80%", "88dp", "center", "bottom-16dp")
+            assertEquals(0, run(*args.toTypedArray()).code)
+            assertEquals(args, received)
+        }
+        assertEquals(2, run("kwgt", "layout-free", "draft", "80%", "88dp", "center").code)
+    }
+
     @Test fun doubleDashPassesWordsThatStartWithADash() {
         assertEquals(0, run("notify", "--", "-5 degrees", "--out").code)
         assertEquals(listOf("notify", "-5 degrees", "--out"), received)

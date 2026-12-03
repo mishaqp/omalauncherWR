@@ -19,6 +19,7 @@ data class AndroidTile(
     val provider: String,
     val id: Int,
     override val cell: Cell? = null,
+    val frame: FaceFrame? = null,
 ) : Tile
 
 data class FolderTile(
@@ -72,6 +73,7 @@ object HomeFile {
         |# provider and id when moving it. Leaving one out keeps it on home.
         |# A face can have `overlays` with Android widget ids placed by the KWGT bridge. Their cells
         |# are relative to that face's full-width grid; keep the `face` and `overlays` in the same page.
+        |# A free overlay uses frame = ["80%", "88dp", "center", "bottom-16dp"] instead of x, y, w and h.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
@@ -130,6 +132,7 @@ object HomeFile {
             is AndroidTile -> {
                 out["android"] = tile.provider
                 out["id"] = tile.id.toDouble()
+                tile.frame?.let { out["frame"] = it.words }
             }
             is FolderTile -> out["folder"] = tile.name.orEmpty()
         }
@@ -191,7 +194,7 @@ object HomeFile {
                 null -> emptyList()
                 is List<*> -> value.mapIndexedNotNull { j, raw ->
                     val at = "$where, overlay ${j + 1}"
-                    when (val decoded = tile(raw, at, problems)) {
+                    when (val decoded = tile(raw, at, problems, overlay = true)) {
                         is AndroidTile -> decoded
                         null -> null
                         else -> null.also { problems += "$at: an overlay takes an Android widget id" }
@@ -220,6 +223,7 @@ object HomeFile {
         t: Any?,
         where: String,
         problems: MutableList<String>,
+        overlay: Boolean = false,
     ): Tile? {
         if (t !is Map<*, *>) {
             problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" }, { folder = \"…\", apps = [...] } or { android = \"…\", id = 42 }"
@@ -233,7 +237,7 @@ object HomeFile {
         val kind = kinds[0]
         val known = setOf(kind, "x", "y", "w", "h") + when (kind) {
             "folder" -> setOf("apps")
-            "android" -> setOf("id")
+            "android" -> if (overlay) setOf("id", "frame") else setOf("id")
             else -> emptySet()
         }
         for (k in t.keys) if (k !in known) problems += "$where: $k isn't a $kind tile's"
@@ -253,7 +257,16 @@ object HomeFile {
                 if (id == null) {
                     problems += "$where: id takes the Android widget's nonzero integer id from this phone"
                     null
-                } else AndroidTile(name, id, cell)
+                } else {
+                    val rawFrame = t["frame"].takeIf { overlay }
+                    val frame = (rawFrame as? List<*>)?.takeIf { it.size == 4 && it.all { word -> word is String } }
+                        ?.filterIsInstance<String>()?.let(FaceFrame::parse)
+                    if (rawFrame != null && (frame == null || setOf("x", "y", "w", "h").any(t::containsKey))) {
+                        problems += "$where: frame takes four measures in quotes and replaces x, y, w and h"
+                        return null
+                    }
+                    AndroidTile(name, id, cell, frame)
+                }
             }
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()

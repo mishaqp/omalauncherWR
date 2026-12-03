@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.12 (versionCode 102)
+
+- Position and resize KWGT widgets over full-screen OWL pages with dp or percentages, centered or aligned to an edge. Existing grid placement and ordinary home pages still work as before.
+
 ## 1.15.0-panel.11 (versionCode 101)
 
 - Create and edit KWGT presets from an already-open Codex session, including Codex connected to GPT. Inspect the active phone grid and place or resize a native widget at exact cell coordinates without starting another agent.

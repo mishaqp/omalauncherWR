@@ -55,7 +55,7 @@ internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): Str
         "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. Read $dir/README.md and $dir/preset-example.json, " +
             "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
             "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
-            (session.face?.let { "It belongs on top of the full-screen OWL face $it. " } ?: "") +
+            (session.face?.let { "It belongs on top of the full-screen OWL face $it. For dp or percent positions use kwgt apply-free and layout-free as described in the guide. " } ?: "") +
             "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows> [<x> <y>]` to add it at my chosen size and position. " +
             "Use `omalauncher kwgt layout ${session.token} <columns> <rows> <x> <y>` to move or resize it afterward. " +
             "For later changes, use the same draft and apply again without dimensions to update that widget in place. ${kwgtTapHelp(session)} " +
@@ -76,6 +76,7 @@ internal fun editKwgtCommand(agentBin: String, session: KwgtWidgets.Session): St
             "Ask me what to change and wait for my answer. Keep the existing design, data, assets and touch actions except for what I request. " +
             "Edit only this draft. ${kwgtTapHelp(session)} " +
             "After the change, run `omalauncher kwgt apply ${session.token}` to update the same native widget. " +
+            (if (session.face != null) "If I asked to move or resize it freely on the face, use kwgt layout-free as described in the guide. " else "") +
             "Do not add another widget or open the Kustom editor. Only say it updated after the command confirms the new revision.",
     )
     return "$prepare && $agent"

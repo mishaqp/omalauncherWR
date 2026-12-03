@@ -174,15 +174,15 @@ internal data class KwgtWidgetState(val configured: Boolean, val title: String?)
     fun matches(expected: String) = configured && title == expected
 }
 
-internal fun kwgtFreeCell(cols: Int, rows: Int, width: Int, height: Int, occupied: List<Cell>, origin: Pair<Int, Int>? = null): Cell? {
+internal fun kwgtFreeCell(cols: Int, rows: Int, width: Int, height: Int, occupied: List<Cell>, origin: Pair<Int, Int>? = null, fits: (Cell) -> Boolean = { true }): Cell? {
     if (width !in 1..cols || height !in 1..rows) return null
     origin?.let { (x, y) ->
         if (x !in 0..cols - width || y !in 0..rows - height) return null
-        return Cell(x, y, width, height).takeUnless { cell -> occupied.any(cell::overlaps) }
+        return Cell(x, y, width, height).takeIf { cell -> occupied.none(cell::overlaps) && fits(cell) }
     }
     for (y in 0..rows - height) for (x in 0..cols - width) {
         val cell = Cell(x, y, width, height)
-        if (occupied.none(cell::overlaps)) return cell
+        if (occupied.none(cell::overlaps) && fits(cell)) return cell
     }
     return null
 }

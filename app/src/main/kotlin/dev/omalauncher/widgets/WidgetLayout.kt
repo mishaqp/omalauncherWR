@@ -8,7 +8,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
+import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 data class Cell(
     val x: Int,
@@ -54,7 +56,34 @@ enum class Screen(
     fun fromMain(page: Int) = if (this == UNFOLDED && page >= 1) (page + 1) / 2 else page
 }
 
-internal data class HomeGridMetrics(val screen: Screen, val columns: Int, val rows: Int, val geometry: Triple<Float, Float, Int>, val turned: Boolean)
+internal data class HomeGridMetrics(
+    val screen: Screen,
+    val columns: Int,
+    val rows: Int,
+    val geometry: Triple<Float, Float, Int>,
+    val turned: Boolean,
+    val viewport: FaceViewport? = null,
+) {
+    fun fitCell(cell: Cell): Cell {
+        val w = cell.w.coerceIn(1, columns)
+        val h = cell.h.coerceIn(1, rows)
+        return Cell(cell.x.coerceIn(0, columns - w), cell.y.coerceIn(0, rows - h), w, h)
+    }
+
+    fun gridRect(cell: Cell): androidx.compose.ui.unit.IntRect? {
+        val at = viewport ?: return null
+        val (w, h, gap) = geometry
+        val c = fitCell(cell)
+        val x = if (turned) c.y else c.x
+        val y = if (turned) c.x else c.y
+        val cols = if (turned) c.h else c.w
+        val rows = if (turned) c.w else c.h
+        return androidx.compose.ui.unit.IntRect(
+            (at.left + x * w).roundToInt(), (at.top + y * h).roundToInt(),
+            (at.left + (x + cols) * w - gap).roundToInt(), (at.top + (y + rows) * h - gap).roundToInt(),
+        )
+    }
+}
 
 fun seedUnfolded(
     main: List<Triple<String, Int, Cell?>>,
@@ -81,6 +110,7 @@ class WidgetLayout(
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("widget_grid", Context.MODE_PRIVATE)
+    private val framesOf = Screen.entries.associateWith { mutableStateMapOf<String, FaceFrame>() }
     private val cellsOf = Screen.entries.associateWith { mutableStateMapOf<String, Cell>() }
     private val pagesOf = Screen.entries.associateWith { java.util.concurrent.ConcurrentHashMap<String, Int>() }
 
@@ -93,7 +123,7 @@ class WidgetLayout(
     private val cells get() = cellsOf.getValue(screen)
     private val pages get() = pagesOf.getValue(screen)
 
-    fun has(screen: Screen) = cellsOf.getValue(screen).isNotEmpty() || pagesOf.getValue(screen).isNotEmpty()
+    fun has(screen: Screen) = cellsOf.getValue(screen).isNotEmpty() || pagesOf.getValue(screen).isNotEmpty() || framesOf.getValue(screen).isNotEmpty()
 
     fun show(screen: Screen) {
         if (screen == this.screen) return
@@ -103,6 +133,7 @@ class WidgetLayout(
 
     fun reset(screen: Screen) {
         cellsOf.getValue(screen).clear()
+        framesOf.getValue(screen).clear()
         pagesOf.getValue(screen).clear()
         pageStamp++
         save()
@@ -139,6 +170,12 @@ class WidgetLayout(
         for (screen in Screen.entries) {
             val suffix = suffix(screen)
             data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellsOf.getValue(screen)::putAll)
+            data.optJSONObject("frames$suffix")?.let { frames ->
+                for (key in frames.keys()) {
+                    val words = frames.optJSONArray(key) ?: continue
+                    FaceFrame.parse(List(words.length().coerceAtMost(5)) { words.optString(it) })?.let { setFaceFrame(key, it, screen) }
+                }
+            }
             data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pagesOf.getValue(screen)[k] = p.optInt(k, 1) }
         }
     }
@@ -147,11 +184,10 @@ class WidgetLayout(
         screen: Screen,
         seed: Map<String, Pair<Int, Cell?>>,
     ) {
-        val cells = cellsOf.getValue(screen)
         val pages = pagesOf.getValue(screen)
         for ((key, at) in seed) {
             pages[key] = at.first
-            at.second?.let { cells[key] = it }
+            at.second?.let { set(key, it, screen) }
         }
         pageStamp++
         save()
@@ -218,8 +254,20 @@ class WidgetLayout(
         cell: Cell,
         screen: Screen = this.screen,
     ) {
+        framesOf.getValue(screen).remove(name)
         val cells = cellsOf.getValue(screen)
         if (cells[name] != cell) cells[name] = cell
+    }
+
+    fun faceFrame(name: String, screen: Screen = this.screen) = framesOf.getValue(screen)[name]
+
+    fun setFaceFrame(name: String, frame: FaceFrame?, screen: Screen = this.screen) {
+        if (frame == null) {
+            framesOf.getValue(screen).remove(name)
+        } else {
+            clearCell(name, screen)
+            if (faceFrame(name, screen) != frame) framesOf.getValue(screen)[name] = frame
+        }
     }
 
     fun portraitRows(size: String) = prefs.getInt(PORTRAIT_ROWS + size, 0).takeIf { it > 0 }
@@ -266,13 +314,13 @@ class WidgetLayout(
                 homeless += item
                 continue
             }
-            if (cells[item.key] != null) continue
+            if ((owner != null && faceFrame(item.key) != null) || cells[item.key] != null) continue
             val spot = freeSpot(item, available, cols, rows, displaced[item.key])
             if (spot == null) {
                 homeless += item
                 continue
             }
-            cells[item.key] = spot
+            set(item.key, spot)
             changed = true
         }
         if (changed) save()
@@ -308,7 +356,8 @@ class WidgetLayout(
         if (rest.any { it.isFace } && (owner == null || !item.isFaceLayer)) return false
         val (cols, rows) = measured(owner != null)?.let { it.columns to it.rows } ?: grid ?: return false
         place(rest, cols, rows)
-        cells[item.key] = freeSpot(item, if (owner == null) others else others.filter(HomeItem::isFaceLayer), cols, rows) ?: return false
+        val spot = freeSpot(item, if (owner == null) others else others.filter(HomeItem::isFaceLayer), cols, rows) ?: return false
+        set(item.key, spot)
         save()
         return true
     }
@@ -325,11 +374,12 @@ class WidgetLayout(
         val (pw, ph) = preferredSize ?: item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
         val h = ph.coerceIn(1, rows)
-        for (y in 0..rows - h) for (x in 0..cols - w) {
-            val c = Cell(x, y, w, h)
-            if (others.none { it.overlaps(c) }) return c
-        }
-        return null
+        val metrics = measured(face = true)?.takeIf { item.isFaceLayer && it.columns == cols && it.rows == rows }
+        val free = metrics?.viewport?.let { view -> items.mapNotNull { if (it.key == item.key) null else faceFrame(it.key)?.resolve(view, fit = true) } }.orEmpty()
+        return kwgtFreeCell(cols, rows, w, h, others, fits = { c ->
+            val rect = if (free.isEmpty()) null else metrics?.gridRect(c)
+            rect == null || free.none(rect::intersectsFrame)
+        })
     }
 
     fun clearCell(
@@ -340,14 +390,16 @@ class WidgetLayout(
     }
 
     internal fun copyPlacement(from: String, to: String): Boolean {
-        val previous = Screen.entries.associateWith { cell(to, it) to page(to, it) }
+        val previous = Screen.entries.associateWith { Triple(cell(to, it), page(to, it), faceFrame(to, it)) }
         for (screen in Screen.entries) {
             cell(from, screen)?.let { set(to, it, screen) }
+            faceFrame(from, screen)?.let { setFaceFrame(to, it, screen) }
             page(from, screen)?.let { pagesOf.getValue(screen)[to] = it }
         }
         if (!layoutEditor().commit()) {
             for ((screen, at) in previous) {
-                val (cell, page) = at
+                val (cell, page, frame) = at
+                setFaceFrame(to, frame, screen)
                 if (cell == null) clearCell(to, screen) else set(to, cell, screen)
                 val pages = pagesOf.getValue(screen)
                 if (page == null) pages.remove(to) else pages[to] = page
@@ -360,6 +412,7 @@ class WidgetLayout(
 
     fun remove(name: String) {
         for (c in cellsOf.values) c.remove(name)
+        for (f in framesOf.values) f.remove(name)
         for (p in pagesOf.values) p.remove(name)
         pageStamp++
         save()
@@ -399,6 +452,9 @@ class WidgetLayout(
             val suffix = suffix(screen)
             val json = JSONObject()
             for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
+            val frames = JSONObject()
+            for ((name, frame) in framesOf.getValue(screen)) frames.put(name, JSONArray(frame.words))
+            if (frames.length() > 0) data.put("frames$suffix", frames)
             data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
         }
         return prefs.edit().putString(LAYOUT, Versioned.write(VERSION, data))

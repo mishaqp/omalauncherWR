@@ -10,6 +10,15 @@ KWGT is an Android widget rendered by Kustom Widget, not an OWL program. You can
 
 If the Android system hasn't already allowed binds, the phone can show a permission notification while the same chat runs the command. The user only needs to approve Android's widget permission. If notifications are disabled, keep Home visible for that one approval and retry from this chat. KWGT Pro is needed. Do not open a second Codex, manually import the preset, or try to bypass Android permissions.
 
+## Free placement on an OWL face
+
+Use `omalauncher kwgt pages` and choose the exact face filename. For each face `viewportDp` is the available width and height in Android dp after insets and launcher padding. These are screen axes and are **not** swapped by `turned`. A normal home page still uses cells.
+
+- Create with `omalauncher kwgt apply-free <draft-id> 80% 88dp center bottom-16dp` to center an 88dp-tall widget, use 80% of the available width, and leave 16dp at the bottom of the safe area.
+- Move or resize with `omalauncher kwgt layout-free <draft-id> <width> <height> <left> <top>`. This keeps the same widget ID, preset and face. Width, height, left and top can be `dp` or `%` (left/width use the viewport's width, top/height its height). Both axes accept `center`, the horizontal axis also accepts `right` or `right-12dp`, the vertical axis `bottom` or `bottom-16dp`. Use `0dp` at the leading edge. To return to the grid, use `kwgt layout` with cell dimensions and coordinates.
+- Check `frame.boundsDp` in the reply and in `kwgt pages`. The command does not move another widget if the frame is outside the viewport or overlaps another widget. Keep existing frames on their own screen layout. If the screen temporarily becomes smaller, live bounds may fit to the viewport without rewriting the saved placement.
+- To edit the KWGT content, still use `kwgt apply <draft-id>` without dimensions. To move a freely placed widget use `layout-free` with the agent rather than dragging it on the grid.
+
 ## Design and apply the draft
 
 1. Make the assigned draft directory and copy `preset-example.json` into it as `preset.json`. Give it a new title (up to 80 characters), author and description. Keep the unlocked `preset_info` format, `version: 11`, `pflags: 0`, and a `RootLayerModule` with a `viewgroup_items` array. Use width and height in Kustom design units, at about the aspect ratio of the occupied cells. The launcher does not draw the layers.

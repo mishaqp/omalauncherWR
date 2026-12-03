@@ -54,6 +54,10 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   existing widget without changing its size
        omalauncher kwgt layout <draft-id> <columns> <rows> <x> <y>
                                   move and resize the placed widget on its page
+       omalauncher kwgt apply-free <draft-id> <width> <height> <left> <top>
+       omalauncher kwgt layout-free <draft-id> <width> <height> <left> <top>
+                                  place or move a KWGT on an OWL face, e.g.
+                                  80% 88dp center bottom-16dp
        omalauncher kwgt apps <draft-id> <name>
                                   look up launch actions for installed apps
        omalauncher devices        the connected devices (other phones, Omarchy
@@ -173,7 +177,7 @@ case $1 in
       [ $# -le 3 ] || usage
     elif [ "${2-}" = edit ]; then
       [ $# -eq 3 ] || usage
-    elif [ "${2-}" = layout ]; then
+    elif [[ ${2-} == layout || ${2-} == apply-free || ${2-} == layout-free ]]; then
       [ $# -eq 7 ] || usage
     else
       usage
