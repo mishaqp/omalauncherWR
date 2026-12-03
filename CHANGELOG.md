@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.15 (versionCode 105)
+
+- Add a native Eta-based assistant in Personal with a configurable OpenRouter model. Open it from Home or Settings, or open it with an existing widget as context. Its launcher actions use the existing OWL, KWGT and Arch services, without installing a second Linux or replacing Codex.
+
 ## 1.15.0-panel.14 (versionCode 104)
 
 - End stalled KWGT status checks without holding up the launcher, and confirm a repeated free placement without adding another widget if the first reply went missing.

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Eta chat</string>
+    <string name="eta_chat_settings">connection</string>
+    <string name="eta_chat_setup">Configure OpenRouter to start chatting.</string>
+    <string name="eta_chat_empty">Start a conversation.</string>
+    <string name="eta_chat_prompt">Type a message…</string>
+    <string name="eta_chat_model">OpenRouter model ID</string>
+    <string name="eta_chat_key">OpenRouter API key</string>
+    <string name="eta_chat_key_saved">A key is saved. Enter a new key to replace it.</string>
+    <string name="eta_chat_save">save</string>
+    <string name="eta_chat_config_invalid">Enter a model ID and an OpenRouter API key.</string>
+    <string name="eta_chat_storage_error">Could not read or save Eta data.</string>
+    <string name="eta_chat_run_error">Eta could not complete the request. Check the connection and model.</string>
+    <string name="eta_chat_http_error">OpenRouter returned HTTP %1$d.</string>
+    <string name="eta_chat_running">Waiting for Eta…</string>
+    <string name="eta_chat_cancelled">Request stopped.</string>
+    <string name="eta_chat_package_continues">The package installation may still finish in Linux.</string>
+    <string name="eta_chat_tool_running">Running %1$s</string>
+    <string name="eta_chat_tool_done">%1$s completed</string>
+    <string name="eta_chat_tool_error">%1$s failed</string>
+    <string name="eta_chat_tool_stopped">%1$s stopped</string>
+    <string name="eta_chat_user">You</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">Remove your API key from the message before sending.</string>
+    <string name="eta_chat_open_settings">Set up OpenRouter</string>
+    <string name="eta_chat_provider_data">Messages, selected file contents, and tool results are sent to the configured OpenRouter model.</string>
+    <string name="eta_chat_target">Editing %1$s</string>
+    <string name="eta_chat_clear">clear chat</string>
+    <string name="eta_chat_clear_question">Clear this chat history?</string>
+    <string name="eta_chat_clear_confirm">clear</string>
+    <string name="eta_chat_forget">remove key</string>
+</resources>

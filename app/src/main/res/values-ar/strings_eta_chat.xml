@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">محادثة Eta</string>
+    <string name="eta_chat_settings">الاتصال</string>
+    <string name="eta_chat_setup">أعِدّ OpenRouter لبدء المحادثة.</string>
+    <string name="eta_chat_empty">ابدأ محادثة.</string>
+    <string name="eta_chat_prompt">اكتب رسالة…</string>
+    <string name="eta_chat_model">معرّف نموذج OpenRouter</string>
+    <string name="eta_chat_key">مفتاح API لـ OpenRouter</string>
+    <string name="eta_chat_key_saved">يوجد مفتاح محفوظ. أدخل مفتاحًا جديدًا لاستبداله.</string>
+    <string name="eta_chat_save">حفظ</string>
+    <string name="eta_chat_config_invalid">أدخل معرّف النموذج ومفتاح API لـ OpenRouter.</string>
+    <string name="eta_chat_storage_error">تعذّرت قراءة بيانات Eta أو حفظها.</string>
+    <string name="eta_chat_run_error">تعذّر على Eta إكمال الطلب. تحقّق من الاتصال والنموذج.</string>
+    <string name="eta_chat_http_error">أعاد OpenRouter رمز HTTP %1$d.</string>
+    <string name="eta_chat_running">في انتظار Eta…</string>
+    <string name="eta_chat_cancelled">توقّف الطلب.</string>
+    <string name="eta_chat_package_continues">قد يستمر تثبيت الحزمة في Linux حتى يكتمل.</string>
+    <string name="eta_chat_tool_running">جارٍ تشغيل ⁨%1$s⁩</string>
+    <string name="eta_chat_tool_done">اكتمل ⁨%1$s⁩</string>
+    <string name="eta_chat_tool_error">فشل ⁨%1$s⁩</string>
+    <string name="eta_chat_tool_stopped">توقّف ⁨%1$s⁩</string>
+    <string name="eta_chat_user">أنت</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">أزِل مفتاح API من الرسالة قبل إرسالها.</string>
+    <string name="eta_chat_open_settings">إعداد OpenRouter</string>
+    <string name="eta_chat_provider_data">تُرسَل الرسائل ومحتويات الملفات المحددة ونتائج الأدوات إلى نموذج OpenRouter الذي أعددته.</string>
+    <string name="eta_chat_target">جارٍ تعديل ⁨%1$s⁩</string>
+    <string name="eta_chat_clear">مسح المحادثة</string>
+    <string name="eta_chat_clear_question">هل تريد مسح سجلّ هذه المحادثة؟</string>
+    <string name="eta_chat_clear_confirm">مسح</string>
+    <string name="eta_chat_forget">إزالة المفتاح</string>
+</resources>

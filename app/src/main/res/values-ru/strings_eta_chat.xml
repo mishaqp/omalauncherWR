@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Чат Eta</string>
+    <string name="eta_chat_settings">подключение</string>
+    <string name="eta_chat_setup">Настройте OpenRouter, чтобы начать общение.</string>
+    <string name="eta_chat_empty">Начните разговор.</string>
+    <string name="eta_chat_prompt">Напишите сообщение…</string>
+    <string name="eta_chat_model">ID модели OpenRouter</string>
+    <string name="eta_chat_key">Ключ API OpenRouter</string>
+    <string name="eta_chat_key_saved">Ключ сохранён. Чтобы заменить его, введите новый.</string>
+    <string name="eta_chat_save">сохранить</string>
+    <string name="eta_chat_config_invalid">Введите ID модели и ключ API OpenRouter.</string>
+    <string name="eta_chat_storage_error">Не удалось прочитать или сохранить данные Eta.</string>
+    <string name="eta_chat_run_error">Eta не удалось выполнить запрос. Проверьте подключение и модель.</string>
+    <string name="eta_chat_http_error">OpenRouter вернул ошибку HTTP %1$d.</string>
+    <string name="eta_chat_running">Ждём ответа Eta…</string>
+    <string name="eta_chat_cancelled">Запрос остановлен.</string>
+    <string name="eta_chat_package_continues">Установка пакета в Linux может завершиться после остановки чата.</string>
+    <string name="eta_chat_tool_running">Выполняется %1$s</string>
+    <string name="eta_chat_tool_done">%1$s: завершено</string>
+    <string name="eta_chat_tool_error">%1$s: ошибка</string>
+    <string name="eta_chat_tool_stopped">%1$s: остановлено</string>
+    <string name="eta_chat_user">Вы</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">Удалите ключ API из сообщения перед отправкой.</string>
+    <string name="eta_chat_open_settings">Настроить OpenRouter</string>
+    <string name="eta_chat_provider_data">Сообщения, содержимое выбранных файлов и результаты инструментов отправляются выбранной модели через OpenRouter.</string>
+    <string name="eta_chat_target">Редактирование %1$s</string>
+    <string name="eta_chat_clear">очистить чат</string>
+    <string name="eta_chat_clear_question">Очистить историю этого чата?</string>
+    <string name="eta_chat_clear_confirm">очистить</string>
+    <string name="eta_chat_forget">удалить ключ</string>
+</resources>

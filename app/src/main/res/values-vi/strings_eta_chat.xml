@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Trò chuyện với Eta</string>
+    <string name="eta_chat_settings">kết nối</string>
+    <string name="eta_chat_setup">Thiết lập OpenRouter để bắt đầu trò chuyện.</string>
+    <string name="eta_chat_empty">Bắt đầu một cuộc trò chuyện.</string>
+    <string name="eta_chat_prompt">Nhập tin nhắn…</string>
+    <string name="eta_chat_model">Mã mô hình OpenRouter</string>
+    <string name="eta_chat_key">Khóa API OpenRouter</string>
+    <string name="eta_chat_key_saved">Đã lưu một khóa. Hãy nhập khóa mới để thay thế.</string>
+    <string name="eta_chat_save">lưu</string>
+    <string name="eta_chat_config_invalid">Nhập mã mô hình và khóa API OpenRouter.</string>
+    <string name="eta_chat_storage_error">Không thể đọc hoặc lưu dữ liệu Eta.</string>
+    <string name="eta_chat_run_error">Eta không thể hoàn tất yêu cầu. Hãy kiểm tra kết nối và mô hình.</string>
+    <string name="eta_chat_http_error">OpenRouter trả về mã HTTP %1$d.</string>
+    <string name="eta_chat_running">Đang chờ Eta…</string>
+    <string name="eta_chat_cancelled">Đã dừng yêu cầu.</string>
+    <string name="eta_chat_package_continues">Gói có thể vẫn được cài đặt xong trong Linux.</string>
+    <string name="eta_chat_tool_running">Đang chạy %1$s</string>
+    <string name="eta_chat_tool_done">%1$s đã hoàn tất</string>
+    <string name="eta_chat_tool_error">%1$s thất bại</string>
+    <string name="eta_chat_tool_stopped">Đã dừng %1$s</string>
+    <string name="eta_chat_user">Bạn</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">Xóa khóa API khỏi tin nhắn trước khi gửi.</string>
+    <string name="eta_chat_open_settings">Thiết lập OpenRouter</string>
+    <string name="eta_chat_provider_data">Tin nhắn, nội dung các tệp đã chọn và kết quả từ công cụ được gửi đến mô hình OpenRouter đã thiết lập.</string>
+    <string name="eta_chat_target">Đang chỉnh sửa %1$s</string>
+    <string name="eta_chat_clear">xóa cuộc trò chuyện</string>
+    <string name="eta_chat_clear_question">Xóa lịch sử cuộc trò chuyện này?</string>
+    <string name="eta_chat_clear_confirm">xóa</string>
+    <string name="eta_chat_forget">xóa khóa</string>
+</resources>

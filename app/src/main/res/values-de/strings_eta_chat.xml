@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Eta-chat</string>
+    <string name="eta_chat_settings">verbindung</string>
+    <string name="eta_chat_setup">Richte OpenRouter ein, um zu chatten.</string>
+    <string name="eta_chat_empty">Starte ein Gespräch.</string>
+    <string name="eta_chat_prompt">Schreib eine Nachricht …</string>
+    <string name="eta_chat_model">OpenRouter-modell-ID</string>
+    <string name="eta_chat_key">OpenRouter-API-schlüssel</string>
+    <string name="eta_chat_key_saved">Ein Schlüssel ist gespeichert. Gib einen neuen ein, um ihn zu ersetzen.</string>
+    <string name="eta_chat_save">speichern</string>
+    <string name="eta_chat_config_invalid">Gib eine Modell-ID und einen OpenRouter-API-Schlüssel ein.</string>
+    <string name="eta_chat_storage_error">Eta-Daten konnten nicht gelesen oder gespeichert werden.</string>
+    <string name="eta_chat_run_error">Eta konnte die Anfrage nicht abschließen. Prüfe Verbindung und Modell.</string>
+    <string name="eta_chat_http_error">OpenRouter hat HTTP %1$d zurückgegeben.</string>
+    <string name="eta_chat_running">Warte auf Eta …</string>
+    <string name="eta_chat_cancelled">Anfrage gestoppt.</string>
+    <string name="eta_chat_package_continues">Die Paketinstallation unter Linux kann trotzdem noch abgeschlossen werden.</string>
+    <string name="eta_chat_tool_running">%1$s läuft</string>
+    <string name="eta_chat_tool_done">%1$s abgeschlossen</string>
+    <string name="eta_chat_tool_error">%1$s fehlgeschlagen</string>
+    <string name="eta_chat_tool_stopped">%1$s gestoppt</string>
+    <string name="eta_chat_user">Du</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">Entferne deinen API-Schlüssel aus der Nachricht, bevor du sie sendest.</string>
+    <string name="eta_chat_open_settings">OpenRouter einrichten</string>
+    <string name="eta_chat_provider_data">Nachrichten, Inhalte ausgewählter Dateien und Werkzeugergebnisse werden an das eingerichtete OpenRouter-Modell gesendet.</string>
+    <string name="eta_chat_target">%1$s bearbeiten</string>
+    <string name="eta_chat_clear">chat leeren</string>
+    <string name="eta_chat_clear_question">Diesen Chatverlauf leeren?</string>
+    <string name="eta_chat_clear_confirm">leeren</string>
+    <string name="eta_chat_forget">schlüssel entfernen</string>
+</resources>

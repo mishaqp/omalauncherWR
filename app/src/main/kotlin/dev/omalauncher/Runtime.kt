@@ -17,6 +17,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import dev.omalauncher.eta.EtaChatActivity
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -709,6 +710,12 @@ class Runtime(
 
     fun openVoice() {
         InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
+    }
+
+    fun openEta(target: String? = null) {
+        val intent = Intent(context, EtaChatActivity::class.java)
+        if (target != null) intent.putExtra(EtaChatActivity.EXTRA_TARGET, target)
+        InstantActivity.startInstantly(context, intent)
     }
 
     fun editByVoice(spec: WidgetSpec) {

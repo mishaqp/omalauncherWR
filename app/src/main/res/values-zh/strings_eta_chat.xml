@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Eta 聊天</string>
+    <string name="eta_chat_settings">连接</string>
+    <string name="eta_chat_setup">配置 OpenRouter 后即可开始聊天。</string>
+    <string name="eta_chat_empty">开始对话。</string>
+    <string name="eta_chat_prompt">输入消息…</string>
+    <string name="eta_chat_model">OpenRouter 模型 ID</string>
+    <string name="eta_chat_key">OpenRouter API 密钥</string>
+    <string name="eta_chat_key_saved">已保存密钥。输入新密钥可替换它。</string>
+    <string name="eta_chat_save">保存</string>
+    <string name="eta_chat_config_invalid">请输入模型 ID 和 OpenRouter API 密钥。</string>
+    <string name="eta_chat_storage_error">无法读取或保存 Eta 数据。</string>
+    <string name="eta_chat_run_error">Eta 未能完成请求。请检查连接和模型。</string>
+    <string name="eta_chat_http_error">OpenRouter 返回了 HTTP %1$d。</string>
+    <string name="eta_chat_running">正在等待 Eta 回复…</string>
+    <string name="eta_chat_cancelled">请求已停止。</string>
+    <string name="eta_chat_package_continues">软件包可能仍会在 Linux 中安装完成。</string>
+    <string name="eta_chat_tool_running">正在运行 %1$s</string>
+    <string name="eta_chat_tool_done">%1$s 已完成</string>
+    <string name="eta_chat_tool_error">%1$s 失败</string>
+    <string name="eta_chat_tool_stopped">%1$s 已停止</string>
+    <string name="eta_chat_user">你</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">请先从消息中移除 API 密钥，再发送。</string>
+    <string name="eta_chat_open_settings">配置 OpenRouter</string>
+    <string name="eta_chat_provider_data">消息、所选文件的内容和工具结果会发送到已配置的 OpenRouter 模型。</string>
+    <string name="eta_chat_target">正在编辑 %1$s</string>
+    <string name="eta_chat_clear">清除聊天</string>
+    <string name="eta_chat_clear_question">要清除这段聊天的历史记录吗？</string>
+    <string name="eta_chat_clear_confirm">清除</string>
+    <string name="eta_chat_forget">移除密钥</string>
+</resources>

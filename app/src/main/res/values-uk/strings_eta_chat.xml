@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_chat_title">Чат Eta</string>
+    <string name="eta_chat_settings">підключення</string>
+    <string name="eta_chat_setup">Налаштуйте OpenRouter, щоб почати спілкування.</string>
+    <string name="eta_chat_empty">Почніть розмову.</string>
+    <string name="eta_chat_prompt">Напишіть повідомлення…</string>
+    <string name="eta_chat_model">Ідентифікатор моделі OpenRouter</string>
+    <string name="eta_chat_key">Ключ API OpenRouter</string>
+    <string name="eta_chat_key_saved">Ключ збережено. Щоб замінити його, введіть новий.</string>
+    <string name="eta_chat_save">зберегти</string>
+    <string name="eta_chat_config_invalid">Введіть ідентифікатор моделі та ключ API OpenRouter.</string>
+    <string name="eta_chat_storage_error">Не вдалося прочитати або зберегти дані Eta.</string>
+    <string name="eta_chat_run_error">Eta не вдалося виконати запит. Перевірте підключення та модель.</string>
+    <string name="eta_chat_http_error">OpenRouter повернув код HTTP %1$d.</string>
+    <string name="eta_chat_running">Очікуємо на відповідь Eta…</string>
+    <string name="eta_chat_cancelled">Запит зупинено.</string>
+    <string name="eta_chat_package_continues">Встановлення пакета в Linux усе ще може завершитися.</string>
+    <string name="eta_chat_tool_running">Виконується %1$s</string>
+    <string name="eta_chat_tool_done">%1$s: завершено</string>
+    <string name="eta_chat_tool_error">%1$s: помилка</string>
+    <string name="eta_chat_tool_stopped">%1$s: зупинено</string>
+    <string name="eta_chat_user">Ви</string>
+    <string name="eta_chat_assistant">Eta</string>
+    <string name="eta_chat_key_in_message">Видаліть ключ API з повідомлення перед надсиланням.</string>
+    <string name="eta_chat_open_settings">Налаштувати OpenRouter</string>
+    <string name="eta_chat_provider_data">Повідомлення, вміст вибраних файлів і результати роботи інструментів надсилаються налаштованій моделі OpenRouter.</string>
+    <string name="eta_chat_target">Редагування %1$s</string>
+    <string name="eta_chat_clear">очистити чат</string>
+    <string name="eta_chat_clear_question">Очистити історію цього чату?</string>
+    <string name="eta_chat_clear_confirm">очистити</string>
+    <string name="eta_chat_forget">видалити ключ</string>
+</resources>

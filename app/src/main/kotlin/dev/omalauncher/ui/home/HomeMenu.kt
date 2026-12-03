@@ -136,6 +136,10 @@ fun HomeMenu(
                 state.open()
             }
         }
+        MenuItem(stringResource(R.string.eta_chat_title)) {
+            state.homeMenuOpen = false
+            runtime.openEta(state.homeMenuFace)
+        }
         MenuItem(stringResource(R.string.home_browse_store)) {
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)

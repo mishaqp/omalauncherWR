@@ -395,6 +395,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".eta.EtaChatActivity"
+            android:exported="false"
+            android:label="@string/eta_chat_title"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".VoiceActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
             android:exported="false"

@@ -3,6 +3,23 @@
 The MIT license in [LICENSE](LICENSE) covers Omalauncher's own code and artwork.
 It does not cover the files below, which stay under their owners' terms.
 
+## Eta native chat
+
+The native chat uses portions of [Eta v4.0.0](https://github.com/Mangi-11/Eta/tree/v4.0.0),
+Copyright © 2026 蛮吉 (Mangi-11), under the
+[GNU General Public License, version 3](https://github.com/Mangi-11/Eta/blob/v4.0.0/LICENSE).
+The launcher includes the [license text](app/src/main/assets/licenses/gpl-3.0.txt).
+
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaStream.kt` adapts the SSE event reader
+  from [ProviderSseReader.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/ProviderSseReader.kt)
+  and the indexed tool-call accumulation and assistant message construction from
+  [OpenAiChatCompletionsProvider.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/openai/OpenAiChatCompletionsProvider.kt).
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaAgent.kt` adapts the same provider's streaming
+  request and function definitions to OpenRouter. Omalauncher's transport, cancellation
+  handling, resource limits and local tool dispatch integrate it with this launcher.
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaTypingIndicator.kt` adapts the typing animation
+  from [`AITypingIndicator` in `ChatMessageItem.kt`](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L211-L238).
+
 ## Coding agent logos
 
 `art/icons/agent-*.svg`, and the PNGs rendered from them in

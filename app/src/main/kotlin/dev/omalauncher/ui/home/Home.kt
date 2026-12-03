@@ -482,6 +482,10 @@ internal fun HomeScreen(
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
+                        if (spec != null && !engine.isAgentWidget(spec)) EditAction(stringResource(R.string.eta_chat_title)) {
+                            state.editing = null
+                            runtime.openEta(spec.file.name)
+                        }
                         if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
                             EditAction(stringResource(R.string.home_share)) {
@@ -492,6 +496,10 @@ internal fun HomeScreen(
                         if (item is AndroidWidget) {
                             val editable = remember(item.id, runtime.appWidgets.providers) { runtime.kwgt.canEdit(item) }
                             if (editable) {
+                                EditAction(stringResource(R.string.eta_chat_title)) {
+                                    state.editing = null
+                                    runtime.openEta("kwgt:${item.id}")
+                                }
                                 val agent = runtime.agents.default?.name
                                 val label = if (agent == null) stringResource(R.string.home_edit) else stringResource(R.string.kwgt_edit_in_agent, agent)
                                 EditAction(label) {
