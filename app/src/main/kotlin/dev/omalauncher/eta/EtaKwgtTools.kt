@@ -31,7 +31,12 @@ internal class EtaKwgtTools(
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = try {
         when (name) {
-            "kwgt_inspect" -> inspect(arguments)
+            "kwgt_capabilities" -> {
+                require(arguments.length() == 0) { "kwgt_capabilities takes no arguments." }
+                native(listOf("capabilities"), null).etaResult()
+            }
+            "kwgt_inspect" -> readWidget("inspect", arguments)
+            "kwgt_preview" -> readWidget("preview", arguments)
             "kwgt_begin" -> begin(arguments)
             "kwgt_apps" -> lookup(arguments)
             "kwgt_design" -> design(arguments)
@@ -44,11 +49,11 @@ internal class EtaKwgtTools(
         etaError(e.message ?: "The KWGT operation failed.")
     }
 
-    private suspend fun inspect(args: JSONObject): EtaToolResult {
-        require(args.only("id")) { "kwgt_inspect accepts only an exact Android widget ID." }
+    private suspend fun readWidget(command: String, args: JSONObject): EtaToolResult {
+        require(args.only("id")) { "Supply only an exact Android widget ID." }
         val id = args.kwgtInteger("id", 1..Int.MAX_VALUE)
         require(target == null || target == "kwgt:$id") { "Use the KWGT widget selected for this chat." }
-        return native(listOf("inspect", id.toString()), null).etaResult()
+        return native(listOf(command, id.toString()), null).etaResult()
     }
 
     private suspend fun begin(args: JSONObject): EtaToolResult {

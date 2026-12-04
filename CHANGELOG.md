@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-panel.26 (versionCode 116)
+
+- Let Eta discover available Kustom software, preview support and the KWGT notification listener state through the existing Android widget bridge. No Remote Editor, web token or Android root is required for normal widget creation.
+- Ship a Kustom feature guide for Arch and Eta, accept safe bundled SVG artwork and add a graphite dashboard preset with weather, clock, battery and app shortcuts.
+
 ## 1.16.0-panel.25 (versionCode 115)
 
 - Give Arch agents a complete OWL and KWGT dashboard starter with original icons, native music actions and two switchable Kustom views. The studio command keeps the same draft when retrying placement.

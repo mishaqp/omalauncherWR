@@ -30,7 +30,7 @@ internal object KwgtDraft {
     private const val JSON_LIMIT = 1024 * 1024
     private const val ASSET_LIMIT = 8 * 1024 * 1024
     private const val TOTAL_LIMIT = 16 * 1024 * 1024
-    private val suffixes = mapOf("bitmaps" to setOf("png", "jpg", "jpeg", "webp"), "fonts" to setOf("ttf", "otf"), "icons" to setOf("ttf", "json"))
+    private val suffixes = mapOf("bitmaps" to setOf("png", "jpg", "jpeg", "webp", "svg"), "fonts" to setOf("ttf", "otf"), "icons" to setOf("ttf", "json"))
     private val assetName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
     fun pack(root: File, relative: Path, output: OutputStream, revision: String? = null): String {
@@ -86,7 +86,8 @@ internal object KwgtDraft {
             if (entry.name == "preset.json") continue
             val parts = entry.name.split('/')
             if (parts.size != 2 || !validAsset(parts[0], parts[1]) || ++count > 32) throw IOException("Invalid KWGT archive entry")
-            val data = read(entry, minOf(ASSET_LIMIT, left))
+            val data = read(entry, minOf(assetLimit(parts[1]), left))
+            validateAsset(parts[1], data)
             left -= data.size
             add(entry.name, data)
         }
@@ -145,7 +146,8 @@ internal object KwgtDraft {
                             throw IOException("Unsupported KWGT asset: $folder/$file")
                         }
                         if (++count > 32) throw IOException("Use no more than 32 KWGT assets")
-                        val data = read(assets, path.fileName, minOf(ASSET_LIMIT, left))
+                        val data = read(assets, path.fileName, minOf(assetLimit(file), left))
+                        validateAsset(file, data)
                         left -= data.size
                         zip.add("$folder/$file", data)
                     }
@@ -174,6 +176,16 @@ internal object KwgtDraft {
     }
 
     private fun validAsset(folder: String, file: String) = assetName.matches(file) && file.substringAfterLast('.').lowercase() in suffixes[folder].orEmpty()
+
+    private fun isSvg(file: String) = file.endsWith(".svg", ignoreCase = true)
+
+    private fun assetLimit(file: String) = if (isSvg(file)) KwgtSvg.LIMIT else ASSET_LIMIT
+
+    private fun validateAsset(file: String, data: ByteArray) {
+        if (isSvg(file) && !KwgtSvg.accepts(data)) {
+            throw IOException("Unsupported KWGT SVG: $file. Use simple self-contained SVG shapes, or export a PNG.")
+        }
+    }
 
     private fun titleOf(json: ByteArray): String {
         try {

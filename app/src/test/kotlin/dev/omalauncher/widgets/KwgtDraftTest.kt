@@ -39,6 +39,43 @@ class KwgtDraftTest {
         assertArrayEquals(bitmap.readBytes(), entries.getValue("bitmaps/sun.png"))
     }
 
+    @Test fun preservesABundledVectorThroughPlacementAndBothKindsOfEditing() {
+        val draft = files.newFolder()
+        val path = "bitmaps/sun.svg"
+        val preset = JSONObject(presetText())
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#AABBCC"/></svg>""".toByteArray()
+        val items = preset.getJSONObject("preset_root").getJSONArray("viewgroup_items")
+        items.put(JSONObject().put("internal_type", "BitmapModule").put("bitmap_mode", "VECTOR").put("bitmap_bitmap", "kfile://org.kustom.provider/$path"))
+        File(draft, "preset.json").writeText(preset.toString())
+        File(draft, path).apply { parentFile!!.mkdir(); writeBytes(svg) }
+        val archive = File(files.newFolder(), "41-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        archive.outputStream().use { pack(draft, it) }
+        val seed = files.newFolder()
+        KwgtDraft.seed(archive, seed)
+        assertArrayEquals(svg, File(seed, path).readBytes())
+        val edit = ByteArrayOutputStream()
+        KwgtDraft.packNative(archive, File(seed, "preset.json").readBytes(), edit, null)
+        val entries = ZipInputStream(edit.toByteArray().inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes() }
+        }
+        assertArrayEquals(svg, entries.getValue(path))
+        val editedItems = JSONObject(entries.getValue("preset.json").decodeToString()).getJSONObject("preset_root").getJSONArray("viewgroup_items")
+        val vector = editedItems.getJSONObject(editedItems.length() - 1)
+        assertEquals("VECTOR", vector.getString("bitmap_mode"))
+        assertEquals("kfile://org.kustom.provider/$path", vector.getString("bitmap_bitmap"))
+    }
+
+    @Test fun failsClearlyWhenAVectorUsesUnsupportedElements() {
+        val draft = files.newFolder()
+        File(draft, "preset.json").writeText(presetText())
+        File(draft, "bitmaps/sun.svg").apply {
+            parentFile!!.mkdir()
+            writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text>sun</text></svg>""")
+        }
+        val problem = runCatching { pack(draft, ByteArrayOutputStream()) }.exceptionOrNull()
+        assertTrue(problem is IOException && problem.message.orEmpty().contains("Unsupported KWGT SVG: sun.svg"))
+    }
+
     @Test fun doesNotPackageLinksOrUnrelatedFiles() {
         val draft = files.newFolder()
         File(draft, "preset.json").writeText(presetText())

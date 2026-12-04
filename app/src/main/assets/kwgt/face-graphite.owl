@@ -1,0 +1,179 @@
+face "Graphite Daily" {
+  meta { owl: 11; description: "Graphite and teal home with live Kustom cards and hand-drawn Android shortcuts"; version: "1.0"; license: "MIT"; category: "productivity" }
+  page: 99
+  padding: 0
+  background: #232727
+
+  source now = clock every 1m
+  source apps = android.apps
+
+  let personal = (apps ?? []).filter(a => a.profile == null)
+  let phone = personal.find(a => contains(["com.google.android.dialer", "com.android.dialer", "com.samsung.android.dialer", "org.fossify.phone"], a.package))
+  let messages = personal.find(a => contains(["com.google.android.apps.messaging", "com.android.messaging", "com.android.mms", "com.samsung.android.messaging", "org.fossify.messages"], a.package))
+  let browser = personal.find(a => contains(["com.android.chrome", "com.mi.globalbrowser", "org.mozilla.firefox", "com.sec.android.app.sbrowser", "com.brave.browser", "com.android.browser"], a.package))
+  let camera = personal.find(a => contains(["com.android.camera", "com.android.camera2", "com.google.android.GoogleCamera", "com.sec.android.app.camera", "net.sourceforge.opencamera"], a.package))
+  let frequent = personal.filter(a => a.last != null).sortBy(a => -(a.score ?? 0)).take(4)
+  let palette = #405D59
+  let panel = #171C1C
+  let ink = #F1F2EC
+  let quiet = #A5B8B4
+  let teal = #7BA6A1
+  let contentWidth = tileWidth ?? 380
+  let contentHeight = (tileHeight ?? 730) - (screenInset ?? 0)
+  let compact = contentHeight < 560
+  let side = clamp(contentWidth * 0.055, 13, 30)
+  let dockSize = clamp((contentWidth - side * 2 - 30) / 4, 25, compact ? 48 : clamp(contentHeight * 0.083, 46, 61))
+  let cardHeight = clamp(contentHeight * 0.17, 90, 110)
+
+  component Glyph(symbol, tint = ink) {
+    Canvas {
+      size: 25
+      if symbol == "phone" {
+        arc(12.5, 6, 9.5, 120, 120, stroke: tint, width: 3, cap: round)
+        line(4, 13, 7, 11, stroke: tint, width: 3, cap: round)
+        line(21, 13, 18, 11, stroke: tint, width: 3, cap: round)
+      } else if symbol == "messages" {
+        rect(3, 5, 19, 13, radius: 5, fill: tint)
+        path([[8, 15], [12, 15], [8, 21]], closed: true, fill: tint)
+        line(8, 11.5, 17, 11.5, stroke: panel, width: 2, cap: round)
+      } else if symbol == "browser" {
+        circle(12.5, 12.5, 9, stroke: tint, width: 2)
+        arc(12.5, 12.5, 4.5, 0, 360, stroke: tint, width: 1.5)
+        line(4, 12.5, 21, 12.5, stroke: tint, width: 1.5)
+      } else if symbol == "camera" {
+        rect(3, 7, 19, 14, radius: 3, fill: tint)
+        rect(8, 4, 6, 5, radius: 1, fill: tint)
+        circle(12.5, 14, 4.1, fill: panel)
+        circle(12.5, 14, 2.1, fill: teal)
+      } else if symbol == "search" {
+        circle(10.5, 10.5, 6.5, stroke: tint, width: 2)
+        line(15.3, 15.3, 21, 21, stroke: tint, width: 2, cap: round)
+      } else {
+        for i in range(2) {
+          for j in range(2) {
+            rect(6 + 8 * i, 6 + 8 * j, 4, 4, radius: 1, fill: tint)
+          }
+        }
+      }
+    }
+  }
+
+  component DockIcon(symbol, target) {
+    Box {
+      size: dockSize
+      background: panel
+      radius: dockSize / 2
+      align: center
+      onTap: { if target != null { androidApp(target.key) } else { launcher("drawer") } }
+      Glyph { symbol: target != null ? symbol : "grid"; tint: target != null ? ink : quiet }
+    }
+  }
+
+  Box {
+    fill: true
+    Canvas {
+      fill: true
+      rect(0, height * 0.53, width, height * 0.47, fill: palette)
+    }
+
+    Column {
+      fill: true
+      gap: compact ? 8 : 13
+      padding: [side, 0, side, (screenInset ?? 0) + (compact ? 8 : 15)]
+      Spacer { weight: 1 }
+      if !compact {
+        Row {
+          fill: width
+          gap: 12
+          Column {
+            weight: 1
+            height: cardHeight
+            background: panel
+            radius: 21
+            padding: [12, 10]
+            gap: 6
+            Row {
+              align: center
+              Canvas {
+                size: 34
+                circle(17, 17, 17, fill: palette)
+                circle(17, 12, 5, fill: quiet)
+                arc(17, 24, 7, 90, 180, fill: quiet)
+              }
+              Spacer { weight: 1 }
+              Text { text: fmtTime(now, "HH:mm"); font: mono; fontSize: 11; color: teal; maxLines: 1 }
+            }
+            Spacer { weight: 1 }
+            Text { text: "Welcome back"; fontSize: 14; color: ink; fontWeight: 500; maxLines: 1 }
+            Text { text: fmtTime(now, "EEE, d MMM"); font: mono; fontSize: 10; color: quiet; maxLines: 1 }
+          }
+
+          Column {
+            weight: 1
+            height: cardHeight
+            background: panel
+            radius: 21
+            padding: [12, 10]
+            gap: 6
+            Row {
+              fill: width
+              align: center
+              gap: 5
+              if len(frequent) == 0 {
+                Box {
+                  size: 35
+                  align: center
+                  background: palette
+                  radius: 18
+                  onTap: launcher("drawer")
+                  Glyph { symbol: "grid"; tint: teal }
+                }
+              } else {
+                for a in frequent key a.key {
+                  Box {
+                    weight: 1
+                    height: 34
+                    align: center
+                    background: palette
+                    radius: 17
+                    onTap: androidApp(a.key)
+                    Image { src: a.icon; size: 20; label: a.name }
+                  }
+                }
+              }
+            }
+            Spacer { weight: 1 }
+            Text { text: "Used apps"; fontSize: 14; color: ink; fontWeight: 500; maxLines: 1 }
+            Text { text: "APP DRAWER →"; font: mono; fontSize: 10; color: quiet; maxLines: 1; onTap: launcher("drawer") }
+          }
+        }
+      }
+
+      Row {
+        fill: width
+        gap: 6
+        align: center
+        justify: spaceBetween
+        DockIcon { symbol: "phone"; target: phone }
+        DockIcon { symbol: "messages"; target: messages }
+        DockIcon { symbol: "browser"; target: browser }
+        DockIcon { symbol: "camera"; target: camera }
+      }
+
+      Row {
+        fill: width
+        height: compact ? 40 : 47
+        radius: 24
+        background: panel
+        padding: [14, 0]
+        gap: 8
+        align: center
+        onTap: launcher("drawer")
+        Glyph { symbol: "search"; tint: teal }
+        Text { text: "Find an app"; font: mono; fontSize: 12; color: quiet; maxLines: 1 }
+        Spacer { weight: 1 }
+        Glyph { symbol: "grid" }
+      }
+    }
+  }
+}

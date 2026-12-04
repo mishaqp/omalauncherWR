@@ -45,6 +45,8 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   files from anywhere on the phone (Download
                                   too); copies them into dir (~/Downloads) and
                                   prints their paths
+       omalauncher kwgt capabilities
+                                  installed Kustom apps and Android bridge availability
        omalauncher kwgt pages    home pages and grids on the active screen
        omalauncher kwgt inspect <id>
                                   confirm an existing KWGT and its placement
@@ -175,7 +177,7 @@ case $1 in
       [ $# -eq 3 ] || [ $# -eq 5 ] || [ $# -eq 7 ] || usage
     elif [ "${2-}" = apps ]; then
       [ $# -eq 4 ] && [ -n "$4" ] || usage
-    elif [ "${2-}" = pages ]; then
+    elif [[ ${2-} == pages || ${2-} == capabilities ]]; then
       [ $# -eq 2 ] || usage
     elif [ "${2-}" = begin ]; then
       [ $# -le 3 ] || usage

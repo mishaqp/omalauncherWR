@@ -5,7 +5,19 @@ umask 077
 die() { echo "omalauncher-kwgt-studio: $*" >&2; exit 1; }
 kwgt() { omalauncher kwgt "$@"; }
 
-[[ $# -ge 1 && $# -le 3 ]] || die 'usage: omalauncher-kwgt-studio <slug> [title [exact-app-component]]'
+usage='usage: omalauncher-kwgt-studio [--profile music|graphite] <slug> [title [exact-app-component-for-music]]'
+profile=music
+if [[ ${1-} == --profile ]]; then
+  [[ $# -ge 3 ]] || die "$usage"
+  profile=$2
+  shift 2
+fi
+case "$profile" in
+  music) face_asset=face-example.owl; preset_asset=preset-interactive.json; top='24%' ;;
+  graphite) face_asset=face-graphite.owl; preset_asset=preset-graphite.json; top='7%' ;;
+  *) die "$usage" ;;
+esac
+[[ $# -ge 1 && $# -le 3 && ( $profile == music || $# -le 2 ) ]] || die "$usage"
 slug=$1
 [[ $slug =~ ^[a-z0-9][a-z0-9-]{0,47}$ ]] || die 'use a lowercase slug of 1–48 letters, digits or hyphens'
 title=${2-}
@@ -34,18 +46,22 @@ if [[ ! -e $state ]]; then
   [[ ! -e "$widgets/$face" && ! -L "$widgets/$face" ]] || die "a widget file already uses $face; choose another slug"
   page=$(jq -er '.newStudioFacePage | numbers | select(. == floor and . >= -1000 and . <= 0)' "$work/pages") || die 'no globally free OWL face page within the supported range'
   jq -e --arg face "$face" --argjson page "$page" '.pages | type == "array" and all(.[]; .page != $page and .face != $face)' "$work/pages" >/dev/null || die 'the proposed page or face is already in use'
-  mkdir -p -- "$work/new/source/bitmaps"
-  [[ $(grep -Fxc '  page: 99' "$assets/face-example.owl") == 1 ]] || die 'the installed OWL template lacks its unique page line'
-  sed "s/^  page: 99$/  page: $page/" "$assets/face-example.owl" >"$work/new/face.owl"
-  cp -- "$assets/preset-interactive.json" "$work/new/source/preset.json"
-  for image in music weather apps; do
-    cp -- "$assets/bitmaps/$image.png" "$work/new/source/bitmaps/"
-  done
-  jq -n --arg screen "$screen" --argjson page "$page" --arg title "$title" --arg component "$component" \
-    '{screen:$screen,page:$page,title:$title,component:$component}' >"$work/new/input"
+  mkdir -p -- "$work/new/source"
+  [[ $(grep -Fxc '  page: 99' "$assets/$face_asset") == 1 ]] || die 'the installed OWL template lacks its unique page line'
+  sed "s/^  page: 99$/  page: $page/" "$assets/$face_asset" >"$work/new/face.owl"
+  cp -- "$assets/$preset_asset" "$work/new/source/preset.json"
+  if [[ $profile == music ]]; then
+    mkdir -p -- "$work/new/source/bitmaps"
+    for image in music weather apps; do
+      cp -- "$assets/bitmaps/$image.png" "$work/new/source/bitmaps/"
+    done
+  fi
+  jq -n --arg screen "$screen" --argjson page "$page" --arg title "$title" --arg component "$component" --arg profile "$profile" \
+    '{screen:$screen,page:$page,title:$title,component:$component,profile:$profile}' >"$work/new/input"
   mv -T -- "$work/new" "$state"
 fi
-jq -e --arg s "$screen" --arg t "$title" --arg c "$component" '.screen == $s and .title == $t and .component == $c' "$state/input" >/dev/null || die 'this slug belongs to another screen or request; retry with its original screen, title and component'
+jq -e --arg s "$screen" --arg t "$title" --arg c "$component" --arg profile "$profile" \
+  '.screen == $s and .title == $t and .component == $c and (.profile // "music") == $profile' "$state/input" >/dev/null || die 'this slug belongs to another screen or request; retry with its original screen, title, profile and component'
 page=$(jq -er '.page | numbers | select(. == floor and . >= -1000 and . <= 0)' "$state/input")
 if [[ ! -e "$widgets/$face" && ! -L "$widgets/$face" ]]; then
   [[ ! -e "$state/session" ]] || die "the original face $face is missing"
@@ -77,7 +93,11 @@ else
 fi
 token=$(jq -er .draftId "$state/session")
 draft=$(jq -er .draftDir "$state/session")
-height=$(jq -r 'if .viewportDp.height >= 460 then "236dp" else "48%" end' "$state/session")
+if [[ $profile == graphite ]]; then
+  height='46%'
+else
+  height=$(jq -r 'if .viewportDp.height >= 460 then "236dp" else "48%" end' "$state/session")
+fi
 if [[ -f "$state/placement" ]]; then
   id=$(jq -er .id "$state/placement")
   jq -e --arg f "$face" --argjson p "$page" --argjson id "$id" 'any(.pages[]; .face == $f and .page == $p and any(.kwgt[]; .id == $id))' "$work/pages" >/dev/null || die "widget $id is no longer on the original page"
@@ -114,14 +134,14 @@ else
   [[ -d $draft && ! -L $draft ]] && diff --no-dereference -qr -- "$state/payload" "$draft" >&2 || die 'the original draft has changed; refusing to overwrite or resubmit it'
   touch -- "$state/applying"
   apply_result=0
-  kwgt apply-free "$token" '90%' "$height" center '24%' >"$work/placement" || apply_result=$?
+  kwgt apply-free "$token" '90%' "$height" center "$top" >"$work/placement" || apply_result=$?
   if (( apply_result != 0 )); then
     echo "omalauncher-kwgt-studio: saved the original draft for $face; check kwgt pages before any new bind" >&2
     exit "$apply_result"
   fi
-  jq -e --arg s "$screen" --arg f "$face" --argjson p "$page" --arg h "$height" '
+  jq -e --arg s "$screen" --arg f "$face" --argjson p "$page" --arg h "$height" --arg y "$top" '
     (.id | type == "number" and . > 0 and . == floor) and .screen == $s and .face == $f and .page == $p and
-    .frame.width == "90%" and .frame.height == $h and .frame.left == "center" and .frame.top == "24%"
+    .frame.width == "90%" and .frame.height == $h and .frame.left == "center" and .frame.top == $y
   ' "$work/placement" >/dev/null || die 'the launcher returned an unconfirmed placement; retry the same slug'
   mv -T -- "$work/placement" "$state/placement"
   id=$(jq -er .id "$state/placement")

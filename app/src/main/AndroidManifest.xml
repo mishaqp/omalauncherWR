@@ -41,6 +41,10 @@
 
     <queries>
         <package android:name="org.kustom.widget" />
+        <package android:name="org.kustom.wallpaper" />
+        <package android:name="org.kustom.lockscreen" />
+        <package android:name="org.kustom.watchface" />
+        <package android:name="org.kustom.booster" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

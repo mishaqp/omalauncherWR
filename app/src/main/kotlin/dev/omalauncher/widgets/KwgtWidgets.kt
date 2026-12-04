@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -156,6 +157,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val command = args.firstOrNull()
         val token = args.getOrNull(1)
         when (command) {
+            "capabilities" -> return if (args.size == 1) capabilities() else Answer.Usage(KWGT_USAGE)
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
             "inspect", "preview" -> {
                 val id = token?.toIntOrNull()?.takeIf { it > 0 }
@@ -214,6 +216,39 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun infoAuthority() = listOf(AUTHORITY, "org.kustom.kwgt.content").firstOrNull {
         context.packageManager.resolveContentProvider(it, 0)?.packageName == PACKAGE
+    }
+
+    private suspend fun capabilities(): Answer {
+        val homeLayoutReady = widgets.home.acceptsPlacements
+        return withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            val packages = KustomProduct.entries.associateWith { product ->
+                try {
+                    val info = pm.getPackageInfo(product.packageName, 0)
+                    KustomInstallation(
+                        when (info.applicationInfo?.enabled) {
+                            true -> KustomPackageState.ENABLED
+                            false -> KustomPackageState.DISABLED
+                            null -> KustomPackageState.UNKNOWN
+                        },
+                        info.versionName, info.longVersionCode,
+                    )
+                } catch (_: PackageManager.NameNotFoundException) {
+                    KustomInstallation(KustomPackageState.NOT_FOUND)
+                } catch (_: RuntimeException) {
+                    KustomInstallation(KustomPackageState.UNKNOWN)
+                }
+            }
+            Answer.Ok(kustomCapabilitiesReport(packages, KustomWidgetCapabilities(
+                homeProvider = catalog.resolve(PROVIDER) != null,
+                presetLoader = versionCode() != null,
+                infoAuthority = runCatching { infoAuthority() }.getOrNull(),
+                homeLayoutReady = homeLayoutReady,
+                notificationListenerListed = kwgtNotificationListenerListed(runCatching {
+                    Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+                }.getOrNull()),
+            )))
+        }
     }
 
     private suspend fun inspect(id: Int, requireBound: Boolean): Answer {
@@ -839,7 +874,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }
