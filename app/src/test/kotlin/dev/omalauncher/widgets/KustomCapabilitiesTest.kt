@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets
 
 import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
@@ -37,11 +38,40 @@ class KustomCapabilitiesTest {
         assertEquals(Str("not_found"), report.obj("products").obj("kbooster").fields["state"])
         val widget = report.obj("widget")
         assertEquals(bool(true), widget.fields["canAttemptPlacement"])
+        assertEquals(bool(true), widget.fields["draftCheckAvailable"])
+        assertEquals(Num(13.0), widget.fields["minimumFlowPresetFormat"])
+        assertEquals(Lst((11..17).map { Num(it.toDouble()) }), widget.fields["acceptedPresetFormats"])
         assertEquals(bool(true), widget.fields["canAttemptPreview"])
         assertEquals(bool(false), widget.fields["previewPixelsVerified"])
         assertEquals(Str("not_performed"), widget.fields["bindAndLicenseChecks"])
         assertEquals(Null, widget.fields["notificationListenerListed"])
         assertTrue("musicAndNotifications" in report.obj("requirements").fields)
+    }
+
+    @Test fun guestCliChecksExactDraftAndOptionalPlacementWithoutAnApplyRequest() {
+        val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+        val inbox = files.newFolder()
+        val token = "27e164b6-56e3-48e1-a096-379fd7cbc192"
+        for (fields in listOf(listOf("check", token), listOf("check", token, "2", "1", "0", "1"),
+            listOf("check-free", token, "80%", "88dp", "center", "bottom-16dp"))) {
+            val args = listOf("kwgt") + fields
+            val process = ProcessBuilder(listOf("bash", assets.resolve("omalauncher.sh").absolutePath) + args)
+                .redirectErrorStream(true).apply { environment()["OMALAUNCHER_INBOX"] = inbox.absolutePath }.start()
+            try {
+                val payload = args.joinToString("\u0000", postfix = "\u0000")
+                val request = waitForFile(inbox, payload.length.toLong())
+                assertEquals(payload, request.readText())
+                request.delete()
+                val result = "{\"operation\":\"checked\",\"kustomImportVerified\":false}"
+                val staging = inbox.resolve(".reply").apply { writeText("ok\n$result\n") }
+                assertTrue(staging.renameTo(inbox.resolve("${request.nameWithoutExtension}.done")))
+                assertTrue(process.waitFor(4, TimeUnit.SECONDS))
+                assertEquals(0, process.exitValue())
+                assertEquals(result, process.inputStream.bufferedReader().readText().trim())
+            } finally {
+                process.destroyForcibly()
+            }
+        }
     }
 
     @Test fun onlyTheSamePackageCountsAsListedAndUnavailableSettingStaysUnknown() {

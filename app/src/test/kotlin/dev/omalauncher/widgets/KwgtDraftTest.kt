@@ -18,6 +18,8 @@ import java.io.OutputStream
 import java.nio.file.Files
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class KwgtDraftTest {
     @get:Rule val files = TemporaryFolder()
@@ -37,6 +39,77 @@ class KwgtDraftTest {
         assertEquals(setOf("preset.json", "bitmaps/sun.png"), entries.keys)
         assertArrayEquals(preset.readBytes(), entries.getValue("preset.json"))
         assertArrayEquals(bitmap.readBytes(), entries.getValue("bitmaps/sun.png"))
+    }
+
+    @Test fun preservesFlowDeclarationsAndVersionThroughArchiveSeedAndNativeEdit() {
+        for (format in listOf(13, 17)) {
+            val draft = files.newFolder()
+            val original = flowPreset(format)
+            val source = File(draft, "preset.json").apply { writeText(original.toString()) }
+            val archive = File(files.newFolder(), "158-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+            val first = archive.outputStream().use { KwgtDraft.pack(files.root, draft.toPath().fileName, it, archive.name) }
+            assertEquals(KwgtDraft.Design("Morning", format, 2, 1, 2), first)
+            assertEquals(first, KwgtDraft.archiveDesign(archive))
+            val restored = files.newFolder()
+            KwgtDraft.seed(archive, restored)
+            val seeded = File(restored, "preset.json").readText()
+            assertEquals(original.toString(), JSONObject(seeded).toString())
+            val native = File(files.newFolder(), "158-60c87462-5406-42f3-8db6-fa8ebd14c953.kwgt")
+            assertEquals(first, native.outputStream().use { KwgtDraft.packNative(archive, seeded.toByteArray(), it, native.name) })
+            assertTrue(KwgtDraft.sameContent(archive, native))
+            assertEquals(first, KwgtDraft.archiveDesign(native))
+            assertEquals(original.toString(), source.readText())
+        }
+    }
+
+    @Test fun rejectsDraftsThatWouldSilentlyLoseFlowsBeforeWritingAnArchive() {
+        val draft = files.newFolder()
+        for (format in listOf(11, 12)) {
+            val bytes = flowPreset(format).toString().toByteArray()
+            File(draft, "preset.json").writeBytes(bytes)
+            val binary = ByteArrayOutputStream()
+            fun verify(block: () -> Unit) {
+                val error = runCatching(block).exceptionOrNull()
+                assertTrue(error is IOException && error.message.orEmpty().contains("drops Flow declarations below preset format 13"))
+                assertEquals(0, binary.size())
+            }
+            verify { pack(draft, binary) }
+            verify { KwgtDraft.packNative(null, bytes, binary, null) }
+        }
+    }
+
+    @Test fun legacyArchivesCanStillBeReadAndSeededForRecovery() {
+        val archive = File(files.root, "158-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
+        val original = flowPreset(11).toString().toByteArray()
+        ZipOutputStream(archive.outputStream()).use { writer ->
+            writer.putNextEntry(ZipEntry("preset.json"))
+            writer.write(original)
+            writer.closeEntry()
+        }
+        assertEquals(11, KwgtDraft.archiveDesign(archive).format)
+        assertEquals(2, KwgtDraft.archiveDesign(archive).flows)
+        val restored = files.newFolder()
+        KwgtDraft.seed(archive, restored)
+        assertArrayEquals(original, File(restored, "preset.json").readBytes())
+    }
+
+    @Test fun recognizesSupportedFormatsWithoutAssumingFutureOrFractionalVersions() {
+        val draft = files.newFolder()
+        val path = File(draft, "preset.json")
+        for (format in 11..17) {
+            val preset = JSONObject(presetText())
+            preset.getJSONObject("preset_info").put("version", format)
+            path.writeText(preset.toString())
+            val design = KwgtDraft.pack(files.root, draft.toPath().fileName, ByteArrayOutputStream())
+            assertEquals(format, design.format)
+            assertEquals(0, design.flows)
+        }
+        for (unsupported in listOf(10, 18, 13.5, 4294967309L, "unexpected")) {
+            val preset = JSONObject(presetText())
+            preset.getJSONObject("preset_info").put("version", unsupported)
+            path.writeText(preset.toString())
+            assertTrue(runCatching { pack(draft, ByteArrayOutputStream()) }.exceptionOrNull() is IOException)
+        }
     }
 
     @Test fun preservesABundledVectorThroughPlacementAndBothKindsOfEditing() {
@@ -116,7 +189,7 @@ class KwgtDraftTest {
         val foreign = File(directory, "42-60c87462-5406-42f3-8db6-fa8ebd14c952.kwgt")
         legacy.outputStream().use { pack(draft, it) }
         legacy.copyTo(foreign)
-        val displayTitle = edit.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, edit.name) }
+        val displayTitle = edit.outputStream().use { KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), it, edit.name).title }
         val stagedTitle = KwgtDraft.archiveTitle(edit)
         assertEquals("Morning", displayTitle)
         assertNotEquals("Morning", stagedTitle)
@@ -357,7 +430,21 @@ class KwgtDraftTest {
         assertEquals(0, out.size())
     }
 
-    private fun pack(draft: File, out: OutputStream) = KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), out)
+    private fun pack(draft: File, out: OutputStream) = KwgtDraft.pack(draft.parentFile!!, File(draft.name).toPath(), out).title
+
+    private fun flowPreset(format: Int): JSONObject {
+        val preset = JSONObject(presetText())
+        preset.getJSONObject("preset_info").put("version", format)
+        val root = preset.getJSONObject("preset_root")
+        root.put("internal_flows", org.json.JSONArray("""[{"id":"root-flow","name":"Local event","triggers":[],"actions":[]}]"""))
+        root.getJSONArray("viewgroup_items").put(JSONObject("""{
+            "internal_type":"OverlapLayerModule",
+            "internal_events":[{"type":"SINGLE_TAP","action":"FLOW","flow":"nested-flow"}],
+            "internal_flows":[{"id":"nested-flow","name":"Remember event","triggers":[],"actions":[]}],
+            "viewgroup_items":[]
+        }"""))
+        return preset
+    }
 
     private fun presetText() = JSONObject()
         .put("preset_info", JSONObject().put("title", "Morning").put("version", 11).put("width", 360).put("height", 180).put("locked", false))

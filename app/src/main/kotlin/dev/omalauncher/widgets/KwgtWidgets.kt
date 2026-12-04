@@ -42,6 +42,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -167,16 +168,22 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current", nativeDesign) else Answer.Usage(KWGT_USAGE)
             "edit" -> return if (args.size == 2) editFromBridge(token, nativeDesign) else Answer.Usage(KWGT_USAGE)
         }
-        if (token == null || command !in setOf("apply", "apps", "layout", "apply-free", "layout-free")) return Answer.Usage(KWGT_USAGE)
+        if (token == null || command !in setOf("apply", "apps", "check", "check-free", "layout", "apply-free", "layout-free")) return Answer.Usage(KWGT_USAGE)
         val draft = drafts[token] ?: return Answer.Denied("use omalauncher kwgt begin <page or face.owl> or kwgt edit <id> to start a draft in this session")
         if (draft.nativeDesign != nativeDesign) return Answer.Denied("this draft belongs to another editing session")
         if (nativeDesign && !draftPageAvailable(draft)) return Answer.Error("the screen or target page of this KWGT draft changed")
-        if (nativeDesign && command?.startsWith("apply") == true && (preset == null || preset.size !in 1..256 * 1024)) return Answer.Usage("supply a validated native KWGT design")
+        if (nativeDesign && command in setOf("apply", "apply-free", "check", "check-free") && (preset == null || preset.size !in 1..256 * 1024)) {
+            return Answer.Usage("supply a staged native KWGT design")
+        }
         if (command == "apps") return if (args.size == 3 && args[2].isNotBlank()) apps(args[2]) else Answer.Usage(KWGT_USAGE)
-        if (command == "apply-free" || command == "layout-free") {
+        if (command == "apply-free" || command == "layout-free" || command == "check-free") {
             val frame = FaceFrame.parse(args.drop(2)) ?: return Answer.Usage("use <width> <height> <left> <top>, for example 80% 88dp center bottom-16dp")
             if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
             if (draft.session.face == null) return Answer.Error("free placement is only available on a full-screen OWL face")
+            if (command == "check-free") {
+                if (draft.target != null) return Answer.Usage("check without placement dimensions to verify a preset edit for an existing widget")
+                return checkDraft(draft, preset, 2, 1, frame = frame)
+            }
             if (command == "layout-free") return relayout(draft, 2, 1, null, frame)
             draft.target?.let { return replayFreePlacement(draft, it, frame, preset) }
             return install(draft, 2, 1, null, frame, preset)
@@ -190,6 +197,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             (args.size == 6 && origin == null)
         ) return Answer.Usage(KWGT_USAGE)
         if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
+        if (command == "check") {
+            if (draft.target != null && width != null) return Answer.Usage("check without placement dimensions to verify a preset edit for an existing widget")
+            return checkDraft(draft, preset, width, height, origin)
+        }
         if (command == "layout") {
             if (width == null || height == null || origin == null) return Answer.Usage(KWGT_USAGE)
             return relayout(draft, width, height, origin)
@@ -652,18 +663,79 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         return layout.owner(items, draft.screen)?.key == draft.session.face
     }
 
+    private suspend fun checkDraft(
+        draft: Draft,
+        preset: ByteArray?,
+        width: Int?,
+        height: Int?,
+        origin: Pair<Int, Int>? = null,
+        frame: FaceFrame? = null,
+    ): Answer {
+        val token = draft.session.token
+        val targetId = draft.target?.id
+        running = token
+        try {
+            if (!available()) return Answer.Error("Kustom Widget's preset loader or home provider is unavailable in this Android profile")
+            val design = withContext(Dispatchers.IO) {
+                val archiveName = "${targetId ?: 1}-00000000-0000-0000-0000-000000000000.kwgt"
+                packDraft(draft, preset, DiscardOutput, archiveName)
+            }
+            if (!draftPageAvailable(draft)) return Answer.Error("the screen or target page of this KWGT draft changed; refresh kwgt pages")
+            val current = targetId?.let { id ->
+                placement(draft, id)?.takeIf { it.page == draft.session.page && it.provider == PROVIDER && bound(id) }
+                    ?: return Answer.Error("the original KWGT widget is no longer bound on the draft's page")
+            }
+            val where = if (width != null && height != null) {
+                spot(draft, width, height, origin, frame = frame) ?: return noRoom(draft, width, height, frame)
+            } else null
+            val placement = when {
+                current != null -> placementFields(current, draft.screen, "unchanged")
+                where != null -> Obj(buildMap {
+                    put("operation", Str("fits"))
+                    where.cell?.let { putAll(cellFields(it)) }
+                    where.frame?.let { put("frame", frameFields(it, where.metrics, where.rect)) }
+                })
+                else -> Obj(mapOf("operation" to Str("not_requested")))
+            }
+            return Answer.Ok(Obj(buildMap {
+                put("operation", Str("checked"))
+                put("draftId", Str(token))
+                put("screen", Str(draft.screen.key))
+                put("page", number(where?.page ?: draft.session.page))
+                draft.session.face?.let { put("face", Str(it)) }
+                put("title", Str(design.title))
+                put("presetFormat", number(design.format))
+                put("layerCount", number(design.layers))
+                put("declaredActionCount", number(design.actions))
+                put("declaredFlowCount", number(design.flows))
+                put("placement", placement)
+                put("kustomImportVerified", bool(false))
+            }))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Answer.Error(e.message ?: "could not validate the KWGT draft")
+        } finally {
+            running = null
+        }
+    }
+
+    private fun packDraft(draft: Draft, preset: ByteArray?, output: OutputStream, revision: String): KwgtDraft.Design {
+        if (preset != null) return KwgtDraft.packNative(draft.target?.archive, preset, output, revision)
+        val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
+        return KwgtDraft.pack(runtime.proot.filesDir, relative, output, revision)
+    }
+
+    private object DiscardOutput : OutputStream() {
+        override fun write(b: Int) = Unit
+        override fun write(b: ByteArray, off: Int, len: Int) = Unit
+    }
+
     private suspend fun pack(draft: Draft, archive: File, preset: ByteArray?): String = withContext(Dispatchers.IO) {
         val tmp = File(archive.parentFile, ".${archive.name}.tmp")
         try {
             tmp.parentFile?.mkdirs()
-            val title = tmp.outputStream().use { output ->
-                if (preset != null) {
-                    KwgtDraft.packNative(draft.target?.archive, preset, output, archive.name)
-                } else {
-                    val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
-                    KwgtDraft.pack(runtime.proot.filesDir, relative, output, archive.name)
-                }
-            }
+            val title = tmp.outputStream().use { output -> packDraft(draft, preset, output, archive.name).title }
             if (!tmp.renameTo(archive)) throw IOException("cannot save the generated KWGT archive")
             title
         } finally {
@@ -874,7 +946,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply/check <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/check-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }
@@ -885,6 +957,7 @@ internal data class KwgtPlacementIdentity(val id: Int, val screen: Screen, val p
         val reported = state?.title?.takeIf { bound && state.configured && it.isNotBlank() }
         val archive = if (reported != null) activeKwgtArchive(archives, id, state) else null
         val confirmed = if (archive != null && reported != null) KwgtDraft.displayTitle(reported, archive.name) else null
+        val archivedDesign = archive?.let { runCatching { KwgtDraft.archiveDesign(it) }.getOrNull() }
         val status = when {
             !bound -> "unbound"
             state == null -> "provider_unavailable"
@@ -897,6 +970,8 @@ internal data class KwgtPlacementIdentity(val id: Int, val screen: Screen, val p
             "id" to Num(id.toDouble()), "screen" to Str(screen.key), "page" to Num(page.toDouble()), "face" to (face?.let(::Str) ?: Null),
             "launcherLabel" to Str(label), "kwgtReportedTitle" to (reported?.let(::Str) ?: Null),
             "confirmedPresetTitle" to (confirmed?.let(::Str) ?: Null), "labelMismatch" to (confirmed?.let { bool(label != it) } ?: Null),
+            "archivedPresetFormat" to (archivedDesign?.let { Num(it.format.toDouble()) } ?: Null),
+            "archivedFlowCount" to (archivedDesign?.let { Num(it.flows.toDouble()) } ?: Null),
             "titleStatus" to Str(status), "liveDesignInspected" to bool(false),
         ))
     }

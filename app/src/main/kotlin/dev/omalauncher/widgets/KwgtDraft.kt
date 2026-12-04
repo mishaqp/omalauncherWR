@@ -27,13 +27,17 @@ internal fun kwgtStudioFacePage(occupied: Iterable<Int>): Int? {
 
 internal object KwgtDraft {
     const val GUEST_DIR = ".config/omalauncher/kwgt"
+    const val FLOW_FORMAT = 13
+    val SUPPORTED_FORMATS = 11..17
+    data class Design(val title: String, val format: Int, val layers: Int, val actions: Int, val flows: Int)
+
     private const val JSON_LIMIT = 1024 * 1024
     private const val ASSET_LIMIT = 8 * 1024 * 1024
     private const val TOTAL_LIMIT = 16 * 1024 * 1024
     private val suffixes = mapOf("bitmaps" to setOf("png", "jpg", "jpeg", "webp", "svg"), "fonts" to setOf("ttf", "otf"), "icons" to setOf("ttf", "json"))
     private val assetName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
-    fun pack(root: File, relative: Path, output: OutputStream, revision: String? = null): String {
+    fun pack(root: File, relative: Path, output: OutputStream, revision: String? = null): Design {
         require(!relative.isAbsolute && relative.none { it.toString() in setOf("", ".", "..") })
         return Files.newDirectoryStream(root.toPath()).use { opened ->
             val base = opened as? SecureDirectoryStream<Path> ?: throw IOException("secure KWGT draft access is not available")
@@ -43,17 +47,19 @@ internal object KwgtDraft {
 
     fun designFromArchive(archive: File): JSONObject = ZipFile(archive).use { editablePreset(it, archive.name) }
 
-    fun packNative(archive: File?, preset: ByteArray, output: OutputStream, revision: String?): String {
+    fun packNative(archive: File?, preset: ByteArray, output: OutputStream, revision: String?): Design {
         require(preset.size in 1..256 * 1024) { "The native KWGT design exceeds the 256 KiB limit." }
-        val (title, published) = publish(preset, revision)
+        val (design, published) = publish(preset, revision)
         ZipOutputStream(output).use { writer ->
             writer.add("preset.json", published)
             if (archive != null) ZipFile(archive).use { original -> original.copyAssets(published.size) { name, bytes -> writer.add(name, bytes) } }
         }
-        return title
+        return design
     }
 
     fun archiveTitle(archive: File): String = ZipFile(archive).use { zip -> preset(zip).getJSONObject("preset_info").getString("title") }
+
+    fun archiveDesign(archive: File): Design = design(designFromArchive(archive))
 
     fun sameContent(first: File, second: File): Boolean = ZipFile(first).use { a ->
         ZipFile(second).use { b ->
@@ -70,8 +76,9 @@ internal object KwgtDraft {
 
     fun seed(archive: File, dir: File) {
         ZipFile(archive).use { zip ->
-            val json = editablePreset(zip, archive.name).toString().toByteArray()
-            titleOf(json)
+            val preset = editablePreset(zip, archive.name)
+            design(preset)
+            val json = preset.toString().toByteArray()
             File(dir, "preset.json").writeBytes(json)
             zip.copyAssets(json.size) { name, data ->
                 File(dir, name).apply { parentFile?.mkdirs(); writeBytes(data) }
@@ -122,13 +129,13 @@ internal object KwgtDraft {
         return data
     }
 
-    private fun openDraft(current: SecureDirectoryStream<Path>, parts: List<Path>, output: OutputStream, revision: String?): String =
+    private fun openDraft(current: SecureDirectoryStream<Path>, parts: List<Path>, output: OutputStream, revision: String?): Design =
         if (parts.isEmpty()) packDirectory(current, output, revision)
         else current.newDirectoryStream(parts.first(), NOFOLLOW_LINKS).use { openDraft(it, parts.drop(1), output, revision) }
 
-    private fun packDirectory(draft: SecureDirectoryStream<Path>, output: OutputStream, revision: String?): String {
+    private fun packDirectory(draft: SecureDirectoryStream<Path>, output: OutputStream, revision: String?): Design {
         val json = read(draft, File("preset.json").toPath(), JSON_LIMIT)
-        val (title, published) = publish(json, revision)
+        val (design, published) = publish(json, revision)
         var left = TOTAL_LIMIT - published.size
         var count = 0
         ZipOutputStream(output).use { zip ->
@@ -154,16 +161,24 @@ internal object KwgtDraft {
                 }
             }
         }
-        return title
+        return design
     }
 
-    private fun publish(json: ByteArray, revision: String?): Pair<String, ByteArray> {
-        val title = titleOf(json)
-        val published = if (revision == null) json else JSONObject(json.toString(Charsets.UTF_8)).apply {
-            getJSONObject("preset_info").put("title", revisionTitle(title, revision))
+    private fun publish(json: ByteArray, revision: String?): Pair<Design, ByteArray> {
+        val preset = try {
+            JSONObject(json.toString(Charsets.UTF_8))
+        } catch (_: JSONException) {
+            throw IOException("Invalid preset.json; use the KWGT template's preset_info and preset_root structure")
+        }
+        val design = design(preset)
+        if (design.flows > 0 && design.format < FLOW_FORMAT) {
+            throw IOException("Kustom drops Flow declarations below preset format $FLOW_FORMAT. Keep the structure of a Flow-capable preset and use its supported format.")
+        }
+        val published = if (revision == null) json else preset.apply {
+            getJSONObject("preset_info").put("title", revisionTitle(design.title, revision))
         }.toString().toByteArray()
         if (published.size > JSON_LIMIT + 160) throw IOException("preset.json exceeds the KWGT preset size limit")
-        return title to published
+        return design to published
     }
 
     fun revisionTitle(title: String, archiveName: String): String = title + revisionSuffix(archiveName)
@@ -187,25 +202,50 @@ internal object KwgtDraft {
         }
     }
 
-    private fun titleOf(json: ByteArray): String {
+    private fun design(preset: JSONObject): Design {
         try {
-            val preset = JSONObject(json.toString(Charsets.UTF_8))
             val info = preset.getJSONObject("preset_info")
             val root = preset.getJSONObject("preset_root")
             val title = info.getString("title")
             if (title.isBlank() || title != title.trim() || title.length > 80 || title.any(Char::isISOControl)) {
                 throw IOException("Use a preset title from 1 to 80 characters without spare spaces or control characters")
             }
-            if (info.getInt("version") != 11 || info.optBoolean("locked") || info.optInt("pflags", 0) != 0) {
-                throw IOException("Use an unlocked KWGT format 11 preset from the template")
+            if (info.optBoolean("locked") || info.optInt("pflags", 0) != 0) {
+                throw IOException("Use an unlocked KWGT preset with pflags: 0")
+            }
+            val rawFormat = info.opt("version")
+            val format = when (rawFormat) {
+                is Number -> rawFormat.toDouble().let { n -> n.toInt().takeIf { it.toDouble() == n } }
+                is String -> rawFormat.toIntOrNull()
+                else -> null
+            }
+            if (format == null || format !in SUPPORTED_FORMATS) {
+                throw IOException("Unsupported KWGT preset format. Use a whole number from ${SUPPORTED_FORMATS.first} to ${SUPPORTED_FORMATS.last}.")
             }
             if (info.getInt("width") !in 1..8192 || info.getInt("height") !in 1..8192 ||
                 root.getString("internal_type") != "RootLayerModule" || root.getJSONArray("viewgroup_items").length() == 0
             ) throw IOException("Set the KWGT canvas dimensions and include at least one layer in the root")
-            return title
+            return describe(title, format, root)
         } catch (_: JSONException) {
             throw IOException("Invalid preset.json; use the KWGT template's preset_info and preset_root structure")
         }
+    }
+
+    private fun describe(title: String, format: Int, root: JSONObject): Design {
+        val pending = ArrayDeque(listOf(root))
+        var layers = 0
+        var actions = 0
+        var flows = 0
+        while (pending.isNotEmpty()) {
+            val layer = pending.removeLast()
+            if (layer !== root) layers++
+            actions += layer.optJSONArray("internal_events")?.length() ?: 0
+            flows += layer.optJSONArray("internal_flows")?.length() ?: 0
+            layer.optJSONArray("viewgroup_items")?.let { children ->
+                for (i in 0 until children.length()) children.optJSONObject(i)?.let { pending.addLast(it) }
+            }
+        }
+        return Design(title, format, layers, actions, flows)
     }
 
     private fun read(parent: SecureDirectoryStream<Path>, name: Path, limit: Int): ByteArray {

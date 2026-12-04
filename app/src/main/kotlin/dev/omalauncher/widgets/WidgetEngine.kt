@@ -1258,6 +1258,7 @@ class WidgetEngine(
             sets the preset and initial size and position, `kwgt layout` moves and resizes, and `kwgt apps` returns exact app tap actions.
             On a full-screen face, use `kwgt apply-free` to place a new widget in dp or percentages and `kwgt layout-free` to update its frame.
             `omalauncher kwgt capabilities` detects installed Kustom apps and what the native widget bridge supports.
+            `omalauncher kwgt check <draft-id>` validates the draft without changing a widget. For new placement, include grid cells or use `kwgt check-free` with the same frame arguments as `apply-free`. Kustom 3.82 drops Flow declarations below preset format 13. Use the supported formats reported by `kwgt capabilities` and do not downgrade a Flow preset.
             The native bridge requires no Kustom Remote Editor, HTTP token, foreground Kustom window, Android root or LSPosed.
             For requested features, read ~/${KwgtDraft.GUEST_DIR}/CAPABILITIES.md and README.md, and use the shipped `preset-interactive.json` by example.
             `omalauncher-kwgt-studio <slug>` builds a separate OWL dashboard and places a native two-mode Kustom widget.

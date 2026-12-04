@@ -43,6 +43,9 @@ class EtaKwgtInspectTest {
         assertEquals("Часы и батарея", result.getString("launcherLabel"))
         assertEquals(marker, result.getString("kwgtReportedTitle"))
         assertEquals(presetTitle, result.getString("confirmedPresetTitle"))
+        assertEquals(11, result.getInt("archivedPresetFormat"))
+        assertEquals(0, result.getInt("archivedFlowCount"))
+        assertFalse(result.getBoolean("liveDesignInspected"))
         assertEquals("confirmed_archive", result.getString("titleStatus"))
         assertTrue(result.getBoolean("labelMismatch"))
         val same = host.copy(label = presetTitle).report(true, KwgtWidgetState(true, marker), listOf(file))
@@ -62,6 +65,8 @@ class EtaKwgtInspectTest {
             view(null, listOf(own)), view(KwgtWidgetState(false, presetTitle), listOf(own)), view(state, listOf(own), bound = false))) {
             assertTrue(result.isNull("confirmedPresetTitle"))
             assertTrue(result.isNull("labelMismatch"))
+            assertTrue(result.isNull("archivedPresetFormat"))
+            assertTrue(result.isNull("archivedFlowCount"))
         }
         assertTrue(view(state, listOf(own), bound = false).isNull("kwgtReportedTitle"))
     }

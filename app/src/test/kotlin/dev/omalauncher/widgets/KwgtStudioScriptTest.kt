@@ -70,6 +70,7 @@ class KwgtStudioScriptTest {
         assertEquals(listOf(
             listOf("pages"), listOf("pages"), listOf("owl-check", home.resolve(".config/omalauncher/widgets/$face").path),
             listOf("begin", face), listOf("apps", token, component),
+            listOf("check-free", token, "90%", "236dp", "center", "24%"),
             listOf("apply-free", token, "90%", "236dp", "center", "24%"), listOf("inspect", "11")
         ), calls())
     }
@@ -87,8 +88,22 @@ class KwgtStudioScriptTest {
         assertArrayEquals(before, draft.resolve("preset.json").readBytes())
         run("music")
         assertEquals(1, calls().count { it.first() == "begin" })
+        assertEquals(1, calls().count { it.first() == "check-free" })
         assertEquals(List(2) { listOf("apply-free", token, "90%", "48%", "center", "24%") }, calls().filter { it.first() == "apply-free" })
         assertTrue(calls().none { it.first() == "apps" })
+    }
+
+    @Test fun failedLayoutCheckDoesNotSubmitAPresetOrReplaceTheFace() {
+        val checkBlocked = home.resolve("check-blocked").apply { createNewFile() }
+        assertTrue(run("music", expected = 42).contains("overlaps another widget"))
+        val faceFile = home.resolve(".config/omalauncher/widgets/$face")
+        val original = faceFile.readBytes()
+        assertTrue(calls().any { it.first() == "check-free" })
+        assertTrue(calls().none { it.first() == "apply-free" })
+        assertFalse(home.resolve("installed").exists())
+        checkBlocked.delete()
+        assertEquals(11, JSONObject(run("music")).getInt("id"))
+        assertArrayEquals(original, faceFile.readBytes())
     }
 
     @Test fun expiredTokenAndDifferentScreenCannotCauseANewPlacement() {
@@ -179,6 +194,13 @@ elif cmd == "begin":
 elif cmd == "apps":
     assert args[1] == token
     result = [] if (home / "app-unavailable").exists() else [{"component":component,"tap":{"type":"SINGLE_TAP","action":"LAUNCH_APP","intent":"#Intent;verified-by-phone;end","extra":42}}]
+elif cmd == "check-free":
+    assert args[1] == token and not (home / "installed").exists()
+    if (home / "check-blocked").exists():
+        print("the free frame overlaps another widget", file=sys.stderr)
+        sys.exit(42)
+    result = {"operation":"checked","draftId":token,"page":-3,"face":face,"screen":screen,
+              "placement":{"operation":"fits","frame":dict(zip(["width","height","left","top"],args[2:]))}}
 elif cmd == "apply-free":
     assert args[1] == token
     if (home / "expired").exists():

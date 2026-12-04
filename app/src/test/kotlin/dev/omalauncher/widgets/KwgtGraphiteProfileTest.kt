@@ -93,6 +93,7 @@ class KwgtGraphiteProfileTest {
         assertEquals(11, JSONObject(run("--profile", "graphite", "daily", "Graphite test")).getInt("id"))
         val calls = home.resolve("calls").readLines()
         assertEquals(1, calls.count { it.startsWith("begin ") })
+        assertEquals(listOf("check-free $token 90% 46% center 7%"), calls.filter { it.startsWith("check-free ") })
         assertEquals(List(2) { "apply-free $token 90% 46% center 7%" }, calls.filter { it.startsWith("apply-free ") })
         assertTrue(calls.none { it.startsWith("apps ") })
         assertEquals("existing face", existing.readText())
@@ -127,6 +128,10 @@ if args[0] == "pages":
 elif args[0] == "begin":
     assert args[1] == face and found
     result = {**page,"draftId":draft.name,"draftDir":str(draft),"viewportDp":{"width":380,"height":700}}
+elif args[0] == "check-free":
+    assert args[1] == draft.name and (draft / "preset.json").exists() and not installed
+    result = {**page,"operation":"checked","draftId":draft.name,
+              "placement":{"operation":"fits","frame":dict(zip(["width","height","left","top"],args[2:]))}}
 elif args[0] == "apply-free":
     assert args[1] == draft.name and (draft / "preset.json").exists()
     (home / "installed").touch()

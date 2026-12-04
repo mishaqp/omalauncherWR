@@ -40,7 +40,8 @@ internal class EtaKwgtTools(
             "kwgt_begin" -> begin(arguments)
             "kwgt_apps" -> lookup(arguments)
             "kwgt_design" -> design(arguments)
-            "kwgt_commit" -> commit(arguments)
+            "kwgt_check" -> submit(arguments, checkOnly = true)
+            "kwgt_commit" -> submit(arguments, checkOnly = false)
             else -> etaError("Unknown KWGT tool.")
         }
     } catch (e: CancellationException) {
@@ -150,20 +151,23 @@ internal class EtaKwgtTools(
         return summary(draft)
     }
 
-    private suspend fun commit(args: JSONObject): EtaToolResult {
+    private suspend fun submit(args: JSONObject, checkOnly: Boolean): EtaToolResult {
         require(args.only("draft", "grid", "frame")) { "Use draft and a grid or face placement for a new widget." }
         val draft = here(args)
         require(draft.designed) { "Use kwgt_design to stage the requested design first." }
+        require(!checkOnly || draft.receipt == null) { "This draft is already committed. Use kwgt_inspect for the placed widget." }
         val loc = draft.location
+        val operation = if (checkOnly) "check" else "apply"
         val command = when {
             loc.widget != null -> {
                 require(!args.has("grid") && !args.has("frame")) { "Editing keeps the widget ID and placement. Omit grid and frame." }
-                listOf("apply", draft.token)
+                listOf(operation, draft.token)
             }
+            checkOnly && !args.has("grid") && !args.has("frame") -> listOf(operation, draft.token)
             args.has("grid") && !args.has("frame") -> {
                 val grid = requireNotNull(args.optJSONObject("grid")) { "grid must be an object." }
                 require(grid.only("columns", "rows", "x", "y") && grid.has("x") == grid.has("y")) { "Grid takes columns, rows, and optionally both x and y." }
-                val coords = mutableListOf("apply", draft.token, grid.kwgtInteger("columns", 1..1024).toString(), grid.kwgtInteger("rows", 1..1024).toString())
+                val coords = mutableListOf(operation, draft.token, grid.kwgtInteger("columns", 1..1024).toString(), grid.kwgtInteger("rows", 1..1024).toString())
                 if (grid.has("x")) coords.addAll(listOf(grid.kwgtInteger("x", 0..1023).toString(), grid.kwgtInteger("y", 0..1023).toString()))
                 coords
             }
@@ -172,7 +176,7 @@ internal class EtaKwgtTools(
                 require(frame.only("width", "height", "left", "top")) { "Use width, height, left, and top for a face frame." }
                 val words = listOf("width", "height", "left", "top").map { frame.word(it, 48) }
                 require(FaceFrame.parse(words) != null) { "Invalid face frame. Example: 80%, 88dp, center, bottom-16dp." }
-                listOf("apply-free", draft.token) + words
+                listOf("$operation-free", draft.token) + words
             }
             else -> return etaError("A new widget requires one grid placement, or one free frame on a face.")
         }
@@ -182,7 +186,7 @@ internal class EtaKwgtTools(
         }
         currentCoroutineContext().ensureActive()
         val result = native(command, requireNotNull(draft.preset).toString().toByteArray()).etaResult()
-        if (!result.isError) {
+        if (!checkOnly && !result.isError) {
             draft.lastCommit = command
             draft.receipt = result.text
         }

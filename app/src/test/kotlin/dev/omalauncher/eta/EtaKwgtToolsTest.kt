@@ -25,12 +25,14 @@ class EtaKwgtToolsTest {
     @Test fun resolvesTapStagesDesignAndConfirmsRealNativePlacementOnce() = runBlocking {
         val calls = mutableListOf<List<String>>()
         var received: ByteArray? = null
+        var checked: ByteArray? = null
         val tools = EtaKwgtTools(null, { cmd, bytes ->
             calls += cmd
             when (cmd[0]) {
                 "pages" -> ok(pages)
                 "begin" -> ok(nativeDraft)
                 "apps" -> ok("""[{"label":"Clock","component":"clock/.Main","tap":{"type":"SINGLE_TAP","action":"LAUNCH_APP","intent":"installed"}}]""")
+                "check" -> { checked = bytes; ok("""{"operation":"checked","kustomImportVerified":false}""") }
                 "apply" -> { received = bytes; ok("""{"id":7,"operation":"placed","page":1,"screen":"main"}""") }
                 else -> error(cmd)
             }
@@ -45,10 +47,16 @@ class EtaKwgtToolsTest {
         assertFalse(app.text.contains("installed"))
         run("kwgt_design", JSONObject().put("draft",token).put("recipe",recipe.put("tapApp","clock/.Main")))
         val apply = JSONObject().put("draft", token).put("grid", JSONObject("""{"columns":2,"rows":1,"x":1,"y":0}"""))
+        val check = JSONObject(run("kwgt_check", apply).text)
+        assertEquals("checked", check.getString("operation"))
+        assertFalse(check.getBoolean("kustomImportVerified"))
+        assertEquals(listOf("check", token, "2", "1", "1", "0"), calls.last())
+        assertTrue(calls.none { it.first() == "apply" })
         assertTrue(run("kwgt_commit", apply).text.contains("placed"))
         assertTrue(run("kwgt_commit", apply).text.contains("alreadyCommitted"))
         assertEquals(1, calls.count { it.first() == "apply" })
         assertEquals(listOf("apply", token, "2", "1", "1", "0"), calls.last())
+        assertArrayEquals(received, checked)
         val preset = JSONObject(received!!.toString(Charsets.UTF_8))
         assertEquals("installed", preset.getJSONObject("preset_root").getJSONArray("internal_events").getJSONObject(0).getString("intent"))
         assertTrue(tools.execute("kwgt_commit", apply.put("grid", JSONObject("""{"columns":1,"rows":1}"""))).isError)
@@ -75,6 +83,7 @@ class EtaKwgtToolsTest {
             when (cmd[0]) {
                 "pages" -> ok(pages)
                 "edit" -> ok(nativeDraft)
+                "check" -> ok("""{"operation":"checked","placement":{"id":42,"operation":"unchanged"}}""")
                 "apply" -> if (calls.count { it.first()=="apply" } == 1) Answer.Denied("Android needs consent") else ok("""{"id":42,"operation":"updated"}""")
                 else -> error(cmd)
             }
@@ -84,9 +93,11 @@ class EtaKwgtToolsTest {
         assertFalse(native.execute("kwgt_design", edit).isError)
         assertTrue(native.execute("kwgt_commit", JSONObject().put("draft",token).put("grid",JSONObject())).isError)
         val apply = JSONObject().put("draft",token)
+        assertFalse(native.execute("kwgt_check", apply).isError)
+        assertTrue(native.execute("kwgt_check", JSONObject().put("draft",token).put("grid",JSONObject())).isError)
         assertTrue(native.execute("kwgt_commit", apply).isError)
         assertFalse(native.execute("kwgt_commit", apply).isError)
-        assertEquals(listOf(listOf("pages"),listOf("edit","42"),listOf("apply",token),listOf("apply",token)), calls)
+        assertEquals(listOf(listOf("pages"),listOf("edit","42"),listOf("check",token),listOf("apply",token),listOf("apply",token)), calls)
     }
 
     @Test fun nativeArchivePreservesBundledAssetsAndValidatesReplacement() {

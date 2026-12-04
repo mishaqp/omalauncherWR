@@ -55,6 +55,10 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
        omalauncher kwgt begin [<page>|<face.owl>|new-grid]
                                   create a draft for the target in this session
        omalauncher kwgt edit <id> open a launcher-created KWGT draft for editing
+       omalauncher kwgt check <draft-id> [<columns> <rows> [<x> <y>]]
+                                  validate draft and optional new grid placement without applying
+       omalauncher kwgt check-free <draft-id> <width> <height> <left> <top>
+                                  validate draft and new OWL face frame without applying
        omalauncher kwgt apply <draft-id> [<columns> <rows> [<x> <y>]]
                                   place a new sized KWGT draft, or update the
                                   existing widget without changing its size
@@ -173,7 +177,7 @@ case $1 in
     ;;
   devices) [ $# -le 5 ] || usage ;;
   kwgt)
-    if [ "${2-}" = apply ]; then
+    if [[ ${2-} == apply || ${2-} == check ]]; then
       [ $# -eq 3 ] || [ $# -eq 5 ] || [ $# -eq 7 ] || usage
     elif [ "${2-}" = apps ]; then
       [ $# -eq 4 ] && [ -n "$4" ] || usage
@@ -183,7 +187,7 @@ case $1 in
       [ $# -le 3 ] || usage
     elif [[ ${2-} == edit || ${2-} == inspect || ${2-} == preview ]]; then
       [ $# -eq 3 ] || usage
-    elif [[ ${2-} == layout || ${2-} == apply-free || ${2-} == layout-free ]]; then
+    elif [[ ${2-} == layout || ${2-} == apply-free || ${2-} == check-free || ${2-} == layout-free ]]; then
       [ $# -eq 7 ] || usage
     else
       usage

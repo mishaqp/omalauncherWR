@@ -60,7 +60,7 @@ class KwgtPreviewTest {
         val bytes = """{"preset_info":{"title":"$label","width":120,"height":120,"version":11,"pflags":0},"preset_root":{"internal_type":"RootLayerModule","viewgroup_items":[{"internal_type":"TextModule","text_expression":"hello"}]}}""".toByteArray()
         fun archive(id: Int, stamped: Boolean = true): File {
             val file = File(folder.root, "$id-${java.util.UUID.randomUUID()}.kwgt")
-            val title = file.outputStream().use { KwgtDraft.packNative(null, bytes, it, if (stamped) file.name else null) }
+            val title = file.outputStream().use { KwgtDraft.packNative(null, bytes, it, if (stamped) file.name else null).title }
             assertEquals(label, title)
             return file
         }

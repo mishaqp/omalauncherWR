@@ -132,6 +132,14 @@ else
     fi
   fi
   [[ -d $draft && ! -L $draft ]] && diff --no-dereference -qr -- "$state/payload" "$draft" >&2 || die 'the original draft has changed; refusing to overwrite or resubmit it'
+  if [[ ! -e "$state/applying" ]]; then
+    kwgt check-free "$token" '90%' "$height" center "$top" >"$work/check"
+    jq -e --arg d "$token" --arg s "$screen" --arg f "$face" --argjson p "$page" --arg h "$height" --arg y "$top" '
+      .operation == "checked" and .draftId == $d and .screen == $s and .face == $f and .page == $p and
+      .placement.operation == "fits" and
+      .placement.frame.width == "90%" and .placement.frame.height == $h and .placement.frame.left == "center" and .placement.frame.top == $y
+    ' "$work/check" >/dev/null || die 'the launcher did not validate the proposed placement'
+  fi
   touch -- "$state/applying"
   apply_result=0
   kwgt apply-free "$token" '90%' "$height" center "$top" >"$work/placement" || apply_result=$?

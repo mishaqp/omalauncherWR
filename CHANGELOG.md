@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-panel.27 (versionCode 117)
+
+- Preserve compatible Kustom preset formats 11–17 and prevent loss of Flow declarations by rejecting drafts whose format is too old for them.
+- Check Kustom drafts, assets and proposed placements without modifying the home screen. Report the format and Flow count of the matching saved archive when inspecting a placed widget.
+
 ## 1.16.0-panel.26 (versionCode 116)
 
 - Let Eta discover available Kustom software, preview support and the KWGT notification listener state through the existing Android widget bridge. No Remote Editor, web token or Android root is required for normal widget creation.
