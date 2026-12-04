@@ -2,16 +2,26 @@ package dev.omalauncher.wayland
 
 import java.io.File
 
-/** Spare keys bound to characters US keys can't type, the way wtype does it. */
+internal const val IME_KEYMAP_GROUP = 1
+
+/** Chromium 138 drops evdev keys with no DomCode. A second XKB group keeps the primary symbols of standard keys. */
 class Keymap(
-    base: String,
+    private val base: String,
     private val dir: File,
 ) {
-    private val keycodes: String
-    private val symbols: String
-    private val rest: String
+    private data class Slot(val code: Int, val name: String)
 
-    private val bound = LinkedHashMap<Int, Int>(SLOTS, 0.75f, true)
+    private val symbolsStart = base.indexOf("xkb_symbols").also { require(it >= 0) }
+    private val symbolsEnd = base.indexOf("\n};", symbolsStart).also { require(it > symbolsStart) }
+    private val slots =
+        KEYCODE.findAll(base.substring(0, symbolsStart))
+            .map { Slot(it.groupValues[2].toInt() - 8, it.groupValues[1]) }
+            .filter { it.code in IME_CODES }
+            .distinctBy { it.code }
+            .sortedBy { it.code }
+            .toList()
+
+    private val bound = LinkedHashMap<Int, Slot>(slots.size, 0.75f, true)
 
     private var generation = 0
 
@@ -24,39 +34,29 @@ class Keymap(
     var file: File = write(base)
         private set
 
-    init {
-        val keycodesEnd = base.indexOf("\n};", base.indexOf("xkb_keycodes"))
-        val symbolsEnd = base.indexOf("\n};", base.indexOf("xkb_symbols"))
-        require(keycodesEnd in 0 until symbolsEnd) { "unexpected keymap layout" }
-        keycodes =
-            base.substring(0, keycodesEnd).replace(Regex("maximum\\s*=\\s*\\d+;")) {
-                "maximum = ${FIRST_SLOT + SLOTS - 1 + 8};"
-            }
-        symbols = base.substring(keycodesEnd, symbolsEnd)
-        rest = base.substring(symbolsEnd)
-    }
-
-    fun slotFor(codePoint: Int): Pair<Int, Boolean> {
-        bound[codePoint]?.let { return FIRST_SLOT + it to false }
+    fun slotFor(
+        codePoint: Int,
+        held: Set<Int> = emptySet(),
+    ): Pair<Int, Boolean>? {
+        bound[codePoint]?.takeUnless { it.code in held }?.let { return it.code to false }
         val slot =
-            if (bound.size < SLOTS) {
-                bound.size
-            } else {
-                val oldest = bound.keys.first()
-                bound.remove(oldest)!!
-            }
+            slots.firstOrNull { it.code !in held && it !in bound.values }
+                ?: bound.values.firstOrNull { it.code !in held }
+                ?: return null
+        bound.values.remove(slot)
         bound[codePoint] = slot
         file = write(render())
-        return FIRST_SLOT + slot to true
+        return slot.code to true
     }
 
     private fun render() =
         buildString {
-            append(keycodes)
-            for (slot in bound.values) append("\n\t<OW$slot> = ${FIRST_SLOT + slot + 8};")
-            append(symbols)
-            for ((cp, slot) in bound) append("\n\tkey <OW$slot> { [ U${"%04X".format(cp)} ] };")
-            append(rest)
+            append(base, 0, symbolsEnd)
+            val group = "Group${IME_KEYMAP_GROUP + 1}"
+            for ((cp, slot) in bound) {
+                append("\n\toverride key <${slot.name}> { type[$group] = \"ONE_LEVEL\", symbols[$group] = [ U${"%04X".format(cp)} ] };")
+            }
+            append(base, symbolsEnd, base.length)
         }
 
     private fun write(text: String): File {
@@ -67,8 +67,7 @@ class Keymap(
     }
 
     private companion object {
-        /** Past evdev's KEY_MAX (0x2ff). */
-        const val FIRST_SLOT = 0x300
-        const val SLOTS = 32
+        val KEYCODE = Regex("""<([A-Za-z0-9_]+)>\s*=\s*(\d+);""")
+        val IME_CODES = (2..13) + (16..27) + (30..37)
     }
 }

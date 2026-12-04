@@ -58,10 +58,15 @@ class Input(
 
     fun typeCodePoint(codePoint: Int) {
         val map = keymap ?: return
-        val (code, changed) = map.slotFor(codePoint)
+        val focus = keyboardFocus ?: return
+        val targets = keyboardsOf(focus.client)
+        if (targets.isEmpty()) return
+        val (code, changed) = map.slotFor(codePoint, pressedKeys) ?: return
         if (changed) keyboards.forEach(::sendKeymap)
+        targets.forEach { sendModifiers(it, group = IME_KEYMAP_GROUP, depressed = 0, locked = 0) }
         key(code, true)
         key(code, false)
+        targets.forEach { sendModifiers(it) }
     }
 
     fun addKeyboard(k: KeyboardResource) {
@@ -138,12 +143,17 @@ class Input(
             } else {
                 depressedMods = pressedKeys.fold(0) { acc, k -> acc or (Keys.modifierBit(k).takeIf { it != MOD_LOCK } ?: 0) }
             }
-            keyboardsOf(focus.client).forEach(::sendModifiers)
+            keyboardsOf(focus.client).forEach { sendModifiers(it) }
         }
     }
 
-    private fun sendModifiers(k: KeyboardResource) {
-        k.send(k.event(4).uint(server.nextSerial()).uint(depressedMods).uint(0).uint(lockedMods).uint(0))
+    private fun sendModifiers(
+        k: KeyboardResource,
+        group: Int = 0,
+        depressed: Int = depressedMods,
+        locked: Int = lockedMods,
+    ) {
+        k.send(k.event(4).uint(server.nextSerial()).uint(depressed).uint(0).uint(locked).uint(group))
     }
 
 
