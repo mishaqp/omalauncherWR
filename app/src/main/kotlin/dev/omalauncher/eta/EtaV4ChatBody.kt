@@ -142,7 +142,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onConfigure: () -> Unit, modi
 @Composable
 private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -> Unit, modifier: Modifier) {
     val colors = etaUi
-    val configured = model.config != null
+    val configured = model.configured
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -162,7 +162,7 @@ private fun EtaEmptyChat(model: EtaChatModel, target: String?, onConfigure: () -
             )
             if (!configured && !model.loading) {
                 Spacer(Modifier.height(20.dp))
-                EtaPill(stringResource(R.string.eta_chat_open_settings), primary = true, enabled = !model.saving, onClick = onConfigure)
+                EtaPill(stringResource(R.string.eta_chat_select_model), primary = true, enabled = !model.saving, onClick = onConfigure)
             } else if (configured && !model.loading && !model.saving && !model.importingAttachment && model.draft.isBlank() && model.attachments.isEmpty()) {
                 Spacer(Modifier.height(26.dp))
                 val suggestions = if (target == null) listOf(
@@ -264,12 +264,13 @@ internal fun EtaAgentChatInputBar(
     onAttach: () -> Unit,
 ) {
     val colors = etaUi
-    val configured = model.config != null
+    val configured = model.configured
     val importing = model.importingAttachment
     val canInput = configured && !model.loading && !model.saving && !importing
     val shape = RoundedCornerShape(20.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val gutter = if (maxWidth < 360.dp) 8.dp else 12.dp
+        val wide = maxWidth >= 540.dp
         Column(
             Modifier.fillMaxWidth().padding(start = gutter, end = gutter, bottom = 6.dp, top = 2.dp).clip(shape)
                 .background(colors.input).padding(horizontal = 4.dp, vertical = 1.dp),
@@ -306,7 +307,7 @@ internal fun EtaAgentChatInputBar(
                 decorationBox = { input ->
                     Box(Modifier.fillMaxWidth().padding(start = 10.dp, top = 5.dp, bottom = 2.dp, end = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (model.draft.isEmpty()) {
-                            val placeholder = if (!configured && !model.loading) R.string.eta_chat_open_settings else R.string.eta_chat_prompt
+                            val placeholder = if (!configured && !model.loading) R.string.eta_chat_select_model else R.string.eta_chat_prompt
                             EtaText(stringResource(placeholder), size = 16, color = colors.secondary)
                         }
                         input()
@@ -323,9 +324,17 @@ internal fun EtaAgentChatInputBar(
                     EtaWorkspaceControl(model)
                     EtaReasoningControl(model)
                 }
+                if (model.consoleAgent != null) {
+                    val terminal = stringResource(R.string.eta_console_open_terminal)
+                    if (wide) {
+                        EtaPill(terminal, model.canOpenConsoleTerminal, icon = EtaIcon.Terminal, onClick = model::openConsoleTerminal)
+                    } else {
+                        EtaIconButton(EtaIcon.Terminal, terminal, model.canOpenConsoleTerminal, onClick = model::openConsoleTerminal)
+                    }
+                }
                 when {
                     model.running -> EtaIconButton(EtaIcon.Stop, stringResource(R.string.voice_stop), primary = true, onClick = model::cancel)
-                    !configured && !model.loading && onConfigure != null -> EtaPill(stringResource(R.string.eta_chat_settings), !model.saving, onClick = onConfigure)
+                    !configured && !model.loading && onConfigure != null -> EtaPill(stringResource(R.string.eta_chat_select_model), !model.saving, onClick = onConfigure)
                     else -> EtaIconButton(
                         EtaIcon.Send,
                         stringResource(R.string.voice_send),

@@ -85,7 +85,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.omalauncher.R
 
-internal enum class EtaIcon { Menu, Close, Collapse, Chevron, Send, Stop, Check, Plus, Search, Settings, Trash }
+internal enum class EtaIcon { Menu, Close, Collapse, Chevron, Send, Stop, Check, Plus, Search, Settings, Trash, Terminal }
 
 @Composable
 internal fun EtaIconButton(
@@ -179,6 +179,13 @@ internal fun EtaMark(icon: EtaIcon, color: Color, modifier: Modifier) {
                 line(.32f, .82f, .68f, .82f)
                 line(.68f, .82f, .72f, .32f)
             }
+            EtaIcon.Terminal -> {
+                drawRoundRect(color, Offset(size.width * .08f, size.height * .17f), Size(size.width * .84f, size.height * .66f),
+                    CornerRadius(2.dp.toPx()), style = Stroke(1.7.dp.toPx()))
+                line(.25f, .37f, .40f, .50f)
+                line(.40f, .50f, .25f, .63f)
+                line(.51f, .64f, .72f, .64f)
+            }
         }
     }
 }
@@ -187,6 +194,7 @@ internal fun EtaMark(icon: EtaIcon, color: Color, modifier: Modifier) {
 internal fun EtaTopBarChatHeader(
     conversationTitle: String?,
     config: EtaConfig?,
+    consoleAgent: EtaConsoleAgent?,
     canChange: Boolean,
     onHistory: () -> Unit,
     onModels: () -> Unit,
@@ -218,8 +226,11 @@ internal fun EtaTopBarChatHeader(
                             .padding(horizontal = 9.dp, vertical = if (title == null) 5.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        config?.let { EtaProviderMark(it.provider, size = if (title == null) 17.dp else 13.dp) }
-                        EtaText(config?.modelLabel ?: selectModel, Modifier.weight(1f, fill = false),
+                        val iconSize = if (title == null) 17.dp else 13.dp
+                        if (consoleAgent != null) EtaConsoleMark(iconSize)
+                        else config?.let { EtaProviderMark(it.provider, size = iconSize) }
+                        val modeTitle = if (consoleAgent != null) stringResource(R.string.eta_console_codex) else config?.modelLabel ?: selectModel
+                        EtaText(modeTitle, Modifier.weight(1f, fill = false),
                             size = if (title == null) 15 else 12, color = if (title == null) colors.text else colors.secondary, maxLines = 1)
                         if (canChange) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(12.dp))
                     }
@@ -229,6 +240,11 @@ internal fun EtaTopBarChatHeader(
             else Spacer(Modifier.size(48.dp))
         }
     }
+}
+
+@Composable
+private fun EtaConsoleMark(size: Dp) {
+    Image(painterResource(R.drawable.agent_codex), contentDescription = null, modifier = Modifier.size(size).clip(CircleShape))
 }
 
 @Composable
@@ -252,13 +268,17 @@ private fun EtaProviderMark(provider: EtaProviderId, size: Dp) {
 internal fun EtaModelPickerSheetContent(
     profiles: List<EtaConfig>,
     selected: EtaConfig?,
+    selectedConsole: EtaConsoleAgent?,
     onSelect: (EtaConfig) -> Unit,
+    onSelectConsole: (EtaConsoleAgent) -> Unit,
     onAdd: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = etaUi
     val title = stringResource(R.string.eta_chat_models)
     val back = stringResource(R.string.eta_chat_back)
+    val consoleTitle = stringResource(R.string.eta_console_title)
+    val codexTitle = stringResource(R.string.eta_console_codex)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             Box(Modifier.fillMaxSize().semantics { contentDescription = back }.clickable(role = Role.Button, onClick = onDismiss))
@@ -274,6 +294,9 @@ internal fun EtaModelPickerSheetContent(
                     }
                 }.filterValues { it.isNotEmpty() }
             }
+            val search = query.trim()
+            val showLocal = providerFilter == null && (codexTitle.contains(search, ignoreCase = true) ||
+                EtaConsoleAgent.Codex.bin.contains(search, ignoreCase = true) || consoleTitle.contains(search, ignoreCase = true))
             val listState = rememberLazyListState()
             LaunchedEffect(query, providerFilter) { listState.scrollToItem(0) }
             val shape = RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp)
@@ -293,7 +316,7 @@ internal fun EtaModelPickerSheetContent(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (profiles.isNotEmpty()) item {
+                    item {
                         EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
                     }
                     if (groups.size > 1) item {
@@ -304,10 +327,33 @@ internal fun EtaModelPickerSheetContent(
                             }
                         }
                     }
-                    item {
-                        EtaPill(stringResource(R.string.eta_chat_add_model), primary = profiles.isEmpty(), icon = EtaIcon.Plus, onClick = onAdd)
+                    if (showLocal) {
+                        item { EtaText(consoleTitle, Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+                            size = 13, color = colors.secondary, strong = true) }
+                        item {
+                            val shape = RoundedCornerShape(14.dp)
+                            val current = selectedConsole != null
+                            Row(
+                                Modifier.fillMaxWidth().clip(shape).background(if (current) colors.accentSoft else colors.raised)
+                                    .border(1.dp, if (current) colors.accent else colors.outline, shape)
+                                    .clickable(role = Role.Button, onClick = { onSelectConsole(EtaConsoleAgent.Codex) }).heightIn(min = 52.dp)
+                                    .padding(horizontal = 11.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            ) {
+                                EtaConsoleMark(23.dp)
+                                Column(Modifier.weight(1f)) {
+                                    EtaText(codexTitle, size = 15, strong = true)
+                                    EtaText(stringResource(R.string.eta_chat_new), color = colors.secondary, size = 12)
+                                }
+                                EtaMark(if (current) EtaIcon.Check else EtaIcon.Plus, if (current) colors.accent else colors.secondary,
+                                    Modifier.size(16.dp))
+                            }
+                        }
                     }
-                    if (entries.isEmpty()) item {
+                    item {
+                        EtaPill(stringResource(R.string.eta_chat_add_model), icon = EtaIcon.Plus, onClick = onAdd)
+                    }
+                    if (entries.isEmpty() && !showLocal) item {
                         EtaText(stringResource(if (profiles.isEmpty()) R.string.eta_chat_setup else R.string.eta_chat_no_matches),
                             Modifier.padding(horizontal = 3.dp, vertical = 12.dp), color = colors.secondary)
                     }
@@ -316,7 +362,7 @@ internal fun EtaModelPickerSheetContent(
                         items(models, key = EtaConfig::profileKey) { config ->
                             val label = config.modelLabel
                             EtaChoice(label, config.model.takeUnless { it.equals(label, ignoreCase = true) },
-                                config.profileKey == selected?.profileKey, enabled = true) { onSelect(config) }
+                                selectedConsole == null && config.profileKey == selected?.profileKey, enabled = true) { onSelect(config) }
                         }
                     }
                 }

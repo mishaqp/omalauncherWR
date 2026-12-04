@@ -52,7 +52,7 @@ internal fun EtaWorkspaceControl(model: EtaChatModel) {
     val title = stringResource(R.string.eta_workspace_title)
     val name = model.workspace?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { "/" }
         ?: stringResource(R.string.eta_workspace_arch)
-    EtaOptionButton(name, title, model.canChooseOptions, folder = true) { open = true }
+    EtaOptionButton(name, title, model.canChangeWorkspace, folder = true) { open = true }
     if (open) EtaWorkspaceSheet(model, title) { open = false }
 }
 
@@ -69,21 +69,21 @@ private fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () ->
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             for (p in presetPaths) {
                 val label = p?.substringAfterLast('/') ?: stringResource(R.string.eta_workspace_none)
-                EtaOptionRow(label, p, !editing && selected == p, model.canChooseOptions, folder = p != null) {
+                EtaOptionRow(label, p, !editing && selected == p, model.canChangeWorkspace, folder = p != null) {
                     selected = p
                     editing = false
                     error = null
                 }
             }
-            EtaOptionRow(stringResource(R.string.eta_workspace_choose), null, editing, model.canChooseOptions, folder = true) {
+            EtaOptionRow(stringResource(R.string.eta_workspace_choose), null, editing, model.canChangeWorkspace, folder = true) {
                 editing = true
                 error = null
             }
         }
         if (editing) EtaField(custom, { custom = it.take(1024); error = null }, stringResource(R.string.eta_workspace_folder),
-            enabled = model.canChooseOptions)
+            enabled = model.canChangeWorkspace)
         error?.let { EtaText(stringResource(it), size = 13, color = etaUi.danger) }
-        EtaPill(stringResource(R.string.eta_workspace_done), enabled = model.canChooseOptions && (!editing || custom.isNotBlank()),
+        EtaPill(stringResource(R.string.eta_workspace_done), enabled = model.canChangeWorkspace && (!editing || custom.isNotBlank()),
             primary = true, modifier = Modifier.fillMaxWidth()) {
             model.selectWorkspace(if (editing) custom else selected) { failure ->
                 error = failure
@@ -96,6 +96,7 @@ private fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () ->
 
 @Composable
 internal fun EtaReasoningControl(model: EtaChatModel) {
+    if (model.consoleAgent != null) return
     val profile = model.config?.takeIf { it.provider == EtaProviderId.CODEX } ?: return
     var open by rememberSaveable(profile.profileKey) { mutableStateOf(false) }
     val title = stringResource(R.string.eta_reasoning_title)

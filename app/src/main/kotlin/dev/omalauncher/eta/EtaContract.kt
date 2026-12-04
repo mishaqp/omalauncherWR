@@ -51,7 +51,17 @@ internal data class EtaMessage(
     val providerMessage: String? = null,
     val providerOrigin: EtaProviderId? = null,
     val attachmentNames: List<String> = emptyList(),
+    val imageAttachmentNames: List<String> = emptyList(),
+    val recoveryContinuation: Boolean = false,
 )
+
+internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
+    .firstOrNull { it.role == "user" && !it.recoveryContinuation }
+
+internal fun etaCheckpointReference(history: List<EtaMessage>, images: List<EtaAttachment.Image>): Boolean {
+    val names = history.lastOrNull { it.role == "user" }?.imageAttachmentNames.orEmpty()
+    return names.isNotEmpty() && names == images.map(EtaAttachment.Image::name)
+}
 
 internal sealed interface EtaAttachment {
     val name: String

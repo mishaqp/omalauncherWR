@@ -68,6 +68,8 @@ class EtaConversationArchiveTest {
         assertEquals(oldest, archive.history("legacy").messages)
         val original = archive.history(id)
         assertFalse(original.inFlight)
+        assertNull(original.localCodex)
+        assertNull(original.lastStep)
         assertEquals(another, original.messages)
         val updated = another + EtaMessage("user", "Follow-up")
         val committed = archive.save(id, original.revision, updated)
@@ -93,6 +95,92 @@ class EtaConversationArchiveTest {
     }
 
     @Test
+    fun unrelatedIndexEditPreservesLocalThreadAndResumableStep() {
+        val files = Files()
+        val secondId = "22222222-2222-4333-8444-555555555555"
+        val thread = "019ada38-f2ac-77ad-9a34-3fd8226121f3"
+        files.contents["index-history.bin"] = """
+            [{"id":"$id","title":"Question","preview":"Working","in_flight":true,
+              "local_codex":{"thread_id":"$thread"},"last_step":{"label":"Compile widget","completed":false}}]
+        """.trimIndent()
+        files.open().save(secondId, null, firstTurn)
+
+        files.contents["$id-history.bin"] = """[{"role":"user","text":"Question"}]"""
+        assertEquals(EtaLocalChat(thread), files.open().history(id).localCodex)
+        val entries = JSONArray(files.contents.getValue("index-history.bin"))
+        val row = (0 until entries.length()).map(entries::getJSONObject).single { it.getString("id") == id }
+        assertEquals(thread, row.optJSONObject("local_codex")?.optString("thread_id"))
+        assertEquals("Compile widget", row.optJSONObject("last_step")?.optString("label"))
+    }
+
+    @Test
+    fun localModeExistsBeforeTheThreadIdAndOrdinaryCheckpointsKeepTheBinding() {
+        val files = Files()
+        val archive = files.open()
+        val thread = "019ada38-f2ac-77ad-9a34-3fd8226121f3"
+        val initial = archive.save(id, null, firstTurn, inFlight = true, localCodex = EtaLocalChat())
+        assertEquals(EtaLocalChat(), files.open().history(id).localCodex)
+
+        val bound = archive.save(id, initial.revision, firstTurn, inFlight = true, localCodex = EtaLocalChat(thread))
+        val next = archive.save(id, bound.revision, firstTurn, inFlight = true)
+        val again = archive.save(id, next.revision, firstTurn, inFlight = true, localCodex = EtaLocalChat())
+        assertEquals(EtaLocalChat(thread), files.open().history(id).localCodex)
+        assertThrows(IllegalArgumentException::class.java) {
+            archive.save(id, again.revision, firstTurn, localCodex = EtaLocalChat("00000000-0000-0000-0000-000000000001"))
+        }
+        assertEquals(again.revision, files.open().history(id).revision)
+        assertThrows(IllegalArgumentException::class.java) { EtaLocalChat("invalid") }
+    }
+
+    @Test
+    fun unknownAgentOrInvalidStoredIdNeverSelectsAnotherConsoleSession() {
+        val files = Files()
+        files.contents["$id-history.bin"] = """[{"role":"user","text":"Question"}]"""
+        val secondId = "22222222-2222-4333-8444-555555555555"
+        for (binding in listOf("""{"agent":"opencode","thread_id":"ses_1234567890abcdefghij"}""",
+            """{"agent":"future"}""", """{"thread_id":"caps-or-arguments"}""")) {
+            files.contents["index-history.bin"] = """[{"id":"$id","title":"Question","preview":"Working","local_codex":$binding}]"""
+            val archive = files.open()
+            assertThrows(IOException::class.java) { archive.history(id) }
+            archive.save(secondId, null, firstTurn)
+            assertEquals(firstTurn, files.open().history(secondId).messages)
+        }
+    }
+
+    @Test
+    fun completedAndPendingStepsAreIndexOnlyBoundedAndRevisionChecked() {
+        val files = Files()
+        val archive = files.open()
+        val local = EtaLocalChat()
+        val start = archive.save(id, null, firstTurn, inFlight = true, localCodex = local)
+        val partial = EtaSavedStep("Compile widget", false)
+        files.writes.clear()
+        archive.setRunStep(id, start.revision, partial)
+        assertEquals(listOf("index-history.bin"), files.writes)
+        assertEquals(partial, files.open().history(id).lastStep)
+
+        val next = archive.save(id, start.revision, firstTurn + EtaMessage("tool", "output"), inFlight = true)
+        assertEquals(partial, files.open().history(id).lastStep)
+        assertThrows(EtaHistoryConflict::class.java) { archive.setRunStep(id, start.revision, null) }
+
+        archive.setRunStep(id, next.revision, EtaSavedStep("Compile widget\nprivate tool output", true))
+        assertEquals(EtaSavedStep("Compile widget", true), files.open().history(id).lastStep)
+        assertFalse(files.contents.getValue("index-history.bin").contains("private tool output"))
+        archive.setRunStep(id, next.revision, EtaSavedStep("a".repeat(95) + "🌙", false))
+        assertEquals("a".repeat(95), files.open().history(id).lastStep?.label)
+        archive.setRunStep(id, next.revision, null)
+        assertNull(files.open().history(id).lastStep)
+        archive.setRunStep(id, next.revision, partial)
+        files.failNextIndexWrite = true
+        assertThrows(IOException::class.java) { archive.finishRun(id, next.revision) }
+        assertEquals(partial, files.open().history(id).lastStep)
+        assertTrue(archive.finishRun(id, next.revision))
+        assertNull(files.open().history(id).lastStep)
+        assertEquals(local, files.open().history(id).localCodex)
+        assertThrows(EtaHistoryConflict::class.java) { archive.setRunStep(id, next.revision, partial) }
+    }
+
+    @Test
     fun reopeningKeepsPartialProgressAndFinishingOnlyWritesTheIndex() {
         val files = Files()
         val writer = files.open()
@@ -108,6 +196,27 @@ class EtaConversationArchiveTest {
         assertEquals(EtaHistorySnapshot(checkpoint.revision, progress), files.open().history(id))
         assertTrue(writer.finishRun(id, checkpoint.revision))
         assertEquals(listOf("index-history.bin"), files.writes)
+    }
+
+    @Test
+    fun repeatedRecoveryKeepsOriginalFullRequestAndOnlyUsesAnImageFromTheInterruptedTurn() {
+        val files = Files()
+        val image = EtaAttachment.Image("reference.jpg", byteArrayOf(1))
+        val earlier = EtaMessage("user", "Unrelated task", attachmentNames = listOf(image.name), imageAttachmentNames = listOf(image.name))
+        val original = EtaMessage("user", "A".repeat(3_900) + " Keep the original bottom panel.", attachmentNames = listOf("notes.txt"))
+        val continuation = EtaMessage("user", "Continue", recoveryContinuation = true)
+        val rows = listOf(earlier, original) + List(5) { continuation }
+        val rev = files.open().save(id, null, rows, inFlight = true).revision
+        val reopened = files.open().history(id).messages
+        assertEquals(original, etaInterruptedRequest(reopened))
+        assertFalse(etaCheckpointReference(reopened, listOf(image)))
+
+        val withImage = continuation.copy(attachmentNames = listOf(image.name), imageAttachmentNames = listOf(image.name))
+        files.open().save(id, rev, rows + withImage, inFlight = true)
+        val attached = files.open().history(id).messages
+        assertEquals(original, etaInterruptedRequest(attached))
+        assertTrue(etaCheckpointReference(attached, listOf(image)))
+        assertFalse(etaCheckpointReference(attached, listOf(image.copy(name = "different.jpg"))))
     }
 
     @Test

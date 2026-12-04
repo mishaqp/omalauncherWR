@@ -8,11 +8,30 @@ import org.json.JSONObject
 internal class EtaHistoryConflict : IOException("The conversation changed")
 internal class EtaHistoryFull : IOException("The conversation storage limit was reached")
 
+internal data class EtaLocalChat(val threadId: String? = null, val agent: EtaConsoleAgent = EtaConsoleAgent.Codex) {
+    init { require(threadId == null || agent.validThreadId(threadId)) }
+}
+
+internal data class EtaSavedStep(val label: String, val completed: Boolean)
+
+internal fun EtaSavedStep.bounded(): EtaSavedStep? {
+    val text = buildString {
+        for (point in label.etaTextPrefix(96).codePoints().toArray()) {
+            val type = Character.getType(point)
+            if (point == '\n'.code || point == '\r'.code || type == Character.LINE_SEPARATOR.toInt() || type == Character.PARAGRAPH_SEPARATOR.toInt()) break
+            if (!Character.isISOControl(point) && type != Character.FORMAT.toInt() && type != Character.SURROGATE.toInt()) appendCodePoint(point)
+        }
+    }.trim()
+    return if (text.isEmpty()) null else copy(label = text)
+}
+
 internal data class EtaHistorySnapshot(
     val revision: String? = null,
     val messages: List<EtaMessage> = emptyList(),
     val inFlight: Boolean = false,
     val workspace: String? = null,
+    val localCodex: EtaLocalChat? = null,
+    val lastStep: EtaSavedStep? = null,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -24,7 +43,7 @@ internal class EtaConversationArchive(
 ) {
     private data class ImageReference(val slot: Int, val rank: Int)
     private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false,
-        val workspace: String? = null, val reference: ImageReference? = null)
+        val workspace: String? = null, val reference: ImageReference? = null, val localCodex: JSONObject? = null, val lastStep: EtaSavedStep? = null)
 
     private var imageSlotsClean = false
     private val indexName = "index-$historyName"
@@ -67,7 +86,11 @@ internal class EtaConversationArchive(
             val names = if (role == "user") row.optJSONArray("attachment_names")?.let { array ->
                 attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
             }.orEmpty() else emptyList()
-            EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names)
+            val images = if (role == "user") row.optJSONArray("image_attachment_names")?.let { array ->
+                attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
+            }.orEmpty().filter { it in names } else emptyList()
+            EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names, images,
+                role == "user" && row.optBoolean("recovery_continuation"))
         }
     }
 
@@ -96,7 +119,13 @@ internal class EtaConversationArchive(
                 require(slot in 0..REFERENCE_LIMIT && rank in 0 until REFERENCE_LIMIT)
                 ImageReference(slot, rank)
             }
-            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision, row.optBoolean("in_flight", false), workspace, reference)
+            val lastStep = row.optJSONObject("last_step")?.let {
+                val label = it.opt("label") as? String ?: return@let null
+                val completed = it.opt("completed") as? Boolean ?: return@let null
+                EtaSavedStep(label, completed).bounded()
+            }
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision,
+                row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep)
         }
     }
 
@@ -106,7 +135,7 @@ internal class EtaConversationArchive(
         require(validId(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
-        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace)
+        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, decodeLocalChat(entry.localCodex), entry.lastStep)
     }
 
     fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
@@ -174,11 +203,39 @@ internal class EtaConversationArchive(
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: return@synchronized false
         if (entry.revision != expected) return@synchronized false
-        if (entry.inFlight) {
-            val finished = entries.map { if (it.summary.id == id) it.copy(inFlight = false) else it }
+        if (entry.inFlight || entry.lastStep != null) {
+            val finished = entries.map { if (it.summary.id == id) it.copy(inFlight = false, lastStep = null) else it }
             write(indexName, encodeIndex(finished))
         }
         true
+    }
+
+    fun setRunStep(id: String, expectedRevision: String?, step: EtaSavedStep?) = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+        if (entry.revision != expectedRevision || !entry.inFlight) throw EtaHistoryConflict()
+        val saved = step?.bounded()
+        if (entry.lastStep != saved) {
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(lastStep = saved) else it }))
+        }
+    }
+
+    private fun decodeLocalChat(value: JSONObject?): EtaLocalChat? {
+        if (value == null) return null
+        val engine = value.optString("agent", EtaConsoleAgent.Codex.bin)
+        val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
+        val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
+        if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
+        return EtaLocalChat(thread, agent)
+    }
+
+    private fun localChatRecord(existing: JSONObject?, requested: EtaLocalChat?): JSONObject? {
+        if (requested == null) return existing
+        val old = decodeLocalChat(existing)
+        require(old == null || old.agent == requested.agent)
+        require(old?.threadId == null || requested.threadId == null || old.threadId == requested.threadId)
+        return JSONObject().put("agent", requested.agent.bin).put("thread_id", old?.threadId ?: requested.threadId)
     }
 
     fun setWorkspace(id: String, expected: String?, path: String?) = synchronized(lock) {
@@ -192,7 +249,8 @@ internal class EtaConversationArchive(
     }
 
     fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false,
-        initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null): EtaHistoryCommit = synchronized(lock) {
+        initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null,
+        localCodex: EtaLocalChat? = null): EtaHistoryCommit = synchronized(lock) {
         require(validId(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         val entries = index()
@@ -202,7 +260,8 @@ internal class EtaConversationArchive(
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
             Entry(summary(id, messages), UUID.randomUUID().toString(), inFlight,
-                if (old == null) initialWorkspace else old.workspace, old?.reference)
+                if (old == null) initialWorkspace else old.workspace, old?.reference,
+                localChatRecord(old?.localCodex, localCodex), old?.lastStep)
         }
         val next = listOfNotNull(fresh) + remaining
         if (fresh != null) {
@@ -213,6 +272,10 @@ internal class EtaConversationArchive(
                         if (message.role == "user" && message.attachmentNames.isNotEmpty()) {
                             row.put("attachment_names", JSONArray(attachmentNames(message.attachmentNames)))
                         }
+                        if (message.role == "user" && message.imageAttachmentNames.isNotEmpty()) {
+                            row.put("image_attachment_names", JSONArray(attachmentNames(message.imageAttachmentNames)))
+                        }
+                        if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
                     }
             }).toString()
             ensureFits(body, BODY_LIMIT)
@@ -234,6 +297,8 @@ internal class EtaConversationArchive(
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
                 .put("arch_workspace", entry.workspace)
+                .put("local_codex", entry.localCodex)
+                .put("last_step", entry.lastStep?.let { JSONObject().put("label", it.label).put("completed", it.completed) })
                 .put("image_reference", entry.reference?.let { JSONObject().put("slot", it.slot).put("rank", it.rank) })
         }
         return JSONArray(records).toString().also { ensureFits(it, INDEX_LIMIT) }

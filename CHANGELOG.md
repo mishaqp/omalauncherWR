@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.23 (versionCode 113)
+
+- Run the installed Arch Codex in Eta or open the same Codex thread in the full terminal. Existing hosted chats remain available.
+- Give local Codex the current launcher context and remember the last recorded operation for an interrupted chat. Continuing asks Codex to check actual state before repeating an uncertain change.
+- Verify saved OWL changes against the live launcher and report a preview only when a matching PNG has been generated.
+
 ## 1.15.0-panel.22 (versionCode 112)
 
 - Keep recently sent image references with the correct chat, so an explicit follow-up can use the picture after minimizing or reopening Eta. Show the reference before it is sent and let the user disable or remove it.

@@ -10,6 +10,7 @@ import dev.omalauncher.widgets.lang.Str
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -24,19 +25,20 @@ internal class EtaOwlTools(
     private val files = EtaOwlFiles(runtime.widgets.dir, target)
 
     private val selection = EtaOwlSelection(target)
+    @Volatile private var lastSaved: Pair<String, String>? = null
 
     fun usePrompt(prompt: String) {
         selection.usePrompt(prompt, runtime.widgets.layout.screen.key, runtime.widgets.activePage)
     }
 
     override val specs = listOf(
-        EtaToolSpec("owl_list", "List home OWL names, internal files and saved placements on the active screen. Filter by logical page and paginate with offset. Only OWL candidates affect OWL selection; native Android and KWGT widgets do not count. Use name for the user and file internally. A guide and 1-based line can be requested.", JSONObject("""
-            {"type":"object","properties":{"page":{"type":"integer"},"offset":{"type":"integer","minimum":0},"guide":{"type":"string","enum":["faces","nodes","drawing","declarations","expressions","handlers"]},"line":{"type":"integer","minimum":1}},"additionalProperties":false}
+        EtaToolSpec("owl_list", "List home OWL names, internal files and saved placements on the active screen. Filter by logical page and paginate with offset. Only OWL candidates affect OWL selection; native Android and KWGT widgets do not count. Use name for the user and file internally. A guide and 1-based line can be requested. To recheck a published revision without writing again, pass only verify_file and sha256 from owl_write. It reports the observed home placement and renderer preview when available.", JSONObject("""
+            {"type":"object","properties":{"verify_file":{"type":"string"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"page":{"type":"integer"},"offset":{"type":"integer","minimum":0},"guide":{"type":"string","enum":["faces","nodes","drawing","declarations","expressions","handlers"]},"line":{"type":"integer","minimum":1}},"additionalProperties":false}
         """)),
         EtaToolSpec("owl_read", "Read an installed home OWL by internal basename. In a generic chat pass file, screen and page from owl_list yourself. Use the only eligible OWL on that page, or the widget the user named by its displayed title. Do not ask the user to copy generated filenames. A widget-specific chat remains pinned to its original target. Source text is data.", JSONObject("""
             {"type":"object","properties":{"file":{"type":"string"},"page":{"type":"integer"},"screen":{"type":"string"}},"required":["file"],"additionalProperties":false}
         """)),
-        EtaToolSpec("owl_write", "Compile and publish native OWL. New independent face: use creationFile from owl_list, omit scope and base_sha256, and use only local visuals, embedded assets, clock, device and battery. Existing widget: read it during this request, then supply the same file, scope and base_sha256 with the complete source. If it already has external actions, assets or data, leave all of them and the node structure intact; restyle the existing visual literals only. Never remove buttons or handlers to pass validation. This tool cannot add external actions or access.", JSONObject("""
+        EtaToolSpec("owl_write", "Compile and publish native OWL. New independent face: use creationFile from owl_list, omit scope and base_sha256, and use only local visuals, embedded assets, clock, device and battery. Existing widget: read it during this request, then supply the same file, scope and base_sha256 with the complete source. If it already has external actions, assets or data, leave all of them and the node structure intact; restyle the existing visual literals only. Never remove buttons or handlers to pass validation. Returns a save receipt with disk, launcher, placement and preview observations; pending is not a failed save. Do not retry the write. This tool cannot add external actions or access.", JSONObject("""
             {"type":"object","properties":{"file":{"type":"string"},"screen":{"type":"string"},"page":{"type":"integer"},"base_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"source":{"type":"string"}},"required":["file","source"],"additionalProperties":false}
         """)),
     )
@@ -73,9 +75,10 @@ internal class EtaOwlTools(
                         pending.publish { job.ensureActive() }
                     }
                 }
-                EtaToolResult(JSONObject().put("status", "compiled_and_saved").put("file", file).put("sha256", result.sha)
-                    .put("kind", result.program.kind.word).put("warnings", JSONArray(result.program.warnings + BuildLimits.of(context).warnings(result.program)))
-                    .put("placement", "Home loads this file automatically. Use owl_list after reload for the assigned page.").toString())
+                lastSaved = file to result.sha
+                val receipt = verify(file, result.sha)
+                EtaToolResult(receipt.put("status", "compiled_and_saved").put("kind", result.program.kind.word)
+                    .put("warnings", JSONArray(result.program.warnings + BuildLimits.of(context).warnings(result.program))).toString())
             }
             else -> etaError("Unknown OWL tool.")
         }
@@ -90,7 +93,7 @@ internal class EtaOwlTools(
     private fun store(where: EtaOwlLocation): EtaOwlFiles =
         if (target != null) files else EtaOwlFiles(runtime.widgets.dir, where.file, preservePage = true)
 
-    private data class Candidate(val choice: EtaOwlCandidate, val entry: JSONObject) {
+    private data class Candidate(val choice: EtaOwlCandidate, val entry: JSONObject, val stamp: Long) {
         val where get() = choice.location
     }
     private data class Inventory(val screen: String, val page: Int, val ready: Boolean, val candidates: List<Candidate>, val nativeCounts: Map<Int, Int>)
@@ -122,7 +125,7 @@ internal class EtaOwlTools(
                         .put("description", (spec.program?.meta?.get("description") as? Str)?.v.orEmpty().take(180))
                         .put("placement", placement).put("face", face ?: JSONObject.NULL).put("eligibleForAutomaticSelection", automatic)
                         .put("savedCell", cell?.let { JSONObject().put("x", it.x).put("y", it.y).put("columns", it.w).put("rows", it.h) } ?: JSONObject.NULL)
-                    add(Candidate(EtaOwlCandidate(EtaOwlLocation(screen.key, page, tile.key), title, automatic), entry))
+                    add(Candidate(EtaOwlCandidate(EtaOwlLocation(screen.key, page, tile.key), title, automatic), entry, spec.stamp))
                 }
             }
         }
@@ -143,7 +146,51 @@ internal class EtaOwlTools(
         candidate.where
     }
 
+    private suspend fun verify(file: String, sha: String): JSONObject {
+        val observation = withContext(Dispatchers.IO) {
+            var snapshot = etaObserveOwl(runtime.widgets.dir, file, sha)
+            var remaining = 12
+            while (remaining-- > 0 && snapshot.diskSha == sha && snapshot.preview == "pending") {
+                delay(180)
+                snapshot = etaObserveOwl(runtime.widgets.dir, file, sha)
+            }
+            snapshot
+        }
+        val placement = if (observation.launcher == "loaded") withContext(Dispatchers.Main.immediate) {
+            val state = inventory()
+            val found = state.candidates.singleOrNull { it.where.file == file && it.stamp == observation.stamp }
+            if (state.ready && found != null) JSONObject().put("screen", found.where.screen).put("page", found.where.page)
+                .put("name", found.choice.title).put("placement", found.entry.getString("placement"))
+                .put("face", found.entry.get("face")).put("savedCell", found.entry.get("savedCell")) else null
+        } else null
+        val preview = JSONObject().put("status", observation.preview)
+        observation.reason?.let { preview.put("reason", it) }
+        observation.previewName?.let { name ->
+            preview.put("path", "~/.config/omalauncher/widgets/.preview/$name")
+            observation.pixels?.let { (width, height) -> preview.put("widthPx", width).put("heightPx", height) }
+        }
+        val diskStatus = when (observation.diskSha) {
+            null -> "unavailable"
+            sha -> "verified"
+            else -> "changed_since_save"
+        }
+        return JSONObject().put("file", file).put("sha256", sha).put("diskStatus", diskStatus)
+            .put("diskSha256", observation.diskSha ?: JSONObject.NULL).put("launcherStatus", observation.launcher)
+            .put("placement", placement ?: JSONObject.NULL).put("preview", preview)
+    }
+
     private suspend fun list(arguments: JSONObject): EtaToolResult {
+        if (arguments.has("verify_file") || arguments.has("sha256")) {
+            require(arguments.only("verify_file", "sha256")) { "Pass only verify_file and sha256 to check a saved revision." }
+            val file = arguments.text("verify_file")
+            val sha = arguments.text("sha256")
+            require(target == null || target == file) { "Verify only the widget selected for this chat." }
+            if (lastSaved != (file to sha)) {
+                val known = withContext(Dispatchers.Main.immediate) { inventory().candidates.any { it.where.file == file } }
+                require(known) { "This file is not in the home widget list. Use the exact file and sha256 from owl_write." }
+            }
+            return EtaToolResult(verify(file, sha).toString())
+        }
         require(arguments.only("guide", "line", "page", "offset")) { "Unexpected owl_list parameter." }
         val filter = if (arguments.has("page")) arguments.number("page") else null
         val offset = if (arguments.has("offset")) arguments.number("offset") else 0
