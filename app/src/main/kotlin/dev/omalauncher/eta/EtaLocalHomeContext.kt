@@ -26,6 +26,10 @@ internal val ETA_LOCAL_HOME_GUIDANCE = """
     For an edit, read the exact OWL basename in that directory, preserve its behavior and placement, and use owl-check after saving.
     Use omalauncher version and omalauncher --help for the supported guest bridge commands. Use omalauncher kwgt pages
     for up-to-date layout and the native widget's numeric ID. See ~/${KwgtDraft.GUEST_DIR}/README.md before editing a KWGT draft.
+    For a visual reference, map the composition and each tap before creating anything. Keep the existing pages untouched when the user asks for an additional screen.
+    When the user requests an interactive KWGT design, use the Arch draft's full preset.json and assets. The installed preset-interactive.json shows format-11 switches, state-specific layers, app and music actions, and bundled icons. Do not silently downgrade an interactive request to static text or redraw it as a screenshot.
+    When the user asks for the starter music/weather dashboard, `omalauncher-kwgt-studio <slug>` can create the complete new screen. Do not reuse a slug for an unrelated page. For a different design use the documented draft workflow instead of claiming the starter matches the reference.
+    After placement, verify the returned ID, face and bounds, then inspect that ID. A Kustom thumbnail, if available, is not proof that the tap worked on the device. Never retry an uncertain create with a new draft token.
     A saved setup is not proof of on-screen rendering. Report the actual result and do not claim a visual change was inspected without evidence.
 """.trimIndent()
 

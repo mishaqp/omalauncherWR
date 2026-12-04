@@ -19,6 +19,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
+internal fun kwgtStudioFacePage(occupied: Iterable<Int>): Int? {
+    val used = occupied.filter { it in -1000..FACE_PAGE }.toSet()
+    val next = (used.minOrNull() ?: (FACE_PAGE + 1)) - 1
+    return if (next >= -1000) next else (FACE_PAGE downTo -1000).firstOrNull { it !in used }
+}
+
 internal object KwgtDraft {
     const val GUEST_DIR = ".config/omalauncher/kwgt"
     private const val JSON_LIMIT = 1024 * 1024

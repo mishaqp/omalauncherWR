@@ -5,12 +5,16 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Process
+import android.os.ParcelFileDescriptor
 import android.provider.Settings
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import android.util.SizeF
 import androidx.annotation.MainThread
@@ -26,6 +30,7 @@ import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.bool
+import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +84,9 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
     private val manager get() = AppWidgetManager.getInstance(context)
     private val revisions = KwgtRevisions(presetDirectory(context))
     private val statusQuery = KwgtStatusQuery(5_000L, ::CancellationSignal, CancellationSignal::cancel)
+    private val previewQuery = KwgtStatusQuery(5_000L, ::CancellationSignal, CancellationSignal::cancel)
+    private val previewFiles by lazy { KwgtPreviewFiles(context.noBackupFilesDir, runtime.proot.runtimeDir) }
+    private var previewBusy = false
 
     fun available() = versionCode() != null && catalog.resolve(PROVIDER) != null
 
@@ -149,9 +157,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         val token = args.getOrNull(1)
         when (command) {
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
-            "inspect" -> {
+            "inspect", "preview" -> {
                 val id = token?.toIntOrNull()?.takeIf { it > 0 }
-                return if (nativeDesign && args.size == 2 && id != null) inspect(id) else Answer.Usage(KWGT_USAGE)
+                if (args.size != 2 || id == null) return Answer.Usage(KWGT_USAGE)
+                return if (command == "inspect") inspect(id, requireBound = !nativeDesign) else preview(id)
             }
             "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current", nativeDesign) else Answer.Usage(KWGT_USAGE)
             "edit" -> return if (args.size == 2) editFromBridge(token, nativeDesign) else Answer.Usage(KWGT_USAGE)
@@ -203,32 +212,113 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         return KwgtPlacementIdentity(id, screen, item.page, face, item.label)
     }
 
-    private suspend fun inspect(id: Int): Answer {
+    private fun infoAuthority() = listOf(AUTHORITY, "org.kustom.kwgt.content").firstOrNull {
+        context.packageManager.resolveContentProvider(it, 0)?.packageName == PACKAGE
+    }
+
+    private suspend fun inspect(id: Int, requireBound: Boolean): Answer {
         val widget = locatedWidget(id) ?: return Answer.Error("KWGT ID $id was not found on the active screen or Home is still loading")
         val isBound = bound(id)
+        if (!isBound && requireBound) return Answer.Error("the KWGT widget is no longer bound in this profile")
         val state = if (!isBound) null else try {
-            if (context.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName == PACKAGE) status(id) else null
+            infoAuthority()?.let { status(id, it) }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: KwgtStatusQuery.Busy) {
             null
+        } catch (_: KwgtStatusQuery.TimedOut) {
+            null
+        } catch (_: Exception) {
+            return Answer.Error("Kustom could not read this widget’s status. Use kwgt pages to check its home placement.")
         }
         val report = withContext(Dispatchers.IO) {
             widget.report(isBound, state, if (state?.configured == true && !state.title.isNullOrBlank()) archives() else emptyList())
         }
         if (widget != locatedWidget(id) || bound(id) != isBound) return Answer.Error("the widget or active screen changed during inspection; refresh launcher_state")
-        return Answer.Ok(report)
+        val item = widgets.androidWidgets.onGrid(widget.screen).singleOrNull { it.id == id && it.provider == PROVIDER }
+            ?: return Answer.Error("the widget is no longer on the active screen")
+        return Answer.Ok(Obj(placementFields(item, widget.screen, "inspected").fields + report.fields))
+    }
+
+    private fun previewStatus(id: Int, reason: String) = Answer.Ok(Obj(mapOf(
+        "id" to number(id), "previewStatus" to Str(reason), "pixelRevisionVerified" to bool(false),
+    )))
+
+    private suspend fun preview(id: Int): Answer {
+        val widget = locatedWidget(id) ?: return Answer.Error("KWGT ID $id was not found on the active screen or Home is still loading")
+        if (!bound(id)) return Answer.Error("the KWGT widget is no longer bound in this profile")
+        if (previewBusy) return previewStatus(id, "busy")
+        val authority = infoAuthority() ?: return previewStatus(id, "provider_unavailable")
+        previewBusy = true
+        var published: File? = null
+        var accepted = false
+        try {
+            val state = status(id, authority) ?: return previewStatus(id, "provider_unavailable")
+            if (!state.configured) return previewStatus(id, "not_configured")
+            val preset = withContext(Dispatchers.IO) { confirmedPreviewPreset(id, state, archives()) }
+                ?: return previewStatus(id, "unverified_preset")
+            val image = previewQuery.read { signal ->
+                val uri = Uri.parse("content://$authority/kwgt/$id/png")
+                val fd = context.contentResolver.openFileDescriptor(uri, "r", signal) ?: throw KwgtPreviewProblem("unavailable")
+                ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+                    signal.throwIfCanceled()
+                    if (!OsConstants.S_ISREG(Os.fstat(fd.fileDescriptor).st_mode)) throw KwgtPreviewProblem("unsupported_stream")
+                    val png = readKwgtPreview(input, fd.statSize)
+                    val bitmap = BitmapFactory.decodeByteArray(png.bytes, 0, png.bytes.size, BitmapFactory.Options().apply { inSampleSize = 4 })
+                        ?: throw KwgtPreviewProblem("invalid_png")
+                    bitmap.recycle()
+                    signal.throwIfCanceled()
+                    png
+                }
+            }
+            if (locatedWidget(id) != widget || !bound(id) || infoAuthority() != authority || status(id, authority) != state) return previewStatus(id, "changed")
+            if (withContext(Dispatchers.IO) { confirmedPreviewPreset(id, state, archives()) } != preset) return previewStatus(id, "changed")
+            val hash = withContext(Dispatchers.IO) {
+                val digest = sha256Hex(image.bytes)
+                published = previewFiles.publish(id, image)
+                digest
+            }
+            if (locatedWidget(id) != widget || !bound(id)) return previewStatus(id, "changed")
+            val result = Answer.Ok(Obj(mapOf(
+                "id" to number(id), "screen" to Str(widget.screen.key), "page" to number(widget.page), "face" to (widget.face?.let(::Str) ?: Null),
+                "previewStatus" to Str("available"), "source" to Str("kustom_provider"), "confirmedPresetTitle" to Str(preset.label),
+                "kwgtReportedTitle" to Str(preset.marker), "pixelRevisionVerified" to bool(false),
+                "path" to Str("${Proot.GUEST_RUNTIME_DIR}/${requireNotNull(published).name}"), "sha256" to Str(hash),
+                "widthPx" to number(image.width), "heightPx" to number(image.height), "bytes" to number(image.bytes.size),
+            )))
+            accepted = true
+            return result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: KwgtPreviewProblem) {
+            return previewStatus(id, e.status)
+        } catch (_: KwgtStatusQuery.Busy) {
+            return previewStatus(id, "busy")
+        } catch (_: KwgtStatusQuery.TimedOut) {
+            return previewStatus(id, "timed_out")
+        } catch (_: Exception) {
+            return previewStatus(id, "unavailable")
+        } finally {
+            try {
+                if (!accepted) published?.let { file -> withContext(NonCancellable + Dispatchers.IO) { previewFiles.discard(file) } }
+            } finally {
+                previewBusy = false
+            }
+        }
     }
 
     private fun pages(): Answer {
         if (!widgets.home.acceptsPlacements) return Answer.Error("the home layout isn't ready; wait for Omalauncher or check layout.toml")
         val screen = layout.screen
         val pages = widgets.itemsByPageOn(screen).toSortedMap()
+        val usedStudioPages = Screen.entries.flatMap { widgets.itemsByPageOn(it).keys } +
+            widgets.specs.filter { it.isFace }.map { it.program?.page ?: FACE_PAGE }
         val faceMetrics = layout.measured(face = true)?.withUsedRows(layout.usedRows(pages.values.flatten(), screen))
         return Answer.Ok(Obj(mapOf(
             "screen" to Str(screen.key),
             "currentPage" to number(widgets.activePage),
             "newFacePage" to number(widgets.newFacePage()),
+            "newStudioFacePage" to (kwgtStudioFacePage(usedStudioPages)?.let(::number) ?: Null),
             "newGridPage" to number(newGridPage(pages)),
             "pages" to Lst(pages.map { (page, items) ->
                 val face = layout.owner(items, screen)?.key
@@ -326,7 +416,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             id = catalog.reserve(token)
             if (id <= 0) return Answer.Error("Android could not reserve an app widget ID")
             val ready = newArchive(id).also { archive = it }
-            val title = pack(draft, ready, edit = false, preset = preset)
+            val title = pack(draft, ready, preset)
             if (!catalog.bind(id, info) && !bound(id) && !askToBind(id, info, draft.remote)) {
                 return Answer.Denied("Android did not allow the bind. If Omalauncher shows a widget permission notification, tap it. If notifications are disabled, keep Home visible when retrying from this same session")
             }
@@ -335,7 +425,8 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             updateSize(id, destination)
             if (awaitStatus(id, 12_000L) { true } == null) return Answer.Error("KWGT did not register the new Android widget ID; check that KWGT has completed its first-run setup")
             fire(id, ready.name, version)
-            if (awaitStatus(id, 22_000L) { it.matches(title) } == null) {
+            val marker = KwgtDraft.revisionTitle(title, ready.name)
+            if (awaitStatus(id, 22_000L) { it.matches(marker) } == null) {
                 return Answer.Error("KWGT did not confirm the preset '$title'. Check that KWGT Pro is active and correct preset.json before retrying")
             }
             if (!bound(id)) return Answer.Error("the KWGT binding was removed while the preset was loading")
@@ -382,7 +473,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return layout.faceFrame(widget.key, draft.screen)?.let { KwgtPlacedFrame(widget.page, it) }
             }
             val confirmed = confirmsKwgtFreeReplay(target.firstFrame, frame, ::currentFrame) {
-                pack(draft, candidate, edit = false, preset = preset)
+                pack(draft, candidate, preset)
                 val observed = status(id)
                 withContext(Dispatchers.IO) {
                     revisions.reconcile(id, observed, retireUnfetched = false) &&
@@ -424,7 +515,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                 return Answer.Error("KWGT confirmed the revision, but Omalauncher could not save its title")
             }
             val next = newArchive(id).also { archive = it }
-            val title = pack(draft, next, edit = true, preset = preset)
+            val title = pack(draft, next, preset)
             val unchanged = withContext(Dispatchers.IO) { KwgtDraft.sameContent(previous, next) }
             if (unchanged) {
                 if (status(id)?.matches(previousMarker) != true) return Answer.Error("the widget was changed in another edit; reopen Edit on that widget to read the current preset")
@@ -526,17 +617,16 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         return layout.owner(items, draft.screen)?.key == draft.session.face
     }
 
-    private suspend fun pack(draft: Draft, archive: File, edit: Boolean, preset: ByteArray?): String = withContext(Dispatchers.IO) {
+    private suspend fun pack(draft: Draft, archive: File, preset: ByteArray?): String = withContext(Dispatchers.IO) {
         val tmp = File(archive.parentFile, ".${archive.name}.tmp")
         try {
             tmp.parentFile?.mkdirs()
             val title = tmp.outputStream().use { output ->
-                val revision = archive.name.takeIf { edit }
                 if (preset != null) {
-                    KwgtDraft.packNative(draft.target?.archive, preset, output, revision)
+                    KwgtDraft.packNative(draft.target?.archive, preset, output, archive.name)
                 } else {
                     val relative = runtime.proot.home.relativeTo(runtime.proot.filesDir).toPath().resolve("${KwgtDraft.GUEST_DIR}/drafts/${draft.session.token}")
-                    KwgtDraft.pack(runtime.proot.filesDir, relative, output, revision)
+                    KwgtDraft.pack(runtime.proot.filesDir, relative, output, archive.name)
                 }
             }
             if (!tmp.renameTo(archive)) throw IOException("cannot save the generated KWGT archive")
@@ -676,8 +766,8 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
             ready
         }
 
-    private suspend fun status(id: Int): KwgtWidgetState? = statusQuery.read { signal ->
-        val uri = Uri.parse("content://$AUTHORITY/kwgt/$id/info")
+    private suspend fun status(id: Int, authority: String = AUTHORITY): KwgtWidgetState? = statusQuery.read { signal ->
+        val uri = Uri.parse("content://$authority/kwgt/$id/info")
         signal.throwIfCanceled()
         context.contentResolver.query(uri, null, null, null, null, signal)?.use { cursor ->
             signal.throwIfCanceled()
@@ -718,7 +808,9 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }
     })
 
-    private fun success(widget: AndroidWidget, screen: Screen, operation: String) = Answer.Ok(Obj(buildMap {
+    private fun success(widget: AndroidWidget, screen: Screen, operation: String) = Answer.Ok(placementFields(widget, screen, operation))
+
+    private fun placementFields(widget: AndroidWidget, screen: Screen, operation: String) = Obj(buildMap {
         put("id", number(widget.id))
         put("title", Str(widget.label))
         put("page", number(widget.page))
@@ -740,14 +832,14 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         }
         metrics?.let { put("turned", bool(it.turned)) }
         put("operation", Str(operation))
-    }))
+    })
 
     companion object {
         const val PACKAGE = "org.kustom.widget"
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt pages | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }

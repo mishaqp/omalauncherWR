@@ -46,6 +46,10 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   too); copies them into dir (~/Downloads) and
                                   prints their paths
        omalauncher kwgt pages    home pages and grids on the active screen
+       omalauncher kwgt inspect <id>
+                                  confirm an existing KWGT and its placement
+       omalauncher kwgt preview <id>
+                                  request a temporary PNG from Kustom when available
        omalauncher kwgt begin [<page>|<face.owl>|new-grid]
                                   create a draft for the target in this session
        omalauncher kwgt edit <id> open a launcher-created KWGT draft for editing
@@ -175,7 +179,7 @@ case $1 in
       [ $# -eq 2 ] || usage
     elif [ "${2-}" = begin ]; then
       [ $# -le 3 ] || usage
-    elif [ "${2-}" = edit ]; then
+    elif [[ ${2-} == edit || ${2-} == inspect || ${2-} == preview ]]; then
       [ $# -eq 3 ] || usage
     elif [[ ${2-} == layout || ${2-} == apply-free || ${2-} == layout-free ]]; then
       [ $# -eq 7 ] || usage

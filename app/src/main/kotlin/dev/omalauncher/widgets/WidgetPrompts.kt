@@ -54,13 +54,14 @@ internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): Str
         agentBin,
         "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. Read $dir/README.md and $dir/preset-example.json, " +
             "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
+            "If I ask for an interactive widget, use $dir/preset-interactive.json to see how switches, visible layers, icons and independent tap areas are encoded. " +
             "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
             (session.face?.let { "It belongs on top of the full-screen OWL face $it. For dp or percent positions use kwgt apply-free and layout-free as described in the guide. " } ?: "") +
             "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows> [<x> <y>]` to add it at my chosen size and position. " +
             "Use `omalauncher kwgt layout ${session.token} <columns> <rows> <x> <y>` to move or resize it afterward. " +
             "For later changes, use the same draft and apply again without dimensions to update that widget in place. ${kwgtTapHelp(session)} " +
             "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. " +
-            "Only say it is installed after the command returns the installed widget's ID, title and size.",
+            "Only say it is installed after the command returns the installed widget's ID, title and size. Verify that same ID with kwgt inspect.",
     )
 }
 
@@ -77,7 +78,8 @@ internal fun editKwgtCommand(agentBin: String, session: KwgtWidgets.Session): St
             "Edit only this draft. ${kwgtTapHelp(session)} " +
             "After the change, run `omalauncher kwgt apply ${session.token}` to update the same native widget. " +
             (if (session.face != null) "If I asked to move or resize it freely on the face, use kwgt layout-free as described in the guide. " else "") +
-            "Do not add another widget or open the Kustom editor. Only say it updated after the command confirms the new revision.",
+            "Do not add another widget or open the Kustom editor. Only say it updated after the command confirms the new revision. " +
+            "For a new interactive layer, follow the existing preset's globals and actions and refer to $dir/preset-interactive.json.",
     )
     return "$prepare && $agent"
 }

@@ -1,0 +1,469 @@
+{
+  "preset_info": {
+    "title": "Dashboard • Music & Weather",
+    "author": "Omalauncher Personal",
+    "description": "Two native KWGT views with independent actions",
+    "features": "",
+    "version": 11,
+    "pflags": 0,
+    "locked": false,
+    "release": 1000000,
+    "width": 640,
+    "height": 420
+  },
+  "preset_root": {
+    "internal_type": "RootLayerModule",
+    "globals_list": {
+      "weather": {
+        "index": 0,
+        "type": "SWITCH",
+        "title": "Weather view",
+        "value": 0
+      }
+    },
+    "viewgroup_items": [
+      {
+        "internal_type": "ShapeModule",
+        "internal_title": "Card",
+        "shape_type": "RECT",
+        "shape_width": 628,
+        "shape_height": 412,
+        "shape_corners": 28,
+        "paint_color": "#FF1B1F22",
+        "position_offset_x": 0,
+        "position_offset_y": 0
+      },
+      {
+        "internal_type": "OverlapLayerModule",
+        "internal_title": "MusicView",
+        "internal_toggles": {
+          "config_visible": 10
+        },
+        "internal_formulas": {
+          "config_visible": "$if(gv(weather)=0,ALWAYS,REMOVE)$"
+        },
+        "viewgroup_items": [
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "FrameReference",
+            "shape_type": "RECT",
+            "shape_width": 640,
+            "shape_height": 420,
+            "shape_corners": 0,
+            "paint_color": "#00000000",
+            "position_offset_x": 0,
+            "position_offset_y": 0
+          },
+          {
+            "internal_type": "BitmapModule",
+            "internal_title": "MUSICIcon",
+            "bitmap_width": 50,
+            "bitmap_bitmap": "kfile://org.kustom.provider/bitmaps/music.png",
+            "position_offset_x": -244,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "MUSICKicker",
+            "text_expression": "MUSIC",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": -110,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "LocalTime",
+            "text_expression": "$df(HH:mm)$",
+            "text_size": 27,
+            "text_align": "CENTER",
+            "paint_color": "#FF9EA8AD",
+            "position_offset_x": 225,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "Divider",
+            "shape_type": "RECT",
+            "shape_width": 544,
+            "shape_height": 2,
+            "shape_corners": 0,
+            "paint_color": "#FF3A4447",
+            "position_offset_x": 0,
+            "position_offset_y": -88
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "CoverFallback",
+            "shape_type": "RECT",
+            "shape_width": 118,
+            "shape_height": 113,
+            "shape_corners": 22,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": -198,
+            "position_offset_y": -11
+          },
+          {
+            "internal_type": "BitmapModule",
+            "internal_title": "CoverFallbackIcon",
+            "bitmap_width": 65,
+            "bitmap_bitmap": "kfile://org.kustom.provider/bitmaps/music.png",
+            "position_offset_x": -198,
+            "position_offset_y": -11
+          },
+          {
+            "internal_type": "OverlapLayerModule",
+            "internal_title": "LiveCover",
+            "internal_toggles": {
+              "config_visible": 10
+            },
+            "internal_formulas": {
+              "config_visible": "$if(mi(cover)=\"\",REMOVE,ALWAYS)$"
+            },
+            "viewgroup_items": [
+              {
+                "internal_type": "ShapeModule",
+                "internal_title": "FrameReference",
+                "shape_type": "RECT",
+                "shape_width": 640,
+                "shape_height": 420,
+                "shape_corners": 0,
+                "paint_color": "#00000000",
+                "position_offset_x": 0,
+                "position_offset_y": 0
+              },
+              {
+                "internal_type": "ShapeModule",
+                "internal_title": "AlbumCover",
+                "shape_type": "RECT",
+                "shape_width": 118,
+                "shape_height": 113,
+                "shape_corners": 22,
+                "paint_color": "#FF303B3C",
+                "position_offset_x": -198,
+                "position_offset_y": -11,
+                "internal_toggles": {
+                  "fx_gradient_bitmap": 10
+                },
+                "internal_formulas": {
+                  "fx_gradient_bitmap": "$mi(cover)$"
+                },
+                "fx_gradient": "BITMAP"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "TrackTitle",
+            "text_expression": "$if(mi(title)=\"\",\"No active track\",tc(cut,mi(title),22))$",
+            "text_size": 32,
+            "text_align": "CENTER",
+            "paint_color": "#FFF3F4EF",
+            "position_offset_x": 65,
+            "position_offset_y": -32
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "Artist",
+            "text_expression": "$if(mi(artist)=\"\",\"Play something on your phone\",tc(cut,mi(artist),28))$",
+            "text_size": 21,
+            "text_align": "CENTER",
+            "paint_color": "#FF9EA8AD",
+            "position_offset_x": 64,
+            "position_offset_y": 13
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "PlayPause",
+            "shape_type": "RECT",
+            "shape_width": 182,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": 22,
+            "position_offset_y": 85,
+            "internal_events": [
+              {
+                "type": "SINGLE_TAP",
+                "action": "MUSIC"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "PlayPauseLabel",
+            "text_expression": "$if(mi(state)=PLAYING,\"PAUSE\",\"PLAY\")$",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": 22,
+            "position_offset_y": 85
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "Previous",
+            "shape_type": "RECT",
+            "shape_width": 92,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": -147,
+            "position_offset_y": 85,
+            "internal_events": [
+              {
+                "type": "SINGLE_TAP",
+                "action": "MUSIC",
+                "music_action": "PREVIOUS"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "PreviousLabel",
+            "text_expression": "‹",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": -147,
+            "position_offset_y": 85
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "Next",
+            "shape_type": "RECT",
+            "shape_width": 92,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": 191,
+            "position_offset_y": 85,
+            "internal_events": [
+              {
+                "type": "SINGLE_TAP",
+                "action": "MUSIC",
+                "music_action": "NEXT"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "NextLabel",
+            "text_expression": "›",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": 191,
+            "position_offset_y": 85
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "ShowWeather",
+            "shape_type": "RECT",
+            "shape_width": 244,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": -55,
+            "position_offset_y": 157,
+            "internal_events": [
+              {
+                "type": "SINGLE_TAP",
+                "action": "SWITCH_GLOBAL",
+                "switch": "weather"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "ShowWeatherLabel",
+            "text_expression": "WEATHER ›",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": -55,
+            "position_offset_y": 157
+          }
+        ]
+      },
+      {
+        "internal_type": "OverlapLayerModule",
+        "internal_title": "WeatherView",
+        "internal_toggles": {
+          "config_visible": 10
+        },
+        "internal_formulas": {
+          "config_visible": "$if(gv(weather)=1,ALWAYS,REMOVE)$"
+        },
+        "viewgroup_items": [
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "FrameReference",
+            "shape_type": "RECT",
+            "shape_width": 640,
+            "shape_height": 420,
+            "shape_corners": 0,
+            "paint_color": "#00000000",
+            "position_offset_x": 0,
+            "position_offset_y": 0
+          },
+          {
+            "internal_type": "BitmapModule",
+            "internal_title": "WEATHERIcon",
+            "bitmap_width": 50,
+            "bitmap_bitmap": "kfile://org.kustom.provider/bitmaps/weather.png",
+            "position_offset_x": -244,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "WEATHERKicker",
+            "text_expression": "WEATHER",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": -110,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "LocalTime",
+            "text_expression": "$df(HH:mm)$",
+            "text_size": 27,
+            "text_align": "CENTER",
+            "paint_color": "#FF9EA8AD",
+            "position_offset_x": 225,
+            "position_offset_y": -123
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "Divider",
+            "shape_type": "RECT",
+            "shape_width": 544,
+            "shape_height": 2,
+            "shape_corners": 0,
+            "paint_color": "#FF3A4447",
+            "position_offset_x": 0,
+            "position_offset_y": -88
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "Temperature",
+            "text_expression": "$if(wi(temp)=\"\",\"—\",wi(temp)+\"°\")$",
+            "text_size": 71,
+            "text_align": "CENTER",
+            "paint_color": "#FFF3F4EF",
+            "position_offset_x": -163,
+            "position_offset_y": -9
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "Conditions",
+            "text_expression": "$if(wi(cond)=\"\",\"Weather unavailable\",tc(cut,wi(cond),25))$",
+            "text_size": 31,
+            "text_align": "CENTER",
+            "paint_color": "#FFF3F4EF",
+            "position_offset_x": 92,
+            "position_offset_y": -25
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "Today",
+            "text_expression": "$df(EEE d MMM)$",
+            "text_size": 23,
+            "text_align": "CENTER",
+            "paint_color": "#FF9EA8AD",
+            "position_offset_x": 93,
+            "position_offset_y": 26
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "BatteryBand",
+            "shape_type": "RECT",
+            "shape_width": 490,
+            "shape_height": 50,
+            "shape_corners": 20,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": 0,
+            "position_offset_y": 85
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "Battery",
+            "text_expression": "$\"BATTERY  \"+bi(level)+\"%\"$",
+            "text_size": 20,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": 0,
+            "position_offset_y": 85
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "ShowMusic",
+            "shape_type": "RECT",
+            "shape_width": 244,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": -55,
+            "position_offset_y": 157,
+            "internal_events": [
+              {
+                "type": "SINGLE_TAP",
+                "action": "SWITCH_GLOBAL",
+                "switch": "weather"
+              }
+            ]
+          },
+          {
+            "internal_type": "TextModule",
+            "internal_title": "ShowMusicLabel",
+            "text_expression": "‹ MUSIC",
+            "text_size": 24,
+            "text_align": "CENTER",
+            "paint_color": "#FF7DDFC4",
+            "position_offset_x": -55,
+            "position_offset_y": 157
+          }
+        ]
+      },
+      {
+        "internal_type": "OverlapLayerModule",
+        "internal_title": "LauncherShortcut",
+        "config_visible": "REMOVE",
+        "viewgroup_items": [
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "FrameReference",
+            "shape_type": "RECT",
+            "shape_width": 640,
+            "shape_height": 420,
+            "shape_corners": 0,
+            "paint_color": "#00000000",
+            "position_offset_x": 0,
+            "position_offset_y": 0
+          },
+          {
+            "internal_type": "ShapeModule",
+            "internal_title": "LauncherButton",
+            "shape_type": "RECT",
+            "shape_width": 128,
+            "shape_height": 72,
+            "shape_corners": 21,
+            "paint_color": "#FF303B3C",
+            "position_offset_x": 194,
+            "position_offset_y": 157
+          },
+          {
+            "internal_type": "BitmapModule",
+            "internal_title": "CustomAppIcon",
+            "bitmap_width": 44,
+            "bitmap_bitmap": "kfile://org.kustom.provider/bitmaps/apps.png",
+            "position_offset_x": 194,
+            "position_offset_y": 157
+          }
+        ]
+      }
+    ]
+  }
+}

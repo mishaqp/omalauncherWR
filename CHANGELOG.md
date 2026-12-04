@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-panel.25 (versionCode 115)
+
+- Give Arch agents a complete OWL and KWGT dashboard starter with original icons, native music actions and two switchable Kustom views. The studio command keeps the same draft when retrying placement.
+- Document custom interactive presets and expose read-only KWGT inspection and Kustom thumbnails by widget ID when available.
+
 ## 1.16.0-panel.24 (versionCode 114)
 
 - Merge the full upstream Omalauncher 1.16.0 release, including updated settings, Arch mirrors, Mali graphics, terminal redraw and OWL drawing fixes.

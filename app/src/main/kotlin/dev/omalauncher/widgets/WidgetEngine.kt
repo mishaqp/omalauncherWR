@@ -1125,9 +1125,11 @@ class WidgetEngine(
         listOf(Managed.text(File(proot.home, GUEST_GUIDE), Policy.Owned) { agentGuide(limits) }) +
             listOf("AGENTS.md", "CLAUDE.md").map { Managed.text(File(proot.home, it), Policy.Seeded) { agentGuideCopy(limits) } } +
             AGENT_GLOBAL_FILES.map { Managed.text(File(proot.home, it), Policy.Seeded) { AGENT_GLOBAL_POINTER } } +
-            listOf("README.md", "preset-example.json").map { name ->
+            listOf("README.md", "preset-example.json", "preset-interactive.json", "face-example.owl",
+                "bitmaps/music.png", "bitmaps/weather.png", "bitmaps/apps.png").map { name ->
                 Managed.asset(context, "kwgt/$name", File(proot.home, "${KwgtDraft.GUEST_DIR}/$name"), Policy.Owned)
             } +
+            Managed.asset(context, "kwgt-studio.sh", File(proot.rootfs, "usr/local/bin/omalauncher-kwgt-studio"), Policy.Owned, executable = true) +
             listOf("owl-check", "owl-send").map { bin ->
                 Managed.asset(context, "$bin.sh", File(proot.rootfs, "usr/local/bin/$bin"), Policy.Owned, executable = true)
             }
@@ -1254,7 +1256,10 @@ class WidgetEngine(
             You do not need to ask the user to open another agent. You can put KWGT over a full-screen OWL face. `omalauncher kwgt apply`
             sets the preset and initial size and position, `kwgt layout` moves and resizes, and `kwgt apps` returns exact app tap actions.
             On a full-screen face, use `kwgt apply-free` to place a new widget in dp or percentages and `kwgt layout-free` to update its frame.
-            Read ~/${KwgtDraft.GUEST_DIR}/README.md for the workflow from an existing chat and the syntax.
+            For a requested interactive screen, read ~/${KwgtDraft.GUEST_DIR}/README.md and the shipped `preset-interactive.json`.
+            `omalauncher-kwgt-studio <slug>` builds a separate OWL dashboard and places a native two-mode Kustom widget.
+            For a custom design or existing widget, use the same draft workflow but author the requested full `preset.json` and assets.
+            `omalauncher kwgt inspect <id>` verifies the placed widget and `omalauncher kwgt preview <id>` can request a Kustom thumbnail.
 
             ## Other devices
 

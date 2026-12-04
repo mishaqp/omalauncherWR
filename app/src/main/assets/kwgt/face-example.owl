@@ -1,0 +1,49 @@
+face "Dashboard" {
+  meta { owl: 10; description: "A graphite face with room for a native Kustom widget"; version: "1.0"; license: "MIT"; category: "productivity" }
+  page: 99
+  padding: 0
+  background: linear(0, 0, 1, 1, [#202528, #181B1E, #121416])
+
+  let faceWidth = tileWidth ?? 380
+  let bottomInset = screenInset ?? 0
+  let short = (tileHeight ?? 740) - bottomInset < 460
+  let gutter = min(34, max(14, faceWidth * 0.06))
+  let signal = #7DDFC4
+  let ink = #F3F4EF
+  let quiet = #9EA8AD
+  let rim = #343C40
+  let dock = #1B1F22
+
+  Column {
+    fill: true
+    gap: 0
+    padding: [gutter, short ? 10 : 24, gutter, bottomInset + (short ? 8 : 18)]
+
+    Row {
+      fill: width
+      align: center
+      gap: 9
+      Spacer { width: 7; height: 7; radius: 4; background: signal }
+      Text { text: short ? "Dashboard" : "HOME"; font: mono; fontSize: short ? 15 : 11; letterSpacing: short ? 0 : 2; color: short ? ink : quiet; maxLines: 1 }
+      Spacer { weight: 1 }
+      Spacer { width: 22; height: 1; background: rim }
+    }
+    if !short {
+      Spacer { height: 7 }
+      Text { text: "Dashboard"; font: sans; fontSize: faceWidth < 360 ? 30 : 36; fontWeight: 500; letterSpacing: -1; color: ink; maxLines: 1 }
+    }
+
+    Spacer { weight: 1 }
+
+    Spacer { fill: width; height: 1; background: rim }
+    Spacer { height: 8 }
+    Row {
+      fill: width
+      align: center
+      gap: 10
+      Text { text: "Apps"; font: mono; fontSize: 13; color: ink; letterSpacing: 0.3; maxLines: 1; padding: [14, 14]; radius: 12; background: dock; border: 1; borderColor: rim; onTap: launcher("drawer") }
+      Spacer { weight: 1 }
+      Text { text: "Settings"; font: mono; fontSize: 13; color: quiet; letterSpacing: 0.3; maxLines: 1; padding: [14, 14]; radius: 12; background: dock; border: 1; borderColor: rim; onTap: launcher("settings") }
+    }
+  }
+}
