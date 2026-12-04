@@ -20,6 +20,7 @@ import android.util.Log
 import android.util.SizeF
 import androidx.annotation.MainThread
 import dev.omalauncher.KwgtBindActivity
+import dev.omalauncher.MainActivity
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.PhoneBridge.Answer
 import dev.omalauncher.linux.Proot
@@ -160,10 +161,14 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         when (command) {
             "capabilities" -> return if (args.size == 1) capabilities() else Answer.Usage(KWGT_USAGE)
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
-            "inspect", "preview" -> {
+            "inspect", "preview", "probe" -> {
                 val id = token?.toIntOrNull()?.takeIf { it > 0 }
                 if (args.size != 2 || id == null) return Answer.Usage(KWGT_USAGE)
-                return if (command == "inspect") inspect(id, requireBound = !nativeDesign) else preview(id)
+                return when (command) {
+                    "inspect" -> inspect(id, requireBound = !nativeDesign)
+                    "preview" -> preview(id)
+                    else -> liveProbe(id)
+                }
             }
             "begin" -> return if (args.size <= 2) beginFromBridge(token ?: "current", nativeDesign) else Answer.Usage(KWGT_USAGE)
             "edit" -> return if (args.size == 2) editFromBridge(token, nativeDesign) else Answer.Usage(KWGT_USAGE)
@@ -227,6 +232,183 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun infoAuthority() = listOf(AUTHORITY, "org.kustom.kwgt.content").firstOrNull {
         context.packageManager.resolveContentProvider(it, 0)?.packageName == PACKAGE
+    }
+
+    private suspend fun liveProbe(id: Int): Answer {
+        if (running != null) return Answer.Error("another KWGT change is still running; try again when it finishes")
+        val version = versionCode() ?: return Answer.Error("this KWGT installation does not expose the preset loader")
+        if (!bound(id)) return Answer.Error("the requested ID is not a bound KWGT widget in this profile")
+        val previousPage = widgets.activePage
+        val target = locatedWidget(id)
+        running = "probe-$id"
+        try {
+            val pending = withContext(Dispatchers.IO) { revisions.hasProbe(id) }
+            if (pending) {
+                val restored = safeProbeRestore(id, version)
+                return probeReport(id, emptyList(), restored, false, if (restored) null else "restoration_pending", recoveryOnly = true)
+            }
+            if (target == null) return Answer.Error("the requested KWGT widget is not on the active launcher screen")
+            return runLiveProbe(target, version)
+        } finally {
+            if (target != null && catalog.homeFrames.homeFocused() && layout.screen == target.screen && widgets.activePage == target.page &&
+                previousPage != target.page && previousPage in widgets.pages
+            ) widgets.launcherAction?.invoke("page:$previousPage")
+            running = null
+        }
+    }
+
+    suspend fun recoverLiveProbes() {
+        if (running != null) return
+        val pending = withContext(Dispatchers.IO) { revisions.probeIds() }
+        if (pending.isEmpty() || running != null) return
+        val version = versionCode() ?: return
+        running = "probe-recovery"
+        try {
+            for (id in pending) if (bound(id)) safeProbeRestore(id, version)
+        } finally {
+            running = null
+        }
+    }
+
+    private suspend fun runLiveProbe(target: KwgtPlacementIdentity, version: Int): Answer {
+        val id = target.id
+        val original = activeArchive(id) ?: return Answer.Error("KWGT did not confirm an Omalauncher preset that can be restored for this ID")
+        if (!showProbeHome(target)) return probeReport(id, emptyList(), true, false, "home_widget_not_visible")
+        val probe = KwgtLiveProbe("p" + UUID.randomUUID().toString().take(8))
+        val candidate = newArchive(id)
+        var frames = emptyList<KwgtProbeFrame>()
+        var presetRestored = false
+        var restoreFrame = false
+        var failure: String? = null
+        try {
+            val originalTitle = withContext(Dispatchers.IO) { KwgtDraft.archiveTitle(original) }
+            val marker = withContext(Dispatchers.IO) {
+                val draft = probe.preset(KwgtDraft.designFromArchive(original)).toString().toByteArray()
+                val design = candidate.outputStream().use { KwgtDraft.packNative(original, draft, it, candidate.name) }
+                KwgtDraft.revisionTitle(design.title, candidate.name)
+            }
+            if (status(id)?.matches(originalTitle) != true || target != locatedWidget(id) || !bound(id)) {
+                failure = "original_changed"
+            } else {
+                val boot = bootCount()
+                withContext(Dispatchers.IO) { revisions.stageProbe(original, candidate, marker, boot) }
+                fire(id, candidate.name, version)
+                if (awaitStatus(id, 22_000L) { it.matches(marker) } == null) {
+                    failure = "test_preset_not_confirmed"
+                } else {
+                    frames = probe.verify(
+                        send = { frame ->
+                            val intent = Intent(KwgtLiveProbe.ACTION).setPackage(PACKAGE)
+                            for ((key, value) in probe.extras(frame)) intent.putExtra(key, value)
+                            context.sendBroadcast(intent)
+                        },
+                        observe = { expected -> awaitProbeFrame(target, 7_000L) { kwgtProbeMarker(it) == expected } },
+                    )
+                    if (frames.size < KwgtProbeFrame.entries.size) failure = if (frames.isEmpty()) "baseline_not_visible" else "signal_not_visible"
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "could not run KWGT live signal probe", e)
+            failure = "probe_failed"
+        } finally {
+            withContext(NonCancellable) {
+                val staged = withContext(Dispatchers.IO) { revisions.hasProbe(id) }
+                if (staged) {
+                    presetRestored = safeProbeRestore(id, version)
+                    if (presetRestored && frames.isNotEmpty()) {
+                        restoreFrame = awaitProbeFrame(target, 4_000L) { kwgtProbeMarkers(it).isEmpty() }
+                    }
+                } else {
+                    withContext(Dispatchers.IO) { candidate.delete() }
+                    presetRestored = true
+                }
+            }
+        }
+        if (!presetRestored) failure = "restoration_pending"
+        else if (failure == null && !restoreFrame) failure = "restored_frame_not_visible"
+        return probeReport(id, frames, presetRestored, restoreFrame, failure)
+    }
+
+    private suspend fun showProbeHome(target: KwgtPlacementIdentity): Boolean {
+        if (!catalog.homeFrames.homeFocused()) {
+            runCatching { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { return false }
+        }
+        return withTimeoutOrNull(7_000L) {
+            while (!catalog.homeFrames.homeFocused() || widgets.launcherAction == null) delay(100)
+            if (locatedWidget(target.id) != target) return@withTimeoutOrNull false
+            widgets.launcherAction?.invoke("page:${target.page}")
+            while (locatedWidget(target.id) == target) {
+                if (catalog.homeFrames.ready(catalog.liveWidget(target.id))) return@withTimeoutOrNull true
+                delay(120)
+            }
+            false
+        } == true
+    }
+
+    private suspend fun awaitProbeFrame(target: KwgtPlacementIdentity, timeout: Long, matches: (IntArray) -> Boolean): Boolean =
+        withTimeoutOrNull(timeout) {
+            while (locatedWidget(target.id) == target && catalog.homeFrames.homeFocused()) {
+                val pixels = catalog.homeFrames.pixels(catalog.liveWidget(target.id))
+                if (pixels != null && matches(pixels)) return@withTimeoutOrNull true
+                delay(250)
+            }
+            false
+        } == true
+
+    private suspend fun safeProbeRestore(id: Int, version: Int): Boolean {
+        return try {
+            val original = withContext(Dispatchers.IO) { revisions.probeOriginal(id) } ?: return false
+            val title = withContext(Dispatchers.IO) { KwgtDraft.archiveTitle(original) }
+            val boot = bootCount()
+            suspend fun plan(state: KwgtWidgetState?) = withContext(Dispatchers.IO) { revisions.probeRollback(id, title, state, boot) }
+            val next = withTimeoutOrNull(6_000L) {
+                var action = plan(status(id))
+                while (action == KwgtProbeRollback.Waiting) {
+                    delay(400)
+                    action = plan(status(id))
+                }
+                action
+            }
+            when (next) {
+                KwgtProbeRollback.Restored -> true
+                is KwgtProbeRollback.Reload -> {
+                    if (!bound(id)) return false
+                    fire(id, next.archive.name, version)
+                    val observed = awaitStatus(id, 22_000L) { it.matches(title) }
+                    observed != null && plan(observed) == KwgtProbeRollback.Restored
+                }
+                else -> false
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "could not restore the preset after a KWGT signal probe", e)
+            false
+        }
+    }
+
+    private suspend fun probeReport(
+        id: Int, frames: List<KwgtProbeFrame>, presetRestored: Boolean, restoreFrame: Boolean, failure: String?,
+        recoveryOnly: Boolean = false,
+    ): Answer {
+        val root = if (failure != null) kwgtProbeRootDiagnostic(context) else null
+        return Answer.Ok(Obj(buildMap {
+            put("id", number(id))
+            put("operation", Str(if (recoveryOnly) "live-probe-recovery" else "live-signal-probe"))
+            put("passed", bool(!recoveryOnly && failure == null && restoreFrame))
+            put("observedHomeFrames", Lst(frames.map { Str(it.label) }))
+            put("presetRestored", bool(presetRestored))
+            put("restoredHomeFrameObserved", bool(restoreFrame))
+            if (failure != null) {
+                put("failure", Str(failure))
+                put("homeWindowFocused", bool(catalog.homeFrames.homeFocused()))
+                put("widgetReadyForCapture", bool(catalog.homeFrames.ready(catalog.liveWidget(id))))
+            }
+            root?.let { put("rootHelper", it) }
+        }))
     }
 
     private suspend fun capabilities(): Answer {
@@ -642,6 +824,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
     private fun archives() = presetDirectory(context).listFiles().orEmpty().toList()
 
     private suspend fun activeArchive(id: Int): File? {
+        if (withContext(Dispatchers.IO) { revisions.hasProbe(id) }) return null
         val state = status(id)
         return withContext(Dispatchers.IO) {
             revisions.reconcile(id, state, retireUnfetched = false, bootCount = bootCount())
@@ -946,7 +1129,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | begin [page|face.owl|new-grid] | edit <id> | apply/check <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/check-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | probe <id> | begin [page|face.owl|new-grid] | edit <id> | apply/check <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/check-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }

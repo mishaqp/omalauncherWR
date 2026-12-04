@@ -125,6 +125,13 @@ class OmalauncherScriptTest {
         assertEquals(null, received)
     }
 
+    @Test fun theLiveProbeRequiresAnExplicitWidgetArgument() {
+        assertEquals(0, run("kwgt", "probe", "160").code)
+        assertEquals(listOf("kwgt", "probe", "160"), received)
+        assertEquals(2, run("kwgt", "probe").code)
+        assertEquals(2, run("kwgt", "probe", "160", "158").code)
+    }
+
     @Test fun aRemoteAgentCanFindAndPlaceADraftWithoutLaunchingAnotherAgent() {
         assertEquals(0, run("kwgt", "pages").code)
         assertEquals(listOf("kwgt", "pages"), received)

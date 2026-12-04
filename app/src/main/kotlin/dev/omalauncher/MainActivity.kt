@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
         // Android shows pinned shortcuts only to the default home app.
         runtime.androidApps.checkShortcutAccess()
         lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
+        lifecycleScope.launch { runtime.kwgt.recoverLiveProbes() }
     }
 
     /** Android's task list goes through the system for each task, a few ms each. */
@@ -173,7 +174,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        runtime.appWidgets.startListening()
+        runtime.appWidgets.startListening(window)
         runtime.widgets.homeStarted()
         runtime.screenStarted()
         BrowserPages.started(true)
@@ -192,7 +193,7 @@ class MainActivity : ComponentActivity() {
         away = true
         state.closeNow()
         runtime.usage.settle()
-        runtime.appWidgets.stopListening()
+        runtime.appWidgets.stopListening(window)
         runtime.widgets.homeStopped()
         runtime.screenStopped()
         BrowserPages.started(false)

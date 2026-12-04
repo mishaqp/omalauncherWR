@@ -66,6 +66,12 @@ From a remote chat without the original draft, take the widget's `id` from `omal
 
 An edit does not rebind the widget or move it. `operation: updated` means KWGT confirmed the submitted design at the same Android widget ID. The launcher uses a revision stamp in the published KWGT metadata title for this check. Do not copy the revision stamp back into your draft. If KWGT has not even read the archive, the launcher can retire it and accept a retry. If KWGT read it but did not confirm, do not send a competing edit or duplicate the widget. Reapply the same draft unchanged to check for confirmation without submitting a duplicate. If KWGT remains stuck, after a device restart and once the previous preset is visible again the launcher can safely retry on the same widget.
 
+## Verify Android signals on a test widget
+
+Run `omalauncher kwgt probe <id>` on an explicitly selected Omalauncher-created KWGT, for example the temporary receiver №160 on Amber. Leave the phone unlocked so the launcher can show the widget. No manual taps, server, or editor are needed. The command keeps that widget's original archive and adds a temporary marker to a copy of the preset. It reads four distinct marker colors from the live Home window before and after sending Android `SEND_VAR` broadcasts. It then restores the original archive on the same Android widget ID. It does not record or send the screen off the phone. Unarchived edits made manually in KWGT are not a supported starting point.
+
+`passed: true` means the baseline, on/off/on and the restored frame were verified. `presetRestored` is separate from visual verification. If the run is interrupted, Home tries to recover the original on its next resume. While restoration is pending, repeating `probe` on the same ID recovers it without starting a competing test. The Root Helper is optional. On failure it runs the existing diagnostic only if installed, signed for this launcher, and already set to allow automatic diagnostics. Its result does not prove that Kustom received the signal.
+
 ## Open an installed app on tap
 
 Run `omalauncher kwgt apps <draft-id> 'Clock'` (or use the actual app name, e.g. `'Часы'`) to look up that phone's installed launcher activities. Use the best matching result's **`tap` object** verbatim. It contains `type: SINGLE_TAP`, `action: LAUNCH_APP` and the correctly encoded Android `intent`. Never guess the package or class name. If more than one app genuinely matches the request, ask which one the user wants. The lookup does not open the app.

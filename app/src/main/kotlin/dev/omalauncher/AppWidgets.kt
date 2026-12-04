@@ -25,6 +25,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import kotlin.math.abs
 import java.lang.ref.WeakReference
 import androidx.compose.runtime.getValue
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.AndroidWidget
+import dev.omalauncher.widgets.KwgtHomeFrames
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.WidgetLayout
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +53,7 @@ class AppWidgetCatalog(
 ) {
     private val manager = AppWidgetManager.getInstance(context)
     private val views = mutableMapOf<Int, WeakReference<HomeWidgetView>>()
+    internal val homeFrames = KwgtHomeFrames()
     private val host = object : AppWidgetHost(context, HOST_ID) {
         override fun onProvidersChanged() = reload()
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo): AppWidgetHostView =
@@ -155,12 +158,14 @@ class AppWidgetCatalog(
         }
     }
 
-    fun startListening() {
+    fun startListening(window: Window) {
+        homeFrames.start(window)
         if (visibleHomes++ > 0) return
         runCatching { host.startListening() }.onFailure { Log.w(TAG, "cannot listen for widget updates", it) }
     }
 
-    fun stopListening() {
+    fun stopListening(window: Window) {
+        homeFrames.stop(window)
         visibleHomes = (visibleHomes - 1).coerceAtLeast(0)
         if (visibleHomes != 0) return
         runCatching { host.stopListening() }
@@ -171,6 +176,8 @@ class AppWidgetCatalog(
         host.releaseViews()
         views.clear()
     }
+
+    internal fun liveWidget(id: Int): AppWidgetHostView? = views[id]?.get()
 
     fun info(id: Int): AppWidgetProviderInfo? = runCatching { manager.getAppWidgetInfo(id) }.getOrNull()
 

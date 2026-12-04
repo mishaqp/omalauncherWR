@@ -41,6 +41,7 @@
 
     <queries>
         <package android:name="org.kustom.widget" />
+        <package android:name="dev.omalauncher.personal.roothelper" />
         <package android:name="org.kustom.wallpaper" />
         <package android:name="org.kustom.lockscreen" />
         <package android:name="org.kustom.watchface" />

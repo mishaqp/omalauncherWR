@@ -6,13 +6,51 @@ import java.io.File
 import java.io.IOException
 
 internal class KwgtRevisions(private val directory: File) {
-    private data class Pending(val previous: String, val next: String, val title: String, val fetched: Boolean, val bootCount: Int?)
+    private data class Pending(
+        val previous: String, val next: String, val title: String, val fetched: Boolean, val bootCount: Int?,
+        val probe: Boolean = false, val restoring: Boolean = false,
+    )
 
-    fun stage(previous: File, next: File, title: String, bootCount: Int? = null) = synchronized(lock) {
+    fun stage(previous: File, next: File, title: String, bootCount: Int? = null) = stage(previous, next, title, bootCount, probe = false)
+
+    fun stageProbe(previous: File, next: File, title: String, bootCount: Int?) = stage(previous, next, title, bootCount, probe = true)
+
+    private fun stage(previous: File, next: File, title: String, bootCount: Int?, probe: Boolean) = synchronized(lock) {
         val id = checkNotNull(kwgtArchiveOwner(next.name))
         check(kwgtArchiveOwner(previous.name) == id && previous != next)
         check(!record(id).exists())
-        save(id, Pending(previous.name, next.name, title, false, bootCount))
+        save(id, Pending(previous.name, next.name, title, false, bootCount, probe))
+    }
+
+    fun probeOriginal(id: Int): File? = synchronized(lock) {
+        load(id)?.takeIf { it.probe }?.let { File(directory, it.previous) }
+    }
+
+    fun hasProbe(id: Int): Boolean = probeOriginal(id) != null
+
+    fun probeIds(): List<Int> = synchronized(lock) {
+        directory.listFiles().orEmpty().mapNotNull { file ->
+            file.name.takeIf { it.endsWith(".pending.json") }?.removeSuffix(".pending.json")?.toIntOrNull()
+                ?.takeIf { id -> id > 0 && runCatching { load(id)?.probe }.getOrNull() == true }
+        }.sorted()
+    }
+
+    fun probeRollback(id: Int, originalTitle: String, status: KwgtWidgetState?, bootCount: Int?): KwgtProbeRollback = synchronized(lock) {
+        val pending = load(id)?.takeIf { it.probe } ?: return@synchronized KwgtProbeRollback.Waiting
+        val original = File(directory, pending.previous)
+        if (!original.isFile) return@synchronized KwgtProbeRollback.Waiting
+        when {
+            status?.matches(originalTitle) == true && (pending.restoring || !pending.fetched || rebooted(pending, bootCount)) -> {
+                remove(File(directory, pending.next))
+                remove(record(id))
+                KwgtProbeRollback.Restored
+            }
+            status?.matches(pending.title) == true -> {
+                if (!pending.restoring) save(id, pending.copy(restoring = true))
+                KwgtProbeRollback.Reload(original)
+            }
+            else -> KwgtProbeRollback.Waiting
+        }
     }
 
     fun <T> read(name: String, closeOnError: (T) -> Unit = {}, open: (File) -> T): T? = synchronized(lock) {
@@ -31,10 +69,11 @@ internal class KwgtRevisions(private val directory: File) {
 
     fun reconcile(id: Int, status: KwgtWidgetState?, retireUnfetched: Boolean, bootCount: Int? = null): Boolean = synchronized(lock) {
         val pending = load(id) ?: return@synchronized true
+        if (pending.probe) return@synchronized false
         when {
             status?.matches(pending.title) == true -> remove(File(directory, pending.previous))
             retireUnfetched && !pending.fetched -> remove(File(directory, pending.next))
-            bootCount != null && pending.bootCount != null && bootCount > pending.bootCount && status?.configured == true &&
+            rebooted(pending, bootCount) && status?.configured == true &&
                 status.matches(KwgtDraft.archiveTitle(File(directory, pending.previous))) -> remove(File(directory, pending.next))
             else -> return@synchronized false
         }
@@ -60,11 +99,16 @@ internal class KwgtRevisions(private val directory: File) {
         val previous = data.getString("previous")
         val next = data.getString("next")
         if (kwgtArchiveOwner(previous) != id || kwgtArchiveOwner(next) != id) throw IOException("invalid pending KWGT revision")
-        return Pending(previous, next, data.getString("title"), data.getBoolean("fetched"), data.optInt("boot", -1).takeIf { it >= 0 })
+        return Pending(previous, next, data.getString("title"), data.getBoolean("fetched"), data.optInt("boot", -1).takeIf { it >= 0 },
+            data.optBoolean("probe"), data.optBoolean("restoring"))
     }
 
     private fun save(id: Int, pending: Pending) = Versioned.writeFile(record(id), 1, JSONObject()
-        .put("previous", pending.previous).put("next", pending.next).put("title", pending.title).put("fetched", pending.fetched).put("boot", pending.bootCount))
+        .put("previous", pending.previous).put("next", pending.next).put("title", pending.title).put("fetched", pending.fetched).put("boot", pending.bootCount)
+        .put("probe", pending.probe).put("restoring", pending.restoring))
+
+    private fun rebooted(pending: Pending, bootCount: Int?) =
+        bootCount != null && pending.bootCount != null && bootCount > pending.bootCount
 
     private fun remove(file: File) {
         if (file.exists() && !file.delete()) throw IOException("could not retire the previous KWGT archive")
