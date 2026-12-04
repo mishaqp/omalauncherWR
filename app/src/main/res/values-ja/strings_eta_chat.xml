@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta はツールの使用上限に達したため一時停止しました。続ける前に結果を確認してください。</string>
     <string name="eta_run_channel">Eta のタスク</string>
     <string name="eta_run_active">Eta が作業中です</string>
-    <string name="eta_run_completed">Eta のタスクが完了しました</string>
+    <string name="eta_run_completed">回答が用意できました</string>
     <string name="eta_run_failed">Eta のタスクを完了できませんでした</string>
     <string name="eta_run_stopped">Eta のタスクを停止しました</string>
     <string name="eta_run_stop">停止</string>

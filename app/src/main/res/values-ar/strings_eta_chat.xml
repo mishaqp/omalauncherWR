@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">توقفت Eta مؤقتًا عند بلوغ الحد الأقصى لاستخدام الأدوات. راجع النتائج قبل المتابعة.</string>
     <string name="eta_run_channel">مهام Eta</string>
     <string name="eta_run_active">تعمل Eta الآن</string>
-    <string name="eta_run_completed">اكتملت مهمة Eta</string>
+    <string name="eta_run_completed">الرد جاهز</string>
     <string name="eta_run_failed">تعذّر إكمال مهمة Eta</string>
     <string name="eta_run_stopped">توقفت مهمة Eta</string>
     <string name="eta_run_stop">إيقاف</string>

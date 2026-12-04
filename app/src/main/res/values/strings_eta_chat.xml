@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta paused at the tool limit. Check the results before continuing.</string>
     <string name="eta_run_channel">Eta tasks</string>
     <string name="eta_run_active">Eta is working</string>
-    <string name="eta_run_completed">Eta task finished</string>
+    <string name="eta_run_completed">Reply ready</string>
     <string name="eta_run_failed">Eta task could not finish</string>
     <string name="eta_run_stopped">Eta task stopped</string>
     <string name="eta_run_stop">Stop</string>

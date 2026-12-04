@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.21 (versionCode 111)
+
+- Let Eta edit the only OWL widget on a mixed page without asking for its filename. If multiple OWL widgets are present, match the name shown on screen. Android and KWGT entries are not OWL candidates.
+- Restyle existing OWL widgets without erasing their actions. Keep the existing behavior and validate the source and revision before publishing.
+- Distinguish a ready Eta reply from a task that actually made changes.
+
 ## 1.15.0-panel.20 (versionCode 110)
 
 - Pick a working folder for each Eta conversation in the existing local Arch guest. `/root`, launcher widget and style folders, and a custom guest path are supported. No Android root or separate guest is required.

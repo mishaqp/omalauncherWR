@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta hat beim Limit für Werkzeugaufrufe pausiert. prüfe die Ergebnisse, bevor du fortfährst.</string>
     <string name="eta_run_channel">Eta-Aufgaben</string>
     <string name="eta_run_active">Eta arbeitet</string>
-    <string name="eta_run_completed">Eta-Aufgabe abgeschlossen</string>
+    <string name="eta_run_completed">Antwort bereit</string>
     <string name="eta_run_failed">Eta-Aufgabe konnte nicht abgeschlossen werden</string>
     <string name="eta_run_stopped">Eta-Aufgabe gestoppt</string>
     <string name="eta_run_stop">stoppen</string>

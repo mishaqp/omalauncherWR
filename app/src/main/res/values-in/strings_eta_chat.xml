@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta berhenti sementara karena mencapai batas panggilan alat. Periksa hasilnya sebelum melanjutkan.</string>
     <string name="eta_run_channel">Tugas Eta</string>
     <string name="eta_run_active">Eta sedang bekerja</string>
-    <string name="eta_run_completed">Tugas Eta selesai</string>
+    <string name="eta_run_completed">Balasan siap</string>
     <string name="eta_run_failed">Tugas Eta tidak dapat diselesaikan</string>
     <string name="eta_run_stopped">Tugas Eta dihentikan</string>
     <string name="eta_run_stop">Hentikan</string>

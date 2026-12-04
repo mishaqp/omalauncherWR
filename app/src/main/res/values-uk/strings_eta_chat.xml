@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta призупинила роботу, досягнувши ліміту викликів інструментів. Перевірте результати, перш ніж продовжувати.</string>
     <string name="eta_run_channel">Завдання Eta</string>
     <string name="eta_run_active">Eta працює</string>
-    <string name="eta_run_completed">Eta завершила завдання</string>
+    <string name="eta_run_completed">Відповідь Eta готова</string>
     <string name="eta_run_failed">Eta не вдалося завершити завдання</string>
     <string name="eta_run_stopped">Завдання Eta зупинено</string>
     <string name="eta_run_stop">Зупинити</string>

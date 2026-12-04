@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta 已达到工具调用上限并暂停。请查看结果后再继续。</string>
     <string name="eta_run_channel">Eta 任务</string>
     <string name="eta_run_active">Eta 正在处理</string>
-    <string name="eta_run_completed">Eta 任务已完成</string>
+    <string name="eta_run_completed">回复已就绪</string>
     <string name="eta_run_failed">Eta 任务未能完成</string>
     <string name="eta_run_stopped">Eta 任务已停止</string>
     <string name="eta_run_stop">停止</string>

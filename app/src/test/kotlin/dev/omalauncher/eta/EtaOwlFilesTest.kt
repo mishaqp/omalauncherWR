@@ -102,4 +102,21 @@ class EtaOwlFilesTest {
             executor.shutdownNow()
         }
     }
+
+    @Test fun restylingAnExistingCodexButtonCannotRemoveOrChangeItsAction() {
+        val old = """widget "Codex Remote" { meta { owl: 30 }
+            Box { onTap: terminal("codex"); Text { text: "Codex Remote"; size: 15 } }
+        }"""
+        val file = File(dir, "widget-codex-remote.owl").apply { writeText(old) }
+        val store = EtaOwlFiles(dir, file.name, preservePage = true)
+        val original = store.read(file.name).sha
+        assertThrows(IllegalArgumentException::class.java) { store.save(file.name, old.replace("terminal(\"codex\")", "terminal(\"echo unsafe\")"), original) }
+        assertThrows(IllegalArgumentException::class.java) { store.save(file.name, old.replace("onTap: terminal(\"codex\"); ", ""), original) }
+        assertEquals(old, file.readText())
+        val styled = old.replace("size: 15", "size: 19")
+        val saved = store.save(file.name, styled, original)
+        assertEquals(styled, file.readText())
+        assertEquals(saved.sha, store.read(file.name).sha)
+        assertThrows(IllegalArgumentException::class.java) { store.save(file.name, old, original) }
+    }
 }

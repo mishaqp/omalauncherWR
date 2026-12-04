@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta پس از رسیدن به سقف استفاده از ابزارها مکث کرد. پیش از ادامه نتایج را بررسی کنید.</string>
     <string name="eta_run_channel">وظایف Eta</string>
     <string name="eta_run_active">Eta در حال کار است</string>
-    <string name="eta_run_completed">وظیفهٔ Eta به پایان رسید</string>
+    <string name="eta_run_completed">پاسخ آماده است</string>
     <string name="eta_run_failed">وظیفهٔ Eta به پایان نرسید</string>
     <string name="eta_run_stopped">وظیفهٔ Eta متوقف شد</string>
     <string name="eta_run_stop">توقف</string>

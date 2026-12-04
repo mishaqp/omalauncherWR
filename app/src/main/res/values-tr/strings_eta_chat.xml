@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta araç kullanım sınırına ulaştığı için durakladı. Devam etmeden önce sonuçları kontrol et.</string>
     <string name="eta_run_channel">Eta görevleri</string>
     <string name="eta_run_active">Eta çalışıyor</string>
-    <string name="eta_run_completed">Eta görevi tamamlandı</string>
+    <string name="eta_run_completed">Yanıt hazır</string>
     <string name="eta_run_failed">Eta görevi tamamlanamadı</string>
     <string name="eta_run_stopped">Eta görevi durduruldu</string>
     <string name="eta_run_stop">Durdur</string>

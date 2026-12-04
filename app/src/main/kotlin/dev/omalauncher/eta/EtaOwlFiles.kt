@@ -75,7 +75,24 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
             throw IllegalArgumentException(Source(source).format(e))
         }
         require(if (creating) program.isFace else program.kind in HOME_KINDS) { "Create a face, or edit the selected home widget or face in its original kind." }
-        validateEtaVisualProgram(program, source)
+        val baseline = if (creating) null else read(name).also {
+            require(it.sha == expectedSha) { "The widget changed since owl_read. Read it again before editing." }
+            require(OwlKind.of(it.text) == program.kind) { "Keep the original OWL declaration type." }
+        }
+        val original = baseline?.let { old ->
+            try { Compiler.compile(old.text) } catch (_: CompileError) { null }
+        }
+        if (baseline != null && original != null && requiresPreservedBehavior(original, baseline.text)) {
+            require(etaPreservesOwlBehavior(baseline.text, source)) {
+                "Keep this widget's existing layout structure, buttons, actions and data intact. Change only literal styling values of its existing visual nodes."
+            }
+        } else {
+            validateEtaVisualProgram(program, source)
+        }
+        if (preservePage && !creating) {
+            val originalPage = original?.page ?: if (program.isFace) 0 else 1
+            require(program.page == originalPage) { "Keep the widget's page declaration while editing its appearance." }
+        }
         val hash = sha256Hex(bytes)
         val staged = Files.createTempFile(file.parent, ".eta-", ".tmp")
         try {
@@ -98,11 +115,6 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
                 } else {
                     val current = read(name)
                     require(current.sha == expectedSha) { "The widget changed since owl_read. Read it again before editing." }
-                    require(OwlKind.of(current.text) == program.kind) { "Keep the original OWL declaration type." }
-                    if (preservePage) {
-                        val originalPage = try { Compiler.compile(current.text).page } catch (_: CompileError) { if (program.isFace) 0 else 1 }
-                        require(program.page == originalPage) { "Keep the widget's page declaration while editing its appearance." }
-                    }
                     val before = Files.getLastModifiedTime(file, NOFOLLOW_LINKS).toMillis()
                     if (Files.getLastModifiedTime(staged).toMillis() == before) {
                         Files.setLastModifiedTime(staged, FileTime.fromMillis(before + 1))
@@ -113,6 +125,13 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
             }
             Saved(hash, program)
         }
+    }
+
+    private fun requiresPreservedBehavior(program: Program, source: String): Boolean = try {
+        validateEtaVisualProgram(program, source)
+        false
+    } catch (_: IllegalArgumentException) {
+        true
     }
 
     companion object {
@@ -129,6 +148,8 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
 
 internal data class EtaOwlLocation(val screen: String, val page: Int, val file: String)
 
+internal data class EtaOwlCandidate(val location: EtaOwlLocation, val title: String, val automatic: Boolean = true)
+
 internal class EtaOwlSelection(private val target: String?) {
     private var prompt = ""
     private var entryScreen: String? = null
@@ -142,9 +163,12 @@ internal class EtaOwlSelection(private val target: String?) {
         reads.clear()
     }
 
-    fun requireAccess(location: EtaOwlLocation, knownFiles: List<String>, widgetCount: Int) {
+    fun requireAccess(location: EtaOwlLocation, candidates: List<EtaOwlCandidate>) {
         val file = location.file
-        require(EtaOwlFiles.validName(file) && file in knownFiles) { "That OWL file is no longer installed. Refresh owl_list." }
+        val local = candidates.filter { it.location.screen == location.screen && EtaOwlFiles.validName(it.location.file) }
+        require(local.count { it.location == location } == 1) {
+            "That OWL widget is no longer on the specified screen and page. Refresh owl_list."
+        }
         if (target != null) {
             require(target == file) { "Only the OWL file selected for this chat can be edited." }
             return
@@ -153,20 +177,34 @@ internal class EtaOwlSelection(private val target: String?) {
         val pageRefs = (PAGE_FIRST.findAll(prompt).map { it.groupValues[1] } + PAGE_LAST.findAll(prompt).map { it.groupValues[1] })
             .mapNotNull(String::toIntOrNull).toSet()
         require(pageRefs.isEmpty() || pageRefs.singleOrNull() == location.page) { "The requested page does not match that widget. Use owl_list for the page named by the user." }
-        if (prompt.contains(".owl", ignoreCase = true)) {
-            val quoted = knownFiles.distinct().filter { name ->
+        if (FILE_REFERENCE.containsMatchIn(prompt)) {
+            val knownFiles = local.map { it.location.file }.distinct()
+            val quoted = knownFiles.filter { name ->
                 QUOTES.any { (start, end) -> prompt.contains("$start$name$end") }
             }
             val named = quoted.ifEmpty {
-                knownFiles.distinct().filter { name ->
+                knownFiles.filter { name ->
                     Regex("(?<![\\p{L}\\p{N}\\p{M}._/\\\\-])${Regex.escape(name)}(?![\\p{L}\\p{N}\\p{M}._/\\\\-])").containsMatchIn(prompt)
                 }
             }
-            require(named.singleOrNull() == file) { "Ask the user for the exact .owl filename from owl_list in this chat." }
+            require(named.singleOrNull() == file) { "That filename does not match the user's selection. Use the displayed widget names from owl_list." }
         } else {
-            require(location.page == entryPage || location.page in pageRefs) { "List the requested page. Ask for the exact .owl filename to work on another page." }
-            require(widgetCount == 1) { "This page has several widgets. List its candidates and ask the user to reply with the exact .owl filename here." }
+            val chosenPage = pageRefs.singleOrNull() ?: entryPage
+            require(location.page == chosenPage) { "List the active or explicitly requested page instead of assuming another page." }
+            val described = local.filter { titleMentioned(it.title) }
+            val onPage = local.filter { it.location.page == chosenPage }
+            val chosen = if (described.isEmpty()) onPage.filter(EtaOwlCandidate::automatic) else described.filter { it in onPage }
+            require(chosen.singleOrNull()?.location == location) {
+                "No single OWL widget matches that choice on this page. Ask using the displayed widget names, not generated filenames."
+            }
         }
+    }
+
+    private fun titleMentioned(title: String): Boolean {
+        val words = title.trim().split(WHITESPACE).filter(String::isNotEmpty)
+        if (words.isEmpty() || words.sumOf(String::length) < 2) return false
+        val name = words.joinToString("\\s+") { Regex.escape(it) }
+        return Regex("(?<![\\p{L}\\p{N}\\p{M}])$name(?![\\p{L}\\p{N}\\p{M}])", RegexOption.IGNORE_CASE).containsMatchIn(prompt)
     }
 
     fun recordRead(location: EtaOwlLocation, sha: String) {
@@ -179,6 +217,8 @@ internal class EtaOwlSelection(private val target: String?) {
 
     private companion object {
         val QUOTES = listOf("`" to "`", "\"" to "\"", "'" to "'", "«" to "»", "“" to "”")
+        val WHITESPACE = Regex("\\s+")
+        val FILE_REFERENCE = Regex("[\\p{L}\\p{N}_.-]\\.owl", RegexOption.IGNORE_CASE)
         val PAGE_FIRST = Regex("""(?iu)(?:^|[^\p{L}\p{N}])(?:pages?|страниц[а-яё]*|стр\.)\s*[№#]?\s*(-?\d+)\b""")
         val PAGE_LAST = Regex("""(?iu)(?<![\p{L}\p{N}])(-?\d+)(?:-?(?:й|я|ю|ую|ой|ая|ою|st|nd|rd|th))?\s+(?:pages?|страниц[а-яё]*|стр\.)(?!\p{L})""")
     }

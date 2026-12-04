@@ -76,7 +76,7 @@
     <string name="eta_chat_tool_limit">Eta ha raggiunto il limite di utilizzo degli strumenti e si è messa in pausa. Controlla i risultati prima di continuare.</string>
     <string name="eta_run_channel">Attività di Eta</string>
     <string name="eta_run_active">Eta è al lavoro</string>
-    <string name="eta_run_completed">Attività di Eta completata</string>
+    <string name="eta_run_completed">Risposta pronta</string>
     <string name="eta_run_failed">Impossibile completare l’attività di Eta</string>
     <string name="eta_run_stopped">Attività di Eta arrestata</string>
     <string name="eta_run_stop">Interrompi</string>
