@@ -618,6 +618,11 @@ class WidgetServices(
             "terminal" -> runtime.terminal("$arg; exec bash", args.getOrNull(1)?.toString() ?: arg.substringBefore(' '))
             "app" -> runtime.launchApp(arg)
             "url" -> if (!context.openUrl(arg)) Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, arg), Toast.LENGTH_SHORT).show()
+            "kwgtSignal" -> args.getOrNull(1).textOrNull()?.let { value ->
+                KwgtSignal.of(arg, value)?.let { signal ->
+                    runCatching { signal.send(context) }.onFailure { Log.w("OWL", "could not send the KWGT signal", it) }
+                }
+            }
             "launcher" -> launcherAction?.invoke(arg)
             "media" -> media.control(arg, args.getOrNull(1))
             "volume" -> volume.control(args[0], args.getOrNull(1).textOrNull())

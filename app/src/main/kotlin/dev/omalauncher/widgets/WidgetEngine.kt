@@ -1131,6 +1131,7 @@ class WidgetEngine(
                 Managed.asset(context, "kwgt/$name", File(proot.home, "${KwgtDraft.GUEST_DIR}/$name"), Policy.Owned)
             } +
             Managed.asset(context, "kwgt-studio.sh", File(proot.rootfs, "usr/local/bin/omalauncher-kwgt-studio"), Policy.Owned, executable = true) +
+            Managed.asset(context, "kwgt-wire.py", File(proot.rootfs, "usr/local/bin/omalauncher-kwgt-wire"), Policy.Owned, executable = true) +
             listOf("owl-check", "owl-send").map { bin ->
                 Managed.asset(context, "$bin.sh", File(proot.rootfs, "usr/local/bin/$bin"), Policy.Owned, executable = true)
             }
@@ -1263,6 +1264,7 @@ class WidgetEngine(
             For requested features, read ~/${KwgtDraft.GUEST_DIR}/CAPABILITIES.md and README.md, and use the shipped `preset-interactive.json` by example.
             `omalauncher-kwgt-studio <slug>` builds a separate OWL dashboard and places a native two-mode Kustom widget.
             `omalauncher-kwgt-studio --profile graphite <slug>` creates the separate graphite-and-teal dashboard with live widgets and shortcuts.
+            `omalauncher-kwgt-wire <id> <face.owl> <signal-name>` migrates an explicitly requested OWL 0/1 button pair and its existing KWGT receiver from kwgt:// and gv() to the native kwgtSignal and br() bridge. It keeps both originals and never creates a new widget.
             For a custom design or existing widget, use the same draft workflow but author the requested full `preset.json` and assets.
             `omalauncher kwgt inspect <id>` verifies the placed widget and `omalauncher kwgt preview <id>` can request a Kustom thumbnail.
 

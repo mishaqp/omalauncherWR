@@ -20,7 +20,7 @@ internal class KwgtLiveProbe(private val variable: String) {
     fun preset(original: JSONObject): JSONObject = JSONObject(original.toString()).apply {
         val info = getJSONObject("preset_info")
         val span = (minOf(info.optInt("width", 300), info.optInt("height", 300)) / 3).coerceIn(12, 180)
-        val read = "br($SOURCE,$variable)"
+        val read = "br(${KwgtSignal.SOURCE},$variable)"
         val changes = KwgtProbeFrame.entries.drop(1).joinToString(",") { """$read="${it.value}","${it.kodeColor}"""" }
         val formula = "\$if($changes,\"${KwgtProbeFrame.BASELINE.kodeColor}\")\$"
         getJSONObject("preset_root").getJSONArray("viewgroup_items").put(JSONObject()
@@ -32,11 +32,7 @@ internal class KwgtLiveProbe(private val variable: String) {
             .put("internal_formulas", JSONObject().put("paint_color", formula)))
     }
 
-    fun extras(frame: KwgtProbeFrame) = mapOf(
-        "org.kustom.action.EXT_NAME" to SOURCE,
-        "org.kustom.action.VAR_NAME" to variable,
-        "org.kustom.action.VAR_VALUE" to frame.value,
-    )
+    fun signal(frame: KwgtProbeFrame) = requireNotNull(KwgtSignal.of(variable, frame.value))
 
     suspend fun verify(send: (KwgtProbeFrame) -> Unit, observe: suspend (KwgtProbeFrame) -> Boolean): List<KwgtProbeFrame> {
         val observed = mutableListOf<KwgtProbeFrame>()
@@ -46,11 +42,6 @@ internal class KwgtLiveProbe(private val variable: String) {
             observed += frame
         }
         return observed
-    }
-
-    companion object {
-        const val ACTION = "org.kustom.action.SEND_VAR"
-        private const val SOURCE = "omalauncher"
     }
 }
 

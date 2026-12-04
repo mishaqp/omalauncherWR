@@ -35,7 +35,7 @@ class KwgtLiveProbeTest {
                 "org.kustom.action.VAR_NAME" to "p123abc",
                 "org.kustom.action.VAR_VALUE" to "on1",
             ),
-            probe.extras(KwgtProbeFrame.ON_FIRST),
+            probe.signal(KwgtProbeFrame.ON_FIRST).extras,
         )
     }
 

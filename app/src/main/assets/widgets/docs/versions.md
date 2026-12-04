@@ -2,7 +2,7 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-`meta { owl: N }` is the language version a file needs; this launcher has 30, and without `meta` it's 1. Declare
+`meta { owl: N }` is the language version a file needs; this launcher has 31, and without `meta` it's 1. Declare
 the highest level of what the file uses: using something from a later level than the file declares is an error,
 and a launcher older than the level says "update the launcher" instead of failing on what it doesn't know. Declaring
 higher than the file needs only shuts out older launchers: a store widget at the lowest level that works reaches the most phones.
@@ -49,3 +49,4 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
 - **30**: `android.drawer.searchOnly`, true while the native field below the drawer is for app search only
+- **31**: `kwgtSignal(name, value)` sends a local value to Kustom Widget when you tap or long-press.

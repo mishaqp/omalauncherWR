@@ -297,11 +297,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
                     failure = "test_preset_not_confirmed"
                 } else {
                     frames = probe.verify(
-                        send = { frame ->
-                            val intent = Intent(KwgtLiveProbe.ACTION).setPackage(PACKAGE)
-                            for ((key, value) in probe.extras(frame)) intent.putExtra(key, value)
-                            context.sendBroadcast(intent)
-                        },
+                        send = { frame -> probe.signal(frame).send(context) },
                         observe = { expected -> awaitProbeFrame(target, 7_000L) { kwgtProbeMarker(it) == expected } },
                     )
                     if (frames.size < KwgtProbeFrame.entries.size) failure = if (frames.isEmpty()) "baseline_not_visible" else "signal_not_visible"

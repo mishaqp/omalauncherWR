@@ -374,6 +374,40 @@ class LangTest {
         assertEquals(listOf("date"), p.commands)
     }
 
+    @Test fun kwgtButtonSendsAPlainSignalAtOwl31() {
+        fun widget(level: Int, handler: String) = """
+            widget {
+              meta { owl: $level }
+              $handler
+              Text { text: "OWL to KWGT" }
+            }
+        """.trimIndent()
+        val tap = """onTap: kwgtSignal("etaowlt", "1")"""
+        val p = Compiler.compile(widget(31, tap))
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf("kwgtSignal etaowlt, 1"), host.actions)
+        assertTrue(compileError(widget(30, tap)).contains("kwgtSignal needs owl 31"))
+        assertTrue(compileError(widget(31, """every 5s { kwgtSignal("etaowlt", "1") }""")).contains("only in onTap"))
+        assertTrue(compileError(widget(31, """onTap: kwgtSignal("etaowlt", "not/a/token")""")).contains("signal value"))
+    }
+
+    @Test fun kwgtSignalDoesNotDispatchComputedNonSignals() {
+        val p = Compiler.compile("""
+            widget {
+              meta { owl: 31 }
+              state token = "1"
+              onTap: kwgtSignal("etaowlt", token)
+              Text { text: token }
+            }
+        """.trimIndent())
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        host.slots[0] = Str("bad/value")
+        p.onTap.run(Env.root(host), emptyList())
+        assertEquals(listOf("kwgtSignal etaowlt, 1"), host.actions)
+    }
+
     @Test fun pasteGivesTheClipboardToTheStatementsAfterIt() {
         val p = Compiler.compile("widget {\n meta { owl: 29 }\n state clip = \"\"\n state n = 0\n onTap: { clip = paste(); n = len(clip); clip = \"\" }\n Text { text: n }\n}")
         val host = TestHost(p)

@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 30
+        const val LEVEL = 31
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -1338,6 +1338,24 @@ class Compiler private constructor(
                     if ("${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
                 }
                 since(call.name, call.pos)
+                if (call.name == "kwgtSignal") {
+                    if (handlerName !in PASTE_HANDLERS) fail("kwgtSignal works only in onTap or onLongPress", call.pos)
+                    if (call.named.isNotEmpty()) fail("kwgtSignal takes two positional strings", call.pos)
+                    args[0].const?.let {
+                        if (!KwgtSignalWords.validName((it as? Str)?.v)) fail("kwgtSignal needs a signal name in lowercase letters, digits or underscores", call.args[0].pos)
+                    }
+                    args[1].const?.let {
+                        if (!KwgtSignalWords.validValue((it as? Str)?.v)) fail("kwgtSignal needs a plain signal value string such as \"1\" or \"focus\"", call.args[1].pos)
+                    }
+                    commands += "send a named signal to Kustom Widget when you tap"
+                    return { env ->
+                        val key = args[0](env) as? Str
+                        val value = args[1](env) as? Str
+                        if (key != null && value != null && KwgtSignalWords.validName(key.v) && KwgtSignalWords.validValue(value.v)) {
+                            env.host.act("kwgtSignal", listOf(key, value))
+                        }
+                    }
+                }
                 if (call.name == "web" && webAt == null) webAt = call.pos
                 if (call.name == "notification" && call.args.size != 2) since("notification(\"action\")", call.pos)
                 if (call.name == "torch" && (args[0].const is Num || (args[0].const as? Str)?.v?.toDoubleOrNull() != null)) since(TORCH_LEVEL, call.pos)
