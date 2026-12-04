@@ -75,6 +75,15 @@
     <string name="eta_console_busy">Bu oturum zaten çalışıyor. Burada devam etmeden önce oturumun terminalini kapatın.</string>
     <string name="eta_console_cwd_missing">Oturum klasörü Arch üzerinde kullanılamıyor.</string>
     <string name="eta_console_linux_stopped">Bu ajanı kullanmak için Arch sistemini başlatın.</string>
+    <string name="eta_console_steer">Açıklama gönder</string>
+    <string name="eta_console_steer_rejected">Codex açıklamayı kabul etmedi. Metniniz hâlâ yazma alanında.</string>
+    <string name="eta_console_steer_unknown">Codex’in açıklamayı aldığı doğrulanamadı. Yeniden göndermeden önce yanıtı kontrol edin.</string>
+    <string name="eta_console_steer_unsaved">Codex açıklamayı aldı, ancak Eta bunu bu sohbete kaydedemedi.</string>
+    <string name="eta_console_permission_title">Arch izinleri</string>
+    <string name="eta_console_permission_inherit">Terminaldeki gibi</string>
+    <string name="eta_console_permission_full">Arch içinde tam erişim</string>
+    <string name="eta_console_permission_full_detail">Her seferinde izin istemeden Arch içinde komutları çalıştırır ve dosyaları düzenler. Android root erişimi vermez.</string>
+    <string name="eta_console_permission_unavailable">Codex seçilen Arch izinlerini uygulayamadı.</string>
     <string name="eta_chat_codex_reconnect_notice">ChatGPT oturumunun süresi doldu. Devam etmek için yeniden oturum aç.</string>
     <string name="eta_chat_codex_reconnect">Yeniden oturum aç</string>
     <string name="eta_chat_history_full">Bu sohbet depolama sınırına ulaştı. Devam etmek için yeni bir sohbet başlat.</string>

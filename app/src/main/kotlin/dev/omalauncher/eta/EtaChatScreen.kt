@@ -80,8 +80,8 @@ internal fun EtaChatScreen(
         configuration = true
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    LaunchedEffect(paneOpen, pickerOpen, configuration, confirmClear, attachmentOpen, approval?.id) {
-        if (paneOpen || pickerOpen || configuration || confirmClear || attachmentOpen || approval != null) {
+    LaunchedEffect(paneOpen, pickerOpen, configuration, confirmClear, attachmentOpen) {
+        if (paneOpen || pickerOpen || configuration || confirmClear || attachmentOpen) {
             focus.clearFocus()
             keyboard?.hide()
         }
@@ -240,7 +240,7 @@ private fun EtaLocalApprovalDialog(detail: String, onDecision: (Boolean) -> Unit
     Dialog(onDismissRequest = {}, properties = DialogProperties(
         dismissOnBackPress = false, dismissOnClickOutside = false, securePolicy = SecureFlagPolicy.SecureOn, usePlatformDefaultWidth = false,
     )) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(14.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(14.dp), contentAlignment = Alignment.Center) {
             val shape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.widthIn(max = 570.dp).fillMaxWidth().heightIn(max = maxHeight).clip(shape)

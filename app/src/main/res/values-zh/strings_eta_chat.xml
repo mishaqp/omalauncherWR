@@ -75,6 +75,15 @@
     <string name="eta_console_busy">此会话已在运行。请关闭它的终端后再在此继续。</string>
     <string name="eta_console_cwd_missing">会话文件夹在 Arch 中不可用。</string>
     <string name="eta_console_linux_stopped">启动 Arch 以使用此智能体。</string>
+    <string name="eta_console_steer">发送补充说明</string>
+    <string name="eta_console_steer_rejected">Codex 未接受补充说明。文本仍保留在输入框中。</string>
+    <string name="eta_console_steer_unknown">无法确认 Codex 是否已收到补充说明。请先查看回复，再决定是否重发。</string>
+    <string name="eta_console_steer_unsaved">Codex 已收到补充说明，但 Eta 未能将其保存到此对话。</string>
+    <string name="eta_console_permission_title">Arch 权限</string>
+    <string name="eta_console_permission_inherit">与终端一致</string>
+    <string name="eta_console_permission_full">在 Arch 中完全访问</string>
+    <string name="eta_console_permission_full_detail">在 Arch 中运行命令和编辑文件时不逐次请求确认。此选项不会授予 Android root 权限。</string>
+    <string name="eta_console_permission_unavailable">Codex 未能应用所选的 Arch 权限。</string>
     <string name="eta_chat_codex_reconnect_notice">你的 ChatGPT 会话已过期。请重新登录以继续。</string>
     <string name="eta_chat_codex_reconnect">重新登录</string>
     <string name="eta_chat_history_full">此对话已达到存储上限。请开始新对话以继续。</string>

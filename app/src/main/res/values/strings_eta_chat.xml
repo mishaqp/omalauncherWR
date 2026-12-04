@@ -75,6 +75,15 @@
     <string name="eta_console_busy">This session is already running. Close its terminal before continuing here.</string>
     <string name="eta_console_cwd_missing">The session folder is unavailable in Arch.</string>
     <string name="eta_console_linux_stopped">Start Arch to use this agent.</string>
+    <string name="eta_console_steer">Send clarification</string>
+    <string name="eta_console_steer_rejected">Codex did not accept the clarification. Your text is still in the composer.</string>
+    <string name="eta_console_steer_unknown">Could not confirm Codex received it. Check the reply before sending again.</string>
+    <string name="eta_console_steer_unsaved">Codex received the clarification, but Eta could not save it in this chat.</string>
+    <string name="eta_console_permission_title">Arch permissions</string>
+    <string name="eta_console_permission_inherit">As in terminal</string>
+    <string name="eta_console_permission_full">Full access in Arch</string>
+    <string name="eta_console_permission_full_detail">Run commands and edit files in Arch without asking each time. Does not grant Android root.</string>
+    <string name="eta_console_permission_unavailable">Codex could not apply the selected Arch permissions.</string>
     <string name="eta_chat_codex_reconnect_notice">Your ChatGPT session expired. Sign in again to continue.</string>
     <string name="eta_chat_codex_reconnect">Sign in again</string>
     <string name="eta_chat_history_full">This conversation has reached its storage limit. Start a new chat to continue.</string>

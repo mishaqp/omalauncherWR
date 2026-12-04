@@ -106,7 +106,7 @@ class EtaConversationArchiveTest {
         files.open().save(secondId, null, firstTurn)
 
         files.contents["$id-history.bin"] = """[{"role":"user","text":"Question"}]"""
-        assertEquals(EtaLocalChat(thread), files.open().history(id).localCodex)
+        assertEquals(EtaLocalChat(thread, restoreCliPermissions = true), files.open().history(id).localCodex)
         val entries = JSONArray(files.contents.getValue("index-history.bin"))
         val row = (0 until entries.length()).map(entries::getJSONObject).single { it.getString("id") == id }
         assertEquals(thread, row.optJSONObject("local_codex")?.optString("thread_id"))
@@ -130,6 +130,25 @@ class EtaConversationArchiveTest {
         }
         assertEquals(again.revision, files.open().history(id).revision)
         assertThrows(IllegalArgumentException::class.java) { EtaLocalChat("invalid") }
+    }
+
+    @Test
+    fun fullArchAccessIsOnlyForTheSelectedChatAndRemembersWhenCliPermissionsMustBeRestored() {
+        val files = Files()
+        val archive = files.open()
+        val other = "22222222-2222-4333-8444-555555555555"
+        val thread = "019ada38-f2ac-77ad-9a34-3fd8226121f3"
+        val first = archive.save(id, null, firstTurn, inFlight = true, localCodex = EtaLocalChat(thread))
+        archive.save(other, null, firstTurn, localCodex = EtaLocalChat())
+        val full = archive.setLocalAccess(id, first.revision, true)
+        assertEquals(EtaLocalChat(thread, restoreCliPermissions = true, fullArchAccess = true), full)
+        assertEquals(EtaLocalChat(), files.open().history(other).localCodex)
+        assertEquals(full, files.open().history(id).localCodex)
+        assertThrows(EtaHistoryConflict::class.java) { archive.setLocalAccess(id, "stale", false) }
+        val inherited = archive.setLocalAccess(id, first.revision, false)
+        assertEquals(EtaLocalChat(thread, restoreCliPermissions = true), inherited)
+        assertEquals(inherited, files.open().history(id).localCodex)
+        assertEquals(firstTurn, files.open().history(id).messages)
     }
 
     @Test
@@ -217,6 +236,22 @@ class EtaConversationArchiveTest {
         assertEquals(original, etaInterruptedRequest(attached))
         assertTrue(etaCheckpointReference(attached, listOf(image)))
         assertFalse(etaCheckpointReference(attached, listOf(image.copy(name = "different.jpg"))))
+    }
+
+    @Test
+    fun acknowledgedClarificationsSurviveReopenWithoutReplacingTaskOrImageReference() {
+        val files = Files()
+        val image = EtaAttachment.Image("desktop.jpg", byteArrayOf(1))
+        val original = EtaMessage("user", "Create a separate page", attachmentNames = listOf(image.name), imageAttachmentNames = listOf(image.name))
+        val clarification = EtaMessage("user", "Also add a KWGT clock", liveClarification = true)
+        val rows = listOf(EtaMessage("user", "Past task"), EtaMessage("user", "Past clarification", liveClarification = true), original, clarification)
+        files.open().save(id, null, rows, inFlight = true)
+
+        val recovered = files.open().history(id).messages
+        assertEquals(rows, recovered)
+        assertEquals(original, etaInterruptedRequest(recovered))
+        assertEquals(listOf(clarification.text), etaInterruptedClarifications(recovered))
+        assertTrue(etaCheckpointReference(recovered, listOf(image)))
     }
 
     @Test

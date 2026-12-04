@@ -75,6 +75,15 @@
     <string name="eta_console_busy">هذه الجلسة قيد التشغيل بالفعل. أغلق طرفيتها قبل المتابعة هنا.</string>
     <string name="eta_console_cwd_missing">مجلّد الجلسة غير متاح في Arch.</string>
     <string name="eta_console_linux_stopped">شغّل Arch لاستخدام هذا الوكيل.</string>
+    <string name="eta_console_steer">إرسال توضيح</string>
+    <string name="eta_console_steer_rejected">لم يقبل Codex التوضيح. لا يزال نصك في حقل الكتابة.</string>
+    <string name="eta_console_steer_unknown">تعذّر تأكيد استلام Codex للتوضيح. تحقّق من الرد قبل إعادة الإرسال.</string>
+    <string name="eta_console_steer_unsaved">تلقّى Codex التوضيح، لكن تعذّر على Eta حفظه في هذه المحادثة.</string>
+    <string name="eta_console_permission_title">أذونات Arch</string>
+    <string name="eta_console_permission_inherit">كما في الطرفية</string>
+    <string name="eta_console_permission_full">وصول كامل في Arch</string>
+    <string name="eta_console_permission_full_detail">تشغيل الأوامر وتحرير الملفات في Arch دون طلب الإذن كل مرة. لا يمنح صلاحيات الجذر في Android.</string>
+    <string name="eta_console_permission_unavailable">لم يتمكن Codex من تطبيق أذونات Arch المحددة.</string>
     <string name="eta_chat_codex_reconnect_notice">انتهت صلاحية جلسة ChatGPT. سجّل الدخول مرة أخرى للمتابعة.</string>
     <string name="eta_chat_codex_reconnect">تسجيل الدخول من جديد</string>
     <string name="eta_chat_history_full">وصلت هذه المحادثة إلى الحد الأقصى للتخزين. ابدأ محادثة جديدة للمتابعة.</string>

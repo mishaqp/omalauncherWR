@@ -8,7 +8,12 @@ import org.json.JSONObject
 internal class EtaHistoryConflict : IOException("The conversation changed")
 internal class EtaHistoryFull : IOException("The conversation storage limit was reached")
 
-internal data class EtaLocalChat(val threadId: String? = null, val agent: EtaConsoleAgent = EtaConsoleAgent.Codex) {
+internal data class EtaLocalChat(
+    val threadId: String? = null,
+    val agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
+    val restoreCliPermissions: Boolean = false,
+    val fullArchAccess: Boolean = false,
+) {
     init { require(threadId == null || agent.validThreadId(threadId)) }
 }
 
@@ -90,7 +95,7 @@ internal class EtaConversationArchive(
                 attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
             }.orEmpty().filter { it in names } else emptyList()
             EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names, images,
-                role == "user" && row.optBoolean("recovery_continuation"))
+                role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"))
         }
     }
 
@@ -227,15 +232,34 @@ internal class EtaConversationArchive(
         val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
         val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
         if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
-        return EtaLocalChat(thread, agent)
+        return EtaLocalChat(thread, agent, restoreCliPermissions = !value.optBoolean("cli_approval_by_default"),
+            fullArchAccess = value.optBoolean("full_arch_access"))
     }
+
+    private fun encodeLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
+        .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions)
+        .apply { if (value.fullArchAccess) put("full_arch_access", true) }
 
     private fun localChatRecord(existing: JSONObject?, requested: EtaLocalChat?): JSONObject? {
         if (requested == null) return existing
         val old = decodeLocalChat(existing)
         require(old == null || old.agent == requested.agent)
         require(old?.threadId == null || requested.threadId == null || old.threadId == requested.threadId)
-        return JSONObject().put("agent", requested.agent.bin).put("thread_id", old?.threadId ?: requested.threadId)
+        return encodeLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId))
+    }
+
+    fun setLocalAccess(id: String, expected: String?, enabled: Boolean): EtaLocalChat = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+        if (entry.revision != expected) throw EtaHistoryConflict()
+        val local = decodeLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
+        val updated = local.copy(fullArchAccess = enabled,
+            restoreCliPermissions = local.restoreCliPermissions || local.fullArchAccess || enabled)
+        if (updated != local) {
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeLocalChat(updated)) else it }))
+        }
+        updated
     }
 
     fun setWorkspace(id: String, expected: String?, path: String?) = synchronized(lock) {
@@ -276,6 +300,7 @@ internal class EtaConversationArchive(
                             row.put("image_attachment_names", JSONArray(attachmentNames(message.imageAttachmentNames)))
                         }
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
+                        if (message.role == "user" && message.liveClarification) row.put("live_clarification", true)
                     }
             }).toString()
             ensureFits(body, BODY_LIMIT)

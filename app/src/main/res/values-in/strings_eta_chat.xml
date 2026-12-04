@@ -75,6 +75,15 @@
     <string name="eta_console_busy">Sesi ini sudah berjalan. Tutup terminalnya sebelum melanjutkan di sini.</string>
     <string name="eta_console_cwd_missing">Folder sesi tidak tersedia di Arch.</string>
     <string name="eta_console_linux_stopped">Jalankan Arch untuk menggunakan agen ini.</string>
+    <string name="eta_console_steer">Kirim klarifikasi</string>
+    <string name="eta_console_steer_rejected">Codex tidak menerima klarifikasi. Teks Anda masih ada di kolom tulis.</string>
+    <string name="eta_console_steer_unknown">Tidak dapat dipastikan apakah Codex sudah menerima klarifikasi. Periksa balasannya sebelum mengirim ulang.</string>
+    <string name="eta_console_steer_unsaved">Codex menerima klarifikasi, tetapi Eta tidak dapat menyimpannya di obrolan ini.</string>
+    <string name="eta_console_permission_title">Izin Arch</string>
+    <string name="eta_console_permission_inherit">Seperti di terminal</string>
+    <string name="eta_console_permission_full">Akses penuh di Arch</string>
+    <string name="eta_console_permission_full_detail">Jalankan perintah dan edit berkas di Arch tanpa meminta izin setiap kali. Tidak memberikan akses root Android.</string>
+    <string name="eta_console_permission_unavailable">Codex tidak dapat menerapkan izin Arch yang dipilih.</string>
     <string name="eta_chat_codex_reconnect_notice">Sesi ChatGPT Anda telah berakhir. Masuk lagi untuk melanjutkan.</string>
     <string name="eta_chat_codex_reconnect">Masuk lagi</string>
     <string name="eta_chat_history_full">Percakapan ini telah mencapai batas penyimpanan. Mulai obrolan baru untuk melanjutkan.</string>

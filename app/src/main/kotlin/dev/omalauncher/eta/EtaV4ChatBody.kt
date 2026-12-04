@@ -267,10 +267,14 @@ internal fun EtaAgentChatInputBar(
     val configured = model.configured
     val importing = model.importingAttachment
     val canInput = configured && !model.loading && !model.saving && !importing
+    val localRunning = model.running && model.consoleAgent != null
+    val canClarify = localRunning && model.canSteer && !model.steerPending && model.draft.isNotBlank()
     val shape = RoundedCornerShape(20.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val gutter = if (maxWidth < 360.dp) 8.dp else 12.dp
         val wide = maxWidth >= 540.dp
+        val showClarificationLabel = maxWidth >= 360.dp
+        val showAccessLabel = maxWidth >= 390.dp && !localRunning
         Column(
             Modifier.fillMaxWidth().padding(start = gutter, end = gutter, bottom = 6.dp, top = 2.dp).clip(shape)
                 .background(colors.input).padding(horizontal = 4.dp, vertical = 1.dp),
@@ -296,6 +300,10 @@ internal fun EtaAgentChatInputBar(
                 EtaText(stringResource(R.string.eta_chat_target, it), Modifier.padding(start = 10.dp, top = 4.dp),
                     size = 12, color = colors.secondary, maxLines = 1)
             }
+            if (model.consoleAgent != null) model.steerNotice?.let { notice ->
+                EtaText(stringResource(notice), Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }, size = 13, color = colors.danger)
+            }
             BasicTextField(
                 value = model.draft,
                 onValueChange = { if (it.length <= ETA_PROMPT_LIMIT) model.draft = it },
@@ -307,7 +315,11 @@ internal fun EtaAgentChatInputBar(
                 decorationBox = { input ->
                     Box(Modifier.fillMaxWidth().padding(start = 10.dp, top = 5.dp, bottom = 2.dp, end = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (model.draft.isEmpty()) {
-                            val placeholder = if (!configured && !model.loading) R.string.eta_chat_select_model else R.string.eta_chat_prompt
+                            val placeholder = when {
+                                localRunning -> R.string.eta_console_steer
+                                !configured && !model.loading -> R.string.eta_chat_select_model
+                                else -> R.string.eta_chat_prompt
+                            }
                             EtaText(stringResource(placeholder), size = 16, color = colors.secondary)
                         }
                         input()
@@ -319,12 +331,13 @@ internal fun EtaAgentChatInputBar(
                     EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canInput && !model.running,
                     onClick = onAttach,
                 )
+                EtaArchAccessControl(model, showAccessLabel)
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     EtaWorkspaceControl(model)
                     EtaReasoningControl(model)
                 }
-                if (model.consoleAgent != null) {
+                if (model.consoleAgent != null && !localRunning) {
                     val terminal = stringResource(R.string.eta_console_open_terminal)
                     if (wide) {
                         EtaPill(terminal, model.canOpenConsoleTerminal, icon = EtaIcon.Terminal, onClick = model::openConsoleTerminal)
@@ -333,6 +346,16 @@ internal fun EtaAgentChatInputBar(
                     }
                 }
                 when {
+                    localRunning -> {
+                        val clarification = stringResource(R.string.eta_console_steer)
+                        EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), onClick = model::cancel)
+                        if (showClarificationLabel) {
+                            EtaPill(clarification, canClarify, primary = true, modifier = Modifier.widthIn(max = 195.dp),
+                                icon = EtaIcon.Send, onClick = model::steer)
+                        } else {
+                            EtaIconButton(EtaIcon.Send, clarification, canClarify, primary = true, onClick = model::steer)
+                        }
+                    }
                     model.running -> EtaIconButton(EtaIcon.Stop, stringResource(R.string.voice_stop), primary = true, onClick = model::cancel)
                     !configured && !model.loading && onConfigure != null -> EtaPill(stringResource(R.string.eta_chat_select_model), !model.saving, onClick = onConfigure)
                     else -> EtaIconButton(

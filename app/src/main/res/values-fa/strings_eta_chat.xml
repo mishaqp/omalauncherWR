@@ -75,6 +75,15 @@
     <string name="eta_console_busy">این نشست در حال اجراست. پیش از ادامه در اینجا پایانهٔ آن را ببندید.</string>
     <string name="eta_console_cwd_missing">پوشهٔ نشست در Arch در دسترس نیست.</string>
     <string name="eta_console_linux_stopped">برای استفاده از این عامل Arch را راه‌اندازی کنید.</string>
+    <string name="eta_console_steer">ارسال توضیح تکمیلی</string>
+    <string name="eta_console_steer_rejected">Codex توضیح تکمیلی را نپذیرفت. متن شما هنوز در کادر نوشتن است.</string>
+    <string name="eta_console_steer_unknown">دریافت توضیح تکمیلی توسط Codex تأیید نشد. پیش از ارسال دوباره، پاسخ را بررسی کنید.</string>
+    <string name="eta_console_steer_unsaved">Codex توضیح تکمیلی را دریافت کرد، اما Eta نتوانست آن را در این گفتگو ذخیره کند.</string>
+    <string name="eta_console_permission_title">مجوزهای Arch</string>
+    <string name="eta_console_permission_inherit">مانند پایانه</string>
+    <string name="eta_console_permission_full">دسترسی کامل در Arch</string>
+    <string name="eta_console_permission_full_detail">دستورها را اجرا و پرونده‌ها را در Arch ویرایش می‌کند، بدون اینکه هر بار اجازه بگیرد. دسترسی روت اندروید را نمی‌دهد.</string>
+    <string name="eta_console_permission_unavailable">Codex نتوانست مجوزهای انتخاب‌شدهٔ Arch را اعمال کند.</string>
     <string name="eta_chat_codex_reconnect_notice">نشست ChatGPT شما منقضی شده است. برای ادامه دوباره وارد شوید.</string>
     <string name="eta_chat_codex_reconnect">ورود دوباره</string>
     <string name="eta_chat_history_full">این گفتگو به سقف فضای ذخیره‌سازی رسیده است. برای ادامه یک گفتگوی جدید شروع کنید.</string>

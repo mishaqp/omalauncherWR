@@ -75,6 +75,15 @@
     <string name="eta_console_busy">Questa sessione è già in esecuzione. Chiudi il suo terminale prima di continuare qui.</string>
     <string name="eta_console_cwd_missing">La cartella della sessione non è disponibile in Arch.</string>
     <string name="eta_console_linux_stopped">Avvia Arch per usare questo agente.</string>
+    <string name="eta_console_steer">Invia chiarimento</string>
+    <string name="eta_console_steer_rejected">Codex non ha accettato il chiarimento. Il tuo testo è ancora nel campo di scrittura.</string>
+    <string name="eta_console_steer_unknown">Non è stato possibile confermare che Codex abbia ricevuto il chiarimento. Controlla la risposta prima di inviarlo di nuovo.</string>
+    <string name="eta_console_steer_unsaved">Codex ha ricevuto il chiarimento, ma Eta non è riuscita a salvarlo in questa chat.</string>
+    <string name="eta_console_permission_title">Autorizzazioni in Arch</string>
+    <string name="eta_console_permission_inherit">Come nel terminale</string>
+    <string name="eta_console_permission_full">Accesso completo in Arch</string>
+    <string name="eta_console_permission_full_detail">Esegue comandi e modifica file in Arch senza chiedere ogni volta. Non concede l’accesso root ad Android.</string>
+    <string name="eta_console_permission_unavailable">Codex non ha potuto applicare le autorizzazioni selezionate in Arch.</string>
     <string name="eta_chat_codex_reconnect_notice">La tua sessione ChatGPT è scaduta. Accedi di nuovo per continuare.</string>
     <string name="eta_chat_codex_reconnect">Accedi di nuovo</string>
     <string name="eta_chat_history_full">Questa conversazione ha raggiunto il limite di archiviazione. Avvia una nuova chat per continuare.</string>

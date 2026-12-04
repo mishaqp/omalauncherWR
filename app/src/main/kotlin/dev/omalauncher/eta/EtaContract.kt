@@ -53,13 +53,18 @@ internal data class EtaMessage(
     val attachmentNames: List<String> = emptyList(),
     val imageAttachmentNames: List<String> = emptyList(),
     val recoveryContinuation: Boolean = false,
+    val liveClarification: Boolean = false,
 )
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
-    .firstOrNull { it.role == "user" && !it.recoveryContinuation }
+    .firstOrNull { it.role == "user" && !it.recoveryContinuation && !it.liveClarification }
+
+internal fun etaInterruptedClarifications(history: List<EtaMessage>): List<String> = history.asReversed().asSequence()
+    .takeWhile { it.role != "user" || it.recoveryContinuation || it.liveClarification }
+    .filter { it.role == "user" && it.liveClarification }.take(3).map { it.text.etaTextPrefix(ETA_PROMPT_LIMIT) }.toList().asReversed()
 
 internal fun etaCheckpointReference(history: List<EtaMessage>, images: List<EtaAttachment.Image>): Boolean {
-    val names = history.lastOrNull { it.role == "user" }?.imageAttachmentNames.orEmpty()
+    val names = history.lastOrNull { it.role == "user" && !it.liveClarification }?.imageAttachmentNames.orEmpty()
     return names.isNotEmpty() && names == images.map(EtaAttachment.Image::name)
 }
 

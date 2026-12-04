@@ -15,14 +15,18 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.selectUnbiased
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+internal data class EtaLocalSteerRequest(val receiptId: String, val text: String)
 
 internal class EtaLocalCodexFailure(val reason: String) : IOException(reason)
 
@@ -51,6 +55,9 @@ internal class EtaLocalCodexRuntime(
         onEvent: suspend (EtaLocalCodexEvent) -> Unit,
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean,
         agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
+        steering: ReceiveChannel<EtaLocalSteerRequest>? = null,
+        inheritApprovalOnResume: Boolean = false,
+        fullAccess: Boolean = false,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (!EtaWorkspace.valid(folder)) throw EtaLocalCodexFailure("workspace_missing")
@@ -70,8 +77,10 @@ internal class EtaLocalCodexRuntime(
             val protocol = EtaLocalCodexProtocol(pipes::write)
             var completed = false
             try {
-                safeProtocol { protocol.open(resume, folder, instructions) }
-                pump(pipes, protocol, caller, onEvent, approve, agent) {
+                safeProtocol {
+                    protocol.open(resume, folder, instructions, inheritApprovalOnResume = inheritApprovalOnResume, fullAccess = fullAccess)
+                }
+                pump(pipes, protocol, caller, onEvent, approve, agent, steering) {
                     safeProtocol { protocol.turn(prompt, attachments, model, effort) }
                 }.also { completed = true }
             } finally {
@@ -90,6 +99,7 @@ internal class EtaLocalCodexRuntime(
         onEvent: suspend (EtaLocalCodexEvent) -> Unit,
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean,
         agent: EtaConsoleAgent,
+        steering: ReceiveChannel<EtaLocalSteerRequest>?,
         startTurn: () -> Unit,
     ): String = coroutineScope {
         val approvals = Channel<EtaLocalCodexEvent.Approval>(4)
@@ -107,6 +117,18 @@ internal class EtaLocalCodexRuntime(
         val started = System.nanoTime()
         val awaitingApproval = mutableSetOf<String>()
         var ready = false
+        var control = steering
+        var pendingReceipt: String? = null
+        var lastServerInput = started
+        suspend fun receive(): ConsoleInput {
+            val requests = control ?: return pipes.incoming.receive()
+            return selectUnbiased {
+                pipes.incoming.onReceive { it }
+                requests.onReceiveCatching { result ->
+                    result.getOrNull()?.let { ConsoleInput.Steer(it) } ?: ConsoleInput.SteeringClosed
+                }
+            }
+        }
         try {
             var result: String? = null
             while (result == null) {
@@ -114,13 +136,23 @@ internal class EtaLocalCodexRuntime(
                 val timeout = when {
                     !ready -> startupTimeoutMs - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
                     awaitingApproval.isNotEmpty() -> null
-                    else -> turnIdleTimeoutMs
+                    else -> turnIdleTimeoutMs - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - lastServerInput)
                 }
-                val input = if (timeout == null) pipes.incoming.receive() else {
-                    withTimeoutOrNull(timeout) { pipes.incoming.receive() }
+                val input = if (timeout == null) receive() else {
+                    withTimeoutOrNull(timeout) { receive() }
                         ?: throw EtaLocalCodexFailure(if (ready) "turn_timeout" else "startup_timeout")
                 }
                 when (input) {
+                    ConsoleInput.SteeringClosed -> control = null
+                    is ConsoleInput.Steer -> {
+                        val request = input.request
+                        if (pendingReceipt == request.receiptId) continue
+                        if (safeProtocol { protocol.steer(receiptId = request.receiptId, text = request.text) }) {
+                            pendingReceipt = request.receiptId
+                        } else {
+                            withContext(caller) { onEvent(EtaLocalCodexEvent.SteerResult(request.receiptId, false)) }
+                        }
+                    }
                     is ConsoleInput.Answer -> {
                         awaitingApproval.remove(input.id)
                         safeProtocol { protocol.answer(input.id, input.allow) }
@@ -128,6 +160,7 @@ internal class EtaLocalCodexRuntime(
                     is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(agent, ready))
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
                     is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
+                        if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
                         withContext(caller) { onEvent(event) }
                         when (event) {
                             is EtaLocalCodexEvent.Ready -> {
@@ -147,11 +180,15 @@ internal class EtaLocalCodexRuntime(
                         }
                     }
                 }
+                if (input is ConsoleInput.Line || input is ConsoleInput.Answer) lastServerInput = System.nanoTime()
             }
             result
         } finally {
             approvals.cancel()
             responder.cancel()
+            pendingReceipt?.let { id ->
+                withContext(caller + NonCancellable) { onEvent(EtaLocalCodexEvent.SteerResult(id, null)) }
+            }
         }
     }
 
@@ -167,6 +204,8 @@ internal class EtaLocalCodexRuntime(
 }
 
 private sealed interface ConsoleInput {
+    class Steer(val request: EtaLocalSteerRequest) : ConsoleInput
+    data object SteeringClosed : ConsoleInput
     class Line(val text: String) : ConsoleInput
     class Answer(val id: String, val allow: Boolean) : ConsoleInput
     class Fault(val reason: String) : ConsoleInput

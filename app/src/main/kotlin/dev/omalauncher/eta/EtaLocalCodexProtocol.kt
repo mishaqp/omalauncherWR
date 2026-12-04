@@ -3,7 +3,11 @@ package dev.omalauncher.eta
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val ETA_LOCAL_STEER_LIMIT = 16_000
+
 internal sealed interface EtaLocalCodexEvent {
+    data object TurnActive : EtaLocalCodexEvent
+    data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
     data class Ready(val threadId: String) : EtaLocalCodexEvent
     data class Text(val delta: String) : EtaLocalCodexEvent
     data class Activity(val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false) : EtaLocalCodexEvent
@@ -22,10 +26,15 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
 
     private var state = State.Idle
     private var resume: String? = null
+    private var restoreGuestPermissions = false
+    private var expectedPermissions: ThreadPermissions? = null
     private var cwd = ""
     private var instructions = ""
     private var thread = ""
     private var turnId = ""
+    private var turnActive = false
+    private var pendingSteer: String? = null
+    private val submittedSteers = mutableSetOf<String>()
     private var stopping = false
     private var nextRequest = 0
     private val pending = mutableMapOf<Int, String>()
@@ -43,17 +52,21 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     private var textSize = 0
 
     @Synchronized
-    override fun open(resume: String?, cwd: String, instructions: String) {
+    override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
         check(state == State.Idle)
         require(resume == null || etaLocalCodexThreadIdValid(resume))
         require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
         require(instructions.length <= 32 * 1024)
         this.resume = resume
+        restoreGuestPermissions = resume != null && inheritApprovalOnResume && !fullAccess
+        if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
         this.cwd = cwd
         this.instructions = instructions
         state = State.Initializing
         val client = obj("name" to "omalauncher_eta", "title" to "Omalauncher Eta", "version" to "1")
-        request("initialize", obj("clientInfo" to client))
+        val params = obj("clientInfo" to client)
+        if (restoreGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
+        request("initialize", params)
     }
 
     @Synchronized
@@ -92,6 +105,18 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     }
 
     @Synchronized
+    override fun steer(receiptId: String, text: String): Boolean {
+        if (state != State.Running || !turnActive || stopping || pendingSteer != null) return false
+        if (receiptId.length !in 1..96 || receiptId.isBlank() || receiptId.any(Char::isISOControl)) return false
+        if (text.isBlank() || text.length > ETA_LOCAL_STEER_LIMIT || '\u0000' in text) return false
+        if (!submittedSteers.add(receiptId)) return false
+        pendingSteer = receiptId
+        val input = JSONArray().put(obj("type" to "text", "text" to text))
+        request("turn/steer", obj("threadId" to thread, "expectedTurnId" to turnId, "input" to input))
+        return true
+    }
+
+    @Synchronized
     override fun interrupt() {
         if (state == State.Ended || stopping) return
         stopping = true
@@ -126,6 +151,21 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             val call = pending.remove(id) ?: return emptyList()
             if (state == State.Ended) return emptyList()
             val result = message.optJSONObject("result").takeIf { message.isNull("error") }
+            if (call == "turn/steer") {
+                val receipt = pendingSteer ?: return emptyList()
+                pendingSteer = null
+                val acknowledged = result?.opt("turnId") as? String
+                val accepted = when {
+                    message.optJSONObject("error") != null -> false
+                    acknowledged != null -> acknowledged == turnId
+                    else -> null
+                }
+                return listOf(EtaLocalCodexEvent.SteerResult(receipt, accepted))
+            }
+            if (call == "thread/resume" && result == null &&
+                message.optJSONObject("error")?.optString("message")?.contains("no rollout found", ignoreCase = true) == true) {
+                return fail("resume_failed")
+            }
             return response(call, result)
         }
         val params = message.optJSONObject("params") ?: JSONObject()
@@ -152,18 +192,30 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         "initialize" -> {
             if (result == null) fail("initialize_failed") else {
                 write(obj("method" to "initialized").toString())
-                val params = obj("cwd" to cwd, "approvalPolicy" to "untrusted", "developerInstructions" to instructions)
                 state = State.Opening
-                if (resume == null) request("thread/start", params)
-                else request("thread/resume", params.put("threadId", resume).put("excludeTurns", true))
+                if (restoreGuestPermissions) {
+                    request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
+                } else openTarget()
+                emptyList()
+            }
+        }
+        "probePermissions" -> probePermissions(result)
+        "releasePermissionProbe" -> {
+            if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable")
+            else {
+                openTarget()
                 emptyList()
             }
         }
         "thread/start", "thread/resume" -> {
             val info = result?.optJSONObject("thread")
             val id = info?.opt("id") as? String
-            if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
+            if (result == null && expectedPermissions != null) {
+                fail("permission_unavailable")
+            } else if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
                 fail(if (resume == null) "thread_failed" else "resume_failed")
+            } else if (expectedPermissions?.matches(result) == false) {
+                fail("permission_unavailable")
             } else if (info.optJSONObject("status")?.optString("type") == "active") {
                 fail("thread_busy")
             } else {
@@ -187,10 +239,62 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         else -> emptyList()
     }
 
+    private fun openTarget() {
+        val params = obj("cwd" to cwd, "developerInstructions" to instructions)
+        expectedPermissions?.let { params.put("approvalPolicy", it.approval).put("sandbox", it.mode) }
+        if (resume == null) request("thread/start", params)
+        else request("thread/resume", params.put("threadId", resume).put("excludeTurns", true))
+    }
+
+    private fun probePermissions(result: JSONObject?): List<EtaLocalCodexEvent> {
+        val probe = result?.optJSONObject("thread")
+        val id = probe?.opt("id") as? String
+        if (id == null || !etaLocalCodexThreadIdValid(id) || id == resume || probe.opt("ephemeral") != true) {
+            return fail("permission_unavailable")
+        }
+        expectedPermissions = guestPermissions(result) ?: return fail("permission_unavailable")
+        request("thread/unsubscribe", obj("threadId" to id), purpose = "releasePermissionProbe")
+        return emptyList()
+    }
+
+    private fun guestPermissions(result: JSONObject): ThreadPermissions? {
+        val sandbox = result.optJSONObject("sandbox") ?: return null
+        val mode = when (sandbox.opt("type")) {
+            "readOnly" -> "read-only"
+            "workspaceWrite" -> "workspace-write"
+            "dangerFullAccess" -> "danger-full-access"
+            else -> return null
+        }
+        val approval = result.opt("approvalPolicy")
+        if (approval is JSONObject) {
+            val granular = approval.optJSONObject("granular") ?: return null
+            if (approval.length() != 1 || !GRANULAR_REQUIRED.all { granular.opt(it) is Boolean } ||
+                !granular.keys().asSequence().all { it in GRANULAR_KEYS && granular.opt(it) is Boolean }) return null
+        } else if (approval !in setOf("never", "on-request", "untrusted")) return null
+        return ThreadPermissions(approval, sandbox, mode)
+    }
+
+    private class ThreadPermissions(val approval: Any, val sandbox: JSONObject, val mode: String) {
+        fun matches(result: JSONObject?): Boolean = same(approval, result?.opt("approvalPolicy")) && same(sandbox, result?.opt("sandbox"))
+
+        private fun same(expected: Any?, actual: Any?, depth: Int = 0): Boolean {
+            if (depth > 12) return false
+            return when (expected) {
+                is JSONObject -> actual is JSONObject && actual.length() == expected.length() && expected.keys().asSequence().all {
+                    actual.has(it) && same(expected.opt(it), actual.opt(it), depth + 1)
+                }
+                is JSONArray -> actual is JSONArray && actual.length() == expected.length() && (0 until expected.length()).all {
+                    same(expected.opt(it), actual.opt(it), depth + 1)
+                }
+                else -> expected == actual
+            }
+        }
+    }
+
     private fun event(method: String, params: JSONObject, rpc: Any?): List<EtaLocalCodexEvent> {
         val turn = params.optJSONObject("turn")
         val matches = state == State.Running && params.opt("threadId") == thread &&
-            (if (method == "turn/completed") turn?.opt("id") else params.opt("turnId")) == turnId
+            (if (method == "turn/completed" || method == "turn/started") turn?.opt("id") else params.opt("turnId")) == turnId
         if (rpc != null) {
             if (method !in APPROVALS) return emptyList()
             if (!matches || stopping) {
@@ -201,6 +305,11 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         }
         if (!matches) return emptyList()
         return when (method) {
+            "turn/started" -> {
+                if (turnActive || stopping || turn?.opt("status") != "inProgress") return emptyList()
+                turnActive = true
+                listOf(EtaLocalCodexEvent.TurnActive)
+            }
             "item/agentMessage/delta" -> {
                 val item = identifier(params, "itemId") ?: return emptyList()
                 val delta = params.opt("delta") as? String ?: return emptyList()
@@ -375,9 +484,9 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     private fun decision(id: Any, allow: Boolean) =
         write(obj("id" to id, "result" to obj("decision" to if (allow) "accept" else "decline")).toString())
 
-    private fun request(method: String, params: JSONObject) {
+    private fun request(method: String, params: JSONObject, purpose: String = method) {
         val id = ++nextRequest
-        pending[id] = method
+        pending[id] = purpose
         write(obj("id" to id, "method" to method, "params" to params).toString())
     }
 
@@ -392,7 +501,9 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         commands.clear()
         changes.clear()
         texts.clear()
-        return listOf(event)
+        val receipt = pendingSteer
+        pendingSteer = null
+        return if (receipt == null) listOf(event) else listOf(EtaLocalCodexEvent.SteerResult(receipt, null), event)
     }
 
     private fun obj(vararg fields: Pair<String, Any>): JSONObject = JSONObject(fields.toMap())
@@ -401,9 +512,11 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         text.none { it.isISOControl() && it !in "\n\t" || Character.getType(it) == Character.FORMAT.toInt() }
 
     private companion object {
+        val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
+        val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
-        val TURN_EVENTS = APPROVALS + setOf("item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
+        val TURN_EVENTS = APPROVALS + setOf("turn/started", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
     }
 }

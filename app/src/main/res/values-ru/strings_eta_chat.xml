@@ -75,6 +75,15 @@
     <string name="eta_console_busy">Этот сеанс уже запущен. Закрой его терминал, прежде чем продолжать здесь.</string>
     <string name="eta_console_cwd_missing">Папка сеанса недоступна в Arch.</string>
     <string name="eta_console_linux_stopped">Запусти Arch, чтобы использовать этого агента.</string>
+    <string name="eta_console_steer">Отправить уточнение</string>
+    <string name="eta_console_steer_rejected">Codex не принял уточнение. Текст остался в поле ввода.</string>
+    <string name="eta_console_steer_unknown">Не удалось подтвердить, что Codex получил уточнение. Проверь ответ, прежде чем отправлять снова.</string>
+    <string name="eta_console_steer_unsaved">Codex получил уточнение, но Eta не смогла сохранить его в этом чате.</string>
+    <string name="eta_console_permission_title">Права в Arch</string>
+    <string name="eta_console_permission_inherit">Как в терминале</string>
+    <string name="eta_console_permission_full">Полный доступ в Arch</string>
+    <string name="eta_console_permission_full_detail">Выполняет команды и редактирует файлы в Arch без запроса каждый раз. Не даёт root-доступ к Android.</string>
+    <string name="eta_console_permission_unavailable">Codex не смог применить выбранные права в Arch.</string>
     <string name="eta_chat_codex_reconnect_notice">Сеанс ChatGPT истёк. Войдите снова, чтобы продолжить.</string>
     <string name="eta_chat_codex_reconnect">Войти снова</string>
     <string name="eta_chat_history_full">Достигнут лимит хранения истории этого чата. Начните новый чат, чтобы продолжить.</string>

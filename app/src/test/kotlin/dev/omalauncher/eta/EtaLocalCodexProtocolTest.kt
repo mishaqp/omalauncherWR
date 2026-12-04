@@ -24,7 +24,7 @@ class EtaLocalCodexProtocolTest {
     private fun ready() {
         open()
         val p = wire.last().getJSONObject("params")
-        assertEquals("untrusted", p.getString("approvalPolicy"))
+        assertFalse(p.has("approvalPolicy") || p.has("approvalsReviewer"))
         assertFalse(p.has("sandbox"))
         assertEquals("/root/guest folder", p.getString("cwd"))
         assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), reply(wire.last().get("id"), obj("thread" to obj("id" to thread))))
@@ -43,6 +43,7 @@ class EtaLocalCodexProtocolTest {
         open(thread)
         assertEquals(listOf("initialize", "initialized", "thread/resume"), wire.map { it.getString("method") })
         assertEquals(thread, wire.last().getJSONObject("params").getString("threadId"))
+        assertFalse(wire.last().getJSONObject("params").has("approvalPolicy") || wire.last().getJSONObject("params").has("sandbox"))
         assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")), reply(wire.last().get("id"), obj("thread" to obj("id" to "different"))))
         assertEquals(3, wire.size)
         assertTrue(runCatching { link.turn("hello", emptyList()) }.isFailure)
@@ -118,6 +119,138 @@ class EtaLocalCodexProtocolTest {
         assertFalse(ask.detail.contains("secret-file-content"))
         assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed")), finished("failed"))
         assertFalse(link.answer(ask.id, true))
+    }
+
+    private fun started(id: String = turn, owner: String = thread) =
+        read("turn/started", obj("threadId" to owner, "turn" to obj("id" to id, "status" to "inProgress")))
+
+    @Test fun steerNeedsTheCurrentStartedTurnAndExactAcknowledgementBeforeAnotherInput() {
+        assertFalse(link.steer("draft-1", "добавь дату"))
+        running()
+        assertTrue(started(owner = "foreign").isEmpty())
+        assertTrue(started("old-turn").isEmpty())
+        assertFalse(link.steer("draft-1", "добавь дату"))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnActive), started())
+        assertTrue(started().isEmpty())
+        assertTrue(link.steer("draft-1", "добавь дату"))
+        val req = wire.last()
+        val p = req.getJSONObject("params")
+        assertEquals("turn/steer", req.getString("method"))
+        assertEquals(setOf("threadId", "expectedTurnId", "input"), p.keys().asSequence().toSet())
+        assertEquals(turn, p.getString("expectedTurnId"))
+        assertEquals(thread, p.getString("threadId"))
+        assertEquals("text", p.getJSONArray("input").getJSONObject(0).getString("type"))
+        assertEquals("добавь дату", p.getJSONArray("input").getJSONObject(0).getString("text"))
+        assertFalse(link.steer("draft-2", "another"))
+        assertTrue(reply(999, obj("turnId" to turn)).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("draft-1", true)), reply(req.get("id"), obj("turnId" to turn)))
+        assertFalse(link.steer("draft-1", "duplicate"))
+        assertTrue(link.steer("draft-2", "another"))
+        val refused = obj("id" to wire.last().get("id"), "error" to obj("code" to -32600, "message" to "not active"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("draft-2", false)), link.read(refused.toString()))
+    }
+
+    @Test fun noSteerBeforeReadyAfterCancelOrOutsideBoundsAndNoImplicitRetryAfterAmbiguousReply() {
+        ready()
+        link.turn("hello", emptyList())
+        val start = wire.last().get("id")
+        assertTrue(started().isEmpty())
+        assertFalse(link.steer("0", "pending"))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnActive), reply(start, obj("turn" to obj("id" to turn))))
+        assertFalse(link.steer("b", "   "))
+        assertFalse(link.steer("big", "a".repeat(ETA_LOCAL_STEER_LIMIT + 1)))
+        assertFalse(link.steer("", "ok"))
+        assertTrue(link.steer("1", "ok"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("1", null)), reply(wire.last().get("id"), JSONObject()))
+        assertTrue(link.steer("2", "new"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("2", false)), reply(wire.last().get("id"), obj("turnId" to "wrong")))
+        assertTrue(link.steer("3", "at the end"))
+        val pending = wire.last().get("id")
+        link.interrupt()
+        assertFalse(link.steer("4", "after stop"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("3", null), EtaLocalCodexEvent.Interrupted), finished("interrupted"))
+        assertTrue(reply(pending, obj("turnId" to turn)).isEmpty())
+        assertFalse(link.steer("4", "after close"))
+        assertEquals(3, wire.count { it.optString("method") == "turn/steer" })
+    }
+
+    private val probe = "e20477e3-48d0-4636-94bd-7a8a8dcf73f5"
+    private val readOnly = obj("type" to "readOnly", "networkAccess" to false)
+    private val fullSandbox = obj("type" to "dangerFullAccess")
+
+    @Test fun optedInFullAccessRequiresAnExactServerReceiptAndNeverRollsBackOnRejection() {
+        for (resume in listOf(null, thread)) {
+            for (acknowledged in listOf(true, false)) {
+                val sent = mutableListOf<JSONObject>()
+                val client = EtaLocalCodexProtocol { sent.add(JSONObject(it)) }
+                client.open(resume, "/root", "scope", inheritApprovalOnResume = true, fullAccess = true)
+                fun ack(result: JSONObject) = client.read(obj("id" to sent.last().get("id"), "result" to result).toString())
+                ack(JSONObject())
+                assertEquals(if (resume == null) "thread/start" else "thread/resume", sent.last().getString("method"))
+                val params = sent.last().getJSONObject("params")
+                assertEquals("never", params.getString("approvalPolicy"))
+                assertEquals("danger-full-access", params.getString("sandbox"))
+                val result = obj("thread" to obj("id" to thread), "approvalPolicy" to "never", "sandbox" to if (acknowledged) fullSandbox else readOnly)
+                assertEquals(listOf(if (acknowledged) EtaLocalCodexEvent.Ready(thread) else EtaLocalCodexEvent.Failed("permission_unavailable")), ack(result))
+                if (!acknowledged) assertTrue(runCatching { client.turn("don't run", emptyList()) }.isFailure)
+            }
+        }
+        link.open(thread, "/root", "scope", fullAccess = true)
+        reply(wire.last().get("id"), JSONObject())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("permission_unavailable")), link.read(obj("id" to wire.last().get("id"),
+            "error" to obj("code" to -32600, "message" to "blocked by requirements")).toString()))
+        assertEquals(3, wire.size)
+    }
+
+    private fun beginRestore() {
+        link.open(thread, "/root/guest folder", "Use the launcher", inheritApprovalOnResume = true)
+        assertTrue(wire.last().getJSONObject("params").getJSONObject("capabilities").getBoolean("experimentalApi"))
+        reply(wire.last().get("id"), JSONObject())
+        assertEquals("thread/start", wire.last().getString("method"))
+        val params = wire.last().getJSONObject("params")
+        assertEquals("/root/guest folder", params.getString("cwd"))
+        assertTrue(params.getBoolean("ephemeral"))
+        assertFalse(params.has("approvalPolicy") || params.has("sandbox"))
+    }
+
+    @Test fun restoresEffectiveSandboxAndGranularApprovalFromAnUnusedEphemeralThread() {
+        val granular = obj("granular" to obj("sandbox_approval" to true, "rules" to false, "mcp_elicitations" to false,
+            "request_permissions" to false, "skill_approval" to true))
+        beginRestore()
+        assertTrue(reply(wire.last().get("id"), obj("thread" to obj("id" to probe, "ephemeral" to true),
+            "approvalPolicy" to granular, "sandbox" to readOnly)).isEmpty())
+        assertEquals("thread/unsubscribe", wire.last().getString("method"))
+        assertEquals(probe, wire.last().getJSONObject("params").getString("threadId"))
+        reply(wire.last().get("id"), obj("status" to "unsubscribed"))
+        assertEquals("thread/resume", wire.last().getString("method"))
+        val params = wire.last().getJSONObject("params")
+        assertEquals(thread, params.getString("threadId"))
+        assertEquals("read-only", params.getString("sandbox"))
+        val actual = params.getJSONObject("approvalPolicy").getJSONObject("granular")
+        val expected = granular.getJSONObject("granular")
+        assertEquals(expected.length(), actual.length())
+        expected.keys().forEach { assertEquals(expected.getBoolean(it), actual.getBoolean(it)) }
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), reply(wire.last().get("id"),
+            obj("thread" to obj("id" to thread), "sandbox" to obj("networkAccess" to false, "type" to "readOnly"), "approvalPolicy" to granular)))
+        assertTrue(wire.none { it.optString("method") == "turn/start" })
+    }
+
+    @Test fun failureToResolveGuestDefaultsCannotResumeWithPreviousFullAccess() {
+        beginRestore()
+        val out = reply(wire.last().get("id"), obj("thread" to obj("id" to thread, "ephemeral" to false),
+            "approvalPolicy" to "never", "sandbox" to fullSandbox))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("permission_unavailable")), out)
+        assertTrue(wire.none { it.optString("method") == "thread/resume" })
+        assertTrue(runCatching { link.turn("stop", emptyList()) }.isFailure)
+    }
+
+    @Test fun sandboxDifferencesWithinTheSameModeAreNotAccepted() {
+        beginRestore()
+        reply(wire.last().get("id"), obj("thread" to obj("id" to probe, "ephemeral" to true), "approvalPolicy" to "on-request", "sandbox" to readOnly))
+        reply(wire.last().get("id"), obj("status" to "unsubscribed"))
+        val out = reply(wire.last().get("id"), obj("thread" to obj("id" to thread), "approvalPolicy" to "on-request",
+            "sandbox" to obj("type" to "readOnly", "networkAccess" to true)))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("permission_unavailable")), out)
     }
 
     @Test fun anActiveResumedThreadIsNeverCommandeered() {

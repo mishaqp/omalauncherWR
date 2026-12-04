@@ -33,7 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -54,6 +59,66 @@ internal fun EtaWorkspaceControl(model: EtaChatModel) {
         ?: stringResource(R.string.eta_workspace_arch)
     EtaOptionButton(name, title, model.canChangeWorkspace, folder = true) { open = true }
     if (open) EtaWorkspaceSheet(model, title) { open = false }
+}
+
+@Composable
+internal fun EtaArchAccessControl(model: EtaChatModel, showLabel: Boolean) {
+    if (model.consoleAgent == null) return
+    val colors = etaUi
+    val title = stringResource(R.string.eta_console_permission_title)
+    val inherit = stringResource(R.string.eta_console_permission_inherit)
+    val full = stringResource(R.string.eta_console_permission_full)
+    val hasFull = model.fullArchAccess
+    val mode = if (hasFull) full else inherit
+    val enabled = model.canChangeArchAccess
+    var open by rememberSaveable(model.activeConversationId) { mutableStateOf(false) }
+    LaunchedEffect(enabled) { if (!enabled) open = false }
+
+    val shape = RoundedCornerShape(20.dp)
+    val ink = when {
+        hasFull -> colors.accent
+        enabled -> colors.text
+        else -> colors.secondary
+    }
+    Box(
+        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).clip(shape)
+            .semantics {
+                contentDescription = title
+                stateDescription = mode
+            }
+            .clickable(enabled = enabled, role = Role.Button) { open = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.widthIn(max = 166.dp).height(32.dp)
+                .background(if (hasFull) colors.accentSoft else colors.raised, shape)
+                .border(1.dp, if (hasFull) colors.accent else colors.outline.copy(alpha = .37f), shape)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            EtaAccessMark(ink, hasFull)
+            if (showLabel) {
+                EtaText(mode, Modifier.weight(1f, fill = false), color = ink, size = 12, maxLines = 1)
+                EtaMark(EtaIcon.Chevron, ink, Modifier.size(10.dp))
+            }
+        }
+    }
+
+    if (open && enabled) {
+        val select: (Boolean) -> Unit = { next ->
+            if (model.canChangeArchAccess) {
+                if (model.fullArchAccess != next) model.setFullArchAccess(next)
+                open = false
+            }
+        }
+        EtaOptionSheet(title, { open = false }) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                EtaOptionRow(inherit, null, !hasFull, enabled) { select(false) }
+                EtaOptionRow(full, stringResource(R.string.eta_console_permission_full_detail), hasFull, enabled,
+                    hintMaxLines = Int.MAX_VALUE) { select(true) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -158,7 +223,15 @@ private fun EtaOptionSheet(title: String, onClose: () -> Unit, content: @Composa
 }
 
 @Composable
-private fun EtaOptionRow(text: String, hint: String?, selected: Boolean, enabled: Boolean, folder: Boolean = false, onClick: () -> Unit) {
+private fun EtaOptionRow(
+    text: String,
+    hint: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    folder: Boolean = false,
+    hintMaxLines: Int = 2,
+    onClick: () -> Unit,
+) {
     val colors = etaUi
     val shape = RoundedCornerShape(13.dp)
     Row(Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(shape)
@@ -169,7 +242,7 @@ private fun EtaOptionRow(text: String, hint: String?, selected: Boolean, enabled
         if (folder) EtaFolderMark()
         Column(Modifier.weight(1f)) {
             EtaText(text, color = colors.text, size = 15, maxLines = 2)
-            hint?.let { EtaText(it, color = colors.secondary, size = 12, maxLines = 2) }
+            hint?.let { EtaText(it, color = colors.secondary, size = 12, maxLines = hintMaxLines) }
         }
         if (selected) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(19.dp))
     }
@@ -209,5 +282,31 @@ private fun EtaFolderMark() {
             close()
         }
         drawPath(outline, ink, style = Stroke(1.3.dp.toPx()))
+    }
+}
+
+@Composable
+private fun EtaAccessMark(ink: Color, full: Boolean) {
+    Canvas(Modifier.size(16.dp)) {
+        val w = size.width
+        val h = size.height
+        val shield = Path().apply {
+            moveTo(w * .50f, h * .10f)
+            lineTo(w * .84f, h * .24f)
+            lineTo(w * .80f, h * .60f)
+            lineTo(w * .72f, h * .74f)
+            lineTo(w * .50f, h * .88f)
+            lineTo(w * .28f, h * .74f)
+            lineTo(w * .20f, h * .60f)
+            lineTo(w * .16f, h * .24f)
+            close()
+        }
+        val stroke = 1.4.dp.toPx()
+        drawPath(shield, ink, style = Stroke(stroke, join = StrokeJoin.Round))
+        if (full) {
+            val bend = Offset(w * .45f, h * .60f)
+            drawLine(ink, Offset(w * .34f, h * .48f), bend, stroke, StrokeCap.Round)
+            drawLine(ink, bend, Offset(w * .67f, h * .39f), stroke, StrokeCap.Round)
+        }
     }
 }
