@@ -106,6 +106,11 @@ away. When you remove some, lower the baseline:
 Never raise it to make room for a new comment. The `.owl` widget docs and
 examples aren't code comments and aren't covered.
 
+## Personal release delivery
+
+After each personal Omalauncher/Eta release, upload the signed APK to the
+user's Google Drive and include the Drive link in the release reply.
+
 ## Commits
 
 Look at `git log` and match it: one subject line, written as a sentence or
