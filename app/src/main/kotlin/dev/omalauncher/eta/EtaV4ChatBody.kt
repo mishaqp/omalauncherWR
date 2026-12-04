@@ -274,6 +274,7 @@ internal fun EtaAgentChatInputBar(
             Modifier.fillMaxWidth().padding(start = gutter, end = gutter, bottom = 6.dp, top = 2.dp).clip(shape)
                 .background(colors.input).padding(horizontal = 4.dp, vertical = 1.dp),
         ) {
+            EtaReferenceChip(model, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 3.dp))
             if (model.attachments.isNotEmpty()) {
                 EtaAttachmentTray(
                     model.attachments, !model.running && !importing, model::removeAttachment,
@@ -335,5 +336,40 @@ internal fun EtaAgentChatInputBar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EtaReferenceChip(model: EtaChatModel, modifier: Modifier = Modifier) {
+    val images = model.referenceImages
+    val first = images.firstOrNull() ?: return
+    val colors = etaUi
+    val using = model.willReuseReference
+    val canUse = model.canUseReference
+    val name = if (images.size == 1) first.name
+    else stringResource(R.string.eta_chat_reference_more, first.name, images.size - 1)
+    val state = stringResource(if (using) R.string.eta_chat_reference_will_use else R.string.eta_chat_reference_saved)
+    val toggle = if (canUse) {
+        val label = stringResource(if (using) R.string.eta_chat_reference_skip else R.string.eta_chat_reference_use)
+        Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = model::attachReferenceToNextReply)
+    } else Modifier
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(colors.raised)
+            .border(1.dp, if (using) colors.accent.copy(alpha = .55f) else colors.outline.copy(alpha = .55f), shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).then(toggle).heightIn(min = 48.dp).padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            if (canUse) EtaMark(if (using) EtaIcon.Check else EtaIcon.Plus, colors.accent, Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                EtaText(name, size = 13, strong = true, maxLines = 1)
+                EtaText(state, size = 12, color = if (using) colors.accent else colors.secondary, maxLines = 2)
+            }
+        }
+        EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_reference_clear), model.canChooseOptions, onClick = model::forgetReference)
     }
 }

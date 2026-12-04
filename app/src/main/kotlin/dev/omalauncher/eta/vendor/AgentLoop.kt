@@ -7,6 +7,7 @@
 package dev.omalauncher.eta.vendor
 
 import dev.omalauncher.eta.EtaEvent
+import dev.omalauncher.eta.EtaPageNotCreated
 import dev.omalauncher.eta.EtaPhase
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
@@ -33,7 +34,12 @@ internal class AgentLoop(
     private val provider: suspend (Int, JSONArray, JSONArray) -> JSONObject,
     private val onTranscript: suspend (List<EtaMessage>) -> Unit,
     private val onEvent: suspend (EtaEvent) -> Unit,
+    newPageRequested: Boolean = false,
 ) {
+    private var observingHome = newPageRequested
+    private var creationFile: String? = null
+    private var correctionFile: String? = null
+    private var finalOnly = false
     private val transcript = mutableListOf<EtaMessage>()
     private val seenIds = mutableSetOf<String>()
     private val availableToolNames = tools.specs.mapTo(mutableSetOf()) { it.name }
@@ -61,12 +67,27 @@ internal class AgentLoop(
         while (true) {
             currentCoroutineContext().ensureActive()
             onEvent(EtaEvent.Progress(round, EtaPhase.Requesting))
-            val assistantMessage = provider(round, messages, definitions)
+            val offered = when {
+                finalOnly -> JSONArray()
+                correctionFile != null -> JSONArray().put((0 until definitions.length()).map(definitions::getJSONObject)
+                    .single { it.getJSONObject("function").getString("name") == "owl_write" })
+                else -> definitions
+            }
+            val input = if (correctionFile == null) messages else JSONArray().apply {
+                for (i in 0 until messages.length()) put(messages.get(i))
+                put(JSONObject().put("role", "system").put("content", PAGE_FOLLOW_THROUGH))
+            }
+            val assistantMessage = provider(round, input, offered)
             currentCoroutineContext().ensureActive()
             val stopReason = assistantMessage.optString("finish_reason")
             if (stopReason in setOf("content_filter", "error", "refusal")) throw IOException("The provider stopped this response")
+            if (!assistantMessage.isNull("refusal")) {
+                observingHome = false
+                if (correctionFile != null) finalOnly = true
+            }
             val toolCalls = AgentConversationCodec.parseToolCalls(assistantMessage)
             if (toolCalls.isNotEmpty()) {
+                if (finalOnly) throw IOException("The follow-up did not return a final explanation")
                 toolCalls.forEach { check(seenIds.add(it.id)) { "Provider repeated a tool call ID" } }
                 val request = AgentConversationCodec.assistantHistoryMessage(assistantMessage, toolCalls)
                 if (round == MAX_PROVIDER_ROUNDS || requested + toolCalls.size > MAX_REQUESTED_CALLS) {
@@ -84,16 +105,29 @@ internal class AgentLoop(
             }
             val content = (assistantMessage.opt("content") as? String).orEmpty()
             require(stopReason in setOf("stop", "end_turn", "completed") && content.isNotBlank()) { "Provider returned an incomplete answer" }
-            appendMessages(listOf(AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())))
+            if (correctionFile != null && !finalOnly && promisesNewPage(content)) throw EtaPageNotCreated()
+            val final = AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())
+            if (observingHome && creationFile != null && "owl_write" in availableToolNames &&
+                round <= MAX_PROVIDER_ROUNDS - 2 && requested < MAX_REQUESTED_CALLS && promisesNewPage(content)) {
+                observingHome = false
+                correctionFile = creationFile
+                messages.put(final)
+                round += 1
+                continue
+            }
+            appendMessages(listOf(final))
             onEvent(EtaEvent.Progress(round, EtaPhase.Finished))
             return content
         }
     }
 
     private suspend fun executeToolBatch(calls: List<ToolCall>, stopReason: String) {
+        val file = correctionFile
         for (call in calls) {
             currentCoroutineContext().ensureActive()
             val outcome = when {
+                file != null && !(calls.size == 1 && isNewPageWrite(call, file)) -> rejectedToolOutcome(
+                    "NEW_PAGE_ONLY", "No call in this batch was executed. Only one new face in the exact creationFile was authorized.")
                 stopReason in setOf("length", "max_tokens", "max_output_tokens") -> rejectedToolOutcome(
                     "TRUNCATED_TOOL_CALL", "Tool arguments were truncated. Submit a complete call to continue.")
                 stopReason !in setOf("tool_calls", "tool_use") -> rejectedToolOutcome(
@@ -104,11 +138,40 @@ internal class AgentLoop(
             onEvent(EtaEvent.ToolStarted(call.name))
             val (result, code) = outcome ?: executeTool(call)
             currentCoroutineContext().ensureActive()
-            val body = JSONObject().put("ok", !result.isError).put("result", jsonValue(result.text) ?: result.text)
+            val payload = jsonValue(result.text)
+            if (observingHome) observeHomeRead(call.name, result, payload as? JSONObject)
+            if (file != null) {
+                val published = payload as? JSONObject
+                finalOnly = result.isError || published?.optString("status") != "compiled_and_saved" ||
+                    published.optString("file") != file
+                correctionFile = null
+            }
+            val body = JSONObject().put("ok", !result.isError).put("result", payload ?: result.text)
             if (code != null) body.put("code", code)
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
             onEvent(EtaEvent.ToolFinished(call.name, result))
         }
+    }
+
+    private fun observeHomeRead(name: String, result: EtaToolResult, data: JSONObject?) {
+        when {
+            result.isError || data == null -> observingHome = false
+            name == "launcher_state" -> if (!data.has("home") || data.has("homeUnavailable")) observingHome = false
+            name == "owl_list" -> {
+                val file = data.opt("creationFile") as? String
+                if (file == null || !PAGE_FILE.matches(file) || data.opt("layoutReady") != true ||
+                    !data.has("selected") || !data.isNull("selected") || (creationFile != null && file != creationFile)) {
+                    observingHome = false
+                } else creationFile = file
+            }
+            else -> observingHome = false
+        }
+    }
+
+    private fun isNewPageWrite(call: ToolCall, file: String): Boolean {
+        if (call.name != "owl_write") return false
+        val args = jsonValue(call.argumentsJson) as? JSONObject ?: return false
+        return args.length() == 2 && args.opt("file") == file && !(args.opt("source") as? String).isNullOrBlank()
     }
 
     private suspend fun executeTool(call: ToolCall): Pair<EtaToolResult, String?> {
@@ -138,4 +201,34 @@ internal class AgentLoop(
             null
         }
     }
+}
+
+private const val PAGE_FOLLOW_THROUGH =
+    "The current user asked to create a new Home page. Only successful inspection was performed. " +
+    "Complete that same request now with one owl_write for the exact creationFile returned by owl_list, " +
+    "using only file and source, or explain the specific blocker. Use the user's original design and attachments. " +
+    "Do not replace an existing widget. Ground progress in actual tool results and distinguish saved source from placement."
+
+private val PAGE_FILE = Regex("""eta-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.owl""")
+private val PROMISE_INTRO = Regex(
+    """^(?:вижу (?:картинку|изображение|скриншот)|понял[а]?|хорошо|i (?:see|can see) the (?:image|picture|screenshot)|okay)[.,!]\s*""",
+    RegexOption.IGNORE_CASE,
+)
+private val PRESERVE_EXISTING = Regex(
+    """[.!]\s*(?:существующие страницы не трогаю|остальные страницы не трогаю|existing pages will stay unchanged)[.!]?$""",
+    RegexOption.IGNORE_CASE,
+)
+private val PAGE_PROMISE = Regex(
+    """^(?:(?:я\s+)?(?:сделаю|создам|добавлю)\s+(?:(?:отдельн\p{L}*|нов\p{L}*|т[её]мн\p{L}*|светл\p{L}*|домашн\p{L}*)\s+){0,3}(?:рабочий стол|экран|страницу)|i(?:['’]ll| will)\s+(?:create|add|make|build)\s+(?:a |an )?(?:(?:new|separate|dark|light|home|launcher)\s+){0,3}(?:screen|page|desktop))(?!\p{L})""",
+    RegexOption.IGNORE_CASE,
+)
+private val PROMISE_BLOCKER = Regex(
+    """[?？.!\n]|(?<![\p{L}\p{N}])(?:но|когда|если|после|пока|прежде|жду|нуж\p{L}*|требу\p{L}*|уточн\p{L}*|подтвер\p{L}*|не|нет|невозмож\p{L}*|нельзя|при условии|if|when|once|after|before|but|unless|until|need|wait|confirm|cannot|can't|not)(?![\p{L}\p{N}])""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun promisesNewPage(content: String): Boolean {
+    if (content.length > 512) return false
+    val plan = content.trim().replaceFirst(PROMISE_INTRO, "").replace(PRESERVE_EXISTING, "").trimEnd('.', '!', '…')
+    return PAGE_PROMISE.containsMatchIn(plan) && !PROMISE_BLOCKER.containsMatchIn(plan)
 }

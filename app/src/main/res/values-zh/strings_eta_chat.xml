@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">此对话已在另一个窗口中更改，现已加载最新版本。</string>
     <string name="eta_chat_provider_connected">已连接</string>
     <string name="eta_chat_provider_not_configured">未设置</string>
+    <string name="eta_chat_provider_timeout">模型未能按时完成回复。请先检查已经发生的更改，再继续。</string>
+    <string name="eta_chat_page_not_created">模型描述了计划，但没有创建页面。此次尝试未更改任何页面。</string>
     <string name="eta_chat_codex_reconnect_notice">你的 ChatGPT 会话已过期。请重新登录以继续。</string>
     <string name="eta_chat_codex_reconnect">重新登录</string>
     <string name="eta_chat_history_full">此对话已达到存储上限。请开始新对话以继续。</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">移除 %1$s</string>
     <string name="eta_chat_attach_importing">正在添加附件…</string>
     <string name="eta_chat_attach_picker_unavailable">Android 文件选择器不可用。</string>
-    <string name="eta_chat_attach_notice">Eta 不会保留附件的副本。文件名会保存在聊天中。</string>
+    <string name="eta_chat_attach_notice">Eta 可能会将最近的图片加密保存在此设备上，供后续对话使用。文本附件仅在聊天中保存文件名。</string>
+    <string name="eta_chat_reference_saved">已保存在此对话中</string>
+    <string name="eta_chat_reference_will_use">将在下一次回复中使用</string>
+    <string name="eta_chat_reference_use">用于下一次回复</string>
+    <string name="eta_chat_reference_skip">下一次回复不使用</string>
+    <string name="eta_chat_reference_clear">清除已保存的图片</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">请选择 JPEG、PNG 或 WebP 图片，或 UTF-8 文本文件。</string>
     <string name="eta_chat_attach_too_large">此文件过大，无法添加为附件。</string>
     <string name="eta_chat_attach_unreadable">无法读取此文件。</string>

@@ -29,26 +29,32 @@ class EtaRunService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStart = startId
         val id = intent?.identifier
-        try {
-            ensureChannel(this)
-            val notice = activeNotification(this, runs.latest)
-            if (Build.VERSION.SDK_INT >= 34) {
-                startForeground(ACTIVE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            } else {
-                startForeground(ACTIVE_ID, notice)
+        if (!promoted) {
+            try {
+                ensureChannel(this)
+                val notice = activeNotification(this, runs.latest)
+                if (Build.VERSION.SDK_INT >= 34) {
+                    startForeground(ACTIVE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                } else {
+                    startForeground(ACTIVE_ID, notice)
+                }
+            } catch (_: IllegalStateException) {
+                promotionFailed(intent, id)
+                return START_NOT_STICKY
+            } catch (_: SecurityException) {
+                promotionFailed(intent, id)
+                return START_NOT_STICKY
             }
-        } catch (_: IllegalStateException) {
-            promotionFailed(intent, id)
-            return START_NOT_STICKY
-        } catch (_: SecurityException) {
-            promotionFailed(intent, id)
-            return START_NOT_STICKY
+            promoted = true
+            current = this
         }
-        promoted = true
-        current = this
-        if (intent?.action == START && id != null) runs.delivered(id)
-        if (intent?.action == STOP && id != null) runs.stop(id)
-        if (runs.canStop || intent?.action == STOP) refresh()
+        if (id != null) {
+            when (intent.action) {
+                START -> runs.delivered(id)
+                STOP -> runs.stop(id)
+            }
+        }
+        refresh()
         return START_NOT_STICKY
     }
 
@@ -59,7 +65,7 @@ class EtaRunService : Service() {
                 STOP -> runs.stop(id)
             }
         }
-        if (promoted) refresh() else stopSelfResult(lastStart)
+        stopSelfResult(lastStart)
     }
 
     private fun refresh() {
@@ -93,11 +99,11 @@ class EtaRunService : Service() {
         private var current: EtaRunService? = null
 
         @MainThread
-        internal fun start(context: Context, entry: EtaLaunchContext, conversationId: String, onStop: () -> Unit): EtaRunLease? {
+        internal fun start(context: Context, entry: EtaLaunchContext, conversationId: String, onStop: (EtaRunStopCause) -> Unit): EtaRunLease? {
             checkMainThread()
             val app = context.applicationContext
             val id = UUID.randomUUID().toString()
-            runs.begin(id, entry, conversationId, onStop)
+            val acknowledged = runs.begin(id, entry, conversationId, onStop)
             val intent = Intent(app, EtaRunService::class.java).setAction(START).setIdentifier(id)
             val started = try {
                 app.startForegroundService(intent) != null
@@ -110,7 +116,7 @@ class EtaRunService : Service() {
                 runs.reject(id)
                 return null
             }
-            return EtaRunLease { outcome ->
+            return EtaRunLease(acknowledged) { outcome ->
                 checkMainThread()
                 val run = runs.finish(id) ?: return@EtaRunLease
                 try {

@@ -151,7 +151,7 @@ internal class EtaCodexHttp(private val connect: (String) -> HttpURLConnection =
                 http.instanceFollowRedirects = false
                 http.useCaches = false
                 http.connectTimeout = 15_000
-                http.readTimeout = if (url == ETA_CODEX_RESPONSES) 60_000 else 30_000
+                http.readTimeout = if (url == ETA_CODEX_RESPONSES) currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000 else 30_000
                 http.setRequestProperty("Accept", accept)
                 http.setRequestProperty("User-Agent", "Eta")
                 headers.forEach(http::setRequestProperty)

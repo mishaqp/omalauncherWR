@@ -123,6 +123,7 @@ internal suspend fun readEtaCodexResponse(
     val typedItems = sortedMapOf<Int, JSONObject>()
     var terminal: JSONObject? = null
     var terminalCompletion = false
+    var refused = false
     readProviderSse(stream) { data ->
         if (data.trim() == "[DONE]") return@readProviderSse false
         val event = JSONObject(data)
@@ -131,15 +132,24 @@ internal suspend fun readEtaCodexResponse(
             "response.reasoning_summary_text.delta", "response.reasoning_summary_text.done" -> {
                 val complete = type.endsWith(".done")
                 val text = event.opt(if (complete) "text" else "delta") as? String
-                if (text != null) summaries.append(event.optInt("output_index", -1), event.optInt("summary_index", -1), text, complete)
+                val index = event.optInt("output_index", -1)
+                val part = event.optInt("summary_index", -1)
+                if (!text.isNullOrEmpty() && index in 0..127 && part in 0..63) {
+                    etaProviderProgress()
+                    summaries.append(index, part, text, complete)
+                }
             }
             "response.output_text.delta", "response.refusal.delta" -> {
+                if (type == "response.refusal.delta") refused = true
                 val delta = event.optString("delta")
                 if (delta.isNotEmpty()) {
                     if (emitted.length + delta.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
                     emitted.append(delta)
                     onText(delta)
                 }
+            }
+            "response.function_call_arguments.delta" -> {
+                if (event.optInt("output_index", -1) in 0..127 && !(event.opt("delta") as? String).isNullOrEmpty()) etaProviderProgress()
             }
             "response.output_item.done" -> {
                 val index = event.getInt("output_index")
@@ -182,7 +192,10 @@ internal suspend fun readEtaCodexResponse(
                     val part = parts.getJSONObject(i)
                     when (part.optString("type")) {
                         "output_text" -> text.append(part.getString("text"))
-                        "refusal" -> text.append(part.getString("refusal"))
+                        "refusal" -> {
+                            refused = true
+                            text.append(part.getString("refusal"))
+                        }
                     }
                     if (text.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
                 }
@@ -213,6 +226,7 @@ internal suspend fun readEtaCodexResponse(
     return JSONObject().put("role", "assistant").put("content", completeText)
         .put("finish_reason", if (calls.length() > 0) "tool_calls" else "stop")
         .also {
+            if (refused) it.put("refusal", true)
             if (output.length() > 0) it.put(ETA_CODEX_OUTPUT, output)
             if (calls.length() > 0) it.put("tool_calls", calls)
         }

@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">این گفتگو در پنجرهٔ دیگری تغییر کرده است. آخرین نسخه را بارگیری کردم.</string>
     <string name="eta_chat_provider_connected">متصل</string>
     <string name="eta_chat_provider_not_configured">تنظیم نشده</string>
+    <string name="eta_chat_provider_timeout">مدل پاسخ را در زمان مقرر کامل نکرد. پیش از ادامه بررسی کنید چه چیزهایی تغییر کرده است.</string>
+    <string name="eta_chat_page_not_created">مدل طرحی را شرح داد، اما صفحه را ایجاد نکرد. در این تلاش هیچ صفحه‌ای تغییر نکرد.</string>
     <string name="eta_chat_codex_reconnect_notice">نشست ChatGPT شما منقضی شده است. برای ادامه دوباره وارد شوید.</string>
     <string name="eta_chat_codex_reconnect">ورود دوباره</string>
     <string name="eta_chat_history_full">این گفتگو به سقف فضای ذخیره‌سازی رسیده است. برای ادامه یک گفتگوی جدید شروع کنید.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">برداشتن %1$s</string>
     <string name="eta_chat_attach_importing">در حال افزودن پیوست…</string>
     <string name="eta_chat_attach_picker_unavailable">انتخابگر فایل Android در دسترس نیست.</string>
-    <string name="eta_chat_attach_notice">Eta نسخه‌ای از فایل پیوست نگه نمی‌دارد. نام آن در گفتگو ذخیره می‌شود.</string>
+    <string name="eta_chat_attach_notice">Eta می‌تواند تصاویر اخیر را به‌صورت رمزگذاری‌شده روی این دستگاه نگه دارد تا در ادامهٔ گفتگو از آن‌ها استفاده کند. در مورد پرونده‌های متنی پیوست‌شده فقط نام پرونده در گفتگو ذخیره می‌شود.</string>
+    <string name="eta_chat_reference_saved">در این گفتگو ذخیره شده</string>
+    <string name="eta_chat_reference_will_use">در پاسخ بعدی استفاده می‌شود</string>
+    <string name="eta_chat_reference_use">استفاده در پاسخ بعدی</string>
+    <string name="eta_chat_reference_skip">رد کردن در پاسخ بعدی</string>
+    <string name="eta_chat_reference_clear">پاک کردن تصاویر ذخیره‌شده</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">یک تصویر JPEG، PNG یا WebP، یا یک فایل متنی UTF-8 انتخاب کنید.</string>
     <string name="eta_chat_attach_too_large">فایل برای پیوست کردن بیش از حد بزرگ است.</string>
     <string name="eta_chat_attach_unreadable">این فایل خوانده نشد.</string>

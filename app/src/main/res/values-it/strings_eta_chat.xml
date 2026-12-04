@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Questa chat è cambiata in un’altra finestra. Ho caricato la versione più recente.</string>
     <string name="eta_chat_provider_connected">Connesso</string>
     <string name="eta_chat_provider_not_configured">Non configurato</string>
+    <string name="eta_chat_provider_timeout">Il modello non ha completato la risposta in tempo. Controlla cosa è cambiato prima di continuare.</string>
+    <string name="eta_chat_page_not_created">Il modello ha descritto un piano, ma non ha creato la pagina. Questo tentativo non ha modificato alcuna pagina.</string>
     <string name="eta_chat_codex_reconnect_notice">La tua sessione ChatGPT è scaduta. Accedi di nuovo per continuare.</string>
     <string name="eta_chat_codex_reconnect">Accedi di nuovo</string>
     <string name="eta_chat_history_full">Questa conversazione ha raggiunto il limite di archiviazione. Avvia una nuova chat per continuare.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Rimuovi %1$s</string>
     <string name="eta_chat_attach_importing">Aggiunta dell’allegato…</string>
     <string name="eta_chat_attach_picker_unavailable">Il selettore di file di Android non è disponibile.</string>
-    <string name="eta_chat_attach_notice">Eta non conserva una copia del file allegato. Il nome del file resta nella chat.</string>
+    <string name="eta_chat_attach_notice">Eta può conservare le immagini recenti in forma crittografata su questo dispositivo per riutilizzarle nella conversazione. Degli allegati di testo viene salvato in chat solo il nome del file.</string>
+    <string name="eta_chat_reference_saved">Salvata in questa chat</string>
+    <string name="eta_chat_reference_will_use">Verrà usata nella prossima risposta</string>
+    <string name="eta_chat_reference_use">Usa nella prossima risposta</string>
+    <string name="eta_chat_reference_skip">Salta nella prossima risposta</string>
+    <string name="eta_chat_reference_clear">Cancella le immagini salvate</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Scegli un’immagine JPEG, PNG o WebP oppure un file di testo UTF-8.</string>
     <string name="eta_chat_attach_too_large">Il file è troppo grande per essere allegato.</string>
     <string name="eta_chat_attach_unreadable">Impossibile leggere questo file.</string>

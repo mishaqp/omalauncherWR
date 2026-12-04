@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Obrolan ini berubah di jendela lain. Versi terbaru telah dimuat.</string>
     <string name="eta_chat_provider_connected">Terhubung</string>
     <string name="eta_chat_provider_not_configured">Belum disiapkan</string>
+    <string name="eta_chat_provider_timeout">Model tidak selesai merespons tepat waktu. Periksa apa yang berubah sebelum melanjutkan.</string>
+    <string name="eta_chat_page_not_created">Model menjelaskan rencana, tetapi tidak membuat halaman. Tidak ada halaman yang diubah oleh percobaan ini.</string>
     <string name="eta_chat_codex_reconnect_notice">Sesi ChatGPT Anda telah berakhir. Masuk lagi untuk melanjutkan.</string>
     <string name="eta_chat_codex_reconnect">Masuk lagi</string>
     <string name="eta_chat_history_full">Percakapan ini telah mencapai batas penyimpanan. Mulai obrolan baru untuk melanjutkan.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Hapus %1$s</string>
     <string name="eta_chat_attach_importing">Menambahkan lampiran…</string>
     <string name="eta_chat_attach_picker_unavailable">Pemilih berkas Android tidak tersedia.</string>
-    <string name="eta_chat_attach_notice">Eta tidak menyimpan salinan lampiran. Nama berkas tetap tersimpan di obrolan.</string>
+    <string name="eta_chat_attach_notice">Eta dapat menyimpan gambar terbaru dalam keadaan terenkripsi di perangkat ini untuk percakapan lanjutan. Untuk lampiran teks, hanya nama file yang disimpan di chat.</string>
+    <string name="eta_chat_reference_saved">Disimpan di chat ini</string>
+    <string name="eta_chat_reference_will_use">Akan dipakai untuk balasan berikutnya</string>
+    <string name="eta_chat_reference_use">Pakai untuk balasan berikutnya</string>
+    <string name="eta_chat_reference_skip">Lewati untuk balasan berikutnya</string>
+    <string name="eta_chat_reference_clear">Hapus gambar yang disimpan</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Pilih gambar JPEG, PNG, atau WebP, atau berkas teks UTF-8.</string>
     <string name="eta_chat_attach_too_large">Berkas ini terlalu besar untuk dilampirkan.</string>
     <string name="eta_chat_attach_unreadable">Berkas ini tidak dapat dibaca.</string>

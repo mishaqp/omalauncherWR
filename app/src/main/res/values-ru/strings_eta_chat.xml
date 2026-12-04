@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Чат изменился в другом окне. Загружена актуальная версия.</string>
     <string name="eta_chat_provider_connected">Подключён</string>
     <string name="eta_chat_provider_not_configured">Не настроен</string>
+    <string name="eta_chat_provider_timeout">Модель не закончила ответ вовремя. Перед продолжением проверь, что успело измениться.</string>
+    <string name="eta_chat_page_not_created">Модель описала план, но не создала страницу. Эта попытка не изменила ни одной страницы.</string>
     <string name="eta_chat_codex_reconnect_notice">Сеанс ChatGPT истёк. Войдите снова, чтобы продолжить.</string>
     <string name="eta_chat_codex_reconnect">Войти снова</string>
     <string name="eta_chat_history_full">Достигнут лимит хранения истории этого чата. Начните новый чат, чтобы продолжить.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Убрать %1$s</string>
     <string name="eta_chat_attach_importing">Добавляем вложение…</string>
     <string name="eta_chat_attach_picker_unavailable">Выбор файлов в Android недоступен.</string>
-    <string name="eta_chat_attach_notice">Eta не сохраняет копию вложения. В чате остаётся его имя.</string>
+    <string name="eta_chat_attach_notice">Eta может хранить недавние изображения на этом устройстве в зашифрованном виде для следующих сообщений. Для текстового вложения в чате сохраняется только имя файла.</string>
+    <string name="eta_chat_reference_saved">Сохранено в этом чате</string>
+    <string name="eta_chat_reference_will_use">Будет учтено в следующем ответе</string>
+    <string name="eta_chat_reference_use">Использовать в следующем ответе</string>
+    <string name="eta_chat_reference_skip">Не использовать в следующем ответе</string>
+    <string name="eta_chat_reference_clear">Удалить сохранённые изображения</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Выберите изображение JPEG, PNG или WebP либо текстовый файл в кодировке UTF-8.</string>
     <string name="eta_chat_attach_too_large">Файл слишком большой для вложения.</string>
     <string name="eta_chat_attach_unreadable">Не удалось прочитать этот файл.</string>

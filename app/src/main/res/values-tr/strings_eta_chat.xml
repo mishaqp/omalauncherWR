@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Bu sohbet başka bir pencerede değişti. En güncel sürümü yükledim.</string>
     <string name="eta_chat_provider_connected">Bağlı</string>
     <string name="eta_chat_provider_not_configured">Yapılandırılmadı</string>
+    <string name="eta_chat_provider_timeout">Model yanıtını zamanında tamamlamadı. Devam etmeden önce nelerin değiştiğini kontrol edin.</string>
+    <string name="eta_chat_page_not_created">Model bir plan açıkladı ancak sayfayı oluşturmadı. Bu denemede hiçbir sayfa değiştirilmedi.</string>
     <string name="eta_chat_codex_reconnect_notice">ChatGPT oturumunun süresi doldu. Devam etmek için yeniden oturum aç.</string>
     <string name="eta_chat_codex_reconnect">Yeniden oturum aç</string>
     <string name="eta_chat_history_full">Bu sohbet depolama sınırına ulaştı. Devam etmek için yeni bir sohbet başlat.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">%1$s dosyasını kaldır</string>
     <string name="eta_chat_attach_importing">Ek ekleniyor…</string>
     <string name="eta_chat_attach_picker_unavailable">Android dosya seçici kullanılamıyor.</string>
-    <string name="eta_chat_attach_notice">Eta ekli dosyanın bir kopyasını saklamaz. Dosyanın adı sohbette kayıtlı kalır.</string>
+    <string name="eta_chat_attach_notice">Eta, sonraki mesajlarda kullanmak üzere son görselleri bu cihazda şifreli olarak saklayabilir. Metin ekleri için yalnızca dosya adı sohbette saklanır.</string>
+    <string name="eta_chat_reference_saved">Bu sohbette kayıtlı</string>
+    <string name="eta_chat_reference_will_use">Sonraki yanıtta kullanılacak</string>
+    <string name="eta_chat_reference_use">Sonraki yanıtta kullan</string>
+    <string name="eta_chat_reference_skip">Sonraki yanıtta kullanma</string>
+    <string name="eta_chat_reference_clear">Kaydedilen görselleri sil</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">JPEG, PNG veya WebP görseli ya da UTF-8 metin dosyası seç.</string>
     <string name="eta_chat_attach_too_large">Bu dosya eklenemeyecek kadar büyük.</string>
     <string name="eta_chat_attach_unreadable">Bu dosya okunamadı.</string>

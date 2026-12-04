@@ -22,7 +22,11 @@ internal class EtaConversationArchive(
     private val write: (String, String) -> Unit,
     private val delete: (String) -> Unit,
 ) {
-    private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false, val workspace: String? = null)
+    private data class ImageReference(val slot: Int, val rank: Int)
+    private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false,
+        val workspace: String? = null, val reference: ImageReference? = null)
+
+    private var imageSlotsClean = false
     private val indexName = "index-$historyName"
 
     private companion object {
@@ -34,6 +38,7 @@ internal class EtaConversationArchive(
         const val ENCRYPTION_OVERHEAD = 28
         const val CONVERSATION_LIMIT = 512
         const val MAX_ARCHIVED_ATTACHMENTS = 3
+        const val REFERENCE_LIMIT = 6
     }
 
     private fun validId(id: String) = id == "legacy" || uuid.matches(id)
@@ -70,7 +75,9 @@ internal class EtaConversationArchive(
         .map { name -> name.filterNot { it.isISOControl() }.trim().etaTextPrefix(96) }
         .filter(String::isNotBlank).take(MAX_ARCHIVED_ATTACHMENTS).toList()
 
-    private fun index(): List<Entry> {
+    private fun index(): List<Entry> = readIndex().also { if (!imageSlotsClean) cleanImageSlots(it) }
+
+    private fun readIndex(): List<Entry> {
         val text = read(indexName, INDEX_LIMIT)
         if (text == null) {
             val messages = read(historyName, BODY_LIMIT)?.let(::decodeBody).orEmpty()
@@ -83,7 +90,13 @@ internal class EtaConversationArchive(
             val revision = row.optString("revision", ORIGINAL)
             require(validId(id) && (revision == ORIGINAL || uuid.matches(revision)))
             val workspace = (row.opt("arch_workspace") as? String)?.takeIf(EtaWorkspace::valid)
-            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision, row.optBoolean("in_flight", false), workspace)
+            val reference = row.optJSONObject("image_reference")?.let {
+                val slot = it.getInt("slot")
+                val rank = it.getInt("rank")
+                require(slot in 0..REFERENCE_LIMIT && rank in 0 until REFERENCE_LIMIT)
+                ImageReference(slot, rank)
+            }
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision, row.optBoolean("in_flight", false), workspace, reference)
         }
     }
 
@@ -94,6 +107,60 @@ internal class EtaConversationArchive(
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
         EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace)
+    }
+
+    fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
+        require(validId(id))
+        val ref = index().firstOrNull { it.summary.id == id }?.reference ?: return@synchronized emptyList()
+        val contents = read(imageName(ref.slot), EtaReferenceImages.FILE_LIMIT) ?: return@synchronized emptyList()
+        EtaReferenceImages.decode(id, contents)
+    }
+
+    fun replaceReference(id: String, expectedRevision: String?, references: List<EtaAttachment.Image>) = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+        if (entry.revision != expectedRevision) throw EtaHistoryConflict()
+        if (entry.reference != null || references.isNotEmpty()) commitIndex(entries, entries, id, references)
+    }
+
+    private fun imageName(slot: Int) = "image-$slot-$historyName"
+
+    private fun cleanImageSlots(entries: List<Entry>) {
+        val used = entries.mapNotNull { it.reference?.slot }.toSet()
+        imageSlotsClean = true
+        for (slot in 0..REFERENCE_LIMIT) {
+            if (slot !in used) {
+                try {
+                    delete(imageName(slot))
+                } catch (_: Exception) {
+                    imageSlotsClean = false
+                }
+            }
+        }
+    }
+
+    private fun stageImages(entries: List<Entry>, id: String, images: List<EtaAttachment.Image>): List<Entry> {
+        if (images.isEmpty()) return entries.map { if (it.summary.id == id) it.copy(reference = null) else it }
+        val used = entries.mapNotNull { it.reference?.slot }.toSet()
+        val slot = (0..REFERENCE_LIMIT).first { it !in used }
+        val retained = entries.filter { it.summary.id != id && it.reference != null }.sortedBy { it.reference!!.rank }.take(REFERENCE_LIMIT - 1)
+        val order = listOf(id to slot) + retained.map { it.summary.id to it.reference!!.slot }
+        val ranked = order.mapIndexed { rank, (owner, position) -> owner to ImageReference(position, rank) }.toMap()
+        write(imageName(slot), EtaReferenceImages.encode(id, images))
+        return entries.map { it.copy(reference = ranked[it.summary.id]) }
+    }
+
+    private fun commitIndex(old: List<Entry>, desired: List<Entry>, id: String, images: List<EtaAttachment.Image>?) {
+        val referencesChanged = images != null || (desired.none { it.summary.id == id } && old.any { it.summary.id == id && it.reference != null })
+        var committed = old
+        try {
+            val next = if (images == null) desired else stageImages(desired, id, images)
+            write(indexName, encodeIndex(next))
+            committed = next
+        } finally {
+            if (referencesChanged) cleanImageSlots(committed)
+        }
     }
 
     fun checkRevision(id: String, expected: String?) = synchronized(lock) {
@@ -125,8 +192,8 @@ internal class EtaConversationArchive(
     }
 
     fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false,
-        initialWorkspace: String? = null): EtaHistoryCommit = synchronized(lock) {
-        require(validId(id))
+        initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null): EtaHistoryCommit = synchronized(lock) {
+        require(validId(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         val entries = index()
         val old = entries.firstOrNull { it.summary.id == id }
@@ -135,10 +202,9 @@ internal class EtaConversationArchive(
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
             Entry(summary(id, messages), UUID.randomUUID().toString(), inFlight,
-                if (old == null) initialWorkspace else old.workspace)
+                if (old == null) initialWorkspace else old.workspace, old?.reference)
         }
         val next = listOfNotNull(fresh) + remaining
-        val newIndex = encodeIndex(next)
         if (fresh != null) {
             val body = JSONArray(messages.map { message ->
                 JSONObject().put("role", message.role).put("text", message.text)
@@ -153,7 +219,7 @@ internal class EtaConversationArchive(
             write(bodyName(fresh), body)
         }
         try {
-            write(indexName, newIndex)
+            commitIndex(entries, next, id, references)
         } catch (failure: Exception) {
             if (fresh != null) runCatching { delete(bodyName(fresh)) }
             throw failure
@@ -168,6 +234,7 @@ internal class EtaConversationArchive(
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
                 .put("arch_workspace", entry.workspace)
+                .put("image_reference", entry.reference?.let { JSONObject().put("slot", it.slot).put("rank", it.rank) })
         }
         return JSONArray(records).toString().also { ensureFits(it, INDEX_LIMIT) }
     }

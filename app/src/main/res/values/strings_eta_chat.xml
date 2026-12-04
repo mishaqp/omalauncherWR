@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">This chat changed in another window. I reloaded the latest version.</string>
     <string name="eta_chat_provider_connected">Connected</string>
     <string name="eta_chat_provider_not_configured">Not set up</string>
+    <string name="eta_chat_provider_timeout">The model did not finish in time. Check what changed before continuing.</string>
+    <string name="eta_chat_page_not_created">The model described a plan but did not create the page. No page was changed by this attempt.</string>
     <string name="eta_chat_codex_reconnect_notice">Your ChatGPT session expired. Sign in again to continue.</string>
     <string name="eta_chat_codex_reconnect">Sign in again</string>
     <string name="eta_chat_history_full">This conversation has reached its storage limit. Start a new chat to continue.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Remove %1$s</string>
     <string name="eta_chat_attach_importing">Adding attachment…</string>
     <string name="eta_chat_attach_picker_unavailable">The Android file picker is unavailable.</string>
-    <string name="eta_chat_attach_notice">Eta does not keep a copy of the attached file. Its name is saved in chat.</string>
+    <string name="eta_chat_attach_notice">Eta may keep recent images encrypted on this device for follow-ups. For text attachments, only the file name is saved in chat.</string>
+    <string name="eta_chat_reference_saved">Saved in this chat</string>
+    <string name="eta_chat_reference_will_use">Will use in next reply</string>
+    <string name="eta_chat_reference_use">Use in next reply</string>
+    <string name="eta_chat_reference_skip">Skip in next reply</string>
+    <string name="eta_chat_reference_clear">Clear saved images</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Choose a JPEG, PNG, WebP or UTF-8 text file.</string>
     <string name="eta_chat_attach_too_large">The file is too large to attach.</string>
     <string name="eta_chat_attach_unreadable">This file could not be read.</string>

@@ -84,6 +84,7 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
     var reasoningKey = "reasoning"
     val reasoningDetails = JSONArray()
     var sawDone = false
+    var refused = false
     var finishReason: String? = null
     readProviderSse(stream) { data ->
         val payload = data.trim()
@@ -99,6 +100,7 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
             throw IOException("The provider stopped this response")
         }
         val delta = choice.optJSONObject("delta") ?: JSONObject()
+        if (!delta.isNull("refusal")) refused = true
         (delta.opt("content") as? String)?.takeIf(String::isNotEmpty)?.let {
             content.append(it)
             require(content.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
@@ -126,7 +128,10 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
             item.optJSONObject("extra_content")?.let { call.extraContent = it }
             val function = item.optJSONObject("function")
             (function?.opt("name") as? String)?.let(call.name::append)
-            (function?.opt("arguments") as? String)?.let(call.arguments::append)
+            (function?.opt("arguments") as? String)?.let {
+                call.arguments.append(it)
+                if (it.isNotEmpty()) etaProviderProgress()
+            }
             require(call.name.length <= 64 && call.arguments.length <= 96 * 1024) { "Provider tool call exceeded its size limit" }
         }
         finishReason == null
@@ -136,6 +141,7 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
     require(toolCalls.isNotEmpty() || content.isNotBlank()) { "Provider returned an empty answer" }
     return JSONObject().put("role", "assistant").put("content", content.toString())
         .put("finish_reason", finishReason ?: if (toolCalls.isEmpty()) "stop" else "unknown").also { message ->
+        if (refused) message.put("refusal", true)
         if (toolCalls.isNotEmpty()) {
             message.put("tool_calls", JSONArray().also { array -> toolCalls.values.forEach { array.put(it.toJson()) } })
             if (reasoningDetails.length() > 0) message.put("reasoning_details", reasoningDetails)

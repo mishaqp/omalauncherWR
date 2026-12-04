@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Чат змінився в іншому вікні. Завантажено останню версію.</string>
     <string name="eta_chat_provider_connected">Підключено</string>
     <string name="eta_chat_provider_not_configured">Не налаштовано</string>
+    <string name="eta_chat_provider_timeout">Модель не завершила відповідь вчасно. Перш ніж продовжити, перевір, що встигло змінитися.</string>
+    <string name="eta_chat_page_not_created">Модель описала план, але не створила сторінку. Ця спроба не змінила жодної сторінки.</string>
     <string name="eta_chat_codex_reconnect_notice">Сеанс ChatGPT завершився. Увійдіть знову, щоб продовжити.</string>
     <string name="eta_chat_codex_reconnect">Увійти знову</string>
     <string name="eta_chat_history_full">Досягнуто ліміту зберігання історії цього чату. Почніть новий чат, щоб продовжити.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Прибрати %1$s</string>
     <string name="eta_chat_attach_importing">Додаємо вкладення…</string>
     <string name="eta_chat_attach_picker_unavailable">Вибір файлів в Android недоступний.</string>
-    <string name="eta_chat_attach_notice">Eta не зберігає копію вкладення. У чаті залишається його назва.</string>
+    <string name="eta_chat_attach_notice">Eta може зберігати нещодавні зображення в зашифрованому вигляді на цьому пристрої для наступних повідомлень. У чаті зберігається лише назва текстового вкладення.</string>
+    <string name="eta_chat_reference_saved">Збережено в цьому чаті</string>
+    <string name="eta_chat_reference_will_use">Буде використано в наступній відповіді</string>
+    <string name="eta_chat_reference_use">Використати в наступній відповіді</string>
+    <string name="eta_chat_reference_skip">Не використовувати в наступній відповіді</string>
+    <string name="eta_chat_reference_clear">Видалити збережені зображення</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Виберіть зображення JPEG, PNG або WebP чи текстовий файл у кодуванні UTF-8.</string>
     <string name="eta_chat_attach_too_large">Файл завеликий для вкладення.</string>
     <string name="eta_chat_attach_unreadable">Не вдалося прочитати цей файл.</string>

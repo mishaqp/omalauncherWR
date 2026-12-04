@@ -57,6 +57,8 @@
     <string name="eta_chat_history_changed">Cuộc trò chuyện này đã thay đổi ở cửa sổ khác. Tôi đã tải phiên bản mới nhất.</string>
     <string name="eta_chat_provider_connected">Đã kết nối</string>
     <string name="eta_chat_provider_not_configured">Chưa thiết lập</string>
+    <string name="eta_chat_provider_timeout">Mô hình không hoàn thành câu trả lời đúng hạn. Hãy kiểm tra những gì đã thay đổi trước khi tiếp tục.</string>
+    <string name="eta_chat_page_not_created">Mô hình đã nêu kế hoạch nhưng không tạo trang. Không có trang nào bị thay đổi trong lần thử này.</string>
     <string name="eta_chat_codex_reconnect_notice">Phiên ChatGPT của bạn đã hết hạn. Hãy đăng nhập lại để tiếp tục.</string>
     <string name="eta_chat_codex_reconnect">Đăng nhập lại</string>
     <string name="eta_chat_history_full">Cuộc trò chuyện này đã đạt giới hạn lưu trữ. Hãy bắt đầu cuộc trò chuyện mới để tiếp tục.</string>
@@ -67,7 +69,13 @@
     <string name="eta_chat_attach_remove">Gỡ %1$s</string>
     <string name="eta_chat_attach_importing">Đang thêm tệp đính kèm…</string>
     <string name="eta_chat_attach_picker_unavailable">Trình chọn tệp của Android không khả dụng.</string>
-    <string name="eta_chat_attach_notice">Eta không lưu bản sao của tệp đính kèm. Tên tệp được lưu trong cuộc trò chuyện.</string>
+    <string name="eta_chat_attach_notice">Eta có thể lưu các ảnh gần đây ở dạng mã hóa trên thiết bị này để dùng trong các lượt tiếp theo. Với tệp văn bản đính kèm, chỉ tên tệp được lưu trong cuộc trò chuyện.</string>
+    <string name="eta_chat_reference_saved">Đã lưu trong cuộc trò chuyện này</string>
+    <string name="eta_chat_reference_will_use">Sẽ dùng cho câu trả lời tiếp theo</string>
+    <string name="eta_chat_reference_use">Dùng cho câu trả lời tiếp theo</string>
+    <string name="eta_chat_reference_skip">Bỏ qua trong câu trả lời tiếp theo</string>
+    <string name="eta_chat_reference_clear">Xóa ảnh đã lưu</string>
+    <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Hãy chọn ảnh JPEG, PNG, WebP hoặc tệp văn bản UTF-8.</string>
     <string name="eta_chat_attach_too_large">Tệp quá lớn để đính kèm.</string>
     <string name="eta_chat_attach_unreadable">Không thể đọc tệp này.</string>

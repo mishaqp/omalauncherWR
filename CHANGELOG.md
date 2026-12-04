@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.15.0-panel.22 (versionCode 112)
+
+- Keep recently sent image references with the correct chat, so an explicit follow-up can use the picture after minimizing or reopening Eta. Show the reference before it is sent and let the user disable or remove it.
+- Finish actionable new-page requests that previously stopped at a plan after read-only checks. Limit automatic follow-through to a single attempt and never repeat an uncertain edit.
+- Confirm Android foreground execution before sending provider requests. Report an interrupted service or a model timeout separately, and give long, actively streaming design requests more time.
+
 ## 1.15.0-panel.21 (versionCode 111)
 
 - Let Eta edit the only OWL widget on a mixed page without asking for its filename. If multiple OWL widgets are present, match the name shown on screen. Android and KWGT entries are not OWL candidates.

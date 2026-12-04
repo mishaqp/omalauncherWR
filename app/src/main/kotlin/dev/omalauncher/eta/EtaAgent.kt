@@ -20,9 +20,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+
+internal class EtaPageNotCreated : IOException("The provider stopped without creating the requested Home page")
 
 internal class EtaHttpException(val status: Int) : IOException("Provider returned HTTP $status")
 
@@ -70,7 +71,18 @@ internal class EtaAgent(
         history: List<EtaMessage>,
         prompt: String,
         systemContext: String,
+        attachments: List<EtaAttachment>,
+        onTranscript: suspend (List<EtaMessage>) -> Unit,
+        onEvent: suspend (EtaEvent) -> Unit,
+    ): String = run(config, history, prompt, systemContext, attachments, false, onTranscript, onEvent)
+
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        systemContext: String,
         attachments: List<EtaAttachment> = emptyList(),
+        confirmedHomeContinuation: Boolean = false,
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
     ): String {
@@ -91,13 +103,17 @@ internal class EtaAgent(
         messages.put(user)
 
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
+        val hasImage = attachments.any { it is EtaAttachment.Image }
+        val pageRequest = confirmedHomeContinuation || etaRequestsNewHomePage(prompt) && (!etaPageReferencesImage(prompt) || hasImage)
+        val budget = etaProviderBudget(pageRequest, hasImage, config.effectiveReasoning)
         val retry = AgentModelRetry()
         return AgentLoop(messages, tools, config.provider, { round, conversation, definitions ->
             var firstText = true
             var summaryLength = 0
-            withTimeoutOrNull(180_000L) {
+            budget.run {
                 retry.complete(request = { stream ->
                     provider.completeWithSummary(config, conversation, definitions, stream) { delta ->
+                        if (delta.isNotEmpty()) etaProviderProgress()
                         if (delta.isNotEmpty() && summaryLength < 4096) {
                             val visible = delta.etaTextPrefix(4096 - summaryLength)
                             if (visible.isNotEmpty()) {
@@ -108,6 +124,7 @@ internal class EtaAgent(
                     }
                 }, onText = { delta ->
                     if (delta.isNotEmpty()) {
+                        etaProviderProgress()
                         if (firstText) {
                             firstText = false
                             onEvent(EtaEvent.Progress(round, EtaPhase.FirstText))
@@ -115,8 +132,8 @@ internal class EtaAgent(
                         onEvent(EtaEvent.Text(delta))
                     }
                 }, hasVisibleSummary = { summaryLength > 0 })
-            } ?: throw IOException("Model response timed out")
-        }, onTranscript, onEvent).run()
+            }
+        }, onTranscript, onEvent, pageRequest).run()
     }
 
     private suspend fun chatCompletions(
@@ -151,7 +168,7 @@ internal class EtaAgent(
                 http.instanceFollowRedirects = false
                 http.useCaches = false
                 http.connectTimeout = 15_000
-                http.readTimeout = 60_000
+                http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000
                 http.requestMethod = "POST"
                 http.doOutput = true
                 http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
@@ -194,3 +211,21 @@ internal fun etaChatHistoryMessage(stored: JSONObject, provider: EtaProviderId):
     }
     return projected
 }
+
+private val pageImperative = Regex(
+    """^(?:пожалуйста[, ]+|please[, ]+)?(?:(?:создай(?:те)?|сделай(?:те)?|добавь(?:те)?)(?:\s+(?:мне|нам|пожалуйста)){0,2}\s+(?:новый|новую|отдельный|отдельную|ещ[её] один|ещ[её] одну)\s+(?:рабочий стол|(?:домашний )?экран|страницу)|(?:create|make|add|build)\s+(?:(?:me|us)\s+)?(?:a\s+|an\s+)?(?:new|separate|additional)\s+(?:(?:home|launcher)\s+)?(?:screen|page|desktop))(?!\p{L})""",
+    RegexOption.IGNORE_CASE,
+)
+private val pageRequestException = Regex(
+    """[?？]|(?<![\p{L}\p{N}])(?:if|unless|website|webpage|browser|document|pdf|later|wait|stop|instead|don't|do not|not yet|only explain|если|отмени|отложи|передумал|передумала|сайт\p{L}*|приложении|документ\p{L}*|пока не|не надо|не нужно|не создавай|не делай|не применяй|ничего не|только объясни)(?![\p{L}\p{N}])""",
+    RegexOption.IGNORE_CASE,
+)
+private val pageImageReference = Regex(
+    """(?<![\p{L}\p{N}])(?:картинк\p{L}*|скриншот\p{L}*|изображени\p{L}*|фото|референс\p{L}*|screenshot|picture|photo|image|reference image)(?![\p{L}\p{N}])""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun etaRequestsNewHomePage(prompt: String): Boolean =
+    prompt.length <= 2048 && pageImperative.containsMatchIn(prompt.trimStart()) && !pageRequestException.containsMatchIn(prompt)
+
+internal fun etaPageReferencesImage(prompt: String): Boolean = pageImageReference.containsMatchIn(prompt)
