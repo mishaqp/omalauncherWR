@@ -1,0 +1,134 @@
+name: OML arm64-v8a release candidate
+
+on:
+  push:
+    tags: ['oml/v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oml-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check packaging and configure Maven Central
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ -z "$version" ] || [ "$GITHUB_REF_NAME" != "oml/v$version" ]; then
+            echo "Release tag does not match app version" >&2
+            exit 1
+          fi
+          grep -Fxq '        applicationId = "dev.omalauncher.oml"' app/build.gradle.kts
+          install -D -m 0644 .github/ci/maven-central-mirror.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/omalauncher-maven-central.init.gradle"
+
+      - name: Install Android build prerequisites
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libarchive-tools
+          ndk=$(sed -n 's/^NDK_VERSION=//p' scripts/fetch-proot.sh)
+          cmake=$(sed -n 's/^CMAKE_VERSION=//p' scripts/fetch-sherpa.sh)
+          packages=()
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] || packages+=("ndk;$ndk")
+          [ -d "$ANDROID_HOME/cmake/$cmake" ] || packages+=("cmake;$cmake")
+          if [ "${#packages[@]}" -ne 0 ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}"
+          fi
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/zig
+            ~/.cache/zig
+          key: ghostty-vt-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
+
+      - name: Build libghostty-vt
+        run: scripts/fetch-ghostty-vt.sh
+
+      - uses: actions/cache@v6
+        id: sherpa
+        with:
+          path: app/libs
+          key: sherpa-onnx-${{ runner.os }}-${{ hashFiles('scripts/fetch-sherpa.sh') }}
+
+      - name: Build Sherpa ONNX
+        if: steps.sherpa.outputs.cache-hit != 'true'
+        run: JAVA_HOME="$JAVA_HOME_17_X64" scripts/fetch-sherpa.sh
+
+      - name: Build proot
+        run: scripts/fetch-proot.sh
+
+      - name: Test, lint and build FOSS arm64-v8a
+        run: ./gradlew --console=plain --max-workers=2 :owl:test :app:testFossDebugUnitTest :owl:owlJar :app:assembleFossRelease :app:assembleFossDebug :app:lintFossDebug :app:lintPlayDebug
+
+      - name: Run C tests with sanitizers
+        run: scripts/sanitize-c.sh
+
+      - name: Verify the runner APK and record provenance
+        run: |
+          apk=app/build/outputs/apk/foss/release/app-foss-release.apk
+          aapt2=$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -1)
+          mkdir -p artifacts
+          "$aapt2" dump badging "$apk" > artifacts/apk-badging.txt
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          code=$(sed -n 's/^ *versionCode = //p' app/build.gradle.kts)
+          grep -Fq "package: name='dev.omalauncher.oml' versionCode='$code' versionName='$version'" artifacts/apk-badging.txt
+          grep -Fxq "native-code: 'arm64-v8a'" artifacts/apk-badging.txt
+          "${aapt2%/*}/apksigner" verify --print-certs "$apk" > artifacts/runner-signature.txt
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/oml-manifest.txt"
+          grep -Fq 'dev.omalauncher.eta.EtaChatActivity' "$RUNNER_TEMP/oml-manifest.txt"
+          grep -Fq 'dev.omalauncher.eta.EtaRunService' "$RUNNER_TEMP/oml-manifest.txt"
+          if grep -Eq 'KwgtBindActivity|AndroidWidgetPickerActivity|KwgtPresetProvider|AionUi' "$RUNNER_TEMP/oml-manifest.txt"; then
+            exit 1
+          fi
+          python3 - "$apk" <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import subprocess
+          import sys
+          root = 'app/src/main/assets/'
+          assets = subprocess.check_output(['git', 'ls-files', root], text=True).splitlines()
+          with ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              names = apk.namelist()
+              assert {p.split('/')[1] for p in names if p.startswith('lib/') and p.endswith('.so')} == {'arm64-v8a'}
+              assert 'lib/arm64-v8a/libproot.so' in names
+              for path in assets:
+                  assert Path(path).read_bytes() == apk.read('assets/' + path.removeprefix(root)), path
+              assert not any(p.startswith('assets/kwgt/') or p in ('assets/kwgt-studio.sh', 'assets/kwgt-wire.py') for p in names)
+          PY
+          cp "$apk" artifacts/Omalauncher-OML-arm64-v8a-CI.apk
+          printf '%s\n' "$GITHUB_SHA" > artifacts/BUILD-COMMIT
+          (cd artifacts && sha256sum Omalauncher-OML-arm64-v8a-CI.apk > SHA256SUMS)
+          printf '%s\n' 'The APK has the temporary runner signature. Apply the OML release key before attaching it to a release.' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Omalauncher-OML-arm64-v8a-CI
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: OML-test-reports
+          path: '*/build/reports/tests/'
+          if-no-files-found: ignore
