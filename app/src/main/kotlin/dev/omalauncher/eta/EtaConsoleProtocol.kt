@@ -6,6 +6,12 @@ internal interface EtaConsoleProtocol {
     fun turn(prompt: String, attachments: List<EtaAttachment>, model: String? = null, effort: EtaReasoningEffort? = null)
     fun steer(receiptId: String, text: String): Boolean
     fun answer(id: String, allow: Boolean): Boolean
+    fun answerQuestion(id: String, answers: Map<Int, String>?): Boolean = false
     fun interrupt()
     fun listModels() {}
+    fun openOptions(cwd: String, model: String?)
+    fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        check(settings.isEmpty)
+        turn(prompt, attachments)
+    }
 }

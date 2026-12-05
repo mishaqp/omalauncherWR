@@ -52,16 +52,15 @@ internal fun newKwgtCommand(agentBin: String, session: KwgtWidgets.Session): Str
     val draft = "$dir/drafts/${session.token}"
     return agentCommand(
         agentBin,
-        "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. Read $dir/README.md and $dir/preset-example.json, " +
-            "then ask me what to create and wait for my answer. Create the directory $draft and design it in $draft/preset.json. Keep any assets inside that draft. " +
-            "If I ask for an interactive widget, use $dir/preset-interactive.json to see how switches, visible layers, icons and independent tap areas are encoded. " +
+        "I want a Kustom Widget (KWGT) for my Android home screen, not an OWL widget. ${kwgtGuideHelp(dir)} " +
+            "Ask what to create if I haven't given the design yet. Once I have, create $draft/preset.json and keep its assets in that draft. " +
+            "Use $dir/preset-example.json for the basic structure and $dir/preset-interactive.json for real taps, switches and alternate layers. " +
             "The draft is for page ${session.page} on a ${session.columns} by ${session.rows} cell grid. " +
-            (session.face?.let { "It belongs on top of the full-screen OWL face $it. For dp or percent positions use kwgt apply-free and layout-free as described in the guide. " } ?: "") +
-            "After I've described the widget, use `omalauncher kwgt apply ${session.token} <columns> <rows> [<x> <y>]` to add it at my chosen size and position. " +
+            (session.face?.let { "It belongs on top of the full-screen OWL face $it. For dp or percent positions use kwgt check-free and apply-free with the same frame arguments. " } ?: "") +
+            "Before placing on the grid, run `omalauncher kwgt check ${session.token} <columns> <rows> [<x> <y>]`, then `omalauncher kwgt apply ${session.token}` with the same grid arguments. " +
             "Use `omalauncher kwgt layout ${session.token} <columns> <rows> <x> <y>` to move or resize it afterward. " +
-            "For later changes, use the same draft and apply again without dimensions to update that widget in place. ${kwgtTapHelp(session)} " +
-            "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. " +
-            "Only say it is installed after the command returns the installed widget's ID, title and size. Verify that same ID with kwgt inspect.",
+            "For later edits, check and apply the same draft without dimensions. ${kwgtTapHelp(session)} " +
+            "If Android asks to allow adding widgets, let me approve. Don't change OWL files or launcher settings. $KWGT_VERIFY",
     )
 }
 
@@ -73,16 +72,22 @@ internal fun editKwgtCommand(agentBin: String, session: KwgtWidgets.Session): St
     val prepare = "mkdir -p $absolute && cp -R -- ${shellQuote("$source/.")} $absolute && rm -rf -- ${shellQuote(source)}"
     val agent = agentCommand(
         agentBin,
-        "I want to change an existing KWGT widget on my Android home screen. Read $dir/README.md and $draft/preset.json. " +
-            "Ask me what to change and wait for my answer. Keep the existing design, data, assets and touch actions except for what I request. " +
-            "Edit only this draft. ${kwgtTapHelp(session)} " +
-            "After the change, run `omalauncher kwgt apply ${session.token}` to update the same native widget. " +
+        "I want to change an existing KWGT widget on my Android home screen. ${kwgtGuideHelp(dir)} Read $draft/preset.json. " +
+            "Ask what to change if I haven't given the edit yet. Keep the existing design, data, assets, touch actions and Flows except for what I request. " +
+            "Edit only this draft and preserve a compatible preset format. ${kwgtTapHelp(session)} " +
+            "Run `omalauncher kwgt check ${session.token}`, then `omalauncher kwgt apply ${session.token}` without dimensions to update the same widget. " +
             (if (session.face != null) "If I asked to move or resize it freely on the face, use kwgt layout-free as described in the guide. " else "") +
-            "Do not add another widget or open the Kustom editor. Only say it updated after the command confirms the new revision. " +
-            "For a new interactive layer, follow the existing preset's globals and actions and refer to $dir/preset-interactive.json.",
+            "Do not add another widget or open the Kustom editor. For new interactions follow this preset's globals and actions. $KWGT_VERIFY",
     )
     return "$prepare && $agent"
 }
+
+private fun kwgtGuideHelp(dir: String) =
+    "Start with `omalauncher kwgt capabilities`, then read Compose by intent in $dir/CAPABILITIES.md and the matching README.md sections. " +
+        "Plan the real data, tap targets and the expected state change inside the available widget frame."
+
+private const val KWGT_VERIFY =
+    "Verify the returned ID, frame and Kustom revision with kwgt inspect. For visual checks run kwgt capture on that ID and open its PNGs with an image-capable tool. For skipped seconds or flicker use kwgt capture <id> --series. Report draft check, import, thumbnail and live actions separately."
 
 private fun kwgtTapHelp(session: KwgtWidgets.Session) =
     "To open an installed app on tap, run `omalauncher kwgt apps ${session.token} <app name>`, then use the selected result's `tap` object in `internal_events` as the guide shows."

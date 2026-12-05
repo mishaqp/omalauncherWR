@@ -58,13 +58,65 @@ internal class EtaLocalCodexRuntime(
         steering: ReceiveChannel<EtaLocalSteerRequest>? = null,
         inheritApprovalOnResume: Boolean = false,
         fullAccess: Boolean = false,
+        settings: EtaConsoleSettings = EtaConsoleSettings(model, effort?.wire),
+        ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>? = { null },
+        visualOnly: Boolean = false,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
+        if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
+        val caller = currentCoroutineContext().minusKey(Job)
+        return withAgent(conversationId, folder, agent, visualOnly = visualOnly) { pipes, protocol ->
+            safeProtocol {
+                protocol.open(if (visualOnly) null else resume, folder, instructions,
+                    inheritApprovalOnResume = inheritApprovalOnResume && !visualOnly, fullAccess = fullAccess && !visualOnly)
+            }
+            pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, visualOnly) {
+                safeProtocol { protocol.configuredTurn(prompt, attachments, settings) }
+            }
+        }
+    }
+
+    suspend fun options(cwd: String?, agent: EtaConsoleAgent, model: String? = null): EtaConsoleCatalogue {
+        val folder = cwd ?: EtaWorkspace.HOME
+        val lock = when (agent) {
+            EtaConsoleAgent.Codex -> "00000000-0000-4000-8000-000000000034"
+            EtaConsoleAgent.Qwen -> "00000000-0000-4000-8000-000000000035"
+        }
+        return withAgent(lock, folder, agent) { pipes, protocol ->
+            safeProtocol { protocol.openOptions(folder, model) }
+            withTimeoutOrNull(startupTimeoutMs) { readOptions(pipes, protocol, agent) }
+                ?: throw EtaLocalCodexFailure("startup_timeout")
+        }
+    }
+
+    private suspend fun readOptions(pipes: ConsolePipes, protocol: EtaConsoleProtocol, agent: EtaConsoleAgent): EtaConsoleCatalogue {
+        while (true) {
+            when (val input = pipes.incoming.receive()) {
+                is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(agent, ready = false))
+                is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
+                is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
+                    when (event) {
+                        is EtaLocalCodexEvent.Options -> return event.catalogue
+                        is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
+                        is EtaLocalCodexEvent.Approval -> throw EtaLocalCodexFailure("protocol_error")
+                        else -> Unit
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    private suspend fun <T> withAgent(
+        conversationId: String,
+        folder: String,
+        agent: EtaConsoleAgent,
+        visualOnly: Boolean = false,
+        operation: suspend (ConsolePipes, EtaConsoleProtocol) -> T,
+    ): T {
         if (!EtaWorkspace.valid(folder)) throw EtaLocalCodexFailure("workspace_missing")
         if (conversationId != "legacy" && !EtaConsoleAgent.Codex.validThreadId(conversationId)) throw EtaLocalCodexFailure("invalid_conversation")
-        if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
-        val script = etaLockedCodexCommand(conversationId, folder, listOf("codex", "app-server"))
-        val caller = currentCoroutineContext().minusKey(Job)
+        val script = etaLockedAgentCommand(conversationId, folder, agent, etaConsoleArguments(agent, visualOnly))
         return withContext(Dispatchers.IO) {
             ensureActive()
             if (!running()) throw EtaLocalCodexFailure("linux_stopped")
@@ -74,15 +126,13 @@ internal class EtaLocalCodexRuntime(
                 throw EtaLocalCodexFailure(if (running()) "launch_failed" else "linux_stopped")
             }
             val pipes = ConsolePipes(process)
-            val protocol = EtaLocalCodexProtocol(pipes::write)
+            val protocol = when (agent) {
+                EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(pipes::write)
+                EtaConsoleAgent.Qwen -> EtaQwenProtocol(pipes::write)
+            }
             var completed = false
             try {
-                safeProtocol {
-                    protocol.open(resume, folder, instructions, inheritApprovalOnResume = inheritApprovalOnResume, fullAccess = fullAccess)
-                }
-                pump(pipes, protocol, caller, onEvent, approve, agent, steering) {
-                    safeProtocol { protocol.turn(prompt, attachments, model, effort) }
-                }.also { completed = true }
+                operation(pipes, protocol).also { completed = true }
             } finally {
                 withContext(NonCancellable) {
                     if (!completed) runCatching { protocol.interrupt() }
@@ -98,20 +148,23 @@ internal class EtaLocalCodexRuntime(
         caller: CoroutineContext,
         onEvent: suspend (EtaLocalCodexEvent) -> Unit,
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean,
+        ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>?,
         agent: EtaConsoleAgent,
         steering: ReceiveChannel<EtaLocalSteerRequest>?,
+        visualOnly: Boolean,
         startTurn: () -> Unit,
     ): String = coroutineScope {
         val approvals = Channel<EtaLocalCodexEvent.Approval>(4)
         val responder = launch(caller) {
             for (question in approvals) {
-                val allow = try {
-                    approve(question)
+                val choice = try {
+                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, ask(question))
+                    else ConsoleInput.Answer(question.id, approve(question))
                 } catch (_: CancellationException) {
                     ensureActive()
-                    false
+                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, null) else ConsoleInput.Answer(question.id, false)
                 }
-                pipes.incoming.send(ConsoleInput.Answer(question.id, allow))
+                pipes.incoming.send(choice)
             }
         }
         val started = System.nanoTime()
@@ -157,10 +210,17 @@ internal class EtaLocalCodexRuntime(
                         awaitingApproval.remove(input.id)
                         safeProtocol { protocol.answer(input.id, input.allow) }
                     }
+                    is ConsoleInput.QuestionAnswer -> {
+                        awaitingApproval.remove(input.id)
+                        if (!safeProtocol { protocol.answerQuestion(input.id, input.answers) }) throw EtaLocalCodexFailure("protocol_error")
+                    }
                     is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(agent, ready))
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
                     is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
                         if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
+                        if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
+                            throw EtaLocalCodexFailure("visual_tool_requested")
+                        }
                         withContext(caller) { onEvent(event) }
                         when (event) {
                             is EtaLocalCodexEvent.Ready -> {
@@ -180,7 +240,7 @@ internal class EtaLocalCodexRuntime(
                         }
                     }
                 }
-                if (input is ConsoleInput.Line || input is ConsoleInput.Answer) lastServerInput = System.nanoTime()
+                if (input is ConsoleInput.Line || input is ConsoleInput.Answer || input is ConsoleInput.QuestionAnswer) lastServerInput = System.nanoTime()
             }
             result
         } finally {
@@ -203,11 +263,21 @@ internal class EtaLocalCodexRuntime(
     }
 }
 
+internal fun etaConsoleArguments(agent: EtaConsoleAgent, visualOnly: Boolean): List<String> {
+    if (visualOnly) {
+        require(agent == EtaConsoleAgent.Qwen)
+        return listOf(agent.bin, "--acp", "--core-tools=__omalauncher_visual_no_tools__",
+            "--allowed-mcp-server-names=__omalauncher_visual_no_servers__")
+    }
+    return listOf(agent.bin, if (agent == EtaConsoleAgent.Codex) "app-server" else "--acp")
+}
+
 private sealed interface ConsoleInput {
     class Steer(val request: EtaLocalSteerRequest) : ConsoleInput
     data object SteeringClosed : ConsoleInput
     class Line(val text: String) : ConsoleInput
     class Answer(val id: String, val allow: Boolean) : ConsoleInput
+    class QuestionAnswer(val id: String, val answers: Map<Int, String>?) : ConsoleInput
     class Fault(val reason: String) : ConsoleInput
     class Closed(val code: Int, val diagnostic: String?) : ConsoleInput {
         fun reason(agent: EtaConsoleAgent, ready: Boolean): String = when {

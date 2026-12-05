@@ -39,6 +39,8 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun EtaRunDetails(
     run: EtaRunTelemetry,
+    activeTool: EtaToolCard? = null,
+    waitingForUser: Boolean = false,
     modifier: Modifier = Modifier,
     onExpand: () -> Unit = {},
     tools: @Composable () -> Unit = {},
@@ -70,9 +72,20 @@ internal fun EtaRunDetails(
         EtaRunOutcome.Stopped -> stringResource(R.string.eta_run_stopped)
         EtaRunOutcome.Paused -> stringResource(R.string.eta_run_paused)
         null -> when {
-            run.phase == EtaPhase.Tools && run.toolCount > 0 -> stringResource(R.string.eta_run_tools, run.toolCount)
-            run.phase == EtaPhase.FirstText && run.firstReply != null ->
-                stringResource(R.string.eta_run_first_reply, runTime(run.firstReply - run.began))
+            waitingForUser -> stringResource(R.string.eta_chat_status_wait)
+            activeTool != null -> {
+                val label = activeTool.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+                    ?: when (activeTool.name) {
+                        "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
+                        "fileChange" -> stringResource(R.string.eta_chat_tool_files)
+                        "webSearch" -> stringResource(R.string.eta_chat_tool_search)
+                        else -> activeTool.name
+                    }
+                stringResource(R.string.eta_chat_active_tool, label.etaTextPrefix(48))
+            }
+            run.phase == EtaPhase.FirstText && run.firstReply != null -> stringResource(R.string.eta_chat_model_replying)
+            run.image == EtaImageDelivery.Sending -> stringResource(R.string.eta_chat_image_sending)
+            run.image == EtaImageDelivery.Sent -> stringResource(R.string.eta_chat_image_sent_wait)
             run.round > 0 -> stringResource(R.string.eta_run_round, run.round)
             else -> stringResource(R.string.eta_run_active)
         }
@@ -101,6 +114,9 @@ internal fun EtaRunDetails(
         if (expanded) {
             Column(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 tools()
+                if (run.image == EtaImageDelivery.Sent) {
+                    EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 13)
+                }
                 EtaText(stringResource(R.string.eta_run_elapsed, elapsed), color = colors.secondary, size = 13)
                 run.firstReply?.let { first ->
                     EtaText(stringResource(R.string.eta_run_first_reply, runTime(first - run.began)), color = colors.secondary, size = 13)

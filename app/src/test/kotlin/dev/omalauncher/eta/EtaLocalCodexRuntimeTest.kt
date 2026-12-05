@@ -29,6 +29,57 @@ class EtaLocalCodexRuntimeTest {
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
     ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(), onEvent = onEvent, approve = approve, agent = agent, steering = steering)
 
+    @Test fun optionsUseTheArchAgentAndSettingsReachItsNextTurn() = runBlocking {
+        val directory = Files.createTempDirectory("eta-arch-options").toFile()
+        try {
+            val recorded = File(directory, "turn.json")
+            val runtime = driver { command ->
+                assertTrue(command.contains("'codex' 'app-server'"))
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, pathlib, sys
+                    for line in sys.stdin:
+                        m = json.loads(line)
+                        name, rpc = m['method'], m.get('id')
+                        if name == 'initialize':
+                            result = {'userAgent': 'codex-test'}
+                        elif name == 'config/read':
+                            result = {'config': {'model': 'gpt-test'}}
+                        elif name == 'model/list':
+                            result = {'data': [{'model': 'gpt-test', 'displayName': 'Local test',
+                                'serviceTiers': [{'id': 'priority', 'name': 'Fast'}],
+                                'supportedReasoningEfforts': [{'reasoningEffort': 'ultra'}]}]}
+                        elif name == 'thread/start':
+                            result = {'thread': {'id': sys.argv[1]}, 'model': 'gpt-test'}
+                        elif name == 'turn/start':
+                            pathlib.Path(sys.argv[2]).write_text(json.dumps(m['params']))
+                            sys.exit(34)
+                        else:
+                            continue
+                        print(json.dumps({'id': rpc, 'result': result}), flush=True)
+                """.trimIndent(), thread, recorded.path).start()
+            }
+            val catalogue = withTimeout(7_500) { runtime.options(directory.path, EtaConsoleAgent.Codex) }
+            assertEquals("gpt-test", catalogue.current.model)
+            assertTrue(catalogue.contains(EtaConsoleSettings("gpt-test", "ultra", "priority")))
+            assertFalse(recorded.exists())
+            try {
+                withTimeout(7_500) {
+                    runtime.run(chat, null, directory.path, "", "Hello", emptyList(),
+                        onEvent = {}, approve = { error("Unexpected approval") },
+                        settings = EtaConsoleSettings("gpt-test", "ultra", "priority"))
+                }
+                error("The recording fixture did not exit")
+            } catch (failure: EtaLocalCodexFailure) {
+                assertEquals("process_exited", failure.reason)
+            }
+            val sent = org.json.JSONObject(recorded.readText())
+            assertEquals("gpt-test", sent.getString("model"))
+            assertEquals("ultra", sent.getString("effort"))
+            assertEquals("priority", sent.getString("serviceTier"))
+            assertEquals("Hello", sent.getJSONArray("input").getJSONObject(0).getString("text"))
+        } finally { directory.deleteRecursively() }
+    }
+
     @Test fun routesExplicitFullAccessAndLegacyRestoreToTheIntendedChat() = runBlocking {
         val dir = Files.createTempDirectory("eta-permissions").toFile()
         try {

@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+internal enum class EtaImageDelivery { Sending, Sent }
+
 internal data class EtaRunTelemetry(
     val began: Long,
     val ended: Long? = null,
@@ -9,4 +11,5 @@ internal data class EtaRunTelemetry(
     val phase: EtaPhase = EtaPhase.Requesting,
     val toolCount: Int = 0,
     val summary: String = "",
+    val image: EtaImageDelivery? = null,
 )

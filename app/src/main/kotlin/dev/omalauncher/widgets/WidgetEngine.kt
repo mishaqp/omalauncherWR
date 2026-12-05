@@ -347,6 +347,8 @@ class WidgetEngine(
 
     var activePage by mutableIntStateOf(1)
 
+    internal var captureHome: (() -> KwgtCapturePage?)? = null
+
     fun setPage(
         fileName: String,
         page: Int,
@@ -1258,15 +1260,23 @@ class WidgetEngine(
             You do not need to ask the user to open another agent. You can put KWGT over a full-screen OWL face. `omalauncher kwgt apply`
             sets the preset and initial size and position, `kwgt layout` moves and resizes, and `kwgt apps` returns exact app tap actions.
             On a full-screen face, use `kwgt apply-free` to place a new widget in dp or percentages and `kwgt layout-free` to update its frame.
-            `omalauncher kwgt capabilities` detects installed Kustom apps and what the native widget bridge supports.
+            Start a Kustom task with read-only `omalauncher kwgt capabilities` and discover the target with `kwgt pages`.
             `omalauncher kwgt check <draft-id>` validates the draft without changing a widget. For new placement, include grid cells or use `kwgt check-free` with the same frame arguments as `apply-free`. Kustom 3.82 drops Flow declarations below preset format 13. Use the supported formats reported by `kwgt capabilities` and do not downgrade a Flow preset.
             The native bridge requires no Kustom Remote Editor, HTTP token, foreground Kustom window, Android root or LSPosed.
-            For requested features, read ~/${KwgtDraft.GUEST_DIR}/CAPABILITIES.md and README.md, and use the shipped `preset-interactive.json` by example.
+            Read Compose by intent in ~/${KwgtDraft.GUEST_DIR}/CAPABILITIES.md and the matching README.md sections.
+            Use real data, native taps and Globals for view states inside a KWGT frame. Use OWL for whole pages, dock and gestures.
+            Prefer reusable named groups and self-contained assets. Preserve existing actions and Flows when editing. The shipped
+            `preset-interactive.json` is a reference for basic tab and player patterns, not a substitute for the requested design.
             `omalauncher-kwgt-studio <slug>` builds a separate OWL dashboard and places a native two-mode Kustom widget.
             `omalauncher-kwgt-studio --profile graphite <slug>` creates the separate graphite-and-teal dashboard with live widgets and shortcuts.
             `omalauncher-kwgt-wire <id> <face.owl> <signal-name>` migrates an explicitly requested OWL 0/1 button pair and its existing KWGT receiver from kwgt:// and gv() to the native kwgtSignal and br() bridge. It keeps both originals and never creates a new widget.
             For a custom design or existing widget, use the same draft workflow but author the requested full `preset.json` and assets.
-            `omalauncher kwgt inspect <id>` verifies the placed widget and `omalauncher kwgt preview <id>` can request a Kustom thumbnail.
+            Confirm the same widget ID, frame and Kustom revision with `omalauncher kwgt inspect <id>`. An optional
+            `omalauncher kwgt preview <id>` thumbnail may be cached. Report draft check, import, thumbnail and live actions separately.
+            For visual verification run `omalauncher kwgt capture <id>` and open the home and widget PNGs with an image tool,
+            such as Codex view_image. For a clock, `kwgt capture <id> --series` records a timed six-second sample sheet.
+            Use `kwgt capture current` or `kwgt capture <face.owl>` to see a whole page. The pixels come from the launcher
+            window. Do not claim to see a frame from the path or from metadata alone, or extrapolate between sampled frames.
 
             ## Other devices
 

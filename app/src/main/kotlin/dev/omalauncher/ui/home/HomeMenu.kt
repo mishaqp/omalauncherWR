@@ -2,6 +2,7 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.eta.EtaEntryOrigin
 
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -140,7 +141,7 @@ fun HomeMenu(
         }
         MenuItem(stringResource(R.string.eta_chat_title)) {
             state.homeMenuOpen = false
-            runtime.openEta(state.homeMenuFace, EtaEntryOrigin.Home)
+            runtime.openAiChat(state.homeMenuFace, EtaEntryOrigin.Home)
         }
         MenuItem(stringResource(R.string.home_browse_store)) {
             state.homeMenuOpen = false

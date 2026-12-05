@@ -196,6 +196,7 @@ class LinuxWindowActivity : InstantActivity() {
 
     override fun onResume() {
         super.onResume()
+        runtime.kwgt.noteCaptureOrigin(this)
         window?.let(runtime.wm::focus)
         if (terminal != null) takeKeyboard()
         runtime.keyboard.imagePicker = imagePicker

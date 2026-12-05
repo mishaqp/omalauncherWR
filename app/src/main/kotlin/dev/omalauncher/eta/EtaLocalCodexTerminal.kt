@@ -6,15 +6,18 @@ import dev.omalauncher.linux.shellQuote
 
 private const val LOCK_DIRECTORY = "${EtaWorkspace.HOME}/.local/state/omalauncher/eta-codex-locks"
 
-internal fun etaLockedCodexCommand(conversationId: String, workspace: String, argv: List<String>): String {
+internal fun etaLockedCodexCommand(conversationId: String, workspace: String, argv: List<String>): String =
+    etaLockedAgentCommand(conversationId, workspace, EtaConsoleAgent.Codex, argv)
+
+internal fun etaLockedAgentCommand(conversationId: String, workspace: String, agent: EtaConsoleAgent, argv: List<String>): String {
     require(conversationId == "legacy" || EtaConsoleAgent.Codex.validThreadId(conversationId)) { "Invalid Eta conversation ID." }
     require(EtaWorkspace.valid(workspace)) { "Use a valid absolute path inside Arch." }
-    require(argv.firstOrNull() == "codex" && argv.none { '\u0000' in it }) { "Expected a Codex command." }
+    require(argv.firstOrNull() == agent.bin && argv.none { '\u0000' in it }) { "Expected an installed agent command." }
     val lock = shellQuote("$LOCK_DIRECTORY/$conversationId.lock")
     val command = argv.joinToString(" ", transform = ::shellQuote)
     return """
         cd -- ${shellQuote(workspace)} || exit 72
-        command -v codex >/dev/null || { printf '%s\n' 'Codex is not installed in Arch.' >&2; exit 127; }
+        command -v ${agent.bin} >/dev/null || { printf '%s\n' '${agent.bin} is not installed in Arch.' >&2; exit 127; }
         test -x /usr/bin/flock || { printf '%s\n' 'Arch flock is unavailable.' >&2; exit 73; }
         (umask 077; mkdir -p -- ${shellQuote(LOCK_DIRECTORY)}) || exit 73
         exec /usr/bin/flock -n -E 75 -o -- $lock $command
@@ -28,8 +31,9 @@ internal fun etaConsoleTerminalCommand(
     threadId: String?,
 ): String {
     require(threadId == null || agent.validThreadId(threadId)) { "Invalid local agent session ID." }
-    val args = if (threadId == null) listOf(agent.bin) else listOf(agent.bin, "resume", threadId)
-    val locked = etaLockedCodexCommand(conversationId, workspace ?: EtaWorkspace.HOME, args)
+    val resumeFlag = if (agent == EtaConsoleAgent.Codex) "resume" else "--resume"
+    val args = if (threadId == null) listOf(agent.bin) else listOf(agent.bin, resumeFlag, threadId)
+    val locked = etaLockedAgentCommand(conversationId, workspace ?: EtaWorkspace.HOME, agent, args)
     val reportExit = """
         result=$?
         if [ "${'$'}result" -eq 75 ]; then printf '%s\n' 'This Eta chat is already in use.' >&2; fi

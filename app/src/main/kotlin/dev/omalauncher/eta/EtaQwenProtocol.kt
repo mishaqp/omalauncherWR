@@ -1,0 +1,382 @@
+package dev.omalauncher.eta
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
+    private enum class Phase { Idle, Opening, Ready, Running, Ended }
+    private enum class Request { Initialize, Open, Mode, Model, Reasoning, Speed, Prompt }
+    private data class Permission(val rpc: Any, val allow: String?, val reject: String?, val question: EtaQuestionnaire?)
+    private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
+    private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
+
+    private var phase = Phase.Idle
+    private var nextId = 0
+    private val pending = mutableMapOf<Int, Request>()
+    private val permissions = mutableMapOf<String, Permission>()
+    private data class ToolNote(val kind: String, val title: String, val command: String?)
+    private val tools = mutableMapOf<String, ToolNote>()
+    private val received = StringBuilder()
+    private var resume: String? = null
+    private var session: String? = null
+    private var cwd = ""
+    private var instructions = ""
+    private var full = false
+    private var resetFull = false
+    private var images = false
+    private var optionsOnly = false
+    private var previewModel: String? = null
+    private var configured: ConfiguredTurn? = null
+    private var pendingValue: String? = null
+    private var modelSetting: Setting? = null
+    private var reasoningSetting: Setting? = null
+    private var speedSetting: Setting? = null
+    private var modelChoices = emptyList<EtaConsoleChoice>()
+    private var currentModel: String? = null
+
+    override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
+        check(phase == Phase.Idle)
+        this.resume = resume
+        this.cwd = cwd
+        this.instructions = instructions
+        full = fullAccess
+        resetFull = inheritApprovalOnResume && resume != null
+        phase = Phase.Opening
+        request(Request.Initialize, "initialize", obj(
+            "protocolVersion" to 1,
+            "clientCapabilities" to obj("fs" to obj("readTextFile" to false, "writeTextFile" to false), "terminal" to false),
+            "clientInfo" to obj("name" to "omalauncher", "version" to "1"),
+        ))
+    }
+
+    override fun openOptions(cwd: String, model: String?) {
+        check(phase == Phase.Idle)
+        optionsOnly = true
+        previewModel = model
+        open(null, cwd, "")
+    }
+
+    override fun turn(prompt: String, attachments: List<EtaAttachment>, model: String?, effort: EtaReasoningEffort?) {
+        configuredTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
+    }
+
+    override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        check(phase == Phase.Ready && configured == null)
+        configured = ConfiguredTurn(prompt, attachments, settings)
+        if (settings.isEmpty) {
+            configured = null
+            sendPrompt(prompt, attachments)
+        } else {
+            configureRequest()?.let { throw EtaLocalCodexFailure(it) }
+        }
+    }
+
+    private fun sendPrompt(prompt: String, attachments: List<EtaAttachment>) {
+        check(phase == Phase.Ready)
+        if (!images && attachments.any { it is EtaAttachment.Image }) throw EtaLocalCodexFailure("images_not_supported")
+        val content = etaAttachmentMessage(
+            if (instructions.isBlank()) prompt else "$instructions\n\nUser request:\n$prompt",
+            attachments,
+            EtaProviderId.OPENAI,
+        ).get("content")
+        val blocks = JSONArray()
+        if (content is JSONArray) for (i in 0 until content.length()) {
+            val part = content.getJSONObject(i)
+            if (part.optString("type") == "image_url") {
+                blocks.put(obj("type" to "image", "mimeType" to "image/jpeg",
+                    "data" to part.getJSONObject("image_url").getString("url").substringAfter(',')))
+            } else blocks.put(part)
+        } else blocks.put(obj("type" to "text", "text" to content))
+        phase = Phase.Running
+        request(Request.Prompt, "session/prompt", obj("sessionId" to checkNotNull(session), "prompt" to blocks))
+    }
+
+    override fun read(line: String): List<EtaLocalCodexEvent> {
+        if (phase == Phase.Ended || !line.startsWith('{')) return emptyList()
+        val message = runCatching { JSONObject(line) }.getOrNull() ?: return emptyList()
+        if (message.optString("jsonrpc") != "2.0") return emptyList()
+        val id = message.opt("id")
+        val method = message.opt("method") as? String
+        if (method != null) {
+            val args = message.optJSONObject("params") ?: JSONObject()
+            return when {
+                method == "session/update" && id == null && phase == Phase.Running && args.optString("sessionId") == session ->
+                    update(args.optJSONObject("update") ?: return emptyList())
+                method == "session/request_permission" && (id is Number || id is String) ->
+                    permission(id, args)
+                id is Number || id is String -> {
+                    write(obj("jsonrpc" to "2.0", "id" to id, "error" to obj("code" to -32601, "message" to "Method not supported")).toString())
+                    emptyList()
+                }
+                else -> emptyList()
+            }
+        }
+        val call = pending.remove((id as? Number)?.toInt() ?: return emptyList()) ?: return emptyList()
+        if (message.has("error")) return fail(when (call) {
+            Request.Open -> if (resume == null) "launch_failed" else "resume_failed"
+            Request.Mode -> "permission_unavailable"
+            Request.Model, Request.Reasoning, Request.Speed -> "options_unavailable"
+            else -> "protocol_error"
+        })
+        if (call == Request.Mode && message.has("result") && message.isNull("result")) return ready()
+        val result = message.optJSONObject("result") ?: return fail("protocol_error")
+        return when (call) {
+            Request.Initialize -> {
+                if (result.optInt("protocolVersion") != 1) return fail("protocol_error")
+                val caps = result.optJSONObject("agentCapabilities")
+                if (resume != null && caps?.optBoolean("loadSession") != true) return fail("resume_failed")
+                images = caps?.optJSONObject("promptCapabilities")?.optBoolean("image") == true
+                val args = obj("cwd" to cwd, "mcpServers" to JSONArray())
+                resume?.let { args.put("sessionId", it) }
+                request(Request.Open, if (resume == null) "session/new" else "session/load", args)
+                emptyList()
+            }
+            Request.Open -> {
+                val opened = resume ?: result.optString("sessionId")
+                if (!EtaConsoleAgent.Qwen.validThreadId(opened)) return fail("protocol_error")
+                session = opened
+                readOptions(result)
+                if (optionsOnly) {
+                    val wanted = previewModel
+                    if (wanted != null && wanted != currentModel) {
+                        if (!setOption(Request.Model, modelSetting, wanted)) return fail("options_unavailable")
+                        return emptyList()
+                    }
+                    return options()
+                }
+                val modes = result.optJSONObject("modes")
+                val current = modes?.optString("currentModeId")
+                val desired = when {
+                    full -> "yolo"
+                    current == "yolo" || resetFull -> "default"
+                    else -> null
+                }
+                if (desired != null && current != desired) {
+                    if (modes?.optJSONArray("availableModes").objects().none { it.optString("id") == desired }) {
+                        return fail("permission_unavailable")
+                    }
+                    request(Request.Mode, "session/set_mode", obj("sessionId" to opened, "modeId" to desired))
+                    emptyList()
+                } else ready()
+            }
+            Request.Mode -> ready()
+            Request.Model, Request.Reasoning, Request.Speed -> {
+                val wanted = pendingValue
+                pendingValue = null
+                readOptions(result)
+                val applied = when (call) {
+                    Request.Model -> currentModel
+                    Request.Reasoning -> reasoningSetting?.current
+                    Request.Speed -> speedSetting?.current
+                    else -> null
+                }
+                if (applied == null || (applied != wanted && !(call == Request.Reasoning && wanted == "default"))) {
+                    return fail("options_unavailable")
+                }
+                if (optionsOnly) options()
+                else configureRequest(skipReasoning = call == Request.Reasoning || call == Request.Speed)
+                    ?.let(::fail) ?: emptyList()
+            }
+            Request.Prompt -> {
+                phase = Phase.Ended
+                when (result.optString("stopReason")) {
+                    "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
+                    "end_turn", "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Done(received.toString()))
+                    else -> listOf(EtaLocalCodexEvent.Failed("turn_failed"))
+                }
+            }
+        }
+    }
+
+    private fun configureRequest(skipReasoning: Boolean = false): String? {
+        val next = checkNotNull(configured)
+        val model = next.settings.model
+        val effort = next.settings.reasoning
+        val speed = next.settings.speed
+        if (model != null && model != currentModel) {
+            return if (setOption(Request.Model, modelSetting, model)) null else "options_unavailable"
+        }
+        if (!skipReasoning && effort != null && effort != reasoningSetting?.current) {
+            return if (setOption(Request.Reasoning, reasoningSetting, effort)) null else "options_unavailable"
+        }
+        if (speed != null && speed != speedSetting?.current) {
+            return if (setOption(Request.Speed, speedSetting, speed)) null else "options_unavailable"
+        }
+        configured = null
+        sendPrompt(next.prompt, next.attachments)
+        return null
+    }
+
+    private fun setOption(request: Request, setting: Setting?, value: String): Boolean {
+        if (setting == null || setting.choices.none { it.id == value }) return false
+        pendingValue = value
+        request(request, "session/set_config_option", obj("sessionId" to checkNotNull(session),
+            "configId" to setting.id, "value" to if (setting.boolean) (value == "true") else value))
+        return true
+    }
+
+    private fun readOptions(response: JSONObject) {
+        val state = response.optJSONArray("configOptions")
+        if (state != null) {
+            val config = state.objects()
+            modelSetting = config.firstOrNull { it.optString("category") == "model" || it.optString("id") == "model" }?.toSetting()
+            reasoningSetting = config.firstOrNull { it.optString("category") == "thought_level" ||
+                it.optString("id") == "reasoning_effort" }?.toSetting()
+            speedSetting = config.firstOrNull { it.optString("category") in setOf("speed", "service_tier") ||
+                it.optString("id") in setOf("speed", "service_tier", "fast_mode") }?.let {
+                it.toSetting(allowBoolean = it.optionId("id") == "fast_mode")
+            }
+        }
+        val legacy = response.optJSONObject("models")
+        currentModel = modelSetting?.current ?: legacy?.optionId("currentModelId") ?: currentModel
+        modelChoices = modelSetting?.choices?.takeIf(List<EtaConsoleChoice>::isNotEmpty)
+            ?: legacy?.optJSONArray("availableModels")?.objects()?.mapNotNull { item ->
+                val id = item.optionId("modelId") ?: return@mapNotNull null
+                EtaConsoleChoice(id, item.optionLabel("name") ?: id, item.optionLabel("description", 256))
+            }?.distinctBy(EtaConsoleChoice::id) ?: modelChoices
+    }
+
+    private fun JSONObject.toSetting(allowBoolean: Boolean = false): Setting? {
+        val id = optionId("id") ?: return null
+        val type = optString("type")
+        if (allowBoolean && type == "boolean") {
+            val current = opt("currentValue") as? Boolean
+            return Setting(id, current?.toString(), listOf(EtaConsoleChoice("false", "default"), EtaConsoleChoice("true", "Fast")), boolean = true)
+        }
+        if (type != "select") return null
+        val values = optJSONArray("options").objects().flatMap { item ->
+            if (item.has("value")) listOf(item) else item.optJSONArray("options").objects()
+        }.asSequence().mapNotNull { choice ->
+            val value = choice.optionId("value") ?: return@mapNotNull null
+            EtaConsoleChoice(value, choice.optionLabel("name") ?: value, choice.optionLabel("description", 256))
+        }.distinctBy(EtaConsoleChoice::id).take(800).toList()
+        return Setting(id, optionId("currentValue"), values)
+    }
+
+    private fun options(): List<EtaLocalCodexEvent> {
+        val current = currentModel
+        val models = modelChoices.ifEmpty { listOfNotNull(current?.let { EtaConsoleChoice(it, it) }) }.map { choice ->
+            if (choice.id == current) EtaConsoleModelOptions(choice.id, choice.name,
+                reasoningSetting?.choices.orEmpty(), speedSetting?.choices.orEmpty(), reasoningSetting?.current, speedSetting?.current)
+            else EtaConsoleModelOptions(choice.id, choice.name)
+        }
+        phase = Phase.Ended
+        return listOf(EtaLocalCodexEvent.Options(EtaConsoleCatalogue(models,
+            EtaConsoleSettings(current, reasoningSetting?.current, speedSetting?.current),
+            allowModelSelection = modelSetting?.choices?.isNotEmpty() == true)))
+    }
+
+    private fun ready(): List<EtaLocalCodexEvent> {
+        phase = Phase.Ready
+        return listOf(EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel))
+    }
+
+    private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (update.optString("sessionUpdate")) {
+        "agent_message_chunk" -> {
+            val content = update.optJSONObject("content")
+            val delta = content?.takeIf { it.optString("type") == "text" }?.optString("text").orEmpty()
+            val accepted = delta.etaTextPrefix((262_144 - received.length).coerceAtLeast(0))
+            received.append(accepted)
+            if (accepted.isEmpty()) emptyList() else listOf(EtaLocalCodexEvent.Text(accepted))
+        }
+        "tool_call", "tool_call_update" -> update.optString("toolCallId").takeIf { it.length in 1..256 }?.let { id ->
+            val old = tools[id]
+            val kind = old?.kind ?: when (update.optString("kind")) {
+                "execute" -> "commandExecution"
+                "edit", "delete", "move" -> "fileChange"
+                else -> "mcpToolCall"
+            }
+            val detail = old?.title ?: update.optString("title").ifBlank { id }.etaTextPrefix(2048)
+            val command = update.optJSONObject("rawInput")?.optString("command")?.takeIf(String::isNotBlank)?.etaTextPrefix(8192)
+                ?: old?.command
+            val status = update.optString("status")
+            val finished = status == "completed" || status == "failed"
+            if (finished) tools.remove(id)
+            else if (tools.size < 256) tools[id] = ToolNote(kind, detail, command)
+            val capture = if (kind == "commandExecution" && status == "completed") {
+                val raw = update.opt("rawOutput")
+                val content = update.optJSONArray("content").objects().take(16).mapNotNull { item ->
+                    val block = item.optJSONObject("content") ?: item
+                    (block.opt("text") as? String).takeIf { block.optString("type") == "text" }
+                }
+                (listOfNotNull(raw as? String, (raw as? JSONObject)?.opt("output") as? String, (raw as? JSONObject)?.opt("stdout") as? String) + content)
+                    .firstNotNullOfOrNull { etaCaptureEvidence(command ?: detail, it) }
+            } else null
+            listOf(EtaLocalCodexEvent.Activity(kind, detail, finished, failed = status == "failed", capture = capture))
+        } ?: emptyList()
+        else -> emptyList()
+    }
+
+    private fun permission(rpc: Any, args: JSONObject): List<EtaLocalCodexEvent> {
+        val id = "qwen:" + rpc
+        if (phase != Phase.Running || args.optString("sessionId") != session || id.length > 260 || permissions.size >= 4 || id in permissions) {
+            decision(rpc, null)
+            return emptyList()
+        }
+        val options = args.optJSONArray("options").objects()
+        val allow = options.firstOrNull { it.optString("kind") == "allow_once" }?.optString("optionId")?.takeIf { it.length in 1..256 }
+        val reject = options.firstOrNull { it.optString("kind") == "reject_once" }?.optString("optionId")?.takeIf { it.length in 1..256 }
+        if (allow == null) {
+            decision(rpc, reject)
+            return emptyList()
+        }
+        val tool = args.optJSONObject("toolCall")
+        val raw = tool?.optJSONObject("rawInput")
+        val detail = listOfNotNull(tool?.optString("title"), raw?.optString("command"), raw?.optString("path"))
+            .filter(String::isNotBlank).distinct().joinToString("\n").etaTextPrefix(8192)
+        if (detail.isBlank()) {
+            decision(rpc, reject)
+            return emptyList()
+        }
+        val question = etaQwenQuestionnaire(tool)
+        permissions[id] = Permission(rpc, allow, reject, question)
+        return listOf(EtaLocalCodexEvent.Approval(id, tool?.optString("kind").orEmpty(), detail, question))
+    }
+
+    override fun answer(id: String, allow: Boolean): Boolean {
+        if (permissions[id]?.question != null) return false
+        val choice = permissions.remove(id) ?: return false
+        decision(choice.rpc, if (allow) choice.allow else choice.reject)
+        return true
+    }
+
+    override fun answerQuestion(id: String, answers: Map<Int, String>?): Boolean {
+        val choice = permissions[id] ?: return false
+        val question = choice.question ?: return false
+        val payload = if (answers == null) null else question.answers(answers) ?: return false
+        permissions.remove(id)
+        decision(choice.rpc, if (payload == null) choice.reject else choice.allow, payload)
+        return true
+    }
+
+    override fun steer(receiptId: String, text: String): Boolean = false
+
+    override fun interrupt() {
+        if (phase != Phase.Running) return
+        for (request in permissions.values) decision(request.rpc, null)
+        permissions.clear()
+        write(obj("jsonrpc" to "2.0", "method" to "session/cancel", "params" to obj("sessionId" to checkNotNull(session))).toString())
+    }
+
+    private fun decision(id: Any, option: String?, answers: JSONObject? = null) {
+        val outcome = if (option == null) obj("outcome" to "cancelled") else obj("outcome" to "selected", "optionId" to option)
+        val response = obj("outcome" to outcome)
+        if (answers != null) response.put("answers", answers)
+        write(obj("jsonrpc" to "2.0", "id" to id, "result" to response).toString())
+    }
+
+    private fun request(call: Request, method: String, params: JSONObject) {
+        val id = ++nextId
+        pending[id] = call
+        write(obj("jsonrpc" to "2.0", "id" to id, "method" to method, "params" to params).toString())
+    }
+
+    private fun fail(reason: String): List<EtaLocalCodexEvent> {
+        phase = Phase.Ended
+        return listOf(EtaLocalCodexEvent.Failed(reason))
+    }
+
+    private fun obj(vararg values: Pair<String, Any>) = JSONObject(values.toMap())
+    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else
+        (0 until minOf(length(), 128)).mapNotNull { optJSONObject(it) }
+}

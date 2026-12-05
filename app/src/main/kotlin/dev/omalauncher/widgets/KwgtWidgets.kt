@@ -1,5 +1,7 @@
 package dev.omalauncher.widgets
 
+import android.app.Activity
+import android.app.ActivityManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
@@ -90,6 +92,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
     private val previewQuery = KwgtStatusQuery(5_000L, ::CancellationSignal, CancellationSignal::cancel)
     private val previewFiles by lazy { KwgtPreviewFiles(context.noBackupFilesDir, runtime.proot.runtimeDir) }
     private var previewBusy = false
+    private var captureOrigin: WeakReference<Activity>? = null
 
     fun available() = versionCode() != null && catalog.resolve(PROVIDER) != null
 
@@ -161,6 +164,10 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         when (command) {
             "capabilities" -> return if (args.size == 1) capabilities() else Answer.Usage(KWGT_USAGE)
             "pages" -> return if (args.size == 1) pages() else Answer.Usage(KWGT_USAGE)
+            "capture" -> {
+                val request = KwgtCaptureRequest.parse(args.drop(1)) ?: return Answer.Usage(KWGT_CAPTURE_USAGE)
+                return captureFromBridge(request)
+            }
             "inspect", "preview", "probe" -> {
                 val id = token?.toIntOrNull()?.takeIf { it > 0 }
                 if (args.size != 2 || id == null) return Answer.Usage(KWGT_USAGE)
@@ -222,6 +229,8 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         return install(draft, width, height, origin, preset = preset)
     }
 
+    internal fun hostFace(id: Int): String? = locatedWidget(id)?.face
+
     private fun locatedWidget(id: Int): KwgtPlacementIdentity? {
         if (!widgets.home.acceptsPlacements) return null
         val screen = layout.screen
@@ -232,6 +241,119 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
 
     private fun infoAuthority() = listOf(AUTHORITY, "org.kustom.kwgt.content").firstOrNull {
         context.packageManager.resolveContentProvider(it, 0)?.packageName == PACKAGE
+    }
+
+    fun noteCaptureOrigin(activity: Activity) {
+        captureOrigin = WeakReference(activity)
+    }
+
+    private suspend fun captureFromBridge(request: KwgtCaptureRequest): Answer = try {
+        Answer.Ok(capture(request, exportToArch = true).report())
+    } catch (e: KwgtCaptureProblem) {
+        Answer.Error("${e.reason}: ${e.message}")
+    } catch (e: IOException) {
+        Log.w(TAG, "could not export live launcher frames", e)
+        Answer.Error("storage_unavailable: could not write the launcher capture to Arch")
+    }
+
+    suspend fun capture(request: KwgtCaptureRequest, exportToArch: Boolean = false, explicitOrigin: Activity? = null): KwgtCapture {
+        if (running != null) throw KwgtCaptureProblem("busy", "another KWGT operation is running")
+        val fromHome = catalog.homeFrames.homeFocused()
+        val origin = if (fromHome) null else explicitOrigin ?: captureOrigin?.get()?.takeIf(Activity::hasWindowFocus)
+        val directory = if (exportToArch) runtime.proot.runtimeDir else context.noBackupFilesDir
+        val task = if (origin != null && !origin.isFinishing && !origin.isDestroyed) origin.taskId else null
+        val openHome = !fromHome
+        var before: KwgtCapturePage? = null
+        var selected: KwgtCapturePage? = null
+        var afterPage: Int? = null
+        running = "capture"
+        fun visibleHome() = if (catalog.homeFrames.homeFocused()) widgets.captureHome?.invoke() else null
+        try {
+            if (openHome && runCatching { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) {
+                throw KwgtCaptureProblem("home_not_visible", "open Omalauncher Home and retry")
+            }
+            val initial = withTimeoutOrNull(5_000L) {
+                var now = visibleHome()
+                while (now == null) {
+                    delay(80)
+                    now = visibleHome()
+                }
+                now
+            } ?: throw KwgtCaptureProblem("home_not_visible", "open an unobstructed Omalauncher Home page and retry; Android did not show the launcher")
+            before = initial
+            val screen = initial.screen
+            val id = (request.target as? KwgtCaptureTarget.Widget)?.id
+            val widget = id?.let { locatedWidget(it)?.takeIf { w -> w.screen == screen && bound(it) } }
+            val page = when (val target = request.target) {
+                KwgtCaptureTarget.Current -> initial.pages.first()
+                is KwgtCaptureTarget.Page -> target.number.takeIf { it in widgets.pages || it in initial.pages }
+                is KwgtCaptureTarget.Face -> facePage(screen, target.name)
+                is KwgtCaptureTarget.Widget -> widget?.page
+            } ?: throw KwgtCaptureProblem("target_not_found", "the requested widget or page is not on the active screen; run omalauncher kwgt pages")
+            val face = layout.owner(widgets.itemsByPageOn(screen)[page].orEmpty(), screen)?.key
+            if (page !in initial.pages) {
+                val navigate = widgets.launcherAction ?: throw KwgtCaptureProblem("home_not_visible", "launcher navigation is not ready")
+                afterPage = page
+                navigate("page:$page")
+            }
+            val home = withTimeoutOrNull(4_000L) {
+                var now = visibleHome()
+                while (now == null || now.screen != screen || page !in now.pages) {
+                    delay(70)
+                    now = visibleHome()
+                }
+                now
+            } ?: throw KwgtCaptureProblem("page_not_visible", "the requested page did not settle on this launcher screen")
+            selected = home
+            fun currentRegion(): KwgtHomeFrames.Region? {
+                if (visibleHome() != home ||
+                    layout.owner(widgets.itemsByPageOn(screen)[page].orEmpty(), screen)?.key != face ||
+                    id != null && locatedWidget(id) != widget
+                ) return null
+                return catalog.homeFrames.captureRegion(id?.let(catalog::liveWidget), widgetRequired = id != null)
+            }
+            val region = withTimeoutOrNull(2_000L) {
+                var now = currentRegion()
+                while (now == null && visibleHome() == home) {
+                    delay(70)
+                    now = currentRegion()
+                }
+                now
+            } ?: throw KwgtCaptureProblem("widget_not_visible", "the requested launcher surface is not fully visible")
+            val wallpaperOutsideWindow = runtime.themes.liveWallpaperActive
+            val (samples, images) = captureKwgtImages(catalog.homeFrames, region, request.series, directory) {
+                currentRegion() == region && runtime.themes.liveWallpaperActive == wallpaperOutsideWindow
+            }
+            return KwgtCapture(request, screen, page, home.pages, id, face, wallpaperOutsideWindow, samples, images)
+        } finally {
+            withContext(NonCancellable) {
+                try {
+                    val now = visibleHome()
+                    val old = before
+                    val requested = afterPage
+                    val stillOnCapture = now != null && (now == selected ||
+                        (old != null && now.screen == old.screen && (now == old || requested != null && requested in now.pages)))
+                    if (stillOnCapture && old != null && requested != null && now != old && old.pages.first() in widgets.pages) {
+                        widgets.launcherAction?.invoke("page:${old.pages.first()}")
+                        withTimeoutOrNull(2_000L) {
+                            while (visibleHome() != old && catalog.homeFrames.homeFocused()) delay(60)
+                        }
+                    }
+                    if (stillOnCapture && task != null && origin != null && !origin.isFinishing && !origin.isDestroyed &&
+                        catalog.homeFrames.homeFocused()
+                    ) {
+                        runCatching {
+                            context.getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
+                                val info = it.taskInfo ?: return@firstOrNull false
+                                info.taskId == task && info.topActivity?.className == origin.javaClass.name
+                            }?.moveToFront()
+                        }
+                    }
+                } finally {
+                    running = null
+                }
+            }
+        }
     }
 
     private suspend fun liveProbe(id: Int): Answer {
@@ -1125,7 +1247,7 @@ internal class KwgtWidgets(private val context: Context, private val runtime: Ru
         private const val AUTHORITY = "$PACKAGE.content"
         private const val TAG = "KWGT"
         private const val EDIT_SEED = "omalauncher-kwgt-edit-"
-        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | probe <id> | begin [page|face.owl|new-grid] | edit <id> | apply/check <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/check-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
+        private const val KWGT_USAGE = "omalauncher kwgt capabilities | pages | inspect <id> | preview <id> | capture <id|current|page:<number>|face.owl> [--series] [--label <name>] | probe <id> | begin [page|face.owl|new-grid] | edit <id> | apply/check <draft-id> [<columns> <rows> [<x> <y>]] | layout <draft-id> <columns> <rows> <x> <y> | apply-free/check-free/layout-free <draft-id> <width> <height> <left> <top> | apps <draft-id> <name>"
         private val FIRE = ComponentName(PACKAGE, "org.kustom.lib.tasker.FireReceiver")
         private val PROVIDER = ComponentName(PACKAGE, "$PACKAGE.providers.WidgetProvider1x1")
     }

@@ -36,11 +36,16 @@ class EtaKustomBridgeTest {
     @Test fun nativeAndArchAgentsCanFindTheSameInstalledReference() {
         assertTrue(ETA_AGENT_PROMPT.contains("kwgt_capabilities"))
         assertTrue(ETA_AGENT_PROMPT.contains("/root/.config/omalauncher/kwgt/CAPABILITIES.md"))
+        assertTrue(ETA_AGENT_PROMPT.contains("kwgt_check, then kwgt_commit"))
+        assertTrue(ETA_AGENT_PROMPT.contains("Compose by intent"))
         assertTrue(ETA_LOCAL_HOME_GUIDANCE.contains("omalauncher kwgt capabilities"))
         assertTrue(ETA_LOCAL_HOME_GUIDANCE.contains("omalauncher-kwgt-studio --profile graphite"))
         assertTrue(ETA_LOCAL_HOME_GUIDANCE.contains("~/.config/omalauncher/kwgt/CAPABILITIES.md"))
+        assertTrue(ETA_LOCAL_HOME_GUIDANCE.contains("omalauncher-kwgt-wire <id> <face.owl> <signal-name>"))
+        assertFalse(ETA_LOCAL_HOME_GUIDANCE.contains("omalauncher-kwgt-wire 160"))
         for (file in listOf("CAPABILITIES.md", "face-graphite.owl", "preset-graphite.json")) {
             assertTrue(file, File("src/main/assets/kwgt", file).length() > 0)
         }
+        assertTrue(File("src/main/assets/kwgt/CAPABILITIES.md").readText().contains("## Compose by intent"))
     }
 }

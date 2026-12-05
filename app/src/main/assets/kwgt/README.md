@@ -1,8 +1,10 @@
 # Create or edit a Kustom Widget (KWGT)
 
-KWGT is an Android widget rendered by Kustom Widget, not an OWL program. You can create it from a running Codex chat that can execute commands in the phone's Omalauncher Linux guest, including an existing GPT connection to that Codex. Don't ask the user to start a second agent. KWGT can share a regular home grid with OWL or sit over a full-screen OWL face.
+KWGT is an Android widget rendered by Kustom Widget, not an OWL program. Use Eta's native KWGT tools for simple recipes, or create a full preset from the current coding agent that has terminal access to Omalauncher's Arch guest. Don't ask the user to start a second agent. KWGT can share a regular home grid with OWL or sit over a full-screen OWL face.
 
-For custom designs, read [CAPABILITIES.md](CAPABILITIES.md). It maps visual ideas to verified modules, live data, and real tap actions. Use the native workflow below directly from the current chat. It does not need Kustom Remote Editor, a LAN address, a token, a root hook, or an app switch. An Android first-time widget bind and Kustom-specific data permissions can still require the user's approval.
+Start from [Compose by intent](CAPABILITIES.md#compose-by-intent) for layouts, real data, multi-state cards, taps, Flows and external signals. Read just the relevant sections for the request. Use the workflow below from the current chat. It does not need Kustom Remote Editor, a LAN address, a token, a root hook, or an app switch. An Android first-time widget bind and Kustom-specific data permissions can still require the user's approval.
+
+For a capability question or diagnosis begin with `omalauncher kwgt capabilities`, `pages` or `inspect` as appropriate. These do not bind or apply a preset. For a requested design, resolve its real screen, widget ID and placement first. Use `check` before `apply` or `check-free` before `apply-free`, with the same intended dimensions for a new widget. For an edit, omit dimensions and keep the same ID. Don't allocate a new draft when all the user wants is to read status.
 
 ## Build an interactive screen from the same chat
 
@@ -21,6 +23,23 @@ Start from `preset-interactive.json` for a full native design. The shipped `face
 - Use named `internal_title` values for the layers you expect to edit later. An app shortcut uses the `tap` returned for the exact component in `kwgt apps`, not a guessed package. The example uses native `MUSIC` events for playback (optional `PREVIOUS` and `NEXT` actions) and `mi(...)` for titles and cover. If the OS or Kustom has no current track, forecast or other data, show a fallback instead of inventing a value. This does not turn KWGT into a live wallpaper or guarantee continuous animations.
 
 After applying, confirm `id`, `face` and `frame` in the reply and in `omalauncher kwgt pages`. Then run `omalauncher kwgt inspect <id>` for the placed widget's title and confirmation. `omalauncher kwgt preview <id>` requests an optional thumbnail from Kustom. It can be unavailable or contain cached pixels, and does not prove that a tap worked. If Kustom offers no preview, state that instead of claiming the rendered widget was inspected. OWL preview from `owl-check` is separate and does not composite the native Kustom layer.
+
+### Read the actual launcher window
+
+```sh
+omalauncher kwgt capture 172 --label before
+omalauncher kwgt capture 172 --label after
+omalauncher kwgt capture 172 --series
+omalauncher kwgt capture current
+omalauncher kwgt capture amber-face.owl
+omalauncher kwgt capture page:-1
+```
+
+Use the real ID or page from `omalauncher kwgt pages`. Capture reads Omalauncher's focused Home window after the page settles. With a widget ID, it returns `images.home.path` and `images.widget.path` from the same frame. A series adds `images.series.path`, a contact sheet with the actual elapsed time printed on each image. The report names the source `launcher_window` and records the screen, page, widget ID, and capture time. The command can briefly show the target page and then returns to the previous page when it is safe to do so. It does not import, edit, or trigger anything in KWGT.
+
+Open the PNGs with an image-capable tool, for example Codex `view_image`. If a model or client cannot read the images, report that rather than describing the result from a path or thumbnail. In the launcher chat, **+ → Live launcher capture** puts the frame or series directly in the draft as image attachments. The result is not uploaded or sent until the user sends that draft. CLI files are temporary, with up to 12 recent sets retained for up to 30 minutes as the capture directory is reused.
+
+For a clock, use the widget ID with `--series` and compare the drawn digits against the actual sample times. The sampler requests up to 25 frames at 250 ms intervals over six seconds, which is not a video. A partial series identifies missed samples. A complete series only rules out defects visible in these samples. The window does not include system overlays or a wallpaper drawn in a separate Android layer. If Home is blocked or the page changes, retry with Home visible. Never treat a cached preview as a successful live capture.
 
 Useful references: [Kustom groups](https://docs.kustom.rocks/docs/general_information/groups_explained/), [globals](https://docs.kustom.rocks/docs/reference/globals/), [layer switching](https://docs.kustom.rocks/docs/recipes/layers/switch_layout/), [touch actions](https://docs.kustom.rocks/docs/common_issues/disable_touch_kwgt/), [music data](https://docs.kustom.rocks/docs/reference/functions/mi/), [thumbnail provider](https://docs.kustom.rocks/docs/developers/space_info_provider/). The shipped artwork is original. The native format was cross-checked against the unlocked [Genshin DailyNote export](https://github.com/YifePlayte/Genshin-DailyNote-KWGT/blob/ad572c22acc44796b0dc8f414fe235a07b270f6e/preset.json) and [KWGT Music Player export](https://github.com/ajs808/kwgt-music-player/blob/94f095b79860a7a362c1ad3ad5742083dc6b9441/preset.json).
 
@@ -70,7 +89,7 @@ An edit does not rebind the widget or move it. `operation: updated` means KWGT c
 
 On OWL level 31, buttons can send the same signal as the live probe. Use `onTap: kwgtSignal("etaowlt", "1")` for On and `"0"` for Off. In KWGT read the launcher value with `$br(omalauncher,etaowlt)$`. A KWGT global read with `gv()` is separate. This does not open the editor, need a network connection, or change the KWGT preset on each tap.
 
-To migrate an existing On/Off test pair previously wired with `url("kwgt://global/…")`, run `omalauncher-kwgt-wire 160 amber-face.owl etaowlt` when the user has asked to connect those exact buttons and that receiver. The command checks the pair and widget ID, keeps both originals in its reported backup, compiles the changed face, and updates the same KWGT widget in place. If interrupted, the same arguments continue without placing another widget. `tapVerified: false` means a real tap on Home has not been tested. `kwgt probe` verifies the shared Android transport, not the physical OWL button.
+To migrate an existing On/Off pair previously wired with `url("kwgt://global/…")`, use `omalauncher-kwgt-wire <id> <face.owl> <signal-name>` when the user asks to connect those exact buttons and receiver. Resolve the real ID and face with `kwgt pages` and verify their identity first. The command checks the pair and widget ID, keeps both originals in its reported backup, compiles the changed face, and updates the same KWGT widget in place. If interrupted, the same arguments continue without placing another widget. `tapVerified: false` means a real tap on Home has not been tested. `kwgt probe` verifies the shared Android transport, not the physical OWL button.
 
 Run `omalauncher kwgt probe <id>` on an explicitly selected Omalauncher-created KWGT, for example the temporary receiver №160 on Amber. Leave the phone unlocked so the launcher can show the widget. No manual taps, server, or editor are needed. The command keeps that widget's original archive and adds a temporary marker to a copy of the preset. It reads four distinct marker colors from the live Home window before and after sending Android `SEND_VAR` broadcasts. It then restores the original archive on the same Android widget ID. It does not record or send the screen off the phone. Unarchived edits made manually in KWGT are not a supported starting point.
 

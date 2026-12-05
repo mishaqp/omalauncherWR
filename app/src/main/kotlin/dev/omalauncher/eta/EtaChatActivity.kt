@@ -3,10 +3,12 @@ package dev.omalauncher.eta
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,12 +30,18 @@ class EtaChatActivity : InstantActivity() {
     private var surface by mutableStateOf<Surface?>(null)
     private var generation = 0L
     private var started = false
+    private val appearancePrefs by lazy { getSharedPreferences("eta-chat-appearance", Context.MODE_PRIVATE) }
+    private var appearance by mutableStateOf(EtaChatAppearance())
 
     override fun create(savedInstanceState: Bundle?) {
         runtime.start()
         attach(savedInstanceState?.takeIf { it.containsKey(EXTRA_ORIGIN) } ?: intent.extras)
         if (isTaskRoot) describeTask(getString(R.string.eta_chat_title), null)
-        setInstantContent {
+        val savedTheme = appearancePrefs.getString("theme", null)
+        appearance = EtaChatAppearance(EtaChatTheme.entries.firstOrNull { it.name == savedTheme } ?: EtaChatTheme.Light,
+            appearancePrefs.getBoolean("monochrome", false))
+        val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        setInstantContent(lightBars = !appearance.dark(systemDark), lightOverride = { !appearance.dark(isSystemInDarkTheme()) }) {
             val current = surface ?: return@setInstantContent
             val focus = LocalFocusManager.current
             val keyboard = LocalSoftwareKeyboardController.current
@@ -48,10 +56,20 @@ class EtaChatActivity : InstantActivity() {
             }
             BackHandler(onBack = close)
             key(current.generation) {
-                EtaChatScreen(
-                    current.model, current.entry.target, onClose = close,
-                    onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
-                )
+                EtaChatColors(appearance.dark(isSystemInDarkTheme()), appearance.monochrome) {
+                    EtaChatScreen(
+                        current.model, appearance, onAppearance = { selection ->
+                            appearance = selection
+                            appearancePrefs.edit().putString("theme", selection.theme.name).putBoolean("monochrome", selection.monochrome).apply()
+                        }, onClose = close,
+                        onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
+                        onLiveCapture = { target, series ->
+                            focus.clearFocus(force = true)
+                            keyboard?.hide()
+                            current.model.addLiveCapture(this@EtaChatActivity, target, series)
+                        },
+                    )
+                }
             }
         }
     }
@@ -67,6 +85,11 @@ class EtaChatActivity : InstantActivity() {
         super.onStart()
         started = true
         surface?.model?.setSurfaceVisible(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        runtime.kwgt.noteCaptureOrigin(this)
     }
 
     override fun onStop() {

@@ -94,7 +94,10 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> =
     messages.filter { (it.role == "assistant" && it.text.isNotBlank()) ||
         (it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty())) }
-        .map { EtaMessage(it.role, it.text, attachmentNames = if (it.role == "user") it.attachmentNames else emptyList()) }
+        .map {
+            if (it.role == "user") EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames)
+            else EtaMessage(it.role, it.text)
+        }
 
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")

@@ -52,12 +52,12 @@ import androidx.compose.ui.window.DialogProperties
 import dev.omalauncher.R
 
 @Composable
-internal fun EtaWorkspaceControl(model: EtaChatModel) {
+internal fun EtaWorkspaceControl(model: EtaChatModel, compact: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.eta_workspace_title)
     val name = model.workspace?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { "/" }
         ?: stringResource(R.string.eta_workspace_arch)
-    EtaOptionButton(name, title, model.canChangeWorkspace, folder = true) { open = true }
+    EtaOptionButton(name, title, model.canChangeWorkspace, folder = true, compact = compact) { open = true }
     if (open) EtaWorkspaceSheet(model, title) { open = false }
 }
 
@@ -98,7 +98,8 @@ internal fun EtaArchAccessControl(model: EtaChatModel, showLabel: Boolean) {
         ) {
             EtaAccessMark(ink, hasFull)
             if (showLabel) {
-                EtaText(mode, Modifier.weight(1f, fill = false), color = ink, size = 12, maxLines = 1)
+                EtaText(stringResource(if (hasFull) R.string.eta_chat_access_full else R.string.eta_chat_access_short),
+                    Modifier.weight(1f, fill = false), color = ink, size = 12, maxLines = 1)
                 EtaMark(EtaIcon.Chevron, ink, Modifier.size(10.dp))
             }
         }
@@ -160,12 +161,14 @@ private fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () ->
 }
 
 @Composable
-internal fun EtaReasoningControl(model: EtaChatModel) {
+internal fun EtaReasoningControl(model: EtaChatModel, compact: Boolean) {
     if (model.consoleAgent != null) return
     val profile = model.config?.takeIf { it.provider == EtaProviderId.CODEX } ?: return
     var open by rememberSaveable(profile.profileKey) { mutableStateOf(false) }
     val title = stringResource(R.string.eta_reasoning_title)
-    EtaOptionButton(stringResource(profile.effectiveReasoning.label()), title, model.canChooseOptions, folder = false) { open = true }
+    EtaOptionButton(stringResource(profile.effectiveReasoning.label()), title, model.canChooseOptions, folder = false, compact = compact) {
+        open = true
+    }
     if (open) {
         LaunchedEffect(profile.profileKey) { model.refreshCodexCatalog(force = false) }
         EtaOptionSheet(title, { open = false }) {
@@ -190,7 +193,7 @@ internal fun EtaReasoningControl(model: EtaChatModel) {
     }
 }
 
-private fun EtaReasoningEffort?.label(): Int = when (this) {
+internal fun EtaReasoningEffort?.label(): Int = when (this) {
     null -> R.string.eta_reasoning_auto
     EtaReasoningEffort.NONE -> R.string.eta_reasoning_none
     EtaReasoningEffort.MINIMAL -> R.string.eta_reasoning_minimal
@@ -249,19 +252,21 @@ private fun EtaOptionRow(
 }
 
 @Composable
-private fun EtaOptionButton(text: String, title: String, enabled: Boolean, folder: Boolean, onClick: () -> Unit) {
+private fun EtaOptionButton(text: String, title: String, enabled: Boolean, folder: Boolean, compact: Boolean, onClick: () -> Unit) {
     val colors = etaUi
     val shape = RoundedCornerShape(20.dp)
-    Box(Modifier.heightIn(min = 48.dp).clip(shape)
-        .semantics { contentDescription = title }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    Box(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).clip(shape)
+        .semantics { contentDescription = title; stateDescription = text }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Row(Modifier.widthIn(max = 132.dp).height(32.dp)
+        Row(Modifier.widthIn(max = 104.dp).height(32.dp)
             .background(colors.raised, shape).border(1.dp, colors.outline.copy(alpha = .37f), shape).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (folder) EtaFolderMark() else EtaMark(EtaIcon.Settings, colors.secondary, Modifier.size(12.dp))
-            EtaText(text, Modifier.weight(1f, fill = false), color = if (enabled) colors.text else colors.secondary,
-                size = 12, maxLines = 1)
-            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(10.dp))
+            if (!compact) {
+                EtaText(text, Modifier.weight(1f, fill = false), color = if (enabled) colors.text else colors.secondary,
+                    size = 12, maxLines = 1)
+                EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(10.dp))
+            }
         }
     }
 }

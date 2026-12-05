@@ -2,6 +2,7 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.eta.EtaEntryOrigin
 
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
@@ -33,6 +34,7 @@ import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.editKwgtCommand
+import dev.omalauncher.widgets.KwgtCapturePage
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -342,6 +344,19 @@ internal fun HomeScreen(
         }
     }
     val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val captureHome by rememberUpdatedState {
+        val pages = currentSlots.getOrNull(pager.settledPage)
+        if (engine.loaded && engine.home.acceptsPlacements && engine.layout.screen == screen && !launcherCovered &&
+            !editing && arrange.carry == null && !terminals.locked && !terminals.typing && !imeVisible &&
+            state.promptRequest == null && !pager.isScrollInProgress && showPage == null && state.requestedPage == null &&
+            !pages.isNullOrEmpty()
+        ) KwgtCapturePage(screen, pages) else null
+    }
+    DisposableEffect(engine) {
+        val visible = { captureHome() }
+        engine.captureHome = visible
+        onDispose { if (engine.captureHome === visible) engine.captureHome = null }
+    }
     val offerBack = offerFaceDrawerMenuOnBack(
         swipeUp = runtime.gestures.swipeUp,
         onFace = faceMenuPage != null,
@@ -486,7 +501,7 @@ internal fun HomeScreen(
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
                         if (item is WidgetItem && spec != null && !engine.isAgentWidget(spec)) EditAction(stringResource(R.string.eta_chat_title)) {
                             state.editing = null
-                            runtime.openEta(spec.file.name, EtaEntryOrigin.Widget)
+                            runtime.openAiChat(spec.file.name, EtaEntryOrigin.Widget)
                         }
                         if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
@@ -500,7 +515,7 @@ internal fun HomeScreen(
                             if (editable) {
                                 EditAction(stringResource(R.string.eta_chat_title)) {
                                     state.editing = null
-                                    runtime.openEta("kwgt:${item.id}", EtaEntryOrigin.Widget)
+                                    runtime.openAiChat("kwgt:${item.id}", EtaEntryOrigin.Widget)
                                 }
                                 val agent = runtime.agents.default?.name
                                 val label = if (agent == null) stringResource(R.string.home_edit) else stringResource(R.string.kwgt_edit_in_agent, agent)

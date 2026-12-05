@@ -13,6 +13,7 @@ internal data class EtaLocalChat(
     val agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
     val restoreCliPermissions: Boolean = false,
     val fullArchAccess: Boolean = false,
+    val settings: EtaConsoleSettings = EtaConsoleSettings(),
 ) {
     init { require(threadId == null || agent.validThreadId(threadId)) }
 }
@@ -233,12 +234,15 @@ internal class EtaConversationArchive(
         val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
         if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
         return EtaLocalChat(thread, agent, restoreCliPermissions = !value.optBoolean("cli_approval_by_default"),
-            fullArchAccess = value.optBoolean("full_arch_access"))
+            fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")))
     }
 
     private fun encodeLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
         .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions)
-        .apply { if (value.fullArchAccess) put("full_arch_access", true) }
+        .apply {
+            if (value.fullArchAccess) put("full_arch_access", true)
+            if (!value.settings.isEmpty) put("options_v1", value.settings.encode())
+        }
 
     private fun localChatRecord(existing: JSONObject?, requested: EtaLocalChat?): JSONObject? {
         if (requested == null) return existing
@@ -256,6 +260,19 @@ internal class EtaConversationArchive(
         val local = decodeLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
         val updated = local.copy(fullArchAccess = enabled,
             restoreCliPermissions = local.restoreCliPermissions || local.fullArchAccess || enabled)
+        if (updated != local) {
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeLocalChat(updated)) else it }))
+        }
+        updated
+    }
+
+    fun setLocalOptions(id: String, expected: String?, options: EtaConsoleSettings): EtaLocalChat = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+        if (entry.revision != expected) throw EtaHistoryConflict()
+        val local = decodeLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
+        val updated = local.copy(settings = options)
         if (updated != local) {
             write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeLocalChat(updated)) else it }))
         }

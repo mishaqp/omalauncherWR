@@ -29,6 +29,7 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -178,38 +179,7 @@ internal suspend fun loadEtaAttachment(context: Context, uri: Uri): EtaAttachmen
                 if (descriptor.length > IMAGE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
                 descriptor.createInputStream().buffered().use { input ->
                     active.set(input)
-                    check()
-                    input.mark(16)
-                    val header = ByteArrayOutputStream(16)
-                    while (header.size() < 16) {
-                        check()
-                        val byte = input.read()
-                        if (byte < 0) break
-                        header.write(byte)
-                    }
-                    input.reset()
-                    val image = etaRasterAttachment(type, name, header.toByteArray())
-                    val limit = if (image) IMAGE_LIMIT else TEXT_LIMIT
-                    val expected = descriptor.length
-                    fun copy(output: OutputStream) = copyEtaAttachment(input, output, limit, expected, check)
-                    val label = etaAttachmentName(name, image)
-                    if (!image) {
-                        val bytes = ByteArrayOutputStream()
-                        copy(bytes)
-                        EtaAttachment.Text(label, etaAttachmentText(bytes.toByteArray()))
-                    } else {
-                        val temp = File.createTempFile("eta-image-", ".tmp", context.cacheDir)
-                        try {
-                            RandomAccessFile(temp, "rw").use { spool ->
-                                if (!temp.delete()) fail(EtaAttachmentFailure.Unreadable)
-                                val length = copy(Channels.newOutputStream(spool.channel))
-                                val source = spool.channel.map(FileChannel.MapMode.READ_ONLY, 0L, length.toLong())
-                                EtaAttachment.Image(label, normalizeEtaImage(source, check))
-                            }
-                        } finally {
-                            if (temp.exists()) temp.delete()
-                        }
-                    }
+                    decodeEtaAttachment(context, input, name, type, descriptor.length, check)
                 }
             } ?: fail(EtaAttachmentFailure.Unreadable)
             check()
@@ -225,6 +195,56 @@ internal suspend fun loadEtaAttachment(context: Context, uri: Uri): EtaAttachmen
             continuation.resumeWithException(EtaAttachmentLoadException(EtaAttachmentFailure.TooLarge))
         } finally {
             active.set(null)
+        }
+    }
+}
+
+internal suspend fun loadEtaArchAttachment(context: Context, file: File): EtaAttachment = withContext(Dispatchers.IO) {
+    val contextJob = coroutineContext
+    val check = { contextJob.ensureActive() }
+    try {
+        val size = file.length()
+        if (size > IMAGE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
+        file.inputStream().buffered().use { decodeEtaAttachment(context, it, file.name, null, size, check) }
+    } catch (e: ImageDecoder.DecodeException) {
+        fail(EtaAttachmentFailure.Unsupported)
+    } catch (_: OutOfMemoryError) {
+        fail(EtaAttachmentFailure.TooLarge)
+    }
+}
+
+private fun decodeEtaAttachment(
+    context: Context, input: InputStream, name: String?, type: String?, expected: Long, check: () -> Unit,
+): EtaAttachment {
+    check()
+    input.mark(16)
+    val header = ByteArrayOutputStream(16)
+    while (header.size() < 16) {
+        check()
+        val byte = input.read()
+        if (byte < 0) break
+        header.write(byte)
+    }
+    input.reset()
+    val image = etaRasterAttachment(type, name, header.toByteArray())
+    val limit = if (image) IMAGE_LIMIT else TEXT_LIMIT
+    fun copy(output: OutputStream) = copyEtaAttachment(input, output, limit, expected, check)
+    val label = etaAttachmentName(name, image)
+    return if (!image) {
+        val bytes = ByteArrayOutputStream()
+        copy(bytes)
+        EtaAttachment.Text(label, etaAttachmentText(bytes.toByteArray()))
+    } else {
+        val temp = File.createTempFile("eta-image-", ".tmp", context.cacheDir)
+        try {
+            RandomAccessFile(temp, "rw").use { spool ->
+                if (!temp.delete()) fail(EtaAttachmentFailure.Unreadable)
+                val length = copy(Channels.newOutputStream(spool.channel))
+                val source = spool.channel.map(FileChannel.MapMode.READ_ONLY, 0L, length.toLong())
+                EtaAttachment.Image(label, normalizeEtaImage(source, check))
+            }
+        } finally {
+            if (temp.exists()) temp.delete()
         }
     }
 }

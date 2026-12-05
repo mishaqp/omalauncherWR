@@ -52,6 +52,8 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   confirm an existing KWGT and its placement
        omalauncher kwgt preview <id>
                                   request a temporary PNG from Kustom when available
+       omalauncher kwgt capture <id|current|page:<number>|face.owl> [--series] [--label <name>]
+                                  take a live launcher PNG and KWGT crop, or a timed 6-second series
        omalauncher kwgt begin [<page>|<face.owl>|new-grid]
                                   create a draft for the target in this session
        omalauncher kwgt edit <id> open a launcher-created KWGT draft for editing
@@ -93,7 +95,8 @@ Words that start with - are kept for options; put -- before one meant as
 a title, text or file (omalauncher notify -- "-5 degrees out").
 /sdcard holds only files Linux put there itself (any in Download and
 Documents); the rest of the phone's files are reached through the folders.
-Times are Unix seconds. Prints JSON and exits 0, or says why not on stderr:
+Times are Unix seconds unless the field names specify another unit. Prints
+JSON and exits 0, or says why not on stderr:
   1  nothing to say (no fix yet, no AirPods connected, no such file...)
   2  wrong arguments
   3  the launcher isn't allowed it: a widget showing it asks, or Android's
@@ -117,9 +120,10 @@ case $1 in
   -h | --help | help) usage help ;;
   --version) set -- version ;;
 esac
-# No command has options yet: one given is refused, so adding some later breaks no script.
 cmd=$1
 shift
+capture=
+[[ $cmd == kwgt && ${1-} == capture ]] && capture=1
 words=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -130,8 +134,12 @@ while [ $# -gt 0 ]; do
       ;;
     -h | --help) usage help ;;
     -?*)
-      echo "omalauncher: $cmd has no option $1 (put -- before a word that starts with -)" >&2
-      exit 2
+      if [[ -n $capture && ( $1 == --series || $1 == --label ) ]]; then
+        words+=("$1")
+      else
+        echo "omalauncher: $cmd has no option $1 (put -- before a word that starts with -)" >&2
+        exit 2
+      fi
       ;;
     *) words+=("$1") ;;
   esac
@@ -188,6 +196,8 @@ case $1 in
       [ $# -le 3 ] || usage
     elif [[ ${2-} == edit || ${2-} == inspect || ${2-} == preview || ${2-} == probe ]]; then
       [ $# -eq 3 ] || usage
+    elif [ "${2-}" = capture ]; then
+      [ $# -ge 3 ] && [ $# -le 6 ] || usage
     elif [[ ${2-} == layout || ${2-} == apply-free || ${2-} == check-free || ${2-} == layout-free ]]; then
       [ $# -eq 7 ] || usage
     else

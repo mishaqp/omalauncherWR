@@ -1,0 +1,123 @@
+package dev.omalauncher.eta
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EtaConsoleOptionsTest {
+    private val session = "48f499fa-a064-4d12-83b8-d6f943ffc8a7"
+    private val frames = mutableListOf<JSONObject>()
+
+    @Test fun codexReadsItsOwnCatalogueWithoutStartingAConversation() {
+        val protocol = EtaLocalCodexProtocol { frames += JSONObject(it) }
+        protocol.openOptions("/root/widgets", null)
+        reply(protocol, "{}")
+        assertEquals("config/read", method())
+        assertEquals("/root/widgets", params().getString("cwd"))
+        reply(protocol, """{"config":{"model":"gpt-6.2-sol","model_reasoning_effort":"medium","service_tier":null}}""")
+        assertEquals("model/list", method())
+        val catalogue = (reply(protocol, codexModels()).single() as EtaLocalCodexEvent.Options).catalogue
+        assertFalse(frames.any { it.optString("method").startsWith("thread/") })
+        assertEquals(EtaConsoleSettings("gpt-6.2-sol", "medium", "default"), catalogue.current)
+        val model = catalogue.models.single()
+        assertEquals(listOf("low", "medium", "ultra"), model.reasoning.map { it.id })
+        assertEquals(listOf("default", "priority"), model.speed.map { it.id })
+        assertEquals("Fast", model.speed.last().name)
+    }
+
+    @Test fun codexRevalidatesAndSendsOptionsInTheRealTurnFrame() {
+        val protocol = codexReady()
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("gpt-6.2-sol", "ultra", "priority"))
+        assertEquals("model/list", method())
+        assertTrue(reply(protocol, codexModels()).isEmpty())
+        assertEquals("turn/start", method())
+        assertEquals("gpt-6.2-sol", params().getString("model"))
+        assertEquals("ultra", params().getString("effort"))
+        assertEquals("priority", params().getString("serviceTier"))
+        assertEquals("Hello", params().getJSONArray("input").getJSONObject(0).getString("text"))
+    }
+
+    @Test fun codexRefusesAStaleTierBeforeSendingThePrompt() {
+        val protocol = codexReady()
+        protocol.configuredTurn("Do not send on a different tier", emptyList(), EtaConsoleSettings("gpt-6.2-sol", "medium", "priority"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(protocol, codexModels(fast = false)))
+        assertFalse(frames.any { it.optString("method") == "turn/start" })
+    }
+
+    @Test fun qwenInspectsTheSelectedModelInTheSeparateOptionsSession() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.openOptions("/root/widgets", "qwen4-max")
+        qwenInitialized(protocol)
+        reply(protocol, qwenOptions(active = "qwen3.8-flash", effort = "low"))
+        assertEquals("session/set_config_option", method())
+        assertEquals("model", params().getString("configId"))
+        assertEquals("qwen4-max", params().getString("value"))
+        val catalogue = (reply(protocol, qwenOptions(active = "qwen4-max", effort = "medium")).single() as EtaLocalCodexEvent.Options).catalogue
+        assertEquals(EtaConsoleSettings("qwen4-max", "medium"), catalogue.current)
+        assertEquals(listOf("qwen4-max", "qwen3.8-flash"), catalogue.models.map { it.id })
+        assertEquals(listOf("medium", "high"), catalogue.model(null)?.reasoning?.map { it.id })
+        assertTrue(catalogue.model(null)?.speed?.isEmpty() == true)
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+    }
+
+    @Test fun qwenWaitsForModelAndReasoningReceiptsBeforePrompting() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        qwenInitialized(protocol)
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(session, "qwen3.8-flash")), reply(protocol, qwenOptions("qwen3.8-flash", "low")))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("qwen4-max", "high"))
+        assertEquals("model", params().getString("configId"))
+        reply(protocol, qwenOptions("qwen4-max", "medium"))
+        assertEquals("reasoning_effort", params().getString("configId"))
+        assertEquals("high", params().getString("value"))
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+        reply(protocol, qwenOptions("qwen4-max", "high"))
+        assertEquals("session/prompt", method())
+        assertEquals("Hello", params().getJSONArray("prompt").getJSONObject(0).getString("text"))
+    }
+
+    @Test fun qwenDoesNotPromptWhenItReportsItDidNotApplyTheSelection() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        qwenInitialized(protocol)
+        reply(protocol, qwenOptions("qwen4-max", "medium"))
+        protocol.configuredTurn("Do not send yet", emptyList(), EtaConsoleSettings("qwen4-max", "high"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(protocol, qwenOptions("qwen4-max", "medium")))
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+    }
+
+    private fun codexReady(): EtaLocalCodexProtocol {
+        val protocol = EtaLocalCodexProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        reply(protocol, "{}")
+        reply(protocol, """{"thread":{"id":"$session"},"model":"gpt-6.2-sol","reasoningEffort":"medium"}""")
+        return protocol
+    }
+
+    private fun method() = frames.last().getString("method")
+    private fun params() = frames.last().getJSONObject("params")
+    private fun reply(protocol: EtaConsoleProtocol, result: String): List<EtaLocalCodexEvent> {
+        val id = frames.last().getInt("id")
+        return protocol.read("""{"jsonrpc":"2.0","id":$id,"result":$result}""")
+    }
+
+    private fun qwenInitialized(protocol: EtaQwenProtocol) {
+        reply(protocol, """{"protocolVersion":1,"agentCapabilities":{"loadSession":true}}""")
+        assertEquals("session/new", method())
+    }
+
+    private fun codexModels(fast: Boolean = true): String {
+        val tiers = if (fast) """[{"id":"priority","name":"Fast","description":"2x speed, increased usage"}]""" else "[]"
+        return """{"data":[{"model":"gpt-6.2-sol","displayName":"GPT-6.2-Sol","isDefault":true,
+            "defaultReasoningEffort":"medium","serviceTiers":$tiers,
+            "supportedReasoningEfforts":[{"reasoningEffort":"low"},{"reasoningEffort":"medium"},{"reasoningEffort":"ultra"}]}]}"""
+    }
+
+    private fun qwenOptions(active: String, effort: String) = """{"sessionId":"$session","configOptions":[
+        {"id":"model","category":"model","type":"select","currentValue":"$active",
+          "options":[{"value":"qwen4-max","name":"Qwen4 Max"},{"value":"qwen3.8-flash","name":"Qwen3.8 Flash"}]},
+        {"id":"reasoning_effort","category":"thought_level","type":"select","currentValue":"$effort",
+          "options":[{"value":"medium","name":"Medium"},{"value":"high","name":"High"}]}]}"""
+}

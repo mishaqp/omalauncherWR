@@ -48,7 +48,7 @@ fun AgentsScreen(
                 ActionsRow(
                     modifier = Modifier.card(10.dp),
                     actions = {
-                        BracketAction(stringResource(R.string.agents_open), Palette.green, Modifier.takesPassedKeys()) { runtime.openEta() }
+                        BracketAction(stringResource(R.string.agents_open), Palette.green, Modifier.takesPassedKeys()) { runtime.openAiChat() }
                     },
                 ) {
                     BasicText(stringResource(R.string.eta_chat_title), style = Mono.copy(fontSize = TextSize.Item))

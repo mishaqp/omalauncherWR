@@ -8,11 +8,14 @@ internal const val ETA_LOCAL_STEER_LIMIT = 16_000
 internal sealed interface EtaLocalCodexEvent {
     data object TurnActive : EtaLocalCodexEvent
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
-    data class Ready(val threadId: String) : EtaLocalCodexEvent
+    data class Ready(val threadId: String, val modelId: String? = null) : EtaLocalCodexEvent
     data class Text(val delta: String) : EtaLocalCodexEvent
-    data class Activity(val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false) : EtaLocalCodexEvent
-    data class Approval(val id: String, val kind: String, val detail: String) : EtaLocalCodexEvent
+    data class Activity(
+        val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val capture: EtaCaptureEvidence? = null,
+    ) : EtaLocalCodexEvent
+    data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
+    data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
     data class Done(val text: String) : EtaLocalCodexEvent
     data class Failed(val reason: String) : EtaLocalCodexEvent
     data object Interrupted : EtaLocalCodexEvent
@@ -23,6 +26,7 @@ internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.m
 
 internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
     private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, Ended }
+    private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
 
     private var state = State.Idle
     private var resume: String? = null
@@ -41,6 +45,11 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     private val early = mutableListOf<JSONObject>()
     private var earlyBytes = 0
     private val models = linkedMapOf<String, EtaCodexModel>()
+    private val offers = linkedMapOf<String, EtaConsoleModelOptions>()
+    private var optionsOnly = false
+    private var options = EtaConsoleSettings()
+    private var defaultModel: String? = null
+    private var configured: ConfiguredTurn? = null
     private val cursors = mutableSetOf<String>()
     private val approvals = mutableMapOf<String, Any>()
     private var nextApproval = 0
@@ -70,9 +79,18 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     }
 
     @Synchronized
+    override fun openOptions(cwd: String, model: String?) {
+        check(state == State.Idle)
+        optionsOnly = true
+        open(null, cwd, "")
+    }
+
+    @Synchronized
     override fun listModels() {
         check(state == State.Ready && "model/list" !in pending.values)
         models.clear()
+        offers.clear()
+        defaultModel = null
         cursors.clear()
         request("model/list", obj("limit" to 100))
     }
@@ -83,6 +101,19 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
         require(model == null || model in models)
         require(effort == null || effort in models[model]?.reasoning?.levels.orEmpty())
+        sendTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
+    }
+
+    @Synchronized
+    override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        if (settings.isEmpty) return turn(prompt, attachments)
+        check(state == State.Ready && !stopping && configured == null)
+        configured = ConfiguredTurn(prompt, attachments, settings)
+        listModels()
+    }
+
+    private fun sendTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
         val content = etaAttachmentMessage(prompt, attachments, EtaProviderId.CODEX).get("content")
         val input = JSONArray()
         if (content is String) input.put(obj("type" to "text", "text" to content))
@@ -98,8 +129,9 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             }
         }
         val params = obj("threadId" to thread, "input" to input)
-        model?.let { params.put("model", it) }
-        effort?.let { params.put("effort", it.wire) }
+        settings.model?.let { params.put("model", it) }
+        settings.reasoning?.let { params.put("effort", it) }
+        settings.speed?.let { params.put("serviceTier", it) }
         state = State.Starting
         request("turn/start", params)
     }
@@ -192,12 +224,20 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         "initialize" -> {
             if (result == null) fail("initialize_failed") else {
                 write(obj("method" to "initialized").toString())
-                state = State.Opening
-                if (restoreGuestPermissions) {
+                state = if (optionsOnly) State.Ready else State.Opening
+                if (optionsOnly) {
+                    request("config/read", obj("cwd" to cwd, "includeLayers" to false))
+                } else if (restoreGuestPermissions) {
                     request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
                 } else openTarget()
                 emptyList()
             }
+        }
+        "config/read" -> {
+            val config = result?.optJSONObject("config")
+            options = EtaConsoleSettings(config?.optionId("model"), config?.optionId("model_reasoning_effort"), config?.optionId("service_tier"))
+            listModels()
+            emptyList()
         }
         "probePermissions" -> probePermissions(result)
         "releasePermissionProbe" -> {
@@ -220,8 +260,9 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
                 fail("thread_busy")
             } else {
                 thread = id
+                options = EtaConsoleSettings(result?.optionId("model"), result?.optionId("reasoningEffort"), result?.optionId("serviceTier"))
                 state = State.Ready
-                listOf(EtaLocalCodexEvent.Ready(id))
+                listOf(EtaLocalCodexEvent.Ready(id, options.model))
             }
         }
         "turn/start" -> {
@@ -358,13 +399,16 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             "webSearch" -> (item.opt("query") as? String).orEmpty().etaTextPrefix(240)
             else -> return emptyList()
         }
+        val failed = item.optString("status") in setOf("failed", "declined", "cancelled") ||
+            (item.opt("exitCode") as? Number)?.toInt()?.let { it != 0 } == true
+        val capture = if (kind == "commandExecution" && done && !failed) {
+            etaCaptureEvidence(item.opt("command") as? String ?: commands[id], item.opt("aggregatedOutput") as? String)
+        } else null
         if (done) {
             commands.remove(id)
             changes.remove(id)
         }
-        val failed = item.optString("status") in setOf("failed", "declined", "cancelled") ||
-            (item.opt("exitCode") as? Number)?.toInt()?.let { it != 0 } == true
-        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed))
+        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed, capture))
     }
 
     private fun agentText(id: String, text: String, complete: Boolean): List<EtaLocalCodexEvent> {
@@ -460,6 +504,8 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         val entries = result?.optJSONArray("data")
         if (entries == null || entries.length() > 200) {
             models.clear()
+            offers.clear()
+            if (optionsOnly || configured != null) return fail("options_unavailable")
             return listOf(EtaLocalCodexEvent.Models(emptyList()))
         }
         for (i in 0 until entries.length()) {
@@ -472,13 +518,51 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             }.distinct()
             val name = (row.opt("displayName") as? String)?.takeIf { it.length in 1..180 && displayable(it) } ?: model
             models[model] = EtaCodexModel(model, name, reasoning = efforts.takeIf { it.isNotEmpty() }?.let { EtaReasoningOptions(model, it) })
+            if (row.optBoolean("isDefault")) defaultModel = model
+            val reasoning = (0 until minOf(options?.length() ?: 0, 32)).mapNotNull { pos ->
+                val value = options?.optJSONObject(pos) ?: return@mapNotNull null
+                val id = value.optionId("reasoningEffort") ?: return@mapNotNull null
+                EtaConsoleChoice(id, id, value.optionLabel("description", 256))
+            }.distinctBy(EtaConsoleChoice::id)
+            val tiers = row.optJSONArray("serviceTiers")
+            val speed = (0 until minOf(tiers?.length() ?: 0, 20)).mapNotNull { pos ->
+                val tier = tiers?.optJSONObject(pos) ?: return@mapNotNull null
+                val id = tier.optionId("id") ?: return@mapNotNull null
+                EtaConsoleChoice(id, tier.optionLabel("name") ?: id, tier.optionLabel("description", 256))
+            }.distinctBy(EtaConsoleChoice::id).ifEmpty {
+                val legacy = row.optJSONArray("additionalSpeedTiers")
+                if ((0 until minOf(legacy?.length() ?: 0, 20)).any { legacy?.optString(it) == "fast" }) {
+                    listOf(EtaConsoleChoice("priority", "Fast"))
+                } else emptyList()
+            }
+            val speeds = if (speed.isNotEmpty() && speed.none { it.id == "default" }) {
+                listOf(EtaConsoleChoice("default", "default")) + speed
+            } else speed
+            offers[model] = EtaConsoleModelOptions(model, name, reasoning, speeds,
+                row.optionId("defaultReasoningEffort"), row.optionId("defaultServiceTier"))
         }
         val cursor = result.opt("nextCursor") as? String
         if (cursor != null && cursor.length in 1..1024 && cursors.size < 7 && cursors.add(cursor)) {
             request("model/list", obj("limit" to 100, "cursor" to cursor))
             return emptyList()
         }
-        return listOf(EtaLocalCodexEvent.Models(models.values.toList()))
+        if (!optionsOnly && configured == null) return listOf(EtaLocalCodexEvent.Models(models.values.toList()))
+        val active = options.model ?: defaultModel
+        val offer = offers[active]
+        val current = EtaConsoleSettings(active, options.reasoning ?: offer?.defaultReasoning, options.speed ?: offer?.defaultSpeed
+            ?: "default".takeIf { offer?.speed?.any { mode -> mode.id == "default" } == true })
+        val catalogue = EtaConsoleCatalogue(offers.values.toList(), current)
+        if (optionsOnly) return listOf(EtaLocalCodexEvent.Options(catalogue))
+        val next = checkNotNull(configured)
+        configured = null
+        if (!catalogue.contains(next.settings)) return fail("options_unavailable")
+        val selected = catalogue.model(next.settings.model)
+        val switchingModel = next.settings.model != null && next.settings.model != active
+        sendTurn(next.prompt, next.attachments, next.settings.copy(
+            reasoning = next.settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel },
+            speed = next.settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" },
+        ))
+        return emptyList()
     }
 
     private fun decision(id: Any, allow: Boolean) =

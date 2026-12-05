@@ -36,6 +36,26 @@ class EtaConversationArchiveTest {
         )
     }
 
+    @Test fun localOptionsStayWithOneChatAndDoNotChangeItsThreadOrAccess() {
+        val files = Files()
+        val archive = files.open()
+        val id2 = "06060606-2222-4333-8444-555555555555"
+        val local = EtaLocalChat("05050505-2222-4333-8444-555555555555", EtaConsoleAgent.Qwen,
+            restoreCliPermissions = true, fullArchAccess = true)
+        val first = archive.save(id, null, firstTurn, localCodex = local)
+        archive.save(id2, null, firstTurn, localCodex = EtaLocalChat())
+        val selected = EtaConsoleSettings("qwen4-max", "high")
+        assertThrows(EtaHistoryConflict::class.java) { archive.setLocalOptions(id, "stale", selected) }
+        val updated = archive.setLocalOptions(id, first.revision, selected)
+        assertEquals(local.copy(settings = selected), updated)
+        assertEquals(updated, files.open().history(id).localCodex)
+        assertEquals(EtaConsoleSettings(), files.open().history(id2).localCodex?.settings)
+        assertEquals(firstTurn, files.open().history(id).messages)
+        val changedAccess = archive.setLocalAccess(id, first.revision, false)
+        assertEquals(selected, changedAccess.settings)
+        assertEquals(EtaConsoleSettings(), archive.setLocalOptions(id, first.revision, EtaConsoleSettings()).settings)
+    }
+
     @Test
     fun opensOldIndexAndBothOriginalHistoryFilenames() {
         val files = Files()

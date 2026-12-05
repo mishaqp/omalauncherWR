@@ -716,7 +716,7 @@ class Runtime(
         InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
     }
 
-    internal fun openEta(target: String? = null, origin: EtaEntryOrigin = EtaEntryOrigin.Settings) {
+    internal fun openAiChat(target: String? = null, origin: EtaEntryOrigin = EtaEntryOrigin.Settings) {
         val entry = EtaLaunchContext(origin, target, widgets.layout.screen.key, widgets.activePage)
         InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
     }

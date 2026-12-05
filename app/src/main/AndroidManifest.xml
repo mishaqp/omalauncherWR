@@ -484,7 +484,7 @@
             android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Completes a user-started Eta coding task and provides progress and cancellation" />
+                android:value="Completes a user-started Omalauncher coding task and provides progress and cancellation" />
         </service>
 
         <service

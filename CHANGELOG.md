@@ -6,6 +6,46 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-panel.37 (versionCode 127)
+
+- Show photo thumbnails and live request status without adding permanent chrome to the mobile chat. Offer a tool-free quick image review.
+- Present Qwen's actual questions and collect answers directly in the chat. Command approvals continue to use their existing flow.
+- Use the chat title row to pin a launcher target, and show active, waiting and recently finished conversations in the drawer.
+
+## 1.16.0-panel.36 (versionCode 126)
+
+- Fit the mobile chat controls on one row and keep the tall composer. Add a direct capture button and a bottom sheet for Android files, Arch files, and widget targets.
+- Separate Arch agents from API profiles. Give launcher captures readable chat names, zoomable result cards, and a before/after comparison.
+- Add light, dark, and system appearance with an independent monochrome option for the chat.
+
+## 1.16.0-panel.35 (versionCode 125)
+
+- Give Arch agents live launcher screenshots, closeups of existing KWGT widgets and timestamped six-second series, without changing presets.
+- Attach real launcher frames from the chat and distinguish visible results from Kustom's cached thumbnails.
+
+## 1.16.0-panel.34 (versionCode 124)
+
+- Give the Arch agent chip its own live model and reasoning picker, separate from API profiles. Show speed tiers only when the agent reports them and apply selected values to the next request.
+- Keep each local conversation's settings with its history and leave the installed CLI's global settings alone.
+- Give the chat a narrower mobile.5-style drawer with new chat, search, agent selection, history and settings.
+
+## 1.16.0-panel.33 (versionCode 123)
+
+- Replace the embedded AionUi WebView with a native chat that opens without AionCore or an Aion account.
+- Restore the launcher chat history, background turns and widget context, with a mobile layout and a larger composer.
+- Connect to the existing Arch Codex and Qwen CLIs. Add Android and Arch attachments, text drafts and editable KWGT prompts.
+
+## 1.16.0-panel.32 (versionCode 122)
+
+- Replace the Eta chat screen with the original AionUi 2.2.2 interface and mobile.5 layout, in the launcher APK.
+- Run the bundled AionCore without Electron, keep installed Arch agents, and open the Android picker from AionUi.
+- Pass the selected OWL page or KWGT widget to the current AionUi draft without sending a message.
+
+## 1.16.0-panel.31 (versionCode 121)
+
+- Give Eta and Arch coding agents a shared KWGT playbook for live data, tabs, layered designs, Flows, and OWL-to-KWGT signals.
+- Check native drafts before applying them from the Home menu, and distinguish installation and previews from observed taps or live updates.
+
 ## 1.16.0-panel.27 (versionCode 117)
 
 - Preserve compatible Kustom preset formats 11–17 and prevent loss of Flow declarations by rejecting drafts whose format is too old for them.

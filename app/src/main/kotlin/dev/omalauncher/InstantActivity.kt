@@ -61,10 +61,13 @@ abstract class InstantActivity : ComponentActivity() {
 
     protected abstract fun create(savedInstanceState: Bundle?)
 
-    protected fun setInstantContent(content: @Composable () -> Unit) {
-        applySystemBars(this, Palette.isLight)
+    protected fun setInstantContent(
+        lightBars: Boolean? = null, lightOverride: (@Composable () -> Boolean)? = null, content: @Composable () -> Unit,
+    ) {
+        applySystemBars(this, lightBars ?: Palette.isLight)
         setContent {
-            SystemBarsEffect(this)
+            val light = lightOverride?.invoke() ?: lightBars ?: Palette.isLight
+            SystemBarsEffect(this, statusLight = light, navigationLight = light)
             if (!hidden) KeyIndicated { LauncherDirection { Box(Modifier.keysRoot()) { content() } } }
         }
     }
