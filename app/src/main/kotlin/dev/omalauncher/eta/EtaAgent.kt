@@ -47,6 +47,7 @@ internal fun interface EtaProvider {
 
 internal class EtaAgent(
     private val tools: EtaTools,
+    private val systemPrompt: String,
     private val codex: EtaProvider = EtaCodexProvider(),
     private val connection: (() -> HttpURLConnection)? = null,
 ) {
@@ -94,7 +95,7 @@ internal class EtaAgent(
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024) { "Message is empty or too long" }
 
-        val messages = JSONArray().put(message("system", ETA_AGENT_PROMPT))
+        val messages = JSONArray().put(message("system", systemPrompt))
         if (systemContext.isNotBlank()) messages.put(message("system", systemContext.take(16 * 1024)))
         AgentConversationCodec.restore(history, config.provider).forEach(messages::put)
         val user = if (attachments.isEmpty()) message("user", prompt) else withContext(Dispatchers.Default) {

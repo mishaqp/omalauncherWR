@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-oml.2 (versionCode 130)
+
+- OML uses the installed Omalauncher guide for launcher and OWL tasks. Arch agents read the same stock guide as in the terminal and keep their own sessions.
+- Direct API chat uses that exact guide and its build-specific limits. Chat history remains on the phone.
+
 ## 1.16.0-oml.1 (versionCode 129)
 
 - Start from the original Omalauncher at `723a9754` and embed only the native OML assistant and its launcher entry points.

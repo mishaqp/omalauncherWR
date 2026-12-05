@@ -53,7 +53,7 @@ class EtaCodexProtocolTest {
             override val specs = emptyList<EtaToolSpec>()
             override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = error("No tools requested")
         }
-        val agent = EtaAgent(tools, codex = provider)
+        val agent = EtaAgent(tools, "Test agent", codex = provider)
         suspend fun request(selection: EtaConfig): JSONObject {
             assertEquals("Done", agent.run(selection, emptyList(), "Check my launcher") {})
             return JSONObject(routed.last().payload.toString())

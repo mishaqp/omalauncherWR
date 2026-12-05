@@ -51,7 +51,7 @@ class EtaPageFollowThroughTest {
                 offered += (0 until definitions.length()).map { definitions.getJSONObject(it).getJSONObject("function").getString("name") }
                 replies[inputs.lastIndex]
             }
-            return EtaAgent(tools, codex = provider).run(config, history, prompt, "Home", attachments = attachments,
+            return EtaAgent(tools, "Test agent", codex = provider).run(config, history, prompt, "Home", attachments = attachments,
                 confirmedHomeContinuation = confirmed, onTranscript = { transcript = it }) {}
         }
     }

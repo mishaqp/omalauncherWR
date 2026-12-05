@@ -1,6 +1,8 @@
 package dev.omalauncher.eta
 
 import com.sun.net.httpserver.HttpServer
+import dev.omalauncher.widgets.BuildLimits
+import dev.omalauncher.widgets.WidgetEngine
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.URL
@@ -19,6 +21,8 @@ import org.junit.Test
 
 class EtaAgentTest {
     private val config = EtaConfig("unit-test-secret", "test/model")
+    private val limits = BuildLimits(readsTexts = true, readsCallLog = true)
+    private val systemPrompt = etaApiSystemPrompt(limits)
     private val events = mutableListOf<EtaEvent>()
     private val seen = mutableListOf<JSONObject>()
     private val spec = EtaToolSpec("inspect_home", "Inspect home", JSONObject("""{"type":"object"}"""))
@@ -66,11 +70,22 @@ class EtaAgentTest {
         server.start()
         try {
             val url = URL("http://127.0.0.1:${server.address.port}/chat")
-            test(EtaAgent(tools) { url.openConnection() as HttpURLConnection }, requests)
+            test(EtaAgent(tools, systemPrompt) { url.openConnection() as HttpURLConnection }, requests)
             assertTrue(headers.all { it == "Bearer ${config.apiKey}" })
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test fun usesTheInstalledGuideAndItsFlavorLimits() {
+        val play = BuildLimits(readsTexts = false, readsCallLog = false)
+        val playPrompt = etaApiSystemPrompt(play)
+
+        assertTrue(playPrompt.endsWith(WidgetEngine.agentGuide(play)))
+        assertTrue(playPrompt.contains(BuildLimits.NO_TEXTS))
+        assertFalse(systemPrompt.contains(BuildLimits.NO_TEXTS))
+        assertFalse(playPrompt.contains("kwgt_begin"))
+        assertTrue(ETA_CLI_BRIDGE.contains(WidgetEngine.GUEST_GUIDE))
     }
 
     @Test fun streamsARealTwoTurnRequestAndReturnsTheExactToolResultToTheProvider() = runBlocking {
@@ -83,6 +98,9 @@ class EtaAgentTest {
             assertEquals("test/model", first.getString("model"))
             assertEquals("inspect_home", first.getJSONArray("tools").getJSONObject(0).getJSONObject("function").getString("name"))
             val firstMessages = first.getJSONArray("messages")
+            assertEquals("system", firstMessages.getJSONObject(0).getString("role"))
+            assertEquals(systemPrompt, firstMessages.getJSONObject(0).getString("content"))
+            assertTrue(systemPrompt.endsWith(WidgetEngine.agentGuide(limits)))
             assertEquals("Earlier", firstMessages.getJSONObject(1).getString("content"))
             val messages = requests.last().getJSONArray("messages")
             assertEquals(firstMessages.length() + 2, messages.length())
@@ -220,7 +238,7 @@ class EtaAgentTest {
                     .put("_eta_codex_output", JSONArray().put("signed-private-output"))
             } else JSONObject().put("content", "It is on page 2").put("finish_reason", "stop")
         }
-        EtaAgent(tools, codex = fakeCodex).run(codexSession, emptyList(), "Locate", "", { transcript = it }, events::add)
+        EtaAgent(tools, systemPrompt, codex = fakeCodex).run(codexSession, emptyList(), "Locate", "", { transcript = it }, events::add)
         assertTrue(transcript.all { it.providerOrigin == EtaProviderId.CODEX })
         assertTrue(transcript.first().providerMessage!!.contains("signed-private-output"))
         val final = chunk(JSONObject().put("content", "All right"), "stop")
@@ -245,7 +263,7 @@ class EtaAgentTest {
                 else -> JSONObject().put("content", "Done").put("finish_reason", "stop")
             }
         }
-        val answer = EtaAgent(tools, codex = provider).run(codexSession, emptyList(), "Inspect", events::add)
+        val answer = EtaAgent(tools, systemPrompt, codex = provider).run(codexSession, emptyList(), "Inspect", events::add)
         assertEquals("Done", answer)
         assertEquals(1, seen.size)
         assertEquals(3, tries)
@@ -294,7 +312,7 @@ class EtaAgentTest {
                 throw EtaHttpException(503)
             }
         }
-        val error = runCatching { EtaAgent(tools, codex = provider).run(codexSession, emptyList(), "Inspect", events::add) }.exceptionOrNull()
+        val error = runCatching { EtaAgent(tools, systemPrompt, codex = provider).run(codexSession, emptyList(), "Inspect", events::add) }.exceptionOrNull()
         assertTrue(error is EtaHttpException)
         assertEquals(1, attempts)
         assertEquals(listOf(EtaEvent.Progress(1, EtaPhase.Requesting), EtaEvent.Summary("x".repeat(4096))), events)
@@ -383,7 +401,7 @@ class EtaAgentTest {
             override fun disconnect() = Unit
             override fun usingProxy() = false
         }
-        val error = runCatching { EtaAgent(tools) { connection }.run(config, emptyList(), "Hello", events::add) }.exceptionOrNull()
+        val error = runCatching { EtaAgent(tools, systemPrompt) { connection }.run(config, emptyList(), "Hello", events::add) }.exceptionOrNull()
         assertTrue(error is EtaHttpException)
         assertEquals(401, (error as EtaHttpException).status)
         assertFalse(error.message.orEmpty().contains(config.apiKey))
@@ -403,7 +421,7 @@ class EtaAgentTest {
             override fun disconnect() = disconnected.countDown()
             override fun usingProxy() = false
         }
-        val run = launch(Dispatchers.Default) { EtaAgent(tools) { connection }.run(config, emptyList(), "Hello", events::add) }
+        val run = launch(Dispatchers.Default) { EtaAgent(tools, systemPrompt) { connection }.run(config, emptyList(), "Hello", events::add) }
         withTimeout(3_000) {
             reading.await()
             run.cancelAndJoin()
