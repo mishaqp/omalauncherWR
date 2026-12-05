@@ -6,7 +6,7 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
-## 1.16.0-oml.3 (versionCode 131)
+## 1.16.0-oml.4 (versionCode 132)
 
 - Release candidate for the original Omalauncher with the native OML chat, its mobile UI, themes and Arch Codex/Qwen support. Uses the original launcher guide and includes no KWGT bridge.
 - Sync the original store's English fallback. The public release application ID is `dev.omalauncher.oml`, separate from test installs and the original app.
