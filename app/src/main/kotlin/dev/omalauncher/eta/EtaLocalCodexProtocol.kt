@@ -535,8 +535,12 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             val speeds = if (speed.isNotEmpty() && speed.none { it.id == "default" }) {
                 listOf(EtaConsoleChoice("default", "default")) + speed
             } else speed
+            val imageInput = row.optJSONArray("inputModalities")?.let { values ->
+                val modalities = (0 until minOf(values.length(), 12)).mapNotNull { values.opt(it) as? String }
+                ("image" in modalities).takeIf { "text" in modalities || "image" in modalities }
+            }
             offers[model] = EtaConsoleModelOptions(model, name, reasoning, speeds,
-                row.optionId("defaultReasoningEffort"), row.optionId("defaultServiceTier"))
+                row.optionId("defaultReasoningEffort"), row.optionId("defaultServiceTier"), imageInput)
         }
         val cursor = result.opt("nextCursor") as? String
         if (cursor != null && cursor.length in 1..1024 && cursors.size < 7 && cursors.add(cursor)) {

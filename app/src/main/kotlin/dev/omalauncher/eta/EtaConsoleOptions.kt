@@ -45,12 +45,14 @@ internal data class EtaConsoleModelOptions(
     val speed: List<EtaConsoleChoice> = emptyList(),
     val defaultReasoning: String? = null,
     val defaultSpeed: String? = null,
+    val imageInput: Boolean? = null,
 )
 
 internal data class EtaConsoleCatalogue(
     val models: List<EtaConsoleModelOptions>,
     val current: EtaConsoleSettings,
     val allowModelSelection: Boolean = true,
+    val imageInput: Boolean? = null,
 ) {
     fun model(id: String?) = models.firstOrNull { it.id == (id ?: current.model) }
 

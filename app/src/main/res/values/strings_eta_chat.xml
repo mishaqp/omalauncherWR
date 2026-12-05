@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Save to favorites</string>
     <string name="eta_console_favorite_remove">Remove from favorites</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">What will be sent</string>
+    <string name="eta_request_no_image_support">This connection does not accept images.</string>
+    <string name="eta_request_send_files">Attachments in this request</string>
+    <string name="eta_request_no_files">No attachments in this request</string>
+    <string name="eta_request_reused_image">Saved image included again</string>
+    <string name="eta_request_vision_unverified">Image support has not been confirmed for this connection.</string>
+    <string name="eta_request_history_names">Previous attachments · names only</string>
+    <string name="eta_request_history_images">Images saved in the chat history</string>
+    <string name="eta_crop_select">Select an area</string>
+    <string name="eta_crop_drag">Drag from one corner of the area to the opposite corner.</string>
+    <string name="eta_crop_attach_pair">Attach image and detail</string>
+    <string name="eta_crop_attachment_limit">Remove another attachment to make room for the original and the detail.</string>
+    <string name="eta_crop_failed">Could not prepare the selected area.</string>
 </resources>

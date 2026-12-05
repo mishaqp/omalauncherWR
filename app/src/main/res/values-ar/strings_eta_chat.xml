@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">حفظ في المفضّلة</string>
     <string name="eta_console_favorite_remove">إزالة من المفضّلة</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">ما سيُرسل</string>
+    <string name="eta_request_no_image_support">لا يقبل هذا الاتصال الصور.</string>
+    <string name="eta_request_send_files">مرفقات هذا الطلب</string>
+    <string name="eta_request_no_files">لا توجد مرفقات في هذا الطلب</string>
+    <string name="eta_request_reused_image">ستُرسل الصورة المحفوظة مرة أخرى</string>
+    <string name="eta_request_vision_unverified">لم يُؤكَّد دعم الصور لهذا الاتصال.</string>
+    <string name="eta_request_history_names">المرفقات السابقة · الأسماء فقط</string>
+    <string name="eta_request_history_images">الصور المحفوظة في سجل المحادثة</string>
+    <string name="eta_crop_select">تحديد منطقة</string>
+    <string name="eta_crop_drag">اسحب من إحدى زوايا المنطقة إلى الزاوية المقابلة.</string>
+    <string name="eta_crop_attach_pair">إرفاق الصورة والتفصيل</string>
+    <string name="eta_crop_attachment_limit">أزل مرفقًا آخر لإفساح المجال للصورة الأصلية والتفصيل.</string>
+    <string name="eta_crop_failed">تعذّر تجهيز المنطقة المحددة.</string>
 </resources>

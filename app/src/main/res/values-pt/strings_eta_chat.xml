@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Adicionar aos favoritos</string>
     <string name="eta_console_favorite_remove">Remover dos favoritos</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">O que será enviado</string>
+    <string name="eta_request_no_image_support">Esta ligação não aceita imagens.</string>
+    <string name="eta_request_send_files">Anexos deste pedido</string>
+    <string name="eta_request_no_files">Este pedido não tem anexos</string>
+    <string name="eta_request_reused_image">A imagem guardada será enviada novamente</string>
+    <string name="eta_request_vision_unverified">O suporte de imagens ainda não foi confirmado para esta ligação.</string>
+    <string name="eta_request_history_names">Anexos anteriores · só os nomes</string>
+    <string name="eta_request_history_images">Imagens guardadas no histórico</string>
+    <string name="eta_crop_select">Selecionar uma área</string>
+    <string name="eta_crop_drag">Arrasta de um canto da área até ao canto oposto.</string>
+    <string name="eta_crop_attach_pair">Anexar imagem e detalhe</string>
+    <string name="eta_crop_attachment_limit">Remove outro anexo para dar espaço à imagem original e ao detalhe.</string>
+    <string name="eta_crop_failed">Não foi possível preparar a área selecionada.</string>
 </resources>

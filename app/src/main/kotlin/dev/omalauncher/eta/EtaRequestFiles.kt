@@ -1,0 +1,40 @@
+package dev.omalauncher.eta
+
+internal data class EtaOutgoingFiles(val items: List<EtaAttachment>, val includesReference: Boolean)
+
+internal fun etaOutgoingFiles(
+    pending: List<EtaAttachment>, reference: List<EtaAttachment.Image>, reuseReference: Boolean,
+    review: EtaAttachment.Image? = null,
+): EtaOutgoingFiles = when {
+    review != null -> EtaOutgoingFiles(listOf(review), false)
+    reuseReference && reference.isNotEmpty() -> EtaOutgoingFiles(pending + reference, true)
+    else -> EtaOutgoingFiles(pending, false)
+}
+
+internal data class EtaPastFiles(val namesOnly: List<String>, val savedImages: List<String>)
+
+internal fun etaPastFiles(messages: List<EtaMessage>, recentImages: List<EtaAttachment.Image>): EtaPastFiles {
+    val lastImage = messages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
+    val recentNames = recentImages.map(EtaAttachment.Image::name)
+    val names = linkedSetOf<String>()
+    val saved = linkedSetOf<String>()
+    for (message in messages.asReversed()) {
+        if (message.role != "user") continue
+        val hasImages = message.imageSetId != null ||
+            message === lastImage && message.imageAttachmentNames == recentNames
+        val imageNames = if (hasImages) message.imageAttachmentNames.toSet() else emptySet()
+        for (name in message.attachmentNames) {
+            if (name in imageNames) saved.add(name) else names.add(name)
+        }
+    }
+    return EtaPastFiles(names.toList(), saved.toList())
+}
+
+internal fun etaCropAttachments(pending: List<EtaAttachment>, source: EtaAttachment.Image): List<EtaAttachment>? {
+    val images = pending.filterIsInstance<EtaAttachment.Image>()
+    if (images.size > 1) return null
+    val image = images.singleOrNull()
+    if (image != null && (image.name != source.name || !image.jpeg.contentEquals(source.jpeg))) return null
+    val withOriginal = if (image == null) pending + source else pending
+    return withOriginal.takeIf { it.size < ETA_ATTACHMENT_COUNT }
+}

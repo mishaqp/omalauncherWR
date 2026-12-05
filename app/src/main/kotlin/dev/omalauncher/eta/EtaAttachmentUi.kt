@@ -173,6 +173,7 @@ internal fun EtaAttachmentPicker(
 internal fun EtaAttachmentTray(
     attachments: List<EtaAttachment>, canRemove: Boolean, onRemove: (EtaAttachment) -> Unit,
     modifier: Modifier = Modifier, onAnalyze: ((EtaAttachment.Image) -> Unit)? = null,
+    onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
@@ -207,6 +208,7 @@ internal fun EtaAttachmentTray(
             image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
             actionLabel = stringResource(R.string.eta_chat_analyze_short),
             onAction = onAnalyze?.let { analyze -> { opened = null; analyze(image) } },
+            onCrop = onCrop?.let { crop -> { region -> crop(image, region) } },
         ) { opened = null }
     }
 }
@@ -215,6 +217,7 @@ internal fun EtaAttachmentTray(
 internal fun EtaSentAttachments(
     names: List<String>, images: List<EtaAttachment.Image> = emptyList(), imageNames: List<String> = emptyList(),
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
+    onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
@@ -244,6 +247,7 @@ internal fun EtaSentAttachments(
             image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
             actionLabel = stringResource(R.string.eta_chat_attach_again),
             onAction = onReattach?.let { reattach -> { opened = null; reattach(image) } },
+            onCrop = onCrop?.let { crop -> { region -> crop(image, region) } },
         ) { opened = null }
     }
 }

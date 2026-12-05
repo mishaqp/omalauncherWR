@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Guardar en favoritos</string>
     <string name="eta_console_favorite_remove">Quitar de favoritos</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">Qué se enviará</string>
+    <string name="eta_request_no_image_support">Esta conexión no admite imágenes.</string>
+    <string name="eta_request_send_files">Adjuntos de esta solicitud</string>
+    <string name="eta_request_no_files">Esta solicitud no tiene adjuntos</string>
+    <string name="eta_request_reused_image">Se enviará de nuevo la imagen guardada</string>
+    <string name="eta_request_vision_unverified">La compatibilidad con imágenes de esta conexión no está confirmada.</string>
+    <string name="eta_request_history_names">Adjuntos anteriores · solo nombres</string>
+    <string name="eta_request_history_images">Imágenes guardadas en el historial</string>
+    <string name="eta_crop_select">Seleccionar un área</string>
+    <string name="eta_crop_drag">Arrastra desde una esquina del área hasta la opuesta.</string>
+    <string name="eta_crop_attach_pair">Adjuntar imagen y detalle</string>
+    <string name="eta_crop_attachment_limit">Quita otro adjunto para dejar espacio para la imagen original y el detalle.</string>
+    <string name="eta_crop_failed">No se pudo preparar el área seleccionada.</string>
 </resources>

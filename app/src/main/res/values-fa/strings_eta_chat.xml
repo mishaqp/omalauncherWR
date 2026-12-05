@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">افزودن به دلخواه‌ها</string>
     <string name="eta_console_favorite_remove">حذف از دلخواه‌ها</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">آنچه فرستاده می‌شود</string>
+    <string name="eta_request_no_image_support">این اتصال تصویر نمی‌پذیرد.</string>
+    <string name="eta_request_send_files">پیوست‌های این درخواست</string>
+    <string name="eta_request_no_files">این درخواست پیوستی ندارد</string>
+    <string name="eta_request_reused_image">تصویر ذخیره‌شده دوباره فرستاده می‌شود</string>
+    <string name="eta_request_vision_unverified">پشتیبانی از تصویر برای این اتصال تأیید نشده است.</string>
+    <string name="eta_request_history_names">پیوست‌های پیشین · فقط نام‌ها</string>
+    <string name="eta_request_history_images">تصاویر ذخیره‌شده در تاریخچه گفتگو</string>
+    <string name="eta_crop_select">انتخاب ناحیه</string>
+    <string name="eta_crop_drag">از یک گوشهٔ ناحیه تا گوشهٔ روبه‌رو بکشید.</string>
+    <string name="eta_crop_attach_pair">پیوست تصویر و برش</string>
+    <string name="eta_crop_attachment_limit">برای تصویر اصلی و برش، یک پیوست دیگر را بردارید.</string>
+    <string name="eta_crop_failed">آماده‌سازی ناحیهٔ انتخاب‌شده ممکن نبود.</string>
 </resources>

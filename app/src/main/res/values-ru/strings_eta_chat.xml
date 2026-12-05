@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">В избранное</string>
     <string name="eta_console_favorite_remove">Убрать из избранного</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">Что уйдёт модели</string>
+    <string name="eta_request_no_image_support">Это подключение принимает только текст.</string>
+    <string name="eta_request_send_files">Вложения в этом запросе</string>
+    <string name="eta_request_no_files">В этом запросе нет вложений</string>
+    <string name="eta_request_reused_image">Сохранённое изображение будет отправлено снова</string>
+    <string name="eta_request_vision_unverified">Поддержка изображений у этого подключения пока не подтверждена.</string>
+    <string name="eta_request_history_names">Старые вложения · только имена</string>
+    <string name="eta_request_history_images">Изображения в истории чата</string>
+    <string name="eta_crop_select">Выделить область</string>
+    <string name="eta_crop_drag">Проведи пальцем от одного угла нужной области к другому.</string>
+    <string name="eta_crop_attach_pair">Приложить снимок и фрагмент</string>
+    <string name="eta_crop_attachment_limit">Убери другое вложение, чтобы поместились общий снимок и фрагмент.</string>
+    <string name="eta_crop_failed">Не удалось подготовить выбранную область.</string>
 </resources>

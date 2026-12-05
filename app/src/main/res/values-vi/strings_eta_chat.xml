@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Thêm vào mục yêu thích</string>
     <string name="eta_console_favorite_remove">Xóa khỏi mục yêu thích</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">Nội dung sẽ gửi</string>
+    <string name="eta_request_no_image_support">Kết nối này không nhận hình ảnh.</string>
+    <string name="eta_request_send_files">Tệp đính kèm trong yêu cầu này</string>
+    <string name="eta_request_no_files">Yêu cầu này không có tệp đính kèm</string>
+    <string name="eta_request_reused_image">Hình ảnh đã lưu sẽ được gửi lại</string>
+    <string name="eta_request_vision_unverified">Chưa xác nhận kết nối này hỗ trợ hình ảnh.</string>
+    <string name="eta_request_history_names">Tệp đính kèm trước đây · chỉ tên</string>
+    <string name="eta_request_history_images">Hình ảnh đã lưu trong lịch sử chat</string>
+    <string name="eta_crop_select">Chọn một vùng</string>
+    <string name="eta_crop_drag">Kéo từ một góc của vùng cần chọn đến góc đối diện.</string>
+    <string name="eta_crop_attach_pair">Đính kèm ảnh và chi tiết</string>
+    <string name="eta_crop_attachment_limit">Bỏ một tệp khác để có chỗ cho ảnh gốc và phần chi tiết.</string>
+    <string name="eta_crop_failed">Không thể chuẩn bị vùng đã chọn.</string>
 </resources>

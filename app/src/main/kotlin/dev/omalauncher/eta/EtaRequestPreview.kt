@@ -1,0 +1,118 @@
+package dev.omalauncher.eta
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.R
+
+@Composable
+internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
+    val colors = etaUi
+    val console = model.consoleAgent
+    val options = model.consoleSettings
+    val profile = model.config
+    val files = model.nextRequestFiles
+    val previous = remember(model.messages, model.referenceImages) { etaPastFiles(model.messages, model.referenceImages) }
+    val imageIncluded = files.items.any { it is EtaAttachment.Image }
+    val issue = model.requestFilesNotice(files)
+    var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
+    LaunchedEffect(console, options.model, model.archAvailable) {
+        if (console != null && model.archAvailable) model.refreshConsoleOptions(options.model)
+    }
+    EtaMobileSheet(stringResource(R.string.eta_request_preview), onClose = onClose) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f, fill = false),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (console != null) {
+                        EtaText(stringResource(console.title), size = 14, color = colors.secondary)
+                        EtaText(options.model ?: model.consoleDefaultModel ?: stringResource(
+                            if (model.consoleOptionsLoading) R.string.settings_checking else R.string.eta_console_cli_defaults),
+                            size = 17, strong = true)
+                    } else if (profile != null) {
+                        EtaText(profile.provider.label, size = 14, color = colors.secondary)
+                        EtaText(profile.modelLabel, size = 17, strong = true)
+                        if (profile.modelLabel != profile.model) EtaText(profile.model, size = 13, color = colors.secondary)
+                    } else {
+                        EtaText(stringResource(R.string.eta_chat_select_model), size = 17, strong = true)
+                    }
+                }
+            }
+            item { EtaRequestHeading(R.string.eta_request_send_files) }
+            if (model.importingAttachment) item { EtaText(stringResource(R.string.eta_chat_attach_importing), size = 13, color = colors.secondary) }
+            if (files.items.isEmpty()) item {
+                EtaText(stringResource(R.string.eta_request_no_files), size = 14, color = colors.secondary)
+            }
+            itemsIndexed(files.items) { index, file ->
+                val type = if (file is EtaAttachment.Image) R.string.eta_chat_attach_image else R.string.eta_chat_attach_text
+                val saved = files.includesReference && index >= model.attachments.size
+                EtaRequestFileRow(file.name, stringResource(if (saved) R.string.eta_request_reused_image else type),
+                    image = file as? EtaAttachment.Image, onOpen = { opened = it })
+            }
+            if (issue != null || imageIncluded && model.requestImageSupport == null && model.configured) item {
+                val label = issue ?: R.string.eta_request_vision_unverified
+                EtaText(stringResource(label), size = 13, color = if (issue == null) colors.secondary else colors.danger)
+            }
+            if (previous.namesOnly.isNotEmpty()) {
+                item { EtaRequestHeading(R.string.eta_request_history_names) }
+                items(previous.namesOnly) { name -> EtaRequestFileRow(name) }
+            }
+            if (previous.savedImages.isNotEmpty()) {
+                item { EtaRequestHeading(R.string.eta_request_history_images) }
+                items(previous.savedImages) { name -> EtaRequestFileRow(name, savedImage = true) }
+            }
+        }
+    }
+    opened?.let { image ->
+        EtaImageViewer(
+            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
+            onCrop = if (model.canChooseOptions && model.supportsImages) ({ region -> model.addImageCrop(image, region) }) else null,
+        ) { opened = null }
+    }
+}
+
+@Composable
+private fun EtaRequestHeading(label: Int) {
+    EtaText(stringResource(label), Modifier.padding(top = 9.dp, bottom = 2.dp).semantics { heading() },
+        size = 14, strong = true)
+}
+
+@Composable
+private fun EtaRequestFileRow(
+    name: String, kind: String? = null, savedImage: Boolean = false, image: EtaAttachment.Image? = null,
+    onOpen: ((EtaAttachment.Image) -> Unit)? = null,
+) {
+    val colors = etaUi
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (image != null && onOpen != null) EtaAttachmentThumbnail(image) { onOpen(image) }
+        else EtaMark(if (savedImage) EtaIcon.Frame else EtaIcon.File, colors.secondary, Modifier.size(19.dp))
+        Column(Modifier.weight(1f)) {
+            EtaText(name, size = 14, maxLines = 2)
+            kind?.let { EtaText(it, size = 12, color = colors.secondary, maxLines = 1) }
+        }
+    }
+}

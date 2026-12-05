@@ -39,6 +39,7 @@ class EtaConsoleOptionsTest {
         assertFalse(frames.any { it.optString("method").startsWith("thread/") })
         assertEquals(EtaConsoleSettings("gpt-6.2-sol", "medium", "default"), catalogue.current)
         val model = catalogue.models.single()
+        assertEquals(true, model.imageInput)
         assertEquals(listOf("low", "medium", "ultra"), model.reasoning.map { it.id })
         assertEquals(listOf("default", "priority"), model.speed.map { it.id })
         assertEquals("Fast", model.speed.last().name)
@@ -66,13 +67,14 @@ class EtaConsoleOptionsTest {
     @Test fun qwenInspectsTheSelectedModelInTheSeparateOptionsSession() {
         val protocol = EtaQwenProtocol { frames += JSONObject(it) }
         protocol.openOptions("/root/widgets", "qwen4-max")
-        qwenInitialized(protocol)
+        qwenInitialized(protocol, images = true)
         reply(protocol, qwenOptions(active = "qwen3.8-flash", effort = "low"))
         assertEquals("session/set_config_option", method())
         assertEquals("model", params().getString("configId"))
         assertEquals("qwen4-max", params().getString("value"))
         val catalogue = (reply(protocol, qwenOptions(active = "qwen4-max", effort = "medium")).single() as EtaLocalCodexEvent.Options).catalogue
         assertEquals(EtaConsoleSettings("qwen4-max", "medium"), catalogue.current)
+        assertEquals(true, catalogue.imageInput)
         assertEquals(listOf("qwen4-max", "qwen3.8-flash"), catalogue.models.map { it.id })
         assertEquals(listOf("medium", "high"), catalogue.model(null)?.reasoning?.map { it.id })
         assertTrue(catalogue.model(null)?.speed?.isEmpty() == true)
@@ -120,15 +122,15 @@ class EtaConsoleOptionsTest {
         return protocol.read("""{"jsonrpc":"2.0","id":$id,"result":$result}""")
     }
 
-    private fun qwenInitialized(protocol: EtaQwenProtocol) {
-        reply(protocol, """{"protocolVersion":1,"agentCapabilities":{"loadSession":true}}""")
+    private fun qwenInitialized(protocol: EtaQwenProtocol, images: Boolean = false) {
+        reply(protocol, """{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":$images}}}""")
         assertEquals("session/new", method())
     }
 
     private fun codexModels(fast: Boolean = true): String {
         val tiers = if (fast) """[{"id":"priority","name":"Fast","description":"2x speed, increased usage"}]""" else "[]"
         return """{"data":[{"model":"gpt-6.2-sol","displayName":"GPT-6.2-Sol","isDefault":true,
-            "defaultReasoningEffort":"medium","serviceTiers":$tiers,
+            "defaultReasoningEffort":"medium","serviceTiers":$tiers,"inputModalities":["text","image"],
             "supportedReasoningEfforts":[{"reasoningEffort":"low"},{"reasoningEffort":"medium"},{"reasoningEffort":"ultra"}]}]}"""
     }
 

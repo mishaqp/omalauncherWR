@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">zu favoriten hinzufügen</string>
     <string name="eta_console_favorite_remove">aus favoriten entfernen</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">was gesendet wird</string>
+    <string name="eta_request_no_image_support">diese verbindung akzeptiert keine bilder.</string>
+    <string name="eta_request_send_files">anhänge in dieser anfrage</string>
+    <string name="eta_request_no_files">keine anhänge in dieser anfrage</string>
+    <string name="eta_request_reused_image">gespeichertes bild wird erneut gesendet</string>
+    <string name="eta_request_vision_unverified">die bildunterstützung für diese verbindung ist unbestätigt.</string>
+    <string name="eta_request_history_names">frühere anhänge · nur namen</string>
+    <string name="eta_request_history_images">bilder im chatverlauf</string>
+    <string name="eta_crop_select">bereich auswählen</string>
+    <string name="eta_crop_drag">zieh von einer ecke des bereichs zur gegenüberliegenden ecke.</string>
+    <string name="eta_crop_attach_pair">bild und ausschnitt anhängen</string>
+    <string name="eta_crop_attachment_limit">entferne einen anderen anhang, damit bild und ausschnitt platz haben.</string>
+    <string name="eta_crop_failed">der ausgewählte bereich konnte nicht vorbereitet werden.</string>
 </resources>

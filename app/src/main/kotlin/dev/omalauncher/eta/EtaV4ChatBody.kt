@@ -111,7 +111,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, modifier: Modifier = Modifier
                     model.referenceImages
                 } else emptyList()
                 EtaTimelineMessage(message, images,
-                    onReattach = (model::reattachImage).takeIf { model.canChooseOptions && model.supportsImages })
+                    onReattach = (model::reattachImage).takeIf { model.canChooseOptions && model.supportsImages },
+                    onCrop = (model::addImageCrop).takeIf { model.canChooseOptions && model.supportsImages })
             }
             if (run != null) {
                 item(key = "run-${run.began}") {
@@ -185,6 +186,7 @@ internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifi
 @Composable
 private fun EtaTimelineMessage(
     message: EtaMessage, images: List<EtaAttachment.Image> = emptyList(), onReattach: ((EtaAttachment.Image) -> Unit)? = null,
+    onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
 ) {
     val colors = etaUi
     if (message.role == "user") {
@@ -196,7 +198,7 @@ private fun EtaTimelineMessage(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 if (message.attachmentNames.isNotEmpty()) {
-                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach)
+                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop)
                 }
                 if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 16, color = colors.text) }
             }

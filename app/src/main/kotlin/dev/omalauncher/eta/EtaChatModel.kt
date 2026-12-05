@@ -167,6 +167,12 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     val canAnalyzeFrame get() = canChooseOptions && !hasInterruptedRun && configured && supportsImages && consoleAgent != EtaConsoleAgent.Codex
     val reviewCandidate get() = attachments.filterIsInstance<EtaAttachment.Image>().firstOrNull() ?: referenceImages.firstOrNull()
     val supportsImages get() = consoleAgent?.acceptsImages ?: (config?.provider != EtaProviderId.DEEPSEEK)
+    val requestImageSupport get() = when (consoleAgent) {
+        EtaConsoleAgent.Qwen -> consoleCatalogue?.imageInput
+        EtaConsoleAgent.Codex -> consoleCatalogue?.model(consoleSettings.model)?.imageInput
+        null -> false.takeIf { config?.provider == EtaProviderId.DEEPSEEK }
+    }
+    val nextRequestFiles get() = requestFiles(hasInterruptedRun && etaReferenceContinuation(draft))
     val archAvailable get() = runtime.linuxRunning
     val canOpenConsoleTerminal get() = canChooseOptions && consoleAgent != null
     val fullArchAccess get() = localChat?.fullArchAccess == true
@@ -768,6 +774,25 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         }
     }
 
+    fun addImageCrop(image: EtaAttachment.Image, region: EtaImageRegion): Int? {
+        if (!canChooseOptions) return R.string.eta_chat_attach_importing
+        if (!supportsImages || requestImageSupport == false) return R.string.eta_request_no_image_support
+        val withOriginal = etaCropAttachments(attachments, image) ?: return R.string.eta_crop_attachment_limit
+        launchAttachmentImport {
+            try {
+                val cropped = cropEtaImage(image, region)
+                val next = withOriginal + cropped
+                val failure = attachmentNotice(next, config?.provider.takeIf { consoleAgent == null }, profiles)
+                if (failure == null) attachments = next else notice = failure
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice = R.string.eta_crop_failed
+            }
+        }
+        return null
+    }
+
     fun addArchAttachment(path: String) {
         if (!archAvailable || !EtaWorkspace.valid(path)) return
         importAttachments(listOf(suspend {
@@ -963,6 +988,17 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
 
     fun send() = send(resumeSaved = false)
 
+    private fun requestFiles(resuming: Boolean, review: EtaAttachment.Image? = null): EtaOutgoingFiles {
+        val reuse = if (resuming) canUseReference && (referenceOverride == true ||
+            referenceOverride != false && etaCheckpointReference(transcript, referenceImages)) else willReuseReference
+        return etaOutgoingFiles(attachments, referenceImages, reuse, review)
+    }
+
+    fun requestFilesNotice(files: EtaOutgoingFiles): Int? {
+        if (files.items.any { it is EtaAttachment.Image } && requestImageSupport == false) return R.string.eta_request_no_image_support
+        return attachmentNotice(files.items, config?.provider.takeIf { consoleAgent == null }, profiles)
+    }
+
     private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null) {
         val originalLocal = localChat
         val current = config
@@ -977,16 +1013,16 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         val explicitReference = referenceOverride
         val previousReference = referenceImages
         val resuming = !visualOnly && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
-        val reusingReference = if (visualOnly) false else if (resuming) canUseReference && (referenceOverride == true ||
-            referenceOverride != false && etaCheckpointReference(transcript, previousReference)) else willReuseReference
+        val files = requestFiles(resuming, visualImage)
+        val reusingReference = files.includesReference
         val freshReference = if (visualImage != null) visualImage.takeUnless { image -> previousReference.any { it === image } }?.let(::listOf)
             else pending.filterIsInstance<EtaAttachment.Image>().takeIf { it.isNotEmpty() }
-        val outgoing = visualImage?.let(::listOf) ?: if (reusingReference) pending + previousReference else pending
+        val outgoing = files.items
         if (profiles.any { it.hasSecretIn(prompt) }) {
             notice = R.string.eta_chat_key_in_message
             return
         }
-        attachmentNotice(outgoing, current?.provider.takeIf { originalLocal == null }, profiles)?.let { notice = it; return }
+        requestFilesNotice(files)?.let { notice = it; return }
 
         val previousId = activeConversationId
         val savedDraftKey = draftKey(previousId)

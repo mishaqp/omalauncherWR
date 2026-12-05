@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Ajouter aux favoris</string>
     <string name="eta_console_favorite_remove">Retirer des favoris</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">Ce qui sera envoyé</string>
+    <string name="eta_request_no_image_support">Cette connexion n’accepte pas les images.</string>
+    <string name="eta_request_send_files">Pièces jointes de cette demande</string>
+    <string name="eta_request_no_files">Cette demande n’a aucune pièce jointe</string>
+    <string name="eta_request_reused_image">L’image enregistrée sera renvoyée</string>
+    <string name="eta_request_vision_unverified">La prise en charge des images n’a pas été confirmée pour cette connexion.</string>
+    <string name="eta_request_history_names">Pièces jointes précédentes · noms uniquement</string>
+    <string name="eta_request_history_images">Images enregistrées dans l’historique</string>
+    <string name="eta_crop_select">Sélectionner une zone</string>
+    <string name="eta_crop_drag">Fais glisser ton doigt d’un coin de la zone jusqu’au coin opposé.</string>
+    <string name="eta_crop_attach_pair">Joindre l’image et le détail</string>
+    <string name="eta_crop_attachment_limit">Retire une autre pièce jointe pour faire de la place à l’image et au détail.</string>
+    <string name="eta_crop_failed">Impossible de préparer la zone sélectionnée.</string>
 </resources>

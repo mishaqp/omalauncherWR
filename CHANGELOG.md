@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.17.0-oml.8 (versionCode 136)
+
+- Preview the selected model and the attachments included in the next message. Keep older attachment names and images in the history sections.
+- Draw a rectangle on an attached image and include both the full image and the cropped detail in one message.
+- Bring in the upstream development and translation helpers from `6e0fa6b2`.
+
 ## 1.17.0-oml.7 (versionCode 135)
 
 - Use a compact composer that grows above the keyboard, with a larger editing view for long messages.

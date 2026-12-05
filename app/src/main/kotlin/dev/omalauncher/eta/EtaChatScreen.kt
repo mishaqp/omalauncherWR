@@ -71,6 +71,7 @@ internal fun EtaChatScreen(
     var attachmentOpen by rememberSaveable { mutableStateOf(false) }
     var focusOpen by rememberSaveable { mutableStateOf(false) }
     var workspaceOpen by rememberSaveable { mutableStateOf(false) }
+    var requestPreviewOpen by rememberSaveable { mutableStateOf(false) }
     val canChange = !model.loading && !model.saving && !model.running && !model.importingAttachment
     val title = model.conversations.firstOrNull { it.id == model.activeConversationId }
         ?.let { etaConversationTitle(it.title, model::captureDisplayName) }
@@ -104,7 +105,7 @@ internal fun EtaChatScreen(
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
     val overlayOpen = paneOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear ||
-        attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen
+        attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
         focus.clearFocus()
@@ -161,7 +162,8 @@ internal fun EtaChatScreen(
             if (model.hasInterruptedRun && !model.running) {
                 EtaInterruptedRunCard(model.lastStep, canChange && model.configured, model::resumeInterrupted)
             }
-            EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onAttach = openAttachments, onCapture = onLiveCapture)
+            EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPreview = { requestPreviewOpen = true },
+                onAttach = openAttachments, onCapture = onLiveCapture)
         }
         EtaConversationPanePanel(
             visible = paneOpen,
@@ -231,6 +233,9 @@ internal fun EtaChatScreen(
     }
     if (workspaceOpen) {
         EtaWorkspaceSheet(model, stringResource(R.string.eta_workspace_title)) { workspaceOpen = false }
+    }
+    if (requestPreviewOpen) {
+        EtaRequestPreview(model) { requestPreviewOpen = false }
     }
     if (settingsOpen) {
         EtaChatSettingsSheet(canConfigure = canChange, onAppearance = { settingsOpen = false; appearanceOpen = true },

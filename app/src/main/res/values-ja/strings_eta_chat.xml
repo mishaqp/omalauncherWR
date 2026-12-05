@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">お気に入りに追加</string>
     <string name="eta_console_favorite_remove">お気に入りから削除</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">送信内容</string>
+    <string name="eta_request_no_image_support">この接続は画像を受け付けません。</string>
+    <string name="eta_request_send_files">このリクエストの添付</string>
+    <string name="eta_request_no_files">このリクエストに添付はありません</string>
+    <string name="eta_request_reused_image">保存済みの画像を再送信します</string>
+    <string name="eta_request_vision_unverified">この接続が画像に対応しているかは確認されていません。</string>
+    <string name="eta_request_history_names">以前の添付 · ファイル名のみ</string>
+    <string name="eta_request_history_images">チャット履歴に保存された画像</string>
+    <string name="eta_crop_select">範囲を選択</string>
+    <string name="eta_crop_drag">選びたい範囲の角から反対側の角までドラッグしてください。</string>
+    <string name="eta_crop_attach_pair">画像全体と切り抜きを添付</string>
+    <string name="eta_crop_attachment_limit">元の画像と切り抜きを添付するには、別の添付を削除してください。</string>
+    <string name="eta_crop_failed">選択した範囲を準備できませんでした。</string>
 </resources>

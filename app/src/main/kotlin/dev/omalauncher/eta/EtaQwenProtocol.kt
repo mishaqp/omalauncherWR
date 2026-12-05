@@ -263,7 +263,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         phase = Phase.Ended
         return listOf(EtaLocalCodexEvent.Options(EtaConsoleCatalogue(models,
             EtaConsoleSettings(current, reasoningSetting?.current, speedSetting?.current),
-            allowModelSelection = modelSetting?.choices?.isNotEmpty() == true)))
+            allowModelSelection = modelSetting?.choices?.isNotEmpty() == true, imageInput = images)))
     }
 
     private fun ready(): List<EtaLocalCodexEvent> {

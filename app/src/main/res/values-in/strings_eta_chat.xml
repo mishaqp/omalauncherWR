@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">Simpan ke favorit</string>
     <string name="eta_console_favorite_remove">Hapus dari favorit</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">Yang akan dikirim</string>
+    <string name="eta_request_no_image_support">Koneksi ini tidak menerima gambar.</string>
+    <string name="eta_request_send_files">Lampiran permintaan ini</string>
+    <string name="eta_request_no_files">Tidak ada lampiran di permintaan ini</string>
+    <string name="eta_request_reused_image">Gambar tersimpan akan dikirim lagi</string>
+    <string name="eta_request_vision_unverified">Dukungan gambar belum dikonfirmasi untuk koneksi ini.</string>
+    <string name="eta_request_history_names">Lampiran sebelumnya · hanya nama</string>
+    <string name="eta_request_history_images">Gambar tersimpan di riwayat percakapan</string>
+    <string name="eta_crop_select">Pilih area</string>
+    <string name="eta_crop_drag">Seret dari satu sudut area ke sudut seberangnya.</string>
+    <string name="eta_crop_attach_pair">Lampirkan gambar dan detail</string>
+    <string name="eta_crop_attachment_limit">Hapus lampiran lain agar gambar asli dan detail bisa disertakan.</string>
+    <string name="eta_crop_failed">Area yang dipilih tidak dapat disiapkan.</string>
 </resources>

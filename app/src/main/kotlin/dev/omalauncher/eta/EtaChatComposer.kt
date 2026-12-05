@@ -44,6 +44,7 @@ internal fun EtaAgentChatInputBar(
     model: EtaChatModel,
     viewportDp: Float,
     onConfigure: () -> Unit,
+    onPreview: () -> Unit,
     onAttach: () -> Unit,
     onCapture: () -> Unit,
 ) {
@@ -84,6 +85,7 @@ internal fun EtaAgentChatInputBar(
                 if (model.workspace != null && model.workspace != EtaWorkspace.HOME) {
                     EtaWorkspaceControl(model, compact = compact)
                 }
+                EtaIconButton(EtaIcon.Info, stringResource(R.string.eta_request_preview), canAttach, onClick = onPreview)
             }
             Column(
                 Modifier.fillMaxWidth().clip(shape).background(colors.input).border(1.dp, colors.outline, shape)
@@ -93,11 +95,13 @@ internal fun EtaAgentChatInputBar(
                     EtaText(stringResource(R.string.eta_chat_reference_will_use), Modifier.padding(start = 9.dp, top = 4.dp),
                         size = 12, color = colors.secondary)
                     EtaAttachmentTray(model.referenceImages, canAttach, { model.attachReferenceToNextReply() },
-                        onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame })
+                        onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame },
+                        onCrop = (model::addImageCrop).takeIf { canAttach && model.supportsImages })
                 }
                 if (model.attachments.isNotEmpty()) {
                     EtaAttachmentTray(model.attachments, canAttach, model::removeAttachment,
-                        onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame })
+                        onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame },
+                        onCrop = (model::addImageCrop).takeIf { canAttach && model.supportsImages })
                 }
                 if (importing) {
                     Row(

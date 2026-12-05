@@ -91,7 +91,7 @@ import dev.omalauncher.R
 
 internal enum class EtaIcon {
     Menu, Close, Collapse, Chevron, Expand, Send, Stop, Check, Plus, Search, Settings, Trash, Terminal, Chat, Frame, File, Theme, More,
-    Pin, Unpin, Star, Clock, Alert,
+    Pin, Unpin, Star, Clock, Alert, Info, Crop,
 }
 
 @Composable
@@ -260,6 +260,17 @@ internal fun EtaMark(icon: EtaIcon, color: Color, modifier: Modifier) {
                 drawCircle(color, size.minDimension * .39f, style = Stroke(1.6.dp.toPx()))
                 line(.5f, .29f, .5f, .54f)
                 drawCircle(color, .9.dp.toPx(), Offset(center.x, size.height * .70f))
+            }
+            EtaIcon.Info -> {
+                drawCircle(color, size.minDimension * .39f, style = Stroke(1.6.dp.toPx()))
+                line(.5f, .47f, .5f, .72f)
+                drawCircle(color, .9.dp.toPx(), Offset(center.x, size.height * .32f))
+            }
+            EtaIcon.Crop -> {
+                line(.31f, .13f, .31f, .69f)
+                line(.31f, .69f, .87f, .69f)
+                line(.13f, .31f, .69f, .31f)
+                line(.69f, .31f, .69f, .87f)
             }
         }
     }

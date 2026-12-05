@@ -244,4 +244,17 @@
     <string name="eta_console_favorite_add">添加到收藏</string>
     <string name="eta_console_favorite_remove">从收藏中移除</string>
     <string name="eta_run_compact_status">%1$s · %2$s</string>
+    <string name="eta_request_preview">将发送的内容</string>
+    <string name="eta_request_no_image_support">此连接不接受图片。</string>
+    <string name="eta_request_send_files">此请求中的附件</string>
+    <string name="eta_request_no_files">此请求没有附件</string>
+    <string name="eta_request_reused_image">已保存的图片将再次发送</string>
+    <string name="eta_request_vision_unverified">尚未确认此连接支持图片。</string>
+    <string name="eta_request_history_names">以前的附件 · 仅文件名</string>
+    <string name="eta_request_history_images">聊天记录中保存的图片</string>
+    <string name="eta_crop_select">选择区域</string>
+    <string name="eta_crop_drag">从所需区域的一个角拖到对角。</string>
+    <string name="eta_crop_attach_pair">附加原图和局部</string>
+    <string name="eta_crop_attachment_limit">请移除另一个附件，以便同时附加原图和局部。</string>
+    <string name="eta_crop_failed">无法处理所选区域。</string>
 </resources>

@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorSpace
@@ -249,6 +250,31 @@ private fun decodeEtaAttachment(
     }
 }
 
+internal suspend fun cropEtaImage(image: EtaAttachment.Image, selection: EtaImageRegion): EtaAttachment.Image =
+    withContext(Dispatchers.Default) {
+        ensureActive()
+        val decoded = BitmapFactory.decodeByteArray(image.jpeg, 0, image.jpeg.size) ?: fail(EtaAttachmentFailure.Unreadable)
+        var cut: Bitmap? = null
+        var detail: Bitmap? = null
+        try {
+            val bounds = selection.pixels(decoded.width, decoded.height) ?: fail(EtaAttachmentFailure.Unreadable)
+            val portion = Bitmap.createBitmap(decoded, bounds.x, bounds.y, bounds.width, bounds.height)
+            cut = portion
+            val scale = (640f / maxOf(portion.width, portion.height)).coerceAtLeast(1f)
+            val output = if (scale == 1f) portion else Bitmap.createScaledBitmap(
+                portion, (portion.width * scale).roundToInt(), (portion.height * scale).roundToInt(), true,
+            )
+            detail = output
+            val stem = image.name.substringBeforeLast('.').etaTextPrefix(80)
+            val jpeg = encodeEtaJpeg(output) { ensureActive() }
+            EtaAttachment.Image(etaAttachmentName("$stem-detail.jpg", image = true), jpeg)
+        } finally {
+            detail?.takeUnless { it === cut || it === decoded }?.recycle()
+            cut?.takeUnless { it === decoded }?.recycle()
+            decoded.recycle()
+        }
+    }
+
 private fun normalizeEtaImage(source: ByteBuffer, check: () -> Unit): ByteArray {
     check()
     var bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
@@ -270,6 +296,15 @@ private fun normalizeEtaImage(source: ByteBuffer, check: () -> Unit): ByteArray 
         } finally {
             decoded.recycle()
         }
+        return encodeEtaJpeg(bitmap, check)
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+private fun encodeEtaJpeg(source: Bitmap, check: () -> Unit): ByteArray {
+    var bitmap = source
+    try {
         while (true) {
             for (quality in listOf(84, 66)) {
                 check()
@@ -279,11 +314,11 @@ private fun normalizeEtaImage(source: ByteBuffer, check: () -> Unit): ByteArray 
             }
             if (maxOf(bitmap.width, bitmap.height) <= 64) fail(EtaAttachmentFailure.TooLarge)
             val smaller = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width * 3 / 4), maxOf(1, bitmap.height * 3 / 4), true)
-            bitmap.recycle()
+            if (bitmap !== source) bitmap.recycle()
             bitmap = smaller
         }
     } finally {
-        bitmap.recycle()
+        if (bitmap !== source) bitmap.recycle()
     }
 }
 
