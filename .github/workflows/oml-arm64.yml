@@ -2,7 +2,7 @@ name: OML arm64-v8a release candidate
 
 on:
   push:
-    tags: ['oml/v*']
+    tags: ['oml/v*', 'oml/signed-v*']
 
 permissions:
   contents: read
@@ -32,12 +32,40 @@ jobs:
       - name: Check packaging and configure Maven Central
         run: |
           version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-          if [ -z "$version" ] || [ "$GITHUB_REF_NAME" != "oml/v$version" ]; then
+          if [ -z "$version" ] || { [ "$GITHUB_REF_NAME" != "oml/v$version" ] && [ "$GITHUB_REF_NAME" != "oml/signed-v$version" ]; }; then
             echo "Release tag does not match app version" >&2
             exit 1
           fi
           grep -Fxq '        applicationId = "dev.omalauncher.oml"' app/build.gradle.kts
           install -D -m 0644 .github/ci/maven-central-mirror.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/omalauncher-maven-central.init.gradle"
+
+      - name: Load the permanent release key
+        if: startsWith(github.ref, 'refs/tags/oml/signed-v')
+        shell: bash
+        env:
+          OML_RELEASE_KEYSTORE_B64: ${{ secrets.OML_RELEASE_KEYSTORE_B64 }}
+          OML_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.OML_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          if [ -z "$OML_RELEASE_KEYSTORE_B64" ] || [ -z "$OML_RELEASE_KEYSTORE_PASSWORD" ]; then
+            echo "Set both OML release signing secrets before building a signed APK." >&2
+            exit 1
+          fi
+          expected=$(cat .github/ci/oml-release-cert.sha256)
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          key="$RUNNER_TEMP/oml-release.p12"
+          printf '%s' "$OML_RELEASE_KEYSTORE_B64" | base64 --decode > "$key"
+          actual=$(keytool -exportcert -storetype PKCS12 -keystore "$key" -alias oml-release -storepass:env OML_RELEASE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          if [ "$actual" != "$expected" ]; then
+            echo "The provided keystore does not match the permanent OML certificate." >&2
+            exit 1
+          fi
+          {
+            printf 'storeFile=%s\n' "$key"
+            printf 'storePassword=%s\n' "$OML_RELEASE_KEYSTORE_PASSWORD"
+            printf 'keyAlias=oml-release\n'
+            printf 'keyPassword=%s\n' "$OML_RELEASE_KEYSTORE_PASSWORD"
+          } > keystore.properties
 
       - name: Install Android build prerequisites
         run: |
@@ -82,6 +110,7 @@ jobs:
         run: scripts/sanitize-c.sh
 
       - name: Verify the runner APK and record provenance
+        id: apk
         run: |
           apk=app/build/outputs/apk/foss/release/app-foss-release.apk
           aapt2=$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -1)
@@ -91,7 +120,20 @@ jobs:
           code=$(sed -n 's/^ *versionCode = //p' app/build.gradle.kts)
           grep -Fq "package: name='dev.omalauncher.oml' versionCode='$code' versionName='$version'" artifacts/apk-badging.txt
           grep -Fxq "native-code: 'arm64-v8a'" artifacts/apk-badging.txt
-          "${aapt2%/*}/apksigner" verify --print-certs "$apk" > artifacts/runner-signature.txt
+          artifact_name=Omalauncher-OML-arm64-v8a-CI
+          signature_log=artifacts/runner-signature.txt
+          if [[ "$GITHUB_REF_NAME" == oml/signed-v* ]]; then
+            artifact_name=Omalauncher-OML-arm64-v8a-RELEASE
+            signature_log=artifacts/release-signature.txt
+          fi
+          "${aapt2%/*}/apksigner" verify --print-certs "$apk" > "$signature_log"
+          if [[ "$GITHUB_REF_NAME" == oml/signed-v* ]]; then
+            actual=$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' "$signature_log" | sort -u)
+            if [ "$actual" != "$(cat .github/ci/oml-release-cert.sha256)" ]; then
+              echo "The resulting APK is not signed with the permanent OML certificate." >&2
+              exit 1
+            fi
+          fi
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/oml-manifest.txt"
           grep -Fq 'dev.omalauncher.eta.EtaChatActivity' "$RUNNER_TEMP/oml-manifest.txt"
           grep -Fq 'dev.omalauncher.eta.EtaRunService' "$RUNNER_TEMP/oml-manifest.txt"
@@ -114,14 +156,19 @@ jobs:
                   assert Path(path).read_bytes() == apk.read('assets/' + path.removeprefix(root)), path
               assert not any(p.startswith('assets/kwgt/') or p in ('assets/kwgt-studio.sh', 'assets/kwgt-wire.py') for p in names)
           PY
-          cp "$apk" artifacts/Omalauncher-OML-arm64-v8a-CI.apk
+          cp "$apk" "artifacts/$artifact_name.apk"
           printf '%s\n' "$GITHUB_SHA" > artifacts/BUILD-COMMIT
-          (cd artifacts && sha256sum Omalauncher-OML-arm64-v8a-CI.apk > SHA256SUMS)
-          printf '%s\n' 'The APK has the temporary runner signature. Apply the OML release key before attaching it to a release.' >> "$GITHUB_STEP_SUMMARY"
+          (cd artifacts && sha256sum "$artifact_name.apk" > SHA256SUMS)
+          printf 'artifact_name=%s\n' "$artifact_name" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_NAME" == oml/signed-v* ]]; then
+            echo 'The APK was built and signed with the permanent OML key in GitHub Actions.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'The APK has the temporary runner signature and is for testing only.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Omalauncher-OML-arm64-v8a-CI
+          name: ${{ steps.apk.outputs.artifact_name }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 14
@@ -132,3 +179,13 @@ jobs:
           name: OML-test-reports
           path: '*/build/reports/tests/'
           if-no-files-found: ignore
+
+      - name: Remove temporary signing files
+        if: always() && startsWith(github.ref, 'refs/tags/oml/signed-v')
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path('keystore.properties').unlink(missing_ok=True)
+          (Path(os.environ['RUNNER_TEMP']) / 'oml-release.p12').unlink(missing_ok=True)
+          PY
