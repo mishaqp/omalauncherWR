@@ -108,6 +108,13 @@ examples aren't code comments and aren't covered.
 
 ## Personal release delivery
 
+Fetch the canonical Omalauncher from `origin`. Start integrations on a branch
+from `personal/stable` and merge the selected upstream commit or release tag
+with its history intact. Keeping the upstream parent lets Git bring in just
+the new commits next time. Keep Personal's application ID, signing key and
+increasing version code. Once tested, move `personal/stable` forward and tag
+the source as `personal/v<versionName>` in the `personal` fork.
+
 After each personal Omalauncher/Eta release, upload the signed APK to the
 user's Google Drive and include the Drive link in the release reply.
 

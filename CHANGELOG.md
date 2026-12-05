@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-panel.38 (versionCode 128)
+
+- Merge Omalauncher upstream through `723a9754`. Add optional double-tap gestures, translated store listings, and Omarchy 4.6 themes.
+- Include upstream fixes for widget stalls and input crashes, Russian punctuation in the terminal, and Arch mirror recovery.
+- Keep the compact Personal chat, KWGT capture and OWL 31 Kustom signals alongside the upstream home gestures.
+
 ## 1.16.0-panel.37 (versionCode 127)
 
 - Show photo thumbnails and live request status without adding permanent chrome to the mobile chat. Offer a tool-free quick image review.
