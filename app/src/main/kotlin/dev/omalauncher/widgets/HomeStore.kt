@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import android.content.ComponentName
 import android.content.Context
 import androidx.annotation.MainThread
+import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.sha256Hex
@@ -36,7 +37,7 @@ class HomeStore(
     private val prefs = LauncherData.prefs(context)
 
     init {
-        synced.onWritten = { text -> prefs.edit().putString(WRITTEN, hash(text)).apply() }
+        synced.onWritten = { text -> prefs.edit { putString(WRITTEN, hash(text)) } }
     }
 
     private var ready = false

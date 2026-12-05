@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets
 
 import androidx.annotation.WorkerThread
+import androidx.core.graphics.scale
 import dev.omalauncher.widgets.lang.sha256Hex
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -27,6 +28,7 @@ import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -50,6 +52,13 @@ class Market(
         private const val PREVIEW_BYTES = 32L shl 20
 
         private const val STALE_MS = 60 * 60 * 1000L
+
+        val STORE_LANGUAGES_TXT = setOf("de", "es", "id", "pt", "ru", "tr", "zh")
+
+        fun catalogPath(
+            file: String,
+            locale: Locale,
+        ): String = locale.toLanguageTag().substringBefore('-').let { if (it in STORE_LANGUAGES_TXT) "$it/$file" else file }
     }
 
     data class Installed(
@@ -94,7 +103,7 @@ class Market(
         loading = true
         error = null
         try {
-            entries = withContext(Dispatchers.IO) { Catalog.parse(String(httpGet(BASE + catalog)), "${kind.word}s") }
+            entries = withContext(Dispatchers.IO) { Catalog.parse(String(httpGet(BASE + catalogPath(catalog, Locale.getDefault()))), "${kind.word}s") }
             refreshedAt = System.currentTimeMillis()
         } catch (e: Exception) {
             // A catalog the store doesn't publish yet (faces.json, before the first face) is an empty one.
@@ -354,7 +363,7 @@ private fun decodeThumbnail(
         val tw = (w * scale).toInt().coerceAtLeast(1)
         val th = (h * scale).toInt().coerceAtLeast(1)
         if (region.width == tw && region.height == th) return region
-        return Bitmap.createScaledBitmap(region, tw, th, true).also { if (it !== region) region.recycle() }
+        return region.scale(tw, th).also { if (it !== region) region.recycle() }
     } finally {
         decoder.recycle()
     }

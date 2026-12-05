@@ -595,7 +595,11 @@ class Compiler private constructor(
             commands += prefix + it
             return
         }
-        val shapes = shapes(e, s)?.takeIf { it.all(ShellWords::quotable) }
+        val shapes =
+            runningBranches(e, s)
+                .flatMap { shapes(it, s) ?: return built(prefix, what) }
+                .distinct()
+                .takeIf { it.size <= MAX_SHAPES && it.all(ShellWords::quotable) }
         if (shapes == null) {
             commands += "$prefix$what built from widget values"
             return
@@ -605,6 +609,23 @@ class Compiler private constructor(
             commands += prefix + shape
         }
     }
+
+    private fun built(
+        prefix: String,
+        what: String,
+    ) {
+        commands += "$prefix$what built from widget values"
+    }
+
+    private fun runningBranches(
+        e: Expr,
+        s: Scope,
+    ): List<Expr> =
+        when {
+            e is Expr.Cond -> runningBranches(e.a, s) + runningBranches(e.b, s)
+            reviewed(e, s) == Null -> emptyList()
+            else -> listOf(e)
+        }
 
     private fun shapes(
         e: Expr,
@@ -1331,12 +1352,12 @@ class Compiler private constructor(
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
                 if (call.args.size !in arity) fail("${call.name} takes ${arity.first}-${arity.last} values", call.pos)
                 val args = call.args.map { ex(it, scope) }
+                val c = (args.firstOrNull()?.const as? Str)?.v
                 ACTION_WORDS[call.name]?.let { w ->
-                    val c = (args.firstOrNull()?.const as? Str)?.v
                     if (c != null && c !in w.words && !(w.numbers && c.toDoubleOrNull() != null)) fail(w.message, call.pos)
                     w.forms[c]?.let { (arity, usage) -> if (call.args.size !in arity) fail("it's $usage", call.pos) }
-                    if ("${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
                 }
+                if (c != null && "${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
                 since(call.name, call.pos)
                 if (call.name == "kwgtSignal") {
                     if (handlerName !in PASTE_HANDLERS) fail("kwgtSignal works only in onTap or onLongPress", call.pos)
