@@ -2,7 +2,7 @@ name: Attach the OML APK to its GitHub draft
 
 on:
   push:
-    tags: ['oml/draft-v*']
+    tags: ['oml/draft-v*', 'oml/draft-signed-v*']
 
 permissions:
   actions: read
@@ -18,9 +18,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=${GITHUB_REF_NAME#oml/draft-v}
+          if [[ "$GITHUB_REF_NAME" == oml/draft-signed-v* ]]; then
+            version=${GITHUB_REF_NAME#oml/draft-signed-v}
+            tag="oml/signed-v$version"
+            artifact=Omalauncher-OML-arm64-v8a-RELEASE
+            apk="Omalauncher-OML-$version-arm64-v8a.apk"
+          else
+            version=${GITHUB_REF_NAME#oml/draft-v}
+            tag="oml/v$version"
+            artifact=Omalauncher-OML-arm64-v8a-CI
+            apk="Omalauncher-OML-$version-arm64-v8a-GitHub-CI.apk"
+          fi
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-oml\.[0-9]+$ ]]
-          tag="oml/v$version"
           repo=$GITHUB_REPOSITORY
           gh release view "$tag" --repo "$repo" --json isDraft,tagName |
             jq -e --arg tag "$tag" '.isDraft and .tagName == $tag' >/dev/null
@@ -30,13 +39,18 @@ jobs:
           run=$(gh run list --repo "$repo" --commit "$commit" --branch "$tag" --limit 20 --json databaseId,workflowName,status,conclusion \
             --jq '[.[] | select(.workflowName == "OML arm64-v8a release candidate" and .status == "completed" and .conclusion == "success")] | first | .databaseId')
           [[ "$run" =~ ^[0-9]+$ ]]
-          gh run download "$run" --repo "$repo" --name Omalauncher-OML-arm64-v8a-CI --dir "$RUNNER_TEMP/oml-ci"
+          gh run download "$run" --repo "$repo" --name "$artifact" --dir "$RUNNER_TEMP/oml-ci"
           cd "$RUNNER_TEMP/oml-ci"
           [ "$(cat BUILD-COMMIT)" = "$commit" ]
           sha256sum --strict -c SHA256SUMS
 
-          apk="Omalauncher-OML-$version-arm64-v8a-GitHub-CI.apk"
-          cp Omalauncher-OML-arm64-v8a-CI.apk "$apk"
+          if [[ "$tag" == oml/signed-v* ]]; then
+            expected=$(gh api "repos/$repo/contents/.github/ci/oml-release-cert.sha256?ref=$commit" --jq .content | base64 --decode)
+            [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+            actual=$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' release-signature.txt | sort -u)
+            [ "$actual" = "$expected" ]
+          fi
+          cp "$artifact.apk" "$apk"
           sha256sum "$apk" > SHA256SUMS
           gh release view "$tag" --repo "$repo" --json isDraft --jq '.isDraft' | grep -Fxq true
           gh release upload "$tag" "$apk" SHA256SUMS --repo "$repo"
