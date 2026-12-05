@@ -1,0 +1,42 @@
+name: Attach the OML APK to its GitHub draft
+
+on:
+  push:
+    tags: ['oml/draft-v*']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Transfer the unchanged Actions APK to the existing draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#oml/draft-v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-oml\.[0-9]+$ ]]
+          tag="oml/v$version"
+          repo=$GITHUB_REPOSITORY
+          gh release view "$tag" --repo "$repo" --json isDraft,tagName |
+            jq -e --arg tag "$tag" '.isDraft and .tagName == $tag' >/dev/null
+
+          commit=$(git ls-remote "https://github.com/$repo.git" "refs/tags/$tag^{}" | cut -f1)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          run=$(gh run list --repo "$repo" --commit "$commit" --branch "$tag" --limit 20 --json databaseId,workflowName,status,conclusion \
+            --jq '[.[] | select(.workflowName == "OML arm64-v8a release candidate" and .status == "completed" and .conclusion == "success")] | first | .databaseId')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh run download "$run" --repo "$repo" --name Omalauncher-OML-arm64-v8a-CI --dir "$RUNNER_TEMP/oml-ci"
+          cd "$RUNNER_TEMP/oml-ci"
+          [ "$(cat BUILD-COMMIT)" = "$commit" ]
+          sha256sum --strict -c SHA256SUMS
+
+          apk="Omalauncher-OML-$version-arm64-v8a-GitHub-CI.apk"
+          cp Omalauncher-OML-arm64-v8a-CI.apk "$apk"
+          sha256sum "$apk" > SHA256SUMS
+          gh release view "$tag" --repo "$repo" --json isDraft --jq '.isDraft' | grep -Fxq true
+          gh release upload "$tag" "$apk" SHA256SUMS --repo "$repo"
