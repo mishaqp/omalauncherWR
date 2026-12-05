@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Gỡ %1$s</string>
     <string name="eta_chat_attach_importing">Đang thêm tệp đính kèm…</string>
     <string name="eta_chat_attach_picker_unavailable">Trình chọn tệp của Android không khả dụng.</string>
-    <string name="eta_chat_attach_notice">Eta có thể lưu các ảnh gần đây ở dạng mã hóa trên thiết bị này để dùng trong các lượt tiếp theo. Với tệp văn bản đính kèm, chỉ tên tệp được lưu trong cuộc trò chuyện.</string>
+    <string name="eta_chat_attach_notice">Ảnh đã gửi được lưu dưới dạng mã hóa trên thiết bị này. Cuộc trò chuyện giữ tên tệp văn bản đính kèm.</string>
     <string name="eta_chat_reference_saved">Đã lưu trong cuộc trò chuyện này</string>
     <string name="eta_chat_reference_will_use">Sẽ dùng cho câu trả lời tiếp theo</string>
     <string name="eta_chat_reference_use">Dùng cho câu trả lời tiếp theo</string>
     <string name="eta_chat_reference_skip">Bỏ qua trong câu trả lời tiếp theo</string>
-    <string name="eta_chat_reference_clear">Xóa ảnh đã lưu</string>
+    <string name="eta_chat_reference_clear">Quên ảnh tham chiếu gần đây</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Hãy chọn ảnh JPEG, PNG, WebP hoặc tệp văn bản UTF-8.</string>
     <string name="eta_chat_attach_too_large">Tệp quá lớn để đính kèm.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Bỏ qua</string>
     <string name="eta_chat_visual_tool_requested">Đã dừng phân tích ảnh vì mô hình yêu cầu một công cụ.</string>
     <string name="eta_chat_image_rejected">Mô hình không nhận ảnh. Tệp đính kèm vẫn được giữ lại.</string>
+    <string name="eta_chat_input_limit">Giới hạn tin nhắn là %1$d ký tự. Hãy đính kèm văn bản dài dưới dạng tệp.</string>
+    <string name="eta_chat_input_expand">Mở rộng ô tin nhắn</string>
+    <string name="eta_chat_input_collapse">Thu gọn ô tin nhắn</string>
+    <string name="eta_chat_attach_again">Đính kèm lại</string>
+    <string name="eta_run_reads_done">Tệp đã đọc (%1$d)</string>
+    <string name="eta_run_actions_done">Thao tác đã hoàn tất (%1$d)</string>
+    <string name="eta_run_reading_file">Đang đọc tệp</string>
+    <string name="eta_chat_drawer_pinned">Đã ghim</string>
+    <string name="eta_chat_drawer_recent">Gần đây</string>
+    <string name="eta_chat_pin">Ghim %1$s</string>
+    <string name="eta_chat_unpin">Bỏ ghim %1$s</string>
+    <string name="eta_console_favorites">Chế độ yêu thích</string>
+    <string name="eta_console_favorite_add">Thêm vào mục yêu thích</string>
+    <string name="eta_console_favorite_remove">Xóa khỏi mục yêu thích</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

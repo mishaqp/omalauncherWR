@@ -26,6 +26,49 @@ class EtaReferenceArchiveTest {
     private fun image(n: Int) = EtaAttachment.Image("photo-$n.jpg", byteArrayOf(-1, -40, n.toByte(), -1, -39))
     private fun blobs() = files.keys.filter { it.startsWith("image-") }
 
+    @Test fun sentImagesFollowTheirMessageAcrossReloadsEvenWhenTheNamesMatch() {
+        val chat = id()
+        val firstSet = id()
+        val secondSet = id()
+        val first = image(1)
+        val second = image(2).copy(name = first.name)
+        val firstRow = EtaMessage("user", "First", attachmentNames = listOf(first.name), imageAttachmentNames = listOf(first.name),
+            imageSetId = firstSet)
+        val secondRow = firstRow.copy(text = "Second", imageSetId = secondSet)
+        val initial = archive().save(chat, null, listOf(firstRow), references = listOf(first), sentImages = listOf(first))
+        val current = archive().save(chat, initial.revision, listOf(firstRow, secondRow), references = listOf(second), sentImages = listOf(second))
+
+        assertEquals(listOf(firstRow, secondRow), etaDisplayHistory(archive().history(chat).messages))
+        assertArrayEquals(first.jpeg, archive().sentImages(chat, firstSet).single().jpeg)
+        assertArrayEquals(second.jpeg, archive().sentImages(chat, secondSet).single().jpeg)
+        assertTrue(archive().sentImages(id(), firstSet).isEmpty())
+        assertTrue(archive("elsewhere").sentImages(chat, firstSet).isEmpty())
+        archive().replaceReference(chat, current.revision, emptyList())
+        assertArrayEquals(second.jpeg, archive().sentImages(chat, secondSet).single().jpeg)
+        archive().save(chat, current.revision, emptyList())
+        assertTrue(files.keys.none { it.startsWith("sent-") })
+    }
+
+    @Test fun failedOrRolledBackSendsDoNotLeaveImageSetsInTheConversation() {
+        val chat = id()
+        val setId = id()
+        val image = image(9)
+        val draft = EtaMessage("user", "Draft", attachmentNames = listOf(image.name), imageAttachmentNames = listOf(image.name),
+            imageSetId = setId)
+        val previous = archive().save(chat, null, rows)
+        failIndex = true
+        assertThrows(IOException::class.java) {
+            archive().save(chat, previous.revision, rows + draft, sentImages = listOf(image))
+        }
+        assertTrue(archive().sentImages(chat, setId).isEmpty())
+        assertEquals(rows, archive().history(chat).messages)
+        failIndex = false
+        val sent = archive().save(chat, previous.revision, rows + draft, sentImages = listOf(image))
+        archive().save(chat, sent.revision, rows, discardImageSet = setId)
+        assertTrue(archive().sentImages(chat, setId).isEmpty())
+        assertEquals(rows, archive().history(chat).messages)
+    }
+
     @Test fun reloadKeepsBothImagesOutOfHistoryAndOtherChatsAndTargets() {
         val chat = id()
         val other = id()

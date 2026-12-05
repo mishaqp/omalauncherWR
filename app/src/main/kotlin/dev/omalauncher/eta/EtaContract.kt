@@ -54,6 +54,7 @@ internal data class EtaMessage(
     val imageAttachmentNames: List<String> = emptyList(),
     val recoveryContinuation: Boolean = false,
     val liveClarification: Boolean = false,
+    val imageSetId: String? = null,
 )
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()

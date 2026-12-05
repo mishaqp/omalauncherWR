@@ -36,6 +36,19 @@ class EtaConversationArchiveTest {
         )
     }
 
+    @Test fun aPinnedChatSurvivesNewMessagesAndKeepsItsLatestPreview() {
+        val archive = Files().open()
+        val first = archive.save(id, null, firstTurn)
+        assertFalse(archive.conversations().single().pinned)
+        assertTrue(archive.setPinned(id, true).single().pinned)
+        val latest = archive.save(id, first.revision, firstTurn + EtaMessage("assistant", "Latest reply"))
+        assertTrue(latest.conversations.single().pinned)
+        assertEquals("Latest reply", latest.conversations.single().preview)
+        assertFalse(archive.setPinned(id, false).single().pinned)
+        archive.save(id, latest.revision, emptyList())
+        assertTrue(archive.setPinned(id, true).isEmpty())
+    }
+
     @Test fun localOptionsStayWithOneChatAndDoNotChangeItsThreadOrAccess() {
         val files = Files()
         val archive = files.open()

@@ -123,7 +123,7 @@ internal fun EtaArchAccessControl(model: EtaChatModel, showLabel: Boolean) {
 }
 
 @Composable
-private fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () -> Unit) {
+internal fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () -> Unit) {
     val presetPaths = listOf(null, EtaWorkspace.HOME, EtaWorkspace.WIDGETS, EtaWorkspace.STYLE)
     var selected by rememberSaveable { mutableStateOf(model.workspace) }
     var editing by rememberSaveable { mutableStateOf(model.workspace !in presetPaths) }

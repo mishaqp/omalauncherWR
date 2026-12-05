@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">%1$s を削除</string>
     <string name="eta_chat_attach_importing">添付ファイルを追加中…</string>
     <string name="eta_chat_attach_picker_unavailable">Android のファイル選択機能を利用できません。</string>
-    <string name="eta_chat_attach_notice">Eta は会話の続きで使うため、最近の画像をこの端末に暗号化して保存することがあります。テキストの添付ファイルは名前のみチャットに保存されます。</string>
+    <string name="eta_chat_attach_notice">送信した画像はこの端末に暗号化して保存されます。テキストの添付はファイル名が保存されます。</string>
     <string name="eta_chat_reference_saved">このチャットに保存済み</string>
     <string name="eta_chat_reference_will_use">次の返信で使用します</string>
     <string name="eta_chat_reference_use">次の返信で使用</string>
     <string name="eta_chat_reference_skip">次の返信では使用しない</string>
-    <string name="eta_chat_reference_clear">保存済みの画像を削除</string>
+    <string name="eta_chat_reference_clear">最近の参照画像を消去</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">JPEG、PNG、WebP の画像、または UTF-8 のテキストファイルを選択してください。</string>
     <string name="eta_chat_attach_too_large">ファイルが大きすぎるため添付できません。</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">スキップ</string>
     <string name="eta_chat_visual_tool_requested">モデルがツールを要求したため、画像の分析を停止しました。</string>
     <string name="eta_chat_image_rejected">モデルは画像を受け付けませんでした。添付ファイルは保持されています。</string>
+    <string name="eta_chat_input_limit">メッセージは %1$d 文字までです。長い文章はファイルとして添付してください。</string>
+    <string name="eta_chat_input_expand">入力欄を広げる</string>
+    <string name="eta_chat_input_collapse">入力欄を縮める</string>
+    <string name="eta_chat_attach_again">もう一度添付</string>
+    <string name="eta_run_reads_done">読み込んだファイル（%1$d）</string>
+    <string name="eta_run_actions_done">完了した操作（%1$d）</string>
+    <string name="eta_run_reading_file">ファイルを読み込み中</string>
+    <string name="eta_chat_drawer_pinned">固定済み</string>
+    <string name="eta_chat_drawer_recent">最近</string>
+    <string name="eta_chat_pin">%1$s を固定</string>
+    <string name="eta_chat_unpin">%1$s の固定を解除</string>
+    <string name="eta_console_favorites">お気に入りのモード</string>
+    <string name="eta_console_favorite_add">お気に入りに追加</string>
+    <string name="eta_console_favorite_remove">お気に入りから削除</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

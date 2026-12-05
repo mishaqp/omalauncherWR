@@ -51,6 +51,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     private val attachmentContext = context.applicationContext
     private val drafts = attachmentContext.getSharedPreferences("eta-composer-drafts", Context.MODE_PRIVATE)
     private val focusPrefs = attachmentContext.getSharedPreferences("eta-chat-focus", Context.MODE_PRIVATE)
+    private val favoritePrefs = attachmentContext.getSharedPreferences("eta-console-favorites", Context.MODE_PRIVATE)
     private val store = EtaChatStore(context, entry.target)
     private val codexAuth = EtaCodexAuth()
     private val codex = EtaCodexProvider(auth = codexAuth, onRefreshed = ::replaceCodexSession)
@@ -109,6 +110,10 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         private set
     var consoleOptionsError by mutableStateOf<Int?>(null)
         private set
+    var consoleFavorites by mutableStateOf(decodeEtaConsoleFavorites(favoritePrefs.getString("items", null)))
+        private set
+    var consoleFavoriteError by mutableStateOf<Int?>(null)
+        private set
     private var checkedCatalogAccount: Pair<String, String>? = null
     var profiles by mutableStateOf<List<EtaConfig>>(emptyList())
         private set
@@ -134,8 +139,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         private set
     var referenceImages by mutableStateOf<List<EtaAttachment.Image>>(emptyList())
         private set
-    private var activeImages by mutableStateOf<List<EtaAttachment.Image>>(emptyList())
-    val visibleImages get() = activeImages.ifEmpty { referenceImages }
+    private var outgoingImageSet by mutableStateOf<Pair<String, List<EtaAttachment.Image>>?>(null)
     private var referenceOverride by mutableStateOf<Boolean?>(null)
     var messages by mutableStateOf<List<EtaMessage>>(emptyList())
         private set
@@ -207,6 +211,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     fun reopen(value: EtaLaunchContext, conversationId: String?) {
         require(value.target == entry.target)
         entry = value
+        consoleFavorites = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
         pendingReopen = conversationId?.takeUnless { it == activeConversationId }
         openQueuedConversation()
     }
@@ -409,7 +414,10 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     }
 
     fun newConversation() {
-        if (running || saving || loading || importingAttachment) return
+        if (canChooseOptions) resetConversation()
+    }
+
+    private fun resetConversation() {
         revision = null
         activeConversationId = null
         focusOverride = null
@@ -435,16 +443,74 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     private fun changeConsole(selected: EtaConsoleAgent?) {
         if (!canChooseOptions) return
         if (selected == consoleAgent) return
+        replaceConsole(selected)
+    }
+
+    private fun replaceConsole(selected: EtaConsoleAgent?, settings: EtaConsoleSettings = EtaConsoleSettings()) {
         val unsent = activeConversationId == null && messages.isEmpty()
         val currentDraft = draft
         val currentAttachments = attachments
         val folder = workspace
-        newConversation()
+        resetConversation()
         workspace = folder
-        localChat = selected?.let { EtaLocalChat(agent = it) }
+        localChat = selected?.let { EtaLocalChat(agent = it, settings = settings) }
         if (unsent) {
             draft = currentDraft
             attachments = currentAttachments
+        }
+    }
+
+    fun clearConsoleFavoriteError() {
+        consoleFavoriteError = null
+    }
+
+    fun toggleConsoleFavorite(favorite: EtaConsoleFavorite) {
+        if (!canChooseOptions || favorite.settings.model == null) return
+        val latest = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
+        val next = if (favorite in latest) latest - favorite else listOf(favorite) + latest
+        favoritePrefs.edit().putString("items", encodeEtaConsoleFavorites(next)).apply()
+        consoleFavorites = next
+        consoleFavoriteError = null
+    }
+
+    fun applyConsoleFavorite(favorite: EtaConsoleFavorite, onApplied: () -> Unit) {
+        if (!canChooseOptions || favorite !in consoleFavorites) return
+        val agent = favorite.agent
+        val settings = favorite.settings
+        val local = localChat
+        val folder = workspace
+        val id = activeConversationId
+        val expected = revision
+        val previousLookup = consoleOptionsJob
+        resetConsoleOptions()
+        consoleFavoriteError = null
+        saving = true
+        viewModelScope.launch {
+            try {
+                previousLookup?.join()
+                val catalogue = console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
+                if (!catalogue.contains(settings)) throw EtaLocalCodexFailure("options_unavailable")
+                if (local != null && local.agent == agent) {
+                    localChat = if (id == null) local.copy(settings = settings) else {
+                        withinStore { store.archive.setLocalOptions(id, expected, settings) }.getOrThrow()
+                    }
+                } else {
+                    replaceConsole(agent, settings)
+                }
+                onApplied()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: EtaHistoryConflict) {
+                if (id != null) refreshAfterConflict(id)
+                consoleFavoriteError = R.string.eta_chat_history_changed
+            } catch (error: EtaLocalCodexFailure) {
+                consoleFavoriteError = consoleError(error.reason)
+            } catch (_: Exception) {
+                consoleFavoriteError = R.string.eta_chat_storage_error
+            } finally {
+                saving = false
+                if (consoleFavoriteError != null && consoleCatalogue == null) refreshConsoleOptions()
+            }
         }
     }
 
@@ -637,6 +703,22 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         else -> null
     }
 
+    fun setConversationPinned(id: String, pinned: Boolean) {
+        if (!canChooseOptions) return
+        saving = true
+        viewModelScope.launch {
+            try {
+                conversations = withinStore { store.archive.setPinned(id, pinned) }.getOrThrow()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice = R.string.eta_chat_storage_error
+            } finally {
+                saving = false
+            }
+        }
+    }
+
     fun clearHistory() {
         if (loading || saving || running || importingAttachment) return
         val id = activeConversationId ?: return
@@ -674,6 +756,17 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
     fun addAttachments(uris: List<Uri>) = importAttachments(uris.distinct().map { uri ->
         suspend { loadEtaAttachment(attachmentContext, uri) }
     })
+
+    fun outgoingImages(setId: String) = outgoingImageSet?.takeIf { it.first == setId }?.second
+
+    suspend fun loadSentImages(id: String, setId: String): List<EtaAttachment.Image> =
+        withinStore { store.archive.sentImages(id, setId) }.getOrDefault(emptyList())
+
+    fun reattachImage(image: EtaAttachment.Image) {
+        if (canChooseOptions && supportsImages && attachments.none { it === image }) {
+            importAttachments(listOf(suspend { image }))
+        }
+    }
 
     fun addArchAttachment(path: String) {
         if (!archAvailable || !EtaWorkspace.valid(path)) return
@@ -901,9 +994,11 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         val oldStep = lastStep
         val id = previousId ?: UUID.randomUUID().toString()
         val prior = transcript
-        val confirmedHomeContinuation = etaConfirmHomeContinuation(prior, prompt, outgoing.any { it is EtaAttachment.Image })
+        val sentImages = outgoing.filterIsInstance<EtaAttachment.Image>()
+        val imageSetId = if (sentImages.isEmpty()) null else UUID.randomUUID().toString()
+        val confirmedHomeContinuation = etaConfirmHomeContinuation(prior, prompt, sentImages.isNotEmpty())
         val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = outgoing.map(EtaAttachment::name),
-            imageAttachmentNames = outgoing.filterIsInstance<EtaAttachment.Image>().map(EtaAttachment.Image::name), recoveryContinuation = resuming)
+            imageAttachmentNames = sentImages.map(EtaAttachment.Image::name), recoveryContinuation = resuming, imageSetId = imageSetId)
         val route = focusedEntry()
         val folder = workspace
         if (folder != null && profiles.any { it.hasSecretIn(folder) }) {
@@ -945,8 +1040,8 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
         pendingSteer = null
         if (!keepSteerDraft) steerNotice = null
         running = true
-        activeImages = outgoing.filterIsInstance<EtaAttachment.Image>()
-        telemetry = EtaRunTelemetry(SystemClock.elapsedRealtime(), image = EtaImageDelivery.Sending.takeIf { outgoing.any { it is EtaAttachment.Image } })
+        outgoingImageSet = imageSetId?.let { it to sentImages }
+        telemetry = EtaRunTelemetry(SystemClock.elapsedRealtime(), image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
         httpStatus = null
         notice = null
         cards = emptyList()
@@ -970,10 +1065,15 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
             }
-            suspend fun checkpoint(rows: List<EtaMessage>, inFlight: Boolean = true, images: List<EtaAttachment.Image>? = null) {
+            suspend fun checkpoint(
+                rows: List<EtaMessage>, inFlight: Boolean = true, images: List<EtaAttachment.Image>? = null,
+                recordSentImages: Boolean = false, discardImageSet: String? = null,
+            ) {
                 withContext(NonCancellable) {
                     val committed = archiveOperation {
-                        store.archive.save(id, revision, rows, inFlight, initialWorkspace = folder, references = images, localCodex = localChat)
+                        store.archive.save(id, revision, rows, inFlight, initialWorkspace = folder, references = images,
+                            localCodex = localChat, sentImages = if (recordSentImages) sentImages else emptyList(),
+                            discardImageSet = discardImageSet)
                     }
                     revision = committed.revision
                     runRevision = committed.revision.takeIf { inFlight }
@@ -995,7 +1095,8 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
                 if (providerActivity || preserveForResume || outgoing.isEmpty()) return
                 if (persisted !== prior) {
                     val reset = runCatching {
-                        checkpoint(prior, inFlight = oldInterrupted, images = previousReference.takeIf { freshReference != null })
+                        checkpoint(prior, inFlight = oldInterrupted, images = previousReference.takeIf { freshReference != null },
+                            discardImageSet = imageSetId)
                     }
                     if (reset.isFailure) return
                 }
@@ -1020,7 +1121,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
                     }
                     val localProfiles = profiles
                     fun scrub(text: String): String = localProfiles.fold(text) { result, profile -> profile.redact(result) }
-                    checkpoint(withPrompt, images = freshReference)
+                    checkpoint(withPrompt, images = freshReference, recordSentImages = true)
                     if (!resuming && oldStep != null) {
                         archiveOperation { store.archive.setRunStep(id, revision, null) }
                         lastStep = null
@@ -1168,7 +1269,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
                     else null
                 }.map { row -> row.copy(text = redact(row.text), providerMessage = row.providerMessage?.let(::redact),
                     attachmentNames = row.attachmentNames.map(::redact)) }
-                checkpoint(withPrompt, images = freshReference)
+                checkpoint(withPrompt, images = freshReference, recordSentImages = true)
                 if (!resuming && oldStep != null) {
                     archiveOperation { store.archive.setRunStep(id, revision, null) }
                     lastStep = null
@@ -1309,7 +1410,7 @@ internal class EtaChatModel(context: Context, private val runtime: Runtime, entr
                 localApproval = null
                 if (outcome == EtaRunOutcome.Completed) completedConversations = (completedConversations + id).toList().takeLast(40).toSet()
                 telemetry = telemetry?.copy(ended = SystemClock.elapsedRealtime(), outcome = outcome)
-                activeImages = emptyList()
+                outgoingImageSet = null
                 running = false
                 runJob = null
                 lease.finish(outcome)

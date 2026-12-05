@@ -65,6 +65,8 @@ internal fun EtaAttachmentPicker(
     onArch: (String) -> Unit,
     onLiveCapture: () -> Unit,
     onSaveDraft: () -> Unit,
+    onInspectRecent: (() -> Unit)?,
+    onForgetRecent: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -118,6 +120,18 @@ internal fun EtaAttachmentPicker(
                     item { EtaActionRow(stringResource(R.string.eta_chat_more), EtaIcon.More) { page = EtaAttachPage.More } }
                 }
                 EtaAttachPage.More -> {
+                    if (onInspectRecent != null) item {
+                        EtaActionRow(stringResource(R.string.eta_chat_analyze_frame), EtaIcon.Search) {
+                            onDismiss()
+                            onInspectRecent()
+                        }
+                    }
+                    if (onForgetRecent != null) item {
+                        EtaActionRow(stringResource(R.string.eta_chat_reference_clear), EtaIcon.Trash) {
+                            onDismiss()
+                            onForgetRecent()
+                        }
+                    }
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_draft_save), EtaIcon.File) {
                             onSaveDraft()
@@ -162,15 +176,17 @@ internal fun EtaAttachmentTray(
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
-    LazyRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    LazyRow(
+        modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
         items(attachments) { attachment ->
-            val shape = RoundedCornerShape(14.dp)
+            val shape = RoundedCornerShape(11.dp)
             Row(
-                Modifier.widthIn(max = if (attachment is EtaAttachment.Image && onAnalyze != null) 280.dp else 245.dp)
-                    .background(colors.raised, shape).border(1.dp, colors.outline.copy(alpha = .55f), shape)
-                    .padding(start = 7.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                Modifier.widthIn(max = 190.dp).clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .55f), shape)
+                    .padding(start = 4.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (attachment is EtaAttachment.Image) key(attachment.jpeg) {
                     EtaAttachmentThumbnail(attachment, onOpen = { opened = attachment })
@@ -182,48 +198,63 @@ internal fun EtaAttachmentTray(
                         color = colors.secondary, size = 12, maxLines = 1,
                     )
                 }
-                if (attachment is EtaAttachment.Image && onAnalyze != null) {
-                    EtaIconButton(EtaIcon.Search, stringResource(R.string.eta_chat_analyze_frame)) { onAnalyze(attachment) }
-                }
                 EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, attachment.name), canRemove) { onRemove(attachment) }
             }
         }
     }
-    opened?.let { image -> EtaImageViewer(image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) }) { opened = null } }
+    opened?.let { image ->
+        EtaImageViewer(
+            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
+            actionLabel = stringResource(R.string.eta_chat_analyze_short),
+            onAction = onAnalyze?.let { analyze -> { opened = null; analyze(image) } },
+        ) { opened = null }
+    }
 }
 
 @Composable
 internal fun EtaSentAttachments(
     names: List<String>, images: List<EtaAttachment.Image> = emptyList(), imageNames: List<String> = emptyList(),
+    onReattach: ((EtaAttachment.Image) -> Unit)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        val available = images.toMutableList()
         for (name in names) {
             val shape = RoundedCornerShape(10.dp)
+            val image = available.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let(available::removeAt)
+            val openLabel = stringResource(R.string.eta_chat_view_image, name)
+            val tap = if (image == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { opened = image }
             Row(
-                Modifier.background(colors.raised, shape).border(1.dp, colors.outline.copy(alpha = .46f), shape)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                Modifier.clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .46f), shape)
+                    .then(tap).heightIn(min = if (image == null) 28.dp else 48.dp)
+                    .padding(start = if (image == null) 8.dp else 4.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                val image = images.singleOrNull { it.name == name }
                 if (image == null && name in imageNames) EtaMark(EtaIcon.Frame, colors.secondary, Modifier.size(17.dp))
                 else if (image == null) EtaAttachmentMark(Modifier.size(17.dp))
-                else EtaAttachmentThumbnail(image) { opened = image }
+                else key(image.jpeg) { EtaAttachmentThumbnail(image) }
                 EtaText(name, Modifier.weight(1f, fill = false), size = 13, maxLines = 2)
             }
         }
     }
-    opened?.let { image -> EtaImageViewer(image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) }) { opened = null } }
+    opened?.let { image ->
+        EtaImageViewer(
+            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
+            actionLabel = stringResource(R.string.eta_chat_attach_again),
+            onAction = onReattach?.let { reattach -> { opened = null; reattach(image) } },
+        ) { opened = null }
+    }
 }
 
 @Composable
-internal fun EtaAttachmentThumbnail(file: EtaAttachment.Image, onOpen: () -> Unit) {
+internal fun EtaAttachmentThumbnail(file: EtaAttachment.Image, onOpen: (() -> Unit)? = null) {
     val preview by produceState<ImageBitmap?>(initialValue = null, file.jpeg) { value = decodeEtaImage(file.jpeg, 192) }
     val action = stringResource(R.string.eta_chat_view_image, file.name)
     val image = preview
-    Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = action, onClick = onOpen),
+    val tap = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onOpen)
+    Box(Modifier.size(if (onOpen == null) 38.dp else 48.dp).clip(RoundedCornerShape(8.dp)).then(tap),
         contentAlignment = Alignment.Center) {
         if (image == null) EtaAttachmentMark(Modifier.size(24.dp))
         else Image(image, contentDescription = null, Modifier.size(38.dp), contentScale = ContentScale.Crop)

@@ -3,12 +3,29 @@ package dev.omalauncher.eta
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaConsoleOptionsTest {
     private val session = "48f499fa-a064-4d12-83b8-d6f943ffc8a7"
     private val frames = mutableListOf<JSONObject>()
+
+    @Test fun favoriteKeepsTheEffectiveOptionsAndCannotRequestAnUnavailableSpeed() {
+        val standard = EtaConsoleChoice("default", "Standard")
+        val fast = EtaConsoleChoice("priority", "Fast")
+        val low = EtaConsoleChoice("low", "Low")
+        val offer = EtaConsoleModelOptions("model-a", "Model A", listOf(low), listOf(standard, fast))
+        val current = EtaConsoleSettings(offer.id, low.id, standard.id)
+        val catalogue = EtaConsoleCatalogue(listOf(offer), current)
+        val settings = checkNotNull(catalogue.favoriteSettings(EtaConsoleSettings(speed = fast.id)))
+        assertEquals(current.copy(speed = fast.id), settings)
+        val favorites = listOf(EtaConsoleFavorite(EtaConsoleAgent.Codex, settings), EtaConsoleFavorite(EtaConsoleAgent.Qwen, current))
+        assertEquals(favorites, decodeEtaConsoleFavorites(encodeEtaConsoleFavorites(favorites + favorites)))
+        val restricted = catalogue.copy(models = listOf(offer.copy(speed = listOf(standard))))
+        assertFalse(restricted.contains(settings))
+        assertNull(restricted.favoriteSettings(settings))
+    }
 
     @Test fun codexReadsItsOwnCatalogueWithoutStartingAConversation() {
         val protocol = EtaLocalCodexProtocol { frames += JSONObject(it) }

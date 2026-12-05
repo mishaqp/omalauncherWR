@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">برداشتن %1$s</string>
     <string name="eta_chat_attach_importing">در حال افزودن پیوست…</string>
     <string name="eta_chat_attach_picker_unavailable">انتخابگر فایل Android در دسترس نیست.</string>
-    <string name="eta_chat_attach_notice">Eta می‌تواند تصاویر اخیر را به‌صورت رمزگذاری‌شده روی این دستگاه نگه دارد تا در ادامهٔ گفتگو از آن‌ها استفاده کند. در مورد پرونده‌های متنی پیوست‌شده فقط نام پرونده در گفتگو ذخیره می‌شود.</string>
+    <string name="eta_chat_attach_notice">تصاویر فرستاده‌شده در این گفتگو به‌صورت رمزگذاری‌شده روی این دستگاه ذخیره می‌شوند. نام پیوست‌های متنی ذخیره می‌شود.</string>
     <string name="eta_chat_reference_saved">در این گفتگو ذخیره شده</string>
     <string name="eta_chat_reference_will_use">در پاسخ بعدی استفاده می‌شود</string>
     <string name="eta_chat_reference_use">استفاده در پاسخ بعدی</string>
     <string name="eta_chat_reference_skip">رد کردن در پاسخ بعدی</string>
-    <string name="eta_chat_reference_clear">پاک کردن تصاویر ذخیره‌شده</string>
+    <string name="eta_chat_reference_clear">فراموش کردن تصاویر مرجع اخیر</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">یک تصویر JPEG، PNG یا WebP، یا یک فایل متنی UTF-8 انتخاب کنید.</string>
     <string name="eta_chat_attach_too_large">فایل برای پیوست کردن بیش از حد بزرگ است.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">رد کردن</string>
     <string name="eta_chat_visual_tool_requested">تحلیل تصویر به‌دلیل درخواست ابزار از سوی مدل متوقف شد.</string>
     <string name="eta_chat_image_rejected">مدل تصویر را نپذیرفت. پیوست شما حفظ شده است.</string>
+    <string name="eta_chat_input_limit">حد پیام %1$d نویسه است. متن طولانی را به‌صورت پرونده پیوست کنید.</string>
+    <string name="eta_chat_input_expand">گسترش کادر پیام</string>
+    <string name="eta_chat_input_collapse">جمع کردن کادر پیام</string>
+    <string name="eta_chat_attach_again">پیوست دوباره</string>
+    <string name="eta_run_reads_done">پرونده‌های خوانده‌شده (%1$d)</string>
+    <string name="eta_run_actions_done">کارهای انجام‌شده (%1$d)</string>
+    <string name="eta_run_reading_file">در حال خواندن پرونده</string>
+    <string name="eta_chat_drawer_pinned">سنجاق‌شده</string>
+    <string name="eta_chat_drawer_recent">اخیر</string>
+    <string name="eta_chat_pin">سنجاق کردن %1$s</string>
+    <string name="eta_chat_unpin">برداشتن سنجاق %1$s</string>
+    <string name="eta_console_favorites">حالت‌های دلخواه</string>
+    <string name="eta_console_favorite_add">افزودن به دلخواه‌ها</string>
+    <string name="eta_console_favorite_remove">حذف از دلخواه‌ها</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

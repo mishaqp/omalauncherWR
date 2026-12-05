@@ -2,17 +2,14 @@ package dev.omalauncher.eta
 
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +36,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun EtaRunDetails(
     run: EtaRunTelemetry,
-    activeTool: EtaToolCard? = null,
+    cards: List<EtaToolCard> = emptyList(),
     waitingForUser: Boolean = false,
     modifier: Modifier = Modifier,
     onExpand: () -> Unit = {},
@@ -66,22 +63,28 @@ internal fun EtaRunDetails(
     }
     val details = stringResource(R.string.eta_run_details)
     val elapsed = runTime((ended ?: now) - run.began)
+    val activeTool = cards.lastOrNull { it.status == EtaToolStatus.Running }
+    val completed = cards.filter { it.status == EtaToolStatus.Done }
     val phase = when (run.outcome) {
-        EtaRunOutcome.Completed -> stringResource(R.string.eta_run_completed)
+        EtaRunOutcome.Completed -> when {
+            completed.isEmpty() -> stringResource(R.string.eta_run_completed)
+            completed.all { it.name in etaReadTools } -> stringResource(R.string.eta_run_reads_done, completed.size)
+            else -> stringResource(R.string.eta_run_actions_done, completed.size)
+        }
         EtaRunOutcome.Failed -> stringResource(R.string.eta_run_failed)
         EtaRunOutcome.Stopped -> stringResource(R.string.eta_run_stopped)
         EtaRunOutcome.Paused -> stringResource(R.string.eta_run_paused)
         null -> when {
             waitingForUser -> stringResource(R.string.eta_chat_status_wait)
-            activeTool != null -> {
-                val label = activeTool.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
-                    ?: when (activeTool.name) {
-                        "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
-                        "fileChange" -> stringResource(R.string.eta_chat_tool_files)
-                        "webSearch" -> stringResource(R.string.eta_chat_tool_search)
-                        else -> activeTool.name
-                    }
-                stringResource(R.string.eta_chat_active_tool, label.etaTextPrefix(48))
+            activeTool != null -> when (activeTool.name) {
+                in etaReadTools -> stringResource(R.string.eta_run_reading_file)
+                "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
+                "fileChange" -> stringResource(R.string.eta_chat_tool_files)
+                "webSearch" -> stringResource(R.string.eta_chat_tool_search)
+                else -> {
+                    val label = activeTool.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() } ?: activeTool.name
+                    stringResource(R.string.eta_chat_active_tool, label.etaTextPrefix(48))
+                }
             }
             run.phase == EtaPhase.FirstText && run.firstReply != null -> stringResource(R.string.eta_chat_model_replying)
             run.image == EtaImageDelivery.Sending -> stringResource(R.string.eta_chat_image_sending)
@@ -106,9 +109,16 @@ internal fun EtaRunDetails(
                 .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (ended == null) EtaTypingIndicator() else Box(Modifier.size(7.dp).background(statusInk, CircleShape))
-            EtaText(phase, Modifier.weight(1f), color = statusInk, size = 13, maxLines = 2)
-            EtaText(elapsed, color = colors.secondary, size = 12, maxLines = 1)
+            val icon = when (run.outcome) {
+                EtaRunOutcome.Completed -> EtaIcon.Check
+                EtaRunOutcome.Failed -> EtaIcon.Alert
+                EtaRunOutcome.Stopped -> EtaIcon.Stop
+                EtaRunOutcome.Paused -> EtaIcon.Clock
+                null -> EtaIcon.Clock.takeIf { waitingForUser }
+            }
+            if (icon == null) EtaTypingIndicator() else EtaMark(icon, statusInk, Modifier.size(16.dp))
+            EtaText(stringResource(R.string.eta_run_compact_status, phase, elapsed), Modifier.weight(1f),
+                color = statusInk, size = 13, maxLines = 1)
             EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(chevronRotation))
         }
         if (expanded) {
@@ -129,6 +139,8 @@ internal fun EtaRunDetails(
         }
     }
 }
+
+private val etaReadTools = setOf("arch_read_file", "owl_read")
 
 @Composable
 private fun runTime(milliseconds: Long): String {

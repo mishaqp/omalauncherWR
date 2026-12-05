@@ -74,11 +74,12 @@ internal class EtaConversationArchive(
         return if (entry.revision == ORIGINAL) original else "${entry.revision}-$original"
     }
 
-    private fun summary(id: String, messages: List<EtaMessage>) = EtaConversationSummary(
+    private fun summary(id: String, messages: List<EtaMessage>, pinned: Boolean = false) = EtaConversationSummary(
         id,
         messages.firstOrNull { it.role == "user" }?.let(::summaryText).orEmpty().etaTextPrefix(100),
         messages.lastOrNull { it.role in setOf("assistant", "user") && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty()) }
             ?.let(::summaryText).orEmpty().etaTextPrefix(140),
+        pinned,
     )
 
     private fun summaryText(message: EtaMessage) = message.text.trim().ifBlank { message.attachmentNames.joinToString(", ") }
@@ -96,7 +97,8 @@ internal class EtaConversationArchive(
                 attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
             }.orEmpty().filter { it in names } else emptyList()
             EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names, images,
-                role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"))
+                role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"),
+                row.optString("image_set").takeIf { images.isNotEmpty() && uuid.matches(it) })
         }
     }
 
@@ -130,12 +132,22 @@ internal class EtaConversationArchive(
                 val completed = it.opt("completed") as? Boolean ?: return@let null
                 EtaSavedStep(label, completed).bounded()
             }
-            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview")), revision,
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned")), revision,
                 row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep)
         }
     }
 
     fun conversations(): List<EtaConversationSummary> = synchronized(lock) { index().map { it.summary } }
+
+    fun setPinned(id: String, pinned: Boolean): List<EtaConversationSummary> = synchronized(lock) {
+        require(validId(id))
+        val entries = index()
+        val next = entries.map { entry ->
+            if (entry.summary.id == id) entry.copy(summary = entry.summary.copy(pinned = pinned)) else entry
+        }
+        if (next != entries) write(indexName, encodeIndex(next))
+        next.map { it.summary }
+    }
 
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
         require(validId(id))
@@ -150,6 +162,14 @@ internal class EtaConversationArchive(
         val contents = read(imageName(ref.slot), EtaReferenceImages.FILE_LIMIT) ?: return@synchronized emptyList()
         EtaReferenceImages.decode(id, contents)
     }
+
+    fun sentImages(id: String, setId: String): List<EtaAttachment.Image> = synchronized(lock) {
+        require(validId(id) && uuid.matches(setId))
+        val contents = read(sentImageName(id, setId), EtaReferenceImages.FILE_LIMIT) ?: return@synchronized emptyList()
+        EtaReferenceImages.decode(id, contents)
+    }
+
+    private fun sentImageName(id: String, setId: String) = "sent-$id-$setId-$historyName"
 
     fun replaceReference(id: String, expectedRevision: String?, references: List<EtaAttachment.Image>) = synchronized(lock) {
         require(validId(id))
@@ -291,7 +311,8 @@ internal class EtaConversationArchive(
 
     fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false,
         initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null,
-        localCodex: EtaLocalChat? = null): EtaHistoryCommit = synchronized(lock) {
+        localCodex: EtaLocalChat? = null, sentImages: List<EtaAttachment.Image> = emptyList(),
+        discardImageSet: String? = null): EtaHistoryCommit = synchronized(lock) {
         require(validId(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         val entries = index()
@@ -300,13 +321,17 @@ internal class EtaConversationArchive(
         val remaining = entries.filter { it.summary.id != id }
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
-            Entry(summary(id, messages), UUID.randomUUID().toString(), inFlight,
+            Entry(summary(id, messages, old?.summary?.pinned == true), UUID.randomUUID().toString(), inFlight,
                 if (old == null) initialWorkspace else old.workspace, old?.reference,
                 localChatRecord(old?.localCodex, localCodex), old?.lastStep)
         }
         val next = listOfNotNull(fresh) + remaining
-        if (fresh != null) {
-            val body = JSONArray(messages.map { message ->
+        val removedImages = if (fresh == null && old != null) {
+            read(bodyName(old), BODY_LIMIT)?.let { decodeBody(it).mapNotNull(EtaMessage::imageSetId) }.orEmpty()
+        } else listOfNotNull(discardImageSet)
+        require(removedImages.all { setId -> uuid.matches(setId) && messages.none { it.imageSetId == setId } })
+        val body = fresh?.let {
+            JSONArray(messages.map { message ->
                 JSONObject().put("role", message.role).put("text", message.text)
                     .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
                     .also { row ->
@@ -315,21 +340,35 @@ internal class EtaConversationArchive(
                         }
                         if (message.role == "user" && message.imageAttachmentNames.isNotEmpty()) {
                             row.put("image_attachment_names", JSONArray(attachmentNames(message.imageAttachmentNames)))
+                            row.putOpt("image_set", message.imageSetId?.also { require(uuid.matches(it)) })
                         }
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
                         if (message.role == "user" && message.liveClarification) row.put("live_clarification", true)
                     }
-            }).toString()
-            ensureFits(body, BODY_LIMIT)
-            write(bodyName(fresh), body)
+            }).toString().also { ensureFits(it, BODY_LIMIT) }
         }
+        val sent = if (sentImages.isEmpty()) null else {
+            val message = messages.last()
+            val setId = checkNotNull(message.imageSetId)
+            require(message.role == "user" && uuid.matches(setId) && message.imageAttachmentNames == sentImages.map(EtaAttachment.Image::name))
+            sentImageName(id, setId)
+        }
+        var imageStaged = false
         try {
+            if (sent != null) {
+                require(read(sent, EtaReferenceImages.FILE_LIMIT) == null)
+                write(sent, EtaReferenceImages.encode(id, sentImages))
+                imageStaged = true
+            }
+            if (fresh != null && body != null) write(bodyName(fresh), body)
             commitIndex(entries, next, id, references)
         } catch (failure: Exception) {
             if (fresh != null) runCatching { delete(bodyName(fresh)) }
+            if (sent != null && imageStaged) runCatching { delete(sent) }
             throw failure
         }
         if (old != null) runCatching { delete(bodyName(old)) }
+        removedImages.forEach { setId -> runCatching { delete(sentImageName(id, setId)) } }
         EtaHistoryCommit(fresh?.revision, next.map { it.summary })
     }
 
@@ -338,6 +377,7 @@ internal class EtaConversationArchive(
             JSONObject().put("id", entry.summary.id).put("title", entry.summary.title)
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
+                    .apply { if (entry.summary.pinned) put("pinned", true) }
                 .put("arch_workspace", entry.workspace)
                 .put("local_codex", entry.localCodex)
                 .put("last_step", entry.lastStep?.let { JSONObject().put("label", it.label).put("completed", it.completed) })

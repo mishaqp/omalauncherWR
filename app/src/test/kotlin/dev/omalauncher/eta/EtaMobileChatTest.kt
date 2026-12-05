@@ -12,6 +12,15 @@ class EtaMobileChatTest {
         assertEquals("gpt-6.1-terra", etaCompactModelName("gpt-6.1-terra"))
     }
 
+    @Test fun composerGrowsWithTheAvailableHeightAboveTheKeyboard() {
+        assertEquals(5, etaComposerLineLimit(540f, 1f, expanded = false))
+        assertEquals(10, etaComposerLineLimit(540f, 1f, expanded = true))
+        assertEquals(7, etaComposerLineLimit(540f, 1.4f, expanded = true))
+        assertEquals(2, etaComposerLineLimit(240f, 1.8f, expanded = false))
+        assertEquals(1, etaComposerLineLimit(1f, 2f, expanded = true))
+        assertEquals(12, etaComposerLineLimit(900f, 1f, expanded = true))
+    }
+
     @Test fun capturesHaveShortDisplayTitlesWithoutTouchingOtherHistory() {
         assertEquals("172", etaCaptureConversationTarget("Выполни omalauncher kwgt capture 172 --series"))
         assertEquals("sukuna-face.owl", etaCaptureConversationTarget("Запусти /usr/local/bin/omalauncher kwgt capture sukuna-face.owl"))

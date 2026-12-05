@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">%1$s dosyasını kaldır</string>
     <string name="eta_chat_attach_importing">Ek ekleniyor…</string>
     <string name="eta_chat_attach_picker_unavailable">Android dosya seçici kullanılamıyor.</string>
-    <string name="eta_chat_attach_notice">Eta, sonraki mesajlarda kullanmak üzere son görselleri bu cihazda şifreli olarak saklayabilir. Metin ekleri için yalnızca dosya adı sohbette saklanır.</string>
+    <string name="eta_chat_attach_notice">Gönderilen resimler bu cihazda şifreli olarak saklanır. Metin eklerinin adları sohbette kalır.</string>
     <string name="eta_chat_reference_saved">Bu sohbette kayıtlı</string>
     <string name="eta_chat_reference_will_use">Sonraki yanıtta kullanılacak</string>
     <string name="eta_chat_reference_use">Sonraki yanıtta kullan</string>
     <string name="eta_chat_reference_skip">Sonraki yanıtta kullanma</string>
-    <string name="eta_chat_reference_clear">Kaydedilen görselleri sil</string>
+    <string name="eta_chat_reference_clear">Son referans resimlerini unut</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">JPEG, PNG veya WebP görseli ya da UTF-8 metin dosyası seç.</string>
     <string name="eta_chat_attach_too_large">Bu dosya eklenemeyecek kadar büyük.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Atla</string>
     <string name="eta_chat_visual_tool_requested">Model bir araç istediği için görüntü analizi durduruldu.</string>
     <string name="eta_chat_image_rejected">Model görüntüyü kabul etmedi. Ekin saklandı.</string>
+    <string name="eta_chat_input_limit">Mesaj sınırı %1$d karakterdir. Uzun metinleri dosya olarak ekleyin.</string>
+    <string name="eta_chat_input_expand">Mesaj alanını genişlet</string>
+    <string name="eta_chat_input_collapse">Mesaj alanını daralt</string>
+    <string name="eta_chat_attach_again">Yeniden ekle</string>
+    <string name="eta_run_reads_done">Okunan dosyalar (%1$d)</string>
+    <string name="eta_run_actions_done">Tamamlanan işlemler (%1$d)</string>
+    <string name="eta_run_reading_file">Dosya okunuyor</string>
+    <string name="eta_chat_drawer_pinned">Sabitlenenler</string>
+    <string name="eta_chat_drawer_recent">Son sohbetler</string>
+    <string name="eta_chat_pin">%1$s sohbetini sabitle</string>
+    <string name="eta_chat_unpin">%1$s sohbetinin sabitlemesini kaldır</string>
+    <string name="eta_console_favorites">Favori modlar</string>
+    <string name="eta_console_favorite_add">Favorilere kaydet</string>
+    <string name="eta_console_favorite_remove">Favorilerden çıkar</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

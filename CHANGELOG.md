@@ -6,6 +6,14 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.17.0-oml.7 (versionCode 135)
+
+- Use a compact composer that grows above the keyboard, with a larger editing view for long messages.
+- Save favorite Codex and Qwen settings, keep Arch access visible, and move the default workspace into the model panel.
+- Keep sent images with their messages so they can be opened and attached again.
+- Show agent activity in one line with expandable details. Pin conversations and show their previews beside search.
+- Fit the message spacing and typography to a 431 dp phone in all chat themes.
+
 ## 1.17.0-oml.6 (versionCode 134)
 
 - Align with the official Omalauncher 1.17.0 release. The previous OML build already contained its launcher and OWL changes.

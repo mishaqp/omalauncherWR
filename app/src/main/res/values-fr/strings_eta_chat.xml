@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Retirer %1$s</string>
     <string name="eta_chat_attach_importing">Ajout de la pièce jointe…</string>
     <string name="eta_chat_attach_picker_unavailable">Le sélecteur de fichiers Android est indisponible.</string>
-    <string name="eta_chat_attach_notice">Eta peut conserver les images récentes sous forme chiffrée sur cet appareil pour les réutiliser dans la conversation. Pour les fichiers texte joints, seul le nom est enregistré dans le chat.</string>
+    <string name="eta_chat_attach_notice">Les images envoyées sont stockées sous forme chiffrée sur cet appareil. La conversation conserve les noms des pièces jointes texte.</string>
     <string name="eta_chat_reference_saved">Enregistré dans ce chat</string>
     <string name="eta_chat_reference_will_use">Sera utilisé pour la prochaine réponse</string>
     <string name="eta_chat_reference_use">Utiliser pour la prochaine réponse</string>
     <string name="eta_chat_reference_skip">Ignorer pour la prochaine réponse</string>
-    <string name="eta_chat_reference_clear">Effacer les images enregistrées</string>
+    <string name="eta_chat_reference_clear">Oublier les images de référence récentes</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Choisis une image JPEG, PNG ou WebP, ou un fichier texte UTF-8.</string>
     <string name="eta_chat_attach_too_large">Ce fichier est trop volumineux pour être joint.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Passer</string>
     <string name="eta_chat_visual_tool_requested">L’analyse a été arrêtée parce que le modèle a demandé un outil.</string>
     <string name="eta_chat_image_rejected">Le modèle n’a pas accepté l’image. Ta pièce jointe est conservée.</string>
+    <string name="eta_chat_input_limit">Un message est limité à %1$d caractères. Joignez le texte long sous forme de fichier.</string>
+    <string name="eta_chat_input_expand">Agrandir la zone de saisie</string>
+    <string name="eta_chat_input_collapse">Réduire la zone de saisie</string>
+    <string name="eta_chat_attach_again">Joindre à nouveau</string>
+    <string name="eta_run_reads_done">Fichiers lus (%1$d)</string>
+    <string name="eta_run_actions_done">Actions terminées (%1$d)</string>
+    <string name="eta_run_reading_file">Lecture d’un fichier</string>
+    <string name="eta_chat_drawer_pinned">Épinglées</string>
+    <string name="eta_chat_drawer_recent">Récentes</string>
+    <string name="eta_chat_pin">Épingler %1$s</string>
+    <string name="eta_chat_unpin">Désépingler %1$s</string>
+    <string name="eta_console_favorites">Modes favoris</string>
+    <string name="eta_console_favorite_add">Ajouter aux favoris</string>
+    <string name="eta_console_favorite_remove">Retirer des favoris</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

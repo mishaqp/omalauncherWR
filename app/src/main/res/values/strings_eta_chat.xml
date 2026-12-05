@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Remove %1$s</string>
     <string name="eta_chat_attach_importing">Adding attachment…</string>
     <string name="eta_chat_attach_picker_unavailable">The Android file picker is unavailable.</string>
-    <string name="eta_chat_attach_notice">Eta may keep recent images encrypted on this device for follow-ups. For text attachments, only the file name is saved in chat.</string>
+    <string name="eta_chat_attach_notice">Images sent in this chat are stored encrypted on this device. The chat keeps the names of text attachments.</string>
     <string name="eta_chat_reference_saved">Saved in this chat</string>
     <string name="eta_chat_reference_will_use">Will use in next reply</string>
     <string name="eta_chat_reference_use">Use in next reply</string>
     <string name="eta_chat_reference_skip">Skip in next reply</string>
-    <string name="eta_chat_reference_clear">Clear saved images</string>
+    <string name="eta_chat_reference_clear">Forget recent reference images</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Choose a JPEG, PNG, WebP or UTF-8 text file.</string>
     <string name="eta_chat_attach_too_large">The file is too large to attach.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Skip</string>
     <string name="eta_chat_visual_tool_requested">Image review stopped because the model requested a tool.</string>
     <string name="eta_chat_image_rejected">The model did not accept the image. Your attachment is kept.</string>
+    <string name="eta_chat_input_limit">The message limit is %1$d characters. Attach long text as a file.</string>
+    <string name="eta_chat_input_expand">Expand message field</string>
+    <string name="eta_chat_input_collapse">Collapse message field</string>
+    <string name="eta_chat_attach_again">Attach again</string>
+    <string name="eta_run_reads_done">Files read (%1$d)</string>
+    <string name="eta_run_actions_done">Actions completed (%1$d)</string>
+    <string name="eta_run_reading_file">Reading a file</string>
+    <string name="eta_chat_drawer_pinned">Pinned</string>
+    <string name="eta_chat_drawer_recent">Recent</string>
+    <string name="eta_chat_pin">Pin %1$s</string>
+    <string name="eta_chat_unpin">Unpin %1$s</string>
+    <string name="eta_console_favorites">Favorite modes</string>
+    <string name="eta_console_favorite_add">Save to favorites</string>
+    <string name="eta_console_favorite_remove">Remove from favorites</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

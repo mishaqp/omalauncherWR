@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Remover %1$s</string>
     <string name="eta_chat_attach_importing">Adicionando anexo…</string>
     <string name="eta_chat_attach_picker_unavailable">O seletor de arquivos do Android não está disponível.</string>
-    <string name="eta_chat_attach_notice">O Eta pode manter imagens recentes criptografadas neste dispositivo para usar na continuação da conversa. Para anexos de texto, apenas o nome do arquivo é salvo no chat.</string>
+    <string name="eta_chat_attach_notice">As imagens enviadas são guardadas de forma cifrada neste dispositivo. A conversa guarda os nomes dos anexos de texto.</string>
     <string name="eta_chat_reference_saved">Salvo neste chat</string>
     <string name="eta_chat_reference_will_use">Será usado na próxima resposta</string>
     <string name="eta_chat_reference_use">Usar na próxima resposta</string>
     <string name="eta_chat_reference_skip">Pular na próxima resposta</string>
-    <string name="eta_chat_reference_clear">Apagar imagens salvas</string>
+    <string name="eta_chat_reference_clear">Esquecer imagens de referência recentes</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Escolha uma imagem JPEG, PNG ou WebP ou um arquivo de texto UTF-8.</string>
     <string name="eta_chat_attach_too_large">O arquivo é grande demais para ser anexado.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Pular</string>
     <string name="eta_chat_visual_tool_requested">A análise foi interrompida porque o modelo solicitou uma ferramenta.</string>
     <string name="eta_chat_image_rejected">O modelo não aceitou a imagem. O anexo foi mantido.</string>
+    <string name="eta_chat_input_limit">O limite da mensagem é de %1$d caracteres. Anexe textos longos como ficheiro.</string>
+    <string name="eta_chat_input_expand">Expandir campo da mensagem</string>
+    <string name="eta_chat_input_collapse">Recolher campo da mensagem</string>
+    <string name="eta_chat_attach_again">Anexar novamente</string>
+    <string name="eta_run_reads_done">Ficheiros lidos (%1$d)</string>
+    <string name="eta_run_actions_done">Ações concluídas (%1$d)</string>
+    <string name="eta_run_reading_file">A ler um ficheiro</string>
+    <string name="eta_chat_drawer_pinned">Fixadas</string>
+    <string name="eta_chat_drawer_recent">Recentes</string>
+    <string name="eta_chat_pin">Fixar %1$s</string>
+    <string name="eta_chat_unpin">Desafixar %1$s</string>
+    <string name="eta_console_favorites">Modos favoritos</string>
+    <string name="eta_console_favorite_add">Adicionar aos favoritos</string>
+    <string name="eta_console_favorite_remove">Remover dos favoritos</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

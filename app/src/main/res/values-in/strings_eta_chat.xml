@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Hapus %1$s</string>
     <string name="eta_chat_attach_importing">Menambahkan lampiran…</string>
     <string name="eta_chat_attach_picker_unavailable">Pemilih berkas Android tidak tersedia.</string>
-    <string name="eta_chat_attach_notice">Eta dapat menyimpan gambar terbaru dalam keadaan terenkripsi di perangkat ini untuk percakapan lanjutan. Untuk lampiran teks, hanya nama file yang disimpan di chat.</string>
+    <string name="eta_chat_attach_notice">Gambar yang dikirim disimpan secara terenkripsi di perangkat ini. Percakapan menyimpan nama lampiran teks.</string>
     <string name="eta_chat_reference_saved">Disimpan di chat ini</string>
     <string name="eta_chat_reference_will_use">Akan dipakai untuk balasan berikutnya</string>
     <string name="eta_chat_reference_use">Pakai untuk balasan berikutnya</string>
     <string name="eta_chat_reference_skip">Lewati untuk balasan berikutnya</string>
-    <string name="eta_chat_reference_clear">Hapus gambar yang disimpan</string>
+    <string name="eta_chat_reference_clear">Lupakan gambar referensi terbaru</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Pilih gambar JPEG, PNG, atau WebP, atau berkas teks UTF-8.</string>
     <string name="eta_chat_attach_too_large">Berkas ini terlalu besar untuk dilampirkan.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Lewati</string>
     <string name="eta_chat_visual_tool_requested">Analisis dihentikan karena model meminta alat.</string>
     <string name="eta_chat_image_rejected">Model tidak menerima gambar. Lampiranmu tetap tersimpan.</string>
+    <string name="eta_chat_input_limit">Batas pesan adalah %1$d karakter. Lampirkan teks panjang sebagai berkas.</string>
+    <string name="eta_chat_input_expand">Perluas kolom pesan</string>
+    <string name="eta_chat_input_collapse">Perkecil kolom pesan</string>
+    <string name="eta_chat_attach_again">Lampirkan lagi</string>
+    <string name="eta_run_reads_done">Berkas dibaca (%1$d)</string>
+    <string name="eta_run_actions_done">Tindakan selesai (%1$d)</string>
+    <string name="eta_run_reading_file">Membaca berkas</string>
+    <string name="eta_chat_drawer_pinned">Disematkan</string>
+    <string name="eta_chat_drawer_recent">Terbaru</string>
+    <string name="eta_chat_pin">Sematkan %1$s</string>
+    <string name="eta_chat_unpin">Lepas sematan %1$s</string>
+    <string name="eta_console_favorites">Mode favorit</string>
+    <string name="eta_console_favorite_add">Simpan ke favorit</string>
+    <string name="eta_console_favorite_remove">Hapus dari favorit</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

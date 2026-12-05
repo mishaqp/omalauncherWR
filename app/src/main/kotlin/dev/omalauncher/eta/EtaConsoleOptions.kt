@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal data class EtaConsoleSettings(
@@ -21,6 +22,21 @@ internal data class EtaConsoleSettings(
 }
 
 internal data class EtaConsoleChoice(val id: String, val name: String, val description: String? = null)
+
+internal data class EtaConsoleFavorite(val agent: EtaConsoleAgent, val settings: EtaConsoleSettings)
+
+internal fun encodeEtaConsoleFavorites(favorites: List<EtaConsoleFavorite>): String =
+    JSONArray(favorites.map { JSONObject().put("agent", it.agent.bin).put("settings", it.settings.encode()) }).toString()
+
+internal fun decodeEtaConsoleFavorites(text: String?): List<EtaConsoleFavorite> = runCatching {
+    val rows = JSONArray(text ?: "[]")
+    (0 until rows.length()).mapNotNull { i ->
+        val row = rows.optJSONObject(i) ?: return@mapNotNull null
+        val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == row.optString("agent") } ?: return@mapNotNull null
+        val settings = EtaConsoleSettings.decode(row.optJSONObject("settings"))
+        EtaConsoleFavorite(agent, settings).takeIf { settings.model != null }
+    }.distinct()
+}.getOrDefault(emptyList())
 
 internal data class EtaConsoleModelOptions(
     val id: String,
@@ -44,6 +60,19 @@ internal data class EtaConsoleCatalogue(
         return (settings.model == null || settings.model == current.model || allowModelSelection) &&
             (settings.reasoning == null || offer.reasoning.any { it.id == settings.reasoning }) &&
             (settings.speed == null || offer.speed.any { it.id == settings.speed })
+    }
+
+    fun favoriteSettings(requested: EtaConsoleSettings): EtaConsoleSettings? {
+        val offer = model(requested.model) ?: return null
+        if (!contains(requested)) return null
+        val active = current.takeIf { it.model == offer.id }
+        val reasoning = requested.reasoning ?: active?.reasoning ?: offer.defaultReasoning
+        val speed = requested.speed ?: active?.speed ?: offer.defaultSpeed
+        return EtaConsoleSettings(
+            offer.id,
+            reasoning?.takeIf { value -> offer.reasoning.any { it.id == value } },
+            speed?.takeIf { value -> offer.speed.any { it.id == value } },
+        )
     }
 }
 

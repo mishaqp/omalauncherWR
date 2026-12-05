@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Rimuovi %1$s</string>
     <string name="eta_chat_attach_importing">Aggiunta dell’allegato…</string>
     <string name="eta_chat_attach_picker_unavailable">Il selettore di file di Android non è disponibile.</string>
-    <string name="eta_chat_attach_notice">Eta può conservare le immagini recenti in forma crittografata su questo dispositivo per riutilizzarle nella conversazione. Degli allegati di testo viene salvato in chat solo il nome del file.</string>
+    <string name="eta_chat_attach_notice">Le immagini inviate sono conservate in forma cifrata su questo dispositivo. La chat conserva i nomi degli allegati di testo.</string>
     <string name="eta_chat_reference_saved">Salvata in questa chat</string>
     <string name="eta_chat_reference_will_use">Verrà usata nella prossima risposta</string>
     <string name="eta_chat_reference_use">Usa nella prossima risposta</string>
     <string name="eta_chat_reference_skip">Salta nella prossima risposta</string>
-    <string name="eta_chat_reference_clear">Cancella le immagini salvate</string>
+    <string name="eta_chat_reference_clear">Dimentica le immagini di riferimento recenti</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Scegli un’immagine JPEG, PNG o WebP oppure un file di testo UTF-8.</string>
     <string name="eta_chat_attach_too_large">Il file è troppo grande per essere allegato.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Salta</string>
     <string name="eta_chat_visual_tool_requested">L’analisi è stata interrotta perché il modello ha richiesto uno strumento.</string>
     <string name="eta_chat_image_rejected">Il modello non ha accettato l’immagine. Il tuo allegato è stato conservato.</string>
+    <string name="eta_chat_input_limit">Il limite del messaggio è di %1$d caratteri. Allega il testo lungo come file.</string>
+    <string name="eta_chat_input_expand">Espandi il campo del messaggio</string>
+    <string name="eta_chat_input_collapse">Riduci il campo del messaggio</string>
+    <string name="eta_chat_attach_again">Allega di nuovo</string>
+    <string name="eta_run_reads_done">File letti (%1$d)</string>
+    <string name="eta_run_actions_done">Azioni completate (%1$d)</string>
+    <string name="eta_run_reading_file">Lettura di un file</string>
+    <string name="eta_chat_drawer_pinned">Fissate</string>
+    <string name="eta_chat_drawer_recent">Recenti</string>
+    <string name="eta_chat_pin">Fissa %1$s</string>
+    <string name="eta_chat_unpin">Rimuovi il fissaggio di %1$s</string>
+    <string name="eta_console_favorites">Modalità preferite</string>
+    <string name="eta_console_favorite_add">Aggiungi ai preferiti</string>
+    <string name="eta_console_favorite_remove">Rimuovi dai preferiti</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

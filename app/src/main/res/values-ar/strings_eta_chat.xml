@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">إزالة %1$s</string>
     <string name="eta_chat_attach_importing">جارٍ إضافة المرفق…</string>
     <string name="eta_chat_attach_picker_unavailable">أداة اختيار الملفات في Android غير متاحة.</string>
-    <string name="eta_chat_attach_notice">قد يحتفظ Eta بالصور الأخيرة مشفّرة على هذا الجهاز لاستخدامها في المتابعة. تُحفظ أسماء الملفات النصية المرفقة فقط في المحادثة.</string>
+    <string name="eta_chat_attach_notice">تُحفظ الصور المرسلة في هذه المحادثة مشفّرة على هذا الجهاز. تُحفظ أسماء المرفقات النصية.</string>
     <string name="eta_chat_reference_saved">محفوظة في هذه المحادثة</string>
     <string name="eta_chat_reference_will_use">ستُستخدم في الرد التالي</string>
     <string name="eta_chat_reference_use">استخدام في الرد التالي</string>
     <string name="eta_chat_reference_skip">تخطّي في الرد التالي</string>
-    <string name="eta_chat_reference_clear">حذف الصور المحفوظة</string>
+    <string name="eta_chat_reference_clear">نسيان الصور المرجعية الأخيرة</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">اختر صورة JPEG أو PNG أو WebP، أو ملفًا نصيًا بترميز UTF-8.</string>
     <string name="eta_chat_attach_too_large">الملف كبير جدًا ولا يمكن إرفاقه.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">تخطَّ</string>
     <string name="eta_chat_visual_tool_requested">توقف تحليل اللقطة لأن النموذج طلب أداة.</string>
     <string name="eta_chat_image_rejected">لم يقبل النموذج الصورة. تم الاحتفاظ بالمرفق.</string>
+    <string name="eta_chat_input_limit">الحد الأقصى للرسالة %1$d حرفًا. أرفق النص الطويل كملف.</string>
+    <string name="eta_chat_input_expand">توسيع حقل الرسالة</string>
+    <string name="eta_chat_input_collapse">طي حقل الرسالة</string>
+    <string name="eta_chat_attach_again">إرفاق مجددًا</string>
+    <string name="eta_run_reads_done">الملفات المقروءة (%1$d)</string>
+    <string name="eta_run_actions_done">الإجراءات المكتملة (%1$d)</string>
+    <string name="eta_run_reading_file">يقرأ ملفًا</string>
+    <string name="eta_chat_drawer_pinned">المثبّتة</string>
+    <string name="eta_chat_drawer_recent">الأخيرة</string>
+    <string name="eta_chat_pin">تثبيت %1$s</string>
+    <string name="eta_chat_unpin">إلغاء تثبيت %1$s</string>
+    <string name="eta_console_favorites">الأوضاع المفضّلة</string>
+    <string name="eta_console_favorite_add">حفظ في المفضّلة</string>
+    <string name="eta_console_favorite_remove">إزالة من المفضّلة</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

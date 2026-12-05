@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">移除 %1$s</string>
     <string name="eta_chat_attach_importing">正在添加附件…</string>
     <string name="eta_chat_attach_picker_unavailable">Android 文件选择器不可用。</string>
-    <string name="eta_chat_attach_notice">Eta 可能会将最近的图片加密保存在此设备上，供后续对话使用。文本附件仅在聊天中保存文件名。</string>
+    <string name="eta_chat_attach_notice">已发送的图片以加密方式存储在此设备上。聊天会保留文本附件的文件名。</string>
     <string name="eta_chat_reference_saved">已保存在此对话中</string>
     <string name="eta_chat_reference_will_use">将在下一次回复中使用</string>
     <string name="eta_chat_reference_use">用于下一次回复</string>
     <string name="eta_chat_reference_skip">下一次回复不使用</string>
-    <string name="eta_chat_reference_clear">清除已保存的图片</string>
+    <string name="eta_chat_reference_clear">忘记最近的参考图片</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">请选择 JPEG、PNG 或 WebP 图片，或 UTF-8 文本文件。</string>
     <string name="eta_chat_attach_too_large">此文件过大，无法添加为附件。</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">跳过</string>
     <string name="eta_chat_visual_tool_requested">模型请求了工具，已停止截图分析。</string>
     <string name="eta_chat_image_rejected">模型未接受图片，附件已保留。</string>
+    <string name="eta_chat_input_limit">每条消息最多 %1$d 个字符。较长的文字可以作为文件附加。</string>
+    <string name="eta_chat_input_expand">展开输入框</string>
+    <string name="eta_chat_input_collapse">收起输入框</string>
+    <string name="eta_chat_attach_again">再次附加</string>
+    <string name="eta_run_reads_done">已读取的文件（%1$d）</string>
+    <string name="eta_run_actions_done">已完成的操作（%1$d）</string>
+    <string name="eta_run_reading_file">正在读取文件</string>
+    <string name="eta_chat_drawer_pinned">已置顶</string>
+    <string name="eta_chat_drawer_recent">最近</string>
+    <string name="eta_chat_pin">置顶 %1$s</string>
+    <string name="eta_chat_unpin">取消置顶 %1$s</string>
+    <string name="eta_console_favorites">收藏模式</string>
+    <string name="eta_console_favorite_add">添加到收藏</string>
+    <string name="eta_console_favorite_remove">从收藏中移除</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

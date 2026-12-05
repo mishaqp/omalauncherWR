@@ -70,7 +70,7 @@ internal fun EtaProfiles.withConfiguredModel(
     return EtaProfiles(profile.profileKey, listOf(profile) + others)
 }
 
-internal data class EtaConversationSummary(val id: String, val title: String, val preview: String)
+internal data class EtaConversationSummary(val id: String, val title: String, val preview: String, val pinned: Boolean = false)
 
 internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
     val result = ArrayDeque<EtaMessage>()
@@ -95,7 +95,8 @@ internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> =
     messages.filter { (it.role == "assistant" && it.text.isNotBlank()) ||
         (it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty())) }
         .map {
-            if (it.role == "user") EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames)
+            if (it.role == "user") EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames,
+                imageAttachmentNames = it.imageAttachmentNames, imageSetId = it.imageSetId)
             else EtaMessage(it.role, it.text)
         }
 

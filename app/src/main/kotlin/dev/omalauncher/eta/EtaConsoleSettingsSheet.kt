@@ -50,6 +50,7 @@ internal fun EtaConsoleSettingsSheet(
     model: EtaChatModel,
     agent: EtaConsoleAgent,
     onChangeAgent: () -> Unit,
+    onWorkspace: () -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = etaUi
@@ -68,6 +69,7 @@ internal fun EtaConsoleSettingsSheet(
     val ready = !loading && error == null && (agent != EtaConsoleAgent.Qwen || catalogue?.current?.model == activeModel)
     val activeOptions = catalogue?.current?.takeIf { it.model == activeModel }
     val requested = EtaConsoleSettings(modelId ?: activeModel.takeIf { reasoning != null || speed != null }, reasoning, speed)
+    val favorite = catalogue?.favoriteSettings(requested)?.takeIf { ready }?.let { EtaConsoleFavorite(agent, it) }
     val title = stringResource(if (showModels) R.string.eta_chat_models else R.string.eta_console_options_title)
     val close: () -> Unit = {
         if (!model.saving) {
@@ -127,6 +129,9 @@ internal fun EtaConsoleSettingsSheet(
                             }
                         }
                     } else {
+                        if (model.consoleFavorites.isNotEmpty()) item {
+                            EtaConsoleFavorites(model, onClose)
+                        }
                         item {
                             EtaConsoleModelRow(
                                 stringResource(R.string.eta_console_model_label),
@@ -163,12 +168,30 @@ internal fun EtaConsoleSettingsSheet(
                         } else if (ready && catalogue?.models?.isEmpty() == true) {
                             item { EtaText(stringResource(R.string.eta_console_options_unavailable), size = 14, color = colors.secondary) }
                         }
+                        if (favorite != null) item {
+                            val savedFavorite = favorite in model.consoleFavorites
+                            EtaPill(
+                                stringResource(if (savedFavorite) R.string.eta_console_favorite_remove else R.string.eta_console_favorite_add),
+                                enabled = canChange, selected = savedFavorite, icon = EtaIcon.Star,
+                            ) { model.toggleConsoleFavorite(favorite) }
+                        }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 EtaPill(stringResource(R.string.eta_console_choose_agent), canChange,
                                     modifier = Modifier.weight(1f), onClick = onChangeAgent)
                                 EtaPill(stringResource(R.string.eta_reasoning_refresh), canChange && !loading,
                                     modifier = Modifier.weight(1f)) { model.refreshConsoleOptions(modelId, force = true) }
+                            }
+                        }
+                        item {
+                            EtaActionRow(stringResource(R.string.eta_workspace_title), EtaIcon.File,
+                                enabled = model.canChangeWorkspace, onClick = onWorkspace)
+                        }
+                        item {
+                            EtaActionRow(stringResource(R.string.eta_console_open_terminal), EtaIcon.Terminal,
+                                enabled = model.canOpenConsoleTerminal) {
+                                onClose()
+                                model.openConsoleTerminal()
                             }
                         }
                     }
@@ -195,6 +218,51 @@ internal fun EtaConsoleSettingsSheet(
 }
 
 @Composable
+internal fun EtaConsoleFavorites(model: EtaChatModel, onApplied: () -> Unit) {
+    val colors = etaUi
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        EtaText(stringResource(R.string.eta_console_favorites), Modifier.semantics { heading() }, size = 14, strong = true)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(model.consoleFavorites) { favorite ->
+                val options = favorite.settings
+                val shape = RoundedCornerShape(14.dp)
+                val active = favorite.agent == model.consoleAgent && favorite.settings == model.consoleSettings
+                val description = listOfNotNull(
+                    options.reasoning?.let { etaConsoleOptionLabel(it, it, isSpeed = false) },
+                    options.speed?.let { etaConsoleOptionLabel(it, it, isSpeed = true) },
+                    stringResource(R.string.eta_chat_new).takeIf { favorite.agent != model.consoleAgent },
+                ).joinToString(" · ")
+                Row(
+                    Modifier.widthIn(max = 254.dp).clip(shape).background(if (active) colors.accentSoft else colors.raised)
+                        .border(1.dp, if (active) colors.accent else colors.outline, shape),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        Modifier.weight(1f, fill = false).heightIn(min = 52.dp)
+                            .clickable(enabled = model.canChooseOptions, role = Role.Button) { model.applyConsoleFavorite(favorite, onApplied) }
+                            .padding(start = 9.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        EtaConsoleMark(favorite.agent, 18.dp)
+                        Column(Modifier.weight(1f, fill = false)) {
+                            EtaText("${favorite.agent.label} · ${etaCompactModelName(options.model.orEmpty())}", size = 14, strong = true, maxLines = 1)
+                            if (description.isNotEmpty()) EtaText(description, size = 12, color = colors.secondary, maxLines = 1)
+                        }
+                    }
+                    EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_console_favorite_remove), model.canChooseOptions) {
+                        model.toggleConsoleFavorite(favorite)
+                    }
+                }
+            }
+        }
+        if (model.saving && model.consoleFavoriteError == null) {
+            EtaText(stringResource(R.string.settings_checking), size = 13, color = colors.secondary)
+        }
+        model.consoleFavoriteError?.let { EtaText(stringResource(it), size = 13, color = colors.danger) }
+    }
+}
+
+@Composable
 private fun EtaConsoleChoiceGroup(
     title: Int, choices: List<EtaConsoleChoice>, selected: String?, unsupported: Int, enabled: Boolean, isSpeed: Boolean,
     onSelect: (String) -> Unit,
@@ -207,13 +275,7 @@ private fun EtaConsoleChoiceGroup(
         } else {
             LazyRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 items(choices, key = EtaConsoleChoice::id) { choice ->
-                    val known = EtaReasoningEffort.fromWire(choice.id)
-                    val label = when {
-                        isSpeed && (choice.id == "default" || choice.id == "false") -> stringResource(R.string.eta_console_speed_standard)
-                        !isSpeed && known != null -> stringResource(known.label())
-                        !isSpeed && choice.id == "ultra" -> stringResource(R.string.eta_console_reasoning_ultra)
-                        else -> choice.name
-                    }
+                    val label = etaConsoleOptionLabel(choice.id, choice.name, isSpeed)
                     EtaPill(label, enabled, selected = choice.id == selected) { onSelect(choice.id) }
                 }
             }
@@ -221,6 +283,17 @@ private fun EtaConsoleChoiceGroup(
                 EtaText(it, color = colors.secondary, size = 12)
             }
         }
+    }
+}
+
+@Composable
+private fun etaConsoleOptionLabel(id: String, name: String, isSpeed: Boolean): String {
+    val known = EtaReasoningEffort.fromWire(id)
+    return when {
+        isSpeed && id in setOf("default", "false") -> stringResource(R.string.eta_console_speed_standard)
+        !isSpeed && known != null -> stringResource(known.label())
+        !isSpeed && id == "ultra" -> stringResource(R.string.eta_console_reasoning_ultra)
+        else -> name
     }
 }
 

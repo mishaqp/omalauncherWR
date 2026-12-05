@@ -94,12 +94,12 @@
     <string name="eta_chat_attach_remove">Прибрати %1$s</string>
     <string name="eta_chat_attach_importing">Додаємо вкладення…</string>
     <string name="eta_chat_attach_picker_unavailable">Вибір файлів в Android недоступний.</string>
-    <string name="eta_chat_attach_notice">Eta може зберігати нещодавні зображення в зашифрованому вигляді на цьому пристрої для наступних повідомлень. У чаті зберігається лише назва текстового вкладення.</string>
+    <string name="eta_chat_attach_notice">Надіслані зображення зберігаються в цій розмові на пристрої в зашифрованому вигляді. У текстових вкладень зберігаються назви.</string>
     <string name="eta_chat_reference_saved">Збережено в цьому чаті</string>
     <string name="eta_chat_reference_will_use">Буде використано в наступній відповіді</string>
     <string name="eta_chat_reference_use">Використати в наступній відповіді</string>
     <string name="eta_chat_reference_skip">Не використовувати в наступній відповіді</string>
-    <string name="eta_chat_reference_clear">Видалити збережені зображення</string>
+    <string name="eta_chat_reference_clear">Забути недавні зображення-зразки</string>
     <string name="eta_chat_reference_more">%1$s +%2$d</string>
     <string name="eta_chat_attach_unsupported">Виберіть зображення JPEG, PNG або WebP чи текстовий файл у кодуванні UTF-8.</string>
     <string name="eta_chat_attach_too_large">Файл завеликий для вкладення.</string>
@@ -229,4 +229,19 @@
     <string name="eta_chat_question_skip">Пропустити</string>
     <string name="eta_chat_visual_tool_requested">Розбір кадру зупинено, бо модель запросила інструмент.</string>
     <string name="eta_chat_image_rejected">Модель не прийняла зображення. Вкладення збережено.</string>
+    <string name="eta_chat_input_limit">До %1$d символів у повідомленні. Довгий текст можна додати файлом.</string>
+    <string name="eta_chat_input_expand">Розгорнути поле введення</string>
+    <string name="eta_chat_input_collapse">Згорнути поле введення</string>
+    <string name="eta_chat_attach_again">Прикріпити ще раз</string>
+    <string name="eta_run_reads_done">Прочитані файли (%1$d)</string>
+    <string name="eta_run_actions_done">Виконані дії (%1$d)</string>
+    <string name="eta_run_reading_file">Читає файл</string>
+    <string name="eta_chat_drawer_pinned">Закріплені</string>
+    <string name="eta_chat_drawer_recent">Недавні</string>
+    <string name="eta_chat_pin">Закріпити «%1$s»</string>
+    <string name="eta_chat_unpin">Відкріпити «%1$s»</string>
+    <string name="eta_console_favorites">Вибрані режими</string>
+    <string name="eta_console_favorite_add">Додати до вибраного</string>
+    <string name="eta_console_favorite_remove">Прибрати з вибраного</string>
+    <string name="eta_run_compact_status">%1$s · %2$s</string>
 </resources>

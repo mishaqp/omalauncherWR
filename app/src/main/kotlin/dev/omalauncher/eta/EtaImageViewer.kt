@@ -35,7 +35,10 @@ internal fun etaPreviewSample(longest: Int, maxEdge: Int): Int {
 }
 
 @Composable
-internal fun EtaImageViewer(key: Any, title: String, load: suspend () -> ImageBitmap?, onClose: () -> Unit) {
+internal fun EtaImageViewer(
+    key: Any, title: String, load: suspend () -> ImageBitmap?,
+    actionLabel: String? = null, onAction: (() -> Unit)? = null, onClose: () -> Unit,
+) {
     val colors = etaUi
     val result by produceState<Pair<Boolean, ImageBitmap?>>(false to null, key) { value = true to load() }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -51,6 +54,10 @@ internal fun EtaImageViewer(key: Any, title: String, load: suspend () -> ImageBi
                     !result.first -> EtaTypingIndicator()
                     else -> EtaText(stringResource(R.string.eta_chat_capture_unavailable), Modifier.padding(16.dp), color = colors.secondary)
                 }
+            }
+            if (actionLabel != null && onAction != null && result.second != null) {
+                EtaPill(actionLabel, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    primary = true, icon = EtaIcon.Plus, onClick = onAction)
             }
         }
     }
