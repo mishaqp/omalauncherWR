@@ -1,0 +1,83 @@
+name: Personal arm64-v8a APK
+
+on:
+  push:
+    branches:
+      - personal/build-arm64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Set up Android build prerequisites
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libarchive-tools
+          ndk=$(sed -n 's/^NDK_VERSION=//p' scripts/fetch-proot.sh)
+          cmake=$(sed -n 's/^CMAKE_VERSION=//p' scripts/fetch-sherpa.sh)
+          packages=()
+          if [ ! -d "$ANDROID_HOME/ndk/$ndk" ]; then packages+=("ndk;$ndk"); fi
+          if [ ! -d "$ANDROID_HOME/cmake/$cmake" ]; then packages+=("cmake;$cmake"); fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}"
+          fi
+
+      - name: Build native dependencies
+        run: |
+          scripts/fetch-proot.sh
+          scripts/fetch-ghostty-vt.sh
+          JAVA_HOME="$JAVA_HOME_17_X64" scripts/fetch-sherpa.sh
+
+      - name: Assemble the FOSS release
+        run: ./gradlew --no-daemon --console=plain :app:assembleFossRelease
+
+      - name: Verify the ARM64 APK
+        run: |
+          apk=app/build/outputs/apk/foss/release/app-foss-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)
+          "$tools" dump badging "$apk" > apk-badging.txt
+          grep -E "^package: name='dev\.omalauncher\.personal' " apk-badging.txt
+          grep -Fx "native-code: 'arm64-v8a'" apk-badging.txt
+          "${tools%/*}/apksigner" verify --print-certs "$apk" > apk-signature.txt
+          python3 - "$apk" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              native = {path.split('/')[1] for path in apk.namelist() if path.startswith('lib/') and path.endswith('.so')}
+              assert native == {'arm64-v8a'}, native
+              assert 'lib/arm64-v8a/libproot.so' in apk.namelist()
+          PY
+          mkdir artifacts
+          cp "$apk" artifacts/Omalauncher-arm64-v8a-ci.apk
+          cp apk-badging.txt apk-signature.txt artifacts/
+          printf '%s\n' "$GITHUB_SHA" > artifacts/BUILD-COMMIT
+          (cd artifacts && sha256sum Omalauncher-arm64-v8a-ci.apk > SHA256SUMS)
+          printf '%s\n' 'The APK uses the temporary runner signature and needs Personal release signing before installing over an existing Personal build.' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Omalauncher-arm64-v8a-ci
+          path: artifacts/
+          if-no-files-found: error
