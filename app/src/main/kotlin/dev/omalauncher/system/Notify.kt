@@ -14,12 +14,16 @@ fun Context.postNotification(
     channelName: String,
     title: String,
     text: String?,
+    openIntent: Intent? = null,
+    expiresIn: Long? = null,
+    tag: String? = null,
 ): Boolean {
     val nm = getSystemService(NotificationManager::class.java)
     if (!nm.areNotificationsEnabled()) return false
     nm.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_DEFAULT))
     if (nm.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
-    val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    val id = NotificationIds.next()
+    val open = PendingIntent.getActivity(this, if (openIntent == null) 0 else id, openIntent ?: Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val n =
         Notification
             .Builder(this, channel)
@@ -29,8 +33,9 @@ fun Context.postNotification(
             .setStyle(text?.let { Notification.BigTextStyle().bigText(it) })
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply { if (expiresIn != null) setTimeoutAfter(expiresIn) }
             .build()
-    nm.notify(channel, NotificationIds.next(), n)
+    nm.notify(tag ?: channel, if (tag == null) id else 0, n)
     return true
 }
 

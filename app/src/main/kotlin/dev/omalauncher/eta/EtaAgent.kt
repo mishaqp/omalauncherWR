@@ -1,0 +1,231 @@
+/*
+ * Copyright © 2026 蛮吉 (Mangi-11). Request construction adapted from
+ * OpenAiChatCompletionsProvider in Eta v4.0.0, modified on 2026-12-03.
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package dev.omalauncher.eta
+
+import dev.omalauncher.eta.vendor.AgentConversationCodec
+import dev.omalauncher.eta.vendor.AgentLoop
+import dev.omalauncher.eta.vendor.AgentModelRetry
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal class EtaPageNotCreated : IOException("The provider stopped without creating the requested Home page")
+
+internal class EtaHttpException(val status: Int) : IOException("Provider returned HTTP $status")
+
+internal fun interface EtaProvider {
+    suspend fun complete(
+        config: EtaConfig,
+        messages: JSONArray,
+        tools: JSONArray,
+        onText: suspend (String) -> Unit,
+    ): JSONObject
+
+    suspend fun completeWithSummary(
+        config: EtaConfig,
+        messages: JSONArray,
+        tools: JSONArray,
+        onText: suspend (String) -> Unit,
+        onSummary: suspend (String) -> Unit,
+    ): JSONObject = complete(config, messages, tools, onText)
+
+}
+
+internal class EtaAgent(
+    private val tools: EtaTools,
+    private val codex: EtaProvider = EtaCodexProvider(),
+    private val connection: (() -> HttpURLConnection)? = null,
+) {
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        onEvent: suspend (EtaEvent) -> Unit,
+    ): String = run(config, history, prompt, "", {}, onEvent)
+
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        systemContext: String,
+        onTranscript: suspend (List<EtaMessage>) -> Unit,
+        onEvent: suspend (EtaEvent) -> Unit,
+    ): String = run(config, history, prompt, systemContext, emptyList(), onTranscript, onEvent)
+
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        systemContext: String,
+        attachments: List<EtaAttachment>,
+        onTranscript: suspend (List<EtaMessage>) -> Unit,
+        onEvent: suspend (EtaEvent) -> Unit,
+    ): String = run(config, history, prompt, systemContext, attachments, false, onTranscript, onEvent)
+
+    suspend fun run(
+        config: EtaConfig,
+        history: List<EtaMessage>,
+        prompt: String,
+        systemContext: String,
+        attachments: List<EtaAttachment> = emptyList(),
+        confirmedHomeContinuation: Boolean = false,
+        onTranscript: suspend (List<EtaMessage>) -> Unit,
+        onEvent: suspend (EtaEvent) -> Unit,
+    ): String {
+        if (config.provider == EtaProviderId.CODEX) {
+            require(config.codex != null) { "Sign in to Codex" }
+        } else {
+            require(config.apiKey.isNotBlank() && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
+        }
+        require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024) { "Message is empty or too long" }
+
+        val messages = JSONArray().put(message("system", ETA_AGENT_PROMPT))
+        if (systemContext.isNotBlank()) messages.put(message("system", systemContext.take(16 * 1024)))
+        AgentConversationCodec.restore(history, config.provider).forEach(messages::put)
+        val user = if (attachments.isEmpty()) message("user", prompt) else withContext(Dispatchers.Default) {
+            etaAttachmentMessage(prompt, attachments, config.provider)
+        }
+        messages.put(user)
+
+        val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
+        val hasImage = attachments.any { it is EtaAttachment.Image }
+        val pageRequest = confirmedHomeContinuation || etaRequestsNewHomePage(prompt) && (!etaPageReferencesImage(prompt) || hasImage)
+        val budget = etaProviderBudget(pageRequest, hasImage, config.effectiveReasoning)
+        val retry = AgentModelRetry()
+        return AgentLoop(messages, tools, config.provider, { round, conversation, definitions ->
+            var firstText = true
+            var summaryLength = 0
+            budget.run {
+                retry.complete(request = { stream ->
+                    provider.completeWithSummary(config, conversation, definitions, stream) { delta ->
+                        if (delta.isNotEmpty()) etaProviderProgress()
+                        if (delta.isNotEmpty() && summaryLength < 4096) {
+                            val visible = delta.etaTextPrefix(4096 - summaryLength)
+                            if (visible.isNotEmpty()) {
+                                summaryLength += visible.length
+                                onEvent(EtaEvent.Summary(visible))
+                            }
+                        }
+                    }
+                }, onText = { delta ->
+                    if (delta.isNotEmpty()) {
+                        etaProviderProgress()
+                        if (firstText) {
+                            firstText = false
+                            onEvent(EtaEvent.Progress(round, EtaPhase.FirstText))
+                        }
+                        onEvent(EtaEvent.Text(delta))
+                    }
+                }, hasVisibleSummary = { summaryLength > 0 })
+            }
+        }, onTranscript, onEvent, pageRequest).run()
+    }
+
+    private suspend fun chatCompletions(
+        config: EtaConfig,
+        messages: JSONArray,
+        tools: JSONArray,
+        onText: suspend (String) -> Unit,
+    ): JSONObject {
+        val history = JSONArray()
+        for (index in 0 until messages.length()) {
+            history.put(etaChatHistoryMessage(messages.getJSONObject(index), config.provider))
+        }
+        val request = JSONObject().put("model", config.model).put("stream", true).put("messages", history)
+        if (tools.length() > 0) request.put("tools", tools).put("tool_choice", "auto")
+        return fetch(config, request, onText)
+    }
+
+    private suspend fun fetch(config: EtaConfig, request: JSONObject, onText: suspend (String) -> Unit): JSONObject = coroutineScope {
+        val caller = currentCoroutineContext().minusKey(Job)
+        val http = connection?.invoke() ?: (URL(requireNotNull(config.provider.completionsUrl)).openConnection() as HttpURLConnection)
+        val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                http.disconnect()
+            }
+        }
+        try {
+            withContext(Dispatchers.IO) {
+                val body = request.toString().toByteArray(Charsets.UTF_8)
+                require(body.size <= 2 * 1024 * 1024) { "Conversation exceeds the request size limit" }
+                http.instanceFollowRedirects = false
+                http.useCaches = false
+                http.connectTimeout = 15_000
+                http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000
+                http.requestMethod = "POST"
+                http.doOutput = true
+                http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+                http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                http.setRequestProperty("Accept", "text/event-stream")
+                http.setFixedLengthStreamingMode(body.size)
+                http.outputStream.use { it.write(body) }
+                val status = http.responseCode
+                if (status !in 200..299) throw EtaHttpException(status)
+                readEtaTurn(http.inputStream) { delta -> withContext(caller) { onText(delta) } }
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            throw e
+        } finally {
+            closer.cancel()
+        }
+    }
+
+    private fun message(role: String, text: String) = JSONObject().put("role", role).put("content", text)
+}
+
+
+private val chatPrivate = setOf(ETA_CODEX_OUTPUT)
+private val deepSeekPrivate = chatPrivate + setOf("reasoning", "reasoning_details")
+private val openAiPrivate = deepSeekPrivate + "reasoning_content"
+
+internal fun etaChatHistoryMessage(stored: JSONObject, provider: EtaProviderId): JSONObject {
+    if (stored.getString("role") != "assistant") return stored
+    val privateKeys = when (provider) {
+        EtaProviderId.DEEPSEEK -> deepSeekPrivate
+        EtaProviderId.OPENAI -> openAiPrivate
+        else -> chatPrivate
+    }
+    if (privateKeys.none(stored::has)) return stored
+    val projected = JSONObject()
+    stored.keys().forEach { key -> if (key !in privateKeys) projected.put(key, stored.get(key)) }
+    if (provider == EtaProviderId.DEEPSEEK && stored.has("reasoning") && !stored.has("reasoning_content")) {
+        projected.put("reasoning_content", stored.get("reasoning"))
+    }
+    return projected
+}
+
+private val pageImperative = Regex(
+    """^(?:пожалуйста[, ]+|please[, ]+)?(?:(?:создай(?:те)?|сделай(?:те)?|добавь(?:те)?)(?:\s+(?:мне|нам|пожалуйста)){0,2}\s+(?:новый|новую|отдельный|отдельную|ещ[её] один|ещ[её] одну)\s+(?:рабочий стол|(?:домашний )?экран|страницу)|(?:create|make|add|build)\s+(?:(?:me|us)\s+)?(?:a\s+|an\s+)?(?:new|separate|additional)\s+(?:(?:home|launcher)\s+)?(?:screen|page|desktop))(?!\p{L})""",
+    RegexOption.IGNORE_CASE,
+)
+private val pageRequestException = Regex(
+    """[?？]|(?<![\p{L}\p{N}])(?:if|unless|website|webpage|browser|document|pdf|later|wait|stop|instead|don't|do not|not yet|only explain|если|отмени|отложи|передумал|передумала|сайт\p{L}*|приложении|документ\p{L}*|пока не|не надо|не нужно|не создавай|не делай|не применяй|ничего не|только объясни)(?![\p{L}\p{N}])""",
+    RegexOption.IGNORE_CASE,
+)
+private val pageImageReference = Regex(
+    """(?<![\p{L}\p{N}])(?:картинк\p{L}*|скриншот\p{L}*|изображени\p{L}*|фото|референс\p{L}*|screenshot|picture|photo|image|reference image)(?![\p{L}\p{N}])""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun etaRequestsNewHomePage(prompt: String): Boolean =
+    prompt.length <= 2048 && pageImperative.containsMatchIn(prompt.trimStart()) && !pageRequestException.containsMatchIn(prompt)
+
+internal fun etaPageReferencesImage(prompt: String): Boolean = pageImageReference.containsMatchIn(prompt)

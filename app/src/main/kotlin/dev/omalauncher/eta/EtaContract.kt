@@ -1,0 +1,106 @@
+package dev.omalauncher.eta
+
+import org.json.JSONObject
+
+internal enum class EtaProviderId(val label: String, val completionsUrl: String?) {
+    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1/chat/completions"),
+    DEEPSEEK("DeepSeek", "https://api.deepseek.com/chat/completions"),
+    OPENAI("OpenAI API", "https://api.openai.com/v1/chat/completions"),
+    CODEX("Codex (ChatGPT)", null),
+}
+
+internal data class EtaCodexSession(val accountId: String, val subject: String, val accessToken: String, val refreshToken: String, val expiresAt: Long) {
+    override fun toString() = "EtaCodexSession(expiresAt=$expiresAt)"
+}
+
+internal enum class EtaReasoningEffort(val wire: String) {
+    NONE("none"), MINIMAL("minimal"), LOW("low"), MEDIUM("medium"), HIGH("high"), XHIGH("xhigh"), MAX("max");
+
+    companion object {
+        fun fromWire(value: String?): EtaReasoningEffort? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+internal data class EtaReasoningOptions(val model: String, val levels: List<EtaReasoningEffort>)
+
+internal data class EtaConfig(
+    val apiKey: String,
+    val model: String,
+    val provider: EtaProviderId = EtaProviderId.OPENROUTER,
+    val codex: EtaCodexSession? = null,
+    val codexSummaries: Boolean = false,
+    val codexReasoning: EtaReasoningOptions? = null,
+    val reasoningEffort: EtaReasoningEffort? = null,
+    val displayName: String? = null,
+) {
+    val modelLabel: String get() = displayName?.takeIf(String::isNotBlank) ?: model
+    val availableReasoning: List<EtaReasoningEffort> get() =
+        codexReasoning?.takeIf { provider == EtaProviderId.CODEX && it.model == model }?.levels.orEmpty().distinct()
+    val effectiveReasoning: EtaReasoningEffort? get() = reasoningEffort?.takeIf { it in availableReasoning }
+    val profileKey get() = "${provider.name}:$model"
+    fun redact(text: String): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
+        .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret -> result.replace(secret, "[redacted]") }
+    fun hasSecretIn(text: String): Boolean = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
+        .filterNotNull().any { it.isNotEmpty() && it in text }
+    override fun toString() = "EtaConfig(provider=$provider, model=$model)"
+}
+
+internal data class EtaMessage(
+    val role: String,
+    val text: String,
+    val providerMessage: String? = null,
+    val providerOrigin: EtaProviderId? = null,
+    val attachmentNames: List<String> = emptyList(),
+    val imageAttachmentNames: List<String> = emptyList(),
+    val recoveryContinuation: Boolean = false,
+    val liveClarification: Boolean = false,
+)
+
+internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
+    .firstOrNull { it.role == "user" && !it.recoveryContinuation && !it.liveClarification }
+
+internal fun etaInterruptedClarifications(history: List<EtaMessage>): List<String> = history.asReversed().asSequence()
+    .takeWhile { it.role != "user" || it.recoveryContinuation || it.liveClarification }
+    .filter { it.role == "user" && it.liveClarification }.take(3).map { it.text.etaTextPrefix(ETA_PROMPT_LIMIT) }.toList().asReversed()
+
+internal fun etaCheckpointReference(history: List<EtaMessage>, images: List<EtaAttachment.Image>): Boolean {
+    val names = history.lastOrNull { it.role == "user" && !it.liveClarification }?.imageAttachmentNames.orEmpty()
+    return names.isNotEmpty() && names == images.map(EtaAttachment.Image::name)
+}
+
+internal sealed interface EtaAttachment {
+    val name: String
+
+    data class Image(override val name: String, val jpeg: ByteArray) : EtaAttachment {
+        override fun toString() = "EtaAttachment.Image(${jpeg.size} bytes)"
+    }
+
+    data class Text(override val name: String, val content: String) : EtaAttachment {
+        override fun toString() = "EtaAttachment.Text(${content.length} characters)"
+    }
+}
+
+internal fun String.etaTextPrefix(limit: Int): String {
+    val end = length.coerceAtMost(limit)
+    return substring(0, if (end > 0 && this[end - 1].isHighSurrogate()) end - 1 else end)
+}
+
+internal data class EtaToolSpec(val name: String, val description: String, val parameters: JSONObject)
+
+internal data class EtaToolResult(val text: String, val isError: Boolean = false)
+
+internal interface EtaTools {
+    val specs: List<EtaToolSpec>
+
+    suspend fun execute(name: String, arguments: JSONObject): EtaToolResult
+}
+
+internal enum class EtaPhase { Requesting, FirstText, Tools, Finished }
+
+internal sealed interface EtaEvent {
+    data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0) : EtaEvent
+    data class Summary(val text: String) : EtaEvent
+    data class Text(val delta: String) : EtaEvent
+    data class ToolStarted(val name: String) : EtaEvent
+    data class ToolFinished(val name: String, val result: EtaToolResult) : EtaEvent
+}

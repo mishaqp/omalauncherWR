@@ -137,6 +137,7 @@ fun SettingsScreen(
                 ),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
+                SettingsRow(R.string.eta_chat_title, stringResource(R.string.settings_agents)) { runtime.openAiChat() },
                 if (installed) {
                     SettingsRow(
                         R.string.settings_agents,

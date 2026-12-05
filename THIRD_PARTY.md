@@ -3,6 +3,39 @@
 The MIT license in [LICENSE](LICENSE) covers Omalauncher's own code and artwork.
 It does not cover the files below, which stay under their owners' terms.
 
+## Eta native chat
+
+The native chat uses portions of [Eta v4.0.0](https://github.com/Mangi-11/Eta/tree/v4.0.0),
+Copyright © 2026 蛮吉 (Mangi-11), under the
+[GNU General Public License, version 3](https://github.com/Mangi-11/Eta/blob/v4.0.0/LICENSE).
+The launcher includes the [license text](app/src/main/assets/licenses/gpl-3.0.txt).
+
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaStream.kt` adapts the SSE event reader
+  from [ProviderSseReader.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/ProviderSseReader.kt)
+  and the indexed tool-call accumulation and assistant message construction from
+  [OpenAiChatCompletionsProvider.kt](https://github.com/Mangi-11/Eta/blob/v4.0.0/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/openai/OpenAiChatCompletionsProvider.kt).
+* `app/src/main/kotlin/dev/omalauncher/eta/vendor/AgentLoop.kt` adapts turn completion,
+  tool batch recovery decisions, serial host execution and transcript publication from
+  [AgentLoop.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt).
+  The launcher supplies its own tool catalog and coroutine lifecycle and bounds each run.
+* `eta/vendor/AgentConversationCodec.kt` adapts assistant and tool result serialization
+  from [AgentConversationCodec.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentConversationCodec.kt)
+  and interrupted batch recovery from [AgentToolBatchRecovery.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentToolBatchRecovery.kt).
+* `eta/vendor/AgentModelRetry.kt` adapts [AgentModelRetry.kt](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/agent/model/provider/AgentModelRetry.kt)
+  and transient error classification for the launcher's provider requests.
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaAgent.kt` adapts Eta's Chat Completions
+  request to the launcher's transport and connects its providers to the ported loop.
+* `app/src/main/kotlin/dev/omalauncher/eta/EtaTypingIndicator.kt` adapts the typing animation
+  from [`AITypingIndicator` in `ChatMessageItem.kt`](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L211-L238).
+* `eta/EtaV4Navigation.kt` and `eta/EtaV4ChatBody.kt` adapt the model picker, conversation pane,
+  chat timeline and composer from Eta's native UI. The source headers link the exact donor components.
+* `eta/EtaMarkdownParser.kt` adapts Eta's Markdown document conversion under GPL-3.0-only.
+  The original source is linked in the file header. The [JetBrains Markdown JVM library](https://github.com/JetBrains/markdown)
+  is bundled at version `0.7.18` under [Apache-2.0](app/src/main/assets/licenses/apache-2.0.txt).
+* `eta/EtaCodexAuth.kt`, `eta/EtaCodexOidc.kt`, `eta/EtaCodexProvider.kt` and
+  `eta/EtaCodexResponses.kt` adapt Eta's Codex account connection, token handling, model catalogue
+  and Responses provider to the launcher. Each source header links the pinned originals.
+
 ## Coding agent logos
 
 `art/icons/agent-*.svg`, and the PNGs rendered from them in

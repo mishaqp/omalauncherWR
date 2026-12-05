@@ -1,0 +1,387 @@
+package dev.omalauncher.eta
+
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.*
+import org.junit.Test
+
+class EtaLocalCodexRuntimeTest {
+    private val chat = "1737e80a-7285-49c7-aec9-485abc5adff1"
+    private val thread = "55555555-2222-4333-8444-555555555555"
+
+    private fun driver(timeout: Long = 15_000, idleTimeout: Long = 30_000, launch: (String) -> Process) =
+        EtaLocalCodexRuntime({ true }, launch, { it.destroyForcibly() }, timeout, idleTimeout)
+
+    private suspend fun EtaLocalCodexRuntime.ask(
+        cwd: String? = null,
+        agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
+        steering: ReceiveChannel<EtaLocalSteerRequest>? = null,
+        onEvent: suspend (EtaLocalCodexEvent) -> Unit = {},
+        approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
+    ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(), onEvent = onEvent, approve = approve, agent = agent, steering = steering)
+
+    @Test fun optionsUseTheArchAgentAndSettingsReachItsNextTurn() = runBlocking {
+        val directory = Files.createTempDirectory("eta-arch-options").toFile()
+        try {
+            val recorded = File(directory, "turn.json")
+            val runtime = driver { command ->
+                assertTrue(command.contains("'codex' 'app-server'"))
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, pathlib, sys
+                    for line in sys.stdin:
+                        m = json.loads(line)
+                        name, rpc = m['method'], m.get('id')
+                        if name == 'initialize':
+                            result = {'userAgent': 'codex-test'}
+                        elif name == 'config/read':
+                            result = {'config': {'model': 'gpt-test'}}
+                        elif name == 'model/list':
+                            result = {'data': [{'model': 'gpt-test', 'displayName': 'Local test',
+                                'serviceTiers': [{'id': 'priority', 'name': 'Fast'}],
+                                'supportedReasoningEfforts': [{'reasoningEffort': 'ultra'}]}]}
+                        elif name == 'thread/start':
+                            result = {'thread': {'id': sys.argv[1]}, 'model': 'gpt-test'}
+                        elif name == 'turn/start':
+                            pathlib.Path(sys.argv[2]).write_text(json.dumps(m['params']))
+                            sys.exit(34)
+                        else:
+                            continue
+                        print(json.dumps({'id': rpc, 'result': result}), flush=True)
+                """.trimIndent(), thread, recorded.path).start()
+            }
+            val catalogue = withTimeout(7_500) { runtime.options(directory.path, EtaConsoleAgent.Codex) }
+            assertEquals("gpt-test", catalogue.current.model)
+            assertTrue(catalogue.contains(EtaConsoleSettings("gpt-test", "ultra", "priority")))
+            assertFalse(recorded.exists())
+            try {
+                withTimeout(7_500) {
+                    runtime.run(chat, null, directory.path, "", "Hello", emptyList(),
+                        onEvent = {}, approve = { error("Unexpected approval") },
+                        settings = EtaConsoleSettings("gpt-test", "ultra", "priority"))
+                }
+                error("The recording fixture did not exit")
+            } catch (failure: EtaLocalCodexFailure) {
+                assertEquals("process_exited", failure.reason)
+            }
+            val sent = org.json.JSONObject(recorded.readText())
+            assertEquals("gpt-test", sent.getString("model"))
+            assertEquals("ultra", sent.getString("effort"))
+            assertEquals("priority", sent.getString("serviceTier"))
+            assertEquals("Hello", sent.getJSONArray("input").getJSONObject(0).getString("text"))
+        } finally { directory.deleteRecursively() }
+    }
+
+    @Test fun routesExplicitFullAccessAndLegacyRestoreToTheIntendedChat() = runBlocking {
+        val dir = Files.createTempDirectory("eta-permissions").toFile()
+        try {
+            val recorded = File(dir, "request.json")
+            suspend fun firstRequest(resume: String?, legacy: Boolean = false, full: Boolean = false): org.json.JSONObject {
+                recorded.delete()
+                val runtime = driver {
+                    ProcessBuilder("python3", "-u", "-c", """
+                        import json, pathlib, sys
+                        for line in sys.stdin:
+                            msg = json.loads(line)
+                            if msg.get('method') == 'initialize':
+                                print(json.dumps({'id':msg['id'],'result':{'userAgent':'test'}}), flush=True)
+                            elif msg.get('method') != 'initialized':
+                                pathlib.Path(sys.argv[1]).write_text(json.dumps(msg))
+                                sys.exit(27)
+                    """.trimIndent(), recorded.path).start()
+                }
+                val failure = try {
+                    withTimeout(8_000) {
+                        runtime.run(chat, resume, "/root", "Resume this project.", "Hello", emptyList(),
+                            onEvent = {}, approve = { error("Unexpected approval") }, inheritApprovalOnResume = legacy, fullAccess = full)
+                    }
+                    error("Expected fixture to exit")
+                } catch (e: EtaLocalCodexFailure) { e }
+                assertEquals("process_exited", failure.reason)
+                return org.json.JSONObject(recorded.readText())
+            }
+            for (resume in listOf(null, thread)) {
+                for (full in listOf(false, true)) {
+                    val request = firstRequest(resume, legacy = full && resume != null, full = full)
+                    assertEquals(if (resume == null) "thread/start" else "thread/resume", request.getString("method"))
+                    val params = request.getJSONObject("params")
+                    if (resume != null) assertEquals(thread, params.getString("threadId"))
+                    if (full) {
+                        assertEquals("never", params.getString("approvalPolicy"))
+                        assertEquals("danger-full-access", params.getString("sandbox"))
+                    } else {
+                        assertFalse(params.has("approvalPolicy"))
+                        assertFalse(params.has("sandbox"))
+                    }
+                }
+            }
+            val restore = firstRequest(thread, legacy = true)
+            assertEquals("thread/start", restore.getString("method"))
+            val probe = restore.getJSONObject("params")
+            assertTrue(probe.getBoolean("ephemeral"))
+            assertFalse(probe.has("approvalPolicy") || probe.has("sandbox"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun startupFailuresAreSpecificAndDoNotIncludeStderr() = runBlocking {
+        for ((code, reason) in listOf(127 to "codex_missing", 72 to "workspace_missing", 73 to "lock_unavailable", 75 to "thread_busy", 1 to "process_exited")) {
+            val runtime = driver { ProcessBuilder("/bin/sh", "-c", "echo 'secret@example.test' >&2; exit $code").start() }
+            val failure = try { runtime.ask(); error("Expected failure") } catch (e: EtaLocalCodexFailure) { e }
+            assertEquals(reason, failure.reason)
+            assertFalse(failure.toString().contains("secret"))
+        }
+
+    }
+
+    @Test fun badCwdAndStoppedGuestNeverSpawnAProcess() = runBlocking {
+        val noStart: (String) -> Process = { throw AssertionError("Unexpected process") }
+        val invalid = try { driver(launch = noStart).ask("~"); error("Expected failure") } catch (e: EtaLocalCodexFailure) { e }
+        assertEquals("workspace_missing", invalid.reason)
+        val stopped = EtaLocalCodexRuntime({ false }, noStart, { fail("Unexpected cleanup") }, 200)
+        val unavailable = try { stopped.ask(); error("Expected failure") } catch (e: EtaLocalCodexFailure) { e }
+        assertEquals("linux_stopped", unavailable.reason)
+    }
+
+    @Test fun initializationTimesOutAndClosingChatOnlyStopsItsOwnedProcess() = runBlocking {
+        val sibling = ProcessBuilder("sleep", "20").start()
+        try {
+            var timed: Process? = null
+            val timeout = driver(100) { ProcessBuilder("sleep", "20").start().also { timed = it } }
+            val failure = try { timeout.ask(); error("Expected timeout") } catch (e: EtaLocalCodexFailure) { e }
+            assertEquals("startup_timeout", failure.reason)
+            assertFalse(timed!!.isAlive)
+            val started = CompletableDeferred<Process>()
+            val runtime = driver { ProcessBuilder("sleep", "20").start().also { started.complete(it) } }
+            val active = launch { runtime.ask() }
+            val owned = withTimeout(3_000) { started.await() }
+            active.cancelAndJoin()
+            assertFalse(owned.isAlive)
+            assertTrue(sibling.isAlive)
+        } finally { sibling.destroyForcibly() }
+    }
+
+    @Test fun threadIsPersistedBeforeTurnAndProcessIsClosedBeforeReturn() = runBlocking {
+        val dir = Files.createTempDirectory("eta-stdio").toFile()
+        try {
+            val ready = File(dir, "stored")
+            val exited = File(dir, "closed")
+            val runtime = driver { ProcessBuilder("python3", "-u", "-c", """
+                import json, sys, pathlib
+                thread = '$thread'
+                turn = 'turn-1'
+                def send(o): print(json.dumps(o), flush=True)
+                def reply(o, result): send({'id':o['id'], 'result':result})
+                for line in sys.stdin:
+                    o=json.loads(line)
+                    method=o.get('method')
+                    if method=='initialize': reply(o, {'userAgent':'fixture'})
+                    if method=='thread/start': reply(o, {'thread':{'id':thread}})
+                    if method=='turn/start':
+                        if not pathlib.Path(sys.argv[1]).exists(): sys.exit(8)
+                        reply(o, {'turn':{'id':turn}})
+                        send({'method':'item/agentMessage/delta','params':{'threadId':thread,'turnId':turn,'itemId':'msg','delta':'Done.'}})
+                        send({'method':'turn/completed','params':{'threadId':thread,'turn':{'id':turn,'status':'completed','items':[]}}})
+                pathlib.Path(sys.argv[2]).touch()
+            """.trimIndent(), ready.path, exited.path).start() }
+            val answer = runtime.ask(dir.path, onEvent = { if (it is EtaLocalCodexEvent.Ready) ready.writeText(it.threadId) })
+            assertEquals("Done.", answer)
+            assertEquals(thread, ready.readText())
+            assertTrue(exited.isFile)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun approvalsWaitForTheUserAndAnExitedProcessDismissesItsQuestion() = runBlocking {
+        val dir = Files.createTempDirectory("eta-approval").toFile()
+        try {
+            for (exitWhileWaiting in listOf(false, true)) {
+                val visible = File(dir, "pending-$exitWhileWaiting")
+                val decision = File(dir, "decision-$exitWhileWaiting")
+                val runtime = driver { ProcessBuilder("python3", "-u", "-c", """
+                    import json, sys, pathlib, time
+                    t = '$thread'
+                    def send(o): print(json.dumps(o), flush=True)
+                    def reply(o, result): send({'id':o['id'], 'result':result})
+                    for line in sys.stdin:
+                        o=json.loads(line)
+                        method=o.get('method')
+                        if method=='initialize': reply(o, {'userAgent':'test'})
+                        if method=='thread/start': reply(o, {'thread':{'id':t}})
+                        if method=='turn/start':
+                            reply(o, {'turn':{'id':'turn-1'}})
+                            send({'id':77, 'method':'item/commandExecution/requestApproval',
+                                'params':{'threadId':t,'turnId':'turn-1','itemId':'tool','command':'pwd','cwd':'/root'}})
+                            if sys.argv[3]=='true':
+                                until=time.monotonic()+5
+                                while not pathlib.Path(sys.argv[1]).exists() and time.monotonic()<until: time.sleep(.02)
+                                sys.exit(26)
+                        if method is None and o.get('id')==77:
+                            pathlib.Path(sys.argv[2]).write_text(o['result']['decision'])
+                            send({'method':'turn/completed','params':{'threadId':t,'turn':{'id':'turn-1','status':'completed','items':[]}}})
+                """.trimIndent(), visible.path, decision.path, exitWhileWaiting.toString()).start() }
+                var waitCancelled = false
+                val error = try {
+                    withTimeout(8_000) {
+                        runtime.ask(approve = {
+                            assertTrue(it.detail.contains("pwd"))
+                            assertFalse(decision.exists())
+                            visible.writeText("open")
+                            if (exitWhileWaiting) try { awaitCancellation() } finally { waitCancelled = true }
+                            false
+                        })
+                    }
+                    null
+                } catch (e: EtaLocalCodexFailure) { e }
+                assertTrue(visible.exists())
+                if (exitWhileWaiting) {
+                    assertEquals("process_exited", error?.reason)
+                    assertTrue(waitCancelled)
+                    assertFalse(decision.exists())
+                } else {
+                    assertNull(error)
+                    assertEquals("decline", decision.readText())
+                }
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun turnSilenceTimesOutAndAnApprovalGetsAFullUserWaitBeforeTheTimerRestarts() = runBlocking {
+        val dir = Files.createTempDirectory("eta-idle").toFile()
+        try {
+            for (asks in listOf(false, true)) {
+                val decision = File(dir, "decision-$asks")
+                var owned: Process? = null
+                val runtime = driver(idleTimeout = 700) {
+                    ProcessBuilder("python3", "-u", "-c", """
+                        import json, pathlib, sys
+                        def send(o): print(json.dumps(o), flush=True)
+                        for line in sys.stdin:
+                            o=json.loads(line)
+                            if o.get('method')=='initialize': send({'id':o['id'],'result':{'userAgent':'test'}})
+                            if o.get('method')=='thread/start': send({'id':o['id'],'result':{'thread':{'id':'$thread'}}})
+                            if o.get('method')=='turn/start':
+                                send({'id':o['id'],'result':{'turn':{'id':'turn-1'}}})
+                                if sys.argv[2]=='true':
+                                    send({'id':77,'method':'item/commandExecution/requestApproval',
+                                        'params':{'threadId':'$thread','turnId':'turn-1','itemId':'tool','command':'pwd','cwd':'/root'}})
+                            if o.get('method') is None and o.get('id')==77:
+                                pathlib.Path(sys.argv[1]).write_text(o['result']['decision'])
+                    """.trimIndent(), decision.path, asks.toString()).start().also { owned = it }
+                }
+                var answered = false
+                val error = try {
+                    withTimeout(8_000) {
+                        runtime.ask(approve = {
+                            delay(1400)
+                            answered = true
+                            false
+                        })
+                    }
+                    error("Expected idle timeout")
+                } catch (e: EtaLocalCodexFailure) { e }
+                assertEquals("turn_timeout", error.reason)
+                assertEquals(asks, answered)
+                if (asks) assertEquals("decline", decision.readText())
+                assertFalse(owned!!.isAlive)
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun steeringSharesTheActiveProcessAndOnlyItsWireReplyConfirmsDelivery() = runBlocking {
+        val early = EtaLocalSteerRequest("02cbd15e-61cf-4ba2-b27d-28cc3698ce34", "Before the turn")
+        val first = EtaLocalSteerRequest("251606e6-a70b-46c2-9fee-8cc40a17bde5", "Use the smaller layout.")
+        val second = EtaLocalSteerRequest("c490353a-5779-448e-88dc-c80acfcaf2de", "Keep the heading.")
+        val dir = Files.createTempDirectory("eta-steering").toFile()
+        try {
+            for (disconnect in listOf(false, true)) {
+                val requests = Channel<EtaLocalSteerRequest>(1)
+                val results = mutableListOf<EtaLocalCodexEvent.SteerResult>()
+                val preTurn = File(dir, "early-$disconnect")
+                val sent = File(dir, "steer-$disconnect")
+                var processes = 0
+                val runtime = driver {
+                    processes++
+                    ProcessBuilder("python3", "-u", "-c", """
+                        import json, pathlib, sys, time
+                        t, turn = '$thread', 'turn-1'
+                        pre, sent = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+                        def send(value): print(json.dumps(value), flush=True)
+                        def notify(name, body): send({'method':name,'params':{'threadId':t, **body}})
+                        for line in sys.stdin:
+                            msg = json.loads(line)
+                            method, params = msg.get('method'), msg.get('params', {})
+                            if method == 'initialize':
+                                deadline = time.monotonic() + 4
+                                while not pre.exists() and time.monotonic() < deadline: time.sleep(.01)
+                                assert pre.exists()
+                                send({'id':msg['id'],'result':{'userAgent':'test'}})
+                            elif method == 'thread/start': send({'id':msg['id'],'result':{'thread':{'id':t}}})
+                            elif method == 'turn/start':
+                                send({'id':msg['id'],'result':{'turn':{'id':turn}}})
+                                notify('turn/started', {'turn':{'id':turn,'status':'inProgress','items':[]}})
+                            elif method == 'turn/steer':
+                                assert params['threadId'] == t and params['expectedTurnId'] == turn
+                                assert len(params['input']) == 1 and params['input'][0]['type'] == 'text'
+                                text = params['input'][0]['text']
+                                with sent.open('a') as f: print(text, file=f)
+                                if sys.argv[3] == 'true': sys.exit(7)
+                                if text == '${first.text}':
+                                    send({'id':msg['id'],'result':{'turnId':turn}})
+                                else:
+                                    send({'id':msg['id'],'error':{'code':-32602,'message':'Rejected'}})
+                                    notify('item/agentMessage/delta', {'turnId':turn,'itemId':'msg','delta':'Done.'})
+                                    notify('turn/completed', {'turn':{'id':turn,'status':'completed','items':[]}})
+                    """.trimIndent(), preTurn.path, sent.path, disconnect.toString()).start()
+                }
+                check(requests.trySend(early).isSuccess)
+                val answer = try {
+                    withTimeout(10_000) {
+                        runtime.ask(steering = requests, onEvent = { event ->
+                            when (event) {
+                                EtaLocalCodexEvent.TurnActive -> check(requests.trySend(first).isSuccess)
+                                is EtaLocalCodexEvent.SteerResult -> {
+                                    results += event
+                                    when (event.receiptId) {
+                                        early.receiptId -> preTurn.createNewFile()
+                                        first.receiptId -> if (event.accepted == true) check(requests.trySend(second).isSuccess)
+                                        second.receiptId -> requests.close()
+                                    }
+                                }
+                                else -> Unit
+                            }
+                        })
+                    }
+                } catch (e: EtaLocalCodexFailure) {
+                    assertTrue(disconnect)
+                    assertEquals("process_exited", e.reason)
+                    null
+                } finally {
+                    requests.close()
+                }
+                assertEquals(1, processes)
+                assertEquals(if (disconnect) null else "Done.", answer)
+                assertEquals(if (disconnect) listOf(first.text) else listOf(first.text, second.text), sent.readLines())
+                val expected = listOf(EtaLocalCodexEvent.SteerResult(early.receiptId, false)) + if (disconnect) {
+                    listOf(EtaLocalCodexEvent.SteerResult(first.receiptId, null))
+                } else {
+                    listOf(EtaLocalCodexEvent.SteerResult(first.receiptId, true), EtaLocalCodexEvent.SteerResult(second.receiptId, false))
+                }
+                assertEquals(expected, results)
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun oversizedStdoutIsStoppedWithoutReturningRawContent() = runBlocking {
+        val runtime = driver { ProcessBuilder("python3", "-u", "-c",
+            "import sys; sys.stdout.buffer.write(b'x'*(2*1024*1024+1)); sys.stdout.flush()").start() }
+        val error = try { runtime.ask(); error("Expected failure") } catch (e: EtaLocalCodexFailure) { e }
+        assertEquals("frame_too_large", error.reason)
+    }
+}

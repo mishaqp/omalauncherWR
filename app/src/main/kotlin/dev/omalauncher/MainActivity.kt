@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         runtime.widgets.homeStarted()
+        runtime.etaHomeCapture.started(window)
         runtime.screenStarted()
         BrowserPages.started(true)
     }
@@ -193,6 +194,7 @@ class MainActivity : ComponentActivity() {
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()
+        runtime.etaHomeCapture.stopped(window)
         runtime.screenStopped()
         BrowserPages.started(false)
     }

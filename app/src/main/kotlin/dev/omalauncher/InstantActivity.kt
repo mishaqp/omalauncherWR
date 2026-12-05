@@ -26,6 +26,8 @@ import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,10 +63,18 @@ abstract class InstantActivity : ComponentActivity() {
 
     protected abstract fun create(savedInstanceState: Bundle?)
 
-    protected fun setInstantContent(content: @Composable () -> Unit) {
-        applySystemBars(this, Palette.isLight)
+    protected fun setInstantContent(
+        lightBars: Boolean? = null, lightOverride: (@Composable () -> Boolean)? = null, content: @Composable () -> Unit,
+    ) {
+        applySystemBars(this, lightBars ?: Palette.isLight)
         setContent {
-            SystemBarsEffect(this)
+            if (lightOverride == null && lightBars == null) {
+                SystemBarsEffect(this)
+            } else {
+                val light = lightOverride?.invoke() ?: lightBars ?: Palette.isLight
+                val configuration = LocalConfiguration.current
+                LaunchedEffect(light, configuration) { applySystemBars(this@InstantActivity, light) }
+            }
             if (!hidden) KeyIndicated { LauncherDirection { Box(Modifier.keysRoot()) { content() } } }
         }
     }

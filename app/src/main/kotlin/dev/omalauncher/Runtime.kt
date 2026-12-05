@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import dev.omalauncher.eta.EtaChatActivity
+import dev.omalauncher.eta.EtaEntryOrigin
+import dev.omalauncher.eta.EtaHomeCapture
+import dev.omalauncher.eta.EtaLaunchContext
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -121,6 +125,7 @@ class Runtime(
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
+    internal val etaHomeCapture = EtaHomeCapture(context)
 
     val dictation = Dictation(context)
 
@@ -682,6 +687,11 @@ class Runtime(
 
     fun openVoice() {
         InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
+    }
+
+    internal fun openAiChat(origin: EtaEntryOrigin = EtaEntryOrigin.Settings) {
+        val entry = EtaLaunchContext(origin, null, widgets.layout.screen.key, widgets.activePage)
+        InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
     }
 
     fun editByVoice(spec: WidgetSpec) {

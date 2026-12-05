@@ -106,6 +106,18 @@ away. When you remove some, lower the baseline:
 Never raise it to make room for a new comment. The `.owl` widget docs and
 examples aren't code comments and aren't covered.
 
+## OML-only fork
+
+`personal/oml-only` starts at the canonical Omalauncher in `origin`. Keep
+the native OML chat in `app/src/main/kotlin/dev/omalauncher/eta` and use
+stock launcher interfaces. Leave Personal's home, drawer, Android widget
+host, KWGT bridge and guest setup out of this branch. Bring in future
+launcher changes from `origin`, not from the archived Personal branch.
+
+User builds keep the Personal application ID and its signing certificate
+with an increasing version code. Upload signed APKs to the user's Google
+Drive after verification.
+
 ## Commits
 
 Look at `git log` and match it: one subject line, written as a sentence or

@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-oml.1 (versionCode 129)
+
+- Start from the original Omalauncher at `723a9754` and embed only the native OML assistant and its launcher entry points.
+- Keep the compact chat, its saved conversations, Codex and Qwen from Arch, and Android and Arch attachments. Capture one actual home frame from a chat action.
+- Leave the original home, drawer, gestures, OWL engine and Arch setup unchanged. Do not include Personal's Android widget host, custom KWGT editor or AionUi experiment.
+
 ## 1.16.0 (versionCode 52) – 2026-12-03
 
 - Settings end with chips for @simonschubert on X, the GitHub repo with its star count, and a hall of

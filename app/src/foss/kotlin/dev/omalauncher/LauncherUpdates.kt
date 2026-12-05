@@ -20,7 +20,7 @@ import org.json.JSONArray
 class LauncherUpdates(
     private val context: Context,
 ) {
-    private val fromFdroid = installerOf(context) in FDROID_CLIENTS
+    private val feed = releaseFeed(BuildConfig.APPLICATION_ID, installerOf(context))
     private val scope = MainScope()
     private var checkedAt = 0L
 
@@ -38,12 +38,13 @@ class LauncherUpdates(
         private set
 
     fun check(force: Boolean = false) {
-        if (fromFdroid || checking) return
+        val source = feed ?: return
+        if (checking) return
         if (!force && System.currentTimeMillis() - checkedAt < CHECK_EVERY) return
         checking = true
         scope.launch {
             try {
-                val json = withContext(Dispatchers.IO) { String(httpGet(RELEASES)) }
+                val json = withContext(Dispatchers.IO) { String(httpGet(source)) }
                 val newer = newerRelease(json, BuildConfig.VERSION_NAME)
                 page = newer?.second
                 version = newer?.first
@@ -72,6 +73,9 @@ class LauncherUpdates(
         const val CHECK_EVERY = 60 * 60_000L
 
         val FDROID_CLIENTS = setOf("org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify", "com.machiav3lli.fdroid")
+
+        fun releaseFeed(applicationId: String, installer: String?): String? =
+            RELEASES.takeIf { applicationId == "dev.omalauncher" && installer !in FDROID_CLIENTS }
 
         private val TAG_VERSION = Regex("""v(\d+(?:\.\d+)*)""")
 

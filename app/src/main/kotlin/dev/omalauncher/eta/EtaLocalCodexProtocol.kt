@@ -1,0 +1,603 @@
+package dev.omalauncher.eta
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal const val ETA_LOCAL_STEER_LIMIT = 16_000
+
+internal sealed interface EtaLocalCodexEvent {
+    data object TurnActive : EtaLocalCodexEvent
+    data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
+    data class Ready(val threadId: String, val modelId: String? = null) : EtaLocalCodexEvent
+    data class Text(val delta: String) : EtaLocalCodexEvent
+    data class Activity(
+        val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false,
+    ) : EtaLocalCodexEvent
+    data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
+    data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
+    data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
+    data class Done(val text: String) : EtaLocalCodexEvent
+    data class Failed(val reason: String) : EtaLocalCodexEvent
+    data object Interrupted : EtaLocalCodexEvent
+}
+
+private val threadIdPattern = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.matches(id)
+
+internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
+    private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, Ended }
+    private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
+
+    private var state = State.Idle
+    private var resume: String? = null
+    private var restoreGuestPermissions = false
+    private var expectedPermissions: ThreadPermissions? = null
+    private var cwd = ""
+    private var instructions = ""
+    private var thread = ""
+    private var turnId = ""
+    private var turnActive = false
+    private var pendingSteer: String? = null
+    private val submittedSteers = mutableSetOf<String>()
+    private var stopping = false
+    private var nextRequest = 0
+    private val pending = mutableMapOf<Int, String>()
+    private val early = mutableListOf<JSONObject>()
+    private var earlyBytes = 0
+    private val models = linkedMapOf<String, EtaCodexModel>()
+    private val offers = linkedMapOf<String, EtaConsoleModelOptions>()
+    private var optionsOnly = false
+    private var options = EtaConsoleSettings()
+    private var defaultModel: String? = null
+    private var configured: ConfiguredTurn? = null
+    private val cursors = mutableSetOf<String>()
+    private val approvals = mutableMapOf<String, Any>()
+    private var nextApproval = 0
+    private val commands = mutableMapOf<String, String>()
+    private val changes = mutableMapOf<String, String>()
+    private val texts = linkedMapOf<String, StringBuilder>()
+    private var finalItem: String? = null
+    private var lastItem: String? = null
+    private var textSize = 0
+
+    @Synchronized
+    override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
+        check(state == State.Idle)
+        require(resume == null || etaLocalCodexThreadIdValid(resume))
+        require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
+        require(instructions.length <= 32 * 1024)
+        this.resume = resume
+        restoreGuestPermissions = resume != null && inheritApprovalOnResume && !fullAccess
+        if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
+        this.cwd = cwd
+        this.instructions = instructions
+        state = State.Initializing
+        val client = obj("name" to "omalauncher_eta", "title" to "Omalauncher Eta", "version" to "1")
+        val params = obj("clientInfo" to client)
+        if (restoreGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
+        request("initialize", params)
+    }
+
+    @Synchronized
+    override fun openOptions(cwd: String, model: String?) {
+        check(state == State.Idle)
+        optionsOnly = true
+        open(null, cwd, "")
+    }
+
+    @Synchronized
+    override fun listModels() {
+        check(state == State.Ready && "model/list" !in pending.values)
+        models.clear()
+        offers.clear()
+        defaultModel = null
+        cursors.clear()
+        request("model/list", obj("limit" to 100))
+    }
+
+    @Synchronized
+    override fun turn(prompt: String, attachments: List<EtaAttachment>, model: String?, effort: EtaReasoningEffort?) {
+        check(state == State.Ready && !stopping)
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
+        require(model == null || model in models)
+        require(effort == null || effort in models[model]?.reasoning?.levels.orEmpty())
+        sendTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
+    }
+
+    @Synchronized
+    override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        if (settings.isEmpty) return turn(prompt, attachments)
+        check(state == State.Ready && !stopping && configured == null)
+        configured = ConfiguredTurn(prompt, attachments, settings)
+        listModels()
+    }
+
+    private fun sendTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
+        val content = etaAttachmentMessage(prompt, attachments, EtaProviderId.CODEX).get("content")
+        val input = JSONArray()
+        if (content is String) input.put(obj("type" to "text", "text" to content))
+        else {
+            val parts = content as JSONArray
+            for (i in 0 until parts.length()) {
+                val part = parts.getJSONObject(i)
+                input.put(when (part.getString("type")) {
+                    "text" -> part
+                    "image_url" -> obj("type" to "image", "url" to part.getJSONObject("image_url").getString("url"))
+                    else -> error("Unsupported Codex input")
+                })
+            }
+        }
+        val params = obj("threadId" to thread, "input" to input)
+        settings.model?.let { params.put("model", it) }
+        settings.reasoning?.let { params.put("effort", it) }
+        settings.speed?.let { params.put("serviceTier", it) }
+        state = State.Starting
+        request("turn/start", params)
+    }
+
+    @Synchronized
+    override fun steer(receiptId: String, text: String): Boolean {
+        if (state != State.Running || !turnActive || stopping || pendingSteer != null) return false
+        if (receiptId.length !in 1..96 || receiptId.isBlank() || receiptId.any(Char::isISOControl)) return false
+        if (text.isBlank() || text.length > ETA_LOCAL_STEER_LIMIT || '\u0000' in text) return false
+        if (!submittedSteers.add(receiptId)) return false
+        pendingSteer = receiptId
+        val input = JSONArray().put(obj("type" to "text", "text" to text))
+        request("turn/steer", obj("threadId" to thread, "expectedTurnId" to turnId, "input" to input))
+        return true
+    }
+
+    @Synchronized
+    override fun interrupt() {
+        if (state == State.Ended || stopping) return
+        stopping = true
+        for (rpcId in approvals.values) decision(rpcId, false)
+        approvals.clear()
+        when (state) {
+            State.Running -> request("turn/interrupt", obj("threadId" to thread, "turnId" to turnId))
+            State.Starting -> Unit
+            else -> state = State.Ended
+        }
+    }
+
+    @Synchronized
+    override fun answer(id: String, allow: Boolean): Boolean {
+        if (stopping || state != State.Running) return false
+        val rpc = approvals.remove(id) ?: return false
+        decision(rpc, allow)
+        return true
+    }
+
+    @Synchronized
+    override fun read(line: String): List<EtaLocalCodexEvent> {
+        if (line.length > 2 * 1024 * 1024) return fail("protocol_limit")
+        val message = try {
+            JSONObject(line)
+        } catch (_: org.json.JSONException) {
+            return fail("protocol_error")
+        }
+        val method = message.opt("method") as? String
+        if (method == null) {
+            val id = message.opt("id") as? Int ?: return emptyList()
+            val call = pending.remove(id) ?: return emptyList()
+            if (state == State.Ended) return emptyList()
+            val result = message.optJSONObject("result").takeIf { message.isNull("error") }
+            if (call == "turn/steer") {
+                val receipt = pendingSteer ?: return emptyList()
+                pendingSteer = null
+                val acknowledged = result?.opt("turnId") as? String
+                val accepted = when {
+                    message.optJSONObject("error") != null -> false
+                    acknowledged != null -> acknowledged == turnId
+                    else -> null
+                }
+                return listOf(EtaLocalCodexEvent.SteerResult(receipt, accepted))
+            }
+            if (call == "thread/resume" && result == null &&
+                message.optJSONObject("error")?.optString("message")?.contains("no rollout found", ignoreCase = true) == true) {
+                return fail("resume_failed")
+            }
+            return response(call, result)
+        }
+        val params = message.optJSONObject("params") ?: JSONObject()
+        val rpc = message.opt("id")?.takeIf { it is Int || it is Long || it is String && it.length <= 256 }
+        if (method == "serverRequest/resolved") {
+            val resolved = params.opt("requestId")
+            if (params.opt("threadId") == thread) approvals.entries.removeAll { it.value == resolved }
+            return emptyList()
+        }
+        if (rpc != null && method !in APPROVALS) {
+            write(obj("id" to rpc, "error" to obj("code" to -32601, "message" to "This client does not support this request")).toString())
+            return emptyList()
+        }
+        if (state == State.Starting && params.opt("threadId") == thread && method in TURN_EVENTS && !(stopping && rpc != null)) {
+            if (early.size >= 256 || earlyBytes + line.length > 512 * 1024) return fail("protocol_limit")
+            early.add(message)
+            earlyBytes += line.length
+            return emptyList()
+        }
+        return event(method, params, rpc)
+    }
+
+    private fun response(call: String, result: JSONObject?): List<EtaLocalCodexEvent> = when (call) {
+        "initialize" -> {
+            if (result == null) fail("initialize_failed") else {
+                write(obj("method" to "initialized").toString())
+                state = if (optionsOnly) State.Ready else State.Opening
+                if (optionsOnly) {
+                    request("config/read", obj("cwd" to cwd, "includeLayers" to false))
+                } else if (restoreGuestPermissions) {
+                    request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
+                } else openTarget()
+                emptyList()
+            }
+        }
+        "config/read" -> {
+            val config = result?.optJSONObject("config")
+            options = EtaConsoleSettings(config?.optionId("model"), config?.optionId("model_reasoning_effort"), config?.optionId("service_tier"))
+            listModels()
+            emptyList()
+        }
+        "probePermissions" -> probePermissions(result)
+        "releasePermissionProbe" -> {
+            if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable")
+            else {
+                openTarget()
+                emptyList()
+            }
+        }
+        "thread/start", "thread/resume" -> {
+            val info = result?.optJSONObject("thread")
+            val id = info?.opt("id") as? String
+            if (result == null && expectedPermissions != null) {
+                fail("permission_unavailable")
+            } else if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
+                fail(if (resume == null) "thread_failed" else "resume_failed")
+            } else if (expectedPermissions?.matches(result) == false) {
+                fail("permission_unavailable")
+            } else if (info.optJSONObject("status")?.optString("type") == "active") {
+                fail("thread_busy")
+            } else {
+                thread = id
+                options = EtaConsoleSettings(result?.optionId("model"), result?.optionId("reasoningEffort"), result?.optionId("serviceTier"))
+                state = State.Ready
+                listOf(EtaLocalCodexEvent.Ready(id, options.model))
+            }
+        }
+        "turn/start" -> {
+            val id = result?.optJSONObject("turn")?.let { identifier(it, "id") }
+            if (id == null) fail("turn_failed") else {
+                turnId = id
+                state = State.Running
+                if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
+                val saved = early.toList()
+                early.clear()
+                saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
+            }
+        }
+        "model/list" -> catalogue(result)
+        else -> emptyList()
+    }
+
+    private fun openTarget() {
+        val params = obj("cwd" to cwd, "developerInstructions" to instructions)
+        expectedPermissions?.let { params.put("approvalPolicy", it.approval).put("sandbox", it.mode) }
+        if (resume == null) request("thread/start", params)
+        else request("thread/resume", params.put("threadId", resume).put("excludeTurns", true))
+    }
+
+    private fun probePermissions(result: JSONObject?): List<EtaLocalCodexEvent> {
+        val probe = result?.optJSONObject("thread")
+        val id = probe?.opt("id") as? String
+        if (id == null || !etaLocalCodexThreadIdValid(id) || id == resume || probe.opt("ephemeral") != true) {
+            return fail("permission_unavailable")
+        }
+        expectedPermissions = guestPermissions(result) ?: return fail("permission_unavailable")
+        request("thread/unsubscribe", obj("threadId" to id), purpose = "releasePermissionProbe")
+        return emptyList()
+    }
+
+    private fun guestPermissions(result: JSONObject): ThreadPermissions? {
+        val sandbox = result.optJSONObject("sandbox") ?: return null
+        val mode = when (sandbox.opt("type")) {
+            "readOnly" -> "read-only"
+            "workspaceWrite" -> "workspace-write"
+            "dangerFullAccess" -> "danger-full-access"
+            else -> return null
+        }
+        val approval = result.opt("approvalPolicy")
+        if (approval is JSONObject) {
+            val granular = approval.optJSONObject("granular") ?: return null
+            if (approval.length() != 1 || !GRANULAR_REQUIRED.all { granular.opt(it) is Boolean } ||
+                !granular.keys().asSequence().all { it in GRANULAR_KEYS && granular.opt(it) is Boolean }) return null
+        } else if (approval !in setOf("never", "on-request", "untrusted")) return null
+        return ThreadPermissions(approval, sandbox, mode)
+    }
+
+    private class ThreadPermissions(val approval: Any, val sandbox: JSONObject, val mode: String) {
+        fun matches(result: JSONObject?): Boolean = same(approval, result?.opt("approvalPolicy")) && same(sandbox, result?.opt("sandbox"))
+
+        private fun same(expected: Any?, actual: Any?, depth: Int = 0): Boolean {
+            if (depth > 12) return false
+            return when (expected) {
+                is JSONObject -> actual is JSONObject && actual.length() == expected.length() && expected.keys().asSequence().all {
+                    actual.has(it) && same(expected.opt(it), actual.opt(it), depth + 1)
+                }
+                is JSONArray -> actual is JSONArray && actual.length() == expected.length() && (0 until expected.length()).all {
+                    same(expected.opt(it), actual.opt(it), depth + 1)
+                }
+                else -> expected == actual
+            }
+        }
+    }
+
+    private fun event(method: String, params: JSONObject, rpc: Any?): List<EtaLocalCodexEvent> {
+        val turn = params.optJSONObject("turn")
+        val matches = state == State.Running && params.opt("threadId") == thread &&
+            (if (method == "turn/completed" || method == "turn/started") turn?.opt("id") else params.opt("turnId")) == turnId
+        if (rpc != null) {
+            if (method !in APPROVALS) return emptyList()
+            if (!matches || stopping) {
+                decision(rpc, false)
+                return emptyList()
+            }
+            return approval(method, params, rpc)
+        }
+        if (!matches) return emptyList()
+        return when (method) {
+            "turn/started" -> {
+                if (turnActive || stopping || turn?.opt("status") != "inProgress") return emptyList()
+                turnActive = true
+                listOf(EtaLocalCodexEvent.TurnActive)
+            }
+            "item/agentMessage/delta" -> {
+                val item = identifier(params, "itemId") ?: return emptyList()
+                val delta = params.opt("delta") as? String ?: return emptyList()
+                agentText(item, delta, complete = false)
+            }
+            "item/started", "item/completed" -> {
+                val item = params.optJSONObject("item") ?: return emptyList()
+                itemUpdate(item, method == "item/completed")
+            }
+            "error" -> when (params.opt("willRetry")) {
+                true -> listOf(EtaLocalCodexEvent.Activity("retry", "", completed = false))
+                false -> fail("turn_failed")
+                else -> emptyList()
+            }
+            "turn/completed" -> complete(requireNotNull(turn))
+            else -> emptyList()
+        }
+    }
+
+    private fun itemUpdate(item: JSONObject, done: Boolean): List<EtaLocalCodexEvent> {
+        val id = identifier(item, "id") ?: return emptyList()
+        val kind = item.optString("type")
+        if (kind == "agentMessage") {
+            if (item.optString("phase") == "final_answer") finalItem = id
+            val full = item.opt("text") as? String ?: return emptyList()
+            return if (done) agentText(id, full, complete = true) else emptyList()
+        }
+        val detail = when (kind) {
+            "commandExecution" -> {
+                val command = item.opt("command") as? String
+                if (!done && command != null && displayable(command)) {
+                    if (commands.size >= 256) return fail("protocol_limit")
+                    commands[id] = command
+                }
+                (item.optJSONArray("commandActions")?.optJSONObject(0)?.opt("type") as? String).orEmpty().take(80)
+            }
+            "fileChange" -> {
+                val paths = fileChanges(item)
+                if (!done && paths != null) {
+                    if (changes.size >= 256) return fail("protocol_limit")
+                    changes[id] = paths
+                }
+                paths.orEmpty().etaTextPrefix(240)
+            }
+            "mcpToolCall" -> listOfNotNull(item.opt("server") as? String, item.opt("tool") as? String).joinToString(" / ").etaTextPrefix(240)
+            "webSearch" -> (item.opt("query") as? String).orEmpty().etaTextPrefix(240)
+            else -> return emptyList()
+        }
+        val failed = item.optString("status") in setOf("failed", "declined", "cancelled") ||
+            (item.opt("exitCode") as? Number)?.toInt()?.let { it != 0 } == true
+        if (done) {
+            commands.remove(id)
+            changes.remove(id)
+        }
+        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed))
+    }
+
+    private fun agentText(id: String, text: String, complete: Boolean): List<EtaLocalCodexEvent> {
+        if (text.isEmpty()) return emptyList()
+        if (id !in texts && texts.size >= 128) return fail("protocol_limit")
+        val buffer = texts.getOrPut(id) { StringBuilder() }
+        val prior = buffer.length
+        if (textSize - (if (complete) prior else 0) + text.length > 128 * 1024) return fail("protocol_limit")
+        val visible = if (complete) {
+            val suffix = if (text.startsWith(buffer)) text.substring(prior) else ""
+            buffer.setLength(0)
+            textSize -= prior
+            suffix
+        } else text
+        buffer.append(text)
+        textSize += text.length
+        if (visible.isEmpty()) return emptyList()
+        val prefix = if (lastItem != null && lastItem != id) "\n\n" else ""
+        lastItem = id
+        return listOf(EtaLocalCodexEvent.Text(prefix + visible))
+    }
+
+    private fun complete(turn: JSONObject): List<EtaLocalCodexEvent> {
+        return when (turn.optString("status")) {
+            "interrupted" -> end(EtaLocalCodexEvent.Interrupted)
+            "completed" -> {
+                val items = turn.optJSONArray("items")
+                if (items != null) for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    if (item.optString("type") != "agentMessage") continue
+                    val progress = itemUpdate(item, true)
+                    if (state == State.Ended) return progress
+                }
+                val result = finalItem?.let(texts::get)?.toString() ?: texts.values.joinToString("\n\n")
+                end(EtaLocalCodexEvent.Done(result))
+            }
+            else -> fail("turn_failed")
+        }
+    }
+
+    private fun approval(method: String, params: JSONObject, rpc: Any): List<EtaLocalCodexEvent> {
+        if (rpc in approvals.values) return emptyList()
+        val id = identifier(params, "itemId")
+        val cmd = method == COMMAND_APPROVAL
+        val reason = params.opt("reason") as? String
+        val body = if (id == null) null else if (cmd) commandApproval(params, id) else {
+            if (params.isNull("grantRoot")) changes[id] else null
+        }
+        if (body == null || approvals.size >= 16 || (reason != null && !displayable(reason))) {
+            decision(rpc, false)
+            return emptyList()
+        }
+        val display = if (reason.isNullOrBlank()) body else "$body\n\n$reason"
+        if (!displayable(display)) {
+            decision(rpc, false)
+            return emptyList()
+        }
+        val key = "approval-${++nextApproval}"
+        approvals[key] = rpc
+        return listOf(EtaLocalCodexEvent.Approval(key, if (cmd) "commandExecution" else "fileChange", display))
+    }
+
+    private fun commandApproval(params: JSONObject, id: String): String? {
+        if (params.optString("kind", "command") != "command" || !params.isNull("networkApprovalContext") ||
+            !params.isNull("additionalPermissions")) return null
+        val offered = params.optJSONArray("availableDecisions")
+        if (offered != null && (0 until offered.length()).none { offered.opt(it) == "accept" }) return null
+        val command = (params.opt("command") as? String ?: commands[id])?.takeIf { it.isNotBlank() && displayable(it) } ?: return null
+        val directory = params.opt("cwd") as? String ?: return command
+        if (!displayable(directory) || directory.any(Char::isISOControl)) return null
+        return "$directory\n$command"
+    }
+
+    private fun fileChanges(item: JSONObject): String? {
+        val entries = item.optJSONArray("changes") ?: return null
+        if (entries.length() !in 1..64) return null
+        val result = mutableListOf<String>()
+        for (i in 0 until entries.length()) {
+            val change = entries.optJSONObject(i) ?: return null
+            val path = change.opt("path") as? String ?: return null
+            val kind = change.optJSONObject("kind") ?: return null
+            val type = kind.optString("type")
+            if (type !in setOf("add", "delete", "update")) return null
+            val to = (kind.opt("move_path") ?: kind.opt("movePath")) as? String
+            if (path.isBlank() || !displayable(path) || path.any(Char::isISOControl) ||
+                to != null && (to.isBlank() || !displayable(to) || to.any(Char::isISOControl))) return null
+            result.add("$type $path" + if (to == null) "" else " → $to")
+        }
+        return result.joinToString("\n").takeIf(::displayable)
+    }
+
+    private fun catalogue(result: JSONObject?): List<EtaLocalCodexEvent> {
+        val entries = result?.optJSONArray("data")
+        if (entries == null || entries.length() > 200) {
+            models.clear()
+            offers.clear()
+            if (optionsOnly || configured != null) return fail("options_unavailable")
+            return listOf(EtaLocalCodexEvent.Models(emptyList()))
+        }
+        for (i in 0 until entries.length()) {
+            val row = entries.optJSONObject(i) ?: continue
+            val model = (row.opt("model") as? String)?.takeIf(MODEL::matches) ?: continue
+            if (row.opt("hidden") == true || models.size >= 800) continue
+            val options = row.optJSONArray("supportedReasoningEfforts")
+            val efforts = (0 until minOf(options?.length() ?: 0, 32)).mapNotNull { pos ->
+                EtaReasoningEffort.fromWire(options?.optJSONObject(pos)?.opt("reasoningEffort") as? String)
+            }.distinct()
+            val name = (row.opt("displayName") as? String)?.takeIf { it.length in 1..180 && displayable(it) } ?: model
+            models[model] = EtaCodexModel(model, name, reasoning = efforts.takeIf { it.isNotEmpty() }?.let { EtaReasoningOptions(model, it) })
+            if (row.optBoolean("isDefault")) defaultModel = model
+            val reasoning = (0 until minOf(options?.length() ?: 0, 32)).mapNotNull { pos ->
+                val value = options?.optJSONObject(pos) ?: return@mapNotNull null
+                val id = value.optionId("reasoningEffort") ?: return@mapNotNull null
+                EtaConsoleChoice(id, id, value.optionLabel("description", 256))
+            }.distinctBy(EtaConsoleChoice::id)
+            val tiers = row.optJSONArray("serviceTiers")
+            val speed = (0 until minOf(tiers?.length() ?: 0, 20)).mapNotNull { pos ->
+                val tier = tiers?.optJSONObject(pos) ?: return@mapNotNull null
+                val id = tier.optionId("id") ?: return@mapNotNull null
+                EtaConsoleChoice(id, tier.optionLabel("name") ?: id, tier.optionLabel("description", 256))
+            }.distinctBy(EtaConsoleChoice::id).ifEmpty {
+                val legacy = row.optJSONArray("additionalSpeedTiers")
+                if ((0 until minOf(legacy?.length() ?: 0, 20)).any { legacy?.optString(it) == "fast" }) {
+                    listOf(EtaConsoleChoice("priority", "Fast"))
+                } else emptyList()
+            }
+            val speeds = if (speed.isNotEmpty() && speed.none { it.id == "default" }) {
+                listOf(EtaConsoleChoice("default", "default")) + speed
+            } else speed
+            offers[model] = EtaConsoleModelOptions(model, name, reasoning, speeds,
+                row.optionId("defaultReasoningEffort"), row.optionId("defaultServiceTier"))
+        }
+        val cursor = result.opt("nextCursor") as? String
+        if (cursor != null && cursor.length in 1..1024 && cursors.size < 7 && cursors.add(cursor)) {
+            request("model/list", obj("limit" to 100, "cursor" to cursor))
+            return emptyList()
+        }
+        if (!optionsOnly && configured == null) return listOf(EtaLocalCodexEvent.Models(models.values.toList()))
+        val active = options.model ?: defaultModel
+        val offer = offers[active]
+        val current = EtaConsoleSettings(active, options.reasoning ?: offer?.defaultReasoning, options.speed ?: offer?.defaultSpeed
+            ?: "default".takeIf { offer?.speed?.any { mode -> mode.id == "default" } == true })
+        val catalogue = EtaConsoleCatalogue(offers.values.toList(), current)
+        if (optionsOnly) return listOf(EtaLocalCodexEvent.Options(catalogue))
+        val next = checkNotNull(configured)
+        configured = null
+        if (!catalogue.contains(next.settings)) return fail("options_unavailable")
+        val selected = catalogue.model(next.settings.model)
+        val switchingModel = next.settings.model != null && next.settings.model != active
+        sendTurn(next.prompt, next.attachments, next.settings.copy(
+            reasoning = next.settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel },
+            speed = next.settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" },
+        ))
+        return emptyList()
+    }
+
+    private fun decision(id: Any, allow: Boolean) =
+        write(obj("id" to id, "result" to obj("decision" to if (allow) "accept" else "decline")).toString())
+
+    private fun request(method: String, params: JSONObject, purpose: String = method) {
+        val id = ++nextRequest
+        pending[id] = purpose
+        write(obj("id" to id, "method" to method, "params" to params).toString())
+    }
+
+    private fun fail(reason: String) = end(EtaLocalCodexEvent.Failed(reason))
+
+    private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
+        if (state == State.Ended) return emptyList()
+        state = State.Ended
+        pending.clear()
+        early.clear()
+        approvals.clear()
+        commands.clear()
+        changes.clear()
+        texts.clear()
+        val receipt = pendingSteer
+        pendingSteer = null
+        return if (receipt == null) listOf(event) else listOf(EtaLocalCodexEvent.SteerResult(receipt, null), event)
+    }
+
+    private fun obj(vararg fields: Pair<String, Any>): JSONObject = JSONObject(fields.toMap())
+    private fun identifier(obj: JSONObject, key: String) = (obj.opt(key) as? String)?.takeIf { it.length in 1..256 && !it.any(Char::isISOControl) }
+    private fun displayable(text: String): Boolean = text.length <= 8192 &&
+        text.none { it.isISOControl() && it !in "\n\t" || Character.getType(it) == Character.FORMAT.toInt() }
+
+    private companion object {
+        val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
+        val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
+        const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
+        val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
+        val TURN_EVENTS = APPROVALS + setOf("turn/started", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
+        val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
+    }
+}

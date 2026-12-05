@@ -23,11 +23,11 @@ android {
     ndkVersion = prootNdk
 
     defaultConfig {
-        applicationId = "dev.omalauncher"
+        applicationId = "dev.omalauncher.personal"
         minSdk = 29
         targetSdk = 37
-        versionCode = 52
-        versionName = "1.16.0"
+        versionCode = 129
+        versionName = "1.16.0-oml.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -200,6 +200,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.commons.compress)
+    implementation(libs.markdown)
     implementation(libs.androidsvg)
     implementation(libs.zxing.core)
     implementation(project(":owl"))
