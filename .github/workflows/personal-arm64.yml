@@ -30,6 +30,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Configure the Maven Central mirror
+        run: install -D -m 0644 .github/ci/maven-central-mirror.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/omalauncher-maven-central.init.gradle"
+
       - name: Set up Android build prerequisites
         run: |
           sudo apt-get update -q
@@ -43,11 +46,14 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}"
           fi
 
-      - name: Build native dependencies
-        run: |
-          scripts/fetch-proot.sh
-          scripts/fetch-ghostty-vt.sh
-          JAVA_HOME="$JAVA_HOME_17_X64" scripts/fetch-sherpa.sh
+      - name: Build Sherpa ONNX
+        run: JAVA_HOME="$JAVA_HOME_17_X64" scripts/fetch-sherpa.sh
+
+      - name: Build proot
+        run: scripts/fetch-proot.sh
+
+      - name: Build libghostty-vt
+        run: scripts/fetch-ghostty-vt.sh
 
       - name: Assemble the FOSS release
         run: ./gradlew --no-daemon --console=plain :app:assembleFossRelease
