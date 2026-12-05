@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.16.0-oml.5 (versionCode 133)
+
+- Prepared for the permanent signing key for public OML builds in GitHub Actions. The launcher and the OML chat are unchanged from the previous build.
+
 ## 1.16.0-oml.4 (versionCode 132)
 
 - Release candidate for the original Omalauncher with the native OML chat, its mobile UI, themes and Arch Codex/Qwen support. Uses the original launcher guide and includes no KWGT bridge.
