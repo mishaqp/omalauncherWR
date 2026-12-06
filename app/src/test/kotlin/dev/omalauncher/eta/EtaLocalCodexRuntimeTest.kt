@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -383,5 +384,105 @@ class EtaLocalCodexRuntimeTest {
             "import sys; sys.stdout.buffer.write(b'x'*(2*1024*1024+1)); sys.stdout.flush()").start() }
         val error = try { runtime.ask(); error("Expected failure") } catch (e: EtaLocalCodexFailure) { e }
         assertEquals("frame_too_large", error.reason)
+    }
+
+    @Test fun qwenCanFinishInAnotherConversationWhileCodexWaitsForApproval() = runBlocking {
+        val otherChat = "1737e80a-7285-49c7-aec9-485abc5adff2"
+        val codexWaiting = CompletableDeferred<Unit>()
+        val approveCodex = CompletableDeferred<Boolean>()
+        val runtime = driver { command ->
+            val codex = command.contains("'codex' 'app-server'")
+            assertTrue(command.contains(if (codex) "$chat.lock" else "$otherChat.lock"))
+            ProcessBuilder("python3", "-u", "-c", """
+                import json, sys
+                codex = sys.argv[1] == 'true'
+                session = '$thread'
+                turn = 'turn-1'
+                def send(o): print(json.dumps({'jsonrpc':'2.0', **o}), flush=True)
+                def reply(o, result): send({'id':o['id'], 'result':result})
+                for line in sys.stdin:
+                    o = json.loads(line)
+                    method = o.get('method')
+                    if method == 'initialize':
+                        reply(o, {'userAgent':'codex-test'} if codex else {'protocolVersion':1})
+                    elif method == 'thread/start':
+                        reply(o, {'thread':{'id':session}})
+                    elif method == 'turn/start':
+                        reply(o, {'turn':{'id':turn}})
+                        send({'id':77, 'method':'item/commandExecution/requestApproval',
+                              'params':{'threadId':session,'turnId':turn,'itemId':'tool','command':'pwd','cwd':'/root'}})
+                    elif method is None and o.get('id') == 77:
+                        assert o['result']['decision'] == 'accept'
+                        send({'method':'item/agentMessage/delta','params':{
+                              'threadId':session,'turnId':turn,'itemId':'m','delta':'Codex finished'}})
+                        send({'method':'turn/completed','params':{'threadId':session,
+                              'turn':{'id':turn,'status':'completed','items':[]}}})
+                    elif method == 'session/new':
+                        reply(o, {'sessionId':session})
+                    elif method == 'session/prompt':
+                        send({'method':'session/update','params':{'sessionId':session,'update':{
+                              'sessionUpdate':'agent_message_chunk','content':{'type':'text','text':'Qwen finished'}}}})
+                        reply(o, {'stopReason':'end_turn'})
+            """.trimIndent(), codex.toString()).start()
+        }
+        withTimeout(12_000) {
+            val first = async {
+                runtime.ask(approve = {
+                    codexWaiting.complete(Unit)
+                    approveCodex.await()
+                })
+            }
+            codexWaiting.await()
+            val second = runtime.run(otherChat, null, "/root", "", "Second chat", emptyList(),
+                onEvent = {}, approve = { error("Unexpected Qwen approval") }, agent = EtaConsoleAgent.Qwen)
+            assertEquals("Qwen finished", second)
+            assertFalse(first.isCompleted)
+            approveCodex.complete(true)
+            assertEquals("Codex finished", first.await())
+        }
+    }
+
+    @Test fun qwenLimitsReachTheCallerWithPartialTextAndNoDoneEvent() = runBlocking {
+        for (reason in listOf("max_tokens", "max_turn_requests", "output_limit")) {
+            val events = mutableListOf<EtaLocalCodexEvent>()
+            lateinit var process: Process
+            val runtime = driver { command ->
+                assertTrue(command.contains("'qwen' '--acp'"))
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, sys
+                    session = '$thread'
+                    reason = sys.argv[1]
+                    def send(body): print(json.dumps({'jsonrpc':'2.0', **body}), flush=True)
+                    for line in sys.stdin:
+                        msg = json.loads(line)
+                        method, rpc = msg['method'], msg.get('id')
+                        if method == 'initialize':
+                            send({'id':rpc,'result':{'protocolVersion':1}})
+                        elif method == 'session/new':
+                            send({'id':rpc,'result':{'sessionId':session}})
+                        elif method == 'session/prompt':
+                            body = 'Partial answer.' if reason != 'output_limit' else 'A' * (${ETA_CONSOLE_ANSWER_LIMIT} + 1)
+                            send({'method':'session/update','params':{'sessionId':session,'update':{
+                                'sessionUpdate':'agent_message_chunk','content':{'type':'text','text':body}}}})
+                            if reason != 'output_limit':
+                                send({'id':rpc,'result':{'stopReason':reason}})
+                        elif method == 'session/cancel':
+                            sys.exit(17)
+                """.trimIndent(), reason).start().also { process = it }
+            }
+            val limit = try {
+                withTimeout(8_000) { runtime.ask(agent = EtaConsoleAgent.Qwen, onEvent = { events += it }) }
+                error("Expected the turn to report its limit")
+            } catch (e: EtaLocalCodexLimit) {
+                e
+            }
+            val partial = if (reason != "output_limit") "Partial answer." else "A".repeat(ETA_CONSOLE_ANSWER_LIMIT)
+            assertEquals(reason, limit.reason)
+            assertEquals(partial, limit.partialAnswer)
+            assertEquals(listOf(EtaLocalCodexEvent.Ready(thread), EtaLocalCodexEvent.Text(partial),
+                EtaLocalCodexEvent.Limited(reason, partial)), events)
+            assertFalse(process.isAlive)
+            assertEquals(if (reason == "output_limit") 17 else 0, process.exitValue())
+        }
     }
 }

@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Прикріпити знімок і фрагмент</string>
     <string name="eta_crop_attachment_limit">Прибери інше вкладення, щоб помістилися загальний знімок і фрагмент.</string>
     <string name="eta_crop_failed">Не вдалося підготувати вибрану область.</string>
+    <string name="eta_marker_tool">Фломастер</string>
+    <string name="eta_marker_draw">Малюйте на зображенні. Позначки збережуться на копії.</string>
+    <string name="eta_marker_undo">Скасувати штрих</string>
+    <string name="eta_marker_apply">Прикріпити копію</string>
+    <string name="eta_marker_limit">Скасуйте штрих, щоб додати новий.</string>
+    <string name="eta_marker_failed">Не вдалося підготувати копію з позначками.</string>
+    <string name="eta_chat_next_draft">Файли підуть із наступним повідомленням.</string>
+    <string name="eta_chat_activity_log">Журнал дій</string>
+    <string name="eta_chat_profile_missing">Модель цієї бесіди більше недоступна. Виберіть модель.</string>
+    <string name="eta_qwen_token_limit">Qwen досяг обмеження довжини відповіді.</string>
+    <string name="eta_qwen_turn_limit">Qwen досяг ліміту запитів за один хід.</string>
+    <string name="eta_chat_answer_limit">Відповідь досягла ліміту розміру в застосунку. Отриману частину видно в чаті.</string>
 </resources>

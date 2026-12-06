@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Joindre l’image et le détail</string>
     <string name="eta_crop_attachment_limit">Retire une autre pièce jointe pour faire de la place à l’image et au détail.</string>
     <string name="eta_crop_failed">Impossible de préparer la zone sélectionnée.</string>
+    <string name="eta_marker_tool">Feutre</string>
+    <string name="eta_marker_draw">Dessinez sur l’image. Vos marques seront enregistrées sur une copie.</string>
+    <string name="eta_marker_undo">Annuler</string>
+    <string name="eta_marker_apply">Joindre la copie annotée</string>
+    <string name="eta_marker_limit">Annulez un trait avant d’en ajouter d’autres.</string>
+    <string name="eta_marker_failed">Impossible de préparer la copie annotée.</string>
+    <string name="eta_chat_next_draft">Les fichiers sont destinés au prochain message.</string>
+    <string name="eta_chat_activity_log">Journal d’activité</string>
+    <string name="eta_chat_profile_missing">Le modèle de cette conversation n’est plus disponible. Choisissez un modèle.</string>
+    <string name="eta_qwen_token_limit">Qwen a atteint la longueur maximale de réponse.</string>
+    <string name="eta_qwen_turn_limit">Qwen a atteint la limite de requêtes pour ce tour.</string>
+    <string name="eta_chat_answer_limit">L’application a atteint la taille maximale de réponse. La partie reçue reste visible.</string>
 </resources>

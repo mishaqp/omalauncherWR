@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">画像全体と切り抜きを添付</string>
     <string name="eta_crop_attachment_limit">元の画像と切り抜きを添付するには、別の添付を削除してください。</string>
     <string name="eta_crop_failed">選択した範囲を準備できませんでした。</string>
+    <string name="eta_marker_tool">マーカー</string>
+    <string name="eta_marker_draw">画像に描き込めます。描いた内容はコピーに保存されます。</string>
+    <string name="eta_marker_undo">元に戻す</string>
+    <string name="eta_marker_apply">マーク付きのコピーを添付</string>
+    <string name="eta_marker_limit">さらに描くには、先にひと筆取り消してください。</string>
+    <string name="eta_marker_failed">マーク付きのコピーを用意できませんでした。</string>
+    <string name="eta_chat_next_draft">ファイルは次のメッセージ用です。</string>
+    <string name="eta_chat_activity_log">アクティビティログ</string>
+    <string name="eta_chat_profile_missing">このチャットのモデルは利用できなくなりました。モデルを選択してください。</string>
+    <string name="eta_qwen_token_limit">Qwen の回答が長さの上限に達しました。</string>
+    <string name="eta_qwen_turn_limit">Qwen がこのターンのリクエスト上限に達しました。</string>
+    <string name="eta_chat_answer_limit">アプリの回答サイズ上限に達しました。受信済みの部分は引き続き表示されます。</string>
 </resources>

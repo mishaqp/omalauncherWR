@@ -11,25 +11,29 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.lifecycleScope
 import dev.omalauncher.InstantActivity
 import dev.omalauncher.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 class EtaChatActivity : InstantActivity() {
     private data class Surface(
         val model: EtaChatModel,
         val entry: EtaLaunchContext,
-        val requestedConversationId: String?,
         val generation: Long,
     )
 
     private var surface by mutableStateOf<Surface?>(null)
     private var generation = 0L
     private var started = false
+    private var openJob: Job? = null
     private val appearancePrefs by lazy { getSharedPreferences("eta-chat-appearance", Context.MODE_PRIVATE) }
     private var appearance by mutableStateOf(EtaChatAppearance())
 
@@ -55,21 +59,21 @@ class EtaChatActivity : InstantActivity() {
                 closeChat(current.model)
             }
             BackHandler(onBack = close)
-            key(current.generation) {
-                EtaChatColors(appearance.dark(isSystemInDarkTheme()), appearance.monochrome) {
-                    EtaChatScreen(
-                        current.model, appearance, onAppearance = { selection ->
-                            appearance = selection
-                            appearancePrefs.edit().putString("theme", selection.theme.name).putBoolean("monochrome", selection.monochrome).apply()
-                        }, onClose = close,
-                        onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
-                        onLiveCapture = {
-                            focus.clearFocus(force = true)
-                            keyboard?.hide()
-                            current.model.addLiveCapture(this@EtaChatActivity)
-                        },
-                    )
-                }
+            EtaChatColors(appearance.dark(isSystemInDarkTheme()), appearance.monochrome) {
+                EtaChatScreen(
+                    current.model, appearance, onAppearance = { selection ->
+                        appearance = selection
+                        appearancePrefs.edit().putString("theme", selection.theme.name).putBoolean("monochrome", selection.monochrome).apply()
+                    }, onClose = close,
+                    onSelectConversation = { id -> showChat(current.entry, id) },
+                    onNewConversation = { seed -> showChat(current.entry, UUID.randomUUID().toString(), seed) },
+                    onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
+                    onLiveCapture = {
+                        focus.clearFocus(force = true)
+                        keyboard?.hide()
+                        current.model.addLiveCapture(this@EtaChatActivity)
+                    },
+                )
             }
         }
     }
@@ -95,25 +99,41 @@ class EtaChatActivity : InstantActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         surface?.let { current ->
-            val id = current.model.conversationToRestore ?: current.requestedConversationId.takeIf { current.model.loading }
-            outState.writeEntry(current.entry, id)
+            outState.writeEntry(current.entry, current.model.sessionId)
         }
         super.onSaveInstanceState(outState)
     }
 
     private fun attach(extras: Bundle?) {
+        openJob?.cancel()
         val entry = extras.readEntry()
-        val conversationId = extras?.getString(EXTRA_CONVERSATION)
-        val next = EtaChatSessions.open(applicationContext, runtime, entry)
-        surface?.let { previous ->
-            if (previous.model !== next) previous.model.setSurfaceVisible(false)
-            if (previous.model !== next || previous.entry != entry ||
-                (conversationId != null && conversationId != previous.model.activeConversationId)
-            ) previous.model.closeSurface()
+        val requested = extras?.getString(EXTRA_CONVERSATION)
+            ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
+        if (requested != null) {
+            showChat(entry, requested)
+            return
         }
-        next.reopen(entry, conversationId)
+        openJob = lifecycleScope.launch {
+            val id = try {
+                EtaChatSessions.recentId(applicationContext, entry.target)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            showChat(entry, id ?: UUID.randomUUID().toString())
+        }
+    }
+
+    private fun showChat(entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed()) {
+        val previous = surface
+        if (previous?.entry?.target != entry.target || previous?.model?.sessionId != id) {
+            previous?.model?.closeSurface()
+        }
+        val next = EtaChatSessions.open(applicationContext, runtime, entry, id, seed)
+        next.reopen(entry)
         if (started) next.setSurfaceVisible(true)
-        surface = Surface(next, entry, conversationId, ++generation)
+        surface = Surface(next, entry, ++generation)
     }
 
     private fun openCodexBrowser(model: EtaChatModel, uri: Uri) {

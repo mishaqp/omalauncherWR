@@ -55,6 +55,7 @@ internal data class EtaMessage(
     val recoveryContinuation: Boolean = false,
     val liveClarification: Boolean = false,
     val imageSetId: String? = null,
+    val journal: List<EtaToolCard> = emptyList(),
 )
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
@@ -72,7 +73,11 @@ internal fun etaCheckpointReference(history: List<EtaMessage>, images: List<EtaA
 internal sealed interface EtaAttachment {
     val name: String
 
-    data class Image(override val name: String, val jpeg: ByteArray) : EtaAttachment {
+    data class Image(
+        override val name: String,
+        val jpeg: ByteArray,
+        val editSource: EtaImageEditSource? = null,
+    ) : EtaAttachment {
         override fun toString() = "EtaAttachment.Image(${jpeg.size} bytes)"
     }
 

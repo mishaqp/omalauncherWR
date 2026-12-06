@@ -18,6 +18,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 internal const val ETA_PROMPT_LIMIT = 4_000
 internal const val ETA_REPLY_LIMIT = 16_000
+internal const val ETA_CLI_REPLY_LIMIT = 256 * 1024
 internal const val ETA_MODEL_ID_LIMIT = 180
 internal const val ETA_KEY_LIMIT = 512
 private const val TRANSCRIPT_CHARACTERS = 160 * 1024
@@ -72,33 +73,60 @@ internal fun EtaProfiles.withConfiguredModel(
 
 internal data class EtaConversationSummary(val id: String, val title: String, val preview: String, val pinned: Boolean = false)
 
+private fun EtaMessage.wideReplyLength(): Int =
+    if (role == "assistant" && providerOrigin == null && text.length > ETA_REPLY_LIMIT) minOf(text.length, ETA_CLI_REPLY_LIMIT) else 0
+
+private fun EtaMessage.transcriptLength(): Long = text.length.toLong() + (providerMessage?.length ?: 0) +
+    journal.sumOf { it.name.length + (it.text?.length ?: 0) }
+
+private fun trimEtaLargeTurn(turn: List<EtaMessage>, limit: Long): List<EtaMessage> {
+    val prompt = turn.first().copy(text = turn.first().text.etaTextPrefix(ETA_REPLY_LIMIT), providerMessage = null)
+    val result = ArrayDeque<EtaMessage>()
+    var length = prompt.transcriptLength()
+    for (index in turn.lastIndex downTo 1) {
+        val message = turn[index]
+        val visible = etaDisplayMessage(message) ?: continue
+        val next = visible.copy(text = visible.text.etaTextPrefix(maxOf(ETA_REPLY_LIMIT, message.wideReplyLength())),
+            providerOrigin = message.providerOrigin)
+        val count = next.transcriptLength()
+        if (length + count > limit) continue
+        result.addFirst(next)
+        length += count
+        if (result.size >= 7) break
+    }
+    return listOf(prompt) + result
+}
+
 internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
     val result = ArrayDeque<EtaMessage>()
-    var length = 0
+    val wideReply = messages.asReversed().firstNotNullOfOrNull { it.wideReplyLength().takeIf { length -> length != 0 } } ?: 0
+    val limit = TRANSCRIPT_CHARACTERS.toLong() + wideReply
+    var length = 0L
     val starts = messages.indices.filter { messages[it].role == "user" }
     for (group in starts.indices.reversed()) {
-        val turn = messages.subList(starts[group], starts.getOrElse(group + 1) { messages.size })
-        val count = turn.sumOf { it.text.length + (it.providerMessage?.length ?: 0) }
-        val eligible = turn.size <= 100 && count <= TRANSCRIPT_CHARACTERS
-        val safeTurn = if (eligible) turn else turn.filter { it.role == "assistant" && it.text.isNotBlank() ||
-            it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty()) }
-            .map { it.copy(text = it.text.etaTextPrefix(ETA_REPLY_LIMIT), providerMessage = null) }.take(8)
-        val added = safeTurn.sumOf { it.text.length + (it.providerMessage?.length ?: 0) }
-        if (result.size + safeTurn.size > 140 || length + added > TRANSCRIPT_CHARACTERS) break
+        val turn = messages.subList(starts[group], starts.getOrElse(group + 1) { messages.size }).map { message ->
+            if (message.role == "activity") EtaMessage("activity", "", journal = boundEtaRunJournal(message.journal)) else message
+        }
+        val count = turn.sumOf(EtaMessage::transcriptLength)
+        val safeTurn = if (turn.size <= 100 && count <= limit) turn else trimEtaLargeTurn(turn, limit)
+        val added = safeTurn.sumOf(EtaMessage::transcriptLength)
+        if (result.size + safeTurn.size > 140 || length + added > limit) break
         safeTurn.asReversed().forEach(result::addFirst)
         length += added
     }
     return result.toList()
 }
 
-internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> =
-    messages.filter { (it.role == "assistant" && it.text.isNotBlank()) ||
-        (it.role == "user" && (it.text.isNotBlank() || it.attachmentNames.isNotEmpty())) }
-        .map {
-            if (it.role == "user") EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames,
-                imageAttachmentNames = it.imageAttachmentNames, imageSetId = it.imageSetId)
-            else EtaMessage(it.role, it.text)
-        }
+private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.role) {
+    "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
+        EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames, imageSetId = it.imageSetId)
+    }
+    "assistant" -> message.text.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
+    "activity" -> boundEtaRunJournal(message.journal).takeIf(List<EtaToolCard>::isNotEmpty)?.let { EtaMessage("activity", "", journal = it) }
+    else -> null
+}
+
+internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> = messages.mapNotNull(::etaDisplayMessage)
 
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")
@@ -108,12 +136,26 @@ internal class EtaChatStore(context: Context, target: String?) {
     private val configFile = AtomicFile(File(directory, "config.bin"))
     private val profilesFile = AtomicFile(File(directory, "profiles.bin"))
     private val historyName = target?.let { "history-${sha256Hex(it.toByteArray())}.bin" } ?: "history.bin"
+    private val draftDirectory = File(directory, "drafts-v1")
+    private val drafts = EtaDraftStorage(
+        historyName, files,
+        { name, limit -> readBytes(AtomicFile(File(draftDirectory, name)), limit) },
+        { name, contents -> writeBytes(AtomicFile(File(draftDirectory, name)), contents) },
+        { name -> delete(AtomicFile(File(draftDirectory, name))) },
+        { draftDirectory.list()?.toList().orEmpty() },
+    )
     val archive = EtaConversationArchive(
         historyName,
         { name, limit -> read(AtomicFile(File(directory, name)), limit) },
         { name, text -> write(AtomicFile(File(directory, name)), text) },
         { name -> delete(AtomicFile(File(directory, name))) },
     )
+
+    fun draft(id: String): EtaDraft? = drafts.load(id)
+
+    fun saveDraft(id: String, value: EtaDraft?) = drafts.save(id, value)
+
+    fun draftConversations(): List<EtaConversationSummary> = drafts.conversations()
 
     private fun legacyConfig(): EtaConfig? = read(configFile, 8192)?.let { text ->
         val data = JSONObject(text)
@@ -167,7 +209,9 @@ internal class EtaChatStore(context: Context, target: String?) {
         operation(profiles()).also(::saveProfiles)
     }
 
-    private fun read(file: AtomicFile, limit: Int): String? = synchronized(files) {
+    private fun read(file: AtomicFile, limit: Int): String? = readBytes(file, limit)?.decodeToString(throwOnInvalidSequence = true)
+
+    private fun readBytes(file: AtomicFile, limit: Int): ByteArray? = synchronized(files) {
         val bytes = try {
             file.openRead().use { input ->
                 if (input.channel.size() !in (IV_BYTES + 16L)..limit.toLong()) throw IOException("Invalid Eta data length")
@@ -180,17 +224,20 @@ internal class EtaChatStore(context: Context, target: String?) {
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES))
         cipher.updateAAD(file.baseFile.name.toByteArray())
-        cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString(throwOnInvalidSequence = true)
+        cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
     }
 
-    private fun write(file: AtomicFile, text: String) = synchronized(files) {
+    private fun write(file: AtomicFile, text: String) = writeBytes(file, text.encodeToByteArray())
+
+    private fun writeBytes(file: AtomicFile, contents: ByteArray) = synchronized(files) {
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         cipher.updateAAD(file.baseFile.name.toByteArray())
-        val bytes = cipher.iv + cipher.doFinal(text.encodeToByteArray())
+        val encrypted = cipher.doFinal(contents)
         val output = file.startWrite()
         try {
-            output.write(bytes)
+            output.write(cipher.iv)
+            output.write(encrypted)
             output.fd.sync()
             file.finishWrite(output)
         } catch (failure: Exception) {

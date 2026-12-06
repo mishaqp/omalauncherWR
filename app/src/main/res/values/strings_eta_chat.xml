@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Attach image and detail</string>
     <string name="eta_crop_attachment_limit">Remove another attachment to make room for the original and the detail.</string>
     <string name="eta_crop_failed">Could not prepare the selected area.</string>
+    <string name="eta_marker_tool">Marker</string>
+    <string name="eta_marker_draw">Draw on the image. Your marks will be saved on a copy.</string>
+    <string name="eta_marker_undo">Undo</string>
+    <string name="eta_marker_apply">Attach marked copy</string>
+    <string name="eta_marker_limit">Undo a stroke before adding more.</string>
+    <string name="eta_marker_failed">Could not prepare the marked copy.</string>
+    <string name="eta_chat_next_draft">Files are for the next message.</string>
+    <string name="eta_chat_activity_log">Activity log</string>
+    <string name="eta_chat_profile_missing">This chat’s model is no longer available. Choose a model.</string>
+    <string name="eta_qwen_token_limit">Qwen reached its reply length limit.</string>
+    <string name="eta_qwen_turn_limit">Qwen reached the request limit for this turn.</string>
+    <string name="eta_chat_answer_limit">The app reached its reply size limit. The part received is still visible.</string>
 </resources>

@@ -59,9 +59,13 @@ internal fun EtaAgentChatInputBar(
     val editing = focused || expanded
     val importing = model.importingAttachment
     val canInput = !model.loading && !model.saving && !importing
-    val canAttach = canInput && !model.running
+    val canAttach = model.canEditAttachments
+    val canEditImages = canAttach && model.supportsImages
+    val reuseReference = model.willReuseReference
     val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex
-    val lines = if (editing) etaComposerLineLimit(viewportDp, density.fontScale, expanded) else 1
+    val draftExtrasDp = (if (reuseReference) 68f else 0f) + (if (model.attachments.isNotEmpty()) 48f else 0f) +
+        (if (model.running) 18f * density.fontScale else 0f)
+    val lines = if (editing) etaComposerLineLimit(viewportDp, density.fontScale, expanded, draftExtrasDp) else 1
     val shape = RoundedCornerShape(22.dp)
 
     LaunchedEffect(imeVisible, focused, expanded) {
@@ -85,23 +89,29 @@ internal fun EtaAgentChatInputBar(
                 if (model.workspace != null && model.workspace != EtaWorkspace.HOME) {
                     EtaWorkspaceControl(model, compact = compact)
                 }
-                EtaIconButton(EtaIcon.Info, stringResource(R.string.eta_request_preview), canAttach, onClick = onPreview)
+                EtaIconButton(EtaIcon.Info, stringResource(R.string.eta_request_preview), !model.loading, onClick = onPreview)
             }
             Column(
                 Modifier.fillMaxWidth().clip(shape).background(colors.input).border(1.dp, colors.outline, shape)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
-                if (model.willReuseReference) {
+                if (model.running) {
+                    EtaText(stringResource(R.string.eta_chat_next_draft), Modifier.padding(start = 9.dp, end = 9.dp, top = 4.dp),
+                        size = 12, color = colors.secondary, maxLines = 2)
+                }
+                if (reuseReference) {
                     EtaText(stringResource(R.string.eta_chat_reference_will_use), Modifier.padding(start = 9.dp, top = 4.dp),
                         size = 12, color = colors.secondary)
                     EtaAttachmentTray(model.referenceImages, canAttach, { model.attachReferenceToNextReply() },
                         onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame },
-                        onCrop = (model::addImageCrop).takeIf { canAttach && model.supportsImages })
+                        onCrop = (model::addImageCrop).takeIf { canEditImages },
+                        onMark = (model::addImageMarkup).takeIf { canEditImages })
                 }
                 if (model.attachments.isNotEmpty()) {
                     EtaAttachmentTray(model.attachments, canAttach, model::removeAttachment,
                         onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame },
-                        onCrop = (model::addImageCrop).takeIf { canAttach && model.supportsImages })
+                        onCrop = (model::addImageCrop).takeIf { canEditImages },
+                        onMark = (model::addImageMarkup).takeIf { canEditImages })
                 }
                 if (importing) {
                     Row(
@@ -158,7 +168,7 @@ internal fun EtaAgentChatInputBar(
                                     }
                                     input()
                                 }
-                                if (!editing) EtaComposerSend(model, canInput, clarify)
+                                if (!editing) EtaComposerSend(model, canInput, clarify, compact)
                             }
                             if (editing) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -167,14 +177,14 @@ internal fun EtaAgentChatInputBar(
                                         EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
                                     }
                                     Spacer(Modifier.weight(1f))
-                                    if (expanded || etaComposerLineLimit(viewportDp, density.fontScale, true) > lines) {
+                                    if (expanded || etaComposerLineLimit(viewportDp, density.fontScale, true, draftExtrasDp) > lines) {
                                         EtaIconButton(
                                             if (expanded) EtaIcon.Chevron else EtaIcon.Expand,
                                             stringResource(if (expanded) R.string.eta_chat_input_collapse else R.string.eta_chat_input_expand),
                                             canInput,
                                         ) { expanded = !expanded }
                                     }
-                                    EtaComposerSend(model, canInput, clarify)
+                                    EtaComposerSend(model, canInput, clarify, compact)
                                 }
                             }
                         }
@@ -186,12 +196,13 @@ internal fun EtaAgentChatInputBar(
 }
 
 @Composable
-private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean) {
+private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean, compact: Boolean) {
     if (model.running) {
         EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = !clarify, onClick = model::cancel)
         if (clarify && model.draft.isNotBlank()) {
-            EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_console_steer),
-                model.canSteer && !model.steerPending, primary = true, onClick = model::steer)
+            val label = stringResource(R.string.eta_console_steer)
+            if (compact) EtaIconButton(EtaIcon.Send, label, model.canSteer, primary = true, onClick = model::steer)
+            else EtaPill(label, model.canSteer, primary = true, onClick = model::steer)
         }
     } else {
         EtaIconButton(
@@ -204,5 +215,5 @@ private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boo
 
 internal fun etaCompactChatControls(widthDp: Float, fontScale: Float): Boolean = widthDp < 365f * fontScale.coerceAtLeast(1f)
 
-internal fun etaComposerLineLimit(viewportDp: Float, fontScale: Float, expanded: Boolean): Int =
-    (viewportDp * .44f / (23f * fontScale.coerceAtLeast(1f))).toInt().coerceIn(1, if (expanded) 12 else 5)
+internal fun etaComposerLineLimit(viewportDp: Float, fontScale: Float, expanded: Boolean, draftExtrasDp: Float = 0f): Int =
+    ((viewportDp * .44f - draftExtrasDp) / (23f * fontScale.coerceAtLeast(1f))).toInt().coerceIn(1, if (expanded) 12 else 5)

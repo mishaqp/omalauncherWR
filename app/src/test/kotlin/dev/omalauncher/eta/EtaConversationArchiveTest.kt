@@ -49,6 +49,24 @@ class EtaConversationArchiveTest {
         assertTrue(archive.setPinned(id, true).isEmpty())
     }
 
+    @Test
+    fun profileBindingSurvivesReopeningAndDefaultSavesWithoutChangingOtherChats() {
+        val files = Files()
+        val archive = files.open()
+        val otherId = "06060606-2222-4333-8444-555555555555"
+        val first = archive.save(id, null, firstTurn, profileKey = "OPENAI:gpt-5.3")
+        archive.save(otherId, null, firstTurn)
+
+        assertEquals("OPENAI:gpt-5.3", files.open().history(id).profileKey)
+        assertNull(files.open().history(otherId).profileKey)
+        val updated = files.open().save(id, first.revision, firstTurn + EtaMessage("user", "Please elaborate"), inFlight = true)
+        assertTrue(archive.finishRun(id, updated.revision))
+        assertEquals("OPENAI:gpt-5.3", files.open().history(id).profileKey)
+        archive.save(id, updated.revision, firstTurn, profileKey = "DEEPSEEK:deepseek-chat")
+        assertEquals("DEEPSEEK:deepseek-chat", files.open().history(id).profileKey)
+        assertNull(files.open().history(otherId).profileKey)
+    }
+
     @Test fun localOptionsStayWithOneChatAndDoNotChangeItsThreadOrAccess() {
         val files = Files()
         val archive = files.open()
@@ -90,6 +108,9 @@ class EtaConversationArchiveTest {
             EtaMessage("user", "Another chat"),
             EtaMessage("assistant", "Another reply", "original wire data", EtaProviderId.DEEPSEEK),
         )
+
+        assertNull(archive.history("legacy").profileKey)
+        assertNull(archive.history(id).profileKey)
 
         assertEquals(
             listOf(
@@ -402,6 +423,40 @@ class EtaConversationArchiveTest {
         assertEquals(saved.revision, reloaded.revision)
         assertEquals(transcript, reloaded.messages)
         assertEquals(turns, etaDisplayHistory(reloaded.messages))
+    }
+
+    @Test
+    fun keepsFullCliReplyAndOnlyBoundedDisplayActivityAfterReopenAndFollowUp() {
+        val files = Files()
+        val tail = "\nFinished 🚀"
+        val reply = "あ".repeat(ETA_CLI_REPLY_LIMIT - tail.length) + tail
+        val cards = (1..34).map { index -> EtaToolCard("Step $index", EtaToolStatus.Done, toolId = "live-only-$index") }
+            .toMutableList().apply { set(lastIndex, last().copy(name = "c".repeat(100), text = "d".repeat(920))) }
+        val first = listOf(EtaMessage("user", "Write a long answer"), EtaMessage("assistant", reply), EtaMessage("activity", "", journal = cards))
+        val saved = files.open().save(id, null, first)
+
+        val reader = files.open()
+        val history = reader.history(id)
+        val journal = history.messages.last().journal
+        assertEquals(32, journal.size)
+        assertEquals("Step 3", journal.first().name)
+        assertEquals("c".repeat(96), journal.last().name)
+        assertEquals("d".repeat(900), journal.last().text)
+        assertTrue(journal.all { it.toolId == null && it.status == EtaToolStatus.Done })
+        assertTrue(files.contents.values.none { "live-only-" in it })
+        assertEquals("Write a long answer", reader.conversations().single().title)
+        assertEquals(reply.etaTextPrefix(140), reader.conversations().single().preview)
+        assertEquals(first.take(2), history.messages.take(2))
+
+        val followUp = listOf(EtaMessage("user", "Good, what next?"), EtaMessage("assistant", "Next steps"))
+        reader.save(id, saved.revision, retainEtaTranscript(history.messages) + followUp)
+        val restored = files.open().history(id).messages
+        assertEquals(history.messages + followUp, restored)
+        assertEquals(restored, etaDisplayHistory(restored))
+        assertEquals(1, etaDisplayHistory(restored).count { it.text == reply })
+
+        val short = listOf(EtaMessage("user", "Hello"), history.messages.last(), EtaMessage("assistant", "Done"))
+        assertEquals(listOf("user", "assistant"), AgentConversationCodec.restore(short, EtaProviderId.OPENAI).map { it.getString("role") })
     }
 
     @Test

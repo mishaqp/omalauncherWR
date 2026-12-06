@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Resmi ve ayrıntıyı ekle</string>
     <string name="eta_crop_attachment_limit">Asıl resme ve ayrıntıya yer açmak için başka bir eki kaldır.</string>
     <string name="eta_crop_failed">Seçilen alan hazırlanamadı.</string>
+    <string name="eta_marker_tool">İşaret kalemi</string>
+    <string name="eta_marker_draw">Görselin üzerine çiz. İşaretlerin bir kopyaya kaydedilir.</string>
+    <string name="eta_marker_undo">Geri al</string>
+    <string name="eta_marker_apply">İşaretli kopyayı ekle</string>
+    <string name="eta_marker_limit">Daha fazla çizgi eklemeden önce bir çizgiyi geri al.</string>
+    <string name="eta_marker_failed">İşaretli kopya hazırlanamadı.</string>
+    <string name="eta_chat_next_draft">Dosyalar bir sonraki mesaj içindir.</string>
+    <string name="eta_chat_activity_log">İşlem günlüğü</string>
+    <string name="eta_chat_profile_missing">Bu sohbetin modeli artık kullanılamıyor. Bir model seç.</string>
+    <string name="eta_qwen_token_limit">Qwen yanıt uzunluğu sınırına ulaştı.</string>
+    <string name="eta_qwen_turn_limit">Qwen bu turdaki istek sınırına ulaştı.</string>
+    <string name="eta_chat_answer_limit">Uygulama yanıt boyutu sınırına ulaştı. Alınan bölüm hâlâ görünür.</string>
 </resources>

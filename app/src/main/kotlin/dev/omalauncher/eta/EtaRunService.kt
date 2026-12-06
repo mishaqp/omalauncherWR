@@ -32,7 +32,7 @@ class EtaRunService : Service() {
         if (!promoted) {
             try {
                 ensureChannel(this)
-                val notice = activeNotification(this, runs.latest)
+                val notice = activeNotification(this)
                 if (Build.VERSION.SDK_INT >= 34) {
                     startForeground(ACTIVE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                 } else {
@@ -70,19 +70,30 @@ class EtaRunService : Service() {
 
     private fun refresh() {
         if (!promoted) return
+        val waiting = runs.waiting
+        waitingNotifications.refresh(waiting, post = { run ->
+            val notice = notification(this, R.string.eta_chat_status_wait)
+                .setContentIntent(open(this, run)).setOngoing(true).build()
+            post(this, waitingTag(run.id), WAITING_ID, notice)
+        }, cancel = ::cancelWaitingNotification)
         if (runs.canStop) {
             if (stopSelfResult(lastStart)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 promoted = false
             }
         } else {
-            post(this, null, ACTIVE_ID, activeNotification(this, runs.latest))
+            post(this, null, ACTIVE_ID, activeNotification(this, waiting))
         }
+    }
+
+    private fun cancelWaitingNotification(id: String) {
+        getSystemService(NotificationManager::class.java).cancel(waitingTag(id), WAITING_ID)
     }
 
     override fun onDestroy() {
         if (current === this) {
             current = null
+            waitingNotifications.clear(::cancelWaitingNotification)
             runs.stopDelivered()
         }
         super.onDestroy()
@@ -92,10 +103,12 @@ class EtaRunService : Service() {
         private const val CHANNEL = "eta_runs"
         private const val ACTIVE_ID = 0x455441
         private const val RESULT_ID = 1
+        private const val WAITING_ID = 2
         private const val START = "dev.omalauncher.eta.RUN"
         private const val STOP = "dev.omalauncher.eta.STOP_RUN"
 
         private val runs = EtaRunRegistry()
+        private val waitingNotifications = EtaWaitingNotifications()
         private var current: EtaRunService? = null
 
         @MainThread
@@ -116,7 +129,10 @@ class EtaRunService : Service() {
                 runs.reject(id)
                 return null
             }
-            return EtaRunLease(acknowledged) { outcome ->
+            return EtaRunLease(acknowledged, updateWaiting = { waiting ->
+                checkMainThread()
+                if (runs.setWaitingForUser(id, waiting)) current?.refresh()
+            }) { outcome ->
                 checkMainThread()
                 val run = runs.finish(id) ?: return@EtaRunLease
                 try {
@@ -154,8 +170,10 @@ class EtaRunService : Service() {
                 .setVisibility(Notification.VISIBILITY_SECRET)
                 .setOnlyAlertOnce(true)
 
-        private fun activeNotification(context: Context, run: EtaRunRegistry.Run?): Notification {
-            val builder = notification(context, R.string.eta_run_active).setOngoing(true)
+        private fun activeNotification(context: Context, waiting: List<EtaRunRegistry.Run> = runs.waiting): Notification {
+            val run = runs.foreground
+            val title = if (run in waiting) R.string.eta_chat_status_wait else R.string.eta_run_active
+            val builder = notification(context, title).setOngoing(true)
             if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             if (run != null) {
                 builder.setContentIntent(open(context, run))
@@ -173,13 +191,17 @@ class EtaRunService : Service() {
             return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private fun post(context: Context, tag: String?, id: Int, notification: Notification) {
-            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        private fun waitingTag(id: String): String = "eta_waiting_" + id
+
+        private fun post(context: Context, tag: String?, id: Int, notification: Notification): Boolean {
+            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
             val manager = context.getSystemService(NotificationManager::class.java)
-            try {
-                if (manager.areNotificationsEnabled()) manager.notify(tag, id, notification)
+            return try {
+                if (!manager.areNotificationsEnabled()) return false
+                manager.notify(tag, id, notification)
+                true
             } catch (_: SecurityException) {
-                return
+                false
             }
         }
     }

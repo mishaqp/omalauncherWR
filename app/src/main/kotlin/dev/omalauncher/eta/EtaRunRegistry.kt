@@ -7,8 +7,13 @@ internal enum class EtaRunOutcome { Completed, Failed, Stopped, Paused }
 
 internal enum class EtaRunStopCause { UserStop, PromotionFailed, ServiceEnded }
 
-internal class EtaRunLease(private val started: Deferred<Boolean>, private val release: (EtaRunOutcome) -> Unit) {
+internal class EtaRunLease(
+    private val started: Deferred<Boolean>,
+    private val updateWaiting: (Boolean) -> Unit,
+    private val release: (EtaRunOutcome) -> Unit,
+) {
     suspend fun awaitStarted(): Boolean = started.await()
+    fun setWaitingForUser(waiting: Boolean) = updateWaiting(waiting)
     fun finish(outcome: EtaRunOutcome) = release(outcome)
 }
 
@@ -18,13 +23,19 @@ internal class EtaRunRegistry {
         val entry: EtaLaunchContext,
         val conversationId: String,
         var onStop: ((EtaRunStopCause) -> Unit)?,
+        var waitingForUser: Boolean = false,
     )
 
     private val active = linkedMapOf<String, Run>()
     private val awaitingStart = mutableMapOf<String, CompletableDeferred<Boolean>>()
 
     val latest: Run? get() = active.values.lastOrNull()
+    val foreground: Run? get() = active.values.lastOrNull { it.onStop != null && !it.isWaiting }
+        ?: active.values.lastOrNull { it.onStop != null } ?: latest
+    val waiting: List<Run> get() = active.values.filter { it.isWaiting }
     val canStop get() = active.isEmpty() && awaitingStart.isEmpty()
+
+    private val Run.isWaiting get() = waitingForUser && id !in awaitingStart
 
     fun begin(id: String, entry: EtaLaunchContext, conversationId: String, onStop: (EtaRunStopCause) -> Unit): Deferred<Boolean> {
         check(id !in active && id !in awaitingStart)
@@ -56,12 +67,20 @@ internal class EtaRunRegistry {
         awaitingStart[id]?.complete(false)
     }
 
+    fun setWaitingForUser(id: String, waiting: Boolean): Boolean {
+        val run = active[id] ?: return false
+        if (run.onStop == null || run.waitingForUser == waiting) return false
+        run.waitingForUser = waiting
+        return true
+    }
+
     fun stop(id: String) = interrupt(id, EtaRunStopCause.UserStop)
 
     private fun interrupt(id: String, cause: EtaRunStopCause) {
         val run = active[id] ?: return
         val callback = run.onStop ?: return
         run.onStop = null
+        run.waitingForUser = false
         try {
             callback(cause)
         } finally {
@@ -72,4 +91,21 @@ internal class EtaRunRegistry {
     fun stopDelivered() {
         (active.keys - awaitingStart.keys).forEach { interrupt(it, EtaRunStopCause.ServiceEnded) }
     }
+}
+
+internal class EtaWaitingNotifications {
+    private val posted = mutableSetOf<String>()
+
+    fun refresh(waiting: List<EtaRunRegistry.Run>, post: (EtaRunRegistry.Run) -> Boolean, cancel: (String) -> Unit) {
+        val wanted = waiting.mapTo(hashSetOf()) { it.id }
+        for (id in posted - wanted) {
+            cancel(id)
+            posted -= id
+        }
+        for (run in waiting) {
+            if (run.id !in posted && post(run)) posted += run.id
+        }
+    }
+
+    fun clear(cancel: (String) -> Unit) = refresh(emptyList(), { false }, cancel)
 }

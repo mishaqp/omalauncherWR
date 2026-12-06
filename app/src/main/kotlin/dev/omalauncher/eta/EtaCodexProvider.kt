@@ -28,9 +28,12 @@ internal data class EtaCodexModel(
 
 internal class EtaCodexProvider(
     private val auth: EtaCodexAuth = EtaCodexAuth(),
+    private val currentSession: (suspend (EtaCodexSession) -> EtaCodexSession)? = null,
     private val onRefreshed: suspend (old: EtaCodexSession, new: EtaCodexSession) -> Unit = { _, _ -> },
 ) : EtaProvider {
-    private val refreshLock = Mutex()
+    private companion object {
+        val refreshLock = Mutex()
+    }
     private var lastRefresh: Pair<EtaCodexSession, EtaCodexSession>? = null
     private val conversationId = UUID.randomUUID().toString()
 
@@ -70,7 +73,7 @@ internal class EtaCodexProvider(
 
     private suspend fun fresh(session: EtaCodexSession, rejected: Boolean = false): EtaCodexSession = refreshLock.withLock {
         val cached = lastRefresh?.takeIf { it.first == session }?.second
-        val current = cached ?: session
+        val current = currentSession?.invoke(session) ?: cached ?: session
         val valid = current.expiresAt > System.currentTimeMillis() + 60_000
         if (valid && (!rejected || current.accessToken != session.accessToken)) return@withLock current
         val next = auth.refresh(current)

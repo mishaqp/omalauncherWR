@@ -8,6 +8,12 @@ import org.json.JSONObject
 internal class EtaHistoryConflict : IOException("The conversation changed")
 internal class EtaHistoryFull : IOException("The conversation storage limit was reached")
 
+private val etaConversationUuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversationUuid.matches(id)
+
+internal fun etaProfileKeyValid(key: String) = key.length in 1..256 &&
+    key.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(key)
+
 internal data class EtaLocalChat(
     val threadId: String? = null,
     val agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
@@ -17,6 +23,23 @@ internal data class EtaLocalChat(
 ) {
     init { require(threadId == null || agent.validThreadId(threadId)) }
 }
+
+internal fun decodeEtaLocalChat(value: JSONObject?): EtaLocalChat? {
+    if (value == null) return null
+    val engine = value.optString("agent", EtaConsoleAgent.Codex.bin)
+    val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
+    val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
+    if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
+    return EtaLocalChat(thread, agent, restoreCliPermissions = !value.optBoolean("cli_approval_by_default"),
+        fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")))
+}
+
+internal fun encodeEtaLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
+    .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions)
+    .apply {
+        if (value.fullArchAccess) put("full_arch_access", true)
+        if (!value.settings.isEmpty) put("options_v1", value.settings.encode())
+    }
 
 internal data class EtaSavedStep(val label: String, val completed: Boolean)
 
@@ -38,6 +61,7 @@ internal data class EtaHistorySnapshot(
     val workspace: String? = null,
     val localCodex: EtaLocalChat? = null,
     val lastStep: EtaSavedStep? = null,
+    val profileKey: String? = null,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -49,14 +73,14 @@ internal class EtaConversationArchive(
 ) {
     private data class ImageReference(val slot: Int, val rank: Int)
     private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false,
-        val workspace: String? = null, val reference: ImageReference? = null, val localCodex: JSONObject? = null, val lastStep: EtaSavedStep? = null)
+        val workspace: String? = null, val reference: ImageReference? = null, val localCodex: JSONObject? = null,
+        val lastStep: EtaSavedStep? = null, val profileKey: String? = null)
 
     private var imageSlotsClean = false
     private val indexName = "index-$historyName"
 
     private companion object {
         val lock = Any()
-        val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
         const val ORIGINAL = "original"
         const val BODY_LIMIT = 8 * 1024 * 1024
         const val INDEX_LIMIT = 1024 * 1024
@@ -65,8 +89,6 @@ internal class EtaConversationArchive(
         const val MAX_ARCHIVED_ATTACHMENTS = 3
         const val REFERENCE_LIMIT = 6
     }
-
-    private fun validId(id: String) = id == "legacy" || uuid.matches(id)
 
     private fun bodyName(entry: Entry): String {
         val id = entry.summary.id
@@ -90,6 +112,7 @@ internal class EtaConversationArchive(
             val row = rows.getJSONObject(i)
             val provider = EtaProviderId.entries.firstOrNull { it.name == row.optString("provider") }
             val role = row.getString("role")
+            if (role == "activity") return@List EtaMessage(role, "", journal = decodeEtaRunJournal(row.optJSONArray("journal")))
             val names = if (role == "user") row.optJSONArray("attachment_names")?.let { array ->
                 attachmentNames(List(minOf(array.length(), MAX_ARCHIVED_ATTACHMENTS)) { index -> array.optString(index) })
             }.orEmpty() else emptyList()
@@ -98,7 +121,7 @@ internal class EtaConversationArchive(
             }.orEmpty().filter { it in names } else emptyList()
             EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names, images,
                 role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"),
-                row.optString("image_set").takeIf { images.isNotEmpty() && uuid.matches(it) })
+                row.optString("image_set").takeIf { images.isNotEmpty() && etaConversationUuid.matches(it) })
         }
     }
 
@@ -119,7 +142,7 @@ internal class EtaConversationArchive(
             val row = rows.getJSONObject(i)
             val id = row.getString("id")
             val revision = row.optString("revision", ORIGINAL)
-            require(validId(id) && (revision == ORIGINAL || uuid.matches(revision)))
+            require(etaConversationIdValid(id) && (revision == ORIGINAL || etaConversationUuid.matches(revision)))
             val workspace = (row.opt("arch_workspace") as? String)?.takeIf(EtaWorkspace::valid)
             val reference = row.optJSONObject("image_reference")?.let {
                 val slot = it.getInt("slot")
@@ -132,15 +155,18 @@ internal class EtaConversationArchive(
                 val completed = it.opt("completed") as? Boolean ?: return@let null
                 EtaSavedStep(label, completed).bounded()
             }
+            val profileKey = if (row.isNull("profile_key")) null else {
+                (row.opt("profile_key") as? String)?.takeIf(::etaProfileKeyValid) ?: throw IOException("Invalid Eta profile key")
+            }
             Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned")), revision,
-                row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep)
+                row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey)
         }
     }
 
     fun conversations(): List<EtaConversationSummary> = synchronized(lock) { index().map { it.summary } }
 
     fun setPinned(id: String, pinned: Boolean): List<EtaConversationSummary> = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entries = index()
         val next = entries.map { entry ->
             if (entry.summary.id == id) entry.copy(summary = entry.summary.copy(pinned = pinned)) else entry
@@ -150,21 +176,22 @@ internal class EtaConversationArchive(
     }
 
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
-        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, decodeLocalChat(entry.localCodex), entry.lastStep)
+        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, decodeEtaLocalChat(entry.localCodex),
+            entry.lastStep, entry.profileKey)
     }
 
     fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val ref = index().firstOrNull { it.summary.id == id }?.reference ?: return@synchronized emptyList()
         val contents = read(imageName(ref.slot), EtaReferenceImages.FILE_LIMIT) ?: return@synchronized emptyList()
         EtaReferenceImages.decode(id, contents)
     }
 
     fun sentImages(id: String, setId: String): List<EtaAttachment.Image> = synchronized(lock) {
-        require(validId(id) && uuid.matches(setId))
+        require(etaConversationIdValid(id) && etaConversationUuid.matches(setId))
         val contents = read(sentImageName(id, setId), EtaReferenceImages.FILE_LIMIT) ?: return@synchronized emptyList()
         EtaReferenceImages.decode(id, contents)
     }
@@ -172,7 +199,7 @@ internal class EtaConversationArchive(
     private fun sentImageName(id: String, setId: String) = "sent-$id-$setId-$historyName"
 
     fun replaceReference(id: String, expectedRevision: String?, references: List<EtaAttachment.Image>) = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expectedRevision) throw EtaHistoryConflict()
@@ -219,12 +246,12 @@ internal class EtaConversationArchive(
     }
 
     fun checkRevision(id: String, expected: String?) = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         if (index().firstOrNull { it.summary.id == id }?.revision != expected) throw EtaHistoryConflict()
     }
 
     fun finishRun(id: String, expected: String?): Boolean = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         if (expected == null) return@synchronized false
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: return@synchronized false
@@ -237,7 +264,7 @@ internal class EtaConversationArchive(
     }
 
     fun setRunStep(id: String, expectedRevision: String?, step: EtaSavedStep?) = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expectedRevision || !entry.inFlight) throw EtaHistoryConflict()
@@ -247,60 +274,43 @@ internal class EtaConversationArchive(
         }
     }
 
-    private fun decodeLocalChat(value: JSONObject?): EtaLocalChat? {
-        if (value == null) return null
-        val engine = value.optString("agent", EtaConsoleAgent.Codex.bin)
-        val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
-        val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
-        if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
-        return EtaLocalChat(thread, agent, restoreCliPermissions = !value.optBoolean("cli_approval_by_default"),
-            fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")))
-    }
-
-    private fun encodeLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
-        .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions)
-        .apply {
-            if (value.fullArchAccess) put("full_arch_access", true)
-            if (!value.settings.isEmpty) put("options_v1", value.settings.encode())
-        }
-
     private fun localChatRecord(existing: JSONObject?, requested: EtaLocalChat?): JSONObject? {
         if (requested == null) return existing
-        val old = decodeLocalChat(existing)
+        val old = decodeEtaLocalChat(existing)
         require(old == null || old.agent == requested.agent)
         require(old?.threadId == null || requested.threadId == null || old.threadId == requested.threadId)
-        return encodeLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId))
+        return encodeEtaLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId))
     }
 
     fun setLocalAccess(id: String, expected: String?, enabled: Boolean): EtaLocalChat = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expected) throw EtaHistoryConflict()
-        val local = decodeLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
+        val local = decodeEtaLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
         val updated = local.copy(fullArchAccess = enabled,
             restoreCliPermissions = local.restoreCliPermissions || local.fullArchAccess || enabled)
         if (updated != local) {
-            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeLocalChat(updated)) else it }))
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeEtaLocalChat(updated)) else it }))
         }
         updated
     }
 
     fun setLocalOptions(id: String, expected: String?, options: EtaConsoleSettings): EtaLocalChat = synchronized(lock) {
-        require(validId(id))
+        require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expected) throw EtaHistoryConflict()
-        val local = decodeLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
+        val local = decodeEtaLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
         val updated = local.copy(settings = options)
         if (updated != local) {
-            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeLocalChat(updated)) else it }))
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeEtaLocalChat(updated)) else it }))
         }
         updated
     }
 
     fun setWorkspace(id: String, expected: String?, path: String?) = synchronized(lock) {
-        require(validId(id) && (path == null || EtaWorkspace.valid(path)))
+        require(etaConversationIdValid(id) && (path == null || EtaWorkspace.valid(path)))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expected) throw EtaHistoryConflict()
@@ -312,9 +322,10 @@ internal class EtaConversationArchive(
     fun save(id: String, expected: String?, messages: List<EtaMessage>, inFlight: Boolean = false,
         initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null,
         localCodex: EtaLocalChat? = null, sentImages: List<EtaAttachment.Image> = emptyList(),
-        discardImageSet: String? = null): EtaHistoryCommit = synchronized(lock) {
-        require(validId(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
+        discardImageSet: String? = null, profileKey: String? = null): EtaHistoryCommit = synchronized(lock) {
+        require(etaConversationIdValid(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
+        require(profileKey == null || etaProfileKeyValid(profileKey))
         val entries = index()
         val old = entries.firstOrNull { it.summary.id == id }
         if (old?.revision != expected) throw EtaHistoryConflict()
@@ -323,15 +334,17 @@ internal class EtaConversationArchive(
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
             Entry(summary(id, messages, old?.summary?.pinned == true), UUID.randomUUID().toString(), inFlight,
                 if (old == null) initialWorkspace else old.workspace, old?.reference,
-                localChatRecord(old?.localCodex, localCodex), old?.lastStep)
+                localChatRecord(old?.localCodex, localCodex), old?.lastStep, profileKey ?: old?.profileKey)
         }
         val next = listOfNotNull(fresh) + remaining
         val removedImages = if (fresh == null && old != null) {
             read(bodyName(old), BODY_LIMIT)?.let { decodeBody(it).mapNotNull(EtaMessage::imageSetId) }.orEmpty()
         } else listOfNotNull(discardImageSet)
-        require(removedImages.all { setId -> uuid.matches(setId) && messages.none { it.imageSetId == setId } })
+        require(removedImages.all { setId -> etaConversationUuid.matches(setId) && messages.none { it.imageSetId == setId } })
         val body = fresh?.let {
             JSONArray(messages.map { message ->
+                if (message.role == "activity") return@map JSONObject().put("role", "activity").put("text", "")
+                    .put("journal", encodeEtaRunJournal(message.journal))
                 JSONObject().put("role", message.role).put("text", message.text)
                     .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
                     .also { row ->
@@ -340,7 +353,7 @@ internal class EtaConversationArchive(
                         }
                         if (message.role == "user" && message.imageAttachmentNames.isNotEmpty()) {
                             row.put("image_attachment_names", JSONArray(attachmentNames(message.imageAttachmentNames)))
-                            row.putOpt("image_set", message.imageSetId?.also { require(uuid.matches(it)) })
+                            row.putOpt("image_set", message.imageSetId?.also { require(etaConversationUuid.matches(it)) })
                         }
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
                         if (message.role == "user" && message.liveClarification) row.put("live_clarification", true)
@@ -350,7 +363,7 @@ internal class EtaConversationArchive(
         val sent = if (sentImages.isEmpty()) null else {
             val message = messages.last()
             val setId = checkNotNull(message.imageSetId)
-            require(message.role == "user" && uuid.matches(setId) && message.imageAttachmentNames == sentImages.map(EtaAttachment.Image::name))
+            require(message.role == "user" && etaConversationUuid.matches(setId) && message.imageAttachmentNames == sentImages.map(EtaAttachment.Image::name))
             sentImageName(id, setId)
         }
         var imageStaged = false
@@ -380,6 +393,7 @@ internal class EtaConversationArchive(
                     .apply { if (entry.summary.pinned) put("pinned", true) }
                 .put("arch_workspace", entry.workspace)
                 .put("local_codex", entry.localCodex)
+                .put("profile_key", entry.profileKey)
                 .put("last_step", entry.lastStep?.let { JSONObject().put("label", it.label).put("completed", it.completed) })
                 .put("image_reference", entry.reference?.let { JSONObject().put("slot", it.slot).put("rank", it.rank) })
         }

@@ -6,6 +6,13 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.17.0-oml.9 (versionCode 137)
+
+- Keep multiple agent chats working independently while switching conversations. Notifications open the chat that needs an answer or has finished.
+- Save drafts with Android and Arch attachments for each chat, and preserve the next draft when continuing a paused turn.
+- Remember each chat’s API model. Preserve partial CLI replies and show a compact tool log after reopening a conversation.
+- Mark images with a finger and undo strokes. Attach the marked copy or crop the original when it’s available.
+
 ## 1.17.0-oml.8 (versionCode 136)
 
 - Preview the selected model and the attachments included in the next message. Keep older attachment names and images in the history sections.

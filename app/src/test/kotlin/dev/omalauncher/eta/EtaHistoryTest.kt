@@ -33,6 +33,16 @@ class EtaHistoryTest {
     }
 
     @Test
+    fun keepsLatestWideReplyWhenAnOversizedRecentTurnDropsRawRows() {
+        val request = EtaMessage("user", "Detailed answer please")
+        val reply = EtaMessage("assistant", "A".repeat(ETA_CLI_REPLY_LIMIT))
+        val journal = EtaMessage("activity", "", journal = listOf(EtaToolCard("Work", EtaToolStatus.Done)))
+        val rows = listOf(request) + List(105) { EtaMessage("tool", "raw") } + listOf(reply, journal)
+
+        assertEquals(listOf(request, reply, journal), retainEtaTranscript(rows))
+    }
+
+    @Test
     fun redactsOnlyTheConfiguredKeyFromPersistedText() {
         assertEquals("abc [redacted] def", redactEtaKey("abc sk-or-v1-key def", "sk-or-v1-key"))
         assertEquals("ask", redactEtaKey("ask", ""))

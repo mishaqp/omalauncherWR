@@ -75,6 +75,59 @@ class EtaLocalCodexProtocolTest {
         assertTrue(delta("late").isEmpty())
     }
 
+    @Test fun completedTurnStreamsAnyPreviouslyUnseenAnswerTextBeforeDone() {
+        running()
+        assertEquals(listOf(EtaLocalCodexEvent.Text("Opening")), delta("Opening"))
+        val answer = obj("type" to "agentMessage", "id" to "reply", "phase" to "final_answer", "text" to "Opening and closing.")
+        val events = read("turn/completed", obj("threadId" to thread, "turn" to
+            obj("id" to turn, "status" to "completed", "items" to JSONArray().put(answer))))
+        assertEquals(listOf(EtaLocalCodexEvent.Text(" and closing."), EtaLocalCodexEvent.Done("Opening and closing.")), events)
+    }
+
+    @Test fun contentOverTheAnswerLimitKeepsPartialTextAndCanInterruptTheActiveTurn() {
+        running()
+        val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 3)
+        assertEquals(listOf(EtaLocalCodexEvent.Text(prefix)), delta(prefix))
+        assertEquals(listOf(EtaLocalCodexEvent.Text("BC"), EtaLocalCodexEvent.Limited("output_limit", prefix + "BC")),
+            delta("BC😀 beyond"))
+        assertTrue(finished("completed").isEmpty())
+        link.interrupt()
+        assertEquals("turn/interrupt", wire.last().getString("method"))
+        assertEquals(turn, wire.last().getJSONObject("params").getString("turnId"))
+    }
+
+    @Test fun replyAtTheAnswerLimitIsCompleteAndKeepsEveryMessage() {
+        running()
+        val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 4)
+        assertEquals(listOf(EtaLocalCodexEvent.Text(prefix)), delta(prefix, id = "first"))
+        assertEquals(listOf(EtaLocalCodexEvent.Text("\n\n😀")), delta("😀", id = "second"))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("$prefix\n\n😀")), finished("completed"))
+    }
+
+    @Test fun completeSnapshotOverTheLimitKeepsItsUnseenPrefixAndDoesNotReportDone() {
+        running()
+        val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 4)
+        assertEquals(listOf(EtaLocalCodexEvent.Text(prefix)), delta(prefix))
+        val snapshot = obj("type" to "agentMessage", "id" to "reply", "phase" to "final_answer",
+            "text" to prefix + "BC😀 beyond")
+        val events = read("turn/completed", obj("threadId" to thread, "turn" to
+            obj("id" to turn, "status" to "completed", "items" to JSONArray().put(snapshot))))
+        assertEquals(listOf(EtaLocalCodexEvent.Text("BC😀"), EtaLocalCodexEvent.Limited("output_limit", prefix + "BC😀")), events)
+    }
+
+    @Test fun toolItemsKeepDifferentIdsWhenCommandsCompleteOutOfOrder() {
+        running()
+        val first = EtaLocalCodexEvent.Activity("commandExecution", "read", false, toolId = "sh1")
+        val second = EtaLocalCodexEvent.Activity("commandExecution", "read", false, toolId = "sh2")
+        val actions = JSONArray().put(obj("type" to "read"))
+        assertEquals(listOf(first), item("started", "type" to first.kind, "id" to "sh1", "commandActions" to actions))
+        assertEquals(listOf(second), item("started", "type" to second.kind, "id" to "sh2", "commandActions" to actions))
+        assertEquals(listOf(second.copy(completed = true, failed = true)), item("completed",
+            "type" to second.kind, "id" to "sh2", "commandActions" to actions, "exitCode" to 2))
+        assertEquals(listOf(first.copy(completed = true)), item("completed",
+            "type" to first.kind, "id" to "sh1", "commandActions" to actions, "exitCode" to 0))
+    }
+
     @Test fun approvalsAreOneShotScopedAndUnsupportedRequestsNeverGrantAnything() {
         running()
         val command = scoped("itemId" to "sh", "command" to "pwd", "cwd" to "/root")

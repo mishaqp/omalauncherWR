@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Adjuntar imagen y detalle</string>
     <string name="eta_crop_attachment_limit">Quita otro adjunto para dejar espacio para la imagen original y el detalle.</string>
     <string name="eta_crop_failed">No se pudo preparar el área seleccionada.</string>
+    <string name="eta_marker_tool">Rotulador</string>
+    <string name="eta_marker_draw">Dibuja sobre la imagen. Tus marcas se guardarán en una copia.</string>
+    <string name="eta_marker_undo">Deshacer</string>
+    <string name="eta_marker_apply">Adjuntar copia marcada</string>
+    <string name="eta_marker_limit">Deshaz un trazo antes de añadir más.</string>
+    <string name="eta_marker_failed">No se pudo preparar la copia marcada.</string>
+    <string name="eta_chat_next_draft">Los archivos se enviarán con el siguiente mensaje.</string>
+    <string name="eta_chat_activity_log">Registro de actividad</string>
+    <string name="eta_chat_profile_missing">El modelo de este chat ya no está disponible. Elige un modelo.</string>
+    <string name="eta_qwen_token_limit">Qwen alcanzó el límite de longitud de respuesta.</string>
+    <string name="eta_qwen_turn_limit">Qwen alcanzó el límite de solicitudes de este turno.</string>
+    <string name="eta_chat_answer_limit">La app alcanzó el límite de tamaño de respuesta. La parte recibida sigue visible.</string>
 </resources>

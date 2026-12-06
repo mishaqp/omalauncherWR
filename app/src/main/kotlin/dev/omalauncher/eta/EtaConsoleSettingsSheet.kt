@@ -51,6 +51,7 @@ internal fun EtaConsoleSettingsSheet(
     agent: EtaConsoleAgent,
     onChangeAgent: () -> Unit,
     onWorkspace: () -> Unit,
+    onNew: (EtaChatSeed) -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = etaUi
@@ -130,7 +131,7 @@ internal fun EtaConsoleSettingsSheet(
                         }
                     } else {
                         if (model.consoleFavorites.isNotEmpty()) item {
-                            EtaConsoleFavorites(model, onClose)
+                            EtaConsoleFavorites(model, onNew, onClose)
                         }
                         item {
                             EtaConsoleModelRow(
@@ -218,7 +219,7 @@ internal fun EtaConsoleSettingsSheet(
 }
 
 @Composable
-internal fun EtaConsoleFavorites(model: EtaChatModel, onApplied: () -> Unit) {
+internal fun EtaConsoleFavorites(model: EtaChatModel, onNew: (EtaChatSeed) -> Unit, onApplied: () -> Unit) {
     val colors = etaUi
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EtaText(stringResource(R.string.eta_console_favorites), Modifier.semantics { heading() }, size = 14, strong = true)
@@ -239,7 +240,7 @@ internal fun EtaConsoleFavorites(model: EtaChatModel, onApplied: () -> Unit) {
                 ) {
                     Row(
                         Modifier.weight(1f, fill = false).heightIn(min = 52.dp)
-                            .clickable(enabled = model.canChooseOptions, role = Role.Button) { model.applyConsoleFavorite(favorite, onApplied) }
+                            .clickable(enabled = model.canChooseOptions, role = Role.Button) { model.applyConsoleFavorite(favorite, onNew, onApplied) }
                             .padding(start = 9.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

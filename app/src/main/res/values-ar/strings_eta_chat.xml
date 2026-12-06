@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">إرفاق الصورة والتفصيل</string>
     <string name="eta_crop_attachment_limit">أزل مرفقًا آخر لإفساح المجال للصورة الأصلية والتفصيل.</string>
     <string name="eta_crop_failed">تعذّر تجهيز المنطقة المحددة.</string>
+    <string name="eta_marker_tool">قلم تعليم</string>
+    <string name="eta_marker_draw">ارسم على الصورة. ستُحفظ علاماتك على نسخة منها.</string>
+    <string name="eta_marker_undo">تراجع</string>
+    <string name="eta_marker_apply">إرفاق نسخة بعلامات</string>
+    <string name="eta_marker_limit">تراجع عن ضربة قلم قبل إضافة المزيد.</string>
+    <string name="eta_marker_failed">تعذّر تجهيز النسخة ذات العلامات.</string>
+    <string name="eta_chat_next_draft">الملفات مخصّصة للرسالة التالية.</string>
+    <string name="eta_chat_activity_log">سجل النشاط</string>
+    <string name="eta_chat_profile_missing">لم يعد نموذج هذه المحادثة متاحًا. اختر نموذجًا.</string>
+    <string name="eta_qwen_token_limit">بلغ Qwen الحد الأقصى لطول الرد.</string>
+    <string name="eta_qwen_turn_limit">بلغ Qwen الحد الأقصى للطلبات في هذه الجولة.</string>
+    <string name="eta_chat_answer_limit">بلغ التطبيق الحد الأقصى لحجم الرد. لا يزال الجزء المستلَم ظاهرًا.</string>
 </resources>

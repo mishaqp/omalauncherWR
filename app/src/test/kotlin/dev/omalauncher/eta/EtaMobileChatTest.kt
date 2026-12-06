@@ -21,6 +21,12 @@ class EtaMobileChatTest {
         assertEquals(12, etaComposerLineLimit(900f, 1f, expanded = true))
     }
 
+    @Test fun attachmentTraysLeaveSomeOfTheTimelineVisibleWhenDraftIsExpanded() {
+        assertEquals(7, etaComposerLineLimit(540f, 1f, expanded = true, draftExtrasDp = 66f))
+        assertEquals(4, etaComposerLineLimit(540f, 1f, expanded = true, draftExtrasDp = 134f))
+        assertEquals(1, etaComposerLineLimit(240f, 1.4f, expanded = true, draftExtrasDp = 93f))
+    }
+
     @Test fun capturesHaveShortDisplayTitlesWithoutTouchingOtherHistory() {
         assertEquals("172", etaCaptureConversationTarget("Выполни omalauncher kwgt capture 172 --series"))
         assertEquals("sukuna-face.owl", etaCaptureConversationTarget("Запусти /usr/local/bin/omalauncher kwgt capture sukuna-face.owl"))

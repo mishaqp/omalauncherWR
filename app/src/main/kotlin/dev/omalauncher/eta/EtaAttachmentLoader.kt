@@ -2,13 +2,7 @@ package dev.omalauncher.eta
 
 import android.content.ContentResolver
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import android.graphics.Rect
 import android.net.Uri
 import android.os.CancellationSignal
 import android.provider.OpenableColumns
@@ -27,7 +21,6 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -38,11 +31,8 @@ internal enum class EtaAttachmentFailure { Unsupported, TooLarge, Unreadable }
 
 internal class EtaAttachmentLoadException(val reason: EtaAttachmentFailure) : IOException(reason.name)
 
-private const val IMAGE_LIMIT = 16 * 1024 * 1024
 private const val TEXT_LIMIT = 64 * 1024
-private const val JPEG_LIMIT = 350 * 1024
 private const val MAX_NAME = 96
-private const val MAX_SIDE = 1400
 private val textExtensions = "txt text md markdown log csv tsv json jsonl ndjson yaml yml toml xml html htm css scss js jsx mjs cjs ts tsx kt kts java swift c h cc cpp hpp cs rs go py rb php sh bash zsh fish sql diff patch owl ini conf cfg properties gradle cmake dart lua pl r srt vtt rst tex proto graphql vue".split(' ').toSet()
 private val textBasenames = setOf("readme", "license", "copying", "makefile", "dockerfile", "cmakelists.txt", "changelog")
 private val blockedExtensions = "zip apk apks aab jar aar war tar tgz gz bz2 xz zst rar 7z pdf doc docx xls xlsx ppt pptx odt ods exe dll so dex class pyc pyo bin db sqlite ttf otf png jpg jpeg jpe webp gif svg heic heif avif bmp ico tiff tif mp3 mp4 mov mkv avi".split(' ').toSet()
@@ -144,11 +134,15 @@ internal fun copyEtaAttachment(input: InputStream, output: OutputStream, limit: 
     }
 }
 
-internal fun etaAttachmentDimensions(width: Int, height: Int): Pair<Int, Int> {
+internal fun validateEtaAttachmentImage(width: Int, height: Int) {
     if (width <= 0 || height <= 0) fail(EtaAttachmentFailure.Unsupported)
     if (width.toLong() * height > 48_000_000 || maxOf(width, height) > 32768) fail(EtaAttachmentFailure.TooLarge)
-    val ratio = minOf(1.0, MAX_SIDE.toDouble() / maxOf(width, height))
-    return maxOf(1, (width * ratio).roundToInt()) to maxOf(1, (height * ratio).roundToInt())
+}
+
+internal fun etaAttachmentDimensions(width: Int, height: Int): Pair<Int, Int> {
+    validateEtaAttachmentImage(width, height)
+    val size = etaImageFit(width, height, ETA_ATTACHMENT_IMAGE_EDGE)
+    return size.width to size.height
 }
 
 internal suspend fun loadEtaAttachment(context: Context, uri: Uri): EtaAttachment = withContext(Dispatchers.IO) {
@@ -177,7 +171,7 @@ internal suspend fun loadEtaAttachment(context: Context, uri: Uri): EtaAttachmen
             check()
             val type = resolver.getType(uri)
             val attachment = resolver.openAssetFileDescriptor(uri, "r", signal)?.use { descriptor ->
-                if (descriptor.length > IMAGE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
+                if (descriptor.length > ETA_IMAGE_SOURCE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
                 descriptor.createInputStream().buffered().use { input ->
                     active.set(input)
                     decodeEtaAttachment(context, input, name, type, descriptor.length, check)
@@ -205,7 +199,7 @@ internal suspend fun loadEtaArchAttachment(context: Context, file: File): EtaAtt
     val check = { contextJob.ensureActive() }
     try {
         val size = file.length()
-        if (size > IMAGE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
+        if (size > ETA_IMAGE_SOURCE_LIMIT) fail(EtaAttachmentFailure.TooLarge)
         file.inputStream().buffered().use { decodeEtaAttachment(context, it, file.name, null, size, check) }
     } catch (e: ImageDecoder.DecodeException) {
         fail(EtaAttachmentFailure.Unsupported)
@@ -228,7 +222,7 @@ private fun decodeEtaAttachment(
     }
     input.reset()
     val image = etaRasterAttachment(type, name, header.toByteArray())
-    val limit = if (image) IMAGE_LIMIT else TEXT_LIMIT
+    val limit = if (image) ETA_IMAGE_SOURCE_LIMIT else TEXT_LIMIT
     fun copy(output: OutputStream) = copyEtaAttachment(input, output, limit, expected, check)
     val label = etaAttachmentName(name, image)
     return if (!image) {
@@ -242,97 +236,13 @@ private fun decodeEtaAttachment(
                 if (!temp.delete()) fail(EtaAttachmentFailure.Unreadable)
                 val length = copy(Channels.newOutputStream(spool.channel))
                 val source = spool.channel.map(FileChannel.MapMode.READ_ONLY, 0L, length.toLong())
-                EtaAttachment.Image(label, normalizeEtaImage(source, check))
+                val jpeg = normalizeEtaImage(source.asReadOnlyBuffer(), check)
+                check()
+                val original = ByteArray(length).also { source.get(it) }
+                EtaAttachment.Image(label, jpeg, EtaImageEditSource(original))
             }
         } finally {
             if (temp.exists()) temp.delete()
         }
-    }
-}
-
-internal suspend fun cropEtaImage(image: EtaAttachment.Image, selection: EtaImageRegion): EtaAttachment.Image =
-    withContext(Dispatchers.Default) {
-        ensureActive()
-        val decoded = BitmapFactory.decodeByteArray(image.jpeg, 0, image.jpeg.size) ?: fail(EtaAttachmentFailure.Unreadable)
-        var cut: Bitmap? = null
-        var detail: Bitmap? = null
-        try {
-            val bounds = selection.pixels(decoded.width, decoded.height) ?: fail(EtaAttachmentFailure.Unreadable)
-            val portion = Bitmap.createBitmap(decoded, bounds.x, bounds.y, bounds.width, bounds.height)
-            cut = portion
-            val scale = (640f / maxOf(portion.width, portion.height)).coerceAtLeast(1f)
-            val output = if (scale == 1f) portion else Bitmap.createScaledBitmap(
-                portion, (portion.width * scale).roundToInt(), (portion.height * scale).roundToInt(), true,
-            )
-            detail = output
-            val stem = image.name.substringBeforeLast('.').etaTextPrefix(80)
-            val jpeg = encodeEtaJpeg(output) { ensureActive() }
-            EtaAttachment.Image(etaAttachmentName("$stem-detail.jpg", image = true), jpeg)
-        } finally {
-            detail?.takeUnless { it === cut || it === decoded }?.recycle()
-            cut?.takeUnless { it === decoded }?.recycle()
-            decoded.recycle()
-        }
-    }
-
-private fun normalizeEtaImage(source: ByteBuffer, check: () -> Unit): ByteArray {
-    check()
-    var bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
-        check()
-        val (width, height) = etaAttachmentDimensions(info.size.width, info.size.height)
-        decoder.setTargetSize(width, height)
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-    }
-    try {
-        check()
-        val decoded = bitmap
-        bitmap = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
-        try {
-            Canvas(bitmap).apply {
-                drawColor(Color.WHITE)
-                drawBitmap(decoded, null, Rect(0, 0, bitmap.width, bitmap.height), null)
-            }
-        } finally {
-            decoded.recycle()
-        }
-        return encodeEtaJpeg(bitmap, check)
-    } finally {
-        bitmap.recycle()
-    }
-}
-
-private fun encodeEtaJpeg(source: Bitmap, check: () -> Unit): ByteArray {
-    var bitmap = source
-    try {
-        while (true) {
-            for (quality in listOf(84, 66)) {
-                check()
-                val encoded = CappedJpeg()
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, encoded)) fail(EtaAttachmentFailure.Unreadable)
-                if (!encoded.overflow && encoded.size() > 0) return encoded.toByteArray()
-            }
-            if (maxOf(bitmap.width, bitmap.height) <= 64) fail(EtaAttachmentFailure.TooLarge)
-            val smaller = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width * 3 / 4), maxOf(1, bitmap.height * 3 / 4), true)
-            if (bitmap !== source) bitmap.recycle()
-            bitmap = smaller
-        }
-    } finally {
-        if (bitmap !== source) bitmap.recycle()
-    }
-}
-
-private class CappedJpeg : ByteArrayOutputStream() {
-    var overflow = false
-        private set
-
-    override fun write(b: Int) {
-        if (size() >= JPEG_LIMIT) overflow = true else super.write(b)
-    }
-
-    override fun write(b: ByteArray, off: Int, len: Int) {
-        val remaining = JPEG_LIMIT - size()
-        if (len > remaining) overflow = true
-        super.write(b, off, minOf(len, remaining))
     }
 }

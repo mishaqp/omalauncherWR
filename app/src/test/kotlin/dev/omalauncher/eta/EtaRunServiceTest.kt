@@ -27,7 +27,7 @@ class EtaRunServiceTest {
 
     @Test fun onlySuccessfulDeliveryAcknowledgesTheMatchingRun() = runBlocking {
         val runs = EtaRunRegistry()
-        val one = EtaRunLease(runs.begin("first", first, "one") {}) {}
+        val one = EtaRunLease(runs.begin("first", first, "one") {}, {}) {}
         val secondStarted = runs.begin("second", second, "two") {}
         runs.delivered("obsolete")
         assertFalse(secondStarted.isCompleted)
@@ -106,6 +106,89 @@ class EtaRunServiceTest {
         assertEquals(listOf(EtaRunStopCause.UserStop), cancelled)
     }
 
+    @Test fun onlyTheWaitingChatGetsAWaitingNotificationWhileAnotherRunKeepsWorking() {
+        val runs = EtaRunRegistry()
+        val notifications = WaitingCards()
+        runs.begin("first", first, "A") {}
+        runs.delivered("first")
+        runs.begin("second", second, "B") {}
+        runs.delivered("second")
+
+        assertTrue(runs.setWaitingForUser("second", true))
+        notifications.refresh(runs)
+        assertFalse(runs.setWaitingForUser("second", true))
+        notifications.refresh(runs)
+        assertEquals(mapOf("second" to "B"), notifications.displayed)
+        assertEquals(listOf("second"), notifications.posted)
+        assertEquals("first", runs.foreground?.id)
+        assertFalse(runs.canStop)
+
+        assertTrue(runs.setWaitingForUser("second", false))
+        notifications.refresh(runs)
+        assertFalse(runs.setWaitingForUser("second", false))
+        assertTrue(notifications.displayed.isEmpty())
+        assertEquals(listOf("second"), notifications.cancelled)
+        assertEquals("second", runs.foreground?.id)
+        assertFalse(runs.canStop)
+    }
+
+    @Test fun finishingOrStoppingOneWaitingRunDoesNotCancelTheOtherWaitingNotification() {
+        val runs = EtaRunRegistry()
+        val notifications = WaitingCards()
+        val stopped = mutableListOf<EtaRunStopCause>()
+        runs.begin("first", first, "A") {}
+        runs.delivered("first")
+        runs.begin("second", second, "B") { stopped += it }
+        runs.delivered("second")
+
+        runs.setWaitingForUser("first", true)
+        runs.setWaitingForUser("second", true)
+        notifications.refresh(runs)
+        assertEquals(mapOf("first" to "A", "second" to "B"), notifications.displayed)
+        assertTrue(runs.foreground in runs.waiting)
+
+        runs.finish("first")
+        assertFalse(runs.setWaitingForUser("first", true))
+        notifications.refresh(runs)
+        assertEquals(mapOf("second" to "B"), notifications.displayed)
+        assertEquals(listOf("first"), notifications.cancelled)
+
+        runs.stop("second")
+        assertFalse(runs.setWaitingForUser("second", true))
+        notifications.refresh(runs)
+        assertTrue(notifications.displayed.isEmpty())
+        assertEquals(listOf("first", "second"), notifications.cancelled)
+        assertEquals(listOf(EtaRunStopCause.UserStop), stopped)
+    }
+
+    @Test fun queuedWaitingNotificationsRequireTheirOwnStartDeliveryAndClearOnTeardown() {
+        val runs = EtaRunRegistry()
+        val notifications = WaitingCards()
+        val stopped = mutableListOf<EtaRunStopCause>()
+        runs.begin("first", first, "A") { stopped += it }
+        runs.begin("second", second, "B") { stopped += it }
+        runs.setWaitingForUser("first", true)
+        runs.setWaitingForUser("second", true)
+        runs.delivered("unknown")
+        notifications.refresh(runs)
+        assertTrue(notifications.displayed.isEmpty())
+
+        runs.delivered("first")
+        notifications.refresh(runs)
+        assertEquals(mapOf("first" to "A"), notifications.displayed)
+
+        runs.stopDelivered()
+        notifications.refresh(runs)
+        assertTrue(notifications.displayed.isEmpty())
+        assertEquals(listOf(EtaRunStopCause.ServiceEnded), stopped)
+        runs.promotionRefused("second")
+        runs.delivered("second")
+        notifications.refresh(runs)
+        assertTrue(notifications.displayed.isEmpty())
+        assertEquals(listOf("first"), notifications.posted)
+        assertEquals(listOf(EtaRunStopCause.ServiceEnded, EtaRunStopCause.PromotionFailed), stopped)
+    }
+
     @Test fun systemServiceIsPrivateAndIndependentOfRecentsTaskRemoval() {
         val ns = "http://schemas.android.com/apk/res/android"
         val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -119,5 +202,21 @@ class EtaRunServiceTest {
         val property = item.getElementsByTagName("property").item(0) as Element
         assertEquals("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE", property.getAttributeNS(ns, "name"))
         assertTrue(property.getAttributeNS(ns, "value").isNotBlank())
+    }
+
+    private class WaitingCards {
+        private val notices = EtaWaitingNotifications()
+        val displayed = mutableMapOf<String, String>()
+        val posted = mutableListOf<String>()
+        val cancelled = mutableListOf<String>()
+
+        fun refresh(runs: EtaRunRegistry) = notices.refresh(runs.waiting, post = { run ->
+            posted += run.id
+            displayed[run.id] = run.conversationId
+            true
+        }, cancel = { id ->
+            cancelled += id
+            displayed.remove(id)
+        })
     }
 }

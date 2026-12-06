@@ -33,11 +33,14 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
     val profile = model.config
     val files = model.nextRequestFiles
     val previous = remember(model.messages, model.referenceImages) { etaPastFiles(model.messages, model.referenceImages) }
+    val references = remember(model.referenceImages) { model.referenceImages.associateBy(EtaAttachment.Image::name) }
     val imageIncluded = files.items.any { it is EtaAttachment.Image }
     val issue = model.requestFilesNotice(files)
+    val canEditImages = model.canEditAttachments && model.supportsImages
+    val canRefreshOptions = model.canChooseOptions && model.archAvailable
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
-    LaunchedEffect(console, options.model, model.archAvailable) {
-        if (console != null && model.archAvailable) model.refreshConsoleOptions(options.model)
+    LaunchedEffect(console, options.model, canRefreshOptions) {
+        if (console != null && canRefreshOptions) model.refreshConsoleOptions(options.model)
     }
     EtaMobileSheet(stringResource(R.string.eta_request_preview), onClose = onClose) {
         LazyColumn(
@@ -62,6 +65,7 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
                 }
             }
             item { EtaRequestHeading(R.string.eta_request_send_files) }
+            if (model.running) item { EtaText(stringResource(R.string.eta_chat_next_draft), size = 13, color = colors.secondary) }
             if (model.importingAttachment) item { EtaText(stringResource(R.string.eta_chat_attach_importing), size = 13, color = colors.secondary) }
             if (files.items.isEmpty()) item {
                 EtaText(stringResource(R.string.eta_request_no_files), size = 14, color = colors.secondary)
@@ -82,14 +86,19 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
             }
             if (previous.savedImages.isNotEmpty()) {
                 item { EtaRequestHeading(R.string.eta_request_history_images) }
-                items(previous.savedImages) { name -> EtaRequestFileRow(name, savedImage = true) }
+                items(previous.savedImages) { name ->
+                    EtaRequestFileRow(name, savedImage = true, image = references[name], onOpen = { opened = it })
+                }
             }
         }
     }
     opened?.let { image ->
-        EtaImageViewer(
-            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
-            onCrop = if (model.canChooseOptions && model.supportsImages) ({ region -> model.addImageCrop(image, region) }) else null,
+        EtaAttachmentImageViewer(
+            image,
+            actionLabel = stringResource(R.string.eta_chat_attach_again),
+            onAction = if (canEditImages && files.items.none { it === image }) ({ opened = null; model.reattachImage(image) }) else null,
+            onCrop = (model::addImageCrop).takeIf { canEditImages },
+            onMark = (model::addImageMarkup).takeIf { canEditImages },
         ) { opened = null }
     }
 }

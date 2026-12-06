@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">پیوست تصویر و برش</string>
     <string name="eta_crop_attachment_limit">برای تصویر اصلی و برش، یک پیوست دیگر را بردارید.</string>
     <string name="eta_crop_failed">آماده‌سازی ناحیهٔ انتخاب‌شده ممکن نبود.</string>
+    <string name="eta_marker_tool">ماژیک</string>
+    <string name="eta_marker_draw">روی تصویر بکشید. علامت‌های شما در یک نسخه از تصویر ذخیره می‌شوند.</string>
+    <string name="eta_marker_undo">واگرد</string>
+    <string name="eta_marker_apply">پیوست نسخهٔ علامت‌گذاری‌شده</string>
+    <string name="eta_marker_limit">پیش از افزودن خطی دیگر، یک خط را واگردانی کنید.</string>
+    <string name="eta_marker_failed">آماده‌سازی نسخهٔ علامت‌گذاری‌شده ممکن نبود.</string>
+    <string name="eta_chat_next_draft">فایل‌ها برای پیام بعدی هستند.</string>
+    <string name="eta_chat_activity_log">گزارش فعالیت</string>
+    <string name="eta_chat_profile_missing">مدل این گفتگو دیگر در دسترس نیست. مدلی انتخاب کنید.</string>
+    <string name="eta_qwen_token_limit">Qwen به سقف طول پاسخ رسید.</string>
+    <string name="eta_qwen_turn_limit">Qwen به سقف تعداد درخواست‌ها در این نوبت رسید.</string>
+    <string name="eta_chat_answer_limit">برنامه به سقف اندازهٔ پاسخ رسید. بخش دریافت‌شده همچنان قابل مشاهده است.</string>
 </resources>

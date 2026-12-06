@@ -1,0 +1,130 @@
+package dev.omalauncher.eta
+
+import java.io.IOException
+import java.util.UUID
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EtaDraftTest {
+    private val id = "11111111-2222-4333-8444-555555555555"
+    private val second = "22222222-2222-4333-8444-555555555555"
+    private val target = "history-${"a".repeat(64)}.bin"
+    private val jpeg = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 1, 0xff.toByte(), 0xd9.toByte())
+
+    private class Files {
+        val lock = Any()
+        val contents = mutableMapOf<String, ByteArray>()
+        val reads = mutableListOf<String>()
+        var failNextIndexWrite = false
+
+        fun open(scope: String = "history.bin") = EtaDraftStorage(scope, lock,
+            { name, limit ->
+                reads += name
+                contents[name]?.also { require(it.size <= limit) }
+            },
+            { name, bytes ->
+                if (name == "drafts-index.bin" && failNextIndexWrite) {
+                    failNextIndexWrite = false
+                    throw IOException("Simulated index write failure")
+                }
+                contents[name] = bytes
+            },
+            { contents.remove(it) },
+            { contents.keys.toList() },
+        )
+    }
+
+    @Test
+    fun reopenedDraftRestoresPendingFilesEditableSourceAndConsoleChoices() {
+        val files = Files()
+        val original = byteArrayOf(2, 4, 6, 8)
+        val strokes = listOf(EtaImageStroke(listOf(EtaImagePoint(0.25f, 0.75f), EtaImagePoint(1f, 0f))))
+        val notes = EtaAttachment.Text("notes.md", "Full attachment contents\nЗаметки\n")
+        val image = EtaAttachment.Image("screen.jpg", jpeg, EtaImageEditSource(original, strokes))
+        val saved = EtaDraft(" Keep my line breaks\n\n", listOf(notes, image), "OPENAI:gpt-5.3",
+            EtaLocalChat(second, EtaConsoleAgent.Qwen, restoreCliPermissions = true, fullArchAccess = true,
+                settings = EtaConsoleSettings("qwen3", "high", "fast")), EtaWorkspace.WIDGETS, referenceOverride = false)
+        files.open().save(id, saved)
+
+        val read = requireNotNull(files.open().load(id))
+        assertEquals(saved.copy(attachments = emptyList()), read.copy(attachments = emptyList()))
+        assertEquals(notes, read.attachments.first())
+        val restored = read.attachments[1] as EtaAttachment.Image
+        assertEquals(image.name, restored.name)
+        assertArrayEquals(jpeg, restored.jpeg)
+        val source = requireNotNull(restored.editSource)
+        assertArrayEquals(original, source.bytes)
+        assertEquals(strokes, source.strokes)
+    }
+
+    @Test
+    fun summariesReadOnlyIndexAndShowNewestDraftsForOneTarget() {
+        val files = Files()
+        files.open().save(id, EtaDraft("First"))
+        files.open().save(second, EtaDraft(attachments = listOf(EtaAttachment.Image("screen.jpg", jpeg))))
+        files.open(target).save(id, EtaDraft("Other target"))
+        val reader = files.open()
+        files.reads.clear()
+
+        assertEquals(listOf(EtaConversationSummary(second, "", "screen.jpg"), EtaConversationSummary(id, "", "First")),
+            reader.conversations())
+        assertEquals(listOf("drafts-index.bin"), files.reads)
+        assertEquals("Other target", files.open(target).load(id)?.text)
+        assertNull(files.open(target).load(second))
+        reader.save(id, EtaDraft("Updated"))
+        assertEquals(listOf(id, second), reader.conversations().map(EtaConversationSummary::id))
+        reader.save(id, null)
+        assertNull(reader.load(id))
+        assertEquals("Other target", files.open(target).load(id)?.text)
+    }
+
+    @Test
+    fun keepsBakedJpegWhenOriginalExceedsDurableEditLimit() {
+        val files = Files()
+        val image = EtaAttachment.Image("screen.jpg", jpeg, EtaImageEditSource(ByteArray(ETA_DRAFT_EDIT_SOURCE_LIMIT + 1)))
+        files.open().save(id, EtaDraft(attachments = listOf(image)))
+
+        val restored = files.open().load(id)?.attachments?.single() as EtaAttachment.Image
+        assertArrayEquals(jpeg, restored.jpeg)
+        assertNull(restored.editSource)
+    }
+
+    @Test
+    fun failedIndexUpdateKeepsPreviousDraftAndLeavesNoStagedBody() {
+        val files = Files()
+        val writer = files.open()
+        val original = EtaDraft("original", referenceOverride = true)
+        writer.save(id, original)
+        val before = files.contents.keys.toSet()
+        files.failNextIndexWrite = true
+
+        assertThrows(IOException::class.java) { writer.save(id, EtaDraft("changed")) }
+        assertEquals(original, files.open().load(id))
+        assertEquals(before, files.contents.keys)
+        files.failNextIndexWrite = true
+        assertThrows(IOException::class.java) { writer.save(id, null) }
+        assertEquals(original, files.open().load(id))
+    }
+
+    @Test
+    fun draftLimitDoesNotEvictDraftsAndUpdatesAtCapacityStillWork() {
+        val files = Files()
+        val ids = List(ETA_DRAFT_LIMIT) { UUID(0, it.toLong()).toString() }
+        val stores = listOf(files.open(), files.open(target))
+        ids.forEachIndexed { index, chat -> stores[index % stores.size].save(chat, EtaDraft("Draft $index")) }
+
+        assertThrows(EtaHistoryFull::class.java) { stores.first().save(id, EtaDraft("New draft")) }
+        ids.forEachIndexed { index, chat -> assertEquals("Draft $index", stores[index % stores.size].load(chat)?.text) }
+        stores.first().save(ids.first(), EtaDraft("Updated"))
+        assertEquals("Updated", files.open().load(ids.first())?.text)
+        assertTrue(stores.sumOf { it.conversations().size } == ETA_DRAFT_LIMIT)
+        stores.first().save(ids.first(), null)
+        stores.last().save(id, EtaDraft("Now there is room"))
+        assertNotNull(files.open(target).load(id))
+    }
+}

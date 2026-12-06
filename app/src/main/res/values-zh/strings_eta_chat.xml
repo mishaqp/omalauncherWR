@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">附加原图和局部</string>
     <string name="eta_crop_attachment_limit">请移除另一个附件，以便同时附加原图和局部。</string>
     <string name="eta_crop_failed">无法处理所选区域。</string>
+    <string name="eta_marker_tool">马克笔</string>
+    <string name="eta_marker_draw">在图片上绘制。笔迹将保存在副本中。</string>
+    <string name="eta_marker_undo">撤销</string>
+    <string name="eta_marker_apply">附加标记后的副本</string>
+    <string name="eta_marker_limit">添加更多笔迹前，请先撤销一笔。</string>
+    <string name="eta_marker_failed">无法准备标记后的副本。</string>
+    <string name="eta_chat_next_draft">文件将随下一条消息发送。</string>
+    <string name="eta_chat_activity_log">活动日志</string>
+    <string name="eta_chat_profile_missing">此对话的模型已不可用。请选择一个模型。</string>
+    <string name="eta_qwen_token_limit">Qwen 已达到回复长度上限。</string>
+    <string name="eta_qwen_turn_limit">Qwen 已达到本轮请求次数上限。</string>
+    <string name="eta_chat_answer_limit">应用已达到回复大小上限。已接收的部分仍然可见。</string>
 </resources>

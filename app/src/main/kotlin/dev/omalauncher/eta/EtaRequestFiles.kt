@@ -38,3 +38,10 @@ internal fun etaCropAttachments(pending: List<EtaAttachment>, source: EtaAttachm
     val withOriginal = if (image == null) pending + source else pending
     return withOriginal.takeIf { it.size < ETA_ATTACHMENT_COUNT }
 }
+
+internal fun etaMarkupSlot(pending: List<EtaAttachment>, source: EtaAttachment.Image): Int? {
+    val index = pending.indexOfFirst { it === source }
+    if (index >= 0) return index
+    if (pending.size >= ETA_ATTACHMENT_COUNT || pending.count { it is EtaAttachment.Image } >= ETA_ATTACHMENT_IMAGE_COUNT) return null
+    return pending.size
+}

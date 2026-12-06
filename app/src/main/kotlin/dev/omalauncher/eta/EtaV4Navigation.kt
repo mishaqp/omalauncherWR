@@ -375,6 +375,7 @@ private enum class EtaModelFilter { All, Arch, Api }
 @Composable
 internal fun EtaModelPickerSheetContent(
     model: EtaChatModel,
+    onNew: (EtaChatSeed) -> Unit,
     onSelect: (EtaConfig) -> Unit,
     onSelectConsole: (EtaConsoleAgent) -> Unit,
     onWorkspace: () -> Unit,
@@ -431,7 +432,7 @@ internal fun EtaModelPickerSheetContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (model.consoleFavorites.isNotEmpty()) item {
-                        EtaConsoleFavorites(model, onDismiss)
+                        EtaConsoleFavorites(model, onNew, onDismiss)
                     }
                     item {
                         EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
@@ -515,8 +516,11 @@ internal fun EtaConversationPanePanel(
     visible: Boolean,
     conversations: List<EtaConversationSummary>,
     selected: String?,
-    canChange: Boolean,
+    canNavigate: Boolean,
+    canEditSettings: Boolean,
+    showClear: Boolean,
     canClear: Boolean,
+    canPin: (String) -> Boolean,
     captureDisplayName: (String) -> String?,
     historyStatus: (String) -> EtaHistoryStatus?,
     onPin: (String, Boolean) -> Unit,
@@ -578,10 +582,10 @@ internal fun EtaConversationPanePanel(
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     item {
-                        EtaDrawerRow(stringResource(R.string.eta_chat_new), EtaIcon.Plus, canChange, onClick = onNew)
+                        EtaDrawerRow(stringResource(R.string.eta_chat_new), EtaIcon.Plus, canNavigate, onClick = onNew)
                     }
-                    item { EtaDrawerRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, canChange, onClick = onAgents) }
-                    if (!pinFooter) item { EtaConversationActions(canChange, canClear, onSettings, onAskClear) }
+                    item { EtaDrawerRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, canEditSettings, onClick = onAgents) }
+                    if (!pinFooter) item { EtaConversationActions(showClear, canClear, onSettings, onAskClear) }
                     if (matching.isEmpty()) item {
                         EtaText(stringResource(if (needle.isEmpty()) R.string.eta_chat_history_empty else R.string.eta_chat_no_matches),
                             Modifier.padding(horizontal = 5.dp, vertical = 10.dp), size = 13, color = colors.secondary)
@@ -597,7 +601,7 @@ internal fun EtaConversationPanePanel(
                         }
                         items(rows, key = EtaConversationSummary::id) { conversation ->
                             EtaConversationRow(
-                                conversation, labels.getValue(conversation.id), selected == conversation.id, canChange,
+                                conversation, labels.getValue(conversation.id), selected == conversation.id, canNavigate, canPin(conversation.id),
                                 historyStatus(conversation.id), { onSelect(conversation.id) }, { onPin(conversation.id, !conversation.pinned) },
                             )
                         }
@@ -605,7 +609,7 @@ internal fun EtaConversationPanePanel(
                 }
                 if (pinFooter) {
                     EtaRule()
-                    Box(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) { EtaConversationActions(canChange, canClear, onSettings, onAskClear) }
+                    Box(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) { EtaConversationActions(showClear, canClear, onSettings, onAskClear) }
                 }
             }
         }
@@ -624,10 +628,10 @@ internal fun etaConversationTitle(title: String, captureDisplayName: (String) ->
 }
 
 @Composable
-private fun EtaConversationActions(canChange: Boolean, canClear: Boolean, onSettings: () -> Unit, onAskClear: () -> Unit) {
+private fun EtaConversationActions(showClear: Boolean, canClear: Boolean, onSettings: () -> Unit, onAskClear: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         EtaDrawerRow(stringResource(R.string.eta_chat_drawer_settings), EtaIcon.Settings, true, modifier = Modifier.weight(1f), onClick = onSettings)
-        if (canClear) EtaIconButton(EtaIcon.Trash, stringResource(R.string.eta_chat_clear), canChange, onClick = onAskClear)
+        if (showClear) EtaIconButton(EtaIcon.Trash, stringResource(R.string.eta_chat_clear), canClear, onClick = onAskClear)
     }
 }
 
@@ -649,7 +653,7 @@ private fun EtaDrawerRow(
 
 @Composable
 private fun EtaConversationRow(
-    conversation: EtaConversationSummary, label: String, selected: Boolean, canChange: Boolean,
+    conversation: EtaConversationSummary, label: String, selected: Boolean, canNavigate: Boolean, canPin: Boolean,
     status: EtaHistoryStatus?, onSelect: () -> Unit, onPin: () -> Unit,
 ) {
     val colors = etaUi
@@ -659,7 +663,7 @@ private fun EtaConversationRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).selectable(selected, enabled = canChange || selected, role = Role.Tab, onClick = onSelect)
+            Modifier.weight(1f).selectable(selected, enabled = canNavigate || selected, role = Role.Tab, onClick = onSelect)
                 .heightIn(min = 56.dp).padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -684,7 +688,7 @@ private fun EtaConversationRow(
         EtaIconButton(
             if (conversation.pinned) EtaIcon.Unpin else EtaIcon.Pin,
             stringResource(if (conversation.pinned) R.string.eta_chat_unpin else R.string.eta_chat_pin, label),
-            enabled = canChange, onClick = onPin,
+            enabled = canPin, onClick = onPin,
         )
     }
 }

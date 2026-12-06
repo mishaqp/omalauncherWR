@@ -30,6 +30,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,21 +58,27 @@ private enum class EtaAttachPage { Menu, Arch, More }
 @Composable
 internal fun EtaAttachmentPicker(
     visible: Boolean,
+    sessionId: String,
     visionAvailable: Boolean,
     archAvailable: Boolean,
     archDirectory: String,
     listArch: suspend (String) -> List<GuestEntry>,
     onPick: (List<Uri>) -> Unit,
     onArch: (String) -> Unit,
-    onLiveCapture: () -> Unit,
+    onLiveCapture: (() -> Unit)?,
     onSaveDraft: () -> Unit,
     onInspectRecent: (() -> Unit)?,
     onForgetRecent: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    var pendingPick by remember { mutableStateOf<((List<Uri>) -> Unit)?>(null) }
+    var pickerSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
-        if (files.isNotEmpty()) onPick(files)
+        val receive = pendingPick ?: onPick.takeIf { pickerSessionId == sessionId }
+        pendingPick = null
+        pickerSessionId = null
+        if (files.isNotEmpty()) receive?.invoke(files)
     }
     if (!visible) return
     val colors = etaUi
@@ -100,13 +107,17 @@ internal fun EtaAttachmentPicker(
                 EtaAttachPage.Menu -> {
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_live_capture), EtaIcon.Frame,
-                            enabled = visionAvailable, prominent = true) { onDismiss(); onLiveCapture() }
+                            enabled = visionAvailable && onLiveCapture != null, prominent = true) { onDismiss(); onLiveCapture?.invoke() }
                     }
                     item {
-                        EtaActionRow(stringResource(R.string.eta_chat_android_files), EtaIcon.File) {
+                        EtaActionRow(stringResource(R.string.eta_chat_android_files), EtaIcon.File, enabled = pickerSessionId == null) {
+                            pickerSessionId = sessionId
+                            pendingPick = onPick
                             try {
                                 picker.launch(if (visionAvailable) imageTypes + textTypes else textTypes)
                             } catch (_: ActivityNotFoundException) {
+                                pendingPick = null
+                                pickerSessionId = null
                                 Toast.makeText(context, R.string.eta_chat_attach_picker_unavailable, Toast.LENGTH_SHORT).show()
                             }
                             onDismiss()
@@ -174,6 +185,7 @@ internal fun EtaAttachmentTray(
     attachments: List<EtaAttachment>, canRemove: Boolean, onRemove: (EtaAttachment) -> Unit,
     modifier: Modifier = Modifier, onAnalyze: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
+    onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
@@ -204,11 +216,12 @@ internal fun EtaAttachmentTray(
         }
     }
     opened?.let { image ->
-        EtaImageViewer(
-            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
+        EtaAttachmentImageViewer(
+            image,
             actionLabel = stringResource(R.string.eta_chat_analyze_short),
             onAction = onAnalyze?.let { analyze -> { opened = null; analyze(image) } },
-            onCrop = onCrop?.let { crop -> { region -> crop(image, region) } },
+            onCrop = onCrop,
+            onMark = onMark,
         ) { opened = null }
     }
 }
@@ -218,6 +231,7 @@ internal fun EtaSentAttachments(
     names: List<String>, images: List<EtaAttachment.Image> = emptyList(), imageNames: List<String> = emptyList(),
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
+    onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
@@ -243,13 +257,32 @@ internal fun EtaSentAttachments(
         }
     }
     opened?.let { image ->
-        EtaImageViewer(
-            image.jpeg, image.name, { decodeEtaImage(image.jpeg, ETA_CAPTURE_IMAGE_EDGE) },
+        EtaAttachmentImageViewer(
+            image,
             actionLabel = stringResource(R.string.eta_chat_attach_again),
             onAction = onReattach?.let { reattach -> { opened = null; reattach(image) } },
-            onCrop = onCrop?.let { crop -> { region -> crop(image, region) } },
+            onCrop = onCrop,
+            onMark = onMark,
         ) { opened = null }
     }
+}
+
+@Composable
+internal fun EtaAttachmentImageViewer(
+    image: EtaAttachment.Image,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
+    onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
+    onClose: () -> Unit,
+) {
+    EtaImageViewer(
+        image, image.name, { decodeEtaImage(image, ETA_CAPTURE_IMAGE_EDGE) },
+        actionLabel = actionLabel, onAction = onAction,
+        onCrop = onCrop?.let { crop -> { region -> crop(image, region) } },
+        onMark = onMark?.let { mark -> { strokes -> mark(image, strokes) } },
+        onClose = onClose,
+    )
 }
 
 @Composable

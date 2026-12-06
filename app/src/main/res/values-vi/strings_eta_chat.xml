@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Đính kèm ảnh và chi tiết</string>
     <string name="eta_crop_attachment_limit">Bỏ một tệp khác để có chỗ cho ảnh gốc và phần chi tiết.</string>
     <string name="eta_crop_failed">Không thể chuẩn bị vùng đã chọn.</string>
+    <string name="eta_marker_tool">Bút đánh dấu</string>
+    <string name="eta_marker_draw">Vẽ lên ảnh. Các nét vẽ sẽ được lưu trên một bản sao.</string>
+    <string name="eta_marker_undo">Hoàn tác</string>
+    <string name="eta_marker_apply">Đính kèm bản sao đã đánh dấu</string>
+    <string name="eta_marker_limit">Hoàn tác một nét vẽ trước khi vẽ thêm.</string>
+    <string name="eta_marker_failed">Không thể chuẩn bị bản sao đã đánh dấu.</string>
+    <string name="eta_chat_next_draft">Tệp sẽ đi kèm tin nhắn tiếp theo.</string>
+    <string name="eta_chat_activity_log">Nhật ký hoạt động</string>
+    <string name="eta_chat_profile_missing">Mô hình của cuộc trò chuyện này không còn khả dụng. Hãy chọn một mô hình.</string>
+    <string name="eta_qwen_token_limit">Qwen đã đạt giới hạn độ dài câu trả lời.</string>
+    <string name="eta_qwen_turn_limit">Qwen đã đạt giới hạn yêu cầu trong lượt này.</string>
+    <string name="eta_chat_answer_limit">Ứng dụng đã đạt giới hạn kích thước câu trả lời. Phần đã nhận vẫn hiển thị.</string>
 </resources>

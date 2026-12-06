@@ -1,5 +1,8 @@
 package dev.omalauncher.eta
 
+internal const val ETA_CONSOLE_ANSWER_LIMIT = 256 * 1024
+internal const val ETA_CONSOLE_OUTPUT_LIMIT = "output_limit"
+
 internal interface EtaConsoleProtocol {
     fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean = false, fullAccess: Boolean = false)
     fun read(line: String): List<EtaLocalCodexEvent>

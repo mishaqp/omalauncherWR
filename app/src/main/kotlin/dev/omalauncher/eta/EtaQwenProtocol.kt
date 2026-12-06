@@ -4,18 +4,27 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
-    private enum class Phase { Idle, Opening, Ready, Running, Ended }
+    private enum class Phase { Idle, Opening, Ready, Running, Limited, Ended }
     private enum class Request { Initialize, Open, Mode, Model, Reasoning, Speed, Prompt }
+    private enum class ToolStatus {
+        Pending, Running, Completed, Failed;
+
+        val finished get() = this == Completed || this == Failed
+    }
+
     private data class Permission(val rpc: Any, val allow: String?, val reject: String?, val question: EtaQuestionnaire?)
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
+    private data class ToolNote(val kind: String?, val title: String?, val status: ToolStatus) {
+        fun activity(id: String) = EtaLocalCodexEvent.Activity(kind ?: "mcpToolCall", title ?: id,
+            status.finished, failed = status == ToolStatus.Failed, toolId = id)
+    }
 
     private var phase = Phase.Idle
     private var nextId = 0
     private val pending = mutableMapOf<Int, Request>()
     private val permissions = mutableMapOf<String, Permission>()
-    private data class ToolNote(val kind: String, val title: String, val command: String?)
-    private val tools = mutableMapOf<String, ToolNote>()
+    private val tools = linkedMapOf<String, ToolNote>()
     private val received = StringBuilder()
     private var resume: String? = null
     private var session: String? = null
@@ -92,7 +101,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     }
 
     override fun read(line: String): List<EtaLocalCodexEvent> {
-        if (phase == Phase.Ended || !line.startsWith('{')) return emptyList()
+        if (phase == Phase.Ended || phase == Phase.Limited || !line.startsWith('{')) return emptyList()
         val message = runCatching { JSONObject(line) }.getOrNull() ?: return emptyList()
         if (message.optString("jsonrpc") != "2.0") return emptyList()
         val id = message.opt("id")
@@ -179,9 +188,10 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             }
             Request.Prompt -> {
                 phase = Phase.Ended
-                when (result.optString("stopReason")) {
+                when (val reason = result.optString("stopReason")) {
                     "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
-                    "end_turn", "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Done(received.toString()))
+                    "end_turn" -> listOf(EtaLocalCodexEvent.Done(received.toString()))
+                    "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Limited(reason, received.toString()))
                     else -> listOf(EtaLocalCodexEvent.Failed("turn_failed"))
                 }
             }
@@ -271,31 +281,62 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         return listOf(EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel))
     }
 
-    private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (update.optString("sessionUpdate")) {
+    private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
         "agent_message_chunk" -> {
-            val content = update.optJSONObject("content")
-            val delta = content?.takeIf { it.optString("type") == "text" }?.optString("text").orEmpty()
-            val accepted = delta.etaTextPrefix((262_144 - received.length).coerceAtLeast(0))
-            received.append(accepted)
-            if (accepted.isEmpty()) emptyList() else listOf(EtaLocalCodexEvent.Text(accepted))
+            val content = update.optJSONObject("content")?.takeIf { it.optString("type") == "text" }
+            agentText((content?.opt("text") as? String).orEmpty())
         }
-        "tool_call", "tool_call_update" -> update.optString("toolCallId").takeIf { it.length in 1..256 }?.let { id ->
-            val old = tools[id]
-            val kind = old?.kind ?: when (update.optString("kind")) {
-                "execute" -> "commandExecution"
-                "edit", "delete", "move" -> "fileChange"
-                else -> "mcpToolCall"
-            }
-            val detail = old?.title ?: update.optString("title").ifBlank { id }.etaTextPrefix(2048)
-            val command = update.optJSONObject("rawInput")?.optString("command")?.takeIf(String::isNotBlank)?.etaTextPrefix(8192)
-                ?: old?.command
-            val status = update.optString("status")
-            val finished = status == "completed" || status == "failed"
-            if (finished) tools.remove(id)
-            else if (tools.size < 256) tools[id] = ToolNote(kind, detail, command)
-            listOf(EtaLocalCodexEvent.Activity(kind, detail, finished, failed = status == "failed"))
-        } ?: emptyList()
+        "tool_call", "tool_call_update" -> toolUpdate(update, initial = type == "tool_call")
         else -> emptyList()
+    }
+
+    private fun agentText(delta: String): List<EtaLocalCodexEvent> {
+        if (delta.isEmpty()) return emptyList()
+        val remaining = ETA_CONSOLE_ANSWER_LIMIT - received.length
+        if (delta.length <= remaining) {
+            received.append(delta)
+            return listOf(EtaLocalCodexEvent.Text(delta))
+        }
+        val prefix = delta.etaTextPrefix(remaining)
+        received.append(prefix)
+        phase = Phase.Limited
+        return listOfNotNull(prefix.takeIf(String::isNotEmpty)?.let { EtaLocalCodexEvent.Text(it) },
+            EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, received.toString()))
+    }
+
+    private fun toolUpdate(update: JSONObject, initial: Boolean): List<EtaLocalCodexEvent> {
+        val id = (update.opt("toolCallId") as? String)?.takeIf {
+            it.length in 1..256 && it.isNotBlank() && it.none(Char::isISOControl)
+        } ?: return emptyList()
+        val old = tools[id]
+        val incoming = when (update.optString("status")) {
+            "pending" -> ToolStatus.Pending
+            "in_progress" -> ToolStatus.Running
+            "completed" -> ToolStatus.Completed
+            "failed" -> ToolStatus.Failed
+            else -> null
+        }
+        val status = when {
+            old?.status?.finished == true -> old.status
+            old?.status == ToolStatus.Running && incoming == ToolStatus.Pending -> old.status
+            else -> incoming ?: old?.status ?: ToolStatus.Pending
+        }
+        val keepMetadata = old != null && (old.status.finished || status == old.status && (initial || incoming == ToolStatus.Pending))
+        val kind = when (update.optString("kind")) {
+            "" -> null
+            "execute" -> "commandExecution"
+            "edit", "delete", "move" -> "fileChange"
+            else -> "mcpToolCall"
+        }
+        val title = (update.opt("title") as? String)?.etaTextPrefix(2048)?.takeIf(String::isNotBlank)
+        val note = if (keepMetadata) ToolNote(old.kind ?: kind, old.title ?: title, status)
+            else ToolNote(kind ?: old?.kind, title ?: old?.title, status)
+        if (old == null && tools.size >= 256) {
+            tools.entries.firstOrNull { it.value.status.finished }?.let { tools.remove(it.key) }
+        }
+        if (old != null || tools.size < 256) tools[id] = note
+        val event = note.activity(id)
+        return if (event == old?.activity(id)) emptyList() else listOf(event)
     }
 
     private fun permission(rpc: Any, args: JSONObject): List<EtaLocalCodexEvent> {
@@ -343,7 +384,8 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     override fun steer(receiptId: String, text: String): Boolean = false
 
     override fun interrupt() {
-        if (phase != Phase.Running) return
+        if (phase != Phase.Running && phase != Phase.Limited) return
+        if (phase == Phase.Limited) phase = Phase.Ended
         for (request in permissions.values) decision(request.rpc, null)
         permissions.clear()
         write(obj("jsonrpc" to "2.0", "method" to "session/cancel", "params" to obj("sessionId" to checkNotNull(session))).toString())

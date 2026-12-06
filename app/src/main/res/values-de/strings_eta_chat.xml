@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">bild und ausschnitt anhängen</string>
     <string name="eta_crop_attachment_limit">entferne einen anderen anhang, damit bild und ausschnitt platz haben.</string>
     <string name="eta_crop_failed">der ausgewählte bereich konnte nicht vorbereitet werden.</string>
+    <string name="eta_marker_tool">Marker</string>
+    <string name="eta_marker_draw">Zeichne auf dem Bild. Deine Markierungen werden auf einer Kopie gespeichert.</string>
+    <string name="eta_marker_undo">Rückgängig</string>
+    <string name="eta_marker_apply">Markierte Kopie anhängen</string>
+    <string name="eta_marker_limit">Mach einen Strich rückgängig, bevor du weitere hinzufügst.</string>
+    <string name="eta_marker_failed">Die markierte Kopie konnte nicht erstellt werden.</string>
+    <string name="eta_chat_next_draft">Dateien kommen in die nächste Nachricht.</string>
+    <string name="eta_chat_activity_log">Aktivitätsprotokoll</string>
+    <string name="eta_chat_profile_missing">Das Modell für diesen Chat ist nicht mehr verfügbar. Wähle ein Modell.</string>
+    <string name="eta_qwen_token_limit">Qwen hat die maximale Antwortlänge erreicht.</string>
+    <string name="eta_qwen_turn_limit">Qwen hat in diesem Durchgang das Limit für Anfragen erreicht.</string>
+    <string name="eta_chat_answer_limit">Die App hat das Limit für die Antwortgröße erreicht. Der empfangene Teil bleibt sichtbar.</string>
 </resources>

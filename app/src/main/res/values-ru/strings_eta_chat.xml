@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Приложить снимок и фрагмент</string>
     <string name="eta_crop_attachment_limit">Убери другое вложение, чтобы поместились общий снимок и фрагмент.</string>
     <string name="eta_crop_failed">Не удалось подготовить выбранную область.</string>
+    <string name="eta_marker_tool">Фломастер</string>
+    <string name="eta_marker_draw">Рисуйте на изображении. Отметки сохранятся на копии.</string>
+    <string name="eta_marker_undo">Отменить штрих</string>
+    <string name="eta_marker_apply">Прикрепить копию</string>
+    <string name="eta_marker_limit">Отмените штрих, чтобы добавить новый.</string>
+    <string name="eta_marker_failed">Не удалось подготовить копию с отметками.</string>
+    <string name="eta_chat_next_draft">Файлы пойдут со следующим сообщением.</string>
+    <string name="eta_chat_activity_log">Журнал действий</string>
+    <string name="eta_chat_profile_missing">Модель этой беседы больше недоступна. Выберите модель.</string>
+    <string name="eta_qwen_token_limit">Qwen достиг предела длины ответа.</string>
+    <string name="eta_qwen_turn_limit">Qwen достиг лимита запросов за один ход.</string>
+    <string name="eta_chat_answer_limit">Ответ достиг лимита размера в приложении. Полученная часть видна в чате.</string>
 </resources>

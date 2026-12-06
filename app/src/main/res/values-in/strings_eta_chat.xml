@@ -257,4 +257,16 @@
     <string name="eta_crop_attach_pair">Lampirkan gambar dan detail</string>
     <string name="eta_crop_attachment_limit">Hapus lampiran lain agar gambar asli dan detail bisa disertakan.</string>
     <string name="eta_crop_failed">Area yang dipilih tidak dapat disiapkan.</string>
+    <string name="eta_marker_tool">Spidol</string>
+    <string name="eta_marker_draw">Gambar pada gambar ini. Coretanmu akan disimpan di salinannya.</string>
+    <string name="eta_marker_undo">Urungkan</string>
+    <string name="eta_marker_apply">Lampirkan salinan bertanda</string>
+    <string name="eta_marker_limit">Urungkan satu goresan sebelum menambah lagi.</string>
+    <string name="eta_marker_failed">Salinan bertanda tidak dapat disiapkan.</string>
+    <string name="eta_chat_next_draft">Berkas untuk pesan berikutnya.</string>
+    <string name="eta_chat_activity_log">Log aktivitas</string>
+    <string name="eta_chat_profile_missing">Model untuk chat ini tidak lagi tersedia. Pilih model.</string>
+    <string name="eta_qwen_token_limit">Qwen mencapai batas panjang balasan.</string>
+    <string name="eta_qwen_turn_limit">Qwen mencapai batas permintaan untuk giliran ini.</string>
+    <string name="eta_chat_answer_limit">Aplikasi mencapai batas ukuran balasan. Bagian yang diterima masih terlihat.</string>
 </resources>

@@ -28,6 +28,60 @@ class EtaQwenProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Done("Ответ")), reply("""{"stopReason":"end_turn"}"""))
     }
 
+    @Test fun tokenLimitKeepsTheStreamedAnswerWithoutReportingCompletion() {
+        open()
+        opened()
+        protocol.turn("Continue the story", emptyList())
+        assertEquals(listOf(EtaLocalCodexEvent.Text("First")), chunk(id, "First"))
+        assertEquals(listOf(EtaLocalCodexEvent.Text(" line.")), chunk(id, " line."))
+        assertEquals(listOf(EtaLocalCodexEvent.Limited("max_tokens", "First line.")),
+            reply("""{"stopReason":"max_tokens"}"""))
+        assertTrue(chunk(id, "late").isEmpty())
+    }
+
+    @Test fun turnRequestLimitIsReportedEvenWithoutText() {
+        open()
+        opened()
+        protocol.turn("Check the draft", emptyList())
+        assertEquals(listOf(EtaLocalCodexEvent.Limited("max_turn_requests", "")),
+            reply("""{"stopReason":"max_turn_requests"}"""))
+    }
+
+    @Test fun interleavedAndLateToolUpdatesKeepTheirIdentityAndCompletedState() {
+        open()
+        opened()
+        protocol.turn("Check two files", emptyList())
+        val first = EtaLocalCodexEvent.Activity("commandExecution", "First", false, toolId = "tool-a")
+        val second = EtaLocalCodexEvent.Activity("commandExecution", "Second", false, toolId = "tool-b")
+        assertEquals(listOf(first), tool("tool_call", "tool-a", "pending", "execute", "First"))
+        assertEquals(listOf(second), tool("tool_call", "tool-b", "in_progress", "execute", "Second"))
+        assertTrue(tool("tool_call_update", "tool-a", "in_progress").isEmpty())
+        assertTrue(tool("tool_call_update", "tool-a", "in_progress").isEmpty())
+        assertEquals(listOf(second.copy(completed = true, failed = true)), tool("tool_call_update", "tool-b", "failed"))
+        assertEquals(listOf(first.copy(completed = true, detail = "First result")),
+            tool("tool_call_update", "tool-a", "completed", title = "First result"))
+        assertTrue(tool("tool_call_update", "tool-b", "failed").isEmpty())
+        assertTrue(tool("tool_call_update", "tool-a", "in_progress", title = "Stale progress").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Activity("mcpToolCall", "tool-c", true, toolId = "tool-c")),
+            tool("tool_call_update", "tool-c", "completed"))
+        assertEquals(listOf(EtaLocalCodexEvent.Activity("fileChange", "Third", true, toolId = "tool-c")),
+            tool("tool_call", "tool-c", "pending", "edit", "Third"))
+    }
+
+    @Test fun clientAnswerLimitPreservesTheFullUnicodePrefixAndCanCancelTheTurn() {
+        open()
+        opened()
+        protocol.turn("Write a story", emptyList())
+        val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 3)
+        assertEquals(listOf(EtaLocalCodexEvent.Text(prefix)), chunk(id, prefix))
+        assertEquals(listOf(EtaLocalCodexEvent.Text("BC"), EtaLocalCodexEvent.Limited("output_limit", prefix + "BC")),
+            chunk(id, "BC😀 beyond"))
+        assertTrue(chunk(id, "late").isEmpty())
+        assertTrue(reply("""{"stopReason":"end_turn"}""").isEmpty())
+        protocol.interrupt()
+        assertEquals("session/cancel", calls.last().getString("method"))
+    }
+
     @Test fun asksForOneTimePermissionAndCancelsTheSameSession() {
         open()
         opened()
@@ -117,8 +171,13 @@ class EtaQwenProtocolTest {
         """{"jsonrpc":"2.0","id":${calls.last().getInt("id")},"result":$result}""",
     )
 
-    private fun chunk(session: String, text: String) = protocol.read(
-        """{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"$session",
-            "update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"$text"}}}}""",
-    )
+    private fun chunk(session: String, text: String) = update(session, JSONObject().put("sessionUpdate", "agent_message_chunk")
+        .put("content", JSONObject().put("type", "text").put("text", text)))
+
+    private fun tool(type: String, toolId: String, status: String, kind: String? = null, title: String? = null) =
+        update(id, JSONObject().put("sessionUpdate", type).put("toolCallId", toolId).put("status", status)
+            .put("kind", kind).put("title", title))
+
+    private fun update(session: String, fields: JSONObject) = protocol.read(JSONObject().put("jsonrpc", "2.0")
+        .put("method", "session/update").put("params", JSONObject().put("sessionId", session).put("update", fields)).toString())
 }
