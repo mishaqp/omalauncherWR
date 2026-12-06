@@ -6,6 +6,14 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.17.0-oml.10 (versionCode 138)
+
+- Review verified file state and recorded steps before continuing an interrupted agent turn.
+- Pass a task to another agent as an editable draft with selected files.
+- Keep screenshots, linked project outputs, and reports on the artifact shelf.
+- Search local conversation messages, file names, and activity.
+- Edit notes per Arch workspace and keep a shorter model context without losing the chat history.
+
 ## 1.17.0-oml.9 (versionCode 137)
 
 - Keep multiple agent chats working independently while switching conversations. Notifications open the chat that needs an answer or has finished.

@@ -4,6 +4,7 @@
 // https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/pane/ConversationPanePanel.kt#L112-L235
 package dev.omalauncher.eta
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,11 +46,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -66,7 +71,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,7 +82,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -88,6 +97,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.omalauncher.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 internal enum class EtaIcon {
     Menu, Close, Collapse, Chevron, Expand, Send, Stop, Check, Plus, Search, Settings, Trash, Terminal, Chat, Frame, File, Theme, More,
@@ -523,29 +534,49 @@ internal fun EtaConversationPanePanel(
     canPin: (String) -> Boolean,
     captureDisplayName: (String) -> String?,
     historyStatus: (String) -> EtaHistoryStatus?,
+    searchHistory: suspend (String) -> List<EtaHistoryHit>,
+    historicalSearchMessages: suspend (EtaHistoryHit) -> EtaHistoricalSearchTranscript?,
+    onSearchHit: (EtaHistoryHit) -> Unit,
     onPin: (String, Boolean) -> Unit,
     onSelect: (String) -> Unit,
     onNew: () -> Unit,
     onAgents: () -> Unit,
+    onChatActions: () -> Unit,
     onSettings: () -> Unit,
     onAskClear: () -> Unit,
     onDismiss: () -> Unit,
+    scopeTarget: String? = null,
 ) {
     val colors = etaUi
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(visible) {
-        if (!visible) query = ""
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val scopeName = remember(scopeTarget) { etaHistoryName(scopeTarget) }
+    var query by remember { mutableStateOf("") }
+    var archiveHit by remember { mutableStateOf<EtaHistoryHit?>(null) }
+    val needle = etaHistoryQuery(query)
+    val search by rememberUpdatedState(searchHistory)
+    var results by remember(visible, needle) { mutableStateOf<List<EtaHistoryHit>?>(null) }
+    var searchFailed by remember(visible, needle) { mutableStateOf(false) }
+    LaunchedEffect(visible, needle) {
+        if (!visible) {
+            query = ""
+            archiveHit = null
+        } else if (needle.isNotEmpty()) {
+            delay(220)
+            results = try {
+                search(needle)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                searchFailed = true
+                emptyList()
+            }
+        }
     }
-    val needle = query.trim()
-    val labels = conversations.associate { row ->
-        row.id to etaConversationTitle(row.title, captureDisplayName)
-    }
-    val matching = conversations.filter { row ->
-        labels[row.id].orEmpty().contains(needle, ignoreCase = true) || row.title.contains(needle, ignoreCase = true) ||
-            row.preview.contains(needle, ignoreCase = true)
-    }
-    val (pinned, recent) = matching.partition(EtaConversationSummary::pinned)
+    BackHandler(enabled = visible && archiveHit != null) { archiveHit = null }
+    val (pinned, recent) = remember(conversations) { conversations.partition(EtaConversationSummary::pinned) }
+    val conversationsList = rememberLazyListState()
     val title = stringResource(R.string.eta_chat_title)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = (maxWidth * .74f).coerceIn(minOf(maxWidth, 232.dp), minOf(maxWidth, 332.dp))
@@ -563,6 +594,11 @@ internal fun EtaConversationPanePanel(
                 Modifier.width(width).fillMaxHeight().background(colors.surface)
                     .semantics { paneTitle = title }.pointerInput(Unit) { detectTapGestures {} },
             ) {
+                val historical = archiveHit
+                if (historical != null) {
+                    EtaHistoricalSearchDetail(historical, captureDisplayName, historicalSearchMessages, onBack = { archiveHit = null })
+                    return@Column
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = 13.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -574,10 +610,36 @@ internal fun EtaConversationPanePanel(
                     EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 15, strong = true, maxLines = 1)
                     EtaIconButton(EtaIcon.Menu, stringResource(R.string.eta_chat_back), onClick = onDismiss)
                 }
-                EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_history),
+                EtaField(query, { query = it.etaTextPrefix(ETA_HISTORY_QUERY_LIMIT) }, stringResource(R.string.eta_chat_search_history),
                     Modifier.padding(start = 12.dp, end = 12.dp, bottom = 5.dp), icon = EtaIcon.Search)
+                if (needle.isNotEmpty()) {
+                    val found = results
+                    val summaries = if (found == null) emptyList() else buildList {
+                        val matched = found.filter { it.scopeName == scopeName }.mapTo(hashSetOf(), EtaHistoryHit::conversationId)
+                        for (row in conversations) {
+                            if (row.id in matched) continue
+                            val label = etaConversationTitle(row.title, captureDisplayName)
+                            if (etaHistorySummaryMatches(row, label, needle)) add(EtaHistorySummaryMatch(row, label))
+                            if (size >= 12) break
+                        }
+                    }
+                    key(needle) {
+                        EtaHistorySearchResults(found, searchFailed, canNavigate, captureDisplayName, summaries,
+                            summaryRow = { (row, label) ->
+                                EtaConversationRow(row, label, selected == row.id, canNavigate, canPin(row.id),
+                                    historyStatus(row.id), { onSelect(row.id) }, { onPin(row.id, !row.pinned) })
+                            },
+                            onSelect = { hit ->
+                                focus.clearFocus(force = true)
+                                keyboard?.hide()
+                                if (hit.historicalOnly) archiveHit = hit else onSearchHit(hit)
+                            })
+                    }
+                    return@Column
+                }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f).selectableGroup(),
+                    state = conversationsList,
                     contentPadding = PaddingValues(start = 9.dp, end = 9.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
@@ -585,9 +647,10 @@ internal fun EtaConversationPanePanel(
                         EtaDrawerRow(stringResource(R.string.eta_chat_new), EtaIcon.Plus, canNavigate, onClick = onNew)
                     }
                     item { EtaDrawerRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, canEditSettings, onClick = onAgents) }
+                    item { EtaDrawerRow(stringResource(R.string.eta_chat_actions), EtaIcon.More, canNavigate, onClick = onChatActions) }
                     if (!pinFooter) item { EtaConversationActions(showClear, canClear, onSettings, onAskClear) }
-                    if (matching.isEmpty()) item {
-                        EtaText(stringResource(if (needle.isEmpty()) R.string.eta_chat_history_empty else R.string.eta_chat_no_matches),
+                    if (conversations.isEmpty()) item {
+                        EtaText(stringResource(R.string.eta_chat_history_empty),
                             Modifier.padding(horizontal = 5.dp, vertical = 10.dp), size = 13, color = colors.secondary)
                     }
                     for ((section, rows) in listOf(R.string.eta_chat_drawer_pinned to pinned, R.string.eta_chat_drawer_recent to recent)) {
@@ -601,7 +664,8 @@ internal fun EtaConversationPanePanel(
                         }
                         items(rows, key = EtaConversationSummary::id) { conversation ->
                             EtaConversationRow(
-                                conversation, labels.getValue(conversation.id), selected == conversation.id, canNavigate, canPin(conversation.id),
+                                conversation, etaConversationTitle(conversation.title, captureDisplayName),
+                                selected == conversation.id, canNavigate, canPin(conversation.id),
                                 historyStatus(conversation.id), { onSelect(conversation.id) }, { onPin(conversation.id, !conversation.pinned) },
                             )
                         }
@@ -612,6 +676,162 @@ internal fun EtaConversationPanePanel(
                     Box(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) { EtaConversationActions(showClear, canClear, onSettings, onAskClear) }
                 }
             }
+        }
+    }
+}
+
+private data class EtaHistorySummaryMatch(val conversation: EtaConversationSummary, val label: String)
+
+@Composable
+private fun EtaHistorySearchResults(
+    results: List<EtaHistoryHit>?, failed: Boolean, canNavigate: Boolean, captureDisplayName: (String) -> String?,
+    summaries: List<EtaHistorySummaryMatch>, summaryRow: @Composable (EtaHistorySummaryMatch) -> Unit,
+    onSelect: (EtaHistoryHit) -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().selectableGroup(),
+        contentPadding = PaddingValues(start = 9.dp, end = 9.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        if (results == null || failed || (results.isEmpty() && summaries.isEmpty())) item {
+            EtaSearchNote(when {
+                results == null -> R.string.eta_chat_searching_history
+                failed -> R.string.eta_chat_storage_error
+                else -> R.string.eta_chat_no_matches
+            })
+        }
+        items(results.orEmpty(), key = { "${it.scopeName}:${it.conversationId}:${it.messageIndex}" }) { hit ->
+            EtaHistorySearchRow(hit, canNavigate || hit.historicalOnly, captureDisplayName, onSelect = { onSelect(hit) })
+        }
+        if (summaries.isNotEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 3.dp)) {
+                    EtaRule()
+                    EtaText(stringResource(R.string.eta_chat_drawer_conversations),
+                        Modifier.padding(top = 7.dp).semantics { heading() }, size = 13, color = etaUi.secondary)
+                }
+            }
+            items(summaries, key = { "summary:${it.conversation.id}" }) { summaryRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun EtaSearchNote(label: Int) = EtaText(stringResource(label), Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+    size = 13, color = etaUi.secondary)
+
+@Composable
+private fun EtaHistorySearchRow(hit: EtaHistoryHit, enabled: Boolean, captureDisplayName: (String) -> String?, onSelect: () -> Unit) {
+    val colors = etaUi
+    val target = when {
+        hit.historicalOnly -> stringResource(R.string.eta_chat_search_read_only)
+        else -> hit.target?.let { captureDisplayName(it) ?: it.removeSuffix(".owl") }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onSelect)
+            .heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EtaMark(when (hit.kind) {
+            EtaHistoryMatch.Message, EtaHistoryMatch.Title -> EtaIcon.Chat
+            EtaHistoryMatch.Attachment -> EtaIcon.File
+            EtaHistoryMatch.Tool -> EtaIcon.Terminal
+        }, colors.secondary, Modifier.size(16.dp))
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                EtaText(etaConversationTitle(hit.title, captureDisplayName), Modifier.weight(1f), size = 14, maxLines = 1)
+                if (target != null) EtaText(target, Modifier.widthIn(max = 90.dp), size = 11, color = colors.secondary, maxLines = 1)
+            }
+            EtaHistorySnippet(hit)
+        }
+    }
+}
+
+@Composable
+private fun EtaHistorySnippet(hit: EtaHistoryHit) {
+    val colors = etaUi
+    val text = remember(hit, colors) {
+        buildAnnotatedString {
+            append(hit.snippet)
+            addStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold), hit.snippetMatch.first, hit.snippetMatch.last + 1)
+        }
+    }
+    BasicText(text, style = TextStyle(color = colors.secondary, fontSize = 12.sp, lineHeight = 18.sp),
+        maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun EtaHistoricalSearchDetail(
+    hit: EtaHistoryHit, captureDisplayName: (String) -> String?,
+    read: suspend (EtaHistoryHit) -> EtaHistoricalSearchTranscript?, onBack: () -> Unit,
+) {
+    val colors = etaUi
+    var loading by remember(hit) { mutableStateOf(true) }
+    var transcript by remember(hit) { mutableStateOf<EtaHistoricalSearchTranscript?>(null) }
+    val readCurrent by rememberUpdatedState(read)
+    LaunchedEffect(hit) {
+        transcript = try {
+            readCurrent(hit)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        loading = false
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            EtaText(etaConversationTitle(hit.title, captureDisplayName), Modifier.semantics { heading() },
+                size = 15, strong = true, maxLines = 1)
+            EtaText(stringResource(R.string.eta_chat_search_read_only), size = 12, color = colors.secondary)
+        }
+        EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_search_back), onClick = onBack)
+    }
+    EtaRule()
+    val saved = transcript
+    when {
+        loading -> EtaSearchNote(R.string.eta_chat_searching_history)
+        saved == null -> EtaSearchNote(R.string.eta_chat_search_saved_unavailable)
+        else -> {
+            val state = rememberLazyListState(initialFirstVisibleItemIndex = saved.messageIndex)
+            LazyColumn(
+                Modifier.fillMaxSize(), state = state,
+                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                itemsIndexed(saved.messages) { index, message ->
+                    val selected = hit.takeIf { index == saved.messageIndex }
+                    SelectionContainer { EtaHistoricalSearchMessage(message, selected) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EtaHistoricalSearchMessage(message: EtaMessage, selected: EtaHistoryHit?) {
+    val colors = etaUi
+    Column(
+        Modifier.fillMaxWidth().background(if (selected != null) colors.accentSoft else colors.raised, RoundedCornerShape(9.dp))
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        val label = when (message.role) {
+            "user" -> R.string.eta_chat_user
+            "activity" -> R.string.eta_chat_activity_log
+            else -> R.string.eta_chat_assistant
+        }
+        EtaText(stringResource(label), size = 13, strong = true)
+        if (selected != null) EtaHistorySnippet(selected)
+        for (name in message.attachmentNames) EtaText(name, size = 13, color = colors.secondary)
+        if (message.text.isNotBlank()) EtaText(message.text, size = 14)
+        for (tool in message.journal) {
+            EtaText(tool.name, size = 13, strong = true)
+            tool.text?.takeIf(String::isNotBlank)?.let { EtaText(it, size = 13, color = colors.secondary) }
         }
     }
 }

@@ -174,6 +174,23 @@ class EtaLocalCodexProtocolTest {
         assertFalse(link.answer(ask.id, true))
     }
 
+    @Test fun recoveryActivityUsesOnlyStructuredFilePathsAndRetainsThemThroughCompletion() {
+        running()
+        val move = obj("path" to "/root/old.owl", "kind" to obj("type" to "update", "movePath" to "/root/new.owl"),
+            "diff" to "never save patch contents")
+        val extra = obj("path" to "notes.txt", "kind" to obj("type" to "add"))
+        val started = item("started", "type" to "fileChange", "id" to "file-1", "changes" to JSONArray().put(move).put(extra))
+            .single() as EtaLocalCodexEvent.Activity
+        assertEquals(listOf("/root/old.owl", "/root/new.owl", "notes.txt"), started.paths)
+        val completed = item("completed", "type" to "fileChange", "id" to "file-1", "status" to "failed")
+            .single() as EtaLocalCodexEvent.Activity
+        assertEquals(started.paths, completed.paths)
+        assertTrue(completed.completed && completed.failed)
+        val command = item("started", "type" to "commandExecution", "id" to "cmd-1", "command" to "touch /root/new.owl",
+            "changes" to JSONArray().put(move)).single() as EtaLocalCodexEvent.Activity
+        assertTrue(command.paths.isEmpty())
+    }
+
     private fun started(id: String = turn, owner: String = thread) =
         read("turn/started", obj("threadId" to owner, "turn" to obj("id" to id, "status" to "inProgress")))
 

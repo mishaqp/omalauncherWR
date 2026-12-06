@@ -1,0 +1,292 @@
+package dev.omalauncher.eta
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.R
+import kotlinx.coroutines.CancellationException
+
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery }
+
+@Composable
+internal fun EtaChatWorkPanels(
+    model: EtaChatModel,
+    panel: EtaWorkPanel,
+    onPanel: (EtaWorkPanel?) -> Unit,
+    onNewConversation: (EtaChatSeed) -> Unit,
+) {
+    val close = { onPanel(null) }
+    val back = { onPanel(EtaWorkPanel.Actions) }
+    when (panel) {
+        EtaWorkPanel.Actions -> EtaMobileSheet(stringResource(R.string.eta_chat_actions), onClose = close) {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item {
+                    EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_handoff_title), EtaIcon.Chat, enabled = model.hasChatContext) {
+                        onPanel(EtaWorkPanel.Handoff)
+                    }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_project_memory), EtaIcon.Star, detail = model.projectWorkspace) {
+                        onPanel(EtaWorkPanel.Memory)
+                    }
+                }
+                item {
+                    val title = if (model.contextBrief != null && !model.canCompactContext) R.string.eta_context_brief else R.string.eta_context_compact
+                    EtaActionRow(stringResource(title), EtaIcon.Collapse, enabled = model.canCompactContext || model.contextBrief != null) {
+                        onPanel(EtaWorkPanel.Compact)
+                    }
+                }
+            }
+        }
+        EtaWorkPanel.Materials -> EtaArtifactShelf(
+            model.artifactLibrary, onClose = close, onBack = back, onAttach = model::attachArtifact, backfill = model::backfillArtifacts,
+        )
+        EtaWorkPanel.Handoff -> EtaHandoffFlow(model, onClose = close, onBack = back) { seed ->
+            close()
+            onNewConversation(seed)
+        }
+        EtaWorkPanel.Compact -> EtaCompactContextPanel(model, close, back)
+        EtaWorkPanel.Memory -> EtaProjectNotesPanel(model, close, back)
+        EtaWorkPanel.Recovery -> {
+            var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
+            var loading by remember { mutableStateOf(true) }
+            var problem by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(model.sessionId) {
+                try {
+                    checks = model.inspectRecovery()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    problem = R.string.eta_recovery_read_failed
+                }
+                loading = false
+            }
+            EtaRecoverySheet(checks, loading, onClose = close, onContinue = {
+                close()
+                model.resumeInterrupted()
+            }, problem = problem, canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured)
+        }
+    }
+}
+
+@Composable
+private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = false)) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    val editable = model.canCompactContext
+    EtaMobileSheet(stringResource(R.string.eta_context_compact), onClose = onClose, onBack = onBack, secure = true) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f, fill = false),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { EtaWorkHint(R.string.eta_context_explain) }
+            item {
+                EtaField(text, { changed ->
+                    if (changed.length <= ETA_CONTEXT_BRIEF_LIMIT) {
+                        text = changed
+                        problem = null
+                    } else problem = R.string.eta_chat_input_limit
+                }, stringResource(R.string.eta_context_brief), modifier = Modifier.heightIn(min = 124.dp),
+                    enabled = editable, multiline = true)
+            }
+            if (problem != null) item { EtaWorkProblem(problem) }
+        }
+        EtaPill(stringResource(R.string.eta_context_apply), editable && etaContextBriefValid(text), primary = true,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+            model.compactContext(text) { error ->
+                if (error == null) onClose() else problem = error
+            }
+        }
+    }
+}
+
+@Composable
+private fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+    val path = model.projectWorkspace
+    var initial by remember(path) { mutableStateOf<String?>(null) }
+    var error by remember(path) { mutableStateOf<Int?>(null) }
+    var saving by remember(path) { mutableStateOf(false) }
+    LaunchedEffect(path) {
+        try {
+            initial = model.loadProjectNotes(path)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            error = R.string.eta_project_memory_storage
+        }
+    }
+    val loaded = initial
+    if (loaded == null) {
+        EtaMobileSheet(stringResource(R.string.eta_project_memory), onClose = onClose, onBack = onBack, secure = true) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (error == null) EtaWorkHint(R.string.settings_checking) else EtaWorkProblem(error)
+            }
+        }
+    } else EtaProjectMemorySheet(path, loaded, saving, error, onSave = { value ->
+        saving = true
+        model.saveProjectNotes(path, value) { problem ->
+            saving = false
+            error = problem
+            if (problem == null) onClose()
+        }
+    }, onClose = onClose, onBack = onBack)
+}
+
+private enum class EtaHandoffPanel { Review, Agent, ChatFiles, Shelf }
+
+@Composable
+private fun EtaHandoffFlow(
+    model: EtaChatModel,
+    onClose: () -> Unit,
+    onBack: () -> Unit,
+    onConfirm: (EtaChatSeed) -> Unit,
+) {
+    var panel by rememberSaveable { mutableStateOf(EtaHandoffPanel.Review) }
+    var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = true)) }
+    var selected by remember { mutableStateOf<EtaHandoffChoice?>(null) }
+    var files by remember { mutableStateOf<List<EtaAttachment>>(emptyList()) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    val consoles = EtaConsoleAgent.entries.filter { model.archAvailable && it != model.consoleAgent }
+    val profiles = model.profiles.filter { model.consoleAgent != null || it.profileKey != model.config?.profileKey }
+    val default = consoles.firstOrNull()?.let { EtaHandoffChoice(console = it) }
+        ?: profiles.firstOrNull()?.let { EtaHandoffChoice(profileKey = it.profileKey) }
+    val choice = selected ?: default
+    val currentFiles = (model.attachments + model.referenceImages).distinctBy(EtaAttachment::name)
+    val goReview = { panel = EtaHandoffPanel.Review }
+    val add = { file: EtaAttachment ->
+        val next = files + file
+        val valid = choice != null && files.none { it.name == file.name } &&
+            model.handoffSeed(choice, text.ifBlank { file.name }, next) != null
+        if (valid) {
+            files = next
+            error = null
+        } else error = R.string.eta_handoff_unavailable
+        valid
+    }
+    when (panel) {
+        EtaHandoffPanel.Agent -> EtaMobileSheet(stringResource(R.string.eta_chat_select_model), onClose = onClose, onBack = goReview) {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(consoles, key = EtaConsoleAgent::bin) { console ->
+                    EtaActionRow(stringResource(console.title), EtaIcon.Terminal, prominent = console == choice?.console) {
+                        selected = EtaHandoffChoice(console = console)
+                        error = null
+                        goReview()
+                    }
+                }
+                items(profiles, key = EtaConfig::profileKey) { profile ->
+                    EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = profile.profileKey == choice?.profileKey) {
+                        selected = EtaHandoffChoice(profileKey = profile.profileKey)
+                        error = null
+                        goReview()
+                    }
+                }
+                if (default == null) item { EtaWorkHint(R.string.eta_handoff_no_target) }
+            }
+        }
+        EtaHandoffPanel.ChatFiles -> EtaMobileSheet(stringResource(R.string.eta_handoff_chat_files), onClose = onClose, onBack = goReview) {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (error != null) item { EtaWorkProblem(error) }
+                items(currentFiles) { file ->
+                    EtaActionRow(file.name, if (file is EtaAttachment.Image) EtaIcon.Frame else EtaIcon.File,
+                        enabled = files.none { it.name == file.name }) {
+                        if (add(file)) goReview()
+                    }
+                }
+            }
+        }
+        EtaHandoffPanel.Shelf -> EtaArtifactShelf(
+            model.artifactLibrary, onClose = goReview, onBack = goReview, backfill = model::backfillArtifacts,
+            onAttach = add,
+        )
+        EtaHandoffPanel.Review -> EtaMobileSheet(stringResource(R.string.eta_handoff_title), onClose = onClose, onBack = onBack, secure = true) {
+            val label = choice?.console?.let { stringResource(it.title) }
+                ?: profiles.firstOrNull { it.profileKey == choice?.profileKey }?.modelLabel
+                ?: stringResource(R.string.eta_chat_select_model)
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item { EtaWorkHint(R.string.eta_handoff_explain) }
+                if (model.running) item { EtaWorkHint(R.string.eta_handoff_source_running) }
+                item {
+                    EtaActionRow(label, EtaIcon.Terminal, detail = model.projectWorkspace) { panel = EtaHandoffPanel.Agent }
+                }
+                item {
+                    EtaField(text, { value ->
+                        if (value.length <= ETA_CONTEXT_BRIEF_LIMIT) {
+                            text = value
+                            error = null
+                        } else error = R.string.eta_chat_input_limit
+                    }, stringResource(R.string.eta_handoff_capsule), modifier = Modifier.heightIn(min = 103.dp), multiline = true)
+                }
+                if (files.isNotEmpty()) item {
+                    EtaAttachmentTray(files, true, { file ->
+                        files = files.filterNot { it === file }
+                        error = null
+                    })
+                }
+                if (currentFiles.isNotEmpty()) item {
+                    EtaActionRow(stringResource(R.string.eta_handoff_chat_files), EtaIcon.File, enabled = choice != null) {
+                        panel = EtaHandoffPanel.ChatFiles
+                    }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File, enabled = choice != null) {
+                        panel = EtaHandoffPanel.Shelf
+                    }
+                }
+                if (error != null) item { EtaWorkProblem(error) }
+            }
+            EtaPill(stringResource(R.string.eta_handoff_open_draft), choice != null && etaContextBriefValid(text), primary = true,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                val seed = choice?.let { model.handoffSeed(it, text, files) }
+                if (seed != null) onConfirm(seed) else error = R.string.eta_handoff_unavailable
+            }
+        }
+    }
+}
+
+@Composable
+private fun EtaWorkProblem(problem: Int?) {
+    if (problem == null) return
+    val text = if (problem == R.string.eta_chat_input_limit) stringResource(problem, ETA_CONTEXT_BRIEF_LIMIT) else stringResource(problem)
+    EtaText(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 13, color = etaUi.danger)
+}
+
+@Composable
+private fun EtaWorkHint(label: Int) = EtaText(stringResource(label), size = 13, color = etaUi.secondary)

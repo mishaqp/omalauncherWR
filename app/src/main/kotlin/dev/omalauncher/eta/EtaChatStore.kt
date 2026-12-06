@@ -4,7 +4,10 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
-import dev.omalauncher.widgets.lang.sha256Hex
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -131,11 +134,11 @@ internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> = m
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")
 
-internal class EtaChatStore(context: Context, target: String?) {
+internal class EtaChatStore(context: Context, private val target: String?) {
     private val directory = File(context.noBackupFilesDir, "eta-chat-v1")
     private val configFile = AtomicFile(File(directory, "config.bin"))
     private val profilesFile = AtomicFile(File(directory, "profiles.bin"))
-    private val historyName = target?.let { "history-${sha256Hex(it.toByteArray())}.bin" } ?: "history.bin"
+    private val historyName = etaHistoryName(target)
     private val draftDirectory = File(directory, "drafts-v1")
     private val drafts = EtaDraftStorage(
         historyName, files,
@@ -156,6 +159,74 @@ internal class EtaChatStore(context: Context, target: String?) {
     fun saveDraft(id: String, value: EtaDraft?) = drafts.save(id, value)
 
     fun draftConversations(): List<EtaConversationSummary> = drafts.conversations()
+
+    fun privateFiles(namespace: String, perTarget: Boolean = false): EtaPrivateFiles {
+        require(namespace.matches(Regex("[a-z][a-z0-9-]{0,40}")))
+        val folder = File(directory, namespace)
+        val prefix = if (perTarget) "$historyName-" else ""
+        return object : EtaPrivateFiles {
+            private fun file(name: String): AtomicFile {
+                require(name.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")))
+                return AtomicFile(File(folder, prefix + name))
+            }
+
+            override fun read(name: String, maxBytes: Int): ByteArray? {
+                require(maxBytes in 0..Int.MAX_VALUE - IV_BYTES - 16)
+                return readBytes(file(name), maxBytes + IV_BYTES + 16)
+            }
+
+            override fun write(name: String, bytes: ByteArray) = writeBytes(file(name), bytes)
+
+            override fun delete(name: String) = delete(file(name))
+
+            override fun names(): List<String> = folder.list()?.mapNotNull { name ->
+                name.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.removeSuffix(".new")?.removeSuffix(".bak")
+            }?.distinct().orEmpty()
+
+            override fun <T> locked(action: () -> T): T = synchronized(files, action)
+        }
+    }
+
+    suspend fun searchHistory(query: String, knownTargets: Collection<String>): List<EtaHistoryHit> {
+        val needle = etaHistoryQuery(query)
+        if (needle.isEmpty()) return emptyList()
+        return withContext(Dispatchers.IO) {
+            val searchContext = currentCoroutineContext()
+            val scopes = etaHistoryScopes(directory.list().orEmpty().asIterable(), knownTargets + listOfNotNull(target), historyName)
+            if (scopes.isEmpty()) return@withContext emptyList()
+            val searchKey = key(createIfMissing = false)
+            searchEtaHistory(needle, scopes, { scope -> searchArchive(scope.historyName) { searchKey } }, searchContext::ensureActive)
+        }
+    }
+
+    suspend fun historicalSearchMessages(hit: EtaHistoryHit): EtaHistoricalSearchTranscript? = withContext(Dispatchers.IO) {
+        if (!hit.historicalOnly || !etaHistoryNameValid(hit.scopeName)) return@withContext null
+        val searchKey = etaTryReadHistory { key(createIfMissing = false) } ?: return@withContext null
+        val row = etaTryReadHistory { searchArchive(hit.scopeName) { searchKey }.searchConversation(hit.conversationId) }
+            ?: return@withContext null
+        val index = etaHistoryMessageIndex(hit, row.messages) ?: return@withContext null
+        EtaHistoricalSearchTranscript(row.messages, index)
+    }
+
+    private fun searchArchive(name: String, key: () -> SecretKey): EtaConversationArchive {
+        require(etaHistoryNameValid(name))
+        return EtaConversationArchive(name, { file, limit -> readSearchArchiveFile(file, limit, key) },
+            { _, _ -> error("Search archive is read-only") }, { error("Search archive is read-only") })
+    }
+
+    private fun readSearchArchiveFile(name: String, limit: Int, key: () -> SecretKey): String? = synchronized(files) {
+        val backup = File(directory, "$name.bak")
+        val file = backup.takeIf(File::exists) ?: File(directory, name)
+        val bytes = try {
+            file.inputStream().use { input ->
+                if (input.channel.size() !in (IV_BYTES + 16L)..limit.toLong()) throw IOException("Invalid Eta data length")
+                input.readBytes()
+            }
+        } catch (_: FileNotFoundException) {
+            return@synchronized null
+        }
+        decrypt(name, bytes, key()).decodeToString(throwOnInvalidSequence = true)
+    }
 
     private fun legacyConfig(): EtaConfig? = read(configFile, 8192)?.let { text ->
         val data = JSONObject(text)
@@ -221,10 +292,14 @@ internal class EtaChatStore(context: Context, target: String?) {
             if (file.baseFile.exists()) throw IOException("Eta data could not be opened")
             return@synchronized null
         }
+        decrypt(file.baseFile.name, bytes, key())
+    }
+
+    private fun decrypt(name: String, bytes: ByteArray, key: SecretKey): ByteArray {
         val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES))
-        cipher.updateAAD(file.baseFile.name.toByteArray())
-        cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes, 0, IV_BYTES))
+        cipher.updateAAD(name.toByteArray())
+        return cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
     }
 
     private fun write(file: AtomicFile, text: String) = writeBytes(file, text.encodeToByteArray())
@@ -257,9 +332,10 @@ internal class EtaChatStore(context: Context, target: String?) {
         const val IV_BYTES = 12
         val files = Any()
 
-        fun key(): SecretKey {
+        fun key(createIfMissing: Boolean = true): SecretKey {
             val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+            if (!createIfMissing) throw IOException("Missing Eta archive key")
             val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)

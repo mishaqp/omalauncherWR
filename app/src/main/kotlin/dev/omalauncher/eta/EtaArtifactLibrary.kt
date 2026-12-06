@@ -1,0 +1,288 @@
+package dev.omalauncher.eta
+
+import androidx.annotation.WorkerThread
+import dev.omalauncher.linux.GuestFs
+import dev.omalauncher.upgrade.Versioned
+import dev.omalauncher.upgrade.mapObjects
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal enum class EtaArtifactKind { File, Image, Report }
+
+internal data class EtaArtifact(
+    val id: String,
+    val kind: EtaArtifactKind,
+    val format: EtaArtifactFormat,
+    val name: String,
+    val label: String,
+    val sizeBytes: Int,
+    val chatId: String,
+    val chatTitle: String,
+    val revision: String?,
+    val version: Int,
+)
+
+internal class EtaArtifactLibrary(
+    private val vault: EtaPrivateFiles,
+    private val readWorkspaceFile: (File, Int) -> ByteArray? = ::readEtaArtifactWorkspaceFile,
+) {
+    private data class Origin(val id: String, val title: String, val revision: String?, val scope: String)
+    private data class Record(val artifact: EtaArtifact, val group: String, val hash: String, val blob: String)
+    private data class Index(val rows: List<Record>, val backfilled: List<String>)
+
+    val changes: StateFlow<Int> get() = epoch
+
+    @WorkerThread
+    fun entries(): List<EtaArtifact> = vault.locked {
+        val index = readIndex()
+        val live = index.rows.mapTo(HashSet(), Record::blob)
+        vault.names().asSequence().filter { it.startsWith(BLOB_PREFIX) && uuid.matches(it.removePrefix(BLOB_PREFIX)) && it !in live }
+            .forEach(::forgetBlob)
+        index.rows.map(Record::artifact)
+    }
+
+    @WorkerThread
+    fun bytes(artifact: EtaArtifact): ByteArray? = vault.locked {
+        val row = readIndex().rows.firstOrNull { it.artifact.id == artifact.id } ?: return@locked null
+        val size = row.artifact.sizeBytes
+        vault.read(row.blob, size)?.takeIf { it.size == size && etaArtifactDigest(it) == row.hash }
+    }
+
+    @WorkerThread
+    fun collectCompleted(
+        chatId: String,
+        chatTitle: String?,
+        revision: String?,
+        workspace: String?,
+        answer: String,
+        sentImages: List<EtaAttachment.Image>,
+        guestFs: GuestFs? = null,
+        outputPaths: List<String> = emptyList(),
+        scope: String? = null,
+    ) {
+        require(etaConversationIdValid(chatId))
+        val origin = origin(chatId, chatTitle, revision, scope)
+        publishChanges { changed ->
+            if (saveReport(origin, answer)) changed()
+            for (image in sentImages.take(ETA_ATTACHMENT_IMAGE_COUNT)) {
+                if (saveImage(origin, image)) changed()
+            }
+            if (guestFs == null || workspace == null) return@publishChanges
+            val candidates = (outputPaths.take(ETA_ARTIFACT_LINK_LIMIT) + etaArtifactLinkedPaths(answer))
+                .mapNotNull { etaArtifactWorkspacePath(workspace, it) }.distinct().take(ETA_ARTIFACT_LINK_LIMIT)
+            var readBudget = RUN_FILE_BYTES
+            var captures = 0
+            for (path in candidates) {
+                val file = etaArtifactWorkspaceFile(guestFs, workspace, path) ?: continue
+                val format = EtaArtifactFormat.of(file.name) ?: continue
+                val limit = minOf(readBudget, format.sizeLimit)
+                val bytes = readWorkspaceFile(file, limit)?.takeIf { it.size in 1..limit } ?: continue
+                readBudget -= bytes.size
+                if (format.matches(bytes)) {
+                    val name = etaAttachmentName(file.name, image = false)
+                    if (save(origin, EtaArtifactKind.File, format, name, name, path, bytes)) changed()
+                    captures++
+                }
+                if (captures >= RUN_FILE_LIMIT || readBudget == 0) break
+            }
+        }
+    }
+
+    @WorkerThread
+    fun backfill(archive: EtaConversationArchive, scope: String? = null) {
+        val marker = scopeKey(scope)
+        if (vault.locked { marker in readIndex().backfilled }) return
+        publishChanges { changed ->
+            for (chat in archive.conversations().take(BACKFILL_CHAT_LIMIT)) {
+                val history = runCatching { archive.history(chat.id) }.getOrNull() ?: continue
+                val origin = origin(chat.id, chat.title, null, scope)
+                val starts = history.messages.indices.filter { index ->
+                    history.messages[index].let { it.role == "user" && !it.liveClarification && !it.recoveryContinuation }
+                }
+                for (i in starts.indices.reversed().take(BACKFILL_TURN_LIMIT)) {
+                    val turn = history.messages.subList(starts[i], starts.getOrElse(i + 1) { history.messages.size })
+                    if (!history.inFlight || i != starts.lastIndex) {
+                        val answer = turn.lastOrNull { it.role == "assistant" && it.text.isNotBlank() }?.text
+                        if (answer != null && saveReport(origin, answer, historical = true)) changed()
+                    }
+                    val setId = turn.firstNotNullOfOrNull(EtaMessage::imageSetId) ?: continue
+                    val images = runCatching { archive.sentImages(chat.id, setId) }.getOrNull().orEmpty()
+                    for (image in images) if (saveImage(origin, image, historical = true)) changed()
+                }
+            }
+            vault.locked {
+                val index = readIndex()
+                if (marker !in index.backfilled) writeIndex(index.copy(backfilled = (listOf(marker) + index.backfilled).take(BACKFILL_SCOPE_LIMIT)))
+            }
+        }
+    }
+
+    private fun saveImage(origin: Origin, image: EtaAttachment.Image, historical: Boolean = false): Boolean {
+        val format = EtaArtifactFormat.Jpeg
+        if (image.jpeg.size > 350 * 1024 || !format.matches(image.jpeg)) return false
+        val name = etaAttachmentName(image.name, image = true)
+        return save(origin, EtaArtifactKind.Image, format, name, name, "$name/${etaArtifactDigest(image.jpeg)}", image.jpeg, historical)
+    }
+
+    private fun saveReport(origin: Origin, answer: String, historical: Boolean = false): Boolean {
+        if (answer.length > ETA_ARTIFACT_TEXT_BYTES) return false
+        val text = answer.trim()
+        if (!etaArtifactSubstantive(text)) return false
+        val bytes = text.encodeToByteArray()
+        if (!EtaArtifactFormat.Markdown.matches(bytes)) return false
+        val label = text.lineSequence().take(12).filterNot { "](" in it || "file:" in it || "sandbox:" in it || "content:" in it }
+            .map { artifactLabel(it.trimStart(' ', '#', '>', '*', '`'), 72) }
+            .firstOrNull { it.isNotBlank() }.orEmpty()
+        return save(origin, EtaArtifactKind.Report, EtaArtifactFormat.Markdown, "report.md", label,
+            etaArtifactDigest(bytes), bytes, historical)
+    }
+
+    private fun save(
+        origin: Origin, kind: EtaArtifactKind, format: EtaArtifactFormat, name: String, label: String,
+        source: String, bytes: ByteArray, historical: Boolean = false,
+    ): Boolean = vault.locked {
+        val index = readIndex()
+        val hash = etaArtifactDigest(bytes)
+        val group = etaArtifactDigest("${origin.scope}\u0000${origin.id}\u0000${kind.name}\u0000$source".encodeToByteArray())
+        val versions = index.rows.filter { it.group == group }
+        val duplicate = versions.firstOrNull { it.hash == hash }
+        if (duplicate != null) {
+            if (duplicate.artifact.revision != null || origin.revision == null || historical) return@locked false
+            val updated = duplicate.copy(artifact = duplicate.artifact.copy(chatTitle = origin.title, revision = origin.revision))
+            writeIndex(index.copy(rows = listOf(updated) + index.rows.filterNot { it == duplicate }))
+            return@locked true
+        }
+        if (historical && index.rows.size >= RECORD_LIMIT) return@locked false
+        val known = index.rows.firstOrNull { it.hash == hash }
+        val blob = known?.blob ?: BLOB_PREFIX + UUID.randomUUID()
+        val version = (versions.maxOfOrNull { it.artifact.version } ?: 0) + 1
+        val artifact = EtaArtifact(UUID.randomUUID().toString(), kind, format, name, label, bytes.size, origin.id,
+            origin.title, origin.revision, version)
+        val item = Record(artifact, group, hash, blob)
+        val rows = if (historical) index.rows + item else listOf(item) + index.rows
+        val seen = HashSet<String>()
+        var storedBytes = 0
+        val next = rows.take(RECORD_LIMIT).takeWhile { row ->
+            if (seen.add(row.blob)) storedBytes += row.artifact.sizeBytes
+            storedBytes <= STORE_LIMIT_BYTES
+        }
+        if (item !in next) return@locked false
+        if (known == null) vault.write(blob, bytes)
+        try {
+            writeIndex(index.copy(rows = next))
+        } catch (failure: Exception) {
+            if (known == null) forgetBlob(blob)
+            throw failure
+        }
+        val live = next.mapTo(HashSet(), Record::blob)
+        index.rows.asSequence().map(Record::blob).distinct().filter { it !in live }.forEach(::forgetBlob)
+        true
+    }
+
+    private fun forgetBlob(name: String) {
+        try {
+            vault.delete(name)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun origin(id: String, title: String?, revision: String?, scope: String?) = Origin(
+        id, artifactLabel(title.orEmpty(), 96), revision?.takeIf { it == "original" || uuid.matches(it) }, scopeKey(scope),
+    )
+
+    private fun scopeKey(scope: String?) = etaArtifactDigest((if (scope == null) "main" else "target\u0000$scope").encodeToByteArray())
+
+    private fun writeIndex(index: Index) {
+        val data = JSONObject().put("backfilled", JSONArray(index.backfilled)).put("items", JSONArray(index.rows.map { row ->
+            val artifact = row.artifact
+            JSONObject().put("id", artifact.id).put("kind", artifact.kind.name).put("format", artifact.format.name)
+                .put("name", artifact.name).put("label", artifact.label).put("size", artifact.sizeBytes)
+                .put("chat", artifact.chatId).put("title", artifact.chatTitle).put("revision", artifact.revision)
+                .put("version", artifact.version).put("group", row.group).put("hash", row.hash).put("blob", row.blob)
+        }))
+        val bytes = Versioned.write(SCHEMA, data).encodeToByteArray()
+        if (bytes.size > INDEX_LIMIT) throw IOException("Artifact index is too large")
+        vault.write(INDEX_NAME, bytes)
+    }
+
+    private fun readIndex(): Index {
+        val bytes = vault.read(INDEX_NAME, INDEX_LIMIT) ?: return Index(emptyList(), emptyList())
+        val data = Versioned.read(bytes.decodeToString(), SCHEMA) as? JSONObject ?: throw IOException("Unreadable artifact index")
+        val items = data.getJSONArray("items")
+        if (items.length() > RECORD_LIMIT) throw IOException("Artifact index has too many entries")
+        return Index(items.mapObjects(::readRecord), data.optJSONArray("backfilled")?.let { values ->
+            (0 until minOf(values.length(), BACKFILL_SCOPE_LIMIT)).mapNotNull { i -> values.optString(i).takeIf(digest::matches) }
+        }.orEmpty())
+    }
+
+    private fun readRecord(row: JSONObject): Record? {
+        val id = row.getString("id")
+        val kind = EtaArtifactKind.valueOf(row.getString("kind"))
+        val format = EtaArtifactFormat.valueOf(row.getString("format"))
+        val name = row.getString("name")
+        val size = row.getInt("size")
+        val chatId = row.getString("chat")
+        val version = row.getInt("version")
+        val group = row.getString("group")
+        val hash = row.getString("hash")
+        val blob = row.getString("blob")
+        if (!uuid.matches(id) || !etaConversationIdValid(chatId) || !digest.matches(group) || !digest.matches(hash) ||
+            !blob.startsWith(BLOB_PREFIX) || !uuid.matches(blob.removePrefix(BLOB_PREFIX)) ||
+            size !in 1..format.sizeLimit || version !in 1 until Int.MAX_VALUE ||
+            name != etaAttachmentName(name, image = false) || EtaArtifactFormat.of(name) != format) return null
+        val revision = (row.opt("revision") as? String)?.takeIf { it == "original" || uuid.matches(it) }
+        val item = EtaArtifact(id, kind, format, name, artifactLabel(row.optString("label"), 96), size,
+            chatId, artifactLabel(row.optString("title"), 96), revision, version)
+        return Record(item, group, hash, blob)
+    }
+
+    private inline fun publishChanges(block: (() -> Unit) -> Unit) {
+        var changed = false
+        try {
+            block { changed = true }
+        } finally {
+            if (changed) epoch.update { it + 1 }
+        }
+    }
+
+    private companion object {
+        const val INDEX_NAME = "artifact-index-v1"
+        const val BLOB_PREFIX = "artifact-blob-"
+        const val SCHEMA = 1
+        const val INDEX_LIMIT = 256 * 1024
+        const val RECORD_LIMIT = 96
+        const val STORE_LIMIT_BYTES = 48 * 1024 * 1024
+        const val RUN_FILE_BYTES = 12 * 1024 * 1024
+        const val RUN_FILE_LIMIT = 5
+        const val BACKFILL_CHAT_LIMIT = 6
+        const val BACKFILL_TURN_LIMIT = 3
+        const val BACKFILL_SCOPE_LIMIT = 64
+        val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+        val digest = Regex("[0-9a-f]{64}")
+        val epoch = MutableStateFlow(0)
+    }
+}
+
+private fun etaArtifactDigest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+
+private fun artifactLabel(value: String, limit: Int): String = value.etaTextPrefix(limit).lineSequence().firstOrNull().orEmpty()
+    .filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }.trim()
+
+private val reportLine = Regex("""^(?:#{1,6}\s+|[-*+]\s+|\d+\.\s+|\x60{3}|~{3}|\|)""")
+
+private fun etaArtifactSubstantive(text: String): Boolean {
+    if (text.length >= 140) return true
+    val lines = text.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+    if (lines.size >= 2 && text.length >= 24 && lines.any(reportLine::containsMatchIn)) return true
+    if (lines.size >= 3 && text.length >= 50) return true
+    return text.length >= 45 && text.count { char ->
+        char in '\u3040'..'\u30ff' || char in '\u3400'..'\u9fff' || char in '\uac00'..'\ud7af'
+    } * 2 >= text.length
+}

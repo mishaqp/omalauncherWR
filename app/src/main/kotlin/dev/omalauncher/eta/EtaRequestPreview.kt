@@ -39,6 +39,18 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
     val canEditImages = model.canEditAttachments && model.supportsImages
     val canRefreshOptions = model.canChooseOptions && model.archAvailable
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
+    var notes by remember(model.sessionId, model.projectWorkspace) { mutableStateOf<String?>(null) }
+    var showNotes by remember { mutableStateOf(false) }
+    var showBrief by remember { mutableStateOf(false) }
+    LaunchedEffect(model.sessionId, model.projectWorkspace) {
+        try {
+            notes = model.loadProjectNotes(model.projectWorkspace).takeIf(String::isNotBlank)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            notes = null
+        }
+    }
     LaunchedEffect(console, options.model, canRefreshOptions) {
         if (console != null && canRefreshOptions) model.refreshConsoleOptions(options.model)
     }
@@ -62,6 +74,20 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
                     } else {
                         EtaText(stringResource(R.string.eta_chat_select_model), size = 17, strong = true)
                     }
+                }
+            }
+            model.contextBrief?.let { brief ->
+                item {
+                    EtaActionRow(stringResource(R.string.eta_context_brief), EtaIcon.Chat) { showBrief = !showBrief }
+                    if (showBrief) EtaText(brief, Modifier.padding(8.dp), size = 14)
+                }
+            }
+            notes?.let { memory ->
+                item {
+                    EtaActionRow(stringResource(R.string.eta_project_memory), EtaIcon.Star, detail = model.projectWorkspace) {
+                        showNotes = !showNotes
+                    }
+                    if (showNotes) EtaText(memory, Modifier.padding(8.dp), size = 14)
                 }
             }
             item { EtaRequestHeading(R.string.eta_request_send_files) }

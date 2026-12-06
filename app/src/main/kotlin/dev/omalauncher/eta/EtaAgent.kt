@@ -75,7 +75,7 @@ internal class EtaAgent(
         attachments: List<EtaAttachment>,
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
-    ): String = run(config, history, prompt, systemContext, attachments, false, onTranscript, onEvent)
+    ): String = run(config, history, prompt, systemContext, attachments, false, onTranscript = onTranscript, onEvent = onEvent)
 
     suspend fun run(
         config: EtaConfig,
@@ -84,6 +84,7 @@ internal class EtaAgent(
         systemContext: String,
         attachments: List<EtaAttachment> = emptyList(),
         confirmedHomeContinuation: Boolean = false,
+        extraContext: String = "",
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
     ): String {
@@ -97,6 +98,7 @@ internal class EtaAgent(
 
         val messages = JSONArray().put(message("system", systemPrompt))
         if (systemContext.isNotBlank()) messages.put(message("system", systemContext.take(16 * 1024)))
+        if (extraContext.isNotBlank()) messages.put(message("system", extraContext.etaTextPrefix(24 * 1024)))
         AgentConversationCodec.restore(history, config.provider).forEach(messages::put)
         val user = if (attachments.isEmpty()) message("user", prompt) else withContext(Dispatchers.Default) {
             etaAttachmentMessage(prompt, attachments, config.provider)

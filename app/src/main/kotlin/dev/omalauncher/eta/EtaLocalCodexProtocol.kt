@@ -12,6 +12,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class Text(val delta: String) : EtaLocalCodexEvent
     data class Activity(
         val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val toolId: String? = null,
+        val paths: List<String> = emptyList(),
     ) : EtaLocalCodexEvent
     data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
@@ -28,6 +29,7 @@ internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.m
 internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
     private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, Limited, Ended }
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
+    private data class FileChange(val detail: String, val paths: List<String>)
 
     private var state = State.Idle
     private var resume: String? = null
@@ -55,7 +57,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     private val approvals = mutableMapOf<String, Any>()
     private var nextApproval = 0
     private val commands = mutableMapOf<String, String>()
-    private val changes = mutableMapOf<String, String>()
+    private val changes = mutableMapOf<String, FileChange>()
     private val texts = linkedMapOf<String, StringBuilder>()
     private var finalItem: String? = null
     private var lastItem: String? = null
@@ -380,6 +382,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             val full = item.opt("text") as? String ?: return emptyList()
             return if (done) agentText(id, full, complete = true) else emptyList()
         }
+        var paths = emptyList<String>()
         val detail = when (kind) {
             "commandExecution" -> {
                 val command = item.opt("command") as? String
@@ -390,12 +393,13 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
                 (item.optJSONArray("commandActions")?.optJSONObject(0)?.opt("type") as? String).orEmpty().take(80)
             }
             "fileChange" -> {
-                val paths = fileChanges(item)
-                if (!done && paths != null) {
+                val metadata = fileChanges(item)
+                paths = (changes[id]?.paths.orEmpty() + metadata?.paths.orEmpty()).distinct().take(ETA_RECOVERY_FILE_LIMIT)
+                if (!done && metadata != null) {
                     if (id !in changes && changes.size >= 256) return fail("protocol_limit")
-                    changes[id] = paths
+                    changes[id] = metadata.copy(paths = paths)
                 }
-                paths.orEmpty().etaTextPrefix(240)
+                metadata?.detail.orEmpty().etaTextPrefix(240)
             }
             "mcpToolCall" -> listOfNotNull(item.opt("server") as? String, item.opt("tool") as? String).joinToString(" / ").etaTextPrefix(240)
             "webSearch" -> (item.opt("query") as? String).orEmpty().etaTextPrefix(240)
@@ -407,7 +411,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             commands.remove(id)
             changes.remove(id)
         }
-        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id))
+        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths))
     }
 
     private fun agentText(id: String, text: String, complete: Boolean): List<EtaLocalCodexEvent> {
@@ -468,7 +472,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         val cmd = method == COMMAND_APPROVAL
         val reason = params.opt("reason") as? String
         val body = if (id == null) null else if (cmd) commandApproval(params, id) else {
-            if (params.isNull("grantRoot")) changes[id] else null
+            if (params.isNull("grantRoot")) changes[id]?.detail else null
         }
         if (body == null || approvals.size >= 16 || (reason != null && !displayable(reason))) {
             decision(rpc, false)
@@ -495,10 +499,11 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         return "$directory\n$command"
     }
 
-    private fun fileChanges(item: JSONObject): String? {
+    private fun fileChanges(item: JSONObject): FileChange? {
         val entries = item.optJSONArray("changes") ?: return null
         if (entries.length() !in 1..64) return null
         val result = mutableListOf<String>()
+        val paths = linkedSetOf<String>()
         for (i in 0 until entries.length()) {
             val change = entries.optJSONObject(i) ?: return null
             val path = change.opt("path") as? String ?: return null
@@ -509,8 +514,11 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
             if (path.isBlank() || !displayable(path) || path.any(Char::isISOControl) ||
                 to != null && (to.isBlank() || !displayable(to) || to.any(Char::isISOControl))) return null
             result.add("$type $path" + if (to == null) "" else " → $to")
+            etaRecoveryPathCandidate(path)?.let(paths::add)
+            to?.let(::etaRecoveryPathCandidate)?.let(paths::add)
         }
-        return result.joinToString("\n").takeIf(::displayable)
+        val detail = result.joinToString("\n").takeIf(::displayable) ?: return null
+        return FileChange(detail, paths.take(ETA_RECOVERY_FILE_LIMIT))
     }
 
     private fun catalogue(result: JSONObject?): List<EtaLocalCodexEvent> {

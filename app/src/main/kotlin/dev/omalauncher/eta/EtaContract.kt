@@ -56,6 +56,7 @@ internal data class EtaMessage(
     val liveClarification: Boolean = false,
     val imageSetId: String? = null,
     val journal: List<EtaToolCard> = emptyList(),
+    val requestId: String? = null,
 )
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
@@ -107,6 +108,6 @@ internal sealed interface EtaEvent {
     data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0) : EtaEvent
     data class Summary(val text: String) : EtaEvent
     data class Text(val delta: String) : EtaEvent
-    data class ToolStarted(val name: String) : EtaEvent
+    data class ToolStarted(val name: String, val expectedWrite: EtaExpectedWrite? = null) : EtaEvent
     data class ToolFinished(val name: String, val result: EtaToolResult) : EtaEvent
 }

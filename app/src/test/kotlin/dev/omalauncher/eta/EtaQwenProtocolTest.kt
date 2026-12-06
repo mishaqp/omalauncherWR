@@ -68,6 +68,29 @@ class EtaQwenProtocolTest {
             tool("tool_call", "tool-c", "pending", "edit", "Third"))
     }
 
+    @Test fun recoveryActivityUsesStructuredEditLocationsAndKeepsTerminalUpdatesDeduplicated() {
+        open()
+        opened()
+        protocol.turn("Update both files", emptyList())
+        fun metadata(type: String, status: String) = JSONObject().put("sessionUpdate", type)
+            .put("toolCallId", "edit-1").put("status", status)
+        val started = metadata("tool_call", "in_progress").put("kind", "edit").put("title", "Edit /not-evidence")
+            .put("locations", JSONArray().put(JSONObject().put("path", "/root/alpha.txt")))
+            .put("rawInput", JSONObject().put("path", "/raw-input"))
+        val start = update(id, started).single() as EtaLocalCodexEvent.Activity
+        assertEquals(listOf("/root/alpha.txt"), start.paths)
+        assertTrue(update(id, started).isEmpty())
+        val done = metadata("tool_call_update", "completed").put("content", JSONArray()
+            .put(JSONObject().put("type", "diff").put("path", "/root/beta.txt").put("newText", "private bytes"))
+            .put(JSONObject().put("type", "content").put("path", "/not-edit-metadata")))
+        assertEquals(listOf(start.copy(completed = true, paths = listOf("/root/alpha.txt", "/root/beta.txt"))), update(id, done))
+        assertTrue(update(id, done).isEmpty())
+        assertTrue(update(id, metadata("tool_call_update", "in_progress").put("kind", "execute")).isEmpty())
+        val command = update(id, JSONObject(started.toString()).put("toolCallId", "command").put("kind", "execute"))
+            .single() as EtaLocalCodexEvent.Activity
+        assertTrue(command.paths.isEmpty())
+    }
+
     @Test fun clientAnswerLimitPreservesTheFullUnicodePrefixAndCanCancelTheTurn() {
         open()
         opened()

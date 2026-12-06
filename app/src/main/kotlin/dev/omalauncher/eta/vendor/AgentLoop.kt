@@ -13,6 +13,7 @@ import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
 import dev.omalauncher.eta.EtaToolResult
 import dev.omalauncher.eta.EtaTools
+import dev.omalauncher.eta.etaExpectedWrite
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -135,7 +136,9 @@ internal class AgentLoop(
                 call.name !in availableToolNames -> rejectedToolOutcome("TOOL_NOT_AVAILABLE", "Unknown tool")
                 else -> null
             }
-            onEvent(EtaEvent.ToolStarted(call.name))
+            onEvent(EtaEvent.ToolStarted(call.name,
+                if (outcome == null && call.name == "arch_write_file") (jsonValue(call.argumentsJson) as? JSONObject)?.let(::etaExpectedWrite)
+                else null))
             val (result, code) = outcome ?: executeTool(call)
             currentCoroutineContext().ensureActive()
             val payload = jsonValue(result.text)

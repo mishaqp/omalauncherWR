@@ -53,6 +53,7 @@ internal fun EtaChatScreen(
     onCodexLogin: () -> Unit,
     onLiveCapture: () -> Unit,
     onSelectConversation: (String) -> Unit,
+    onHistoryHit: (EtaHistoryHit) -> Unit,
     onNewConversation: (EtaChatSeed) -> Unit,
 ) {
     val colors = etaUi
@@ -69,6 +70,7 @@ internal fun EtaChatScreen(
     var focusOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var workspaceOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var requestPreviewOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
+    var workPanel by rememberSaveable(sessionId) { mutableStateOf<EtaWorkPanel?>(null) }
     val canNavigate = !model.loading
     val canEditSettings = model.canChooseOptions
     val title = model.conversations.firstOrNull { it.id == sessionId }
@@ -104,7 +106,7 @@ internal fun EtaChatScreen(
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
     val overlayOpen = paneOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear ||
-        attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen
+        attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen || workPanel != null
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
         focus.clearFocus()
@@ -165,7 +167,7 @@ internal fun EtaChatScreen(
                 }
             }
             if (model.hasInterruptedRun && !model.running) {
-                EtaInterruptedRunCard(model.lastStep, canEditSettings && model.configured, model::resumeInterrupted)
+                EtaInterruptedRunCard(model.lastStep, canEditSettings && model.configured) { workPanel = EtaWorkPanel.Recovery }
             }
             key(sessionId) {
                 EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPreview = { requestPreviewOpen = true },
@@ -183,6 +185,11 @@ internal fun EtaChatScreen(
             canPin = model::canPinConversation,
             captureDisplayName = model::captureDisplayName,
             historyStatus = model::historyStatus,
+            scopeTarget = model.historyTarget,
+            searchHistory = model::searchHistory,
+            historicalSearchMessages = model::historicalSearchMessages,
+            onSearchHit = { hit -> paneOpen = false; onHistoryHit(hit) },
+            onChatActions = { paneOpen = false; workPanel = EtaWorkPanel.Actions },
             onPin = model::setConversationPinned,
             onSelect = { id -> paneOpen = false; onSelectConversation(id) },
             onNew = { paneOpen = false; onNewConversation(EtaChatSeed(restoreLegacyDraft = false)) },
@@ -252,6 +259,9 @@ internal fun EtaChatScreen(
     if (requestPreviewOpen) {
         EtaRequestPreview(model) { requestPreviewOpen = false }
     }
+    workPanel?.let { panel ->
+        EtaChatWorkPanels(model, panel, onPanel = { workPanel = it }, onNewConversation = onNewConversation)
+    }
     if (settingsOpen) {
         EtaChatSettingsSheet(canConfigure = canEditSettings, onAppearance = { settingsOpen = false; appearanceOpen = true },
             onProviders = openConfiguration, onClose = { settingsOpen = false })
@@ -305,7 +315,7 @@ private fun EtaInterruptedRunCard(step: EtaSavedStep?, canResume: Boolean, onRes
             val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
             EtaText(stringResource(label, step.label), color = colors.text, size = 13, maxLines = 3)
         }
-        EtaPill(stringResource(R.string.eta_console_continue), canResume, primary = true,
+        EtaPill(stringResource(R.string.eta_recovery_review), canResume, primary = true,
             modifier = Modifier.align(Alignment.End), onClick = onResume)
     }
 }

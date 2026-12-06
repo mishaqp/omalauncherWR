@@ -66,6 +66,14 @@ class EtaChatActivity : InstantActivity() {
                         appearancePrefs.edit().putString("theme", selection.theme.name).putBoolean("monochrome", selection.monochrome).apply()
                     }, onClose = close,
                     onSelectConversation = { id -> showChat(current.entry, id) },
+                    onHistoryHit = { hit ->
+                        if (!hit.historicalOnly) {
+                            val entry = current.entry.takeIf { it.target == hit.target }
+                                ?: EtaLaunchContext(if (hit.target == null) EtaEntryOrigin.Settings else EtaEntryOrigin.Widget,
+                                    hit.target, null, null)
+                            showChat(entry, hit.conversationId, hit = hit)
+                        }
+                    },
                     onNewConversation = { seed -> showChat(current.entry, UUID.randomUUID().toString(), seed) },
                     onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
                     onLiveCapture = {
@@ -125,13 +133,14 @@ class EtaChatActivity : InstantActivity() {
         }
     }
 
-    private fun showChat(entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed()) {
+    private fun showChat(entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed(), hit: EtaHistoryHit? = null) {
         val previous = surface
         if (previous?.entry?.target != entry.target || previous?.model?.sessionId != id) {
             previous?.model?.closeSurface()
         }
         val next = EtaChatSessions.open(applicationContext, runtime, entry, id, seed)
         next.reopen(entry)
+        hit?.let(next::jumpToHistory)
         if (started) next.setSurfaceVisible(true)
         surface = Surface(next, entry, ++generation)
     }

@@ -1,0 +1,209 @@
+package dev.omalauncher.eta
+
+import dev.omalauncher.linux.GuestFs
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EtaArtifactLibraryTest {
+    private val chat = "22222222-3333-4444-8555-666666666666"
+    private val revision = "33333333-4444-4555-8666-777777777777"
+    private val workspace = "/root/project"
+    private val sampleImage = EtaAttachment.Image("screen.jpg", byteArrayOf(255.toByte(), 216.toByte(), 255.toByte(), 217.toByte()))
+
+    @Test fun findsExplicitLocalMarkdownLinksOutsideCode() {
+        val answer = """
+            [report](./build/report.md)
+            ![screenshot](<file:///root/project/build/home page.png>)
+            [bundle][output]
+            [same](./build/report.md)
+            [remote](https://example.com/report.md)
+            [authority](file://external/root/project/report.md)
+            [android](content://files/root/project/report.md)
+            [encoded separator](build%2Freport.md)
+            [query](build/report.md?foo=bar)
+            [fragment](build/report.md#remote)
+            `[example](build/inline.txt)`
+
+            ```md
+            [example](build/fenced.txt)
+            ```
+
+            [output]: sandbox:/root/project/build/release.pdf
+        """.trimIndent()
+
+        assertEquals(listOf("./build/report.md", "/root/project/build/home page.png", "/root/project/build/release.pdf"),
+            etaArtifactLinkedPaths(answer))
+    }
+
+    @Test fun authorizesOnlyVisibleRegularFilesInsideTheChosenWorkspace() = withGuest { root, guest ->
+        val file = output(root, "docs/review.md", "review")
+        val other = File(root, "root/project-copy/review.md").apply { parentFile?.mkdirs(); writeText("outside workspace") }
+        val project = file.parentFile!!.parentFile!!
+        Files.createSymbolicLink(File(project, "link.md").toPath(), Path.of("/root/project/docs/review.md"))
+        Files.createSymbolicLink(File(project, "escape.md").toPath(), Path.of("/root/project-copy/review.md"))
+        Files.createSymbolicLink(File(project, "fake-dir").toPath(), Path.of("/root/project/docs"))
+        assertEquals(file, etaArtifactWorkspaceFile(guest, workspace, "./docs/review.md"))
+        assertEquals(file, etaArtifactWorkspaceFile(guest, "$workspace/", "~/project/docs/review.md"))
+        assertNull(etaArtifactWorkspaceFile(guest, workspace, "link.md"))
+        assertNull(etaArtifactWorkspaceFile(guest, workspace, "escape.md"))
+        assertNull(etaArtifactWorkspaceFile(guest, workspace, "fake-dir/review.md"))
+        assertTrue(other.isFile)
+        assertNull(etaArtifactWorkspacePath(workspace, "/root/project-copy/review.md"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs/../review.md"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs//review.md"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs/.env.md"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs/api_key.json"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs/token.txt"))
+        assertNull(etaArtifactWorkspacePath(workspace, "docs/app.apk"))
+        assertNull(etaArtifactWorkspacePath("/", "root/project/docs/review.md"))
+        assertNull(etaArtifactWorkspacePath("/etc", "config.md"))
+        assertNull(etaArtifactWorkspacePath("/root/.ssh", "notes.md"))
+        assertEquals("${EtaWorkspace.WIDGETS}/card.owl", etaArtifactWorkspacePath(EtaWorkspace.WIDGETS, "card.owl"))
+    }
+
+    @Test fun versionsKeepTheirOriginalBytesAndSkipIdenticalContent() = withGuest { root, guest ->
+        val file = output(root, "output.md", "version one")
+        val vault = MemoryVault()
+        val library = EtaArtifactLibrary(vault, ::readFile)
+        val report = "# Deliverables\n[Output](output.md)"
+        library.collectCompleted(chat, "My chat", revision, workspace, report, listOf(sampleImage), guest)
+        file.writeText("version two")
+        library.collectCompleted(chat, "My chat", revision, workspace, report, listOf(sampleImage), guest)
+        library.collectCompleted(chat, "My chat", revision, workspace, report, listOf(sampleImage), guest)
+        assertTrue(file.delete())
+
+        val reopened = EtaArtifactLibrary(vault)
+        val entries = reopened.entries()
+        assertEquals(4, entries.size)
+        val versions = entries.filter { it.kind == EtaArtifactKind.File }
+        assertEquals(listOf(2, 1), versions.map(EtaArtifact::version))
+        assertEquals(listOf("version two", "version one"), versions.map { reopened.bytes(it)?.decodeToString() })
+        assertEquals("My chat", versions.first().chatTitle)
+        assertEquals(revision, versions.first().revision)
+        assertEquals("Deliverables", entries.single { it.kind == EtaArtifactKind.Report }.label)
+        assertArrayEquals(sampleImage.jpeg, reopened.bytes(entries.single { it.kind == EtaArtifactKind.Image }))
+    }
+
+    @Test fun followsSuccessfulToolPathsButBoundsEveryRun() = withGuest { root, guest ->
+        val vault = MemoryVault()
+        val library = EtaArtifactLibrary(vault, ::readFile)
+        val paths = (1..18).map { "deliverables/result-$it.txt" }
+        paths.forEach { output(root, it, it) }
+        output(root, "deliverables/not-a-report.pdf", "not a PDF")
+        output(root, "deliverables/.hidden.txt", "hidden")
+        library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest,
+            listOf("deliverables/not-a-report.pdf", "deliverables/.hidden.txt") + paths)
+        assertEquals(5, library.entries().size)
+        assertTrue(library.entries().all { it.kind == EtaArtifactKind.File && it.format == EtaArtifactFormat.Text })
+    }
+
+    @Test fun keepsLegacyScopesSeparateAndDoesNotDuplicateLiveReportsOrImages() {
+        val vault = MemoryVault()
+        val library = EtaArtifactLibrary(vault)
+        val files = mutableMapOf<String, String>()
+        val archive = EtaConversationArchive("history.bin", { name, _ -> files[name] }, { name, text -> files[name] = text }, { files.remove(it) })
+        val prompt = EtaMessage("user", "Origin", attachmentNames = listOf(sampleImage.name),
+            imageAttachmentNames = listOf(sampleImage.name), imageSetId = revision)
+        val first = archive.save("legacy", null, listOf(prompt), sentImages = listOf(sampleImage))
+        val report = "# Delivery notes\nThe requested outputs are ready."
+        archive.save("legacy", first.revision, listOf(prompt, EtaMessage("assistant", report)))
+
+        library.collectCompleted("legacy", "Origin", revision, null, report, listOf(sampleImage), scope = "one")
+        library.backfill(archive, scope = "one")
+        assertEquals(2, library.entries().size)
+        assertEquals(revision, library.entries().single { it.kind == EtaArtifactKind.Report }.revision)
+        library.backfill(archive, scope = "two")
+        library.backfill(archive, scope = "two")
+        assertEquals(4, library.entries().size)
+        assertEquals(2, vault.names().count { it.startsWith("artifact-blob-") })
+    }
+
+    @Test fun rejectsNewIndexFailureWithoutDeletingSavedDataAndBoundsRetention() {
+        val vault = MemoryVault()
+        val library = EtaArtifactLibrary(vault)
+        fun report(n: Int) = library.collectCompleted(chat, null, null, null, "# Report $n\nChecked the exported files.", emptyList())
+        report(0)
+        vault.failIndex = true
+        assertThrows(IOException::class.java) { report(1) }
+        assertEquals("Report 0", library.entries().single().label)
+        assertEquals(1, vault.names().count { it.startsWith("artifact-blob-") })
+
+        (1..100).forEach(::report)
+        val retained = library.entries()
+        assertEquals(96, retained.size)
+        assertEquals("Report 100", retained.first().label)
+        assertFalse(retained.any { it.label == "Report 0" })
+        assertEquals(96, vault.names().count { it.startsWith("artifact-blob-") })
+    }
+
+    @Test fun ignoresTrivialRepliesWithoutSkippingFilesImagesOrShortStructuredReports() = withGuest { root, guest ->
+        val library = EtaArtifactLibrary(MemoryVault(), ::readFile)
+        output(root, "output.md", "workspace file")
+        library.collectCompleted(chat, null, null, workspace, "Hello!", emptyList(), guest)
+        assertTrue(library.entries().isEmpty())
+        library.collectCompleted(chat, null, null, workspace, "Done. [File](output.md)", listOf(sampleImage), guest)
+        assertEquals(setOf(EtaArtifactKind.File, EtaArtifactKind.Image), library.entries().map(EtaArtifact::kind).toSet())
+        library.collectCompleted(chat, null, null, workspace, "# Build report\nTests passed.", emptyList(), guest)
+        assertEquals("Build report", library.entries().single { it.kind == EtaArtifactKind.Report }.label)
+    }
+
+    @Test fun capsFilesReadAndTotalUniquePayloadStored() = withGuest { root, guest ->
+        val vault = MemoryVault()
+        val library = EtaArtifactLibrary(vault) { file, limit ->
+            if (limit < ETA_ARTIFACT_MAX_BYTES) null else ByteArray(ETA_ARTIFACT_MAX_BYTES).apply {
+                "%PDF-".encodeToByteArray().copyInto(this)
+                this[lastIndex] = file.name.first().code.toByte()
+            }
+        }
+        val paths = ('a'..'g').map { "$it.pdf" }
+        paths.forEach { output(root, it, it) }
+        library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest, paths)
+        assertEquals(1, library.entries().size)
+        paths.drop(1).forEach { path -> library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest, listOf(path)) }
+        assertEquals(6, library.entries().size)
+        assertEquals(48 * 1024 * 1024, vault.blobBytes())
+        assertFalse(library.entries().any { it.name == "a.pdf" })
+    }
+
+    private fun readFile(file: File, max: Int): ByteArray? = file.length().takeIf { it in 1L..max.toLong() }?.let { file.readBytes() }
+
+    private fun output(root: File, name: String, text: String) = File(root, "root/project/$name").apply {
+        parentFile?.mkdirs()
+        writeText(text)
+    }
+
+    private fun withGuest(test: (File, GuestFs) -> Unit) {
+        val root = Files.createTempDirectory("eta-artifact-test").toFile().canonicalFile
+        try {
+            test(root, GuestFs({ File(root, it.removePrefix("/")) }, { it.toPath().startsWith(root.toPath()) }))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private class MemoryVault : EtaPrivateFiles {
+        private val data = mutableMapOf<String, ByteArray>()
+        var failIndex = false
+        override fun read(name: String, maxBytes: Int) = data[name]?.copyOf()?.also { require(it.size <= maxBytes) }
+        override fun write(name: String, bytes: ByteArray) {
+            if (name == "artifact-index-v1" && failIndex) {
+                failIndex = false
+                throw IOException("Index write failed")
+            }
+            data[name] = bytes.copyOf()
+        }
+        override fun delete(name: String) { data.remove(name) }
+        override fun names() = data.keys.toList()
+        override fun <T> locked(action: () -> T) = synchronized(this, action)
+        fun blobBytes() = data.filterKeys { it.startsWith("artifact-blob-") }.values.sumOf(ByteArray::size)
+    }
+}

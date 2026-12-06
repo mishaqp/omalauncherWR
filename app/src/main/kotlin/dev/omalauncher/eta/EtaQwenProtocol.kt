@@ -15,9 +15,9 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private data class Permission(val rpc: Any, val allow: String?, val reject: String?, val question: EtaQuestionnaire?)
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
-    private data class ToolNote(val kind: String?, val title: String?, val status: ToolStatus) {
+    private data class ToolNote(val kind: String?, val title: String?, val status: ToolStatus, val paths: List<String>) {
         fun activity(id: String) = EtaLocalCodexEvent.Activity(kind ?: "mcpToolCall", title ?: id,
-            status.finished, failed = status == ToolStatus.Failed, toolId = id)
+            status.finished, failed = status == ToolStatus.Failed, toolId = id, paths = paths)
     }
 
     private var phase = Phase.Idle
@@ -329,14 +329,35 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             else -> "mcpToolCall"
         }
         val title = (update.opt("title") as? String)?.etaTextPrefix(2048)?.takeIf(String::isNotBlank)
-        val note = if (keepMetadata) ToolNote(old.kind ?: kind, old.title ?: title, status)
-            else ToolNote(kind ?: old?.kind, title ?: old?.title, status)
+        val nextKind = if (keepMetadata) old.kind ?: kind else kind ?: old?.kind
+        val nextTitle = if (keepMetadata) old.title ?: title else title ?: old?.title
+        val previousPaths = old?.paths.orEmpty()
+        val paths = if (nextKind == "fileChange") {
+            val incomingPaths = if ((kind == null || kind == "fileChange") && (!keepMetadata || previousPaths.isEmpty())) {
+                editPaths(update)
+            } else emptyList()
+            (previousPaths + incomingPaths).distinct().take(ETA_RECOVERY_FILE_LIMIT)
+        } else emptyList()
+        val note = ToolNote(nextKind, nextTitle, status, paths)
         if (old == null && tools.size >= 256) {
             tools.entries.firstOrNull { it.value.status.finished }?.let { tools.remove(it.key) }
         }
         if (old != null || tools.size < 256) tools[id] = note
         val event = note.activity(id)
         return if (event == old?.activity(id)) emptyList() else listOf(event)
+    }
+
+    private fun editPaths(update: JSONObject): List<String> {
+        val locations = update.optJSONArray("locations")
+        val content = update.optJSONArray("content")
+        return sequence {
+            for (i in 0 until minOf(locations?.length() ?: 0, 64)) yield(locations?.optJSONObject(i))
+            for (i in 0 until minOf(content?.length() ?: 0, 64)) {
+                val item = content?.optJSONObject(i)
+                if (item?.opt("type") == "diff") yield(item)
+            }
+        }.mapNotNull { (it?.opt("path") as? String)?.let(::etaRecoveryPathCandidate) }
+            .distinct().take(ETA_RECOVERY_FILE_LIMIT).toList()
     }
 
     private fun permission(rpc: Any, args: JSONObject): List<EtaLocalCodexEvent> {
