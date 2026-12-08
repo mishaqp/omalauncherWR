@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.16 (versionCode 144)
+
+- Restore the earlier OML chat header, conversation drawer, message bubbles, and rounded composer.
+- Keep compact text, optional wrapping for long code lines, and the quiet progress line with expandable steps.
+
 ## 1.18.0-oml.15 (versionCode 143)
 
 - Make chat text and code controls smaller. Offer visual wrapping for long code lines without changing what Copy puts on the clipboard.
