@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.15 (versionCode 143)
+
+- Make chat text and code controls smaller. Offer visual wrapping for long code lines without changing what Copy puts on the clipboard.
+- Supplement the app drawer and search with launchable activities that Android's package manager reports in the current profile.
+
 ## 1.18.0-oml.14 (versionCode 142)
 
 - Keep the chat and composer in focus with a flat conversation, a direct model picker, and the launcher theme and font.
