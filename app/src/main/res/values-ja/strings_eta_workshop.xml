@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · コンパイル確認済み</string>
     <string name="eta_workshop_repair">コンパイル結果に従い修正中…</string>
     <string name="eta_workshop_preview_note">ここで操作を試せます。プレビューで入力したデータは保存されません。</string>
+    <string name="eta_workshop_projects">プロジェクト</string>
 </resources>

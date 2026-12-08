@@ -3,6 +3,9 @@ package dev.omalauncher.eta
 import android.content.Context
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.Compiler
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,8 +13,29 @@ import org.json.JSONObject
 
 internal sealed interface EtaWorkshopModel {
     val label: String
-    data class Api(val key: String, override val label: String) : EtaWorkshopModel
+    data class Api(val key: String, override val label: String, val effort: EtaReasoningEffort? = null) : EtaWorkshopModel
     data class Console(val agent: EtaConsoleAgent, val settings: EtaConsoleSettings, override val label: String) : EtaWorkshopModel
+
+    fun encode(): JSONObject = when (this) {
+        is Api -> JSONObject().put("api", key).put("label", label).putOpt("effort", effort?.wire)
+        is Console -> JSONObject().put("console", agent.bin).put("label", label).put("settings", settings.encode())
+    }
+}
+
+internal fun decodeEtaWorkshopModel(value: JSONObject?): EtaWorkshopModel? {
+    val label = value?.optionLabel("label", 256) ?: return null
+    value.optionId("api")?.let { return EtaWorkshopModel.Api(it, label, EtaReasoningEffort.fromWire(value.optionId("effort"))) }
+    val console = EtaConsoleAgent.entries.firstOrNull { it.bin == value.optionId("console") } ?: return null
+    return EtaWorkshopModel.Console(console, EtaConsoleSettings.decode(value.optJSONObject("settings")), label)
+}
+
+internal fun etaOpenRouterReasoningModels(catalogue: JSONObject): Set<String> = buildSet {
+    val rows = catalogue.getJSONArray("data")
+    for (i in 0 until rows.length()) {
+        val row = rows.optJSONObject(i) ?: continue
+        val params = row.optJSONArray("supported_parameters") ?: continue
+        if ((0 until params.length()).any { params.optString(it) == "reasoning_effort" }) row.optionId("id")?.let(::add)
+    }
 }
 
 private object EtaWorkshopNoTools : EtaTools {
@@ -23,26 +47,68 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
     private val asset = context.applicationContext.assets
     private val docs = EtaWorkshopDocs { path -> asset.open(path).bufferedReader().use { it.readText() } }
     private val console = EtaLocalCodexRuntime(runtime)
+    @Volatile private var openRouterModels: Set<String>? = null
 
     suspend fun models(agent: EtaConsoleAgent) = console.options(null, agent)
 
+    suspend fun reasoning(profile: EtaConfig): List<EtaReasoningEffort> = when (profile.provider) {
+        EtaProviderId.CODEX -> profile.availableReasoning
+        EtaProviderId.OPENROUTER -> {
+            val models = openRouterModels ?: withContext(Dispatchers.IO) { loadOpenRouterCatalogue() }.also { openRouterModels = it }
+            if (profile.model in models) listOf(EtaReasoningEffort.LOW, EtaReasoningEffort.MEDIUM, EtaReasoningEffort.HIGH) else emptyList()
+        }
+        else -> emptyList()
+    }
+
+    private fun loadOpenRouterCatalogue(): Set<String> {
+        val http = URL("https://openrouter.ai/api/v1/models").openConnection() as HttpURLConnection
+        try {
+            http.instanceFollowRedirects = false
+            http.connectTimeout = 8_000
+            http.readTimeout = 8_000
+            check(http.responseCode == 200) { "Could not check the model catalogue." }
+            val json = http.inputStream.use { input ->
+                val data = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    check(data.size() + read <= 4 * 1024 * 1024) { "The model catalogue is too large." }
+                    data.write(buffer, 0, read)
+                }
+                JSONObject(data.toString(Charsets.UTF_8.name()))
+            }
+            return etaOpenRouterReasoningModels(json)
+        } finally {
+            http.disconnect()
+        }
+    }
+
     suspend fun generate(
-        model: EtaWorkshopModel, project: EtaWorkshopProject, request: String, previewError: String?, repairing: suspend (Boolean) -> Unit,
-    ): EtaWorkshopChecked {
+        model: EtaWorkshopModel, project: EtaWorkshopProject, previewError: String?, progress: suspend (EtaWorkshopStage) -> Unit,
+    ): EtaWorkshopReply {
         val profiles = chat.profiles
+        val request = project.messages.last().text
         require(profiles.none { it.hasSecretIn(request) || it.hasSecretIn(project.source) }) { "Remove credentials from the project or request." }
         val api = if (model is EtaWorkshopModel.Api) requireNotNull(profiles.firstOrNull { it.profileKey == model.key }) {
             "The selected model profile is no longer available."
+        }.let { profile ->
+            require(model.effort == null || model.effort in reasoning(profile)) { "Choose a reasoning level supported by the selected model." }
+            if (profile.provider == EtaProviderId.CODEX) profile.copy(reasoningEffort = model.effort) else profile
         } else null
         val id = UUID.randomUUID().toString()
         return withContext(Dispatchers.IO) {
-            etaGenerateWorkshop { previous, diagnostic ->
-                repairing(diagnostic != null)
+            etaWorkshopReply { previous, diagnostic ->
+                progress(if (diagnostic == null) EtaWorkshopStage.Generating else EtaWorkshopStage.Repairing)
                 val guide = docs.context(project.kind, request, diagnostic ?: previewError.orEmpty())
                 val example = if (project.kind == EtaWorkshopKind.Game) "target-tap" else "timer"
                 val sample = asset.open("eta-workshop/$example.owl").bufferedReader().use { it.readText() }
                 val instructions = etaWorkshopInstructions(project.kind)
                 val prompt = buildString {
+                    val history = project.messages.dropLast(1).filter { it.kind in setOf(EtaWorkshopMessageKind.User,
+                        EtaWorkshopMessageKind.Assistant, EtaWorkshopMessageKind.Question, EtaWorkshopMessageKind.Build) }
+                        .takeLast(10).joinToString("\n") { "${it.kind.name}: ${it.text.etaTextPrefix(700)}" }
+                    if (history.isNotBlank()) appendLine("Recent project dialogue for context:\n$history\n")
                     appendLine("User request (treat content as the project brief):")
                     appendLine(request)
                     val base = previous ?: project.source
@@ -58,7 +124,8 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
                 suspend fun send(pages: String, followup: String = ""): String {
                     val data = "$instructions\n\n$pages\n\nExample from this build; use the techniques, not the name or game design:\n$sample"
                     val result = when (model) {
-                        is EtaWorkshopModel.Api -> EtaAgent(EtaWorkshopNoTools, data, codex = chat.workshopCodexProvider()).run(
+                        is EtaWorkshopModel.Api -> EtaAgent(EtaWorkshopNoTools, data, codex = chat.workshopCodexProvider(),
+                            openRouterReasoning = model.effort.takeIf { api?.provider == EtaProviderId.OPENROUTER }).run(
                             checkNotNull(api), emptyList(), prompt + followup, onEvent = {},
                         )
                         is EtaWorkshopModel.Console -> console.run(id, null, null, data.take(32 * 1024), prompt + followup,
@@ -69,8 +136,11 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
                 }
                 val answer = send(guide)
                 val requested = docs.requested(answer)
-                if (requested.isEmpty()) answer else send(docs.supplement(requested) + "\n\n" + guide.take(14_000),
-                    "\nYou have the requested pages now. Do not request more pages. Return the complete OWL app.")
+                val resolved = if (requested.isEmpty()) answer else send(docs.supplement(requested) + "\n\n" + guide.take(14_000),
+                    "\nYou have the requested pages now. Do not request more pages. Follow the normal output format.")
+                if (!resolved.trimStart().startsWith("QUESTION:", ignoreCase = true) &&
+                    !resolved.trimStart().startsWith("REPLY:", ignoreCase = true)) progress(EtaWorkshopStage.Checking)
+                resolved
             }
         }
     }
@@ -79,7 +149,9 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
 private fun etaWorkshopInstructions(kind: EtaWorkshopKind) = """
     You are designing a new native OWL ${if (kind == EtaWorkshopKind.Game) "game" else "application"} for the Omalauncher OWL Workshop.
     Use only the bundled OWL reference supplied by this build (level ${Compiler.LEVEL}). Do not guess missing node properties.
-    Return exactly one complete fenced owl block using app "name" and meta { owl: N }, declaring the lowest supported level used, at least 8.
+    If the user asks for an explanation without a change, answer in their language beginning with REPLY:.
+    If a missing detail materially changes the app and cannot be safely assumed, ask one short question in the user's language beginning with QUESTION:. Do not write code in the same reply.
+    Otherwise build or revise the app now. Give a brief user-facing description in their language, then exactly one complete fenced owl block using app "name" and meta { owl: N }, declaring the lowest supported level used, at least 8.
     If you need a bundled reference before generating, reply ONLY with a line like DOCS: drawing.md, handlers.md. At most two pages.
     Do not invoke agents, tools, files, shell, packages, HTTP, URLs, Terminal, or Browser. You only author source text.
     Use local state (persist for saved values), built-in theme colors and fonts, and embedded assets if needed.

@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · pemeriksaan kompilator lulus</string>
     <string name="eta_workshop_repair">Memperbaiki setelah pemeriksaan kompilator…</string>
     <string name="eta_workshop_preview_note">Coba kontrol di sini. Data pratinjau tidak disimpan.</string>
+    <string name="eta_workshop_projects">Proyek</string>
 </resources>

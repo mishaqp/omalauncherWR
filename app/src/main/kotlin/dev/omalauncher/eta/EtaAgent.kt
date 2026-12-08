@@ -49,6 +49,7 @@ internal class EtaAgent(
     private val tools: EtaTools,
     private val systemPrompt: String,
     private val codex: EtaProvider = EtaCodexProvider(),
+    private val openRouterReasoning: EtaReasoningEffort? = null,
     private val connection: (() -> HttpURLConnection)? = null,
 ) {
     suspend fun run(
@@ -150,6 +151,9 @@ internal class EtaAgent(
             history.put(etaChatHistoryMessage(messages.getJSONObject(index), config.provider))
         }
         val request = JSONObject().put("model", config.model).put("stream", true).put("messages", history)
+        if (config.provider == EtaProviderId.OPENROUTER && openRouterReasoning != null) {
+            request.put("reasoning", JSONObject().put("effort", openRouterReasoning.wire))
+        }
         if (tools.length() > 0) request.put("tools", tools).put("tool_choice", "auto")
         return fetch(config, request, onText)
     }

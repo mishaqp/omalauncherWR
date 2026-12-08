@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.lifecycleScope
@@ -39,9 +38,12 @@ class EtaChatActivity : InstantActivity() {
     private var openJob: Job? = null
     private val appearancePrefs by lazy { getSharedPreferences("eta-chat-appearance", Context.MODE_PRIVATE) }
     private var appearance by mutableStateOf(EtaChatAppearance())
+    private var workshopProject by mutableStateOf<String?>(null)
 
     override fun create(savedInstanceState: Bundle?) {
         runtime.start()
+        workshopProject = savedInstanceState?.getString(EXTRA_WORKSHOP)
+            ?: intent.getStringExtra(EXTRA_WORKSHOP).takeIf { savedInstanceState == null }
         attach(savedInstanceState?.takeIf { it.containsKey(EXTRA_ORIGIN) } ?: intent.extras)
         if (isTaskRoot) describeTask(getString(R.string.eta_chat_title), null)
         val savedTheme = appearancePrefs.getString("theme", null)
@@ -56,13 +58,15 @@ class EtaChatActivity : InstantActivity() {
                 focus.clearFocus(force = true)
                 keyboard?.hide()
             }
+            LaunchedEffect(current.generation, workshopProject == null) {
+                current.model.setSurfaceVisible(started && workshopProject == null)
+            }
             val close = {
                 focus.clearFocus(force = true)
                 keyboard?.hide()
                 closeChat(current.model)
             }
             BackHandler(onBack = close)
-            var workshopOpen by rememberSaveable(current.generation) { mutableStateOf(false) }
             EtaChatColors(appearance, isSystemInDarkTheme()) {
                 EtaChatScreen(
                     current.model, appearance, onAppearance = { selection ->
@@ -80,14 +84,20 @@ class EtaChatActivity : InstantActivity() {
                     },
                     onNewConversation = { seed -> showChat(current.entry, UUID.randomUUID().toString(), seed) },
                     onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
-                    onWorkshop = { workshopOpen = true },
+                    onWorkshop = {
+                        focus.clearFocus(force = true)
+                        keyboard?.hide()
+                        workshopProject = ""
+                    },
                     onLiveCapture = {
                         focus.clearFocus(force = true)
                         keyboard?.hide()
                         current.model.addLiveCapture(this@EtaChatActivity)
                     },
                 )
-                if (workshopOpen) EtaWorkshopScreen(runtime, current.model) { workshopOpen = false }
+                workshopProject?.let { project ->
+                    EtaWorkshopScreen(runtime, current.model, project, onRoute = { workshopProject = it }, onClose = { workshopProject = null })
+                }
             }
         }
     }
@@ -95,14 +105,20 @@ class EtaChatActivity : InstantActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasExtra(EXTRA_ORIGIN) || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(EXTRA_WORKSHOP)?.let {
+            workshopProject = it
+            if (surface == null) attach(intent.extras)
+            return
+        }
         setIntent(intent)
+        workshopProject = null
         attach(intent.extras)
     }
 
     override fun onStart() {
         super.onStart()
         started = true
-        surface?.model?.setSurfaceVisible(true)
+        surface?.model?.setSurfaceVisible(workshopProject == null)
     }
 
     override fun onStop() {
@@ -115,6 +131,7 @@ class EtaChatActivity : InstantActivity() {
         surface?.let { current ->
             outState.writeEntry(current.entry, current.model.sessionId)
         }
+        outState.putString(EXTRA_WORKSHOP, workshopProject)
         super.onSaveInstanceState(outState)
     }
 
@@ -165,7 +182,7 @@ class EtaChatActivity : InstantActivity() {
         val next = EtaChatSessions.open(applicationContext, runtime, entry, id, seed)
         next.reopen(entry)
         hit?.let(next::jumpToHistory)
-        if (started) next.setSurfaceVisible(true)
+        if (started && workshopProject == null) next.setSurfaceVisible(true)
         surface = Surface(next, entry, ++generation)
     }
 
@@ -195,6 +212,12 @@ class EtaChatActivity : InstantActivity() {
         private const val EXTRA_SCREEN = "eta_screen"
         private const val EXTRA_PAGE = "eta_page"
         private const val EXTRA_CONVERSATION = "eta_conversation"
+        private const val EXTRA_WORKSHOP = "eta_workshop_project"
+
+        internal fun workshopIntent(context: Context, projectId: String): Intent = intent(context, EtaLaunchContext.Settings).apply {
+            putExtra(EXTRA_WORKSHOP, projectId)
+            data = Uri.Builder().scheme("omalauncher-eta").authority("workshop").appendPath(projectId).build()
+        }
 
         @JvmStatic
         internal fun intent(context: Context, entry: EtaLaunchContext, conversationId: String? = null): Intent =

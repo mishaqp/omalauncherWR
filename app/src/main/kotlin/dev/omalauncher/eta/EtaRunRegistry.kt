@@ -3,7 +3,7 @@ package dev.omalauncher.eta
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 
-internal enum class EtaRunOutcome { Completed, Failed, Stopped, Paused }
+internal enum class EtaRunOutcome { Completed, Failed, Stopped, Paused, NeedsInput }
 
 internal enum class EtaRunStopCause { UserStop, PromotionFailed, ServiceEnded }
 
@@ -23,6 +23,7 @@ internal class EtaRunRegistry {
         val entry: EtaLaunchContext,
         val conversationId: String,
         var onStop: ((EtaRunStopCause) -> Unit)?,
+        val workshop: Boolean = false,
         var waitingForUser: Boolean = false,
     )
 
@@ -37,9 +38,9 @@ internal class EtaRunRegistry {
 
     private val Run.isWaiting get() = waitingForUser && id !in awaitingStart
 
-    fun begin(id: String, entry: EtaLaunchContext, conversationId: String, onStop: (EtaRunStopCause) -> Unit): Deferred<Boolean> {
+    fun begin(id: String, entry: EtaLaunchContext, conversationId: String, workshop: Boolean = false, onStop: (EtaRunStopCause) -> Unit): Deferred<Boolean> {
         check(id !in active && id !in awaitingStart)
-        active[id] = Run(id, entry, conversationId, onStop)
+        active[id] = Run(id, entry, conversationId, onStop, workshop)
         return CompletableDeferred<Boolean>().also { awaitingStart[id] = it }
     }
 

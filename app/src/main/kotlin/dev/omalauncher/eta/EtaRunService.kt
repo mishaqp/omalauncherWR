@@ -112,11 +112,11 @@ class EtaRunService : Service() {
         private var current: EtaRunService? = null
 
         @MainThread
-        internal fun start(context: Context, entry: EtaLaunchContext, conversationId: String, onStop: (EtaRunStopCause) -> Unit): EtaRunLease? {
+        internal fun start(context: Context, entry: EtaLaunchContext, conversationId: String, workshop: Boolean = false, onStop: (EtaRunStopCause) -> Unit): EtaRunLease? {
             checkMainThread()
             val app = context.applicationContext
             val id = UUID.randomUUID().toString()
-            val acknowledged = runs.begin(id, entry, conversationId, onStop)
+            val acknowledged = runs.begin(id, entry, conversationId, workshop, onStop)
             val intent = Intent(app, EtaRunService::class.java).setAction(START).setIdentifier(id)
             val started = try {
                 app.startForegroundService(intent) != null
@@ -142,8 +142,11 @@ class EtaRunService : Service() {
                         EtaRunOutcome.Failed -> R.string.eta_run_failed
                         EtaRunOutcome.Stopped -> R.string.eta_run_stopped
                         EtaRunOutcome.Paused -> R.string.eta_run_paused
+                        EtaRunOutcome.NeedsInput -> R.string.eta_chat_status_wait
                     }
-                    val result = notification(app, title).setContentIntent(open(app, run)).setAutoCancel(true).build()
+                    val result = notification(app, title).apply {
+                        if (run.workshop) setContentText(app.getString(R.string.eta_workshop_title))
+                    }.setContentIntent(open(app, run)).setAutoCancel(true).build()
                     post(app, "eta_result_" + run.id, RESULT_ID, result)
                 } catch (_: SecurityException) {
                     return@EtaRunLease
@@ -176,6 +179,7 @@ class EtaRunService : Service() {
             val builder = notification(context, title).setOngoing(true)
             if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             if (run != null) {
+                if (run.workshop) builder.setContentText(context.getString(R.string.eta_workshop_title))
                 builder.setContentIntent(open(context, run))
                 if (run.onStop != null) {
                     val intent = Intent(context, EtaRunService::class.java).setAction(STOP).setIdentifier(run.id)
@@ -187,7 +191,8 @@ class EtaRunService : Service() {
         }
 
         private fun open(context: Context, run: EtaRunRegistry.Run): PendingIntent {
-            val intent = EtaChatActivity.intent(context, run.entry, run.conversationId).setIdentifier(run.id)
+            val intent = (if (run.workshop) EtaChatActivity.workshopIntent(context, run.conversationId)
+                else EtaChatActivity.intent(context, run.entry, run.conversationId)).setIdentifier(run.id)
             return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 

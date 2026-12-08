@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · بررسی کامپایلر موفق بود</string>
     <string name="eta_workshop_repair">در حال اصلاح پس از بررسی کامپایلر…</string>
     <string name="eta_workshop_preview_note">کنترل‌ها را اینجا امتحان کن. داده‌های پیش‌نمایش ذخیره نمی‌شوند.</string>
+    <string name="eta_workshop_projects">پروژه‌ها</string>
 </resources>

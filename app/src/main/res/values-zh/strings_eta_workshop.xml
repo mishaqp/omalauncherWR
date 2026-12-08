@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · 编译检查通过</string>
     <string name="eta_workshop_repair">正在根据编译检查修正…</string>
     <string name="eta_workshop_preview_note">在这里试用控件。预览数据不会保存。</string>
+    <string name="eta_workshop_projects">项目</string>
 </resources>

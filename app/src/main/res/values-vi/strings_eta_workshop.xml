@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · đã kiểm tra biên dịch</string>
     <string name="eta_workshop_repair">Đang sửa sau khi kiểm tra biên dịch…</string>
     <string name="eta_workshop_preview_note">Thử điều khiển tại đây. Dữ liệu xem trước không được lưu.</string>
+    <string name="eta_workshop_projects">Dự án</string>
 </resources>

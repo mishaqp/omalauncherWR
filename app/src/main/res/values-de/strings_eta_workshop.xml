@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · Compilerprüfung bestanden</string>
     <string name="eta_workshop_repair">Entwurf nach Compilerprüfung korrigieren…</string>
     <string name="eta_workshop_preview_note">Teste hier die Bedienung. Vorschaudaten werden nicht gespeichert.</string>
+    <string name="eta_workshop_projects">projekte</string>
 </resources>

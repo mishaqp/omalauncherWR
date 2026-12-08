@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · derleyici kontrolü geçti</string>
     <string name="eta_workshop_repair">Derleyici kontrolünden sonra düzeltiliyor…</string>
     <string name="eta_workshop_preview_note">Denetimleri burada dene. Önizleme verileri kaydedilmez.</string>
+    <string name="eta_workshop_projects">Projeler</string>
 </resources>

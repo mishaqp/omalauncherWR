@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.19 (versionCode 147)
+
+- Give OWL Workshop its own project chats, with model and supported reasoning controls, follow-up questions, and editable drafts with interactive previews.
+- Keep user-started projects running while another chat is open or the app is minimized. Share progress, completion, and clarification notifications that reopen the right project.
+
 ## 1.18.0-oml.17 (versionCode 145)
 
 - Open OWL Workshop below New chat. Pick a model and create a program or game using the bundled OWL reference and working examples.

@@ -53,6 +53,7 @@ class EtaAgentTest {
 
     private suspend fun mock(
         replies: List<String>,
+        workshopEffort: EtaReasoningEffort? = null,
         test: suspend (EtaAgent, List<JSONObject>) -> Unit,
     ) {
         val requests = mutableListOf<JSONObject>()
@@ -70,10 +71,24 @@ class EtaAgentTest {
         server.start()
         try {
             val url = URL("http://127.0.0.1:${server.address.port}/chat")
-            test(EtaAgent(tools, systemPrompt) { url.openConnection() as HttpURLConnection }, requests)
+            test(EtaAgent(tools, systemPrompt, openRouterReasoning = workshopEffort) { url.openConnection() as HttpURLConnection }, requests)
             assertTrue(headers.all { it == "Bearer ${config.apiKey}" })
         } finally {
             server.stop(0)
+        }
+    }
+
+    @Test fun onlyExplicitOpenRouterWorkshopEffortChangesTheWirePayload() = runBlocking {
+        val answer = chunk(JSONObject().put("content", "Done"), "stop") + stop
+        mock(listOf(answer, answer), workshopEffort = EtaReasoningEffort.HIGH) { agent, requests ->
+            agent.run(config, emptyList(), "Calendar", events::add)
+            agent.run(config.copy(provider = EtaProviderId.OPENAI), emptyList(), "Calendar", events::add)
+            assertEquals("high", requests[0].getJSONObject("reasoning").getString("effort"))
+            assertFalse(requests[1].has("reasoning"))
+        }
+        mock(listOf(answer)) { agent, requests ->
+            agent.run(config, emptyList(), "Ordinary chat", events::add)
+            assertFalse(requests.single().has("reasoning"))
         }
     }
 

@@ -1,22 +1,30 @@
 package dev.omalauncher.eta
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,8 +33,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -36,244 +47,253 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
 import java.io.File
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
-internal fun EtaWorkshopScreen(runtime: Runtime, chat: EtaChatModel, onClose: () -> Unit) {
-    val context = LocalContext.current
+internal fun EtaWorkshopScreen(
+    runtime: Runtime, chat: EtaChatModel, projectRoute: String, onRoute: (String) -> Unit, onClose: () -> Unit,
+) {
+    val context = LocalContext.current.applicationContext
     val colors = etaUi
-    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val session = remember(runtime) { EtaWorkshopSessions.open(context, runtime) }
     val runner = remember(runtime, chat) { EtaWorkshopRunner(context, runtime, chat) }
-    val files = remember(runtime) { EtaWorkshopFiles(File(context.filesDir, "eta-workshop"), runtime.widgets.dir) }
-    var work by remember { mutableStateOf<Job?>(null) }
-    var choice by remember { mutableStateOf<EtaWorkshopModel?>(null) }
-    var agent by remember { mutableStateOf<EtaConsoleAgent?>(null) }
-    var catalogue by remember { mutableStateOf<EtaConsoleCatalogue?>(null) }
-    var kind by remember { mutableStateOf<EtaWorkshopKind?>(null) }
-    var project by remember { mutableStateOf<EtaWorkshopProject?>(null) }
-    var recent by remember { mutableStateOf<List<EtaWorkshopProject>>(emptyList()) }
-    var checked by remember { mutableStateOf<EtaWorkshopChecked?>(null) }
-    var preview by remember { mutableStateOf(false) }
-    var previewBusy by remember { mutableStateOf(false) }
-    var prompt by remember { mutableStateOf("") }
-    var repairing by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var added by remember { mutableStateOf(false) }
-    var previewError by remember { mutableStateOf<String?>(null) }
-    val genericFailure = stringResource(R.string.eta_chat_run_error)
-    fun showFailure(e: Exception) {
-        error = when (e) {
-            is EtaLocalCodexFailure -> "$genericFailure (${e.reason})"
-            is IllegalArgumentException, is IllegalStateException -> chat.profiles.fold(e.message ?: genericFailure) { value, config -> config.redact(value) }.take(2400)
-            else -> genericFailure
+    var loaded by remember { mutableStateOf(false) }
+    var choosing by remember(projectRoute) { mutableStateOf(false) }
+    var pendingSend by remember(projectRoute) { mutableStateOf(false) }
+    var preview by remember(projectRoute) { mutableStateOf(false) }
+    var validation by remember(projectRoute) { mutableStateOf<Int?>(null) }
+    val state = session.state(projectRoute)
+    val project = state?.project
+    val checked by key(project?.id, project?.source) {
+        produceState(state?.checked, state?.checked) {
+            value = state?.checked ?: project?.source?.takeIf(String::isNotBlank)?.let { source ->
+                withContext(Dispatchers.Default) { runCatching { etaCheckWorkshopSource(source) }.getOrNull() }
+            }
         }
     }
-    fun loadProjects(next: EtaWorkshopKind) {
-        kind = next
-        project = null
-        checked = null
-        recent = emptyList()
-        prompt = ""
-        error = null
-        added = false
-        previewError = null
-        work = scope.launch {
-            try {
-                val (projects, compiled) = withContext(Dispatchers.IO) {
-                    val available = files.projects(next)
-                    available to available.firstOrNull()?.let { runCatching { etaCheckWorkshopSource(it.source) }.getOrNull() }
-                }
-                recent = projects
-                project = projects.firstOrNull() ?: files.fresh(next)
-                checked = compiled
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                showFailure(e)
-            } finally { work = null }
+    LaunchedEffect(projectRoute) {
+        if (!loaded || projectRoute.isEmpty()) session.load()
+        loaded = true
+        if (projectRoute.isEmpty()) {
+            val recent = session.projects.values
+            onRoute((recent.firstOrNull { it.stage != null } ?: recent.firstOrNull())?.project?.id ?: PROJECT_LIST)
         }
     }
-    fun newProject() {
-        project = kind?.let(files::fresh)
-        checked = null
-        prompt = ""
-        error = null
-        added = false
-        previewError = null
+    fun closeKeyboard() {
+        focus.clearFocus(force = true)
+        keyboard?.hide()
     }
-    fun reselect() {
-        choice = null
-        agent = null
-        catalogue = null
-        error = null
-    }
-    val close = {
-        if (!previewBusy) {
-            work?.cancel()
-            onClose()
+    fun send(current: EtaWorkshopState) {
+        if (current.draft.isBlank()) return
+        val model = current.project.model
+        if (model == null) {
+            closeKeyboard()
+            pendingSend = true
+            choosing = true
+            return
+        }
+        if (chat.profiles.any { it.hasSecretIn(current.draft) }) {
+            validation = R.string.eta_chat_key_in_message
+            return
+        }
+        validation = null
+        closeKeyboard()
+        val id = current.project.id
+        val profiles = chat.profiles
+        session.send(id, model, current.draft, start = { stop ->
+            EtaRunService.start(context, EtaLaunchContext.Settings, id, workshop = true, onStop = stop)
+        }, redact = { a -> profiles.fold(a) { value, profile -> profile.redact(value) } }) { snapshot, diagnostic, stage ->
+            runner.generate(model, snapshot, diagnostic, stage)
         }
     }
-    EtaMobileSheet(stringResource(R.string.eta_workshop_title), onClose = close) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            val selected = choice
-            val available = catalogue
-            val consoleAgent = agent
-            if (selected == null) {
-                EtaText(stringResource(R.string.eta_chat_select_model), size = 15, strong = true)
-                if (consoleAgent != null) {
-                    EtaActionRow(stringResource(R.string.eta_chat_back), EtaIcon.Collapse, enabled = work == null, onClick = ::reselect)
-                    if (available != null) {
-                        val options = available.models.filter { available.allowModelSelection || it.id == available.current.model }
-                        if (options.isEmpty()) EtaActionRow(consoleAgent.label, EtaIcon.Terminal, detail = available.current.model) {
-                            choice = EtaWorkshopModel.Console(consoleAgent, available.current, available.current.model ?: consoleAgent.label)
-                        }
-                        for (row in options) {
-                            EtaActionRow(row.name, EtaIcon.Terminal, detail = consoleAgent.label) {
-                                val settings = if (row.id == available.current.model) available.current else EtaConsoleSettings(model = row.id)
-                                choice = EtaWorkshopModel.Console(consoleAgent, settings, row.name)
-                            }
-                        }
-                    }
-                } else {
-                    for (profile in chat.profiles) {
-                        EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, enabled = work == null) {
-                            choice = EtaWorkshopModel.Api(profile.profileKey, profile.modelLabel)
-                            error = null
-                        }
-                    }
-                    for (cli in EtaConsoleAgent.entries) {
-                        EtaActionRow(stringResource(cli.title), EtaIcon.Terminal, enabled = work == null && chat.archAvailable) {
-                            agent = cli
-                            error = null
-                            work = scope.launch {
-                                try { catalogue = runner.models(cli) }
-                                catch (e: CancellationException) { throw e }
-                                catch (e: Exception) { showFailure(e) }
-                                finally { work = null }
-                            }
-                        }
-                    }
-                    if (chat.profiles.isEmpty() && !chat.archAvailable) {
-                        EtaText(stringResource(R.string.eta_chat_open_settings), size = 13, color = colors.secondary)
-                    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (project != null) EtaIconButton(EtaIcon.Menu, stringResource(R.string.eta_workshop_projects), onClick = {
+                    closeKeyboard()
+                    choosing = false
+                    onRoute(PROJECT_LIST)
+                })
+                EtaText(project?.displayTitle()?.takeIf(String::isNotBlank) ?: stringResource(R.string.eta_workshop_title),
+                    Modifier.weight(1f).padding(start = if (project != null) 4.dp else 12.dp), size = 17, strong = true, maxLines = 1)
+                EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_back), onClick = {
+                    closeKeyboard()
+                    onClose()
+                })
+            }
+            if (state == null || project == null) {
+                if (loaded) EtaWorkshopProjects(session.projects.values.toList(), onOpen = onRoute) { kind ->
+                    onRoute(session.newProject(kind).id)
                 }
             } else {
-                EtaActionRow(selected.label, EtaIcon.Chat, detail = stringResource(R.string.eta_chat_select_model), enabled = work == null, onClick = ::reselect)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((type, label) in listOf(EtaWorkshopKind.Program to R.string.eta_workshop_program,
-                        EtaWorkshopKind.Game to R.string.eta_workshop_game)) {
-                        EtaPill(stringResource(label), enabled = work == null, selected = kind == type, modifier = Modifier.weight(1f)) {
-                            if (kind != type) loadProjects(type)
-                        }
-                    }
+                val busy = state.stage != null || state.publishing
+                val historyFull = project.messages.size > ETA_WORKSHOP_MESSAGE_LIMIT - 2
+                val model = project.model
+                val banner = model?.label ?: stringResource(R.string.eta_chat_select_model)
+                val effort = when (model) {
+                    is EtaWorkshopModel.Api -> model.effort?.let { stringResource(it.label()) }
+                    is EtaWorkshopModel.Console -> model.settings.reasoning?.let { etaWorkshopReasoningLabel(it, it) }
+                    null -> null
                 }
-                val current = project
-                val candidate = checked
-                if (current != null) {
-                    if (candidate != null) {
-                        EtaText(candidate.program.name, size = 17, strong = true, maxLines = 2)
-                        EtaText(stringResource(R.string.eta_workshop_checked, Compiler.LEVEL), size = 12, color = colors.secondary)
-                        for (warning in candidate.program.warnings.take(3)) EtaText(warning, size = 12, color = colors.secondary, maxLines = 2)
-                        EtaPill(stringResource(R.string.eta_workshop_preview), work == null, primary = true,
-                            modifier = Modifier.fillMaxWidth()) { error = null; preview = true }
-                        EtaPill(stringResource(R.string.eta_workshop_new), work == null, modifier = Modifier.fillMaxWidth(), onClick = ::newProject)
-                    }
-                    EtaField(prompt, { prompt = it.take(4096) }, stringResource(R.string.eta_workshop_prompt), enabled = work == null, multiline = true)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        EtaPill(stringResource(R.string.eta_workshop_generate), enabled = prompt.isNotBlank() && work == null,
-                            primary = candidate == null, modifier = Modifier.weight(1f)) {
-                            val request = prompt.trim()
-                            val diagnostic = previewError
-                            error = null
-                            added = false
-                            work = scope.launch {
-                                try {
-                                    val result = runner.generate(selected, current, request, diagnostic) { fixing ->
-                                        withContext(Dispatchers.Main.immediate) { repairing = fixing }
-                                    }
-                                    val updated = withContext(Dispatchers.IO) {
-                                        files.save(current.copy(source = result.source, title = result.program.name))
-                                    }
-                                    project = updated
-                                    recent = (listOf(updated) + recent).distinctBy(EtaWorkshopProject::id)
-                                    checked = result
-                                    previewError = null
-                                    prompt = ""
-                                } catch (e: CancellationException) { throw e }
-                                catch (e: Exception) { showFailure(e) }
-                                finally { repairing = false; work = null }
-                            }
-                        }
-                        if (work != null) EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop)) { work?.cancel() }
-                    }
-                    val others = recent.filter { it.id != current.id }.take(8)
-                    if (others.isNotEmpty()) {
-                        EtaText(stringResource(R.string.eta_chat_drawer_recent), size = 13, color = colors.secondary)
-                        for (item in others) EtaActionRow(item.title.ifBlank { item.fileName }, EtaIcon.File, enabled = work == null) {
-                            prompt = ""
-                            error = null
-                            added = false
-                            previewError = null
-                            work = scope.launch {
-                                try {
-                                    checked = withContext(Dispatchers.Default) { etaCheckWorkshopSource(item.source) }
-                                    project = item
-                                } catch (e: CancellationException) { throw e }
-                                catch (e: Exception) { showFailure(e) }
-                                finally { work = null }
-                            }
-                        }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = !busy) { closeKeyboard(); choosing = true }
+                    .heightIn(min = 45.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    EtaMark(EtaIcon.Chat, colors.secondary, Modifier.size(16.dp))
+                    EtaText(banner, Modifier.weight(1f, fill = false), size = 14, maxLines = 1)
+                    if (effort != null) EtaText(effort, color = colors.secondary, size = 12, maxLines = 1)
+                    EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(11.dp))
+                }
+                EtaWorkshopTimeline(state, checked, Modifier.weight(1f), onPreview = { closeKeyboard(); preview = true })
+                validation?.let {
+                    EtaText(stringResource(it), Modifier.padding(horizontal = 14.dp), size = 13, color = colors.danger)
+                }
+                if (historyFull) EtaText(stringResource(R.string.eta_chat_history_full), Modifier.padding(horizontal = 14.dp), size = 13,
+                    color = colors.secondary)
+                Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    EtaField(state.draft, { validation = null; session.draft(project.id, it) }, stringResource(R.string.eta_workshop_prompt),
+                        Modifier.weight(1f), enabled = !busy && !historyFull, multiline = true)
+                    if (state.stage != null) {
+                        EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true) { session.stop(project.id) }
+                    } else {
+                        EtaIconButton(EtaIcon.Send, stringResource(R.string.voice_send), enabled = !busy && !historyFull && state.draft.isNotBlank(),
+                            primary = true) { send(state) }
                     }
                 }
             }
-            if (work != null) EtaText(stringResource(if (repairing) R.string.eta_workshop_repair else R.string.settings_checking), size = 13, color = colors.secondary)
-            if (added) EtaText(stringResource(R.string.eta_workshop_added), size = 13, color = colors.success)
-            error?.let { EtaText(it, size = 13, color = colors.danger, maxLines = 12) }
+        }
+        if (choosing && project != null) EtaWorkshopModelPicker(chat, runner, project.model, { choosing = false; pendingSend = false }) {
+            session.model(project.id, it)
+            choosing = false
+            if (pendingSend) {
+                pendingSend = false
+                session.state(project.id)?.let(::send)
+            }
+        }
+        if (preview && project != null && checked != null) {
+            val candidate = checkNotNull(checked)
+            EtaWorkshopPreview(runtime, project, candidate, state.publishing, state.previewError, { preview = false },
+                { session.previewError(project.id, it) }) { hash ->
+                session.publish(project.id, hash)
+                preview = false
+            }
         }
     }
-    val current = project
-    val candidate = checked
-    if (preview && current != null && candidate != null) {
-        EtaWorkshopPreview(runtime, current, candidate, previewBusy, { preview = false }, { previewError = it }) { sha ->
-            previewBusy = true
-            scope.launch {
-                try {
-                    val updated = withContext(Dispatchers.IO) {
-                        val job = currentCoroutineContext()
-                        files.publish(current, sha) { job.ensureActive() }
-                    }
-                    project = updated
-                    recent = recent.map { if (it.id == updated.id) updated else it }
-                    added = true
-                    preview = false
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { showFailure(e); preview = false }
-                finally { previewBusy = false }
+}
+
+private const val PROJECT_LIST = "projects"
+
+private fun EtaWorkshopProject.displayTitle() = title.ifBlank {
+    messages.firstOrNull { it.kind == EtaWorkshopMessageKind.User }?.text?.take(90).orEmpty()
+}
+
+@Composable
+private fun EtaWorkshopProjects(states: List<EtaWorkshopState>, onOpen: (String) -> Unit, onNew: (EtaWorkshopKind) -> Unit) {
+    val colors = etaUi
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            EtaText(stringResource(R.string.eta_workshop_new), size = 14, strong = true)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (kind in EtaWorkshopKind.entries) {
+                    EtaPill(stringResource(kind.label()), modifier = Modifier.weight(1f)) { onNew(kind) }
+                }
+            }
+        }
+        if (states.isNotEmpty()) item {
+            EtaText(stringResource(R.string.eta_workshop_projects), Modifier.padding(top = 10.dp), color = colors.secondary, size = 13)
+        }
+        items(states, key = { it.project.id }) { state ->
+            val stage = state.stage
+            val note = when {
+                stage != null -> stringResource(stage.label())
+                state.project.messages.lastOrNull()?.kind == EtaWorkshopMessageKind.Question -> stringResource(R.string.eta_chat_status_wait)
+                else -> stringResource(state.project.kind.label())
+            }
+            EtaActionRow(state.project.displayTitle().ifBlank { stringResource(state.project.kind.label()) }, EtaIcon.Chat, detail = note) {
+                onOpen(state.project.id)
             }
         }
     }
 }
 
 @Composable
+private fun EtaWorkshopTimeline(
+    state: EtaWorkshopState, checked: EtaWorkshopChecked?, modifier: Modifier, onPreview: () -> Unit,
+) {
+    val colors = etaUi
+    val rows = state.project.messages
+    val scrolling = rememberLazyListState()
+    LaunchedEffect(state.project.id, rows.size, state.stage, checked?.sha) {
+        val count = scrolling.layoutInfo.totalItemsCount
+        if (count > 0) scrolling.scrollToItem(count - 1)
+    }
+    LazyColumn(modifier.fillMaxWidth(), state = scrolling, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (rows.isEmpty() && checked == null) item {
+            EtaText(stringResource(state.project.kind.label()), color = colors.secondary, size = 13)
+        }
+        items(rows) { row ->
+            when (row.kind) {
+                EtaWorkshopMessageKind.User -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    EtaText(row.text, Modifier.fillMaxWidth(.88f).clip(RoundedCornerShape(14.dp)).background(colors.raised)
+                        .padding(horizontal = 11.dp, vertical = 9.dp), size = 15)
+                }
+                EtaWorkshopMessageKind.Failed -> {
+                    EtaText(stringResource(R.string.eta_run_failed), size = 13, color = colors.danger)
+                    if (row.text.isNotBlank()) EtaText(row.text, size = 13, color = colors.secondary)
+                }
+                EtaWorkshopMessageKind.Stopped -> EtaText(stringResource(R.string.eta_chat_cancelled), size = 13, color = colors.secondary)
+                EtaWorkshopMessageKind.Interrupted -> EtaText(stringResource(R.string.eta_run_interrupted), size = 13, color = colors.secondary)
+                else -> {
+                    if (row.kind == EtaWorkshopMessageKind.Question) {
+                        EtaText(stringResource(R.string.eta_chat_status_wait), size = 13, color = colors.secondary)
+                    }
+                    if (row.text.isNotBlank()) EtaMarkdown(row.text)
+                    else if (row.kind == EtaWorkshopMessageKind.Build) EtaText(stringResource(R.string.eta_chat_status_ready), size = 14)
+                }
+            }
+        }
+        state.stage?.let { stage -> item {
+            EtaText(stringResource(stage.label()), size = 13, color = colors.secondary)
+        } }
+        if (checked != null && state.stage == null) item {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                EtaText(stringResource(R.string.eta_workshop_checked, checked.program.level), size = 12, color = colors.secondary)
+                for (warning in checked.program.warnings.take(3)) EtaText(warning, size = 12, color = colors.secondary, maxLines = 2)
+                if (state.project.publishedSha == checked.sha) {
+                    EtaText(stringResource(R.string.eta_workshop_added), size = 13, color = colors.success)
+                }
+                EtaPill(stringResource(R.string.eta_workshop_preview), enabled = !state.publishing, icon = EtaIcon.Frame,
+                    onClick = onPreview)
+            }
+        }
+    }
+}
+
+private fun EtaWorkshopKind.label() = if (this == EtaWorkshopKind.Program) R.string.eta_workshop_program else R.string.eta_workshop_game
+
+private fun EtaWorkshopStage.label() = when (this) {
+    EtaWorkshopStage.Starting, EtaWorkshopStage.Generating -> R.string.eta_run_active
+    EtaWorkshopStage.Checking -> R.string.settings_checking
+    EtaWorkshopStage.Repairing -> R.string.eta_workshop_repair
+}
+
+@Composable
 private fun EtaWorkshopPreview(
     runtime: Runtime, project: EtaWorkshopProject, candidate: EtaWorkshopChecked,
-    saving: Boolean, onClose: () -> Unit, onDiagnostic: (String) -> Unit, onPublish: (String) -> Unit,
+    saving: Boolean, knownError: String?, onClose: () -> Unit, onDiagnostic: (String) -> Unit, onPublish: (String) -> Unit,
 ) {
     val colors = etaUi
     val scope = rememberCoroutineScope()
-    var error by remember(candidate.sha) { mutableStateOf<String?>(null) }
+    var error by remember(candidate.sha) { mutableStateOf(knownError) }
     var ready by remember(candidate.sha) { mutableStateOf(false) }
     var laidOut by remember(candidate.sha) { mutableStateOf(false) }
     val dismiss by rememberUpdatedState { if (!saving) onClose() }

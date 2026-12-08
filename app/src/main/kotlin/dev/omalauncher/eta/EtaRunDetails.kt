@@ -20,7 +20,7 @@ internal fun etaTurnStatusResource(outcome: EtaRunOutcome?): Int? = when (outcom
     EtaRunOutcome.Failed -> R.string.eta_chat_progress_failed
     EtaRunOutcome.Stopped -> R.string.eta_chat_progress_stopped
     EtaRunOutcome.Paused -> R.string.eta_chat_progress_paused
-    EtaRunOutcome.Completed, null -> null
+    EtaRunOutcome.Completed, EtaRunOutcome.NeedsInput, null -> null
 }
 
 @Composable

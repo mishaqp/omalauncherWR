@@ -18,11 +18,13 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.UUID
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class EtaWorkshopKind { Program, Game }
 
 internal const val ETA_WORKSHOP_SOURCE_LIMIT = 44 * 1024
+internal const val ETA_WORKSHOP_MESSAGE_LIMIT = 256
 private val workshopBlock = Regex("(?ms)^```(?:owl)?[ \\t]*\\r?\\n(.*?)^```[ \\t]*$")
 
 internal data class EtaWorkshopChecked(val source: String, val program: Program) {
@@ -54,15 +56,35 @@ internal fun etaCheckWorkshopSource(source: String): EtaWorkshopChecked {
     return EtaWorkshopChecked(code, program)
 }
 
-internal suspend fun etaGenerateWorkshop(reply: suspend (previous: String?, diagnostic: String?) -> String): EtaWorkshopChecked {
+internal sealed interface EtaWorkshopReply {
+    data class Question(val text: String) : EtaWorkshopReply
+    data class Answer(val text: String) : EtaWorkshopReply
+    data class Build(val checked: EtaWorkshopChecked, val text: String) : EtaWorkshopReply
+}
+
+internal suspend fun etaGenerateWorkshop(reply: suspend (previous: String?, diagnostic: String?) -> String): EtaWorkshopChecked =
+    (etaWorkshopReply(dialogue = false, reply) as EtaWorkshopReply.Build).checked
+
+internal suspend fun etaWorkshopReply(
+    dialogue: Boolean = true, reply: suspend (previous: String?, diagnostic: String?) -> String,
+): EtaWorkshopReply {
     var previous: String? = null
     var diagnostic: String? = null
     repeat(2) {
         val answer = reply(previous, diagnostic).trim()
         val matches = workshopBlock.findAll(answer).take(2).toList()
+        if (dialogue && matches.isEmpty()) {
+            val text = answer.substringAfter(':', "").trim().etaTextPrefix(4096)
+            if (text.isNotBlank()) {
+                if (answer.startsWith("QUESTION:", ignoreCase = true)) return EtaWorkshopReply.Question(text)
+                if (answer.startsWith("REPLY:", ignoreCase = true)) return EtaWorkshopReply.Answer(text)
+            }
+        }
         val code = if (matches.size == 1) matches.single().groupValues[1].trim() else answer
         try {
-            return etaCheckWorkshopSource(code)
+            val checked = etaCheckWorkshopSource(code)
+            val summary = matches.singleOrNull()?.let { answer.removeRange(it.range).trim().etaTextPrefix(4096) }.orEmpty()
+            return EtaWorkshopReply.Build(checked, summary)
         } catch (error: IllegalArgumentException) {
             previous = code.take(ETA_WORKSHOP_SOURCE_LIMIT)
             diagnostic = error.message.orEmpty().take(2400)
@@ -77,6 +99,9 @@ internal data class EtaWorkshopProject(
     val source: String = "",
     val title: String = "",
     val publishedSha: String? = null,
+    val model: EtaWorkshopModel? = null,
+    val messages: List<EtaWorkshopMessage> = emptyList(),
+    val pending: Boolean = false,
 ) {
     val fileName get() = "oml-app-$id.owl"
 }
@@ -85,15 +110,24 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
     fun fresh(kind: EtaWorkshopKind) = EtaWorkshopProject(UUID.randomUUID().toString(), kind)
 
     fun projects(kind: EtaWorkshopKind): List<EtaWorkshopProject> = synchronized(lock) {
-        privateDir.listFiles { f -> f.extension == "json" && validWorkshopId(f.nameWithoutExtension) }.orEmpty()
-            .sortedByDescending(File::lastModified).mapNotNull { read(it.nameWithoutExtension) }.filter { it.kind == kind }
+        projects().filter { it.kind == kind }
     }
+
+    fun projects(): List<EtaWorkshopProject> = synchronized(lock) {
+        privateDir.listFiles { f -> f.extension == "json" && validWorkshopId(f.nameWithoutExtension) }.orEmpty()
+            .sortedByDescending(File::lastModified).mapNotNull { read(it.nameWithoutExtension) }
+    }
+
+    fun open(id: String): EtaWorkshopProject? = synchronized(lock) { if (validWorkshopId(id)) read(id) else null }
 
     fun save(project: EtaWorkshopProject): EtaWorkshopProject = synchronized(lock) {
         require(validWorkshopId(project.id))
         require(project.source.toByteArray(Charsets.UTF_8).size <= ETA_WORKSHOP_SOURCE_LIMIT)
+        require(project.messages.size <= ETA_WORKSHOP_MESSAGE_LIMIT)
         val bytes = JSONObject().put("kind", project.kind.name).put("source", project.source).put("title", project.title)
-            .putOpt("published", project.publishedSha).toString().toByteArray(Charsets.UTF_8)
+            .putOpt("published", project.publishedSha).putOpt("model", project.model?.encode()).put("pending", project.pending)
+            .put("timeline", JSONArray(project.messages.map { JSONObject().put("kind", it.kind.name).put("text", it.text) }))
+            .toString().toByteArray(Charsets.UTF_8)
         writeAtomically(File(privateDir, "${project.id}.json"), bytes)
         project
     }
@@ -132,10 +166,17 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
 
     private fun read(id: String): EtaWorkshopProject? = runCatching {
         val file = File(privateDir, "$id.json")
-        if (!file.isFile || file.length() > ETA_WORKSHOP_SOURCE_LIMIT * 6L) return null
+        if (!file.isFile || file.length() > 8L * 1024 * 1024) return null
         val json = JSONObject(file.readText())
+        val rows = json.optJSONArray("timeline")
+        val messages = (0 until minOf(rows?.length() ?: 0, ETA_WORKSHOP_MESSAGE_LIMIT)).mapNotNull { i ->
+            val row = rows?.optJSONObject(i) ?: return@mapNotNull null
+            val kind = EtaWorkshopMessageKind.entries.firstOrNull { it.name == row.optString("kind") } ?: return@mapNotNull null
+            EtaWorkshopMessage(kind, row.optString("text").etaTextPrefix(4096))
+        }
         EtaWorkshopProject(id, EtaWorkshopKind.valueOf(json.getString("kind")), json.getString("source"),
-            json.optString("title"), json.optString("published").takeIf { it.matches(Regex("[0-9a-f]{64}")) })
+            json.optString("title"), json.optString("published").takeIf { it.matches(Regex("[0-9a-f]{64}")) },
+            decodeEtaWorkshopModel(json.optJSONObject("model")), messages, json.optBoolean("pending"))
     }.getOrNull()
 
     private companion object {

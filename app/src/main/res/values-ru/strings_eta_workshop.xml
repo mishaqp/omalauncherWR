@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · компилятор проверил</string>
     <string name="eta_workshop_repair">Исправляю ошибку проверки…</string>
     <string name="eta_workshop_preview_note">Попробуй кнопки здесь. Данные из превью не сохраняются.</string>
+    <string name="eta_workshop_projects">Проекты</string>
 </resources>

@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · compilation vérifiée</string>
     <string name="eta_workshop_repair">Correction après vérification de la compilation…</string>
     <string name="eta_workshop_preview_note">Essaie les commandes ici. Les données de l’aperçu ne sont pas conservées.</string>
+    <string name="eta_workshop_projects">Projets</string>
 </resources>

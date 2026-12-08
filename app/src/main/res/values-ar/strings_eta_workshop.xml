@@ -13,4 +13,5 @@
     <string name="eta_workshop_checked">OWL %1$d · نجح فحص المترجم</string>
     <string name="eta_workshop_repair">جارٍ الإصلاح بعد فحص المترجم…</string>
     <string name="eta_workshop_preview_note">جرّب عناصر التحكم هنا. لا تُحفظ بيانات المعاينة.</string>
+    <string name="eta_workshop_projects">المشاريع</string>
 </resources>
