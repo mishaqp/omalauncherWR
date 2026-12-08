@@ -195,12 +195,12 @@ internal fun EtaWorkshopScreen(runtime: Runtime, chat: EtaChatModel, onClose: ()
                         EtaPill(stringResource(R.string.eta_workshop_generate), enabled = prompt.isNotBlank() && work == null,
                             primary = candidate == null, modifier = Modifier.weight(1f)) {
                             val request = prompt.trim()
+                            val diagnostic = previewError
                             error = null
                             added = false
-                            previewError = null
                             work = scope.launch {
                                 try {
-                                    val result = runner.generate(selected, current, request, previewError) { fixing ->
+                                    val result = runner.generate(selected, current, request, diagnostic) { fixing ->
                                         withContext(Dispatchers.Main.immediate) { repairing = fixing }
                                     }
                                     val updated = withContext(Dispatchers.IO) {
