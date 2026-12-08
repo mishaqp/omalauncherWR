@@ -99,4 +99,5 @@
     <string name="home_news_seconds">giây</string>
     <string name="home_clear_text">xóa</string>
     <string name="home_diagnose_with_oml">chẩn đoán trong OML</string>
+    <string name="home_widget_ai">AI</string>
 </resources>

@@ -118,6 +118,10 @@ class EtaChatActivity : InstantActivity() {
         openJob?.cancel()
         val entry = extras.readEntry()
         val restored = extras?.getString(EXTRA_CONVERSATION)
+        entry.widgetMenuConversation(restored)?.let { id ->
+            showChat(entry, id, EtaChatSeed(restoreLegacyDraft = false))
+            return
+        }
         val broken = entry.target?.takeIf { entry.origin == EtaEntryOrigin.WidgetError && EtaOwlFiles.validName(it) }
         if (restored == null && broken != null) {
             openJob = lifecycleScope.launch {

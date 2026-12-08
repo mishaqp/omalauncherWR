@@ -699,6 +699,11 @@ class Runtime(
         InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
     }
 
+    internal fun openOwlWidgetChat(spec: WidgetSpec) {
+        val entry = EtaLaunchContext(EtaEntryOrigin.WidgetMenu, spec.file.name, widgets.layout.screen.key, spec.page)
+        InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
+    }
+
     fun editByVoice(spec: WidgetSpec) {
         InstantActivity.startInstantly(context, VoiceActivity.edit(context, spec.file.name))
     }

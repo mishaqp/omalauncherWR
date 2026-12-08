@@ -15,6 +15,15 @@ class EtaLocalHomeContextTest {
         compiled = true, automaticCandidate = auto,
     )
 
+    @Test fun widgetMenuOpensSeparateChatsAndRestoresTheSameChatAfterRecreation() {
+        val entry = EtaLaunchContext(EtaEntryOrigin.WidgetMenu, "owl.owl", current.screen.key, current.page)
+        val first = requireNotNull(entry.widgetMenuConversation(null))
+        assertNotEquals(first, entry.widgetMenuConversation(null))
+        assertEquals(first, entry.widgetMenuConversation(first))
+        assertNull(entry.copy(origin = EtaEntryOrigin.Widget).widgetMenuConversation(null))
+        assertNull(entry.copy(target = "../owl.owl").widgetMenuConversation(null))
+    }
+
     @Test fun explicitPlacedWidgetKeepsItsActualPageInsteadOfTheCurrentOrEntryPage() {
         val moved = EtaLocalHomePageKey(Screen.MAIN, 9)
         val target = tile("037-clock.owl", "Clock")
