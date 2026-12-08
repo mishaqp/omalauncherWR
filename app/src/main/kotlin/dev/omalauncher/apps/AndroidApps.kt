@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.iconMask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -167,6 +168,8 @@ class AndroidAppCatalog(
 
     val masks = mutableStateMapOf<String, ImageBitmap>()
 
+    val openAnimation = AppOpenAnimation()
+
     val labels by derivedStateOf { apps.associate { it.key to it.label } + shortcuts.associate { it.key to it.label } }
 
     internal val byKey by derivedStateOf { apps.associateBy { it.key } }
@@ -293,21 +296,29 @@ class AndroidAppCatalog(
         component: ComponentName,
         user: UserHandle,
     ) {
-        dispatch(component, user, wakeProfile = true)
+        dispatch(component, user, wakeProfile = true, animated = LauncherStyle.appAnimation)
     }
 
-    private fun dispatch(component: ComponentName, user: UserHandle, wakeProfile: Boolean): Dispatch = runCatching {
+    private fun dispatch(
+        component: ComponentName,
+        user: UserHandle,
+        wakeProfile: Boolean,
+        animated: Boolean = false,
+    ): Dispatch =
+        runCatching {
             if (if (wakeProfile) resume(user) else userManager.isQuietModeEnabled(user)) return Dispatch.ProfilePaused
+            val options = if (animated) openAnimation.options(true) else null
             if (user == Process.myUserHandle()) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
                 context.startActivity(
                     Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_LAUNCHER)
                         .setComponent(component)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or Intent.FLAG_ACTIVITY_NO_ANIMATION),
+                        .addFlags(launchFlags(animated, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)),
+                    options,
                 )
             } else {
-                launcherApps.startMainActivity(component, user, null, null)
+                launcherApps.startMainActivity(component, user, null, options)
             }
             Dispatch.Requested
         }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }.getOrDefault(Dispatch.Failed)
@@ -331,7 +342,8 @@ class AndroidAppCatalog(
         user: UserHandle,
     ) {
         if (resume(user)) return
-        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, null, user) }
+        val options = openAnimation.options(LauncherStyle.appAnimation)
+        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, options, user) }
             .onFailure { Log.w(TAG, "cannot open shortcut $ref in $user", it) }
     }
 
