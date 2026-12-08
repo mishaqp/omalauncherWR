@@ -109,4 +109,33 @@ class EtaOwlObservationTest {
         assertEquals(refreshed.optString("error"), "compiled", refreshed.getString("status"))
         assertFalse(refreshed.has("error"))
     }
+
+    @Test fun openingWidgetMenuAttachesOnlyTheSelectedWidgetsCurrentCompilerError() {
+        val healthy = """widget "Healthy" { Text { text: "Hi" } }"""
+        val source = File(folder.root, name).apply { writeText(healthy) }
+        val stale = File(File(folder.root, ".errors").apply { mkdir() }, "$name.txt")
+        stale.writeText("outdated error")
+        File(folder.root, "other.owl").writeText("widget \"Other\" { OtherBroken : }")
+        assertEquals(EtaDraft(), etaWidgetDiagnosticDraft(folder.root, name))
+
+        val broken = "widget \"Broken\" { Text : }"
+        source.writeText(broken)
+        val draft = etaWidgetDiagnosticDraft(folder.root, name)
+        assertEquals("", draft.text)
+        val attachment = draft.attachments.single() as EtaAttachment.Text
+        assertEquals("owl-diagnostic.txt", attachment.name)
+        val diagnostic = JSONObject(attachment.content)
+        assertEquals(name, diagnostic.getString("file"))
+        assertEquals(sha256Hex(broken.toByteArray()), diagnostic.getString("sha256"))
+        assertEquals("error", diagnostic.getString("status"))
+        val error = diagnostic.getString("error")
+        assertTrue(error.contains("Text"))
+        assertFalse(error.contains("outdated"))
+        assertFalse(error.contains("OtherBroken"))
+
+        source.writeText(healthy)
+        assertEquals(EtaDraft(), etaWidgetDiagnosticDraft(folder.root, name))
+        assertEquals(EtaDraft(), etaWidgetDiagnosticDraft(folder.root, "missing.owl"))
+        assertEquals(EtaDraft(), etaWidgetDiagnosticDraft(folder.root, "../other.owl"))
+    }
 }

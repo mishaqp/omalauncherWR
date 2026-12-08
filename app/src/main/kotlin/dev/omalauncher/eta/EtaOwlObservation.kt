@@ -65,13 +65,14 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
     return loaded.copy(preview = "available", pixels = width to height, previewName = file)
 }
 
-internal fun etaWidgetDiagnosticDraft(directory: File, name: String, request: String): EtaDraft {
+internal fun etaWidgetDiagnosticDraft(directory: File, name: String, request: String? = null): EtaDraft {
     val source = runCatching { EtaOwlFiles(directory, name).read(name) }.getOrNull()
     val error = source?.let { etaOwlCompileError(it.text) }
+    if (request == null && error == null) return EtaDraft()
     val diagnostic = JSONObject().put("file", name).putOpt("sha256", source?.sha)
         .put("status", when { source == null -> "unavailable"; error != null -> "error"; else -> "compiled" })
         .putOpt("error", error)
-    return EtaDraft(text = request, attachments = listOf(EtaAttachment.Text("owl-diagnostic.txt", diagnostic.toString())))
+    return EtaDraft(text = request.orEmpty(), attachments = listOf(EtaAttachment.Text("owl-diagnostic.txt", diagnostic.toString())))
 }
 
 private fun etaOwlCompileError(text: String): String? = try {

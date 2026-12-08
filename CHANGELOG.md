@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.13 (versionCode 141)
+
+- Start a fresh OML chat from the AI button in the selected widget's menu.
+- Attach the current OWL compiler error when opening that chat from a broken widget. The input stays empty until you write a request.
+
 ## 1.18.0-oml.12 (versionCode 140)
 
 - Open OML from a broken widget with a fresh compiler diagnostic in an unsent draft.

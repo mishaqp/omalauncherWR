@@ -118,17 +118,22 @@ class EtaChatActivity : InstantActivity() {
         openJob?.cancel()
         val entry = extras.readEntry()
         val restored = extras?.getString(EXTRA_CONVERSATION)
-        entry.widgetMenuConversation(restored)?.let { id ->
-            showChat(entry, id, EtaChatSeed(restoreLegacyDraft = false))
+        val menuId = entry.widgetMenuConversation(restored)
+        val diagnosticTarget = entry.target?.takeIf {
+            (menuId != null || entry.origin == EtaEntryOrigin.WidgetError) && EtaOwlFiles.validName(it)
+        }
+        if (restored == null && diagnosticTarget != null) {
+            openJob = lifecycleScope.launch {
+                val request = if (menuId == null) getString(R.string.eta_chat_diagnose_widget_prompt) else null
+                val draft = withContext(Dispatchers.IO) {
+                    etaWidgetDiagnosticDraft(runtime.widgets.dir, diagnosticTarget, request)
+                }
+                showChat(entry, menuId ?: UUID.randomUUID().toString(), EtaChatSeed(restoreLegacyDraft = false, initialDraft = draft))
+            }
             return
         }
-        val broken = entry.target?.takeIf { entry.origin == EtaEntryOrigin.WidgetError && EtaOwlFiles.validName(it) }
-        if (restored == null && broken != null) {
-            openJob = lifecycleScope.launch {
-                val request = getString(R.string.eta_chat_diagnose_widget_prompt)
-                val draft = withContext(Dispatchers.IO) { etaWidgetDiagnosticDraft(runtime.widgets.dir, broken, request) }
-                showChat(entry, UUID.randomUUID().toString(), EtaChatSeed(restoreLegacyDraft = false, initialDraft = draft))
-            }
+        if (menuId != null) {
+            showChat(entry, menuId, EtaChatSeed(restoreLegacyDraft = false))
             return
         }
         val requested = restored ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
