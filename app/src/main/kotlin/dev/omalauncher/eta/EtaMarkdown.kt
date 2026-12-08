@@ -16,17 +16,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +63,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
+internal const val ETA_MESSAGE_TEXT_SP = 13
+
 @Composable
 internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier) {
     val latest by rememberUpdatedState(text)
@@ -73,23 +80,23 @@ internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier) {
         if (parsed.first.isNotEmpty() && text.startsWith(parsed.first)) {
             MdBlocks(parsed.second)
         } else {
-            EtaText(text, color = etaUi.text, size = 14)
+            EtaText(text, color = etaUi.text, size = ETA_MESSAGE_TEXT_SP)
         }
     }
 }
 
 @Composable
 private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
         for (block in blocks) {
             when (block) {
                 is EtaMd.Paragraph -> MdText(block.body)
-                is EtaMd.Heading -> MdText(block.body, Modifier.padding(top = 3.dp).semantics { heading() },
-                    size = when (block.level) { 1 -> 24; 2 -> 21; 3 -> 19; else -> 17 }, bold = true)
+                is EtaMd.Heading -> MdText(block.body, Modifier.padding(top = 2.dp).semantics { heading() },
+                    size = when (block.level) { 1 -> 19; 2 -> 17; 3 -> 15; else -> 14 }, bold = true)
                 is EtaMd.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     block.items.forEach { item ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EtaText(item.marker, size = 14, color = etaUi.secondary)
+                            EtaText(item.marker, size = ETA_MESSAGE_TEXT_SP, color = etaUi.secondary)
                             MdBlocks(item.blocks, Modifier.weight(1f, fill = false))
                         }
                     }
@@ -111,7 +118,7 @@ private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = 14, bold: Boolean = false) {
+private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = ETA_MESSAGE_TEXT_SP, bold: Boolean = false) {
     val colors = etaUi
     val annotated = remember(body, colors) {
         buildAnnotatedString {
@@ -133,31 +140,45 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = 14,
         }
     }
     BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontFamily = colors.font, fontSize = size.sp,
-        lineHeight = (size + 7).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
+        lineHeight = (size + 6).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
 }
 
 @Composable
 private fun MdCode(block: EtaMd.Code) {
     val context = LocalContext.current
     val colors = etaUi
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     val copy = stringResource(R.string.files_copy)
+    val wrap = stringResource(R.string.eta_chat_code_wrap)
+    var wrapsLines by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
     Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.outline, shape)) {
         DisableSelection {
-            Row(Modifier.fillMaxWidth().background(colors.raised).padding(start = 12.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                if (block.language.isNotEmpty()) EtaText(block.language, color = colors.secondary, size = 12)
-                Spacer(Modifier.weight(1f))
+                if (block.language.isEmpty()) Spacer(Modifier.weight(1f))
+                else EtaText(block.language, Modifier.weight(1f).padding(start = 3.dp), color = colors.secondary, size = 11, maxLines = 1)
+                Row(
+                    Modifier.toggleable(wrapsLines, role = Role.Checkbox) { wrapsLines = it }
+                        .heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (wrapsLines) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(11.dp))
+                    EtaText(wrap, size = 11, color = if (wrapsLines) colors.accent else colors.secondary, maxLines = 1)
+                }
                 Box(Modifier.clickable(role = Role.Button) {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copy, block.text))
-                }.heightIn(min = 40.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    EtaText(copy, size = 13, color = colors.accent)
+                }.heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+                    EtaText(copy, size = 11, color = colors.accent, maxLines = 1)
                 }
             }
         }
-        BasicText(block.text, Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp),
-            softWrap = false, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp,
-                lineHeight = 20.sp, color = colors.text))
+        Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.outline))
+        val overflow = if (wrapsLines) Modifier else Modifier.horizontalScroll(scroll)
+        BasicText(block.text, Modifier.fillMaxWidth().then(overflow).padding(horizontal = 8.dp, vertical = 6.dp),
+            softWrap = wrapsLines, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                lineHeight = 17.sp, color = colors.text))
     }
 }
 
@@ -172,7 +193,7 @@ private fun MdTable(block: EtaMd.Table) {
                 if (index > 0) Spacer(Modifier.width(width * cells.size).height(1.dp).background(colors.outline))
                 Row(Modifier.background(if (index == 0) colors.raised else colors.surface)) {
                     cells.forEach { body ->
-                        MdText(body, Modifier.width(width).padding(horizontal = 9.dp, vertical = 7.dp), size = 14, bold = index == 0)
+                        MdText(body, Modifier.width(width).padding(horizontal = 8.dp, vertical = 6.dp), bold = index == 0)
                     }
                 }
             }

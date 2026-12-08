@@ -329,4 +329,5 @@
     <string name="eta_chat_progress_failed">エラー</string>
     <string name="eta_chat_progress_stopped">停止済み</string>
     <string name="eta_chat_progress_paused">一時停止中</string>
+    <string name="eta_chat_code_wrap">行を折り返す</string>
 </resources>

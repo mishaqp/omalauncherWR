@@ -52,6 +52,11 @@ class EtaMarkdownTest {
         assertEquals("*буквально* и имя_файла", escaped.text)
     }
 
+    @Test fun longCodeLinesRetainTheirOriginalBreaksAndIndentation() {
+        val source = "  printf '%s\\n' \"${"/long-file-name".repeat(16)}\"\n\n    echo done"
+        assertEquals(EtaMd.Code("sh", source), parseEtaMarkdown("```sh\n$source\n```").single())
+    }
+
     @Test fun boundedRenderingKeepsOversizeInputAsSelectablePlainText() {
         val text = "абв".repeat(12_000)
         assertEquals(text, (parseEtaMarkdown(text).single() as EtaMd.Paragraph).body.text)

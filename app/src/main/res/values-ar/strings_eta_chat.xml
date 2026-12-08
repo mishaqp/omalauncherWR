@@ -329,4 +329,5 @@
     <string name="eta_chat_progress_failed">خطأ</string>
     <string name="eta_chat_progress_stopped">تم الإيقاف</string>
     <string name="eta_chat_progress_paused">متوقف مؤقتًا</string>
+    <string name="eta_chat_code_wrap">التفاف الأسطر</string>
 </resources>

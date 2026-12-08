@@ -297,7 +297,7 @@ private fun EtaTimelineMessage(
             }
         }
         if (fromUser) {
-            if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 14) }
+            if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = ETA_MESSAGE_TEXT_SP) }
             if (message.attachmentNames.isNotEmpty()) {
                 EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
             }

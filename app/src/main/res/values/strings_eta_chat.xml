@@ -329,4 +329,5 @@
     <string name="eta_chat_progress_failed">Error</string>
     <string name="eta_chat_progress_stopped">Stopped</string>
     <string name="eta_chat_progress_paused">Paused</string>
+    <string name="eta_chat_code_wrap">Wrap lines</string>
 </resources>
