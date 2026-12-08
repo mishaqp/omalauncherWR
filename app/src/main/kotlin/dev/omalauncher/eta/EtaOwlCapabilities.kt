@@ -2,13 +2,16 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.widgets.lang.*
 
-internal fun validateEtaVisualProgram(program: Program, source: String) {
-    val allowedSources = setOf("clock", "android.device", "android.battery")
+internal fun validateEtaVisualProgram(
+    program: Program, source: String, extraSources: Set<String> = emptySet(),
+    extraActions: Set<String> = emptySet(), extraReports: Set<String> = emptySet(),
+) {
+    val allowedSources = setOf("clock", "android.device", "android.battery") + extraSources
     require(program.globals.filterIsInstance<Global.Source>().all { it.kind in allowedSources } &&
-        program.commands.isEmpty() && program.requires.isEmpty() && !program.needsLinux && !program.terminal && !program.browser) {
+        program.commands.all { it in extraReports } && program.requires.isEmpty() && !program.needsLinux && !program.terminal && !program.browser) {
         "Eta publishes local visual widgets with clock, device or battery data. This source requires external access."
     }
-    val localActions = setOf("screen", "close", "refresh", "haptic")
+    val localActions = setOf("screen", "close", "refresh", "haptic") + extraActions
     val externalActions = Builtins.actions.keys - localActions
     require(Lexer(source).run().zipWithNext().none { (name, next) -> name.type == T.Ident && name.text in externalActions && next.isP("(") }) {
         "Eta only permits local widget actions. Use the normal editor for external actions."

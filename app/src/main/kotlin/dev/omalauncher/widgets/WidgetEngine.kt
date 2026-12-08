@@ -242,6 +242,12 @@ class WidgetEngine(
 
     val appCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
+    internal fun workshopPreview(program: Program, onError: (String) -> Unit, onClose: () -> Unit): WidgetInstance {
+        require(program.kind == OwlKind.App)
+        return WidgetInstance(program, services, onError, onScreen = { if (!it) onClose() },
+            linux = { false }, foreground = { true })
+    }
+
     fun apps(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
 
     fun panels(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Panel && it.file.name != STOCK_DRAWER }

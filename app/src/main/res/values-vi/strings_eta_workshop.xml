@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Xưởng OWL</string>
+    <string name="eta_workshop_program">Ứng dụng</string>
+    <string name="eta_workshop_game">Trò chơi</string>
+    <string name="eta_workshop_new">Dự án mới</string>
+    <string name="eta_workshop_prompt">Mô tả điều muốn tạo hoặc sửa…</string>
+    <string name="eta_workshop_generate">Tạo bản nháp</string>
+    <string name="eta_workshop_preview">Thử bản xem trước</string>
+    <string name="eta_workshop_publish">Thêm vào menu ứng dụng</string>
+    <string name="eta_workshop_update">Cập nhật trong menu ứng dụng</string>
+    <string name="eta_workshop_added">Đã lưu vào menu ứng dụng</string>
+    <string name="eta_workshop_checked">OWL %1$d · đã kiểm tra biên dịch</string>
+    <string name="eta_workshop_repair">Đang sửa sau khi kiểm tra biên dịch…</string>
+    <string name="eta_workshop_preview_note">Thử điều khiển tại đây. Dữ liệu xem trước không được lưu.</string>
+</resources>

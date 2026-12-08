@@ -136,6 +136,7 @@ internal class EtaChatModel(
         private set
     private var checkedCatalogAccount: Pair<String, String>? = null
     val profiles: List<EtaConfig> get() = EtaChatSessions.savedProfiles?.profiles.orEmpty()
+    fun workshopCodexProvider(): EtaProvider = codex
     val conversations: List<EtaConversationSummary> get() = directory.conversations
     val historyTarget get() = entry.target
     val hasChatContext get() = activeConversationId != null && messages.any { it.role == "user" }

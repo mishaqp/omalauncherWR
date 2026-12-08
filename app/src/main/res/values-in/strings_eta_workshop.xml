@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Bengkel OWL</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Gim</string>
+    <string name="eta_workshop_new">Proyek baru</string>
+    <string name="eta_workshop_prompt">Jelaskan yang ingin dibuat atau diubah…</string>
+    <string name="eta_workshop_generate">Buat draf</string>
+    <string name="eta_workshop_preview">Coba pratinjau</string>
+    <string name="eta_workshop_publish">Tambahkan ke menu aplikasi</string>
+    <string name="eta_workshop_update">Perbarui di menu aplikasi</string>
+    <string name="eta_workshop_added">Disimpan ke menu aplikasi</string>
+    <string name="eta_workshop_checked">OWL %1$d · pemeriksaan kompilator lulus</string>
+    <string name="eta_workshop_repair">Memperbaiki setelah pemeriksaan kompilator…</string>
+    <string name="eta_workshop_preview_note">Coba kontrol di sini. Data pratinjau tidak disimpan.</string>
+</resources>

@@ -1,0 +1,38 @@
+app "target tap" {
+  meta { owl: 9 }
+  source now = clock every 1s
+  state endsAt = 0
+  state score = 0
+  state best = 0 persist
+  state target = 0
+  let playing = endsAt > now
+  at endsAt { best = max(best, score); endsAt = 0 }
+  Column {
+    padding: [12, 0]
+    gap: 12
+    Text { text: "Score ${score} · best ${best}"; style: title }
+    if playing {
+      Text { text: "Tap the target · ${endsAt - now}s"; style: muted }
+      Row {
+        gap: 8
+        for i in [0, 1, 2] {
+          Button {
+            weight: 1
+            height: 72
+            text: i == target ? "●" : "·"
+            background: i == target ? accent : surface
+            onTap: {
+              if i == target && playing {
+                score = score + 1
+                target = (target + random(1, 2)) % 3
+                haptic()
+              }
+            }
+          }
+        }
+      }
+    } else {
+      Button { text: "Start 15-second round"; onTap: { score = 0; target = random(3); endsAt = now + 15 } }
+    }
+  }
+}

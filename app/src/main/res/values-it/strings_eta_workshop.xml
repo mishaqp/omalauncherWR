@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Laboratorio OWL</string>
+    <string name="eta_workshop_program">Programma</string>
+    <string name="eta_workshop_game">Gioco</string>
+    <string name="eta_workshop_new">Nuovo progetto</string>
+    <string name="eta_workshop_prompt">Descrivi cosa creare o cambiare…</string>
+    <string name="eta_workshop_generate">Crea bozza</string>
+    <string name="eta_workshop_preview">Prova anteprima</string>
+    <string name="eta_workshop_publish">Aggiungi al menu app</string>
+    <string name="eta_workshop_update">Aggiorna nel menu app</string>
+    <string name="eta_workshop_added">Salvato nel menu app</string>
+    <string name="eta_workshop_checked">OWL %1$d · compilazione verificata</string>
+    <string name="eta_workshop_repair">Correzione dopo il controllo del compilatore…</string>
+    <string name="eta_workshop_preview_note">Prova i comandi qui. I dati dell’anteprima non vengono salvati.</string>
+</resources>

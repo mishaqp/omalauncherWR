@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.lifecycleScope
@@ -61,6 +62,7 @@ class EtaChatActivity : InstantActivity() {
                 closeChat(current.model)
             }
             BackHandler(onBack = close)
+            var workshopOpen by rememberSaveable(current.generation) { mutableStateOf(false) }
             EtaChatColors(appearance, isSystemInDarkTheme()) {
                 EtaChatScreen(
                     current.model, appearance, onAppearance = { selection ->
@@ -78,12 +80,14 @@ class EtaChatActivity : InstantActivity() {
                     },
                     onNewConversation = { seed -> showChat(current.entry, UUID.randomUUID().toString(), seed) },
                     onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
+                    onWorkshop = { workshopOpen = true },
                     onLiveCapture = {
                         focus.clearFocus(force = true)
                         keyboard?.hide()
                         current.model.addLiveCapture(this@EtaChatActivity)
                     },
                 )
+                if (workshopOpen) EtaWorkshopScreen(runtime, current.model) { workshopOpen = false }
             }
         }
     }

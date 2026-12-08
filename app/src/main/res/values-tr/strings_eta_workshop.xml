@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL Atölyesi</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Oyun</string>
+    <string name="eta_workshop_new">Yeni proje</string>
+    <string name="eta_workshop_prompt">Ne yapılacağını veya değişeceğini yaz…</string>
+    <string name="eta_workshop_generate">Taslak oluştur</string>
+    <string name="eta_workshop_preview">Önizlemeyi dene</string>
+    <string name="eta_workshop_publish">Uygulama menüsüne ekle</string>
+    <string name="eta_workshop_update">Uygulama menüsünde güncelle</string>
+    <string name="eta_workshop_added">Uygulama menüsüne kaydedildi</string>
+    <string name="eta_workshop_checked">OWL %1$d · derleyici kontrolü geçti</string>
+    <string name="eta_workshop_repair">Derleyici kontrolünden sonra düzeltiliyor…</string>
+    <string name="eta_workshop_preview_note">Denetimleri burada dene. Önizleme verileri kaydedilmez.</string>
+</resources>

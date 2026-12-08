@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL Workshop</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Game</string>
+    <string name="eta_workshop_new">New project</string>
+    <string name="eta_workshop_prompt">Describe what to make or change…</string>
+    <string name="eta_workshop_generate">Make draft</string>
+    <string name="eta_workshop_preview">Try preview</string>
+    <string name="eta_workshop_publish">Add to app menu</string>
+    <string name="eta_workshop_update">Update in app menu</string>
+    <string name="eta_workshop_added">Saved to the app menu</string>
+    <string name="eta_workshop_checked">OWL %1$d · compiler check passed</string>
+    <string name="eta_workshop_repair">Repairing after a compiler check…</string>
+    <string name="eta_workshop_preview_note">Try the controls here. Preview data is not saved.</string>
+</resources>

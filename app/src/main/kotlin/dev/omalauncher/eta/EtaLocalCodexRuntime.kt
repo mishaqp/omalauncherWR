@@ -62,16 +62,19 @@ internal class EtaLocalCodexRuntime(
         settings: EtaConsoleSettings = EtaConsoleSettings(model, effort?.wire),
         ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>? = { null },
         visualOnly: Boolean = false,
+        workshopOnly: Boolean = false,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
         val caller = currentCoroutineContext().minusKey(Job)
-        return withAgent(conversationId, folder, agent, visualOnly = visualOnly) { pipes, protocol ->
+        val noTools = visualOnly || workshopOnly
+        return withAgent(conversationId, folder, agent, visualOnly = visualOnly || workshopOnly && agent == EtaConsoleAgent.Qwen,
+            workshopOnly = workshopOnly) { pipes, protocol ->
             safeProtocol {
-                protocol.open(if (visualOnly) null else resume, folder, instructions,
-                    inheritApprovalOnResume = inheritApprovalOnResume && !visualOnly, fullAccess = fullAccess && !visualOnly)
+                protocol.open(if (noTools) null else resume, folder, instructions,
+                    inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
             }
-            pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, visualOnly) {
+            pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools) {
                 safeProtocol { protocol.configuredTurn(prompt, attachments, settings) }
             }
         }
@@ -113,6 +116,7 @@ internal class EtaLocalCodexRuntime(
         folder: String,
         agent: EtaConsoleAgent,
         visualOnly: Boolean = false,
+        workshopOnly: Boolean = false,
         operation: suspend (ConsolePipes, EtaConsoleProtocol) -> T,
     ): T {
         if (!EtaWorkspace.valid(folder)) throw EtaLocalCodexFailure("workspace_missing")
@@ -128,7 +132,7 @@ internal class EtaLocalCodexRuntime(
             }
             val pipes = ConsolePipes(process)
             val protocol = when (agent) {
-                EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(pipes::write)
+                EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(workshopOnly, pipes::write)
                 EtaConsoleAgent.Qwen -> EtaQwenProtocol(pipes::write)
             }
             var completed = false

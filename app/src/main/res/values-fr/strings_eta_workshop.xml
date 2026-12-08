@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Atelier OWL</string>
+    <string name="eta_workshop_program">Programme</string>
+    <string name="eta_workshop_game">Jeu</string>
+    <string name="eta_workshop_new">Nouveau projet</string>
+    <string name="eta_workshop_prompt">Décris quoi créer ou modifier…</string>
+    <string name="eta_workshop_generate">Créer un brouillon</string>
+    <string name="eta_workshop_preview">Essayer l’aperçu</string>
+    <string name="eta_workshop_publish">Ajouter au menu des apps</string>
+    <string name="eta_workshop_update">Mettre à jour dans le menu des apps</string>
+    <string name="eta_workshop_added">Enregistré dans le menu des apps</string>
+    <string name="eta_workshop_checked">OWL %1$d · compilation vérifiée</string>
+    <string name="eta_workshop_repair">Correction après vérification de la compilation…</string>
+    <string name="eta_workshop_preview_note">Essaie les commandes ici. Les données de l’aperçu ne sont pas conservées.</string>
+</resources>

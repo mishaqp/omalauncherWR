@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">ورشة OWL</string>
+    <string name="eta_workshop_program">برنامج</string>
+    <string name="eta_workshop_game">لعبة</string>
+    <string name="eta_workshop_new">مشروع جديد</string>
+    <string name="eta_workshop_prompt">صف ما تريد صنعه أو تغييره…</string>
+    <string name="eta_workshop_generate">إنشاء مسودة</string>
+    <string name="eta_workshop_preview">جرّب المعاينة</string>
+    <string name="eta_workshop_publish">إضافة إلى قائمة التطبيقات</string>
+    <string name="eta_workshop_update">تحديث في قائمة التطبيقات</string>
+    <string name="eta_workshop_added">حُفظ في قائمة التطبيقات</string>
+    <string name="eta_workshop_checked">OWL %1$d · نجح فحص المترجم</string>
+    <string name="eta_workshop_repair">جارٍ الإصلاح بعد فحص المترجم…</string>
+    <string name="eta_workshop_preview_note">جرّب عناصر التحكم هنا. لا تُحفظ بيانات المعاينة.</string>
+</resources>

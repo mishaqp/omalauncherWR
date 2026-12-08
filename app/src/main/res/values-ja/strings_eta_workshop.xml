@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL ワークショップ</string>
+    <string name="eta_workshop_program">プログラム</string>
+    <string name="eta_workshop_game">ゲーム</string>
+    <string name="eta_workshop_new">新しいプロジェクト</string>
+    <string name="eta_workshop_prompt">作りたいものや変更点を入力…</string>
+    <string name="eta_workshop_generate">下書きを作成</string>
+    <string name="eta_workshop_preview">プレビューを試す</string>
+    <string name="eta_workshop_publish">アプリ一覧に追加</string>
+    <string name="eta_workshop_update">アプリ一覧で更新</string>
+    <string name="eta_workshop_added">アプリ一覧に保存しました</string>
+    <string name="eta_workshop_checked">OWL %1$d · コンパイル確認済み</string>
+    <string name="eta_workshop_repair">コンパイル結果に従い修正中…</string>
+    <string name="eta_workshop_preview_note">ここで操作を試せます。プレビューで入力したデータは保存されません。</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL-Werkstatt</string>
+    <string name="eta_workshop_program">Programm</string>
+    <string name="eta_workshop_game">Spiel</string>
+    <string name="eta_workshop_new">Neues Projekt</string>
+    <string name="eta_workshop_prompt">Beschreibe, was entstehen oder sich ändern soll…</string>
+    <string name="eta_workshop_generate">Entwurf erstellen</string>
+    <string name="eta_workshop_preview">Vorschau testen</string>
+    <string name="eta_workshop_publish">Zum App-Menü hinzufügen</string>
+    <string name="eta_workshop_update">Im App-Menü aktualisieren</string>
+    <string name="eta_workshop_added">Im App-Menü gespeichert</string>
+    <string name="eta_workshop_checked">OWL %1$d · Compilerprüfung bestanden</string>
+    <string name="eta_workshop_repair">Entwurf nach Compilerprüfung korrigieren…</string>
+    <string name="eta_workshop_preview_note">Teste hier die Bedienung. Vorschaudaten werden nicht gespeichert.</string>
+</resources>

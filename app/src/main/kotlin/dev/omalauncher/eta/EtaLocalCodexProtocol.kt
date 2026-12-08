@@ -27,7 +27,7 @@ internal sealed interface EtaLocalCodexEvent {
 private val threadIdPattern = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.matches(id)
 
-internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
+internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, private val write: (String) -> Unit) : EtaConsoleProtocol {
     private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, Limited, Ended }
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class FileChange(val detail: String, val paths: List<String>)
@@ -70,6 +70,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         require(resume == null || etaLocalCodexThreadIdValid(resume))
         require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
         require(instructions.length <= 32 * 1024)
+        require(!workshopOnly || resume == null && !fullAccess)
         this.resume = resume
         restoreGuestPermissions = resume != null && inheritApprovalOnResume && !fullAccess
         if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
@@ -259,7 +260,8 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
                 fail("permission_unavailable")
             } else if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
                 fail(if (resume == null) "thread_failed" else "resume_failed")
-            } else if (expectedPermissions?.matches(result) == false) {
+            } else if (expectedPermissions?.matches(result) == false || workshopOnly &&
+                (result?.optJSONObject("sandbox")?.optString("type") != "readOnly" || result.opt("approvalPolicy") != "never")) {
                 fail("permission_unavailable")
             } else if (info.optJSONObject("status")?.optString("type") == "active") {
                 fail("thread_busy")
@@ -288,6 +290,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
     private fun openTarget() {
         val params = obj("cwd" to cwd, "developerInstructions" to instructions)
         expectedPermissions?.let { params.put("approvalPolicy", it.approval).put("sandbox", it.mode) }
+        if (workshopOnly) params.put("approvalPolicy", "never").put("sandbox", "read-only").put("ephemeral", true)
         if (resume == null) request("thread/start", params)
         else request("thread/resume", params.put("threadId", resume).put("excludeTurns", true))
     }

@@ -546,6 +546,7 @@ internal fun EtaConversationPanePanel(
     onAskClear: () -> Unit,
     onDismiss: () -> Unit,
     scopeTarget: String? = null,
+    onWorkshop: (() -> Unit)? = null,
 ) {
     val colors = etaUi
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -645,6 +646,9 @@ internal fun EtaConversationPanePanel(
                 ) {
                     item {
                         EtaDrawerRow(stringResource(R.string.eta_chat_new), EtaIcon.Plus, canNavigate, onClick = onNew)
+                    }
+                    if (onWorkshop != null) item {
+                        EtaDrawerRow(stringResource(R.string.eta_workshop_title), EtaIcon.File, canNavigate, onClick = onWorkshop)
                     }
                     item { EtaDrawerRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, canEditSettings, onClick = onAgents) }
                     item { EtaDrawerRow(stringResource(R.string.eta_chat_actions), EtaIcon.More, canNavigate, onClick = onChatActions) }

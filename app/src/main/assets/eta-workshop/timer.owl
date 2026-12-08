@@ -1,0 +1,27 @@
+app "round timer" {
+  meta { owl: 9 }
+  source now = clock every 1s
+  state duration = 30 persist
+  state endsAt = 0
+  state finished = false
+  let running = endsAt > now
+  at endsAt { endsAt = 0; finished = true; haptic() }
+  Column {
+    padding: [12, 0]
+    gap: 12
+    Text { text: running ? "${endsAt - now}s" : (finished ? "Round complete" : "Pick a duration"); style: title }
+    Row {
+      gap: 8
+      for s in [30, 60, 90] {
+        Button { text: "${s}s"; background: duration == s ? accent : surface; onTap: duration = s }
+      }
+    }
+    Button {
+      text: running ? "Reset" : "Start round"
+      onTap: {
+        if running { endsAt = 0 } else { endsAt = now + duration }
+        finished = false
+      }
+    }
+  }
+}

@@ -55,6 +55,7 @@ internal fun EtaChatScreen(
     onSelectConversation: (String) -> Unit,
     onHistoryHit: (EtaHistoryHit) -> Unit,
     onNewConversation: (EtaChatSeed) -> Unit,
+    onWorkshop: (() -> Unit)? = null,
 ) {
     val colors = etaUi
     val sessionId = model.sessionId
@@ -194,6 +195,7 @@ internal fun EtaChatScreen(
             onPin = model::setConversationPinned,
             onSelect = { id -> paneOpen = false; onSelectConversation(id) },
             onNew = { paneOpen = false; onNewConversation(EtaChatSeed(restoreLegacyDraft = false)) },
+            onWorkshop = onWorkshop?.let { open -> { paneOpen = false; open() } },
             onAgents = openAgents,
             onSettings = { paneOpen = false; settingsOpen = true },
             onAskClear = {

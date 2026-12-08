@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">کارگاه OWL</string>
+    <string name="eta_workshop_program">برنامه</string>
+    <string name="eta_workshop_game">بازی</string>
+    <string name="eta_workshop_new">پروژهٔ جدید</string>
+    <string name="eta_workshop_prompt">بگو چه چیزی ساخته یا تغییر داده شود…</string>
+    <string name="eta_workshop_generate">ساخت پیش‌نویس</string>
+    <string name="eta_workshop_preview">آزمایش پیش‌نمایش</string>
+    <string name="eta_workshop_publish">افزودن به منوی برنامه‌ها</string>
+    <string name="eta_workshop_update">به‌روزرسانی در منوی برنامه‌ها</string>
+    <string name="eta_workshop_added">در منوی برنامه‌ها ذخیره شد</string>
+    <string name="eta_workshop_checked">OWL %1$d · بررسی کامپایلر موفق بود</string>
+    <string name="eta_workshop_repair">در حال اصلاح پس از بررسی کامپایلر…</string>
+    <string name="eta_workshop_preview_note">کنترل‌ها را اینجا امتحان کن. داده‌های پیش‌نمایش ذخیره نمی‌شوند.</string>
+</resources>

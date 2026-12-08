@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Майстерня OWL</string>
+    <string name="eta_workshop_program">Програма</string>
+    <string name="eta_workshop_game">Гра</string>
+    <string name="eta_workshop_new">Новий проєкт</string>
+    <string name="eta_workshop_prompt">Опиши, що зробити або змінити…</string>
+    <string name="eta_workshop_generate">Створити чернетку</string>
+    <string name="eta_workshop_preview">Спробувати перегляд</string>
+    <string name="eta_workshop_publish">Додати до меню програм</string>
+    <string name="eta_workshop_update">Оновити в меню програм</string>
+    <string name="eta_workshop_added">Збережено в меню програм</string>
+    <string name="eta_workshop_checked">OWL %1$d · компілятор перевірив</string>
+    <string name="eta_workshop_repair">Виправляю помилку перевірки…</string>
+    <string name="eta_workshop_preview_note">Спробуй кнопки тут. Дані перегляду не зберігаються.</string>
+</resources>
