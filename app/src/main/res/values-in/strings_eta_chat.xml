@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Artefak ini tidak dapat dilampirkan.</string>
     <string name="eta_artifacts_open_failed">File ini tidak dapat diteruskan ke aplikasi lain.</string>
     <string name="eta_chat_diagnose_widget_prompt">Jelaskan hasil kompilasi widget dalam lampiran. Jika ada kesalahan, jelaskan artinya dan cara memperbaikinya. Jangan ubah file apa pun.</string>
+    <string name="eta_chat_plan">Rencana</string>
+    <string name="eta_chat_plan_done">Selesai</string>
+    <string name="eta_chat_plan_now">Sedang berjalan</string>
+    <string name="eta_chat_plan_next">Berikutnya</string>
+    <string name="eta_chat_plan_last">Tadi sedang berjalan</string>
 </resources>

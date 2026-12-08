@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Không thể đính kèm sản phẩm này.</string>
     <string name="eta_artifacts_open_failed">Không thể chuyển tệp này sang ứng dụng khác.</string>
     <string name="eta_chat_diagnose_widget_prompt">Giải thích kết quả biên dịch tiện ích trong tệp đính kèm. Nếu có lỗi, hãy cho biết lỗi có nghĩa gì và cách khắc phục. Đừng sửa bất kỳ tệp nào.</string>
+    <string name="eta_chat_plan">Kế hoạch</string>
+    <string name="eta_chat_plan_done">Đã xong</string>
+    <string name="eta_chat_plan_now">Đang làm</string>
+    <string name="eta_chat_plan_next">Tiếp theo</string>
+    <string name="eta_chat_plan_last">Đang làm dở</string>
 </resources>

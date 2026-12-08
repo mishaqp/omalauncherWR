@@ -122,7 +122,8 @@ internal class EtaConversationArchive(
             EtaMessage(role, row.getString("text"), row.optString("message").ifBlank { null }, provider, names, images,
                 role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"),
                 row.optString("image_set").takeIf { images.isNotEmpty() && etaConversationUuid.matches(it) },
-                requestId = row.optString("request_id").takeIf { role == "user" && etaConversationUuid.matches(it) })
+                requestId = row.optString("request_id").takeIf { role == "user" && etaConversationUuid.matches(it) },
+                turnPlan = decodeEtaTurnPlan(row.optJSONObject("turn_plan")).takeIf { role == "user" })
         }
     }
 
@@ -389,6 +390,7 @@ internal class EtaConversationArchive(
                             row.putOpt("image_set", message.imageSetId?.also { require(etaConversationUuid.matches(it)) })
                         }
                         if (message.role == "user") row.putOpt("request_id", message.requestId?.also { require(etaConversationUuid.matches(it)) })
+                        if (message.role == "user") row.putOpt("turn_plan", message.turnPlan?.archiveJson())
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
                         if (message.role == "user" && message.liveClarification) row.put("live_clarification", true)
                     }

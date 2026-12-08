@@ -10,6 +10,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
     data class Ready(val threadId: String, val modelId: String? = null) : EtaLocalCodexEvent
     data class Text(val delta: String) : EtaLocalCodexEvent
+    data class PlanUpdated(val steps: List<EtaPlanStep>) : EtaLocalCodexEvent
     data class Activity(
         val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val toolId: String? = null,
         val paths: List<String> = emptyList(),
@@ -350,6 +351,9 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         }
         if (!matches) return emptyList()
         return when (method) {
+            "turn/plan/updated" -> if (stopping) emptyList() else listOfNotNull(
+                decodeEtaPlanSteps(params.optJSONArray("plan"), "step", "inProgress")?.let(EtaLocalCodexEvent::PlanUpdated),
+            )
             "turn/started" -> {
                 if (turnActive || stopping || turn?.opt("status") != "inProgress") return emptyList()
                 turnActive = true
@@ -636,7 +640,7 @@ internal class EtaLocalCodexProtocol(private val write: (String) -> Unit) : EtaC
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
-        val TURN_EVENTS = APPROVALS + setOf("turn/started", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
+        val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
     }
 }

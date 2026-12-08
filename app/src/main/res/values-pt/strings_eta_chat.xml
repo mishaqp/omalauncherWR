@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Não foi possível anexar este artefato.</string>
     <string name="eta_artifacts_open_failed">Não foi possível enviar este arquivo a outro aplicativo.</string>
     <string name="eta_chat_diagnose_widget_prompt">Explique o resultado da compilação do widget no anexo. Se houver um erro, diga o que ele significa e como posso corrigi-lo. Não altere nenhum arquivo.</string>
+    <string name="eta_chat_plan">Plano</string>
+    <string name="eta_chat_plan_done">Concluído</string>
+    <string name="eta_chat_plan_now">Em andamento</string>
+    <string name="eta_chat_plan_next">A seguir</string>
+    <string name="eta_chat_plan_last">Estava em andamento</string>
 </resources>

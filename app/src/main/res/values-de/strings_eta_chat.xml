@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Dieses Artefakt lässt sich nicht anhängen.</string>
     <string name="eta_artifacts_open_failed">Diese Datei lässt sich nicht an eine andere App übergeben.</string>
     <string name="eta_chat_diagnose_widget_prompt">Erkläre das Ergebnis der Widget-Kompilierung im Anhang. Falls es einen Fehler gibt, erklär mir, was er bedeutet und wie ich ihn beheben kann. Ändere keine Dateien.</string>
+    <string name="eta_chat_plan">Plan</string>
+    <string name="eta_chat_plan_done">Erledigt</string>
+    <string name="eta_chat_plan_now">Jetzt</string>
+    <string name="eta_chat_plan_next">Als Nächstes</string>
+    <string name="eta_chat_plan_last">War in Arbeit</string>
 </resources>

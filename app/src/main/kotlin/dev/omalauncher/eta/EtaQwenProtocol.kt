@@ -282,6 +282,9 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     }
 
     private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
+        "plan" -> listOfNotNull(
+            decodeEtaPlanSteps(update.optJSONArray("entries"), "content", "in_progress")?.let(EtaLocalCodexEvent::PlanUpdated),
+        )
         "agent_message_chunk" -> {
             val content = update.optJSONObject("content")?.takeIf { it.optString("type") == "text" }
             agentText((content?.opt("text") as? String).orEmpty())

@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Impossible de joindre ce résultat.</string>
     <string name="eta_artifacts_open_failed">Impossible de transmettre ce fichier à une autre application.</string>
     <string name="eta_chat_diagnose_widget_prompt">Explique le résultat de compilation du widget indiqué dans la pièce jointe. En cas d’erreur, dis-moi ce qu’elle signifie et comment la corriger. Ne modifie aucun fichier.</string>
+    <string name="eta_chat_plan">Plan</string>
+    <string name="eta_chat_plan_done">Terminé</string>
+    <string name="eta_chat_plan_now">En cours</string>
+    <string name="eta_chat_plan_next">À suivre</string>
+    <string name="eta_chat_plan_last">Était en cours</string>
 </resources>

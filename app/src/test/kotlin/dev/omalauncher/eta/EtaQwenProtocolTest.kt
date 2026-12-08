@@ -39,6 +39,23 @@ class EtaQwenProtocolTest {
         assertTrue(chunk(id, "late").isEmpty())
     }
 
+    @Test fun realAcpPlanUpdatesBelongToTheirActiveSession() {
+        open()
+        opened()
+        val plan = JSONObject("""{"sessionUpdate":"plan","entries":[
+            {"content":"Read","priority":"high","status":"completed"},
+            {"content":"Change","priority":"medium","status":"in_progress"},
+            {"content":"Verify","priority":"medium","status":"pending"}]}""")
+        assertTrue(update(id, plan).isEmpty())
+        protocol.turn("Make a change", emptyList())
+        assertTrue(update("other", plan).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.PlanUpdated(listOf(
+            EtaPlanStep("Read", EtaPlanStatus.Done), EtaPlanStep("Change", EtaPlanStatus.Active), EtaPlanStep("Verify", EtaPlanStatus.Pending),
+        ))), update(id, plan))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed")), reply("""{"stopReason":"failed"}"""))
+        assertTrue(update(id, plan).isEmpty())
+    }
+
     @Test fun turnRequestLimitIsReportedEvenWithoutText() {
         open()
         opened()

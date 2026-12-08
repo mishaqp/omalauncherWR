@@ -49,6 +49,19 @@ class EtaConversationArchiveTest {
         assertTrue(archive.setPinned(id, true).isEmpty())
     }
 
+    @Test fun archivedPlanRemainsUnderItsRequestAndOldRowsDoNotAcquireOne() {
+        val files = Files()
+        val archive = files.open()
+        val legacy = archive.save(id, null, firstTurn)
+        assertEquals(firstTurn, files.open().history(id).messages)
+        val plan = EtaTurnPlan(listOf(EtaPlanStep("Edit", EtaPlanStatus.Active), EtaPlanStep("Test", EtaPlanStatus.Pending)), EtaRunOutcome.Stopped)
+        val rows = firstTurn + EtaMessage("user", "Change the files", turnPlan = plan)
+        archive.save(id, legacy.revision, rows, inFlight = true)
+        val restored = files.open().history(id)
+        assertEquals(rows, restored.messages)
+        assertEquals(listOf(null, null, plan), etaDisplayHistory(restored.messages).map(EtaMessage::turnPlan))
+    }
+
     @Test
     fun profileBindingSurvivesReopeningAndDefaultSavesWithoutChangingOtherChats() {
         val files = Files()

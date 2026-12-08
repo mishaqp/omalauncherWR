@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">پیوست کردن این خروجی ممکن نبود.</string>
     <string name="eta_artifacts_open_failed">ارسال این فایل به برنامهٔ دیگری ممکن نبود.</string>
     <string name="eta_chat_diagnose_widget_prompt">نتیجهٔ کامپایل ابزارک را در پیوست توضیح بده. اگر خطایی هست، بگو چه معنایی دارد و چگونه می‌توانم آن را برطرف کنم. هیچ فایلی را تغییر نده.</string>
+    <string name="eta_chat_plan">برنامه</string>
+    <string name="eta_chat_plan_done">انجام شد</string>
+    <string name="eta_chat_plan_now">در حال انجام</string>
+    <string name="eta_chat_plan_next">مرحله بعد</string>
+    <string name="eta_chat_plan_last">در حال انجام بود</string>
 </resources>

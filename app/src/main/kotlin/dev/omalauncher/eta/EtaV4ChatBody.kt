@@ -151,6 +151,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, modifier: Modifier = Modifier
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
                             onMark = (model::addImageMarkup).takeIf { canEditImages })
+                        message.turnPlan?.let {
+                            EtaTurnPlanCard(it, onExpand = { followBottom = false }, modifier = Modifier.padding(top = 6.dp))
+                        }
                     }
                 }
             }

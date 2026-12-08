@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">تعذّر إرفاق هذا المخرج.</string>
     <string name="eta_artifacts_open_failed">تعذّر إرسال هذا الملف إلى تطبيق آخر.</string>
     <string name="eta_chat_diagnose_widget_prompt">اشرح نتيجة تجميع الأداة في المرفق. إذا ظهر خطأ، وضّح معناه وكيف يمكن إصلاحه. لا تعدّل أي ملفات.</string>
+    <string name="eta_chat_plan">الخطة</string>
+    <string name="eta_chat_plan_done">تم</string>
+    <string name="eta_chat_plan_now">الآن</string>
+    <string name="eta_chat_plan_next">التالي</string>
+    <string name="eta_chat_plan_last">كان قيد التنفيذ</string>
 </resources>

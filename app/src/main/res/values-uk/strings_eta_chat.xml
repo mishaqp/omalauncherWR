@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Не вдалося прикріпити артефакт.</string>
     <string name="eta_artifacts_open_failed">Не вдалося передати файл іншій програмі.</string>
     <string name="eta_chat_diagnose_widget_prompt">Поясни результат компіляції віджета у вкладенні. Якщо є помилка, скажи, що вона означає і як її виправити. Не змінюй файли.</string>
+    <string name="eta_chat_plan">План</string>
+    <string name="eta_chat_plan_done">Зроблено</string>
+    <string name="eta_chat_plan_now">Зараз</string>
+    <string name="eta_chat_plan_next">Далі</string>
+    <string name="eta_chat_plan_last">Був у роботі</string>
 </resources>

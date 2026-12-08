@@ -320,4 +320,9 @@
     <string name="eta_artifacts_attach_failed">Impossibile allegare questo risultato.</string>
     <string name="eta_artifacts_open_failed">Non è stato possibile passare il file a un’altra app.</string>
     <string name="eta_chat_diagnose_widget_prompt">Spiega il risultato della compilazione del widget nell’allegato. Se c’è un errore, dimmi cosa significa e come potrei correggerlo. Non modificare alcun file.</string>
+    <string name="eta_chat_plan">Piano</string>
+    <string name="eta_chat_plan_done">Fatto</string>
+    <string name="eta_chat_plan_now">In corso</string>
+    <string name="eta_chat_plan_next">A seguire</string>
+    <string name="eta_chat_plan_last">Era in corso</string>
 </resources>

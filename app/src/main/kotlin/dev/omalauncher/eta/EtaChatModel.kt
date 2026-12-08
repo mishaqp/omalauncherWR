@@ -1324,9 +1324,12 @@ internal class EtaChatModel(
             var unsavedSteer: EtaMessage? = null
             var evidence = emptyList<EtaRecoveryStep>()
             var turnResponse: String? = null
+            var turnPlan: EtaTurnPlan? = null
             var toolSerial = 0
             var conflict = false
             var acceptedConfig = current
+            val requestIndex = withPrompt.lastIndex
+            fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
             }
@@ -1471,7 +1474,7 @@ internal class EtaChatModel(
                                                 checkpoint(persisted + row)
                                                 if (draft.trim() == sent.text) draft = ""
                                                 steerNotice = null
-                                                showTranscript(persisted)
+                                                showLocalTranscript()
                                             } catch (failure: Exception) {
                                                 unsavedSteer = row
                                                 throw failure
@@ -1491,6 +1494,15 @@ internal class EtaChatModel(
                                         streamed = scrub(fragments.toString())
                                         telemetry = telemetry?.let { it.copy(phase = EtaPhase.FirstText,
                                             firstReply = it.firstReply ?: SystemClock.elapsedRealtime()) }
+                                    }
+                                }
+                                is EtaLocalCodexEvent.PlanUpdated -> if (!visualOnly) {
+                                    val next = event.steps.takeIf { it.isNotEmpty() }?.let { steps ->
+                                        EtaTurnPlan(steps.map { it.copy(text = scrub(it.text)) })
+                                    }
+                                    if (next != turnPlan) {
+                                        turnPlan = next
+                                        showLocalTranscript()
                                     }
                                 }
                                 is EtaLocalCodexEvent.Activity -> {
@@ -1551,7 +1563,7 @@ internal class EtaChatModel(
                                 val reply = approval.question.questions.indices.joinToString("\n") { value[it].orEmpty() }
                                 checkpoint(persisted + EtaMessage("assistant", scrub(question)) +
                                     EtaMessage("user", scrub(reply), liveClarification = true))
-                                showTranscript(persisted)
+                                showLocalTranscript()
                             }
                             value
                         })
@@ -1561,7 +1573,7 @@ internal class EtaChatModel(
                     if (visualOnly) latestVisualReview = id to answer.etaTextPrefix(1800)
                     checkpoint(persisted + EtaMessage("assistant", answer))
                     turnResponse = answer
-                    showTranscript(persisted)
+                    showLocalTranscript()
                     streamed = ""
                     stopActiveTools(EtaToolStatus.Stopped)
                     telemetry = telemetry?.copy(phase = EtaPhase.Finished)
@@ -1706,10 +1718,11 @@ internal class EtaChatModel(
                         val partial = streamed.takeIf { outcome != EtaRunOutcome.Completed && it.isNotBlank() }
                         if (turnResponse == null) turnResponse = partial
                         val journal = cards.takeIf { it.isNotEmpty() }?.let { EtaMessage("activity", "", journal = it) }
-                        val finalRows = persisted + listOfNotNull(partial?.let {
+                        val rowsWithReply = persisted + listOfNotNull(partial?.let {
                             EtaMessage("assistant", it, providerOrigin = acceptedConfig?.provider.takeIf { originalLocal == null })
                         }, unsavedSteer, journal)
-                        if (finalRows.size != persisted.size) {
+                        val finalRows = placeEtaTurnPlan(rowsWithReply, requestIndex, turnPlan?.copy(outcome = outcome))
+                        if (finalRows != persisted) {
                             try {
                                 checkpoint(finalRows)
                             } catch (failure: Exception) {

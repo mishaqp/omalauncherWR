@@ -84,6 +84,38 @@ class EtaLocalCodexProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Text(" and closing."), EtaLocalCodexEvent.Done("Opening and closing.")), events)
     }
 
+    @Test fun scopedPlansArrivingBeforeTurnAcknowledgementAreReplayedWithoutInventingStatuses() {
+        ready()
+        link.turn("Make a change", emptyList())
+        val start = wire.last().get("id")
+        val entries = JSONArray().put(obj("step" to "Read", "status" to "completed"))
+            .put(obj("step" to "Change", "status" to "inProgress"))
+            .put(obj("step" to "Verify", "status" to "pending"))
+        val event = EtaLocalCodexEvent.PlanUpdated(listOf(
+            EtaPlanStep("Read", EtaPlanStatus.Done), EtaPlanStep("Change", EtaPlanStatus.Active), EtaPlanStep("Verify", EtaPlanStatus.Pending),
+        ))
+        assertTrue(read("turn/plan/updated", scoped("threadId" to "foreign", "plan" to entries)).isEmpty())
+        assertTrue(read("turn/plan/updated", scoped("turnId" to "foreign", "plan" to entries)).isEmpty())
+        assertTrue(read("turn/plan/updated", scoped("plan" to entries)).isEmpty())
+        assertEquals(listOf(event), reply(start, obj("turn" to obj("id" to turn))))
+        assertTrue(read("turn/plan/updated", scoped("plan" to JSONArray().put(obj("step" to "Verify", "status" to "guessed")))).isEmpty())
+        assertTrue(read("item/plan/delta", scoped("itemId" to "draft-plan", "delta" to "Test output")).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.PlanUpdated(emptyList())), read("turn/plan/updated", scoped("plan" to JSONArray())))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("")), finished("completed"))
+        assertTrue(read("turn/plan/updated", scoped("plan" to entries)).isEmpty())
+    }
+
+    @Test fun stopDoesNotAcceptPlanUpdatesAfterInterruptIsRequested() {
+        running()
+        val entries = JSONArray().put(obj("step" to "Verify", "status" to "inProgress"))
+        assertEquals(listOf(EtaLocalCodexEvent.PlanUpdated(listOf(EtaPlanStep("Verify", EtaPlanStatus.Active)))),
+            read("turn/plan/updated", scoped("plan" to entries)))
+        link.interrupt()
+        assertEquals("turn/interrupt", wire.last().getString("method"))
+        assertTrue(read("turn/plan/updated", scoped("plan" to JSONArray().put(obj("step" to "Verify", "status" to "completed")))).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Interrupted), finished("interrupted"))
+    }
+
     @Test fun contentOverTheAnswerLimitKeepsPartialTextAndCanInterruptTheActiveTurn() {
         running()
         val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 3)

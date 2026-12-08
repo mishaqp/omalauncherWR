@@ -80,7 +80,7 @@ private fun EtaMessage.wideReplyLength(): Int =
     if (role == "assistant" && providerOrigin == null && text.length > ETA_REPLY_LIMIT) minOf(text.length, ETA_CLI_REPLY_LIMIT) else 0
 
 private fun EtaMessage.transcriptLength(): Long = text.length.toLong() + (providerMessage?.length ?: 0) +
-    journal.sumOf { it.name.length + (it.text?.length ?: 0) }
+    journal.sumOf { it.name.length + (it.text?.length ?: 0) } + (turnPlan?.steps?.sumOf { it.text.length } ?: 0)
 
 private fun trimEtaLargeTurn(turn: List<EtaMessage>, limit: Long): List<EtaMessage> {
     val prompt = turn.first().copy(text = turn.first().text.etaTextPrefix(ETA_REPLY_LIMIT), providerMessage = null)
@@ -122,7 +122,8 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 
 private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.role) {
     "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
-        EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames, imageSetId = it.imageSetId)
+        EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames,
+            imageSetId = it.imageSetId, turnPlan = it.turnPlan)
     }
     "assistant" -> message.text.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
     "activity" -> boundEtaRunJournal(message.journal).takeIf(List<EtaToolCard>::isNotEmpty)?.let { EtaMessage("activity", "", journal = it) }
