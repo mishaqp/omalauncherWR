@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.12 (versionCode 140)
+
+- Open OML from a broken widget with a fresh compiler diagnostic in an unsent draft.
+- Let OML inspect the drawer, recent-app strip, and terminal keybar as read-only OWL sources.
+
 ## 1.17.0-oml.10 (versionCode 138)
 
 - Review verified file state and recorded steps before continuing an interrupted agent turn.
