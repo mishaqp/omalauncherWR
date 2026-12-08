@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">コンパイル結果に従い修正中…</string>
     <string name="eta_workshop_preview_note">ここで操作を試せます。プレビューで入力したデータは保存されません。</string>
     <string name="eta_workshop_projects">プロジェクト</string>
+    <string name="eta_workshop_attach_screenshot">チャットにスクリーンショット</string>
+    <string name="eta_workshop_attach_asset">プロジェクトに画像を追加</string>
+    <string name="eta_workshop_restore">前の下書きを復元</string>
+    <string name="eta_workshop_restore_note">プレビューで更新を確定するまで、メニューのアプリは変わりません。</string>
+    <string name="eta_workshop_restored">前の下書きを復元しました</string>
 </resources>

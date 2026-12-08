@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.20 (versionCode 148)
+
+- Attach screenshots to OWL Workshop conversations and use selected pictures as embedded resources in native apps and games.
+- Restore a previous checked draft with its pictures. The installed app only changes after the user previews and confirms an update.
+
 ## 1.18.0-oml.19 (versionCode 147)
 
 - Give OWL Workshop its own project chats, with model and supported reasoning controls, follow-up questions, and editable drafts with interactive previews.

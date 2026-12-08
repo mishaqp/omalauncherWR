@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">正在根据编译检查修正…</string>
     <string name="eta_workshop_preview_note">在这里试用控件。预览数据不会保存。</string>
     <string name="eta_workshop_projects">项目</string>
+    <string name="eta_workshop_attach_screenshot">在聊天中附加截图</string>
+    <string name="eta_workshop_attach_asset">向项目添加图片</string>
+    <string name="eta_workshop_restore">恢复上一份草稿</string>
+    <string name="eta_workshop_restore_note">在预览中确认更新前，菜单中的应用不会改变。</string>
+    <string name="eta_workshop_restored">已恢复上一份草稿</string>
 </resources>

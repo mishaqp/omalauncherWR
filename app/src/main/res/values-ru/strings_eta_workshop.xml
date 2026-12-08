@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Исправляю ошибку проверки…</string>
     <string name="eta_workshop_preview_note">Попробуй кнопки здесь. Данные из превью не сохраняются.</string>
     <string name="eta_workshop_projects">Проекты</string>
+    <string name="eta_workshop_attach_screenshot">Скриншот в чат</string>
+    <string name="eta_workshop_attach_asset">Картинка в проект</string>
+    <string name="eta_workshop_restore">Вернуть прошлый черновик</string>
+    <string name="eta_workshop_restore_note">Приложение в меню не изменится, пока ты не подтвердишь обновление в превью.</string>
+    <string name="eta_workshop_restored">Прошлый черновик восстановлен</string>
 </resources>

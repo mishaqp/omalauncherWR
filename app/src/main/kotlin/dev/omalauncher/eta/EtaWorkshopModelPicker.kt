@@ -68,7 +68,7 @@ internal fun EtaWorkshopModelPicker(
                     val models = offer.models.filter { offer.allowModelSelection || it.id == offer.current.model }
                     if (models.isEmpty()) item {
                         EtaActionRow(cli.label, EtaIcon.Terminal, detail = offer.current.model) {
-                            candidate = EtaWorkshopModel.Console(cli, offer.current.copy(reasoning = null), offer.current.model ?: cli.label)
+                            candidate = EtaWorkshopModel.Console(cli, offer.current.copy(reasoning = null), offer.current.model ?: cli.label, offer.imageInput)
                             options = emptyList()
                         }
                     }
@@ -77,7 +77,7 @@ internal fun EtaWorkshopModelPicker(
                             val saved = current as? EtaWorkshopModel.Console
                             val settings = if (saved?.agent == cli && saved.settings.model == row.id) saved.settings
                                 else EtaConsoleSettings(model = row.id)
-                            candidate = EtaWorkshopModel.Console(cli, settings, row.name)
+                            candidate = EtaWorkshopModel.Console(cli, settings, row.name, row.imageInput ?: offer.imageInput)
                             options = row.reasoning
                         }
                     }

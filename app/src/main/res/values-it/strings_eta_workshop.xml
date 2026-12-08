@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Correzione dopo il controllo del compilatore…</string>
     <string name="eta_workshop_preview_note">Prova i comandi qui. I dati dell’anteprima non vengono salvati.</string>
     <string name="eta_workshop_projects">Progetti</string>
+    <string name="eta_workshop_attach_screenshot">Schermata nella chat</string>
+    <string name="eta_workshop_attach_asset">Immagine per il progetto</string>
+    <string name="eta_workshop_restore">Ripristina la bozza precedente</string>
+    <string name="eta_workshop_restore_note">L’app nel menu non cambierà finché non confermi l’aggiornamento nell’anteprima.</string>
+    <string name="eta_workshop_restored">Bozza precedente ripristinata</string>
 </resources>

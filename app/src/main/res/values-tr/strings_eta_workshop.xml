@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Derleyici kontrolünden sonra düzeltiliyor…</string>
     <string name="eta_workshop_preview_note">Denetimleri burada dene. Önizleme verileri kaydedilmez.</string>
     <string name="eta_workshop_projects">Projeler</string>
+    <string name="eta_workshop_attach_screenshot">Sohbete ekran görüntüsü</string>
+    <string name="eta_workshop_attach_asset">Proje için görsel</string>
+    <string name="eta_workshop_restore">Önceki taslağı geri yükle</string>
+    <string name="eta_workshop_restore_note">Önizlemede güncellemeyi onaylayana kadar menüdeki uygulama değişmez.</string>
+    <string name="eta_workshop_restored">Önceki taslak geri yüklendi</string>
 </resources>

@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Виправляю помилку перевірки…</string>
     <string name="eta_workshop_preview_note">Спробуй кнопки тут. Дані перегляду не зберігаються.</string>
     <string name="eta_workshop_projects">Проєкти</string>
+    <string name="eta_workshop_attach_screenshot">Знімок екрана в чат</string>
+    <string name="eta_workshop_attach_asset">Зображення до проєкту</string>
+    <string name="eta_workshop_restore">Повернути попередню чернетку</string>
+    <string name="eta_workshop_restore_note">Застосунок у меню не зміниться, доки ти не підтвердиш оновлення в перегляді.</string>
+    <string name="eta_workshop_restored">Попередню чернетку відновлено</string>
 </resources>

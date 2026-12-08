@@ -18,10 +18,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal enum class EtaWorkshopMessageKind { User, Assistant, Question, Build, Failed, Stopped, Interrupted }
+internal enum class EtaWorkshopMessageKind { User, Assistant, Question, Build, Failed, Stopped, Interrupted, Restored }
 internal enum class EtaWorkshopStage { Starting, Generating, Checking, Repairing }
 
-internal data class EtaWorkshopMessage(val kind: EtaWorkshopMessageKind, val text: String = "")
+internal data class EtaWorkshopMessage(
+    val kind: EtaWorkshopMessageKind, val text: String = "", val images: List<EtaWorkshopImageRef> = emptyList(),
+    val projectImages: List<EtaWorkshopImageRef> = emptyList(),
+)
 
 internal data class EtaWorkshopState(
     val project: EtaWorkshopProject,
@@ -30,6 +33,8 @@ internal data class EtaWorkshopState(
     val draft: String = "",
     val previewError: String? = null,
     val publishing: Boolean = false,
+    val screenshots: List<EtaAttachment.Image> = emptyList(),
+    val resources: List<EtaWorkshopImage> = emptyList(),
 )
 
 internal class EtaWorkshopSession(
@@ -65,6 +70,53 @@ internal class EtaWorkshopSession(
         state(id)?.let { update(it.copy(previewError = diagnostic.etaTextPrefix(2400))) }
     }
 
+    fun attachScreenshot(id: String, image: EtaAttachment.Image, replace: EtaAttachment.Image? = null): Boolean {
+        val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return false
+        val index = if (replace == null) -1 else before.screenshots.indexOf(replace)
+        if (replace != null && index < 0 || replace == null && before.screenshots.size >= ETA_ATTACHMENT_IMAGE_COUNT) return false
+        val next = before.screenshots.toMutableList().apply { if (index >= 0) set(index, image) else add(image) }
+        update(before.copy(screenshots = next))
+        return true
+    }
+
+    fun attachAsset(id: String, image: EtaWorkshopImage): Boolean {
+        val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return false
+        val known = (before.project.assets + before.resources.map { it.ref }).map { it.id }.toSet()
+        if (image.ref.id in known) return true
+        if (known.size >= ETA_WORKSHOP_ASSET_LIMIT) return false
+        update(before.copy(resources = before.resources + image))
+        return true
+    }
+
+    fun removeScreenshot(id: String, image: EtaAttachment.Image) {
+        state(id)?.takeUnless { it.stage != null || it.publishing }?.let { update(it.copy(screenshots = it.screenshots - image)) }
+    }
+
+    fun removeAsset(id: String, image: EtaWorkshopImage) {
+        state(id)?.takeUnless { it.stage != null || it.publishing }?.let { update(it.copy(resources = it.resources - image)) }
+    }
+
+    fun check(project: EtaWorkshopProject, source: String = project.source) = files.check(project, source)
+
+    suspend fun sentImages(id: String, refs: List<EtaWorkshopImageRef>): List<EtaAttachment.Image> = withContext(Dispatchers.IO) {
+        refs.mapNotNull { ref -> runCatching { EtaAttachment.Image(ref.name, files.readImage(id, ref)) }.getOrNull() }
+    }
+
+    fun readImage(id: String, ref: EtaWorkshopImageRef) = files.readImage(id, ref)
+
+    fun restorePrevious(id: String) {
+        val before = state(id)?.takeUnless { it.stage != null || it.publishing || it.project.revisions.isEmpty() } ?: return
+        update(before.copy(publishing = true))
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { files.restorePrevious(before.project) } }
+            val current = state(id) ?: before
+            update(result.fold(
+                onSuccess = { current.copy(project = it.copy(model = before.project.model), checked = null, previewError = null, publishing = false) },
+                onFailure = { current.copy(project = current.project.withMessage(EtaWorkshopMessageKind.Failed), publishing = false) },
+            ))
+        }
+    }
+
     fun stop(id: String) { jobs[id]?.cancel() }
 
     fun send(
@@ -76,20 +128,27 @@ internal class EtaWorkshopSession(
         val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return null
         if (before.project.messages.size > ETA_WORKSHOP_MESSAGE_LIMIT - 2) return null
         val text = request.trim().etaTextPrefix(4096).takeIf { it.isNotBlank() } ?: return null
-        val outgoing = before.project.withMessage(EtaWorkshopMessageKind.User, text).copy(model = model, pending = true)
+        val screenshots = before.screenshots.map { EtaWorkshopImage.imported(it.name, it.jpeg) }
+        val outgoing = before.project.withMessage(EtaWorkshopMessageKind.User, text, screenshots.map { it.ref }, before.resources.map { it.ref })
+            .copy(model = model, pending = true, assets = (before.project.assets + before.resources.map { it.ref }).distinctBy { it.id })
         var stopCause: EtaRunStopCause? = null
         val lease = start { cause -> stopCause = cause; stop(id) }
         if (lease == null) {
             update(before.copy(project = before.project.withMessage(EtaWorkshopMessageKind.Failed), draft = text))
             return null
         }
-        update(before.copy(project = outgoing, stage = EtaWorkshopStage.Starting, draft = ""))
+        update(before.copy(project = outgoing, stage = EtaWorkshopStage.Starting, draft = "", screenshots = emptyList(), resources = emptyList()))
         val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var settled = outgoing
             var checked = before.checked
             var outcome = EtaRunOutcome.Failed
+            var checkpoint = false
             try {
-                withContext(Dispatchers.IO) { files.save(outgoing) }
+                withContext(Dispatchers.IO) {
+                    (screenshots + before.resources).forEach { files.writeImage(id, it) }
+                    files.save(outgoing)
+                }
+                checkpoint = true
                 if (withTimeoutOrNull(7_500L) { lease.awaitStarted() } != true) {
                     stopCause = EtaRunStopCause.PromotionFailed
                     throw CancellationException()
@@ -111,7 +170,7 @@ internal class EtaWorkshopSession(
                     }
                     is EtaWorkshopReply.Build -> {
                         checked = reply.checked
-                        settled = outgoing.copy(source = checked.source, title = checked.program.name)
+                        settled = outgoing.revised(checked)
                             .withMessage(EtaWorkshopMessageKind.Build, redact(reply.text))
                         outcome = EtaRunOutcome.Completed
                     }
@@ -129,15 +188,20 @@ internal class EtaWorkshopSession(
                 settled = outgoing.withMessage(EtaWorkshopMessageKind.Failed, detail)
             } finally {
                 withContext(NonCancellable) {
-                    val final = settled.copy(pending = false)
+                    val final = if (checkpoint) settled.copy(pending = false)
+                        else before.project.withMessage(settled.messages.lastOrNull()?.kind?.takeIf {
+                            it in setOf(EtaWorkshopMessageKind.Failed, EtaWorkshopMessageKind.Stopped, EtaWorkshopMessageKind.Interrupted)
+                        } ?: EtaWorkshopMessageKind.Failed)
                     val persisted = withContext(Dispatchers.IO) { runCatching { files.save(final) }.isSuccess }
                     val current = state(id) ?: before
                     if (!persisted) {
                         outcome = EtaRunOutcome.Failed
                         checked = before.checked
                     }
-                    update(current.copy(project = if (persisted) final else outgoing.copy(pending = false)
-                        .withMessage(EtaWorkshopMessageKind.Failed), checked = checked, stage = null,
+                    update(current.copy(project = if (persisted) final else before.project.withMessage(EtaWorkshopMessageKind.Failed),
+                        checked = checked, stage = null, draft = if (!checkpoint || !persisted) text else current.draft,
+                        resources = if (!checkpoint || !persisted) before.resources else current.resources,
+                        screenshots = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) before.screenshots else current.screenshots,
                         previewError = if (checked != null && checked.sha != before.checked?.sha && final.source != before.project.source &&
                             persisted) null else current.previewError))
                     jobs.remove(id)
@@ -173,8 +237,11 @@ internal class EtaWorkshopSession(
     }
 }
 
-private fun EtaWorkshopProject.withMessage(kind: EtaWorkshopMessageKind, text: String = "") =
-    if (messages.size >= ETA_WORKSHOP_MESSAGE_LIMIT) this else copy(messages = messages + EtaWorkshopMessage(kind, text.etaTextPrefix(4096)))
+internal fun EtaWorkshopProject.withMessage(
+    kind: EtaWorkshopMessageKind, text: String = "", images: List<EtaWorkshopImageRef> = emptyList(),
+    projectImages: List<EtaWorkshopImageRef> = emptyList(),
+) = if (messages.size >= ETA_WORKSHOP_MESSAGE_LIMIT) this else
+    copy(messages = messages + EtaWorkshopMessage(kind, text.etaTextPrefix(4096), images, projectImages))
 
 internal object EtaWorkshopSessions {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -184,7 +251,8 @@ internal object EtaWorkshopSessions {
     fun open(context: Context, runtime: Runtime): EtaWorkshopSession {
         if (this.runtime !== runtime) {
             this.runtime = runtime
-            session = EtaWorkshopSession(EtaWorkshopFiles(File(context.filesDir, "eta-workshop"), runtime.widgets.dir), scope)
+            val media = EtaChatStore(context.applicationContext, null).privateFiles("workshop-media-v1")
+            session = EtaWorkshopSession(EtaWorkshopFiles(File(context.filesDir, "eta-workshop"), runtime.widgets.dir, media), scope)
         }
         return checkNotNull(session)
     }

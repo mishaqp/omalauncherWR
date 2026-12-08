@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Entwurf nach Compilerprüfung korrigieren…</string>
     <string name="eta_workshop_preview_note">Teste hier die Bedienung. Vorschaudaten werden nicht gespeichert.</string>
     <string name="eta_workshop_projects">projekte</string>
+    <string name="eta_workshop_attach_screenshot">screenshot im chat</string>
+    <string name="eta_workshop_attach_asset">bild für das projekt</string>
+    <string name="eta_workshop_restore">vorigen entwurf wiederherstellen</string>
+    <string name="eta_workshop_restore_note">die app im menü ändert sich erst, wenn du das update in der vorschau bestätigst.</string>
+    <string name="eta_workshop_restored">voriger entwurf wiederhergestellt</string>
 </resources>

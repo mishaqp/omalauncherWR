@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Đang sửa sau khi kiểm tra biên dịch…</string>
     <string name="eta_workshop_preview_note">Thử điều khiển tại đây. Dữ liệu xem trước không được lưu.</string>
     <string name="eta_workshop_projects">Dự án</string>
+    <string name="eta_workshop_attach_screenshot">Ảnh chụp màn hình trong chat</string>
+    <string name="eta_workshop_attach_asset">Ảnh cho dự án</string>
+    <string name="eta_workshop_restore">Khôi phục bản nháp trước</string>
+    <string name="eta_workshop_restore_note">Ứng dụng trong menu sẽ không thay đổi cho đến khi bạn xác nhận cập nhật ở bản xem trước.</string>
+    <string name="eta_workshop_restored">Đã khôi phục bản nháp trước</string>
 </resources>

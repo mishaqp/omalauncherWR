@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Repairing after a compiler check…</string>
     <string name="eta_workshop_preview_note">Try the controls here. Preview data is not saved.</string>
     <string name="eta_workshop_projects">Projects</string>
+    <string name="eta_workshop_attach_screenshot">Screenshot in chat</string>
+    <string name="eta_workshop_attach_asset">Picture for the project</string>
+    <string name="eta_workshop_restore">Restore previous draft</string>
+    <string name="eta_workshop_restore_note">The app in the menu will not change until you confirm the update in preview.</string>
+    <string name="eta_workshop_restored">Previous draft restored</string>
 </resources>

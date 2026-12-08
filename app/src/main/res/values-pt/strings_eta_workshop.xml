@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Corrigindo após verificar a compilação…</string>
     <string name="eta_workshop_preview_note">Teste os controles aqui. Os dados da prévia não são salvos.</string>
     <string name="eta_workshop_projects">Projetos</string>
+    <string name="eta_workshop_attach_screenshot">Captura no chat</string>
+    <string name="eta_workshop_attach_asset">Imagem para o projeto</string>
+    <string name="eta_workshop_restore">Restaurar rascunho anterior</string>
+    <string name="eta_workshop_restore_note">O aplicativo no menu não muda até você confirmar a atualização na prévia.</string>
+    <string name="eta_workshop_restored">Rascunho anterior restaurado</string>
 </resources>

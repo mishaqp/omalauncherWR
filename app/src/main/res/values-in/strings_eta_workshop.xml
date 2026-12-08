@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Memperbaiki setelah pemeriksaan kompilator…</string>
     <string name="eta_workshop_preview_note">Coba kontrol di sini. Data pratinjau tidak disimpan.</string>
     <string name="eta_workshop_projects">Proyek</string>
+    <string name="eta_workshop_attach_screenshot">Tangkapan layar dalam obrolan</string>
+    <string name="eta_workshop_attach_asset">Gambar untuk proyek</string>
+    <string name="eta_workshop_restore">Pulihkan draf sebelumnya</string>
+    <string name="eta_workshop_restore_note">Aplikasi di menu tidak berubah sampai kamu mengonfirmasi pembaruan di pratinjau.</string>
+    <string name="eta_workshop_restored">Draf sebelumnya dipulihkan</string>
 </resources>

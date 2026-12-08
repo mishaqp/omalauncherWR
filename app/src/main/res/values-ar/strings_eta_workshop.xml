@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">جارٍ الإصلاح بعد فحص المترجم…</string>
     <string name="eta_workshop_preview_note">جرّب عناصر التحكم هنا. لا تُحفظ بيانات المعاينة.</string>
     <string name="eta_workshop_projects">المشاريع</string>
+    <string name="eta_workshop_attach_screenshot">لقطة شاشة في الدردشة</string>
+    <string name="eta_workshop_attach_asset">صورة للمشروع</string>
+    <string name="eta_workshop_restore">استعادة المسودة السابقة</string>
+    <string name="eta_workshop_restore_note">لن يتغير التطبيق في القائمة حتى تؤكد التحديث في المعاينة.</string>
+    <string name="eta_workshop_restored">تمت استعادة المسودة السابقة</string>
 </resources>

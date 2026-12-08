@@ -14,4 +14,9 @@
     <string name="eta_workshop_repair">Correction après vérification de la compilation…</string>
     <string name="eta_workshop_preview_note">Essaie les commandes ici. Les données de l’aperçu ne sont pas conservées.</string>
     <string name="eta_workshop_projects">Projets</string>
+    <string name="eta_workshop_attach_screenshot">Capture dans le chat</string>
+    <string name="eta_workshop_attach_asset">Image pour le projet</string>
+    <string name="eta_workshop_restore">Restaurer le brouillon précédent</string>
+    <string name="eta_workshop_restore_note">L’application dans le menu ne changera pas avant la confirmation dans l’aperçu.</string>
+    <string name="eta_workshop_restored">Brouillon précédent restauré</string>
 </resources>
