@@ -66,7 +66,6 @@ internal fun EtaAttachmentPicker(
     onPick: (List<Uri>) -> Unit,
     onArch: (String) -> Unit,
     onLiveCapture: (() -> Unit)?,
-    onPreview: () -> Unit,
     onSaveDraft: () -> Unit,
     onInspectRecent: (() -> Unit)?,
     onForgetRecent: (() -> Unit)?,
@@ -108,7 +107,7 @@ internal fun EtaAttachmentPicker(
                 EtaAttachPage.Menu -> {
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_live_capture), EtaIcon.Frame,
-                            enabled = visionAvailable && onLiveCapture != null) { onDismiss(); onLiveCapture?.invoke() }
+                            enabled = visionAvailable && onLiveCapture != null, prominent = true) { onDismiss(); onLiveCapture?.invoke() }
                     }
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_android_files), EtaIcon.File, enabled = pickerSessionId == null) {
@@ -128,9 +127,6 @@ internal fun EtaAttachmentPicker(
                         EtaActionRow(stringResource(R.string.eta_chat_arch_files), EtaIcon.Terminal, enabled = archAvailable) {
                             page = EtaAttachPage.Arch
                         }
-                    }
-                    item {
-                        EtaActionRow(stringResource(R.string.eta_request_preview), EtaIcon.Info) { onDismiss(); onPreview() }
                     }
                     item { EtaActionRow(stringResource(R.string.eta_chat_more), EtaIcon.More) { page = EtaAttachPage.More } }
                 }
@@ -242,18 +238,21 @@ internal fun EtaSentAttachments(
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val available = images.toMutableList()
         for (name in names) {
+            val shape = RoundedCornerShape(10.dp)
             val image = available.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let(available::removeAt)
             val openLabel = stringResource(R.string.eta_chat_view_image, name)
             val tap = if (image == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { opened = image }
             Row(
-                tap.heightIn(min = if (image == null) 22.dp else 48.dp).padding(end = 4.dp),
+                Modifier.clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .46f), shape)
+                    .then(tap).heightIn(min = if (image == null) 28.dp else 48.dp)
+                    .padding(start = if (image == null) 8.dp else 4.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 if (image == null && name in imageNames) EtaMark(EtaIcon.Frame, colors.secondary, Modifier.size(17.dp))
                 else if (image == null) EtaAttachmentMark(Modifier.size(17.dp))
                 else key(image.jpeg) { EtaAttachmentThumbnail(image) }
-                EtaText(name, Modifier.weight(1f, fill = false), color = colors.secondary, size = 12, maxLines = 1)
+                EtaText(name, Modifier.weight(1f, fill = false), size = 13, maxLines = 2)
             }
         }
     }

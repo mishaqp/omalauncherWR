@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -52,8 +53,10 @@ internal fun EtaChatAppearanceSheet(
                     Modifier.fillMaxWidth().background(colors.background, shape).border(1.dp, colors.outline, shape).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    EtaText(stringResource(R.string.eta_chat_prompt), Modifier.padding(horizontal = 4.dp), size = 14, maxLines = 1)
-                    EtaText(stringResource(R.string.eta_chat_welcome), Modifier.padding(horizontal = 4.dp), size = 14, maxLines = 2)
+                    EtaText(stringResource(R.string.eta_chat_prompt), Modifier.align(Alignment.End)
+                        .background(colors.bubble, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                        size = ETA_MESSAGE_TEXT_SP, maxLines = 1)
+                    EtaText(stringResource(R.string.eta_chat_welcome), Modifier.padding(horizontal = 4.dp), size = ETA_MESSAGE_TEXT_SP, maxLines = 2)
                 }
             }
             item {

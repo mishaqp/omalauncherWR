@@ -65,6 +65,8 @@ class EtaMobileChatTest {
         assertEquals(0xff101315.toInt(), colors.background)
         assertEquals(0xffcacccc.toInt(), colors.text)
         assertTrue(etaContrast(colors.secondary, colors.background) > 4.5)
+        assertNotEquals(colors.background, colors.bubble)
+        assertTrue(etaContrast(colors.text, colors.bubble) > 4.5)
     }
 
     @Test fun progressVanishesOnSuccessButTerminalFailuresAndStopsStayDistinct() {

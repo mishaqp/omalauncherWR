@@ -127,14 +127,14 @@ internal fun EtaChatScreen(
         val viewportDp = maxHeight.value
         val mainSemantics = if (paneOpen) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize().then(mainSemantics)) {
-            EtaTopBarChatHeader(title, model.focusName, model, { paneOpen = true },
-                onClose, onFocus = if (canEditSettings) ({ focusOpen = true }) else null, onModels = openModels, showClose = !paneOpen)
+            EtaTopBarChatHeader(title, model.focusName, { paneOpen = true },
+                onClose, onFocus = if (canEditSettings) ({ focusOpen = true }) else null, showClose = !paneOpen)
             if (startScreen) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     EtaText(
                         stringResource(R.string.eta_chat_welcome),
-                        Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp).semantics { heading() },
-                        size = 17,
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 10.dp).semantics { heading() },
+                        size = 22,
                         strong = true,
                     )
                     if (!model.loading) EtaEmptyChat(model, model.focusTarget, Modifier.padding(top = 12.dp))
@@ -171,7 +171,8 @@ internal fun EtaChatScreen(
                 }
             }
             key(sessionId) {
-                EtaAgentChatInputBar(model, viewportDp, onAttach = openAttachments)
+                EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPreview = { requestPreviewOpen = true },
+                    onAttach = openAttachments, onCapture = onLiveCapture)
             }
         }
         EtaConversationPanePanel(
@@ -213,7 +214,6 @@ internal fun EtaChatScreen(
         onPick = model::addAttachments,
         onArch = model::addArchAttachment,
         onLiveCapture = onLiveCapture.takeIf { canEditSettings },
-        onPreview = { requestPreviewOpen = true },
         onSaveDraft = model::saveDraft,
         onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
         onForgetRecent = (model::forgetReference).takeIf { canEditSettings && model.referenceImages.isNotEmpty() },

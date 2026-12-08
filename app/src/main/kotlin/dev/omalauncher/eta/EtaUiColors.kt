@@ -9,8 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.font.FontFamily
-import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.ThemePalette
 
@@ -25,7 +23,7 @@ internal data class EtaChatAppearance(val theme: EtaChatTheme = EtaChatTheme.Lau
     }
 }
 
-internal class EtaUiColors(colors: EtaColorPalette, val monochrome: Boolean = false, val font: FontFamily = FontFamily.Monospace) {
+internal class EtaUiColors(colors: EtaColorPalette, val monochrome: Boolean = false) {
     val background = Color(colors.background)
     val surface = Color(colors.surface)
     val raised = Color(colors.raised)
@@ -96,7 +94,7 @@ private fun etaLauncherPalette(palette: ThemePalette): EtaColorPalette {
     val secondary = palette.muted.readable(ink, bg).readable(ink, palette.surface)
     val accent = palette.accent.readable(ink, bg)
     return EtaColorPalette(bg.toArgb(), palette.surface.toArgb(), lerp(palette.surface, ink, .08f).toArgb(),
-        bg.toArgb(), palette.surface.toArgb(), ink.toArgb(), secondary.toArgb(), palette.border.toArgb(),
+        lerp(bg, ink, .04f).toArgb(), lerp(palette.surface, ink, .10f).toArgb(), ink.toArgb(), secondary.toArgb(), palette.border.toArgb(),
         accent.toArgb(), bg.toArgb(), lerp(bg, accent, .14f).toArgb(),
         (palette.named["bright_red"] ?: palette.red).readable(ink, bg).toArgb(), palette.green.readable(ink, bg).toArgb())
 }
@@ -110,9 +108,8 @@ internal val etaUi: EtaUiColors
 internal fun EtaChatColors(appearance: EtaChatAppearance, systemDark: Boolean, content: @Composable () -> Unit) {
     val dark = appearance.dark(systemDark)
     val launcher = Palette.current.takeIf { appearance.theme == EtaChatTheme.Launcher }
-    val font = LauncherStyle.font
-    val palette = remember(dark, appearance.monochrome, launcher, font) {
-        EtaUiColors(etaChatPalette(dark, appearance.monochrome, launcher), appearance.monochrome, font)
+    val palette = remember(dark, appearance.monochrome, launcher) {
+        EtaUiColors(etaChatPalette(dark, appearance.monochrome, launcher), appearance.monochrome)
     }
     CompositionLocalProvider(LocalEtaColors provides palette, content = content)
 }

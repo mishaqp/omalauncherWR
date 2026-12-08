@@ -81,10 +81,11 @@ internal fun EtaActionRow(
     onClick: () -> Unit,
 ) {
     val colors = etaUi
+    val shape = RoundedCornerShape(15.dp)
     val ink = if (enabled) colors.text else colors.secondary
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 5.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(if (prominent) colors.accentSoft else colors.raised)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

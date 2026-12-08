@@ -139,7 +139,7 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = ETA
             }
         }
     }
-    BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontFamily = colors.font, fontSize = size.sp,
+    BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontSize = size.sp,
         lineHeight = (size + 6).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
 }
 

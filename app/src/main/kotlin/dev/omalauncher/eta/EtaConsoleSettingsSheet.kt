@@ -338,11 +338,14 @@ private fun EtaConsoleModelRow(
     title: String, subtitle: String?, enabled: Boolean, selected: Boolean = false, expand: Boolean = false, onPick: () -> Unit,
 ) {
     val colors = etaUi
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(shape)
+            .background(if (selected) colors.accentSoft else colors.input)
+            .border(1.dp, if (selected) colors.accent else colors.outline, shape)
             .then(if (expand) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onPick)
                 else Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick))
-            .padding(horizontal = 5.dp, vertical = 6.dp),
+            .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

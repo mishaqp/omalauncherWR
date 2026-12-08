@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +73,6 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val activeRequest = visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification }
     val run = model.telemetry
     val approval = model.localApproval
-    val agent = model.consoleAgent?.label ?: model.config?.provider?.label ?: stringResource(R.string.eta_chat_title)
     val canEditImages = model.canEditAttachments && model.supportsImages
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -116,7 +114,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         val gutter = if (maxWidth < 360.dp) 12.dp else 16.dp
         LazyColumn(
             Modifier.fillMaxSize(), state = state,
-            contentPadding = PaddingValues(start = gutter, end = gutter, top = 7.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(start = gutter, end = gutter, top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(15.dp),
         ) {
             items(rows, key = { "message-${it.messageIndex}" }) { row ->
                 val index = row.messageIndex
@@ -159,12 +158,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         expanded = !expanded
                         if (expanded) followBottom = false
                     }
-                    if (index > 0 && message.role == "user" && !message.liveClarification) {
-                        Spacer(Modifier.padding(top = 5.dp).fillMaxWidth().height(1.dp).background(colors.outline))
-                    }
-                    val mark = if (found != null) Modifier.background(colors.accentSoft) else Modifier
-                    Column(Modifier.fillMaxWidth().then(mark).padding(vertical = 7.dp)) {
-                        EtaTimelineMessage(message, agent, images,
+                    val mark = if (found != null) Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp)) else Modifier
+                    Column(Modifier.fillMaxWidth().then(mark)) {
+                        EtaTimelineMessage(message, images,
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
                             onMark = (model::addImageMarkup).takeIf { canEditImages },
@@ -187,9 +183,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     }
                 }
             }
-            if (model.streamed.isNotEmpty()) item {
-                Column(Modifier.padding(vertical = 7.dp)) { EtaTimelineMessage(EtaMessage("assistant", model.streamed), agent) }
-            }
+            if (model.streamed.isNotEmpty()) item { EtaTimelineMessage(EtaMessage("assistant", model.streamed)) }
             if (approval != null) item(key = "approval-${approval.id}") {
                 if (approval.question != null) {
                     EtaQuestionCard(approval, onAnswer = { model.answerLocalQuestion(approval.id, it) })
@@ -277,31 +271,34 @@ internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifi
 
 @Composable
 private fun EtaTimelineMessage(
-    message: EtaMessage, agent: String, images: List<EtaAttachment.Image> = emptyList(),
+    message: EtaMessage, images: List<EtaAttachment.Image> = emptyList(),
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
     onDetails: (() -> Unit)? = null,
 ) {
     val colors = etaUi
-    val fromUser = message.role == "user"
-    val speaker = if (fromUser) stringResource(R.string.eta_chat_user) else agent
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (onDetails == null) EtaText(speaker, color = colors.secondary, size = 12)
-        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EtaText(speaker, Modifier.weight(1f), color = colors.secondary, size = 12)
-            val label = stringResource(R.string.eta_run_details)
-            Box(Modifier.size(48.dp, 24.dp).semantics { contentDescription = label }
-                .clickable(role = Role.Button, onClick = onDetails), contentAlignment = Alignment.CenterEnd) {
-                EtaMark(EtaIcon.More, colors.secondary, Modifier.size(16.dp))
+    if (message.role == "user") {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 5.dp)
+            val bubbleWidth = minOf(maxWidth * .86f, 520.dp,
+                if (onDetails == null) maxWidth else (maxWidth - 48.dp).coerceAtLeast(0.dp))
+            Column(
+                Modifier.widthIn(max = bubbleWidth).background(colors.bubble, shape)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                if (message.attachmentNames.isNotEmpty()) {
+                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
+                }
+                if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = ETA_MESSAGE_TEXT_SP) }
+            }
+            if (onDetails != null) Box(Modifier.align(Alignment.CenterStart)) {
+                EtaIconButton(EtaIcon.More, stringResource(R.string.eta_run_details), onClick = onDetails)
             }
         }
-        if (fromUser) {
-            if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = ETA_MESSAGE_TEXT_SP) }
-            if (message.attachmentNames.isNotEmpty()) {
-                EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
-            }
-        } else EtaMarkdown(message.text, Modifier.fillMaxWidth())
+    } else {
+        EtaMarkdown(message.text, Modifier.fillMaxWidth())
     }
 }
 
