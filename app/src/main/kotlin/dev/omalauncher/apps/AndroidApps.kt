@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -81,6 +82,19 @@ fun androidAppKey(
     component: ComponentName,
     profile: Long?,
 ) = component.flattenToShortString() + (profile?.let { "@$it" } ?: "")
+
+internal fun <U, A, K> supplementCurrentLauncherActivities(
+    user: U,
+    currentUser: U,
+    launcherActivities: List<A>,
+    component: (A) -> K,
+    queryLocalActivities: (Set<K>) -> List<A>,
+): List<A> {
+    if (user != currentUser) return launcherActivities
+    val seen = HashSet<K>()
+    val primary = launcherActivities.filter { seen.add(component(it)) }
+    return primary + queryLocalActivities(seen).filter { seen.add(component(it)) }
+}
 
 data class ShortcutRef(
     val packageName: String,
@@ -468,6 +482,31 @@ class AndroidAppCatalog(
         }.onFailure { Log.w(TAG, "cannot uninstall ${app.component}", it) }
     }
 
+    private data class ListedActivity(val app: AndroidApp, val icon: (Int) -> Drawable?)
+
+    @WorkerThread
+    private fun localLauncherActivities(known: Set<ComponentName>): List<ListedActivity> {
+        val pm = context.packageManager
+        val user = Process.myUserHandle()
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return runCatching { pm.queryIntentActivities(intent, 0) }
+            .onFailure { Log.w(TAG, "cannot query launcher activities in $user", it) }
+            .getOrDefault(emptyList())
+            .mapNotNull { info ->
+                val activity = info.activityInfo ?: return@mapNotNull null
+                if (!activity.exported || activity.packageName == context.packageName) return@mapNotNull null
+                val component = ComponentName(activity.packageName, activity.name)
+                if (component in known) return@mapNotNull null
+                val permission = activity.permission
+                if (!permission.isNullOrEmpty() && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                    return@mapNotNull null
+                }
+                val label = runCatching { info.loadLabel(pm).toString() }.getOrNull().orEmpty().ifBlank { activity.packageName }
+                val system = activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                ListedActivity(AndroidApp(label, component, user, system = system)) { info.loadIcon(pm) }
+            }
+    }
+
     private fun reload(evict: String? = null) {
         loading?.cancel()
         loading =
@@ -508,13 +547,17 @@ class AndroidAppCatalog(
                                     if (profile != null && !clone) works += profile
                                     // Android can't list a paused profile's shortcuts.
                                     if (canList) made += if (profile != null && profile in paused) listed.filter { it.profile == profile }.map { null to it } else pinnedShortcuts(user, profile, clone)
-                                    runCatching { launcherApps.getActivityList(null, user) }
+                                    val primary = runCatching { launcherApps.getActivityList(null, user) }
                                         .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
                                         .getOrDefault(emptyList())
                                         .filter { it.componentName.packageName != context.packageName }
-                                        .map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                                        .map { info ->
+                                            val system = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                                            ListedActivity(AndroidApp(info.label.toString(), info.componentName, user, profile, system, clone), info::getIcon)
+                                        }
+                                    supplementCurrentLauncherActivities(user, me, primary, { it.app.component }, ::localLauncherActivities)
                                 }
-                                .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
+                                .sortedWith(compareBy({ it.app.label.lowercase() }, { it.app.profile != null }))
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -526,7 +569,7 @@ class AndroidAppCatalog(
                 pausedProfiles = paused
                 cloneProfiles = clones
                 workProfiles = works
-                val list = infos.map { it.second }
+                val list = infos.map { it.app }
                 if (list != apps.toList()) {
                     apps.clear()
                     apps += list
@@ -543,9 +586,9 @@ class AndroidAppCatalog(
                 masks.keys.retainAll(present)
                 drawnWith.keys.retainAll(present)
                 val first = iconsFirst()
-                for ((info, app) in infos.sortedBy { it.second.key !in first }) {
+                for ((app, defaultIcon) in infos.sortedBy { it.app.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: info.getIcon(0) }
+                        loadIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: defaultIcon(0) }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
