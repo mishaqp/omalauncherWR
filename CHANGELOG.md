@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.17 (versionCode 145)
+
+- Open OWL Workshop below New chat. Pick a model and create a program or game using the bundled OWL reference and working examples.
+- Compile drafts and send real diagnostics back for repair. Try drafts interactively before adding them to the app menu, and update projects without replacing outside edits.
+
 ## 1.18.0-oml.16 (versionCode 144)
 
 - Restore the earlier OML chat header, conversation drawer, message bubbles, and rounded composer.
