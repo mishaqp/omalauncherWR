@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.R
+import dev.omalauncher.ui.ThemePalette
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -36,7 +38,10 @@ class EtaMobileChatTest {
     }
 
     @Test fun darkAndMonochromeAreIndependentAndHaveReadableText() {
-        assertFalse(EtaChatAppearance().dark(systemDark = true))
+        assertEquals(EtaChatTheme.Launcher, EtaChatAppearance().theme)
+        assertFalse(EtaChatAppearance().dark(systemDark = true, launcherLight = true))
+        assertTrue(EtaChatAppearance().dark(systemDark = false, launcherLight = false))
+        assertFalse(EtaChatAppearance(EtaChatTheme.Light).dark(systemDark = true))
         assertTrue(EtaChatAppearance(EtaChatTheme.Dark).dark(systemDark = false))
         assertTrue(EtaChatAppearance(EtaChatTheme.System).dark(systemDark = true))
         assertFalse(EtaChatAppearance(EtaChatTheme.System, monochrome = true).dark(systemDark = false))
@@ -51,5 +56,33 @@ class EtaMobileChatTest {
             assertTrue(etaContrast(palette.secondary, palette.raised) > 4.5)
             assertTrue(etaContrast(palette.onAccent, palette.accent) > 4.5)
         }
+    }
+
+    @Test fun theLauncherPaletteKeepsSolitudesInkAndMakesMutedLinesReadable() {
+        val launcher = ThemePalette(mapOf("background" to "#101315", "lighter_background" to "#101315",
+            "foreground" to "#cacccc", "dark_foreground" to "#4b4e55", "accent" to "#798186"))
+        val colors = etaChatPalette(dark = true, monochrome = false, launcher = launcher)
+        assertEquals(0xff101315.toInt(), colors.background)
+        assertEquals(0xffcacccc.toInt(), colors.text)
+        assertTrue(etaContrast(colors.secondary, colors.background) > 4.5)
+    }
+
+    @Test fun progressVanishesOnSuccessButTerminalFailuresAndStopsStayDistinct() {
+        assertNull(etaTurnStatusResource(EtaRunOutcome.Completed))
+        assertEquals(R.string.eta_chat_progress_failed, etaTurnStatusResource(EtaRunOutcome.Failed))
+        assertEquals(R.string.eta_chat_progress_stopped, etaTurnStatusResource(EtaRunOutcome.Stopped))
+        assertEquals(R.string.eta_chat_progress_paused, etaTurnStatusResource(EtaRunOutcome.Paused))
+    }
+
+    @Test fun journalsStayAttachedToTheirRequestAndCanStillBeFoundBySearch() {
+        val activity = EtaMessage("activity", "", journal = listOf(EtaToolCard("read", EtaToolStatus.Done)))
+        val rows = etaTimelineRows(etaDisplayHistory(listOf(
+            EtaMessage("user", "First"), EtaMessage("user", "Clarification", liveClarification = true),
+            EtaMessage("assistant", "Reply"), activity, EtaMessage("user", "Second"), activity,
+        )))
+        assertEquals(listOf(0, 1, 2, 4), rows.map(EtaTimelineRow::messageIndex))
+        assertTrue(rows.first().owns(3))
+        assertTrue(rows.last().owns(5))
+        assertFalse(rows.last().owns(3))
     }
 }

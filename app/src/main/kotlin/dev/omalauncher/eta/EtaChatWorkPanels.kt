@@ -42,6 +42,9 @@ internal fun EtaChatWorkPanels(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (model.hasInterruptedRun && !model.running) item {
+                    EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search) { onPanel(EtaWorkPanel.Recovery) }
+                }
                 item {
                     EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
                 }

@@ -76,7 +76,11 @@ internal fun EtaChatScreen(
     val title = model.conversations.firstOrNull { it.id == sessionId }
         ?.let { etaConversationTitle(it.title, model::captureDisplayName) }
     val visibleNotice = model.notice?.takeUnless { it == R.string.eta_run_interrupted && model.hasInterruptedRun }
+        ?.takeUnless { it == R.string.eta_chat_cancelled && model.telemetry?.outcome == EtaRunOutcome.Stopped && model.messages.any { row -> row.role == "user" } }
         ?: R.string.eta_chat_profile_missing.takeIf { model.profileMissing }
+    val reviewRecovery: (() -> Unit)? = if (model.hasInterruptedRun && !model.running) {
+        { workPanel = EtaWorkPanel.Recovery }
+    } else null
     val startScreen = model.activeConversationId == null && model.messages.isEmpty() && !model.running &&
         model.streamed.isEmpty() && model.cards.isEmpty() && model.telemetry == null
     val focus = LocalFocusManager.current
@@ -123,20 +127,20 @@ internal fun EtaChatScreen(
         val viewportDp = maxHeight.value
         val mainSemantics = if (paneOpen) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize().then(mainSemantics)) {
-            EtaTopBarChatHeader(title, model.focusName, { paneOpen = true },
-                onClose, onFocus = if (canEditSettings) ({ focusOpen = true }) else null, showClose = !paneOpen)
+            EtaTopBarChatHeader(title, model.focusName, model, { paneOpen = true },
+                onClose, onFocus = if (canEditSettings) ({ focusOpen = true }) else null, onModels = openModels, showClose = !paneOpen)
             if (startScreen) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     EtaText(
                         stringResource(R.string.eta_chat_welcome),
-                        Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 10.dp).semantics { heading() },
-                        size = 22,
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp).semantics { heading() },
+                        size = 17,
                         strong = true,
                     )
                     if (!model.loading) EtaEmptyChat(model, model.focusTarget, Modifier.padding(top = 12.dp))
                 }
             } else key(sessionId) {
-                EtaAgentChatBody(model, Modifier.weight(1f))
+                EtaAgentChatBody(model, reviewRecovery, Modifier.weight(1f))
             }
             visibleNotice?.let { notice ->
                 val httpStatus = model.httpStatus
@@ -166,12 +170,8 @@ internal fun EtaChatScreen(
                     EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
                 }
             }
-            if (model.hasInterruptedRun && !model.running) {
-                EtaInterruptedRunCard(model.lastStep, canEditSettings && model.configured) { workPanel = EtaWorkPanel.Recovery }
-            }
             key(sessionId) {
-                EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPreview = { requestPreviewOpen = true },
-                    onAttach = openAttachments, onCapture = onLiveCapture)
+                EtaAgentChatInputBar(model, viewportDp, onAttach = openAttachments)
             }
         }
         EtaConversationPanePanel(
@@ -213,6 +213,7 @@ internal fun EtaChatScreen(
         onPick = model::addAttachments,
         onArch = model::addArchAttachment,
         onLiveCapture = onLiveCapture.takeIf { canEditSettings },
+        onPreview = { requestPreviewOpen = true },
         onSaveDraft = model::saveDraft,
         onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
         onForgetRecent = (model::forgetReference).takeIf { canEditSettings && model.referenceImages.isNotEmpty() },
@@ -298,25 +299,6 @@ internal fun EtaChatScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EtaInterruptedRunCard(step: EtaSavedStep?, canResume: Boolean, onResume: () -> Unit) {
-    val colors = etaUi
-    val shape = RoundedCornerShape(15.dp)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(shape)
-            .background(colors.surface).border(1.dp, colors.outline, shape).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        EtaText(stringResource(R.string.eta_run_interrupted), color = colors.secondary, size = 13)
-        if (step != null) {
-            val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
-            EtaText(stringResource(label, step.label), color = colors.text, size = 13, maxLines = 3)
-        }
-        EtaPill(stringResource(R.string.eta_recovery_review), canResume, primary = true,
-            modifier = Modifier.align(Alignment.End), onClick = onResume)
     }
 }
 

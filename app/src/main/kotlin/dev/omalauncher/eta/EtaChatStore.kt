@@ -123,7 +123,7 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.role) {
     "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
         EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames,
-            imageSetId = it.imageSetId, turnPlan = it.turnPlan)
+            liveClarification = it.liveClarification, imageSetId = it.imageSetId, turnPlan = it.turnPlan)
     }
     "assistant" -> message.text.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
     "activity" -> boundEtaRunJournal(message.journal).takeIf(List<EtaToolCard>::isNotEmpty)?.let { EtaMessage("activity", "", journal = it) }

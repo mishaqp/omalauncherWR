@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">进行中</string>
     <string name="eta_chat_plan_next">接下来</string>
     <string name="eta_chat_plan_last">曾在进行中</string>
+    <string name="eta_chat_theme_launcher">启动器</string>
+    <string name="eta_chat_progress_failed">出错</string>
+    <string name="eta_chat_progress_stopped">已停止</string>
+    <string name="eta_chat_progress_paused">已暂停</string>
 </resources>

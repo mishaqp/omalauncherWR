@@ -59,7 +59,9 @@ internal fun EtaConsoleSettingsSheet(
     var modelId by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.model) }
     var reasoning by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.reasoning) }
     var speed by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.speed) }
-    var showModels by rememberSaveable { mutableStateOf(false) }
+    var showModels by rememberSaveable { mutableStateOf(true) }
+    var quick by rememberSaveable { mutableStateOf(true) }
+    var applySelection by rememberSaveable(agent, model.activeConversationId) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val catalogue = model.consoleCatalogue
     val offer = catalogue?.model(modelId)
@@ -74,12 +76,22 @@ internal fun EtaConsoleSettingsSheet(
     val title = stringResource(if (showModels) R.string.eta_chat_models else R.string.eta_console_options_title)
     val close: () -> Unit = {
         if (!model.saving) {
-            if (showModels) showModels = false else onClose()
+            if (showModels && !quick) showModels = false else onClose()
         }
     }
 
     LaunchedEffect(agent, model.activeConversationId) {
         model.refreshConsoleOptions(modelId)
+    }
+    LaunchedEffect(applySelection, catalogue, loading, error) {
+        val selected = applySelection ?: return@LaunchedEffect
+        if (loading) return@LaunchedEffect
+        val settings = EtaConsoleSettings(selected)
+        if (error == null && catalogue?.contains(settings) == true &&
+            (agent != EtaConsoleAgent.Qwen || catalogue.current.model == selected)) {
+            model.setConsoleSettings(settings, onClose)
+        }
+        applySelection = null
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
@@ -113,19 +125,41 @@ internal fun EtaConsoleSettingsSheet(
                         val offers = catalogue?.models.orEmpty().filter {
                             it.name.contains(needle, ignoreCase = true) || it.id.contains(needle, ignoreCase = true)
                         }
-                        item { EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search) }
-                        if (offers.isEmpty()) item {
+                        if (quick && model.consoleFavorites.isNotEmpty() && needle.isEmpty()) item {
+                            EtaConsoleFavorites(model, onNew, onClose)
+                        }
+                        if (catalogue?.models.orEmpty().size > 5 || needle.isNotEmpty()) item {
+                            EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
+                        }
+                        if (loading) item {
+                            EtaText(stringResource(R.string.settings_checking), color = colors.secondary, size = 13)
+                        } else if (error != null) item {
+                            EtaText(stringResource(error), color = colors.danger, size = 13)
+                        } else if (offers.isEmpty()) item {
                             EtaText(stringResource(R.string.eta_chat_no_matches), color = colors.secondary, size = 14)
                         }
                         items(offers, key = EtaConsoleModelOptions::id) { choice ->
                             EtaConsoleModelRow(choice.name, choice.id.takeUnless { it.equals(choice.name, true) },
-                                selected = choice.id == activeModel, enabled = canChange) {
+                                selected = choice.id == activeModel,
+                                enabled = canChange && !loading && applySelection == null &&
+                                    (catalogue?.allowModelSelection == true || choice.id == activeModel)) {
+                                if (quick && choice.id == activeModel && ready) {
+                                    onClose()
+                                    return@EtaConsoleModelRow
+                                }
                                 if (choice.id != activeModel || !ready) {
                                     modelId = choice.id
                                     reasoning = null
                                     speed = null
                                     if (agent == EtaConsoleAgent.Qwen) model.refreshConsoleOptions(choice.id)
                                 }
+                                if (quick) applySelection = choice.id else showModels = false
+                            }
+                        }
+                        if (quick) item {
+                            EtaActionRow(stringResource(R.string.eta_console_options_title), EtaIcon.Settings,
+                                enabled = canChange && !loading && applySelection == null) {
+                                quick = false
                                 showModels = false
                             }
                         }
@@ -188,6 +222,7 @@ internal fun EtaConsoleSettingsSheet(
                             EtaActionRow(stringResource(R.string.eta_workspace_title), EtaIcon.File,
                                 enabled = model.canChangeWorkspace, onClick = onWorkspace)
                         }
+                        item { EtaArchAccessControl(model, showLabel = true) }
                         item {
                             EtaActionRow(stringResource(R.string.eta_console_open_terminal), EtaIcon.Terminal,
                                 enabled = model.canOpenConsoleTerminal) {
@@ -303,14 +338,11 @@ private fun EtaConsoleModelRow(
     title: String, subtitle: String?, enabled: Boolean, selected: Boolean = false, expand: Boolean = false, onPick: () -> Unit,
 ) {
     val colors = etaUi
-    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(shape)
-            .background(if (selected) colors.accentSoft else colors.input)
-            .border(1.dp, if (selected) colors.accent else colors.outline, shape)
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .then(if (expand) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onPick)
                 else Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick))
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+            .padding(horizontal = 5.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

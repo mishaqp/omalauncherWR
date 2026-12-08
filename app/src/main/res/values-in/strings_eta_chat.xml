@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">Sedang berjalan</string>
     <string name="eta_chat_plan_next">Berikutnya</string>
     <string name="eta_chat_plan_last">Tadi sedang berjalan</string>
+    <string name="eta_chat_theme_launcher">Peluncur</string>
+    <string name="eta_chat_progress_failed">Gagal</string>
+    <string name="eta_chat_progress_stopped">Dihentikan</string>
+    <string name="eta_chat_progress_paused">Dijeda</string>
 </resources>

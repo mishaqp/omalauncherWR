@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.14 (versionCode 142)
+
+- Keep the chat and composer in focus with a flat conversation, a direct model picker, and the launcher theme and font.
+- Show a single quiet progress line with the agent's reported steps and journal one tap away. Keep Stop separate from the composer text and clarification button.
+
 ## 1.18.0-oml.13 (versionCode 141)
 
 - Start a fresh OML chat from the AI button in the selected widget's menu.

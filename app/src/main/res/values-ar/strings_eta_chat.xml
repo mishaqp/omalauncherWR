@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">الآن</string>
     <string name="eta_chat_plan_next">التالي</string>
     <string name="eta_chat_plan_last">كان قيد التنفيذ</string>
+    <string name="eta_chat_theme_launcher">المشغّل</string>
+    <string name="eta_chat_progress_failed">خطأ</string>
+    <string name="eta_chat_progress_stopped">تم الإيقاف</string>
+    <string name="eta_chat_progress_paused">متوقف مؤقتًا</string>
 </resources>

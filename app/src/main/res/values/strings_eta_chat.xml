@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">Now</string>
     <string name="eta_chat_plan_next">Next</string>
     <string name="eta_chat_plan_last">Was in progress</string>
+    <string name="eta_chat_theme_launcher">Launcher</string>
+    <string name="eta_chat_progress_failed">Error</string>
+    <string name="eta_chat_progress_stopped">Stopped</string>
+    <string name="eta_chat_progress_paused">Paused</string>
 </resources>

@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">Đang làm</string>
     <string name="eta_chat_plan_next">Tiếp theo</string>
     <string name="eta_chat_plan_last">Đang làm dở</string>
+    <string name="eta_chat_theme_launcher">Trình khởi chạy</string>
+    <string name="eta_chat_progress_failed">Lỗi</string>
+    <string name="eta_chat_progress_stopped">Đã dừng</string>
+    <string name="eta_chat_progress_paused">Đã tạm dừng</string>
 </resources>

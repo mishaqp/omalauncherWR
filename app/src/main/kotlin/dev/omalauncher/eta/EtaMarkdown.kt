@@ -73,7 +73,7 @@ internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier) {
         if (parsed.first.isNotEmpty() && text.startsWith(parsed.first)) {
             MdBlocks(parsed.second)
         } else {
-            EtaText(text, color = etaUi.text, size = 16)
+            EtaText(text, color = etaUi.text, size = 14)
         }
     }
 }
@@ -89,7 +89,7 @@ private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
                 is EtaMd.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     block.items.forEach { item ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EtaText(item.marker, size = 16, color = etaUi.secondary)
+                            EtaText(item.marker, size = 14, color = etaUi.secondary)
                             MdBlocks(item.blocks, Modifier.weight(1f, fill = false))
                         }
                     }
@@ -111,7 +111,7 @@ private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = 16, bold: Boolean = false) {
+private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = 14, bold: Boolean = false) {
     val colors = etaUi
     val annotated = remember(body, colors) {
         buildAnnotatedString {
@@ -132,7 +132,7 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = 16,
             }
         }
     }
-    BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontSize = size.sp,
+    BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontFamily = colors.font, fontSize = size.sp,
         lineHeight = (size + 7).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
 }
 

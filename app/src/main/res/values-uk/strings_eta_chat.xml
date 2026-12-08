@@ -325,4 +325,8 @@
     <string name="eta_chat_plan_now">Зараз</string>
     <string name="eta_chat_plan_next">Далі</string>
     <string name="eta_chat_plan_last">Був у роботі</string>
+    <string name="eta_chat_theme_launcher">Лаунчер</string>
+    <string name="eta_chat_progress_failed">Помилка</string>
+    <string name="eta_chat_progress_stopped">Зупинено</string>
+    <string name="eta_chat_progress_paused">Призупинено</string>
 </resources>

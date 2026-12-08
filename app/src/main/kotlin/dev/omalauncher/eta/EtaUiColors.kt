@@ -6,14 +6,26 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontFamily
+import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.ThemePalette
 
-internal enum class EtaChatTheme { Light, Dark, System }
+internal enum class EtaChatTheme { Light, Dark, System, Launcher }
 
-internal data class EtaChatAppearance(val theme: EtaChatTheme = EtaChatTheme.Light, val monochrome: Boolean = false) {
-    fun dark(systemDark: Boolean) = theme == EtaChatTheme.Dark || theme == EtaChatTheme.System && systemDark
+internal data class EtaChatAppearance(val theme: EtaChatTheme = EtaChatTheme.Launcher, val monochrome: Boolean = false) {
+    fun dark(systemDark: Boolean, launcherLight: Boolean = Palette.isLight) = when (theme) {
+        EtaChatTheme.Light -> false
+        EtaChatTheme.Dark -> true
+        EtaChatTheme.System -> systemDark
+        EtaChatTheme.Launcher -> !launcherLight
+    }
 }
 
-internal class EtaUiColors(colors: EtaColorPalette, val monochrome: Boolean = false) {
+internal class EtaUiColors(colors: EtaColorPalette, val monochrome: Boolean = false, val font: FontFamily = FontFamily.Monospace) {
     val background = Color(colors.background)
     val surface = Color(colors.surface)
     val raised = Color(colors.raised)
@@ -62,8 +74,8 @@ private val etaDarkColors = EtaColorPalette(
     success = 0xff93dfb8.toInt(),
 )
 
-internal fun etaChatPalette(dark: Boolean, monochrome: Boolean): EtaColorPalette {
-    val p = if (dark) etaDarkColors else etaLightColors
+internal fun etaChatPalette(dark: Boolean, monochrome: Boolean, launcher: ThemePalette? = null): EtaColorPalette {
+    val p = launcher?.let(::etaLauncherPalette) ?: if (dark) etaDarkColors else etaLightColors
     if (!monochrome) return p
     fun grey(value: Int): Int {
         val n = ((value ushr 16 and 255) * 213 + (value ushr 8 and 255) * 715 + (value and 255) * 72 + 500) / 1000
@@ -73,13 +85,34 @@ internal fun etaChatPalette(dark: Boolean, monochrome: Boolean): EtaColorPalette
         grey(p.secondary), grey(p.outline), grey(p.accent), grey(p.onAccent), grey(p.accentSoft), grey(p.danger), grey(p.success))
 }
 
+private fun etaLauncherPalette(palette: ThemePalette): EtaColorPalette {
+    fun Color.readable(foreground: Color, background: Color): Color {
+        val levels = listOf(luminance(), background.luminance()).sorted()
+        return if ((levels[1] + .05f) / (levels[0] + .05f) >= 4.5f || this == foreground) this
+        else lerp(this, foreground, .65f)
+    }
+    val bg = palette.background
+    val ink = palette.foreground
+    val secondary = palette.muted.readable(ink, bg).readable(ink, palette.surface)
+    val accent = palette.accent.readable(ink, bg)
+    return EtaColorPalette(bg.toArgb(), palette.surface.toArgb(), lerp(palette.surface, ink, .08f).toArgb(),
+        bg.toArgb(), palette.surface.toArgb(), ink.toArgb(), secondary.toArgb(), palette.border.toArgb(),
+        accent.toArgb(), bg.toArgb(), lerp(bg, accent, .14f).toArgb(),
+        (palette.named["bright_red"] ?: palette.red).readable(ink, bg).toArgb(), palette.green.readable(ink, bg).toArgb())
+}
+
 private val LocalEtaColors = staticCompositionLocalOf { EtaUiColors(etaLightColors) }
 
 internal val etaUi: EtaUiColors
     @Composable @ReadOnlyComposable get() = LocalEtaColors.current
 
 @Composable
-internal fun EtaChatColors(dark: Boolean, monochrome: Boolean, content: @Composable () -> Unit) {
-    val palette = remember(dark, monochrome) { EtaUiColors(etaChatPalette(dark, monochrome), monochrome) }
+internal fun EtaChatColors(appearance: EtaChatAppearance, systemDark: Boolean, content: @Composable () -> Unit) {
+    val dark = appearance.dark(systemDark)
+    val launcher = Palette.current.takeIf { appearance.theme == EtaChatTheme.Launcher }
+    val font = LauncherStyle.font
+    val palette = remember(dark, appearance.monochrome, launcher, font) {
+        EtaUiColors(etaChatPalette(dark, appearance.monochrome, launcher), appearance.monochrome, font)
+    }
     CompositionLocalProvider(LocalEtaColors provides palette, content = content)
 }
