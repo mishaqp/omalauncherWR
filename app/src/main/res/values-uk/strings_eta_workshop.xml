@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Повернути попередню чернетку</string>
     <string name="eta_workshop_restore_note">Застосунок у меню не зміниться, доки ти не підтвердиш оновлення в перегляді.</string>
     <string name="eta_workshop_restored">Попередню чернетку відновлено</string>
+    <string name="eta_workshop_edit_preview">Правка з перегляду</string>
+    <string name="eta_workshop_edit_hint">Обведи місце для правки або прикріпи весь перегляд.</string>
+    <string name="eta_workshop_edit_attach">Прикріпити до чернетки</string>
 </resources>

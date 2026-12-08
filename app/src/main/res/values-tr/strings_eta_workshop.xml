@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Önceki taslağı geri yükle</string>
     <string name="eta_workshop_restore_note">Önizlemede güncellemeyi onaylayana kadar menüdeki uygulama değişmez.</string>
     <string name="eta_workshop_restored">Önceki taslak geri yüklendi</string>
+    <string name="eta_workshop_edit_preview">Önizlemeden düzenle</string>
+    <string name="eta_workshop_edit_hint">Değişecek alanı işaretle veya tüm önizlemeyi ekle.</string>
+    <string name="eta_workshop_edit_attach">Taslağa ekle</string>
 </resources>

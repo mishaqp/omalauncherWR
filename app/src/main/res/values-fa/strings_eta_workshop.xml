@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">بازیابی پیش‌نویس قبلی</string>
     <string name="eta_workshop_restore_note">برنامه در منو تا زمان تأیید به‌روزرسانی در پیش‌نمایش تغییر نمی‌کند.</string>
     <string name="eta_workshop_restored">پیش‌نویس قبلی بازیابی شد</string>
+    <string name="eta_workshop_edit_preview">ویرایش از پیش‌نمایش</string>
+    <string name="eta_workshop_edit_hint">بخش موردنظر را علامت بزن یا کل پیش‌نمایش را پیوست کن.</string>
+    <string name="eta_workshop_edit_attach">پیوست به پیش‌نویس</string>
 </resources>

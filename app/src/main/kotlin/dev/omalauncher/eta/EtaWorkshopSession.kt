@@ -79,6 +79,11 @@ internal class EtaWorkshopSession(
         return true
     }
 
+    fun attachPreviewEdit(id: String, previewSource: String, image: EtaAttachment.Image): Boolean {
+        if (previewSource.isBlank() || state(id)?.project?.source?.trim() != previewSource) return false
+        return attachScreenshot(id, image)
+    }
+
     fun attachAsset(id: String, image: EtaWorkshopImage): Boolean {
         val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return false
         val known = (before.project.assets + before.resources.map { it.ref }).map { it.id }.toSet()

@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Restaurar el borrador anterior</string>
     <string name="eta_workshop_restore_note">La aplicación del menú no cambiará hasta que confirmes la actualización en la vista previa.</string>
     <string name="eta_workshop_restored">Borrador anterior restaurado</string>
+    <string name="eta_workshop_edit_preview">Editar desde la vista previa</string>
+    <string name="eta_workshop_edit_hint">Marca la zona que quieres cambiar o adjunta toda la vista previa.</string>
+    <string name="eta_workshop_edit_attach">Adjuntar al borrador</string>
 </resources>

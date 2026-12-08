@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Вернуть прошлый черновик</string>
     <string name="eta_workshop_restore_note">Приложение в меню не изменится, пока ты не подтвердишь обновление в превью.</string>
     <string name="eta_workshop_restored">Прошлый черновик восстановлен</string>
+    <string name="eta_workshop_edit_preview">Правка по снимку</string>
+    <string name="eta_workshop_edit_hint">Обведи место для правки или приложи всё превью.</string>
+    <string name="eta_workshop_edit_attach">Приложить к черновику</string>
 </resources>

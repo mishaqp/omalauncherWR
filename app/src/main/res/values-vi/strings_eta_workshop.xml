@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Khôi phục bản nháp trước</string>
     <string name="eta_workshop_restore_note">Ứng dụng trong menu sẽ không thay đổi cho đến khi bạn xác nhận cập nhật ở bản xem trước.</string>
     <string name="eta_workshop_restored">Đã khôi phục bản nháp trước</string>
+    <string name="eta_workshop_edit_preview">Sửa từ bản xem trước</string>
+    <string name="eta_workshop_edit_hint">Đánh dấu vùng cần sửa hoặc đính kèm toàn bộ bản xem trước.</string>
+    <string name="eta_workshop_edit_attach">Đính kèm vào bản nháp</string>
 </resources>

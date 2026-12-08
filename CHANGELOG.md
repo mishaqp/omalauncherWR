@@ -6,6 +6,10 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.18.0-oml.21 (versionCode 149)
+
+- Mark up a live OWL preview and attach a focused detail or the whole preview to the current project's draft. Send the edit request separately and preview the revised app before publishing it.
+
 ## 1.18.0-oml.20 (versionCode 148)
 
 - Attach screenshots to OWL Workshop conversations and use selected pictures as embedded resources in native apps and games.

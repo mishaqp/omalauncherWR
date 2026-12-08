@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">vorigen entwurf wiederherstellen</string>
     <string name="eta_workshop_restore_note">die app im menü ändert sich erst, wenn du das update in der vorschau bestätigst.</string>
     <string name="eta_workshop_restored">voriger entwurf wiederhergestellt</string>
+    <string name="eta_workshop_edit_preview">aus der vorschau bearbeiten</string>
+    <string name="eta_workshop_edit_hint">markiere den bereich oder hänge die ganze vorschau an.</string>
+    <string name="eta_workshop_edit_attach">zum entwurf hinzufügen</string>
 </resources>

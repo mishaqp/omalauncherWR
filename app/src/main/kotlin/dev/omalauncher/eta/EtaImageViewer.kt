@@ -223,7 +223,7 @@ private fun EtaImageSelection(
 }
 
 @Composable
-private fun EtaImageDrawing(
+internal fun EtaImageDrawing(
     image: ImageBitmap, title: String, strokes: List<EtaImageStroke>, onStroke: (EtaImageStroke) -> Unit,
 ) {
     val update by rememberUpdatedState(onStroke)

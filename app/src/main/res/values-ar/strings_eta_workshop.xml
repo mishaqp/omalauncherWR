@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">استعادة المسودة السابقة</string>
     <string name="eta_workshop_restore_note">لن يتغير التطبيق في القائمة حتى تؤكد التحديث في المعاينة.</string>
     <string name="eta_workshop_restored">تمت استعادة المسودة السابقة</string>
+    <string name="eta_workshop_edit_preview">التعديل من المعاينة</string>
+    <string name="eta_workshop_edit_hint">حدّد المنطقة التي تريد تعديلها، أو أرفق المعاينة كاملة.</string>
+    <string name="eta_workshop_edit_attach">إرفاق بالمسودة</string>
 </resources>

@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">恢复上一份草稿</string>
     <string name="eta_workshop_restore_note">在预览中确认更新前，菜单中的应用不会改变。</string>
     <string name="eta_workshop_restored">已恢复上一份草稿</string>
+    <string name="eta_workshop_edit_preview">根据预览修改</string>
+    <string name="eta_workshop_edit_hint">标记要修改的区域，或附加整个预览。</string>
+    <string name="eta_workshop_edit_attach">附加到草稿</string>
 </resources>

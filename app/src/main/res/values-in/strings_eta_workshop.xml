@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Pulihkan draf sebelumnya</string>
     <string name="eta_workshop_restore_note">Aplikasi di menu tidak berubah sampai kamu mengonfirmasi pembaruan di pratinjau.</string>
     <string name="eta_workshop_restored">Draf sebelumnya dipulihkan</string>
+    <string name="eta_workshop_edit_preview">Edit dari pratinjau</string>
+    <string name="eta_workshop_edit_hint">Tandai bagian yang ingin diubah, atau lampirkan seluruh pratinjau.</string>
+    <string name="eta_workshop_edit_attach">Lampirkan ke draf</string>
 </resources>

@@ -177,7 +177,7 @@ private inline fun <T> Bitmap.useEtaBitmap(block: (Bitmap) -> T): T =
 
 private fun unreadableImage(): Nothing = throw EtaAttachmentLoadException(EtaAttachmentFailure.Unreadable)
 
-private fun encodeEtaJpeg(source: Bitmap, check: () -> Unit): ByteArray {
+internal fun encodeEtaJpeg(source: Bitmap, check: () -> Unit): ByteArray {
     var bitmap = source
     try {
         while (true) {

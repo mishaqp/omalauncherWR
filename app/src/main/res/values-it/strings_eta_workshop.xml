@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">Ripristina la bozza precedente</string>
     <string name="eta_workshop_restore_note">L’app nel menu non cambierà finché non confermi l’aggiornamento nell’anteprima.</string>
     <string name="eta_workshop_restored">Bozza precedente ripristinata</string>
+    <string name="eta_workshop_edit_preview">Modifica dall’anteprima</string>
+    <string name="eta_workshop_edit_hint">Segna la zona da modificare o allega tutta l’anteprima.</string>
+    <string name="eta_workshop_edit_attach">Allega alla bozza</string>
 </resources>

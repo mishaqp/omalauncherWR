@@ -19,4 +19,7 @@
     <string name="eta_workshop_restore">前の下書きを復元</string>
     <string name="eta_workshop_restore_note">プレビューで更新を確定するまで、メニューのアプリは変わりません。</string>
     <string name="eta_workshop_restored">前の下書きを復元しました</string>
+    <string name="eta_workshop_edit_preview">プレビューから修正</string>
+    <string name="eta_workshop_edit_hint">直したい範囲に印を付けるか、プレビュー全体を添付します。</string>
+    <string name="eta_workshop_edit_attach">下書きに添付</string>
 </resources>

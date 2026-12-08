@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import android.content.ActivityNotFoundException
+import android.graphics.Rect
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,14 +41,20 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.LauncherDirection
@@ -55,6 +62,8 @@ import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.OwlKind
 import java.io.File
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -77,6 +86,8 @@ internal fun EtaWorkshopScreen(
     var choosing by remember(projectRoute) { mutableStateOf(false) }
     var pendingSend by remember(projectRoute) { mutableStateOf(false) }
     var preview by remember(projectRoute) { mutableStateOf(false) }
+    var focusEditDraft by remember(projectRoute) { mutableStateOf(false) }
+    val editRequester = remember(projectRoute) { FocusRequester() }
     var validation by remember(projectRoute) { mutableStateOf<Int?>(null) }
     var mediaPicker by remember(projectRoute) { mutableStateOf(false) }
     var restoring by remember(projectRoute) { mutableStateOf(false) }
@@ -154,6 +165,15 @@ internal fun EtaWorkshopScreen(
         }
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val editorKeyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(focusEditDraft, preview, project?.id) {
+            if (focusEditDraft && !preview && project != null) {
+                withFrameNanos { }
+                editRequester.requestFocus()
+                editorKeyboard?.show()
+                focusEditDraft = false
+            }
+        }
         Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (project != null) EtaIconButton(EtaIcon.Menu, stringResource(R.string.eta_workshop_projects), onClick = {
@@ -243,7 +263,7 @@ internal fun EtaWorkshopScreen(
                         mediaPicker = true
                     }
                     EtaField(state.draft, { validation = null; session.draft(project.id, it) }, stringResource(R.string.eta_workshop_prompt),
-                        Modifier.weight(1f), enabled = !busy && !historyFull, multiline = true)
+                        Modifier.weight(1f).focusRequester(editRequester), enabled = !busy && !historyFull, multiline = true)
                     if (state.stage != null) {
                         EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true) { session.stop(project.id) }
                     } else {
@@ -292,10 +312,21 @@ internal fun EtaWorkshopScreen(
         if (preview && project != null && checked != null) {
             val candidate = checkNotNull(checked)
             EtaWorkshopPreview(runtime, project, candidate, state.publishing, state.previewError, { preview = false },
-                { session.previewError(project.id, it) }) { hash ->
-                session.publish(project.id, hash)
-                preview = false
-            }
+                { session.previewError(project.id, it) }, onEdit = { image ->
+                    when {
+                        session.state(project.id)?.project?.source?.trim() != candidate.source -> R.string.eta_chat_capture_unavailable
+                        !session.attachPreviewEdit(project.id, candidate.source, image) -> R.string.eta_chat_attach_limit
+                        else -> {
+                            validation = null
+                            focusEditDraft = true
+                            preview = false
+                            null
+                        }
+                    }
+                }, onPublish = { hash ->
+                    session.publish(project.id, hash)
+                    preview = false
+                })
         }
     }
 }
@@ -414,13 +445,17 @@ private fun EtaWorkshopStage.label() = when (this) {
 @Composable
 private fun EtaWorkshopPreview(
     runtime: Runtime, project: EtaWorkshopProject, candidate: EtaWorkshopChecked,
-    saving: Boolean, knownError: String?, onClose: () -> Unit, onDiagnostic: (String) -> Unit, onPublish: (String) -> Unit,
+    saving: Boolean, knownError: String?, onClose: () -> Unit, onDiagnostic: (String) -> Unit,
+    onEdit: (EtaAttachment.Image) -> Int?, onPublish: (String) -> Unit,
 ) {
     val colors = etaUi
     val scope = rememberCoroutineScope()
     var error by remember(candidate.sha) { mutableStateOf(knownError) }
     var ready by remember(candidate.sha) { mutableStateOf(false) }
-    var laidOut by remember(candidate.sha) { mutableStateOf(false) }
+    var previewBounds by remember(candidate.sha) { mutableStateOf<Rect?>(null) }
+    var capturing by remember(candidate.sha) { mutableStateOf(false) }
+    var captureError by remember(candidate.sha) { mutableStateOf<Int?>(null) }
+    var editFrame by remember(candidate.sha) { mutableStateOf<ImageBitmap?>(null) }
     val dismiss by rememberUpdatedState { if (!saving) onClose() }
     val report by rememberUpdatedState(onDiagnostic)
     val spec = remember(project.id, candidate.sha) {
@@ -434,26 +469,55 @@ private fun EtaWorkshopPreview(
         onDispose(instance::stop)
     }
     LaunchedEffect(instance) {
-        snapshotFlow { laidOut }.first { it }
+        snapshotFlow { previewBounds != null }.first { it }
         withTimeoutOrNull(1200) { snapshotFlow { instance.loaded() }.first { it } }
         withFrameNanos { }
         ready = true
     }
     Dialog(onDismissRequest = { if (!saving) onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 EtaText(stringResource(R.string.eta_workshop_preview), Modifier.weight(1f), size = 16, strong = true)
                 EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_back), enabled = !saving, onClick = onClose)
             }
-            Box(Modifier.fillMaxWidth().weight(1f).onSizeChanged { laidOut = it.width > 0 && it.height > 0 }) {
+            Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coordinates ->
+                val bounds = coordinates.boundsInWindow()
+                previewBounds = Rect(ceil(bounds.left).toInt(), ceil(bounds.top).toInt(), floor(bounds.right).toInt(),
+                    floor(bounds.bottom).toInt()).takeUnless { it.isEmpty }
+            }) {
                 LauncherDirection { OwlAppWindow(spec, instance) }
             }
             Column(Modifier.fillMaxWidth().background(colors.surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 EtaText(stringResource(R.string.eta_workshop_preview_note), size = 12, color = colors.secondary)
                 error?.let { EtaText(it, size = 13, color = colors.danger, maxLines = 5) }
-                EtaPill(stringResource(if (project.publishedSha == null) R.string.eta_workshop_publish else R.string.eta_workshop_update),
-                    enabled = ready && error == null && !saving, primary = true, modifier = Modifier.fillMaxWidth()) { onPublish(candidate.sha) }
+                captureError?.let { EtaText(stringResource(it), size = 13, color = colors.danger) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EtaPill(stringResource(R.string.eta_workshop_edit_preview), enabled = ready && !saving && !capturing,
+                        modifier = Modifier.weight(1f)) {
+                        val area = previewBounds
+                        if (area == null || window == null) {
+                            captureError = R.string.eta_chat_capture_unavailable
+                            return@EtaPill
+                        }
+                        capturing = true
+                        captureError = null
+                        scope.launch {
+                            try {
+                                editFrame = etaCaptureWorkshopPreview(window, area)
+                                if (editFrame == null) captureError = R.string.eta_chat_capture_unavailable
+                            }
+                            catch (e: CancellationException) { throw e }
+                            catch (_: OutOfMemoryError) { captureError = R.string.eta_chat_attach_too_large }
+                            catch (_: Exception) { captureError = R.string.eta_chat_capture_unavailable }
+                            finally { capturing = false }
+                        }
+                    }
+                    EtaPill(stringResource(if (project.publishedSha == null) R.string.eta_workshop_publish else R.string.eta_workshop_update),
+                        enabled = ready && error == null && !saving && !capturing, primary = true, modifier = Modifier.weight(1f)) { onPublish(candidate.sha) }
+                }
             }
         }
     }
+    editFrame?.let { frame -> EtaWorkshopPreviewEditDialog(frame, onClose = { editFrame = null }, onAttach = onEdit) }
 }
