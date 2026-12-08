@@ -63,6 +63,7 @@ internal fun WidgetTile(
     install: WidgetEngine.Install?,
     onInstall: () -> Unit,
     onFix: (String) -> Unit,
+    onDiagnose: (() -> Unit)? = null,
     waitsForLinux: LinuxPhase? = null,
     onInstallLinux: () -> Unit = {},
     keyboard: Float = 0f,
@@ -103,6 +104,9 @@ internal fun WidgetTile(
         } else if (instance == null) {
             Column(Modifier.padding(12.dp)) {
                 BasicText(spec.file.name, style = Mono.copy(color = Palette.red))
+                if (onDiagnose != null && spec.program == null && spec.error != null) {
+                    TileButton(stringResource(R.string.home_diagnose_with_oml), Palette.accent, onDiagnose)
+                }
                 BasicText(spec.error.orEmpty(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             }
         } else if (bare) {

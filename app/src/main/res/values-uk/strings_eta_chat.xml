@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">Прикріпити до цього чату</string>
     <string name="eta_artifacts_attach_failed">Не вдалося прикріпити артефакт.</string>
     <string name="eta_artifacts_open_failed">Не вдалося передати файл іншій програмі.</string>
+    <string name="eta_chat_diagnose_widget_prompt">Поясни результат компіляції віджета у вкладенні. Якщо є помилка, скажи, що вона означає і як її виправити. Не змінюй файли.</string>
 </resources>

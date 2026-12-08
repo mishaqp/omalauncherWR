@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">Bu sohbete ekle</string>
     <string name="eta_artifacts_attach_failed">Bu çıktı eklenemedi.</string>
     <string name="eta_artifacts_open_failed">Bu dosya başka bir uygulamaya aktarılamadı.</string>
+    <string name="eta_chat_diagnose_widget_prompt">Ekteki widget derleme sonucunu açıkla. Bir hata varsa ne anlama geldiğini ve nasıl düzeltebileceğimi söyle. Hiçbir dosyayı değiştirme.</string>
 </resources>

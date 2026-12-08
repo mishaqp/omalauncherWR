@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">Прикрепить к этому чату</string>
     <string name="eta_artifacts_attach_failed">Не удалось прикрепить артефакт.</string>
     <string name="eta_artifacts_open_failed">Не удалось передать файл другому приложению.</string>
+    <string name="eta_chat_diagnose_widget_prompt">Объясни результат компиляции виджета во вложении. Если есть ошибка, скажи, что она означает и как её исправить. Не меняй файлы.</string>
 </resources>

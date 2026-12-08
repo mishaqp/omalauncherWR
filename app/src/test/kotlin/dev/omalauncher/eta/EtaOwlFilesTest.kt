@@ -18,6 +18,53 @@ class EtaOwlFilesTest {
     }"""
     private val tile = """widget "Tile" { Text { text: "Hello" } }"""
 
+    @Test fun genericChatReadsOnlyTheNamedLauncherSourcesWithStockFallback() {
+        val files = EtaOwlFiles(dir, null)
+        val drawer = File(dir, "drawer.owl").apply { writeText("my drawer") }
+        File(dir, ".stock-drawer.owl").writeText("stock drawer")
+        File(dir, ".stock-strip.owl").writeText("stock strip")
+        File(dir, "keybar.owl").writeText("my keybar")
+        File(dir, "unrelated.owl").writeText(tile)
+
+        assertEquals("my drawer", files.read("drawer.owl").text)
+        assertEquals("stock strip", files.read("strip.owl").text)
+        assertEquals(".stock-strip.owl", files.read("strip.owl").name)
+        assertEquals("my keybar", files.read("keybar.owl").text)
+        assertThrows(IllegalArgumentException::class.java) { files.read("unrelated.owl") }
+        assertThrows(IllegalArgumentException::class.java) { files.read(".stock-drawer.owl") }
+        assertThrows(IllegalArgumentException::class.java) { EtaOwlFiles(dir, "unrelated.owl").read("drawer.owl") }
+        assertTrue(drawer.delete())
+        assertEquals("stock drawer", files.read("drawer.owl").text)
+    }
+
+    @Test fun launcherSourcesAreSeparateFromHomeFilesAndHaveUsableReadOnlyPaths() {
+        File(dir, ".stock-drawer.owl").writeText("stock drawer")
+        File(dir, "strip.owl").writeText("custom strip")
+        File(dir, "unrelated.owl").writeText(tile)
+        val entries = EtaOwlFiles(dir, null).launcherSources().associate { it.file to it.json() }
+        assertEquals(setOf("drawer.owl", "strip.owl", "keybar.owl"), entries.keys)
+        assertEquals("/root/.config/omalauncher/widgets/.stock-drawer.owl", entries.getValue("drawer.owl").getString("path"))
+        assertEquals("custom", entries.getValue("strip.owl").getString("status"))
+        assertTrue(entries.getValue("strip.owl").getBoolean("readOnly"))
+        assertFalse(entries.getValue("keybar.owl").has("path"))
+        assertTrue(EtaOwlFiles(dir, "unrelated.owl").launcherSources().isEmpty())
+    }
+
+    @Test fun launcherSourcesCannotBeWrittenEvenIfSelectedAsHomeWidgets() {
+        val file = File(dir, "drawer.owl").apply { writeText(tile) }
+        val files = EtaOwlFiles(dir, file.name)
+        val old = files.read(file.name)
+        assertThrows(IllegalArgumentException::class.java) { files.save(file.name, tile.replace("Hello", "changed"), old.sha) }
+        assertEquals(tile, file.readText())
+    }
+
+    @Test fun launcherSourceDoesNotFollowAUserLinkOrHideItByFallingBack() {
+        val outside = folder.newFile("unrelated.txt").apply { writeText("private content") }
+        File(dir, ".stock-keybar.owl").writeText("stock keybar")
+        Files.createSymbolicLink(File(dir, "keybar.owl").toPath(), outside.toPath())
+        assertThrows(IllegalArgumentException::class.java) { EtaOwlFiles(dir, null).read("keybar.owl") }
+    }
+
     @Test fun createsLiveFaceAtIssuedNameAndRejectsDuplicateOrOccupiedNames() {
         val files = EtaOwlFiles(dir, null)
         val name = files.creationFile

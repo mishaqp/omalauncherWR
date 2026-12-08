@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">附加到此聊天</string>
     <string name="eta_artifacts_attach_failed">无法附加此成果。</string>
     <string name="eta_artifacts_open_failed">无法将此文件交给其他应用。</string>
+    <string name="eta_chat_diagnose_widget_prompt">请解释附件中的小组件编译结果。如果有错误，请说明其含义以及如何修复。不要修改任何文件。</string>
 </resources>

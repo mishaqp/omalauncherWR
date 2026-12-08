@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.widgets.lang.sha256Hex
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -73,5 +74,39 @@ class EtaOwlObservationTest {
         picture()
         receipt("sha256 $sha\nresult ok\npreview $sha 4x2 1x1\n" + " ".repeat(8192))
         assertEquals("pending", observe().launcher)
+    }
+
+    @Test fun compilerFailureShowsTheCurrentDiagnosticForTheMatchingRevision() {
+        val broken = "widget \"Broken\" { Text : }"
+        val file = File(folder.root, name).apply { writeText(broken) }
+        val brokenSha = sha256Hex(broken.toByteArray())
+        File(File(folder.root, ".errors").apply { mkdir() }, "$name.txt").writeText("outdated error")
+        receipt("sha256 $brokenSha\nresult error\n")
+        val failed = etaObserveOwl(folder.root, name, brokenSha)
+        assertEquals("error", failed.launcher)
+        assertTrue(failed.reason.orEmpty().contains("Text"))
+        assertFalse(failed.reason.orEmpty().contains("outdated"))
+        file.writeText(body)
+        val changed = etaObserveOwl(folder.root, name, brokenSha)
+        assertEquals("not_current", changed.launcher)
+        assertNull(changed.reason)
+    }
+
+    @Test fun openingDiagnosisKeepsTheRequestSeparateFromFreshCompilerEvidence() {
+        val request = "Explain without editing."
+        val broken = "widget \"Broken\" { Text : }"
+        val file = File(folder.root, name).apply { writeText(broken) }
+        File(File(folder.root, ".errors").apply { mkdir() }, "$name.txt").writeText("outdated error")
+        val draft = etaWidgetDiagnosticDraft(folder.root, name, request)
+        assertEquals(request, draft.text)
+        val diagnostic = JSONObject((draft.attachments.single() as EtaAttachment.Text).content)
+        assertEquals(name, diagnostic.getString("file"))
+        assertEquals("error", diagnostic.getString("status"))
+        assertTrue(diagnostic.getString("error").contains("Text"))
+        assertFalse(diagnostic.getString("error").contains("outdated"))
+        file.writeText("""widget "Fixed" { Text { text: "Hi" } }""")
+        val refreshed = JSONObject((etaWidgetDiagnosticDraft(folder.root, name, request).attachments.single() as EtaAttachment.Text).content)
+        assertEquals(refreshed.optString("error"), "compiled", refreshed.getString("status"))
+        assertFalse(refreshed.has("error"))
     }
 }

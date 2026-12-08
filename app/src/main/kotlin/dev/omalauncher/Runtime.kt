@@ -694,6 +694,11 @@ class Runtime(
         InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
     }
 
+    internal fun diagnoseOwlWidget(spec: WidgetSpec) {
+        val entry = EtaLaunchContext(EtaEntryOrigin.WidgetError, spec.file.name, widgets.layout.screen.key, spec.page)
+        InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry))
+    }
+
     fun editByVoice(spec: WidgetSpec) {
         InstantActivity.startInstantly(context, VoiceActivity.edit(context, spec.file.name))
     }

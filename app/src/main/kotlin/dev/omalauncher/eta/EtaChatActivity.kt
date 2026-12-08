@@ -19,8 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import dev.omalauncher.InstantActivity
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class EtaChatActivity : InstantActivity() {
@@ -115,8 +117,17 @@ class EtaChatActivity : InstantActivity() {
     private fun attach(extras: Bundle?) {
         openJob?.cancel()
         val entry = extras.readEntry()
-        val requested = extras?.getString(EXTRA_CONVERSATION)
-            ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
+        val restored = extras?.getString(EXTRA_CONVERSATION)
+        val broken = entry.target?.takeIf { entry.origin == EtaEntryOrigin.WidgetError && EtaOwlFiles.validName(it) }
+        if (restored == null && broken != null) {
+            openJob = lifecycleScope.launch {
+                val request = getString(R.string.eta_chat_diagnose_widget_prompt)
+                val draft = withContext(Dispatchers.IO) { etaWidgetDiagnosticDraft(runtime.widgets.dir, broken, request) }
+                showChat(entry, UUID.randomUUID().toString(), EtaChatSeed(restoreLegacyDraft = false, initialDraft = draft))
+            }
+            return
+        }
+        val requested = restored ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
         if (requested != null) {
             showChat(entry, requested)
             return

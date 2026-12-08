@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">Attach to this chat</string>
     <string name="eta_artifacts_attach_failed">Couldn’t attach this artifact.</string>
     <string name="eta_artifacts_open_failed">Couldn’t hand this file to another app.</string>
+    <string name="eta_chat_diagnose_widget_prompt">Explain the widget compilation result in the attachment. If there is an error, tell me what it means and how I could fix it. Do not edit any files.</string>
 </resources>

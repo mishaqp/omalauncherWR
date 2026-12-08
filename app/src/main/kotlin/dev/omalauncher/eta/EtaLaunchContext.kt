@@ -2,7 +2,7 @@ package dev.omalauncher.eta
 
 import org.json.JSONObject
 
-internal enum class EtaEntryOrigin { Settings, Home, Widget }
+internal enum class EtaEntryOrigin { Settings, Home, Widget, WidgetError }
 
 internal data class EtaLaunchContext(
     val origin: EtaEntryOrigin,

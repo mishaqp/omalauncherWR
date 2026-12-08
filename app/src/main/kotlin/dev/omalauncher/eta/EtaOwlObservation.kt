@@ -1,5 +1,9 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.widgets.lang.CompileError
+import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.Source
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -24,11 +28,11 @@ private val owlPreviewSize = Regex("[1-9][0-9]{0,4}x[1-9][0-9]{0,4}")
 internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlObservation {
     require(EtaOwlFiles.validName(name) && owlDigest.matches(sha)) { "Use the exact OWL file and SHA-256 from the save receipt." }
     val path = directory.toPath().resolve(name)
-    val observed = try {
+    val (observed, source) = try {
         val stamp = Files.getLastModifiedTime(path, NOFOLLOW_LINKS).toMillis()
-        val actual = EtaOwlFiles(directory, name).read(name).sha
+        val actual = EtaOwlFiles(directory, name).read(name)
         if (Files.getLastModifiedTime(path, NOFOLLOW_LINKS).toMillis() != stamp) return EtaOwlObservation()
-        EtaOwlObservation(diskSha = actual, stamp = stamp)
+        EtaOwlObservation(diskSha = actual.sha, stamp = stamp) to actual.text
     } catch (_: IOException) {
         return EtaOwlObservation()
     } catch (_: IllegalArgumentException) {
@@ -42,7 +46,7 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
     val lines = check.toString(Charsets.UTF_8).lines()
     if (lines.firstOrNull() != "sha256 $sha") return pending
     when (lines.getOrNull(1)) {
-        "result error" -> return observed.copy(launcher = "error")
+        "result error" -> return observed.copy(launcher = "error", reason = etaOwlCompileError(source))
         "result ok" -> Unit
         else -> return pending
     }
@@ -59,6 +63,24 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
     val png = ByteBuffer.wrap(header)
     if (png.long != PNG_SIGNATURE || png.int != 13 || png.int != IHDR || png.int != width || png.int != height) return loaded
     return loaded.copy(preview = "available", pixels = width to height, previewName = file)
+}
+
+internal fun etaWidgetDiagnosticDraft(directory: File, name: String, request: String): EtaDraft {
+    val source = runCatching { EtaOwlFiles(directory, name).read(name) }.getOrNull()
+    val error = source?.let { etaOwlCompileError(it.text) }
+    val diagnostic = JSONObject().put("file", name).putOpt("sha256", source?.sha)
+        .put("status", when { source == null -> "unavailable"; error != null -> "error"; else -> "compiled" })
+        .putOpt("error", error)
+    return EtaDraft(text = request, attachments = listOf(EtaAttachment.Text("owl-diagnostic.txt", diagnostic.toString())))
+}
+
+private fun etaOwlCompileError(text: String): String? = try {
+    Compiler.compile(text)
+    null
+} catch (error: CompileError) {
+    Source(text).format(error).etaTextPrefix(2400)
+} catch (error: RuntimeException) {
+    (error.message ?: error.javaClass.simpleName).etaTextPrefix(2400)
 }
 
 private const val PNG_SIGNATURE = -0x76afb1b8f2f5e5f6L

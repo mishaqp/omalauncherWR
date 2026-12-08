@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">このチャットに添付</string>
     <string name="eta_artifacts_attach_failed">この成果物を添付できませんでした。</string>
     <string name="eta_artifacts_open_failed">このファイルを別のアプリに渡せませんでした。</string>
+    <string name="eta_chat_diagnose_widget_prompt">添付されたウィジェットのコンパイル結果を説明してください。エラーがある場合は、意味と修正方法を教えてください。ファイルは変更しないでください。</string>
 </resources>

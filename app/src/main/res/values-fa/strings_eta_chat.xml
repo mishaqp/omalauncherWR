@@ -319,4 +319,5 @@
     <string name="eta_artifacts_attach">پیوست به این گفت‌وگو</string>
     <string name="eta_artifacts_attach_failed">پیوست کردن این خروجی ممکن نبود.</string>
     <string name="eta_artifacts_open_failed">ارسال این فایل به برنامهٔ دیگری ممکن نبود.</string>
+    <string name="eta_chat_diagnose_widget_prompt">نتیجهٔ کامپایل ابزارک را در پیوست توضیح بده. اگر خطایی هست، بگو چه معنایی دارد و چگونه می‌توانم آن را برطرف کنم. هیچ فایلی را تغییر نده.</string>
 </resources>

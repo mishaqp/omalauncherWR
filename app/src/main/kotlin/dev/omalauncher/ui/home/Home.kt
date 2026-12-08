@@ -661,6 +661,7 @@ private fun HomeTile(
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
                 onInstallLinux = { state.show(SettingsPage.Linux) },
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
+                onDiagnose = { runtime.diagnoseOwlWidget(item.spec) },
             )
         }
         is Shortcut ->

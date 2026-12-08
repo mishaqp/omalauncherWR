@@ -1,11 +1,13 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.sha256Hex
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -23,7 +25,7 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     @Volatile var creationFile = newName()
         private set
 
-    data class SourceFile(val text: String, val sha: String)
+    data class SourceFile(val text: String, val sha: String, val name: String)
     data class Saved(val sha: String, val program: Program)
 
     private fun path(name: String): java.nio.file.Path {
@@ -34,8 +36,9 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     }
 
     fun read(name: String): SourceFile {
-        require(name == target) { "Select this widget in the launcher before reading its source." }
-        val file = path(name)
+        val launcherSource = target == null && name in LAUNCHER_SOURCES
+        require(name == target || launcherSource) { "Select this widget in the launcher before reading its source." }
+        val file = if (launcherSource) launcherPath(name) else path(name)
         require(Files.isRegularFile(file, NOFOLLOW_LINKS)) { "The selected source is missing or is not a regular file." }
         val bytes = Files.newByteChannel(file, READ, NOFOLLOW_LINKS).use { channel ->
             val size = channel.size()
@@ -47,7 +50,21 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
             require(buffer.hasRemaining()) { "The widget changed while being read. Read it again." }
             buffer.array().copyOf(buffer.position())
         }
-        return SourceFile(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(), sha256Hex(bytes))
+        return SourceFile(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(), sha256Hex(bytes), file.fileName.toString())
+    }
+
+    private fun launcherPath(name: String): java.nio.file.Path {
+        val custom = path(name)
+        return if (Files.notExists(custom, NOFOLLOW_LINKS)) custom.resolveSibling(LAUNCHER_SOURCES.getValue(name).first) else custom
+    }
+
+    fun launcherSources(): List<EtaLauncherOwlSource> {
+        if (target != null) return emptyList()
+        return LAUNCHER_SOURCES.map { (name, variant) ->
+            val stored = runCatching { launcherPath(name).takeIf { Files.isRegularFile(it, NOFOLLOW_LINKS) } }
+                .getOrNull()?.fileName?.toString()
+            EtaLauncherOwlSource(name, variant.second, stored)
+        }
     }
 
     fun save(name: String, source: String, expectedSha: String?, beforePublish: () -> Unit = {}): Saved =
@@ -58,6 +75,7 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     }
 
     fun prepare(name: String, source: String, expectedSha: String?): Pending {
+        require(name !in LAUNCHER_SOURCES) { "Launcher OWL sources are read-only in OML." }
         val file = path(name)
         val creating = target == null
         if (creating) {
@@ -139,11 +157,22 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
         private const val MAX_BYTES = 60 * 1024
         private const val TOO_LARGE = "Eta OWL sources must fit in 60 KiB."
         internal val HOME_KINDS = setOf(OwlKind.Widget, OwlKind.Face)
+        internal val LAUNCHER_SOURCES = mapOf(
+            WidgetEngine.DRAWER to (WidgetEngine.STOCK_DRAWER to OwlKind.Panel),
+            WidgetEngine.STRIP to (WidgetEngine.STOCK_STRIP to OwlKind.Strip),
+            WidgetEngine.KEYBAR to (WidgetEngine.STOCK_KEYBAR to OwlKind.Keybar),
+        )
         private fun newName() = "eta-${UUID.randomUUID()}.owl"
 
         fun validName(name: String) = name.length in 5..255 && name.toByteArray().size <= 255 &&
             !name.startsWith('.') && name.endsWith(".owl") && name.none { it == '/' || it == '\\' || it.isISOControl() }
     }
+}
+
+internal data class EtaLauncherOwlSource(val file: String, val kind: OwlKind, val storedFile: String?) {
+    fun json() = JSONObject().put("file", file).put("kind", kind.word).put("readOnly", true)
+        .put("status", when (storedFile) { null -> "unavailable"; file -> "custom"; else -> "stock_fallback" })
+        .putOpt("path", storedFile?.let { "${EtaWorkspace.HOME}/.config/omalauncher/widgets/$it" })
 }
 
 internal data class EtaOwlLocation(val screen: String, val page: Int, val file: String)
