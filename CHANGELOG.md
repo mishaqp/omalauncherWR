@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.19.0-oml.22 (versionCode 150)
+
+- Update the launcher, terminal and OWL runtime to upstream Omalauncher 1.19.0.
+- Keep the native OML agent, chats, settings, and OWL Workshop, including preview-based editing. Update over the previous OML build with the same application ID and permanent signing certificate.
+
 ## 1.18.0-oml.21 (versionCode 149)
 
 - Mark up a live OWL preview and attach a focused detail or the whole preview to the current project's draft. Send the edit request separately and preview the revised app before publishing it.
@@ -83,6 +88,16 @@ Dates are when the build was uploaded to Play.
 
 - Align with the official Omalauncher 1.17.0 release. The previous OML build already contained its launcher and OWL changes.
 - Keep the native OML chat, the same application ID, and the permanent signing certificate.
+
+## 1.19.0 (versionCode 55) – 2026-12-08
+
+- New terminal windows open in omaterminal, the launcher's own terminal, on new and existing installs;
+  style › terminal (terminal.built-in = false in style.toml) goes back to foot.
+- While an app starts in the built-in terminal, a spinning ASCII torus or ripples fill the screen in the theme's
+  colours and morph into the app's first screen. Typing, or 30 seconds with nothing on screen, ends it.
+- Fix: an animation started from a tap while a widget idled at fps: 0 started up to a second late and jumped to
+  its end (#452); a long press on a widget's text field opened the home menu (#454).
+- Linux: proot's fast lane only skips tracing for its own syscalls (#349).
 
 ## 1.18.0 (versionCode 54) – 2026-12-08
 
