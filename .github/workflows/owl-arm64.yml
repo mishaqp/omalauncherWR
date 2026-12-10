@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.6
+  group: owl-signed-v0.1.58-oml.7
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: a79d4f2b39658d0e9ded79c83c66d92990a9823e
-  MIKA_SOURCE: 4c66cb97fba071954330b46e6964206e3909ffaf
-  MIKA_VERSION: 0.1.58-oml.6
-  MIKA_CODE: '65'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.6
+  MIKA_TREE: 374eb84a6aea7a6b761644f7e951f24f4624f889
+  MIKA_SOURCE: e3fafb94e16eef0d0bc436b8f1aa56bad480748c
+  MIKA_VERSION: 0.1.58-oml.7
+  MIKA_CODE: '66'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.7
 
 jobs:
   assemble:
@@ -47,13 +47,13 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.6.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.7.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
           ./gradlew --console=plain --max-workers=2 --continue :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
-            --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' \
+            --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' --tests '*OmlArchZipPreviewTest' --tests '*ChatUsageEntryTest' \
             --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' --tests '*StockAgentRunnerTest' \
             :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
@@ -206,5 +206,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Тестовый owl для POCO. Установите поверх Mika .5, OML не обновляйте. Для нового маршрута включите owl в LSPosed только для официального GitHub APK OmaLauncher 1.19.0, остановите и заново откройте оригинал и запустите в нём Arch. В owl выберите Codex · OmaLauncher или Qwen · OmaLauncher. Чат и модельные настройки сохраняются. Модуль не даёт агенту Android-root или произвольную оболочку.'
+            --notes 'Тестовое обновление owl для POCO. Установите поверх owl .6 без удаления. Упрощены боковое меню, выбор модели, шапка и настройки. Можно прикрепить ZIP к чату Arch: модели передаются список и доступные текстовые фрагменты, а не исполняемые файлы. Подключение к оригинальному OmaLauncher 1.19.0, история и Shizuku сохранены.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
