@@ -1,0 +1,114 @@
+name: Qualify official OmaLauncher for owl
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owl-stock-compat
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      asset: ${{ steps.latest.outputs.asset }}
+      digest: ${{ steps.latest.outputs.digest }}
+      needed: ${{ steps.latest.outputs.needed }}
+    steps:
+      - id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/SimonSchubert/omalauncher/releases/latest)
+          asset=$(jq -er '[.assets[] | select(.name | test("^omalauncher-[0-9][A-Za-z0-9._+-]*\\.apk$"))] | select(length == 1) | .[0]' <<< "$release")
+          digest=$(jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$")) | ltrimstr("sha256:")' <<< "$asset")
+          echo "asset=$(jq -er .id <<< "$asset")" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/mishaqp/omalauncherWR/main/owl-compat/v1/$digest.profile")
+          case "$status" in
+            200) needed=false ;;
+            404) needed=true ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$digest" == 690cf9a4ffc2cb5f7a3c3afd707eeeed9cce0b4472606fc1f45344468d164ed5 && "$GITHUB_EVENT_NAME" == schedule ]]; then needed=false; fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+  vector:
+    needs: discover
+    if: needs.discover.outputs.needed == 'true'
+    runs-on: [self-hosted, owl-vector-lab]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: wangzan101/Mika
+          ref: 872c4015d314794241c902b88ce61bc56f8a9771
+          path: mika
+          persist-credentials: false
+      - name: Materialize reviewed owl sources
+        working-directory: mika
+        run: |
+          set -euo pipefail
+          git apply --index ../.github/ci/owl-0.1.58-oml.16.patch
+          git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
+          test "$(git write-tree)" = 2f951966c99bdc75436361862ffbb9dca022cec0
+          git apply --index ../.github/ci/owl-stock-compat.patch
+          test "$(git write-tree)" = 91e16d2c79f5c86ef1542e3ac69256b3dc80fea5
+          git -c user.name='owl lab' -c user.email='owl@localhost' commit -m 'Prepare pinned compatibility lab source.'
+      - name: Exercise candidate on dedicated arm64 Vector phone
+        env:
+          ASSET: ${{ needs.discover.outputs.asset }}
+          DIGEST: ${{ needs.discover.outputs.digest }}
+          LAB_SERIAL: ${{ vars.OWL_LAB_SERIAL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$LAB_SERIAL"
+          gh api -H 'Accept: application/octet-stream' "repos/SimonSchubert/omalauncher/releases/assets/$ASSET" > "$RUNNER_TEMP/candidate.apk"
+          echo "$DIGEST  $RUNNER_TEMP/candidate.apk" | sha256sum --check
+          python3 mika/tools/stock-compat/qualify.py "$RUNNER_TEMP/candidate.apk" --lab-serial "$LAB_SERIAL" \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --output "$RUNNER_TEMP/qualification-$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vector-qualification
+          path: ${{ runner.temp }}/qualification-${{ github.run_id }}/${{ needs.discover.outputs.digest }}.payload
+          if-no-files-found: error
+
+  sign:
+    needs: [discover, vector]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: vector-qualification
+          path: qualification
+      - name: Sign the qualified identity and publish its data profile
+        env:
+          DIGEST: ${{ needs.discover.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+          OML_RELEASE_KEYSTORE_B64: ${{ secrets.OML_RELEASE_KEYSTORE_B64 }}
+          OML_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.OML_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          git apply --include='tools/stock-compat/SignProfile.java' .github/ci/owl-stock-compat.patch
+          key=$(mktemp "$RUNNER_TEMP/owl-key.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$OML_RELEASE_KEYSTORE_B64" | base64 -d > "$key"
+          java tools/stock-compat/SignProfile.java "qualification/$DIGEST.payload" "$key"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/owl-compat/v1/$DIGEST.profile" \
+            -f branch=main -f message="Qualify official OmaLauncher $DIGEST for Vector." \
+            -f content="$(base64 -w0 "qualification/$DIGEST.profile")" --silent
