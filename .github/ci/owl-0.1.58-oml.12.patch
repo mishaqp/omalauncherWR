@@ -7972,10 +7972,10 @@ index 0000000000000000000000000000000000000000..dab322b0defdc4849c99c748e4b31dce
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..632eefa705a976a01d6870acf06917f222b2d951
+index 0000000000000000000000000000000000000000..850d442de6ed30481e1e1d526b705638d755822c
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,260 @@
 +package com.wangzan101.mika.stockarch.files
 +
 +import android.os.ParcelFileDescriptor
@@ -8184,6 +8184,29 @@ index 0000000000000000000000000000000000000000..632eefa705a976a01d6870acf06917f2
 +        }
 +    }
 +
++    /** Android app domains can create and rename private files even when SELinux denies hard links. */
++    private fun publishNew(temp: String, dest: String): Boolean {
++        val reservation = try { open(dest, O_WRONLY or O_CREAT or O_EXCL, 384) }
++        catch (e: android.system.ErrnoException) { if (e.errno == EEXIST) return false else throw e }
++        return reservation.use {
++            val held = Os.fstat(it.fileDescriptor)
++            fun stillReserved(): Boolean {
++                val live = try { Os.lstat(dest) } catch (e: android.system.ErrnoException) {
++                    if (e.errno == ENOENT) return false else throw e
++                }
++                return live.st_dev == held.st_dev && live.st_ino == held.st_ino && live.st_size == 0L && live.st_nlink == 1L
++            }
++            var published = false
++            try {
++                if (stillReserved()) {
++                    Os.rename(temp, dest)
++                    published = true
++                }
++                published
++            } finally { if (!published && stillReserved()) Os.remove(dest) }
++        }
++    }
++
 +    @Synchronized
 +    fun replace(path: String, expected: String, bytes: ByteArray, limit: Int = ArchPaths.MAX_FILE, allowMissing: Boolean = false): Boolean {
 +        require(path !in ArchPaths.roots && bytes.size <= limit)
@@ -8203,8 +8226,7 @@ index 0000000000000000000000000000000000000000..632eefa705a976a01d6870acf06917f2
 +                    stream.fd.sync()
 +                }
 +                if (original == null) {
-+                    // link refuses to replace a file created since the missing-file check.
-+                    Os.link(temp, dest)
++                    if (!publishNew(temp, dest)) return@directory false
 +                } else {
 +                    if (ArchPaths.digest(contents(dest, limit)) != expected) return@directory false
 +                    Os.rename(temp, dest)
