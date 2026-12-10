@@ -1,0 +1,166 @@
+name: Mika Arch OML arm64-v8a test candidate
+
+on:
+  push:
+    tags: ['mika-oml/signed-v0.1.58-oml.1']
+
+permissions:
+  contents: read
+
+env:
+  MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
+  MIKA_TREE: e2c6ba4cfc7c955667be80fa6afe383cdc3cf7c3
+  MIKA_VERSION: 0.1.58-oml.1
+  MIKA_CODE: '60'
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: wangzan101/Mika
+          ref: ${{ env.MIKA_BASE }}
+          path: mika
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Review linkage and build the unsigned APK
+        shell: bash
+        working-directory: mika
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
+          git apply --index ../.github/ci/mika-arch-0.1.58-oml.1.patch
+          [ "$(git write-tree)" = "$MIKA_TREE" ]
+          git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned Mika Arch OML test changes.'
+          ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArchChatTest' :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk "$RUNNER_TEMP/unsigned/Mika-unsigned.apk"
+          (
+            cd "$RUNNER_TEMP/unsigned"
+            printf '%s\n' "$GITHUB_SHA" > BUILD-COMMIT
+            printf '%s\n' "$MIKA_BASE" > MIKA-BASE
+            printf '%s\n' "$MIKA_TREE" > MIKA-TREE
+            sha256sum Mika-unsigned.apk > SHA256SUMS
+          )
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Mika-Arch-unsigned
+          path: ${{ runner.temp }}/unsigned/
+          retention-days: 2
+          if-no-files-found: error
+
+  sign:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci/oml-release-cert.sha256
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'build-tools;36.0.0'
+      - uses: actions/download-artifact@v8
+        with:
+          name: Mika-Arch-unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Check package, version, architecture and Arch permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          cd "$RUNNER_TEMP/unsigned"
+          [ "$(cat BUILD-COMMIT)" = "$GITHUB_SHA" ]
+          [ "$(cat MIKA-BASE)" = "$MIKA_BASE" ]
+          [ "$(cat MIKA-TREE)" = "$MIKA_TREE" ]
+          sha256sum --strict -c SHA256SUMS
+          unzip -tq Mika-unsigned.apk
+          "$sdk/aapt2" dump badging Mika-unsigned.apk > badging.txt
+          grep -Fq "package: name='dev.omalauncher.mika' versionCode='$MIKA_CODE' versionName='$MIKA_VERSION'" badging.txt
+          grep -Fxq "native-code: 'arm64-v8a'" badging.txt
+          ! grep -q '^application-debuggable' badging.txt
+          "$sdk/aapt2" dump xmltree --file AndroidManifest.xml Mika-unsigned.apk > manifest.txt
+          grep -Fq 'dev.omalauncher.oml.permission.ARCH_CHAT' manifest.txt
+          grep -Fq 'com.wangzan101.mika.oml.ui.OmlArchActivity' manifest.txt
+          "$sdk/zipalign" -P 16 -f 4 Mika-unsigned.apk "$RUNNER_TEMP/Mika-aligned.apk"
+      - name: Sign with the permanent OML certificate
+        shell: bash
+        env:
+          OML_RELEASE_KEYSTORE_B64: ${{ secrets.OML_RELEASE_KEYSTORE_B64 }}
+          OML_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.OML_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/oml-mika-release.p12"
+          trap 'rm -f -- "$key"' EXIT
+          expected=$(cat .github/ci/oml-release-cert.sha256)
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          [[ -n "$OML_RELEASE_KEYSTORE_B64" && -n "$OML_RELEASE_KEYSTORE_PASSWORD" ]]
+          printf '%s' "$OML_RELEASE_KEYSTORE_B64" | base64 --decode > "$key"
+          actual=$(keytool -exportcert -storetype PKCS12 -keystore "$key" -alias oml-release -storepass:env OML_RELEASE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          [ "$actual" = "$expected" ]
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p "$RUNNER_TEMP/signed"
+          apk="Mika-OML-$MIKA_VERSION-arm64-v8a.apk"
+          "$sdk/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias oml-release \
+            --ks-pass env:OML_RELEASE_KEYSTORE_PASSWORD --key-pass env:OML_RELEASE_KEYSTORE_PASSWORD \
+            --v4-signing-enabled false --out "$RUNNER_TEMP/signed/$apk" "$RUNNER_TEMP/Mika-aligned.apk"
+          cd "$RUNNER_TEMP/signed"
+          "$sdk/apksigner" verify --print-certs "$apk" > release-signature.txt
+          signed=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' release-signature.txt)
+          [ "$signed" = "$expected" ]
+          "$sdk/aapt2" dump badging "$apk" > apk-badging.txt
+          cmp apk-badging.txt "$RUNNER_TEMP/unsigned/badging.txt"
+          cp "$RUNNER_TEMP/unsigned/"{BUILD-COMMIT,MIKA-BASE,MIKA-TREE} .
+          sha256sum "$apk" > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Mika-Arch-arm64-v8a-RELEASE
+          path: ${{ runner.temp }}/signed/
+          retention-days: 14
+          if-no-files-found: error
+
+  draft:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Mika-Arch-arm64-v8a-RELEASE
+          path: ${{ runner.temp }}/signed
+      - name: Create a draft and attach the verified APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/signed"
+          [ "$(cat BUILD-COMMIT)" = "$GITHUB_SHA" ]
+          sha256sum --strict -c SHA256SUMS
+          apk="Mika-OML-$MIKA_VERSION-arm64-v8a.apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
+            --title "Mika OML $MIKA_VERSION (POCO test)" \
+            --notes 'First Arch OML test. Install the matching OML .23 update without uninstalling OML, then install Mika separately. Uses the existing OML Arch and its Codex and Qwen CLIs.'
+          [ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
