@@ -2,16 +2,16 @@ name: Mika Arch OML arm64-v8a test candidate
 
 on:
   push:
-    tags: ['mika-oml/signed-v0.1.58-oml.2']
+    tags: ['mika-oml/signed-v0.1.58-oml.3']
 
 permissions:
   contents: read
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: c91b16075dca54defde9bbc2426709b641be5e79
-  MIKA_VERSION: 0.1.58-oml.2
-  MIKA_CODE: '61'
+  MIKA_TREE: 18d264c4f848bc6036d5d61f394dbd0ddd178f41
+  MIKA_VERSION: 0.1.58-oml.3
+  MIKA_CODE: '62'
 
 jobs:
   assemble:
@@ -41,11 +41,12 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/mika-arch-0.1.58-oml.2.patch
+          git apply --index ../.github/ci/mika-arch-0.1.58-oml.3.patch
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned Mika Arch OML test changes.'
           ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
+            --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' \
             :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
           cp app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk "$RUNNER_TEMP/unsigned/Mika-unsigned.apk"
@@ -102,7 +103,16 @@ jobs:
           "$sdk/aapt2" dump xmltree --file AndroidManifest.xml Mika-unsigned.apk > manifest.txt
           grep -Fq 'dev.omalauncher.oml.permission.ARCH_CHAT' manifest.txt
           grep -Fq 'com.wangzan101.mika.ui.MainActivity' manifest.txt
-          if grep -Fq 'com.wangzan101.mika.oml.ui.OmlArchActivity' manifest.txt; then exit 1; fi
+          grep -Fq 'rikka.shizuku.ShizukuProvider' manifest.txt
+          if grep -Eq 'OmlArchActivity|MikaAccessibilityService|HelperHandoffProvider|TaskService|SandboxService|McpService|BootRestoreReceiver|READ_SMS|SEND_SMS|READ_CONTACTS|WRITE_CONTACTS|READ_CALL_LOG|CALL_PHONE|QUERY_ALL_PACKAGES' manifest.txt; then exit 1; fi
+          python3 - <<'PY'
+          from pathlib import PurePosixPath
+          from zipfile import ZipFile
+          with ZipFile('Mika-unsigned.apk') as apk:
+              names = [PurePosixPath(name).name for name in apk.namelist()]
+          runtime = {'rootfs.tar.xz', 'libproot.so', 'libproot_loader.so', 'libmikarun.so'}
+          assert runtime.isdisjoint(names), f'Bundled Linux payload found: {runtime.intersection(names)}'
+          PY
           "$sdk/zipalign" -P 16 -f 4 Mika-unsigned.apk "$RUNNER_TEMP/Mika-aligned.apk"
       - name: Sign with the permanent OML certificate
         shell: bash
@@ -165,5 +175,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "Mika OML $MIKA_VERSION (POCO test)" \
-            --notes 'Обновление Mika для теста на POCO. Установите поверх Mika OML .1. Обновлять OML .23 не нужно. В обычном чате откройте выбор основной модели и выберите Codex · OML или Qwen · OML.'
+            --notes 'Обновление Mika для теста на POCO. Установите поверх Mika OML .2, не удаляя приложение. OML .23 не меняется. Обычный чат, история и резервный API сохранены. Встроенный Linux убран из APK. Shizuku доступен вручную в настройках для просмотра списка запускаемых приложений и не выдаётся моделям.'
           [ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
