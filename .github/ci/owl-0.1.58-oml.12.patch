@@ -18293,13 +18293,36 @@ index e50304eccc045c6b7d784080748b587bb63570c0..80b594256da95d7933a9e9a50c325c1d
  
  - Project: https://github.com/FunAudioLLM/SenseVoice(FunAudioLLM,阿里巴巴集团通义实验室);ONNX 转换:k2-fsa/sherpa-onnx
 diff --git a/settings.gradle.kts b/settings.gradle.kts
-index 6b821b28b3b7a64b53d135490daabba937b3eb1a..e1a001659eddc0181328a7febd0ed4e89f5cea47 100644
+index 6b821b28b3b7a64b53d135490daabba937b3eb1a..6919a2859bd5ed2d0fe8975a77bf8688a9595f04 100644
 --- a/settings.gradle.kts
 +++ b/settings.gradle.kts
-@@ -14,6 +14,10 @@ dependencyResolutionManagement {
+@@ -1,9 +1,12 @@
+ pluginManagement {
+     repositories {
+         google()
++        // Resolve Central artifacts and their parent POMs from the same mirror on Actions.
++        if (System.getenv("GITHUB_ACTIONS") == "true")
++            maven("https://maven-central.storage-download.googleapis.com/maven2/")
          mavenCentral()
-         // Maven Central 偶尔对 GitHub Actions 限流/超时，GCS 镜像兜底
-         maven("https://maven-central.storage-download.googleapis.com/maven2/")
+-        // Maven Central 偶尔对 GitHub Actions 限流/超时，GCS 镜像兜底
+-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
++        if (System.getenv("GITHUB_ACTIONS") != "true")
++            maven("https://maven-central.storage-download.googleapis.com/maven2/")
+         gradlePluginPortal()
+     }
+ }
+@@ -11,9 +14,16 @@ dependencyResolutionManagement {
+     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+     repositories {
+         google()
++        // Resolve Central artifacts and their parent POMs from the same mirror on Actions.
++        if (System.getenv("GITHUB_ACTIONS") == "true")
++            maven("https://maven-central.storage-download.googleapis.com/maven2/")
+         mavenCentral()
+-        // Maven Central 偶尔对 GitHub Actions 限流/超时，GCS 镜像兜底
+-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
++        if (System.getenv("GITHUB_ACTIONS") != "true")
++            maven("https://maven-central.storage-download.googleapis.com/maven2/")
 +        exclusiveContent {
 +            forRepository { maven("https://api.xposed.info/") }
 +            filter { includeModule("de.robv.android.xposed", "api") }
