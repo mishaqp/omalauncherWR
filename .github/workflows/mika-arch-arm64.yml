@@ -13,8 +13,8 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 9f65be426fcf55208da7756d4ca19084bfe6ed2f
-  MIKA_SOURCE: e8aefa6321d9746fb6b99331f3cab12054fcca4d
+  MIKA_TREE: be392d129b635d2b90f96c254aa8fc9643ffc775
+  MIKA_SOURCE: ff36afc366702f5a6c31c71a9e3f64a6b17f7767
   MIKA_VERSION: 0.1.58-oml.5
   MIKA_CODE: '64'
   MIKA_RELEASE_TAG: mika-oml/signed-v0.1.58-oml.5
@@ -51,7 +51,7 @@ jobs:
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned Mika Arch OML test changes.'
-          ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArch*Test' \
+          ./gradlew --console=plain --max-workers=2 --continue :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
             --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' \
             --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' \
@@ -73,6 +73,17 @@ jobs:
             printf '%s\n' "$MIKA_SOURCE" > MIKA-SOURCE
             sha256sum Mika-unsigned.apk > SHA256SUMS
           )
+      - name: Save build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mika-build-diagnostics
+          path: |
+            mika/core/build/test-results/repoTest/TEST-*.xml
+            mika/app/build/test-results/testDebugUnitTest/TEST-*.xml
+            mika/app/build/outputs/mapping/release/missing_rules.txt
+          retention-days: 2
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: Mika-Arch-unsigned
