@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.8
+  group: owl-signed-v0.1.58-oml.9
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 10a66dd244b6e421d41a8cb07d16c659e9a3d7e0
-  MIKA_SOURCE: 1d3f555abb96ab712f5d0f8a9233eab531a9698e
-  MIKA_VERSION: 0.1.58-oml.8
-  MIKA_CODE: '67'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.8
+  MIKA_TREE: 84cd4d97a1b1cc61ca6439c13bc0614525478e49
+  MIKA_SOURCE: 3b1514be6b360fa082814b5a1e59fb36d017d4ef
+  MIKA_VERSION: 0.1.58-oml.9
+  MIKA_CODE: '68'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.9
 
 jobs:
   assemble:
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.8.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.9.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
@@ -91,8 +91,55 @@ jobs:
           retention-days: 2
           if-no-files-found: error
 
+  android-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: wangzan101/Mika
+          ref: ${{ env.MIKA_BASE }}
+          path: mika
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 emulator system-images;android-35;google_apis;x86_64'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test stock folder browsing and phone attachments on Android
+        working-directory: mika
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --index ../.github/ci/owl-0.1.58-oml.9.patch
+          git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
+          [ "$(git write-tree)" = "$MIKA_TREE" ]
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          echo no | avdmanager create avd -n owl_files -k 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd owl_files -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emupid=$!
+          trap 'kill "$emupid" 2>/dev/null || true' EXIT
+          timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | tr -d "\r" | grep -qx 1; do sleep 2; done'
+          adb shell input keyevent 82
+          ./gradlew --console=plain --max-workers=2 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.stockarch.files.ArchFileStoreDeviceTest
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: owl-android-file-diagnostics
+          path: |
+            mika/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 2
+          if-no-files-found: ignore
+
   sign:
-    needs: assemble
+    needs: [assemble, android-files]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -212,5 +259,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Тест owl для POCO. Установите поверх owl .7. В чате Codex и Qwen можно выбрать файлы из Arch, передать оригиналы с телефона и отправить фото модели с поддержкой изображений. Под ответом доступен отчёт о работе с файлами. В настройках выбираются папка для правок и root для резервной копии раскладки, восстановления и диагностики. При выборе виджета в оригинальном OmaLauncher 1.19.0 появляется действие «Спросить owl».'
+            --notes 'Для POCO F6. Установите поверх owl .8. Root проверяется отдельно от подключения к лаунчеру. Файлы и фото с телефона остаются в черновике до отправки. Добавлены просмотр больших папок по страницам и отдельное разрешение на просмотр папок при обрыве связи.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
