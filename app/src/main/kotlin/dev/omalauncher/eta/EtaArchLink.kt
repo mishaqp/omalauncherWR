@@ -14,12 +14,14 @@ internal object EtaArchLink {
     const val HELLO = 1
     const val SEND = 2
     const val STOP = 3
+    const val OPTIONS = 4
     const val READY = 10
     const val STARTED = 11
     const val TEXT = 12
     const val DONE = 13
     const val FAILED = 14
     const val STOPPED = 15
+    const val OPTIONS_RESULT = 16
     const val VERSION_KEY = "version"
     const val ID = "id"
     const val AGENT = "agent"
@@ -30,21 +32,36 @@ internal object EtaArchLink {
     const val IMAGE_JPEG = "image_jpeg"
     const val TEXT_NAME = "text_name"
     const val TEXT_FILE = "text_file"
+    const val REASONING_OPTIONS = "reasoning_options"
+    const val REASONING_LEVELS = "reasoning_levels"
+    const val REASONING = "reasoning"
     const val MAX_PROMPT = 4096
     const val MAX_REPLY = 65_536
     const val MAX_IMAGE_BYTES = 256 * 1024
     const val MAX_TEXT_FILE_BYTES = 16 * 1024
+    const val MAX_REASONING_LEVELS = 32
 }
 
-internal data class EtaArchRequest(val id: String, val agent: EtaConsoleAgent, val prompt: String, val attachments: List<EtaAttachment>)
+internal data class EtaArchRequest(
+    val id: String, val agent: EtaConsoleAgent, val prompt: String,
+    val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings,
+)
+
+internal fun etaArchAgent(agent: String?) = EtaConsoleAgent.entries.firstOrNull { it.bin == agent }
+
+internal fun EtaConsoleCatalogue.etaArchReasoningLevels(): List<String> =
+    (sessionReasoning ?: model(null)?.reasoning.orEmpty()).asSequence().map(EtaConsoleChoice::id)
+        .filter(::etaConsoleOptionIdValid).distinct().take(EtaArchLink.MAX_REASONING_LEVELS).toList()
 
 internal fun etaArchRequest(
     id: String?, agent: String?, prompt: String?,
     imageName: String? = null, jpeg: ByteArray? = null, textName: String? = null, textFile: String? = null,
+    reasoning: String? = null,
 ): EtaArchRequest? {
     if (id == null || !etaLocalCodexThreadIdValid(id)) return null
-    val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == agent } ?: return null
+    val cli = etaArchAgent(agent) ?: return null
     if (prompt == null || prompt.length > EtaArchLink.MAX_PROMPT || '\u0000' in prompt || prompt.isBlank()) return null
+    if (reasoning != null && !etaConsoleOptionIdValid(reasoning)) return null
     val files = mutableListOf<EtaAttachment>()
     if (imageName != null || jpeg != null) {
         if (!etaArchAttachmentName(imageName) || jpeg == null || jpeg.size !in 4..EtaArchLink.MAX_IMAGE_BYTES ||
@@ -60,7 +77,7 @@ internal fun etaArchRequest(
         ) return null
         files += EtaAttachment.Text(checkNotNull(textName), textFile)
     }
-    return EtaArchRequest(id, cli, prompt.trim(), files)
+    return EtaArchRequest(id, cli, prompt.trim(), files, EtaConsoleSettings(reasoning = reasoning))
 }
 
 private fun etaArchAttachmentName(name: String?) = !name.isNullOrBlank() && name.length <= 96 && name != "." && name != ".." &&

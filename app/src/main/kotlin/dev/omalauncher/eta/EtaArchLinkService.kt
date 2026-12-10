@@ -11,19 +11,30 @@ import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
 import dev.omalauncher.App
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class EtaArchLinkService : Service() {
+    private data class OptionsQuery(val owner: IBinder, val id: String, val job: Job)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val runtime get() = (application as App).runtime
     private val console by lazy { EtaLocalCodexRuntime(runtime) }
+    private val optionsQueries = mutableMapOf<EtaConsoleAgent, OptionsQuery>()
+    private val optionsLocks = EtaConsoleAgent.entries.associateWith { Mutex() }
     private val runs = EtaArchRuns(scope, { runtime.linuxRunning }) { request, delta ->
         console.run(request.id, null, null, "Reply to the user directly without using tools or running commands.",
             request.prompt, request.attachments, onEvent = { if (it is EtaLocalCodexEvent.Text) delta(it.delta) },
-            approve = { false }, agent = request.agent, workshopOnly = true)
+            approve = { false }, agent = request.agent, settings = request.settings, workshopOnly = true)
     }
     private val incoming = Messenger(Handler(Looper.getMainLooper()) { message -> receive(message); true })
 
@@ -31,11 +42,13 @@ class EtaArchLinkService : Service() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         runs.close()
+        closeOptions()
         return false
     }
 
     override fun onDestroy() {
         runs.close()
+        closeOptions()
         scope.cancel()
         super.onDestroy()
     }
@@ -58,6 +71,12 @@ class EtaArchLinkService : Service() {
                 runtime.start()
                 push(reply, EtaArchLink.READY, arch = runtime.linuxRunning)
             }
+            EtaArchLink.OPTIONS -> {
+                val optionsId = data.getString(EtaArchLink.ID)
+                val agent = etaArchAgent(data.getString(EtaArchLink.AGENT))
+                if (optionsId != null && etaLocalCodexThreadIdValid(optionsId) && agent != null) options(reply, optionsId, agent)
+                else push(reply, EtaArchLink.FAILED, id, "invalid_request")
+            }
             EtaArchLink.SEND -> {
                 val imageName = data.getString(EtaArchLink.IMAGE_NAME)
                 val jpeg = data.getByteArray(EtaArchLink.IMAGE_JPEG)
@@ -69,8 +88,13 @@ class EtaArchLinkService : Service() {
                     push(reply, EtaArchLink.FAILED, id, "attachment_invalid")
                     return
                 }
+                val reasoning = data.getString(EtaArchLink.REASONING)
+                if (data.containsKey(EtaArchLink.REASONING) && (reasoning == null || !etaConsoleOptionIdValid(reasoning))) {
+                    push(reply, EtaArchLink.FAILED, id, "options_unavailable")
+                    return
+                }
                 val request = etaArchRequest(data.getString(EtaArchLink.ID), data.getString(EtaArchLink.AGENT), data.getString(EtaArchLink.CONTENT),
-                    imageName, jpeg, textName, textFile)
+                    imageName, jpeg, textName, textFile, reasoning)
                 if (request == null) {
                     push(reply, EtaArchLink.FAILED, id, if (fields.any { it.second != null }) "attachment_invalid" else "invalid_request")
                     return
@@ -86,20 +110,70 @@ class EtaArchLinkService : Service() {
                     if (!delivered) runs.stop(reply.binder, id)
                 }
             }
-            EtaArchLink.STOP -> if (!runs.stop(reply.binder, id)) {
+            EtaArchLink.STOP -> if (!runs.stop(reply.binder, id) && !stopOptions(reply, id)) {
                 push(reply, EtaArchLink.FAILED, id, "not_running")
             }
         }
     }
 
-    private fun push(reply: Messenger, what: Int, id: String = "", content: String = "", arch: Boolean = false): Boolean {
+    private fun options(reply: Messenger, id: String, agent: EtaConsoleAgent) {
+        if (!runtime.linuxRunning) {
+            push(reply, EtaArchLink.FAILED, id, "arch_stopped")
+            return
+        }
+        if (optionsQueries[agent]?.job?.isCancelled == false) {
+            push(reply, EtaArchLink.FAILED, id, "busy")
+            return
+        }
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val levels = optionsLocks.getValue(agent).withLock {
+                    console.options(null, agent, workshopOnly = true).etaArchReasoningLevels()
+                }
+                ensureActive()
+                push(reply, EtaArchLink.OPTIONS_RESULT, id, levels = levels)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: EtaLocalCodexFailure) {
+                push(reply, EtaArchLink.FAILED, id, failure.reason)
+            } catch (_: Exception) {
+                push(reply, EtaArchLink.FAILED, id, "options_unavailable")
+            }
+        }
+        optionsQueries[agent] = OptionsQuery(reply.binder, id, job)
+        job.invokeOnCompletion {
+            scope.launch { if (optionsQueries[agent]?.job === job) optionsQueries.remove(agent) }
+        }
+        job.start()
+    }
+
+    private fun stopOptions(reply: Messenger, id: String): Boolean {
+        val query = optionsQueries.values.firstOrNull { it.owner == reply.binder && it.id == id && it.job.isActive } ?: return false
+        query.job.cancel()
+        push(reply, EtaArchLink.STOPPED, id)
+        return true
+    }
+
+    private fun closeOptions() {
+        val active = optionsQueries.values.toList()
+        optionsQueries.clear()
+        active.forEach { it.job.cancel() }
+    }
+
+    private fun push(reply: Messenger, what: Int, id: String = "", content: String = "", arch: Boolean = false,
+        levels: List<String>? = null,
+    ): Boolean {
         val event = Message.obtain(null, what).apply {
             data = Bundle().apply {
                 putInt(EtaArchLink.VERSION_KEY, EtaArchLink.VERSION)
                 putString(EtaArchLink.ID, id)
                 putString(EtaArchLink.CONTENT, content)
                 putBoolean(EtaArchLink.ARCH, arch)
-                if (what == EtaArchLink.READY) putBoolean(EtaArchLink.ATTACHMENTS, true)
+                if (what == EtaArchLink.READY) {
+                    putBoolean(EtaArchLink.ATTACHMENTS, true)
+                    putBoolean(EtaArchLink.REASONING_OPTIONS, true)
+                }
+                if (levels != null) putStringArrayList(EtaArchLink.REASONING_LEVELS, ArrayList(levels))
             }
         }
         return try {

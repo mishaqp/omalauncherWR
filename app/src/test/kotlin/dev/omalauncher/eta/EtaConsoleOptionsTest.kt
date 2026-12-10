@@ -64,6 +64,61 @@ class EtaConsoleOptionsTest {
         assertFalse(frames.any { it.optString("method") == "turn/start" })
     }
 
+    @Test fun mikaCodexKeepsTheWorkshopPermissionsAndSendsOnlyTheSelectedEffort() {
+        val protocol = EtaLocalCodexProtocol(workshopOnly = true) { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        reply(protocol, "{}")
+        assertEquals("read-only", params().getString("sandbox"))
+        assertEquals("never", params().getString("approvalPolicy"))
+        assertTrue(params().getBoolean("ephemeral"))
+        reply(protocol, """{"thread":{"id":"$session"},"model":"gpt-6.2-sol","approvalPolicy":"never","sandbox":{"type":"readOnly"}}""")
+        val request = etaArchRequest(session, "codex", "Hello", reasoning = "ultra")!!
+        protocol.configuredTurn(request.prompt, request.attachments, request.settings)
+        assertEquals("model/list", method())
+        reply(protocol, codexModels())
+        assertEquals("turn/start", method())
+        assertEquals("ultra", params().getString("effort"))
+        assertFalse(params().has("model"))
+        assertFalse(params().has("serviceTier"))
+    }
+
+    @Test fun mikaCodexDoesNotSendThePromptIfItsCurrentModelNoLongerOffersTheSavedEffort() {
+        val protocol = codexReady()
+        val request = etaArchRequest(session, "codex", "Do not send yet", reasoning = "xhigh")!!
+        protocol.configuredTurn(request.prompt, request.attachments, request.settings)
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(protocol, codexModels()))
+        assertFalse(frames.any { it.optString("method") == "turn/start" })
+    }
+
+    @Test fun mikaQwenReadsSessionReasoningEvenWhenTheAgentDoesNotReportItsModelName() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.openOptions("/root", null)
+        qwenInitialized(protocol)
+        val response = """{"sessionId":"$session","configOptions":[
+            {"id":"reasoning_effort","category":"thought_level","type":"select","currentValue":"medium",
+             "options":[{"value":"medium","name":"Medium"},{"value":"high","name":"High"}]}]}"""
+        val catalogue = (reply(protocol, response).single() as EtaLocalCodexEvent.Options).catalogue
+        assertNull(catalogue.current.model)
+        assertEquals(listOf("medium", "high"), catalogue.etaArchReasoningLevels())
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+    }
+
+    @Test fun mikaQwenSetsReasoningWithoutChangingTheModelAndWaitsForItsReceipt() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        qwenInitialized(protocol)
+        reply(protocol, qwenOptions("qwen4-max", "medium"))
+        val request = etaArchRequest(session, "qwen", "Look into this", reasoning = "high")!!
+        protocol.configuredTurn(request.prompt, request.attachments, request.settings)
+        assertEquals("session/set_config_option", method())
+        assertEquals("reasoning_effort", params().getString("configId"))
+        assertEquals("high", params().getString("value"))
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+        reply(protocol, qwenOptions("qwen4-max", "high"))
+        assertEquals("session/prompt", method())
+        assertEquals("Look into this", params().getJSONArray("prompt").getJSONObject(0).getString("text"))
+    }
+
     @Test fun qwenInspectsTheSelectedModelInTheSeparateOptionsSession() {
         val protocol = EtaQwenProtocol { frames += JSONObject(it) }
         protocol.openOptions("/root/widgets", "qwen4-max")
@@ -107,6 +162,30 @@ class EtaConsoleOptionsTest {
         assertFalse(frames.any { it.optString("method") == "session/prompt" })
     }
 
+    @Test fun qwenRejectsAStaleCurrentEffortIfTheSessionNoLongerOffersIt() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        qwenInitialized(protocol)
+        reply(protocol, qwenOptions("qwen4-max", "low"))
+        val request = etaArchRequest(session, "qwen", "Do not send yet", reasoning = "low")!!
+        val failure = runCatching { protocol.configuredTurn(request.prompt, request.attachments, request.settings) }
+            .exceptionOrNull() as EtaLocalCodexFailure
+        assertEquals("options_unavailable", failure.reason)
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+    }
+
+    @Test fun qwenDoesNotTreatAnAckWithoutFreshOptionsAsAnAppliedReset() {
+        val protocol = EtaQwenProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "", false, false)
+        qwenInitialized(protocol)
+        reply(protocol, qwenOptions("qwen4-max", "high", allowReset = true))
+        val request = etaArchRequest(session, "qwen", "Do not send yet", reasoning = "default")!!
+        protocol.configuredTurn(request.prompt, request.attachments, request.settings)
+        assertEquals("session/set_config_option", method())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(protocol, "{}"))
+        assertFalse(frames.any { it.optString("method") == "session/prompt" })
+    }
+
     private fun codexReady(): EtaLocalCodexProtocol {
         val protocol = EtaLocalCodexProtocol { frames += JSONObject(it) }
         protocol.open(null, "/root", "", false, false)
@@ -134,9 +213,12 @@ class EtaConsoleOptionsTest {
             "supportedReasoningEfforts":[{"reasoningEffort":"low"},{"reasoningEffort":"medium"},{"reasoningEffort":"ultra"}]}]}"""
     }
 
-    private fun qwenOptions(active: String, effort: String) = """{"sessionId":"$session","configOptions":[
+    private fun qwenOptions(active: String, effort: String, allowReset: Boolean = false): String {
+        val reset = if (allowReset) """,{"value":"default","name":"Default"}""" else ""
+        return """{"sessionId":"$session","configOptions":[
         {"id":"model","category":"model","type":"select","currentValue":"$active",
           "options":[{"value":"qwen4-max","name":"Qwen4 Max"},{"value":"qwen3.8-flash","name":"Qwen3.8 Flash"}]},
         {"id":"reasoning_effort","category":"thought_level","type":"select","currentValue":"$effort",
-          "options":[{"value":"medium","name":"Medium"},{"value":"high","name":"High"}]}]}"""
+          "options":[{"value":"medium","name":"Medium"},{"value":"high","name":"High"}$reset]}]}"""
+    }
 }

@@ -80,13 +80,14 @@ internal class EtaLocalCodexRuntime(
         }
     }
 
-    suspend fun options(cwd: String?, agent: EtaConsoleAgent, model: String? = null): EtaConsoleCatalogue {
+    suspend fun options(cwd: String?, agent: EtaConsoleAgent, model: String? = null, workshopOnly: Boolean = false): EtaConsoleCatalogue {
         val folder = cwd ?: EtaWorkspace.HOME
         val lock = when (agent) {
-            EtaConsoleAgent.Codex -> "00000000-0000-4000-8000-000000000034"
-            EtaConsoleAgent.Qwen -> "00000000-0000-4000-8000-000000000035"
+            EtaConsoleAgent.Codex -> if (workshopOnly) "00000000-0000-4000-8000-000000000036" else "00000000-0000-4000-8000-000000000034"
+            EtaConsoleAgent.Qwen -> if (workshopOnly) "00000000-0000-4000-8000-000000000037" else "00000000-0000-4000-8000-000000000035"
         }
-        return withAgent(lock, folder, agent) { pipes, protocol ->
+        return withAgent(lock, folder, agent, visualOnly = workshopOnly && agent == EtaConsoleAgent.Qwen,
+            workshopOnly = workshopOnly) { pipes, protocol ->
             safeProtocol { protocol.openOptions(folder, model) }
             withTimeoutOrNull(startupTimeoutMs) { readOptions(pipes, protocol, agent) }
                 ?: throw EtaLocalCodexFailure("startup_timeout")

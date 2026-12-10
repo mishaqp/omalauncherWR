@@ -172,6 +172,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             Request.Model, Request.Reasoning, Request.Speed -> {
                 val wanted = pendingValue
                 pendingValue = null
+                if (call == Request.Reasoning && result.optJSONArray("configOptions") == null) return fail("options_unavailable")
                 readOptions(result)
                 val applied = when (call) {
                     Request.Model -> currentModel
@@ -179,7 +180,11 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                     Request.Speed -> speedSetting?.current
                     else -> null
                 }
-                if (applied == null || (applied != wanted && !(call == Request.Reasoning && wanted == "default"))) {
+                val resetReasoning = call == Request.Reasoning && wanted == "default"
+                if (applied == null || (!resetReasoning && applied != wanted)) {
+                    return fail("options_unavailable")
+                }
+                if (call == Request.Reasoning && !resetReasoning && reasoningSetting?.choices?.none { it.id == wanted } != false) {
                     return fail("options_unavailable")
                 }
                 if (optionsOnly) options()
@@ -206,8 +211,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         if (model != null && model != currentModel) {
             return if (setOption(Request.Model, modelSetting, model)) null else "options_unavailable"
         }
-        if (!skipReasoning && effort != null && effort != reasoningSetting?.current) {
-            return if (setOption(Request.Reasoning, reasoningSetting, effort)) null else "options_unavailable"
+        if (!skipReasoning && effort != null) {
+            val setting = reasoningSetting ?: return "options_unavailable"
+            if (effort != setting.current) {
+                return if (setOption(Request.Reasoning, setting, effort)) null else "options_unavailable"
+            }
+            if (setting.choices.none { it.id == effort }) return "options_unavailable"
         }
         if (speed != null && speed != speedSetting?.current) {
             return if (setOption(Request.Speed, speedSetting, speed)) null else "options_unavailable"
@@ -273,7 +282,8 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         phase = Phase.Ended
         return listOf(EtaLocalCodexEvent.Options(EtaConsoleCatalogue(models,
             EtaConsoleSettings(current, reasoningSetting?.current, speedSetting?.current),
-            allowModelSelection = modelSetting?.choices?.isNotEmpty() == true, imageInput = images)))
+            allowModelSelection = modelSetting?.choices?.isNotEmpty() == true, imageInput = images,
+            sessionReasoning = reasoningSetting?.choices)))
     }
 
     private fun ready(): List<EtaLocalCodexEvent> {

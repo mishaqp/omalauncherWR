@@ -81,6 +81,58 @@ class EtaLocalCodexRuntimeTest {
         } finally { directory.deleteRecursively() }
     }
 
+    @Test fun mikaQwenReadsAndAppliesSessionReasoningWithToolsDisabledInBothProcesses() = runBlocking {
+        val directory = Files.createTempDirectory("eta-mika-qwen-options").toFile()
+        try {
+            val recorded = File(directory, "reasoning.txt")
+            var starts = 0
+            val runtime = driver { command ->
+                starts++
+                assertTrue(command.contains("'qwen' '--acp' '--core-tools=__omalauncher_visual_no_tools__'"))
+                assertTrue(command.contains("'--allowed-mcp-server-names=__omalauncher_visual_no_servers__'"))
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, pathlib, sys
+                    session = sys.argv[1]
+                    current = 'medium'
+                    for line in sys.stdin:
+                        m = json.loads(line)
+                        name, rpc = m['method'], m.get('id')
+                        if name == 'initialize':
+                            result = {'protocolVersion': 1}
+                        elif name in ['session/new', 'session/set_config_option']:
+                            if name == 'session/set_config_option':
+                                assert m['params']['configId'] == 'reasoning_effort'
+                                current = m['params']['value']
+                                pathlib.Path(sys.argv[2]).write_text(current)
+                            result = {'sessionId': session, 'configOptions': [{'id': 'reasoning_effort',
+                                'category': 'thought_level', 'type': 'select', 'currentValue': current,
+                                'options': [{'value': 'medium'}, {'value': 'high'}]}]}
+                        elif name == 'session/prompt':
+                            assert current == 'high'
+                            print(json.dumps({'jsonrpc': '2.0', 'method': 'session/update', 'params': {'sessionId': session,
+                                'update': {'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'Confirmed'}}}}))
+                            result = {'stopReason': 'end_turn'}
+                        else:
+                            continue
+                        print(json.dumps({'jsonrpc': '2.0', 'id': rpc, 'result': result}), flush=True)
+                """.trimIndent(), thread, recorded.path).start()
+            }
+            assertEquals(listOf("medium", "high"), withTimeout(7_500) {
+                runtime.options(directory.path, EtaConsoleAgent.Qwen, workshopOnly = true).etaArchReasoningLevels()
+            })
+            assertFalse(recorded.exists())
+            val request = etaArchRequest(chat, "qwen", "Hello", reasoning = "high")!!
+            val result = withTimeout(7_500) {
+                runtime.run(chat, null, directory.path, "", request.prompt, request.attachments,
+                    onEvent = {}, approve = { error("Unexpected approval") }, agent = request.agent,
+                    settings = request.settings, workshopOnly = true)
+            }
+            assertEquals("Confirmed", result)
+            assertEquals("high", recorded.readText())
+            assertEquals(2, starts)
+        } finally { directory.deleteRecursively() }
+    }
+
     @Test fun routesExplicitFullAccessAndLegacyRestoreToTheIntendedChat() = runBlocking {
         val dir = Files.createTempDirectory("eta-permissions").toFile()
         try {

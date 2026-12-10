@@ -21,6 +21,25 @@ class EtaArchLinkTest {
         assertNull(etaArchRequest(first, "qwen", "x".repeat(4097)))
     }
 
+    @Test fun reasoningUsesTheExactOptionIdWithoutSelectingAModelOrSpeed() {
+        assertTrue(etaArchRequest(first, "codex", "Hello")!!.settings.isEmpty)
+        assertEquals(EtaConsoleSettings(reasoning = "ultra"),
+            etaArchRequest(first, "codex", "Hello", reasoning = "ultra")?.settings)
+        assertEquals(EtaConsoleSettings(reasoning = "very-high"),
+            etaArchRequest(first, "qwen", "Hello", reasoning = "very-high")?.settings)
+        for (invalid in listOf("", " high", "high ", "high\u0000", "x".repeat(257))) {
+            assertNull(etaArchRequest(first, "qwen", "Hello", reasoning = invalid))
+        }
+    }
+
+    @Test fun offerListsOnlyReasoningForTheCurrentModelAndCapsItsSize() {
+        val active = EtaConsoleModelOptions("active", "Active", (1..50).map { EtaConsoleChoice("level-$it", "Level $it") })
+        val other = EtaConsoleModelOptions("other", "Other", listOf(EtaConsoleChoice("unused", "Unused")))
+        val catalogue = EtaConsoleCatalogue(listOf(other, active), EtaConsoleSettings(model = active.id))
+        assertEquals((1..32).map { "level-$it" }, catalogue.etaArchReasoningLevels())
+        assertTrue(catalogue.copy(current = EtaConsoleSettings()).etaArchReasoningLevels().isEmpty())
+    }
+
     @Test fun carriesBoundedImageAndTextAsSeparateInputsForBothAgents() {
         val jpeg = byteArrayOf(-1, -40, -1, -39)
         for (agent in listOf("codex", "qwen")) {

@@ -53,6 +53,7 @@ internal data class EtaConsoleCatalogue(
     val current: EtaConsoleSettings,
     val allowModelSelection: Boolean = true,
     val imageInput: Boolean? = null,
+    val sessionReasoning: List<EtaConsoleChoice>? = null,
 ) {
     fun model(id: String?) = models.firstOrNull { it.id == (id ?: current.model) }
 
@@ -78,9 +79,10 @@ internal data class EtaConsoleCatalogue(
     }
 }
 
-internal fun JSONObject.optionId(key: String) = (opt(key) as? String)?.takeIf {
-    it.length in 1..256 && !it.isBlank() && it == it.trim() && it.none(Char::isISOControl)
-}
+internal fun JSONObject.optionId(key: String) = (opt(key) as? String)?.takeIf(::etaConsoleOptionIdValid)
+
+internal fun etaConsoleOptionIdValid(value: String) =
+    value.length in 1..256 && !value.isBlank() && value == value.trim() && value.none(Char::isISOControl)
 
 internal fun JSONObject.optionLabel(key: String, limit: Int = 132) = (opt(key) as? String)?.takeIf {
     it.length in 1..limit && it.isNotBlank() && it.none(Char::isISOControl)
