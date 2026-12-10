@@ -25,18 +25,46 @@ internal object EtaArchLink {
     const val AGENT = "agent"
     const val CONTENT = "content"
     const val ARCH = "arch"
+    const val ATTACHMENTS = "attachments"
+    const val IMAGE_NAME = "image_name"
+    const val IMAGE_JPEG = "image_jpeg"
+    const val TEXT_NAME = "text_name"
+    const val TEXT_FILE = "text_file"
     const val MAX_PROMPT = 4096
     const val MAX_REPLY = 65_536
+    const val MAX_IMAGE_BYTES = 256 * 1024
+    const val MAX_TEXT_FILE_BYTES = 16 * 1024
 }
 
-internal data class EtaArchRequest(val id: String, val agent: EtaConsoleAgent, val prompt: String)
+internal data class EtaArchRequest(val id: String, val agent: EtaConsoleAgent, val prompt: String, val attachments: List<EtaAttachment>)
 
-internal fun etaArchRequest(id: String?, agent: String?, prompt: String?): EtaArchRequest? {
+internal fun etaArchRequest(
+    id: String?, agent: String?, prompt: String?,
+    imageName: String? = null, jpeg: ByteArray? = null, textName: String? = null, textFile: String? = null,
+): EtaArchRequest? {
     if (id == null || !etaLocalCodexThreadIdValid(id)) return null
     val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == agent } ?: return null
     if (prompt == null || prompt.length > EtaArchLink.MAX_PROMPT || '\u0000' in prompt || prompt.isBlank()) return null
-    return EtaArchRequest(id, cli, prompt.trim())
+    val files = mutableListOf<EtaAttachment>()
+    if (imageName != null || jpeg != null) {
+        if (!etaArchAttachmentName(imageName) || jpeg == null || jpeg.size !in 4..EtaArchLink.MAX_IMAGE_BYTES ||
+            jpeg.first() != 0xff.toByte() || jpeg[1] != 0xd8.toByte() ||
+            jpeg[jpeg.lastIndex - 1] != 0xff.toByte() || jpeg.last() != 0xd9.toByte()
+        ) return null
+        files += EtaAttachment.Image(checkNotNull(imageName), jpeg)
+    }
+    if (textName != null || textFile != null) {
+        if (!etaArchAttachmentName(textName) || textFile.isNullOrBlank() || textFile.length > EtaArchLink.MAX_TEXT_FILE_BYTES ||
+            textFile.any { it.isISOControl() && it !in "\t\n\r" } ||
+            textFile.toByteArray(Charsets.UTF_8).size > EtaArchLink.MAX_TEXT_FILE_BYTES
+        ) return null
+        files += EtaAttachment.Text(checkNotNull(textName), textFile)
+    }
+    return EtaArchRequest(id, cli, prompt.trim(), files)
 }
+
+private fun etaArchAttachmentName(name: String?) = !name.isNullOrBlank() && name.length <= 96 && name != "." && name != ".." &&
+    name.none { it == '/' || it == '\\' || it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
 
 internal sealed interface EtaArchEvent {
     data object Started : EtaArchEvent

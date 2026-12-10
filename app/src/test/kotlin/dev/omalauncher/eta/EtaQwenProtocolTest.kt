@@ -13,6 +13,29 @@ class EtaQwenProtocolTest {
     private val calls = mutableListOf<JSONObject>()
     private val protocol = EtaQwenProtocol { calls += JSONObject(it) }
 
+    @Test fun archLinkImageAndTextUseAcpPromptBlocks() {
+        val request = etaArchRequest(id, "qwen", "Describe", "screen.jpg", byteArrayOf(-1, -40, -1, -39), "a.txt", "file data")!!
+        open()
+        opened()
+        protocol.turn(request.prompt, request.attachments)
+        val prompt = calls.last().getJSONObject("params").getJSONArray("prompt")
+        val blocks = (0 until prompt.length()).map(prompt::getJSONObject)
+        val image = blocks.single { it.getString("type") == "image" }
+        assertEquals("image/jpeg", image.getString("mimeType"))
+        assertEquals("/9j/2Q==", image.getString("data"))
+        assertTrue(blocks.any { it.optString("text").contains("file data") })
+    }
+
+    @Test fun archLinkDoesNotSendAQuestionWithoutTheImageWhenVisionIsUnavailable() {
+        val request = etaArchRequest(id, "qwen", "Describe", "screen.jpg", byteArrayOf(-1, -40, -1, -39))!!
+        open(vision = false)
+        opened()
+        val previousCount = calls.size
+        val failure = runCatching { protocol.turn(request.prompt, request.attachments) }.exceptionOrNull() as EtaLocalCodexFailure
+        assertEquals("images_not_supported", failure.reason)
+        assertEquals(previousCount, calls.size)
+    }
+
     @Test fun streamsOnlyTheActiveSessionAndKeepsLauncherContext() {
         open()
         assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), opened())
@@ -194,11 +217,11 @@ class EtaQwenProtocolTest {
         assertTrue(etaConsoleTerminalCommand(id, null, EtaConsoleAgent.Qwen, id).contains("'--resume' '$id'"))
     }
 
-    private fun open(resume: String? = null, full: Boolean = false) {
+    private fun open(resume: String? = null, full: Boolean = false, vision: Boolean = true) {
         protocol.open(resume, "/root", "current widget 157", false, full)
         assertEquals("initialize", calls.last().getString("method"))
         assertEquals(emptyList<EtaLocalCodexEvent>(), reply(
-            """{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":true}}}""",
+            """{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":$vision}}}""",
         ))
     }
 

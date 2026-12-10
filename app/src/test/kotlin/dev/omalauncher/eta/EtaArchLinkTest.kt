@@ -21,6 +21,26 @@ class EtaArchLinkTest {
         assertNull(etaArchRequest(first, "qwen", "x".repeat(4097)))
     }
 
+    @Test fun carriesBoundedImageAndTextAsSeparateInputsForBothAgents() {
+        val jpeg = byteArrayOf(-1, -40, -1, -39)
+        for (agent in listOf("codex", "qwen")) {
+            val request = etaArchRequest(first, agent, "Compare these", "screen.jpg", jpeg, "notes.txt", "Example\ntext")!!
+            assertEquals("Compare these", request.prompt)
+            assertArrayEquals(jpeg, (request.attachments[0] as EtaAttachment.Image).jpeg)
+            assertEquals(EtaAttachment.Text("notes.txt", "Example\ntext"), request.attachments[1])
+        }
+        assertTrue(etaArchRequest(first, "codex", "Legacy request")!!.attachments.isEmpty())
+    }
+
+    @Test fun rejectsIncompleteOrOversizedAttachmentsWithoutDowngradingToTextOnly() {
+        assertNull(etaArchRequest(first, "codex", "Hello", imageName = "missing.jpg"))
+        assertNull(etaArchRequest(first, "qwen", "Hello", imageName = "fake.jpg", jpeg = byteArrayOf(1, 2, 3, 4)))
+        assertNull(etaArchRequest(first, "codex", "Hello", imageName = "large.jpg", jpeg = ByteArray(256 * 1024 + 1)))
+        assertNull(etaArchRequest(first, "codex", "Hello", textName = "../a", textFile = "Hello"))
+        assertNull(etaArchRequest(first, "qwen", "Hello", textName = "a", textFile = "a\u0000b"))
+        assertNull(etaArchRequest(first, "qwen", "Hello", textName = "a", textFile = "Я".repeat(8_193)))
+    }
+
     @Test fun emitsStreamingTextAndOneFinalResult() = runBlocking {
         val events = mutableListOf<EtaArchEvent>()
         val finished = CompletableDeferred<Unit>()

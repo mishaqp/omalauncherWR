@@ -51,7 +51,8 @@ class EtaLocalCodexProtocolTest {
 
     @Test fun imageAndTextGoThroughTheSameGuestTurnWithoutRemoteIdOrShellInterpolation() {
         ready()
-        link.turn("Посмотри", listOf(EtaAttachment.Image("a.jpg", byteArrayOf(-1,-40,-1,-39)), EtaAttachment.Text("note", "hello")))
+        val request = etaArchRequest(thread, "codex", "Посмотри", "a.jpg", byteArrayOf(-1, -40, -1, -39), "note", "hello")!!
+        link.turn(request.prompt, request.attachments)
         val p = wire.last().getJSONObject("params")
         val parts = p.getJSONArray("input")
         val values = (0 until parts.length()).map(parts::getJSONObject)

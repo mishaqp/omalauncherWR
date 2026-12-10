@@ -22,7 +22,7 @@ class EtaArchLinkService : Service() {
     private val console by lazy { EtaLocalCodexRuntime(runtime) }
     private val runs = EtaArchRuns(scope, { runtime.linuxRunning }) { request, delta ->
         console.run(request.id, null, null, "Reply to the user directly without using tools or running commands.",
-            request.prompt, emptyList(), onEvent = { if (it is EtaLocalCodexEvent.Text) delta(it.delta) },
+            request.prompt, request.attachments, onEvent = { if (it is EtaLocalCodexEvent.Text) delta(it.delta) },
             approve = { false }, agent = request.agent, workshopOnly = true)
     }
     private val incoming = Messenger(Handler(Looper.getMainLooper()) { message -> receive(message); true })
@@ -59,9 +59,20 @@ class EtaArchLinkService : Service() {
                 push(reply, EtaArchLink.READY, arch = runtime.linuxRunning)
             }
             EtaArchLink.SEND -> {
-                val request = etaArchRequest(data.getString(EtaArchLink.ID), data.getString(EtaArchLink.AGENT), data.getString(EtaArchLink.CONTENT))
+                val imageName = data.getString(EtaArchLink.IMAGE_NAME)
+                val jpeg = data.getByteArray(EtaArchLink.IMAGE_JPEG)
+                val textName = data.getString(EtaArchLink.TEXT_NAME)
+                val textFile = data.getString(EtaArchLink.TEXT_FILE)
+                val fields = listOf(EtaArchLink.IMAGE_NAME to imageName, EtaArchLink.IMAGE_JPEG to jpeg,
+                    EtaArchLink.TEXT_NAME to textName, EtaArchLink.TEXT_FILE to textFile)
+                if (fields.any { (key, value) -> value == null && data.containsKey(key) }) {
+                    push(reply, EtaArchLink.FAILED, id, "attachment_invalid")
+                    return
+                }
+                val request = etaArchRequest(data.getString(EtaArchLink.ID), data.getString(EtaArchLink.AGENT), data.getString(EtaArchLink.CONTENT),
+                    imageName, jpeg, textName, textFile)
                 if (request == null) {
-                    push(reply, EtaArchLink.FAILED, id, "invalid_request")
+                    push(reply, EtaArchLink.FAILED, id, if (fields.any { it.second != null }) "attachment_invalid" else "invalid_request")
                     return
                 }
                 runs.start(reply.binder, request) { event ->
@@ -88,6 +99,7 @@ class EtaArchLinkService : Service() {
                 putString(EtaArchLink.ID, id)
                 putString(EtaArchLink.CONTENT, content)
                 putBoolean(EtaArchLink.ARCH, arch)
+                if (what == EtaArchLink.READY) putBoolean(EtaArchLink.ATTACHMENTS, true)
             }
         }
         return try {
