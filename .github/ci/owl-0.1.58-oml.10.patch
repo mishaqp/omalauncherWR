@@ -3967,7 +3967,7 @@ index 8137ad8d9b5402e9d140a486e619dae3f5dcf580..eb64553f3fad21e721ce1c68ae2adafc
  }
  
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
-index c4ca06967a1d28cf090c230dcfd05d173868456f..ffb781e9c13d58d76290f765fe42b2d3ada7297a 100644
+index c4ca06967a1d28cf090c230dcfd05d173868456f..ee856524b5ba3e020a328daf38925f63e4473aec 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
 @@ -16,7 +16,9 @@ import com.wangzan101.mika.core.frontdesk.DeskToolExecutor
@@ -4065,7 +4065,7 @@ index c4ca06967a1d28cf090c230dcfd05d173868456f..ffb781e9c13d58d76290f765fe42b2d3
                      } catch (e: CancellationException) {
                          if (!answering) {
 -                            persist(Turn(text, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
-+                            vm.restoreArchAttachments(conversationId, archFiles)
++                            if (archFiles.textFiles.any { it.localCopy != null }) vm.restoreArchAttachments(conversationId, archFiles)
 +                            persist(Turn(shownText, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
                          }
                          throw e
@@ -4107,7 +4107,7 @@ index c4ca06967a1d28cf090c230dcfd05d173868456f..ffb781e9c13d58d76290f765fe42b2d3
              }
          } catch (e: CancellationException) {
              current = null
-+            vm.restoreArchAttachments(conversationId, archFiles)
++            if (archFiles.textFiles.any { it.localCopy != null }) vm.restoreArchAttachments(conversationId, archFiles)
              // 被停下:已经说出来的留着,这一轮收尾
              val spoken = reply.toString()
              update(runId) { it.copy(deskReply = spoken, status = ExchangeStatus.Done(spoken, null)) }
