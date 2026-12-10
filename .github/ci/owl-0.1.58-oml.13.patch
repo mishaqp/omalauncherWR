@@ -16957,7 +16957,7 @@ index ef85d33da4b6d19fa6f82fe4c15b999c2df91cd2..b8a022d78d9fa84489c67773e209757c
          val metas = s.getElementsByTagName("meta-data")
 diff --git a/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockAgentRunnerTest.kt b/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockAgentRunnerTest.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd840eaf8957c7c896ca2d067a26787e91deb788
+index 0000000000000000000000000000000000000000..c2a3e2c106f1bc5f641c3141389e74fe9f550aec
 --- /dev/null
 +++ b/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockAgentRunnerTest.kt
 @@ -0,0 +1,475 @@
@@ -17358,7 +17358,7 @@ index 0000000000000000000000000000000000000000..bd840eaf8957c7c896ca2d067a26787e
 +    """)
 +
 +    private fun codexDelta(thread: String, turn: String, text: String) = objectOf("""
-+        {"method":"item/agentMessage/delta","params":{"threadId":"$thread","turnId":"$turn","itemId":"message","delta":"$text"}}
++        {"method":"item/agentMessage/delta","params":{"threadId":"$thread","turnId":"$turn","itemId":"message","delta":${JsonPrimitive(text)}}}
 +    """)
 +
 +    private fun qwenChunk(session: String, text: String) = objectOf("""
