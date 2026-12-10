@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..b9018ce5377051ab38a56f1a45cb80fd3c03cfae 100644
+index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..0f56700f3ca3c40d5930be6c5c7d48912d7ff27a 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -16,16 +16,17 @@ android {
@@ -12,8 +12,8 @@ index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..b9018ce5377051ab38a56f1a45cb80fd
          targetSdk = 35
 -        versionCode = 59
 -        versionName = "0.1.58"
-+        versionCode = 63
-+        versionName = "0.1.58-oml.4"
++        versionCode = 64
++        versionName = "0.1.58-oml.5"
          testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
          buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
          // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -23,15 +23,18 @@ index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..b9018ce5377051ab38a56f1a45cb80fd
      }
  
      // 沙箱程序只有 arm64 版本(jniLibs/arm64-v8a);APK 不限 ABI,别的设备照常安装、显示「此设备不支持沙箱」。
-@@ -36,6 +37,7 @@ android {
-             // 离线识别(sherpa-onnx AAR)只用 arm64-v8a;AAR 里另外几种架构的库不打进 APK,别的设备显示「此设备不支持离线识别」。
-             // 按文件名前缀排除(以后版本多出的 sherpa/onnxruntime 库也排除);不整目录排除,ML Kit 等别的库这些架构照常带
-             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi -> listOf("lib/$abi/libsherpa-onnx*.so", "lib/$abi/libonnxruntime*.so") }
+@@ -33,9 +34,7 @@ android {
+     packaging {
+         jniLibs {
+             useLegacyPackaging = true
+-            // 离线识别(sherpa-onnx AAR)只用 arm64-v8a;AAR 里另外几种架构的库不打进 APK,别的设备显示「此设备不支持离线识别」。
+-            // 按文件名前缀排除(以后版本多出的 sherpa/onnxruntime 库也排除);不整目录排除,ML Kit 等别的库这些架构照常带
+-            excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi -> listOf("lib/$abi/libsherpa-onnx*.so", "lib/$abi/libonnxruntime*.so") }
 +            excludes += listOf("**/libproot.so", "**/libproot_loader.so", "**/libmikarun.so")
          }
      }
  
-@@ -58,7 +60,7 @@ android {
+@@ -58,7 +57,7 @@ android {
          noCompress += "xz"
          ignoreAssetsPatterns += listOf(
              "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*", "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
@@ -40,6 +43,126 @@ index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..b9018ce5377051ab38a56f1a45cb80fd
          )
      }
  
+@@ -71,6 +70,10 @@ android {
+     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
+ 
+     buildTypes {
++        getByName("release") {
++            isMinifyEnabled = true
++            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-oml-lite.pro")
++        }
+         // 真机验收时并排安装,保留发行版和用户数据;默认构建标识不变。
+         if (providers.gradleProperty("devInstall").isPresent) getByName("debug") {
+             applicationIdSuffix = ".dev"
+@@ -135,15 +138,10 @@ dependencies {
+     implementation(libs.commonmark)
+     implementation(libs.commonmark.ext.gfm.tables)
+     implementation(libs.commonmark.ext.gfm.strikethrough)
+-    // 两种识别模型都随 APK 安装；首次使用不依赖 Play 服务下载。
+-    implementation(libs.mlkit.text.recognition)
+-    implementation(libs.mlkit.text.recognition.chinese)
+     // 微信绑定二维码只在本机编码，不调用在线图片服务。
+     implementation(libs.zxing.core)
+     implementation(libs.shizuku.api)
+     implementation(libs.shizuku.provider)
+-    // 离线语音识别:sherpa-onnx 2.0.3(静态链接 onnxruntime),不在 Maven 上,放在 app/libs,校验值见 app/libs/README.md
+-    implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
+ 
+     testImplementation(libs.junit)
+     testImplementation(libs.kotlinx.coroutines.test)
+diff --git a/app/libs/README.md b/app/libs/README.md
+deleted file mode 100644
+index 689cc5f5a9a70e2456d1c49f91ac53085ca8f280..0000000000000000000000000000000000000000
+--- a/app/libs/README.md
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# app/libs
+-
+-不在 Maven 上、随仓库固定版本发布的库。换版本时同时更新这里的校验值和 `licenses/THIRD_PARTY_NOTICES.md`。
+-
+-| 文件 | 来源 | SHA-256 | 大小 |
+-|---|---|---|---|
+-| `sherpa-onnx-2.0.3-static.aar` | https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-static-link-onnxruntime-2.0.3.aar(原文件名 `sherpa-onnx-static-link-onnxruntime-2.0.3.aar`,未修改) | `7744a3a8f08f017d59c2d8ed8d9b700345561f5abe9f4e06dc6eaef3a0b977b4` | 39,999,115 B |
+-
+-sherpa-onnx AAR 里带四种架构的原生库,`app/build.gradle.kts` 的 `packaging.jniLibs.excludes` 只留 `arm64-v8a`。
+-
+-核对:`shasum -a 256 app/libs/sherpa-onnx-2.0.3-static.aar`
+diff --git a/app/proguard-oml-lite.pro b/app/proguard-oml-lite.pro
+new file mode 100644
+index 0000000000000000000000000000000000000000..824234955a011d689a58bcc0bdac20fa92b0ce63
+--- /dev/null
++++ b/app/proguard-oml-lite.pro
+@@ -0,0 +1,31 @@
++-dontobfuscate
++
++# Shizuku constructs the read-only user service in a separate process.
++-keep class com.wangzan101.mika.oml.OmlDeviceInfoService { *; }
++
++# Do not inline legacy device-control implementations into the Lite entry points.
++-keep,allowshrinking class com.wangzan101.mika.shell.HelperMain { *; }
++-keep,allowshrinking class com.wangzan101.mika.shell.ScreenInspectMain { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.shell.HelperProcess { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.shell.ShellService { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.shell.ShizukuShellUserService { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.shell.ScreenInspect { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.a11y.AndroidScreen { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility { *; }
++-keep,allowshrinking class com.wangzan101.mika.cap.phone.display.AgentDisplay { *; }
++-keep,allowshrinking class com.wangzan101.mika.device.AndroidDeviceAccess { *; }
++-keep,allowshrinking class com.wangzan101.mika.task.TaskService { *; }
++-keep,allowshrinking class com.wangzan101.mika.task.TriggerRuntime { *; }
++
++-checkdiscard class com.wangzan101.mika.shell.HelperMain
++-checkdiscard class com.wangzan101.mika.shell.ScreenInspectMain
++-checkdiscard class com.wangzan101.mika.cap.phone.shell.HelperProcess
++-checkdiscard class com.wangzan101.mika.cap.phone.shell.ShellService
++-checkdiscard class com.wangzan101.mika.cap.phone.shell.ShizukuShellUserService
++-checkdiscard class com.wangzan101.mika.cap.phone.shell.ScreenInspect
++-checkdiscard class com.wangzan101.mika.cap.phone.a11y.AndroidScreen
++-checkdiscard class com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
++-checkdiscard class com.wangzan101.mika.cap.phone.display.AgentDisplay
++-checkdiscard class com.wangzan101.mika.device.AndroidDeviceAccess
++-checkdiscard class com.wangzan101.mika.task.TaskService
++-checkdiscard class com.wangzan101.mika.task.TriggerRuntime
+diff --git a/app/src/androidTest/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcrTest.kt b/app/src/androidTest/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcrTest.kt
+deleted file mode 100644
+index 4be6c43abff3dc45e8e7cf85cdf4e85823b944fa..0000000000000000000000000000000000000000
+--- a/app/src/androidTest/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcrTest.kt
++++ /dev/null
+@@ -1,33 +0,0 @@
+-package com.wangzan101.mika.cap.phone.a11y
+-
+-import android.graphics.Bitmap
+-import android.graphics.Canvas
+-import android.graphics.Color
+-import android.graphics.Paint
+-import android.graphics.Typeface
+-import androidx.test.ext.junit.runners.AndroidJUnit4
+-import kotlinx.coroutines.runBlocking
+-import org.junit.Assert.assertTrue
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-
+-/** 在安装后的 APK 中实际加载两套本地模型识别中英文。 */
+-@RunWith(AndroidJUnit4::class)
+-class PhoneOcrTest {
+-    @Test fun bundledModelsRecognizeChineseAndEnglish() = runBlocking {
+-        val bitmap = Bitmap.createBitmap(1080, 480, Bitmap.Config.ARGB_8888)
+-        val canvas = Canvas(bitmap)
+-        canvas.drawColor(Color.WHITE)
+-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+-            color = Color.BLACK
+-            textSize = 96f
+-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+-        }
+-        canvas.drawText("中文测试", 80f, 170f, paint)
+-        canvas.drawText("HELLO OCR", 80f, 350f, paint)
+-
+-        val lines = PhoneOcr.read(bitmap)
+-        assertTrue(lines.toString(), lines.any { "中文" in it.text })
+-        assertTrue(lines.toString(), lines.any { "HELLO" in it.text.uppercase() })
+-    }
+-}
 diff --git a/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt b/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt
 index 5897eff7ab99df3b6f7bfbe3ea753cab101ac10b..bf98a0af63ef66b19078651ed58d14a008b20a0b 100644
 --- a/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt
@@ -159,6 +282,254 @@ index 0000000000000000000000000000000000000000..d5aca2843602f93e00511c69a7bb950d
 +        assertEquals(0, sends)
 +    }
 +}
+diff --git a/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceAcceptanceDeviceTest.kt b/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceAcceptanceDeviceTest.kt
+deleted file mode 100644
+index bb3ee28a78e48b47cad35f3ef26d58a7a2fff5be..0000000000000000000000000000000000000000
+--- a/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceAcceptanceDeviceTest.kt
++++ /dev/null
+@@ -1,151 +0,0 @@
+-package com.wangzan101.mika.voice
+-
+-import android.os.Debug
+-import android.os.SystemClock
+-import android.util.Log
+-import androidx.test.ext.junit.runners.AndroidJUnit4
+-import androidx.test.platform.app.InstrumentationRegistry
+-import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
+-import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
+-import com.wangzan101.mika.voice.ondevice.OnDeviceLanguage
+-import com.wangzan101.mika.voice.ondevice.SherpaOnnxBackend
+-import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
+-import com.wangzan101.mika.voice.ondevice.VoicePackStore
+-import java.io.File
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.runBlocking
+-import org.json.JSONArray
+-import org.json.JSONObject
+-import org.junit.Assume.assumeTrue
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-
+-/**
+- * 真机验收测量:对每个已安装的语音包记下加载用时、5 秒语音的识别用时、内存,以及逐句识别结果(打分在电脑上做)。
+- * 不断言准确率,只出数据;没有测试音频时跳过,平时跑整套仪器测试不受影响。
+- *
+- * 音频放在 App 的缓存目录 `cache/stt-eval/`(调试包可用 `adb shell run-as <包名>` 从 `/data/local/tmp` 拷进去;
+- * shell 推进外部文件目录的文件 App 读不到):
+- * - `utt/<界面语言>/<语言>/<序号>.wav`:逐句音频,`<语言>` 是识别语言标签的语言部分(如 `zh`);
+- * - `5s/<语言>.wav`:约 5 秒的一段,测速用。
+- * 结果写到同一目录的 `results-<包 id>.json`,并在 logcat(标签 `OnDeviceAcceptance`)打出摘要。
+- *
+- * 参数(`am instrument -e`):`packs` 逗号分隔的包 id(默认全部已安装的);`holdMs` 测完后持续识别多久,
+- * 给电脑那边 `dumpsys meminfo` 取识别中的内存(默认 0);`runs` 每段 5 秒语音识别几次(默认 3)。
+- */
+-@RunWith(AndroidJUnit4::class)
+-class OnDeviceAcceptanceDeviceTest {
+-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+-    private val args = InstrumentationRegistry.getArguments()
+-
+-    @Test
+-    fun measureInstalledPacks() = runBlocking {
+-        assumeTrue("needs arm64-v8a", SherpaOnnxBackend().abiSupported())
+-        val root = File(context.cacheDir, "stt-eval")
+-        assumeTrue("no eval audio in $root", File(root, "utt").isDirectory)
+-        val backends = OnDeviceBackends()
+-        val catalog = VoicePackCatalog.load(context, backends::supports)
+-        val store = VoicePackStore(File(context.filesDir, "voice-models"))
+-        val wanted = args.getString("packs")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+-        val holdMs = args.getString("holdMs")?.toLongOrNull() ?: 0L
+-        val runs = args.getString("runs")?.toIntOrNull() ?: 3
+-
+-        for (entry in catalog.packs) {
+-            if (wanted != null && entry.id !in wanted) continue
+-            val pack = store.installed(entry)
+-            if (pack == null) {
+-                Log.i(TAG, "${entry.id}: not installed")
+-                continue
+-            }
+-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+-            val engines = OnDeviceEngines(backends, scope)
+-            try {
+-                System.gc()
+-                val before = memory()
+-                val t0 = SystemClock.elapsedRealtime()
+-                val engine = engines.engine(pack)
+-                val loadMs = SystemClock.elapsedRealtime() - t0
+-                val loaded = memory()
+-
+-                val latency = JSONArray()
+-                File(root, "5s").listFiles().orEmpty().sortedBy { it.name }.forEach { wav ->
+-                    val lang = wav.nameWithoutExtension
+-                    if (lang !in entry.languages) return@forEach
+-                    val pcm = Wav.decode(wav.readBytes())
+-                    val times = JSONArray()
+-                    var text = ""
+-                    repeat(runs) {
+-                        val t = SystemClock.elapsedRealtime()
+-                        text = engine.transcribe(pcm, lang)
+-                        times.put(SystemClock.elapsedRealtime() - t)
+-                    }
+-                    latency.put(JSONObject().put("lang", lang).put("audioMs", pcm.size * 1000L / Wav.RATE).put("ms", times).put("text", text))
+-                    Log.i(TAG, "${entry.id} 5s/$lang ms=$times")
+-                }
+-                val afterDecode = memory()
+-
+-                val rows = JSONArray()
+-                File(root, "utt").listFiles().orEmpty().sortedBy { it.name }.forEach { tagDir ->
+-                    val langDir = tagDir.listFiles().orEmpty().firstOrNull { it.isDirectory } ?: return@forEach
+-                    if (langDir.name !in entry.languages) return@forEach
+-                    // 和适配器一样:识别语言在模型的语言表里就指定,否则自动
+-                    val lang = OnDeviceLanguage.pick(langDir.name, entry.languages)
+-                    langDir.listFiles().orEmpty().sortedBy { it.nameWithoutExtension.toInt() }.forEach { wav ->
+-                        val pcm = Wav.decode(wav.readBytes())
+-                        val t = SystemClock.elapsedRealtime()
+-                        val hyp = engine.transcribe(pcm, lang)
+-                        rows.put(
+-                            JSONObject().put("tag", tagDir.name).put("i", wav.nameWithoutExtension.toInt())
+-                                .put("hyp", hyp).put("ms", SystemClock.elapsedRealtime() - t).put("audioMs", pcm.size * 1000L / Wav.RATE),
+-                        )
+-                    }
+-                }
+-
+-                var hold: JSONObject? = null
+-                if (holdMs > 0) {
+-                    val clip = File(root, "5s").listFiles().orEmpty().sortedBy { it.name }.firstOrNull { it.nameWithoutExtension in entry.languages }
+-                    if (clip != null) {
+-                        val pcm = Wav.decode(clip.readBytes())
+-                        Log.i(TAG, "${entry.id} HOLD start")
+-                        val end = SystemClock.elapsedRealtime() + holdMs
+-                        var n = 0
+-                        var peak = memory()
+-                        while (SystemClock.elapsedRealtime() < end) {
+-                            engine.transcribe(pcm, clip.nameWithoutExtension)
+-                            n++
+-                            val m = memory()
+-                            if (m.getLong("pssKb") > peak.getLong("pssKb")) peak = m
+-                        }
+-                        Log.i(TAG, "${entry.id} HOLD end")
+-                        hold = JSONObject().put("decodes", n).put("peak", peak)
+-                    }
+-                }
+-
+-                val out = JSONObject().put("pack", entry.id).put("threads", minOf(Runtime.getRuntime().availableProcessors(), 4))
+-                    .put("loadMs", loadMs).put("memBefore", before).put("memLoaded", loaded).put("memAfterDecode", afterDecode)
+-                    .put("latency", latency).put("rows", rows).put("hold", hold)
+-                File(root, "results-${entry.id}.json").writeText(out.toString(1))
+-                Log.i(TAG, "${entry.id} load=${loadMs}ms memBefore=$before memLoaded=$loaded rows=${rows.length()}")
+-            } finally {
+-                engines.release()
+-                scope.cancel()
+-            }
+-        }
+-    }
+-
+-    /** 本进程的内存:PSS、RSS、原生堆(KB),和 `dumpsys meminfo` 同一来源。 */
+-    private fun memory(): JSONObject {
+-        val mi = Debug.MemoryInfo().also(Debug::getMemoryInfo)
+-        val rssKb = File("/proc/self/status").readLines().firstOrNull { it.startsWith("VmRSS:") }
+-            ?.split(Regex("\\s+"))?.getOrNull(1)?.toLongOrNull() ?: -1L
+-        return JSONObject().put("pssKb", mi.totalPss.toLong()).put("rssKb", rssKb)
+-            .put("nativeHeapKb", mi.getMemoryStat("summary.native-heap")?.toLongOrNull() ?: -1L)
+-    }
+-
+-    private companion object {
+-        const val TAG = "OnDeviceAcceptance"
+-    }
+-}
+diff --git a/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceRecognitionDeviceTest.kt b/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceRecognitionDeviceTest.kt
+deleted file mode 100644
+index e4575d1df4e819e1bc403217ef8a97b0ca245c78..0000000000000000000000000000000000000000
+--- a/app/src/androidTest/java/com/wangzan101/mika/voice/OnDeviceRecognitionDeviceTest.kt
++++ /dev/null
+@@ -1,85 +0,0 @@
+-package com.wangzan101.mika.voice
+-
+-import android.os.SystemClock
+-import android.util.Log
+-import androidx.test.ext.junit.runners.AndroidJUnit4
+-import androidx.test.platform.app.InstrumentationRegistry
+-import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
+-import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
+-import com.wangzan101.mika.voice.ondevice.SherpaOnnxBackend
+-import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
+-import com.wangzan101.mika.voice.ondevice.VoicePackStore
+-import java.io.File
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.runBlocking
+-import org.junit.Assert.assertTrue
+-import org.junit.Assume.assumeTrue
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-
+-/**
+- * 真机:用真的 sherpa-onnx 和 SenseVoice 语音包识别一段自带的 3 秒多英文录音(`assets/ondevice/en-weather.wav`,
+- * macOS `say` 合成的 "Hello, the weather is really nice today. Let's go for a walk.",16 kHz 单声道 16 位),
+- * 记下加载和识别用时(logcat 标签 `OnDeviceSttTest`)。
+- *
+- * 语音包不随测试安装,没装时跳过(assumeTrue)。装法:在 App 的语音包界面下载 SenseVoice Small,
+- * 或者手动放进调试包的安装目录 `files/voice-models/sensevoice-small-int8/<清单里的版本>/`(由 [VoicePackStore] 定),
+- * 文件名、大小都要和 catalog.json 一致,许可证文件 `LICENSE` 也要在,否则 [VoicePackStore.installed] 不认
+- * (`-PdevInstall` 构建时包名是 `com.wangzan101.mika.dev`):
+- * ```
+- * adb push model.int8.onnx tokens.txt LICENSE /data/local/tmp/sv/
+- * adb shell run-as com.wangzan101.mika mkdir -p files/voice-models/sensevoice-small-int8/1
+- * adb shell run-as com.wangzan101.mika cp /data/local/tmp/sv/model.int8.onnx /data/local/tmp/sv/tokens.txt \
+- *     /data/local/tmp/sv/LICENSE files/voice-models/sensevoice-small-int8/1/
+- * ```
+- * 非 arm64 设备也跳过(这个后端只带 arm64-v8a 的库)。
+- */
+-@RunWith(AndroidJUnit4::class)
+-class OnDeviceRecognitionDeviceTest {
+-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+-
+-    @Test
+-    fun transcribesFixture() = runBlocking {
+-        assumeTrue("needs arm64-v8a", SherpaOnnxBackend().abiSupported())
+-        val backends = OnDeviceBackends()
+-        val entry = VoicePackCatalog.load(context, backends::supports).entry(PACK)!!
+-        val store = VoicePackStore(File(context.filesDir, "voice-models"))
+-        val pack = store.installed(entry)
+-        assumeTrue("voice pack ${entry.id} v${entry.version} not installed (${store.status(entry)})", pack != null)
+-
+-        val wav = InstrumentationRegistry.getInstrumentation().context.assets.open(FIXTURE).use { it.readBytes() }
+-        val pcm = Wav.decode(wav)
+-        val audioMs = pcm.size * 1000L / Wav.RATE
+-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+-        val engines = OnDeviceEngines(backends, scope)
+-        try {
+-            val t0 = SystemClock.elapsedRealtime()
+-            val engine = engines.engine(pack!!)
+-            val loadMs = SystemClock.elapsedRealtime() - t0
+-
+-            val t1 = SystemClock.elapsedRealtime()
+-            val forced = engine.transcribe(pcm, "en")
+-            val decodeMs = SystemClock.elapsedRealtime() - t1
+-
+-            val t2 = SystemClock.elapsedRealtime()
+-            val auto = engine.transcribe(pcm, null)
+-            val autoMs = SystemClock.elapsedRealtime() - t2
+-
+-            Log.i(TAG, "audio=${audioMs}ms load=${loadMs}ms decode(en)=${decodeMs}ms decode(auto)=${autoMs}ms en='$forced' auto='$auto'")
+-            assertTrue(forced, forced.lowercase().contains("weather"))
+-            assertTrue(auto, auto.lowercase().contains("weather"))
+-        } finally {
+-            engines.release()
+-            scope.cancel()
+-        }
+-    }
+-
+-    private companion object {
+-        const val TAG = "OnDeviceSttTest"
+-        const val PACK = "sensevoice-small-int8"
+-        const val FIXTURE = "ondevice/en-weather.wav"
+-    }
+-}
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 index fe8df239c0cb3ab8f89ae89b0860d3d569e12027..23172f73516654ce8f816bab4887d1d7321b6d27 100644
 --- a/app/src/main/AndroidManifest.xml
@@ -804,10 +1175,156 @@ index 0000000000000000000000000000000000000000..ba5a9890cef21cd3b6894315d6490ddf
 +    void destroy() = 16777114;
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/MikaApp.kt b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
-index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7a409df45 100644
+index 76012b70f8d07cef007a3631f5c05c224ddfcc33..5e57d29621283f5ab0fcf396fdf8c46ba43a1dd7 100644
 --- a/app/src/main/java/com/wangzan101/mika/MikaApp.kt
 +++ b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
-@@ -634,7 +634,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -74,10 +74,23 @@ import com.wangzan101.mika.teach.TeachRuntime
+ import com.wangzan101.mika.chat.ui.AttachFiles
+ import com.wangzan101.mika.chat.ui.ChatCopy
+ import com.wangzan101.mika.chat.ui.ChatViewModel
++import com.wangzan101.mika.chat.ui.DeskChatDeps
++import com.wangzan101.mika.chat.ui.OmlMainModelCatalog
++import com.wangzan101.mika.chat.ui.ProviderMainModelCatalog
+ import com.wangzan101.mika.chat.ui.TaskActions
++import com.wangzan101.mika.core.agent.oml.OmlArchBrain
++import com.wangzan101.mika.core.frontdesk.LlmBrain
++import com.wangzan101.mika.core.model.ModelRole
++import com.wangzan101.mika.core.model.ModelSession
++import com.wangzan101.mika.frontdesk.deskModel
++import com.wangzan101.mika.oml.OmlArchConnection
++import com.wangzan101.mika.settings.ModelChoice
++import com.wangzan101.mika.settings.modelFor
++import com.wangzan101.mika.takeover.Takeover
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.distinctUntilChanged
+@@ -105,7 +118,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+     override val webDevtools: WebDevtools by lazy { WebDevtools(phone.hub::openDevtoolsSocket) }
+ 
+     /** 各任务的标签池共用的标签总数上限。 */
+-    val resources = ResourceScheduler()
++    val resources: ResourceScheduler by lazy { ResourceScheduler() }
+     val detailedTraces by lazy { DetailedTraces(this) }
+ 
+     val remoteTasks by lazy { RemoteTaskHub(this) }
+@@ -325,7 +338,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+     override val sandboxTree = SandboxTree()
+ 
+     /** 任务从 App 拿的模型来源、评测钩子、屏幕画面的开关。 */
+-    override val tasks = TaskEnvironment()
++    override val tasks: TaskEnvironment by lazy { TaskEnvironment() }
+ 
+     /** 沙箱状态:安装服务更新的,设置页与 Agent 看到的是同一份。 */
+     override val sandboxState: SandboxState by lazy { SandboxState(this) }
+@@ -593,8 +606,102 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+ 
+     /** 对话页的状态跟进程走:界面关了再打开,正在跑的任务的步骤还在。 */
+     val chat: ChatViewModel by lazy {
++        if (BuildConfig.OML_LITE) createLiteChat() else createFullChat()
++    }
++
++    private fun createLiteChat(): ChatViewModel {
+         val app = this
+-        ChatViewModel(
++        val noTasks = MutableStateFlow<List<String>>(emptyList())
++        val deleteChat = ConversationDeleter(
++            conversations, noTasks, cancelTasks = {}, schedulesOf = { emptyList() },
++            deleteWorkspace = { id -> SandboxDirs(app).deleteWorkspace(WorkspaceKey.Conversation(id)) },
++            isSharedWorkspace = workspaceResolver::isShared,
++            onDeleted = { id -> com.wangzan101.mika.task.DeviceImportStore.get(app).removeConversation(id) },
++        )
++        val deleteProject = ProjectDeleter(
++            projects, conversations, noTasks, cancelTasks = {}, schedulesOf = { emptyList() },
++            deleteProjectWorkspace = { id -> SandboxDirs(app).deleteWorkspace(WorkspaceKey.Project(id)) },
++            onDeleted = { id, conversations ->
++                val imports = com.wangzan101.mika.task.DeviceImportStore.get(app)
++                imports.removeWorkspace(WorkspaceKey.Project(id).wire)
++                conversations.forEach(imports::removeConversation)
++                projectEnv.delete(id)
++            },
++        )
++        return ChatViewModel(
++            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
++            MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), LiteChatActions, conversations,
++            mainModels = OmlMainModelCatalog(ProviderMainModelCatalog(providers)) { agent ->
++                OmlArchConnection(app).reasoningOptions(agent)
++            },
++            onArchBlocked = { message ->
++                android.widget.Toast.makeText(app, tr(message), android.widget.Toast.LENGTH_LONG).show()
++            },
++            appLabel = { ConfirmationNotifier.appLabel(app, it) },
++            runNotes = memory.notes,
++            learning = AppLearningActions(app, memory),
++            memoryItems = memory.items(),
++            playAudio = ::playWorkspaceAudio,
++            playVideo = ::playWorkspaceVideo,
++            videoPosterLoader = ::videoPoster,
++            describeAttachments = { uris -> AttachFiles.describe(app, uris) },
++            deletionImpact = deleteChat::impact,
++            removeConversation = deleteChat::delete,
++            branchWorkspace = AndroidBranchWorkspace(app),
++            branchTitle = { base -> ChatCopy.branchTitle(base, tr(R.string.chat_branch_title_suffix)) },
++            sharedDrafts = sharedDrafts,
++            sharedDraftUri = { attachment ->
++                sharedDrafts.attachmentFile(attachment.fileName)?.let { file ->
++                    androidx.core.content.FileProvider.getUriForFile(
++                        app, com.wangzan101.mika.chat.AttachFilesProvider.authority(app.packageName), file, attachment.name,
++                    ).toString()
++                }.orEmpty()
++            },
++            voiceReady = voiceSettings.state.map { it.enabled && it.choice != null }
++                .stateIn(scope, SharingStarted.Eagerly, voiceSettings.state.value.let { it.enabled && it.choice != null }),
++            autoRead = voiceSettings.state.map { it.enabled && it.autoRead }
++                .stateIn(scope, SharingStarted.Eagerly, voiceSettings.state.value.let { it.enabled && it.autoRead }),
++            voicePlayback = voicePlayer.state,
++            speakText = { speak(it) },
++            stopVoice = voicePlayer::stop,
++            voiceFailed = voicePlayer::fail,
++            projectStore = projects,
++            projectDeletionImpact = deleteProject::impact,
++            removeProject = deleteProject::delete,
++            workspaceResolver = workspaceResolver,
++            desk = DeskChatDeps(
++                toolsEnabled = false,
++                desk = { error("No automation desk in Mika Lite") },
++                executor = { _, _ -> error("No automation tools in Mika Lite") },
++                brain = { id, choice ->
++                    if (choice is ModelChoice.Arch) {
++                        OmlArchBrain(choice.agent, reasoning = conversations.runArchReasoningEffort(id, choice.agent)) { agent, input, snapshot ->
++                            OmlArchConnection(app).exchange(agent, input, snapshot)
++                        }
++                    } else deskModel(app, ModelSession.of(id), choice, conversations.runReasoningEffort(id))?.let { model ->
++                        LlmBrain(model, "You are Mika. Reply directly in the user's language. You have no tools or device access.",
++                            emptyList(), log = { MikaLog.w("MikaDesk", it) })
++                    }
++                },
++                title = { id, first ->
++                    kotlinx.coroutines.withContext(conversations.meter(id)) {
++                        com.wangzan101.mika.chat.ConversationTitler.ensure(conversations, id, first, {
++                            val session = ModelSession.of(id)
++                            val choice = conversations.settings(id).main
++                            synchronized(providers) {
++                                listOfNotNull(providers.modelFor(ModelRole.Light, session, choice),
++                                    providers.modelFor(ModelRole.Main, session, choice))
++                            }
++                        }, language = AppLanguage.resolved(app).tag)
++                    }
++                },
++            ),
++        )
++    }
++
++    private fun createFullChat(): ChatViewModel {
++        val app = this
++        return ChatViewModel(
+             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+             taskState.state,
+             taskState.takeoverStage,
+@@ -634,7 +741,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                  override fun togglePipSoundIn(conversationId: String) { taskState.run(conversationId)?.togglePipSound() }
              },
              conversations,
@@ -822,34 +1339,16 @@ index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7
              // 通话里在等主人回话时,这个对话里的下一句就是回话
              ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
              followUps = followUpQueue.changes,
-@@ -656,7 +662,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
-             learning = AppLearningActions(app, memory),
-             memoryItems = memory.items(),
-             // 附件进对话的工作区,不需要运行环境已准备好:设备支持就给附件按钮
--            sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
-+            sandboxReady = if (BuildConfig.OML_LITE) kotlinx.coroutines.flow.MutableStateFlow(false) else SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
-                 .stateIn(scope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
-             sharedFiles = taskState.sharedFiles,
-             generatedAudios = taskState.audios,
-@@ -694,11 +700,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -694,7 +807,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                      ).toString()
                  }.orEmpty()
              },
 -            paused = com.wangzan101.mika.settings.MikaPause.get(app)::paused,
-+            paused = { !BuildConfig.OML_LITE && com.wangzan101.mika.settings.MikaPause.get(app).paused() },
++            paused = { com.wangzan101.mika.settings.MikaPause.get(app).paused() },
              onPausedBlocked = {
                  android.widget.Toast.makeText(app, tr(R.string.pause_blocked_task), android.widget.Toast.LENGTH_LONG).show()
              },
--            teaching = { teach.blocksTasks() },
-+            teaching = { !BuildConfig.OML_LITE && teach.blocksTasks() },
-             onTeachingBlocked = {
-                 android.widget.Toast.makeText(app, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
-             },
-@@ -719,21 +725,28 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
-             workspaceResolver = workspaceResolver,
-             // 聊天走前台:和通话共用这条会话的前台与账本;没配思考模型时为 null,发出去会引导去设置
-             desk = com.wangzan101.mika.chat.ui.DeskChatDeps(
-+                toolsEnabled = !BuildConfig.OML_LITE,
+@@ -722,7 +835,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                  desk = { id -> desks.desk(id) },
                  executor = { id, words -> desks.executor(id, words) },
                  brain = { id, mainOverride ->
@@ -863,22 +1362,7 @@ index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7
                          com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride,
                          conversations.runReasoningEffort(id))?.let { model ->
                          com.wangzan101.mika.core.frontdesk.LlmBrain(
-                             model,
--                            com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
-+                            if (BuildConfig.OML_LITE) "You are Mika. Reply directly in the user's language. You have no tools or device access."
-+                            else com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
-                                 spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
-                                 toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
-                             ),
--                            com.wangzan101.mika.core.frontdesk.DeskTools.specs(com.wangzan101.mika.core.frontdesk.DeskToolSet.User)
-+                            if (BuildConfig.OML_LITE) emptyList() else com.wangzan101.mika.core.frontdesk.DeskTools.specs(com.wangzan101.mika.core.frontdesk.DeskToolSet.User)
-                                 .map(com.wangzan101.mika.core.frontdesk.LlmBrain::toolSpec),
--                            background = desks.background(id),
-+                            background = if (BuildConfig.OML_LITE) null else desks.background(id),
-                             log = { MikaLog.w("MikaDesk", it) },
-                         )
-                     }
-@@ -805,6 +818,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -805,6 +923,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
          // core 的任务失败、停止原因按失败码取当前语言的文案
          com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
          com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
@@ -891,7 +1375,7 @@ index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7
          t.step("teach recover") {
              teach = TeachRuntime(this, taskState)
              teach.recover()
-@@ -936,6 +955,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -936,6 +1060,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
  
      /** 用户重新打开 Mika:补上退出时略过的启动工作(见 [com.wangzan101.mika.MikaQuit])。 */
      fun resumeAfterQuit() {
@@ -899,8 +1383,29 @@ index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7
          runRecovery.recover()
          RuntimePreparer.ensure(this)
          autoArchiveNow()
+@@ -952,6 +1077,20 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+     }
+ }
+ 
++private object LiteChatActions : TaskActions {
++    override fun start(goal: String, conversationId: String) = Unit
++    override fun enqueueFollowUp(conversationId: String, messageId: String, text: String, startIfIdle: Boolean) = false
++    override fun cancel() = Unit
++    override fun resume() = Unit
++    override fun takeOver() = Unit
++    override fun handBack() = Unit
++    override fun finishedMyself() = Unit
++    override fun skip() = Unit
++    override fun answer(text: String) = Unit
++    override fun approve(key: Int) = Unit
++    override fun decline(key: Int) = Unit
++}
++
+ /** 聊天视频卡片点开时的播放副本目录(cacheDir 下);和 res/xml/video_playback_files.xml 对应。 */
+ private const val VIDEO_PLAY_DIR = "videoplay"
+ 
 diff --git a/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt b/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
-index b9ceca7e0536cff89c5e4e4a49df3f50dc976d02..93dd9e8ff7efc34b3931fdad4ea8416aa94d659c 100644
+index b9ceca7e0536cff89c5e4e4a49df3f50dc976d02..e8f8e6569e170a80b74f0340e568835e78be2e00 100644
 --- a/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
 +++ b/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
 @@ -1,6 +1,7 @@
@@ -911,7 +1416,16 @@ index b9ceca7e0536cff89c5e4e4a49df3f50dc976d02..93dd9e8ff7efc34b3931fdad4ea8416a
  import androidx.compose.ui.res.stringResource
  import com.wangzan101.mika.i18n.tr
  import androidx.activity.compose.BackHandler
-@@ -101,11 +102,12 @@ fun LicensesScreen(onBack: () -> Unit) {
+@@ -80,8 +81,6 @@ object Licenses {
+         Entry("MCP 服务品牌 logo（mcp/mcp-logos.json）", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
+         Entry("MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
+             "Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons")),
+-        Entry("sherpa-onnx", "Apache-2.0", tr(R.string.licenses_note_sherpa, "2.0.3", "https://github.com/k2-fsa/sherpa-onnx")),
+-        Entry("ONNX Runtime", "MIT", tr(R.string.licenses_note_onnx, "Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime")),
+         Entry("SenseVoice Small(离线识别语音包)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
+             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),
+         Entry("Dolphin Base(离线识别语音包)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
+@@ -101,11 +100,12 @@ fun LicensesScreen(onBack: () -> Unit) {
      val licenseText = remember {
          runCatching { context.assets.open(LICENSE_ASSET).use { it.readBytes().decodeToString() } }.getOrDefault("")
      }
@@ -926,6 +1440,439 @@ index b9ceca7e0536cff89c5e4e4a49df3f50dc976d02..93dd9e8ff7efc34b3931fdad4ea8416a
      SubPage(AboutCopy.LICENSE_TITLE, onBack) {
          if (licenseText.isNotEmpty()) {
              MikaCard(Modifier.padding(bottom = 12.dp).testTag("license-text")) {
+diff --git a/app/src/main/java/com/wangzan101/mika/assistant/AssistScreen.kt b/app/src/main/java/com/wangzan101/mika/assistant/AssistScreen.kt
+index b10486f2cec332411aa2d96c5ab72c72b274b190..f0861424a93f767059d3258708d45b5bf71a8b04 100644
+--- a/app/src/main/java/com/wangzan101/mika/assistant/AssistScreen.kt
++++ b/app/src/main/java/com/wangzan101/mika/assistant/AssistScreen.kt
+@@ -6,10 +6,8 @@ import android.content.Intent
+ import android.graphics.Bitmap
+ import android.service.voice.VoiceInteractionSession.AssistState
+ import android.text.InputType
+-import android.util.Log
+ import android.view.View
+ import com.wangzan101.mika.cap.phone.a11y.MainScreenCapture
+-import com.wangzan101.mika.cap.phone.a11y.PhoneOcr
+ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
+ import com.wangzan101.mika.core.screen.user.AssistScreenText
+ import com.wangzan101.mika.core.screen.user.AssistText
+@@ -17,21 +15,17 @@ import com.wangzan101.mika.core.screen.user.CapturedScreen
+ import com.wangzan101.mika.core.screen.user.UserScreen
+ import com.wangzan101.mika.media.BitmapImageOps
+ import com.wangzan101.mika.task.ConfirmationNotifier
+-import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+-import kotlinx.coroutines.withTimeoutOrNull
+ import java.io.ByteArrayOutputStream
+ 
+ /**
+  * 默认数字助理被叫出来时,系统交来的前台界面结构([AssistState],一个 Activity 一份)和截图,整理成和胶囊截屏同一种 [CapturedScreen]:
+- * 画面编成 JPEG,屏上的字从界面结构里读(密码框不收,位置换成 0–999 的中心点);结构里没字时退回无障碍读树、认字。
++ * 画面编成 JPEG,屏上的字从界面结构里读(密码框不收,位置换成 0–999 的中心点);结构里没字时退回无障碍读树。
+  * 截图为 null(页面防截屏、用户在系统里关了「使用屏幕截图」)时只记下是哪个 App、截不到。认不出前台 App、前台是 Mika 自己时为 null。
+  */
+ internal object AssistScreen {
+-    private const val TAG = "MikaAssistScreen"
+     private const val JPEG_QUALITY = 88
+-    private const val OCR_WAIT_MS = 4_000L
+ 
+     suspend fun build(context: Context, states: List<AssistState>, bitmap: Bitmap?): CapturedScreen? = withContext(Dispatchers.Default) {
+         val packages = states.mapNotNull(::packageOf).toSet()
+@@ -48,20 +42,17 @@ internal object AssistScreen {
+         // 安卓 12 以前防截屏的窗口截出来是黑的
+         if (BitmapImageOps.isMostlyBlack(jpeg)) return@withContext blocked()
+         val texts = states.flatMap { s -> s.assistStructure?.let(::texts).orEmpty() }
+-        var (lines, fromOcr) = AssistScreenText.lines(texts, bitmap.width, bitmap.height)
++        var lines = AssistScreenText.lines(texts, bitmap.width, bitmap.height).first
+         if (lines.isEmpty()) {
+             val service = ScreenAccessibility.instance.value
+             if (service != null) {
+                 val area = service.overlays().area()
+                 val shot = ScreenAccessibility.MainShot.Ok(bitmap.copy(Bitmap.Config.ARGB_8888, false))
+                 val r = MainScreenCapture.build(service, shot, MainScreenCapture.read(service), area.insetTop, area.insetBottom) { label }
+-                (r as? MainScreenCapture.Result.Captured)?.shot?.screen?.let { lines = it.lines; fromOcr = it.fromOcr }
+-            } else {
+-                val ocr = recognize(bitmap)
+-                AssistScreenText.lines(emptyList(), bitmap.width, bitmap.height, ocr).let { lines = it.first; fromOcr = it.second }
++                (r as? MainScreenCapture.Result.Captured)?.shot?.screen?.let { lines = it.lines }
+             }
+         }
+-        CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines, fromOcr = fromOcr), sources)
++        CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines), sources)
+     }
+ 
+     /** 这一份属于哪个 App:界面结构里的 Activity,没有结构时看系统附上的包名。 */
+@@ -98,13 +89,4 @@ internal object AssistScreen {
+         }
+         return password || n.autofillHints?.any { it.contains("password", ignoreCase = true) } == true
+     }
+-
+-    private suspend fun recognize(bitmap: Bitmap) = try {
+-        withTimeoutOrNull(OCR_WAIT_MS) { PhoneOcr.read(bitmap.copy(Bitmap.Config.ARGB_8888, false)) }
+-    } catch (e: CancellationException) {
+-        throw e
+-    } catch (e: Exception) {
+-        Log.w(TAG, "text recognition failed", e)
+-        null
+-    }
+ }
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/AndroidScreen.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/AndroidScreen.kt
+index 45030e165f7eac6c17b73b6214633a61100adf4c..02ec4da07a9aa2ab147387b8acd32d74ceee3ae8 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/AndroidScreen.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/AndroidScreen.kt
+@@ -30,7 +30,6 @@ import com.wangzan101.mika.core.screen.uistate.ScreenCheck
+ import com.wangzan101.mika.core.screen.uistate.ScreenPort
+ import com.wangzan101.mika.core.screen.uistate.ScreenEvent
+ import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+-import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
+ import com.wangzan101.mika.core.screen.uistate.SystemCommandResult
+ import com.wangzan101.mika.core.screen.uistate.SystemAction
+ import com.wangzan101.mika.core.screen.uistate.SystemActionResult
+@@ -176,7 +175,7 @@ class AndroidScreen(
+     suspend fun accessPackages(): List<String?> = capture.accessPackages()
+     suspend fun ensureDisplay() { capture.ensureDisplay() }
+ 
+-    // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
++    // 读屏、截图的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
+     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
+     override suspend fun peek(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.peek() }
+     internal suspend fun smsSnapshot(register: Boolean): ScreenSnapshot = capture.smsSnapshot(register)
+@@ -185,7 +184,6 @@ class AndroidScreen(
+     override suspend fun screenshotPng(): ByteArray? = StepTimer.measure(StepTimer.Part.Shot) { capture.screenshotPng() }
+     internal fun frameServable(): Boolean = capture.frameServable()
+     internal suspend fun awaitFrameAfter(startedAt: Long) = capture.awaitFrameAfter(startedAt)
+-    override suspend fun readVisibleText(): List<VisibleTextLine>? = StepTimer.measure(StepTimer.Part.Ocr) { capture.readVisibleText() }
+     override suspend fun frameGrid(): FrameGrid? = capture.frameGrid()
+     private val splash = SplashScan(this)
+     override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/FrameFreshness.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/FrameFreshness.kt
+index 451fa3dbd08564a23455a04bfe9e448bbb87cd1b..3ecf96a9828b6edaac82558f2be32275c769c04b 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/FrameFreshness.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/FrameFreshness.kt
+@@ -4,7 +4,7 @@ package com.wangzan101.mika.cap.phone.a11y
+  * Agent 屏画面的新鲜度(帧时刻见 [AgentDisplay.lastFrameAt]):启动一个 App 之后交给模型的画面必须来自该次启动之后的渲染帧,
+  * 比较虚拟屏生产者的时间戳和启动时记录的同源单调时钟（纳秒），避免放行启动前已入队、启动后才读取的旧帧。
+  * 等待预算单独用毫秒计时。
+- * 时钟、等待、最新帧时刻都由调用方注入,便于在 JVM 上测(同 [StillFrameRead])。
++ * 时钟、等待、最新帧时刻都由调用方注入,便于在 JVM 上测。
+  */
+ internal object FrameFreshness {
+     /** 启动收尾时等这次启动之后第一帧的上限:冷启动首帧、启动页动画绝大多数在这之内。 */
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/MainScreenCapture.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/MainScreenCapture.kt
+index a757012e8677a2faa6f903dd86277dc8adb54d9d..6a44bd10ee5c9a2ca7cdf6117d0a21d929974da6 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/MainScreenCapture.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/MainScreenCapture.kt
+@@ -10,22 +10,18 @@ import com.wangzan101.mika.core.screen.user.CapturedScreen
+ import com.wangzan101.mika.core.screen.user.UserScreen
+ import com.wangzan101.mika.core.screen.user.UserScreenText
+ import com.wangzan101.mika.media.BitmapImageOps
+-import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+-import kotlinx.coroutines.withTimeoutOrNull
+ import java.io.ByteArrayOutputStream
+ 
+ /**
+- * 截下用户此刻在主屏上看着的那一屏,连同前台 App 和屏上的字(见 [UserScreenText]:先读无障碍树,不够用时认画面上的字)。
++ * 截下用户此刻在主屏上看着的那一屏,连同前台 App 和从无障碍树读取的文字(见 [UserScreenText])。
+  * 屏上有防截屏窗口(截图报错,或截出来几乎全黑而屏上有 App 窗口)时不留画面,只记下是哪个 App、截不到。
+  * Mika 自己的浮层要不要先藏起来由调用方定(见 [OverlayWindow.hiddenWhile]);读树时浮层、输入法本来就不算。
+  */
+ internal object MainScreenCapture {
+     private const val TAG = "MikaScreenCapture"
+     private const val JPEG_QUALITY = 88
+-    /** 认字最多等这么久:超时就只用树里的字。 */
+-    private const val OCR_WAIT_MS = 4_000L
+ 
+     sealed interface Result {
+         class Captured(val shot: CapturedScreen) : Result
+@@ -53,7 +49,7 @@ internal object MainScreenCapture {
+     /** 只读树、不截图:画面由别处给(默认数字助理拿到的截图),再交给 [build]。 */
+     fun read(service: ScreenAccessibility): ScreenRead? = runCatching { readTree(service) }.getOrNull()
+ 
+-    /** 截下的画面和树整理成一屏(在后台:编码、认字);[topInset]/[bottomInset] 是状态栏、导航条占掉的像素。 */
++    /** 截下的画面和树整理成一屏;[topInset]/[bottomInset] 是状态栏、导航条占掉的像素。 */
+     suspend fun build(
+         service: ScreenAccessibility, shot: ScreenAccessibility.MainShot, read: ScreenRead?,
+         topInset: Int, bottomInset: Int, appLabel: (String) -> String,
+@@ -80,11 +76,12 @@ internal object MainScreenCapture {
+                         return@withContext Result.Captured(CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true)))
+                     }
+                     val snap = read?.let { snapshotOf(it, bmp.width, bmp.height) }
+-                    val ocr = if (snap != null && UserScreenText.needsOcr(snap)) recognize(bmp) else null
+-                    val (lines, fromOcr) = snap?.let {
+-                        UserScreenText.lines(it, ocr, top = normalize(topInset, bmp.height), bottom = normalize(bmp.height - bottomInset, bmp.height))
+-                    } ?: (emptyList<com.wangzan101.mika.core.screen.user.ScreenLine>() to false)
+-                    Result.Captured(CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines, fromOcr = fromOcr)))
++                    val lines = snap?.let {
++                        UserScreenText.lines(
++                            it, ocr = null, top = normalize(topInset, bmp.height), bottom = normalize(bmp.height - bottomInset, bmp.height),
++                        ).first
++                    }.orEmpty()
++                    Result.Captured(CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines)))
+                 } finally {
+                     bmp.recycle()
+                 }
+@@ -104,15 +101,4 @@ internal object MainScreenCapture {
+         snapshotId = "user-screen", packageName = r.topPackage, elements = r.entries.map { it.element },
+         width = width, height = height, hasWindow = r.anyAppWindow, windows = r.windows,
+     )
+-
+-    internal fun snapshot(read: ScreenRead, width: Int, height: Int) = snapshotOf(read, width, height)
+-
+-    private suspend fun recognize(bmp: Bitmap) = try {
+-        withTimeoutOrNull(OCR_WAIT_MS) { PhoneOcr.read(bmp.copy(Bitmap.Config.ARGB_8888, false)) }
+-    } catch (e: CancellationException) {
+-        throw e
+-    } catch (e: Exception) {
+-        Log.w(TAG, "text recognition failed", e)
+-        null
+-    }
+ }
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcr.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcr.kt
+deleted file mode 100644
+index 0baf04b39b204c263dee03e52ae70ab2790c8e4e..0000000000000000000000000000000000000000
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/PhoneOcr.kt
++++ /dev/null
+@@ -1,79 +0,0 @@
+-package com.wangzan101.mika.cap.phone.a11y
+-
+-import android.graphics.Bitmap
+-import android.util.Log
+-import com.google.android.gms.tasks.Task
+-import com.google.mlkit.vision.common.InputImage
+-import com.google.mlkit.vision.text.Text
+-import com.google.mlkit.vision.text.TextRecognition
+-import com.google.mlkit.vision.text.TextRecognizer
+-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+-import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
+-import com.wangzan101.mika.core.screen.uistate.normalize
+-import kotlinx.coroutines.suspendCancellableCoroutine
+-import java.util.Collections
+-import java.util.concurrent.atomic.AtomicInteger
+-import kotlin.coroutines.resume
+-import kotlin.coroutines.resumeWithException
+-
+-/** 两套内置模型均在本机运行；同一帧并行识别，完成后才释放位图。两套都出错时抛异常(不当成没字)。 */
+-internal object PhoneOcr {
+-    private const val TAG = "PhoneOcr"
+-
+-    private val chinese: TextRecognizer by lazy {
+-        TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+-    }
+-    private val latin: TextRecognizer by lazy {
+-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+-    }
+-
+-    suspend fun read(bitmap: Bitmap): List<VisibleTextLine> {
+-        val recognizers = try { listOf(chinese, latin) } catch (e: Exception) {
+-            bitmap.recycle()
+-            throw e
+-        }
+-        val image = try { InputImage.fromBitmap(bitmap, 0) } catch (e: Exception) {
+-            bitmap.recycle()
+-            throw e
+-        }
+-        return suspendCancellableCoroutine { continuation ->
+-            val remaining = AtomicInteger(recognizers.size)
+-            val succeeded = AtomicInteger(0)
+-            val lines = Collections.synchronizedList(mutableListOf<VisibleTextLine>())
+-
+-            fun finish(result: Text?) {
+-                if (result != null) succeeded.incrementAndGet()
+-                result?.textBlocks?.forEach { block -> block.lines.forEach { line ->
+-                    val box = line.boundingBox ?: return@forEach
+-                    val value = line.text.trim()
+-                    // 有的识别模型不给置信度(为 0),当作没有
+-                    if (value.isNotEmpty()) lines += VisibleTextLine(value, listOf(
+-                        normalize(box.left, bitmap.width), normalize(box.top, bitmap.height),
+-                        normalize(box.right, bitmap.width), normalize(box.bottom, bitmap.height),
+-                    ), line.confidence.takeIf { it > 0f })
+-                } }
+-                if (remaining.decrementAndGet() == 0) {
+-                    val complete = lines.toList()
+-                    bitmap.recycle()
+-                    // 两套都出错不是「屏上没字」:照实报错,读屏结果才写得出 ocr: failed
+-                    if (continuation.isActive) {
+-                        if (succeeded.get() == 0) continuation.resumeWithException(IllegalStateException("text recognition failed"))
+-                        else continuation.resume(complete)
+-                    }
+-                }
+-            }
+-
+-            for (recognizer in recognizers) try {
+-                val task: Task<Text> = recognizer.process(image)
+-                task.addOnCompleteListener { done ->
+-                    if (!done.isSuccessful) Log.w(TAG, "recognizer failed", done.exception)
+-                    finish(if (done.isSuccessful) done.result else null)
+-                }
+-            } catch (e: Exception) {
+-                Log.w(TAG, "recognizer failed", e)
+-                finish(null)
+-            }
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenCapture.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenCapture.kt
+index 9993ab1307a12bed482228af2b068c47553427b8..7af064e02f6ddf8c5e8a58a635130f3c4ef2db5c 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenCapture.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenCapture.kt
+@@ -9,7 +9,6 @@ import com.wangzan101.mika.core.screen.uistate.ScreenDiagnosis
+ import com.wangzan101.mika.core.screen.uistate.ScreenEvent
+ import com.wangzan101.mika.core.screen.uistate.ScreenFacts
+ import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+-import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
+ import com.wangzan101.mika.core.screen.visual.FrameGrid
+ import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.Dispatchers
+@@ -121,7 +120,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
+     }.distinctUntilChanged { a, b -> a.packageName == b.packageName && a.userId == b.userId }
+ 
+     suspend fun screenshotPng(): ByteArray? = withContext(Dispatchers.IO) {
+-        // 黑图没有可用画面信息,也不能凭它区分安全窗口和合成失败;不要交给模型或 OCR。
++        // 黑图没有可用画面信息,也不能凭它区分安全窗口和合成失败;不要交给模型。
+         if (!frameServable() || screen.frameBlack() == true) return@withContext null
+         screen.display.current?.latestFramePng()
+     }
+@@ -146,17 +145,6 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
+         ) screen.frameGuardSince = null
+     }
+ 
+-    /**
+-     * 认屏上文字。自绘界面几乎没有无障碍事件,事件安静了画面可能还在过渡:先等画面停稳再认;认的过程中换了整页就按新的一页再认
+-     * (规则见 [StillFrameRead])。局部在动(动图头像、光标)不影响字的位置,照用,不再整个丢掉。
+-     */
+-    suspend fun readVisibleText(): List<VisibleTextLine>? = withContext(Dispatchers.IO) {
+-        if (!screen.hasDisplay || !frameServable() || screen.frameBlack() == true) return@withContext null
+-        StillFrameRead.read(SystemClock::uptimeMillis, { delay(it) }, screen::frameSignature) {
+-            screen.display.current?.latestFrameBitmap()?.let { PhoneOcr.read(it) }
+-        }
+-    }
+-
+     suspend fun frameGrid(): FrameGrid? = withContext(Dispatchers.IO) {
+         if (!frameServable()) return@withContext null
+         val bmp = screen.display.current?.frames?.value ?: return@withContext null
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/StillFrameRead.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/StillFrameRead.kt
+deleted file mode 100644
+index c9d0bc291026861fc6a95525113826d995c688be..0000000000000000000000000000000000000000
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/a11y/StillFrameRead.kt
++++ /dev/null
+@@ -1,42 +0,0 @@
+-package com.wangzan101.mika.cap.phone.a11y
+-
+-import com.wangzan101.mika.cap.phone.display.FrameMath
+-
+-/**
+- * 认屏上文字(OCR)前后对画面的要求。自绘界面几乎不发无障碍事件,「事件安静」不等于画完:
+- * 刚进页面、键盘在升起时认,认到的是过渡帧,或者认完画面已经换了、只好丢掉。
+- *
+- * - 认之前等画面停稳:前后两帧相近([FrameMath.differs] 为假),最多等 [STILL_CAP_MS];一直有局部在动(动图头像、光标)也到时就认。
+- * - 认完整页变了([FrameMath.pageChanged]):字的位置已经对不上,按新的一页再认一次,最多 [ATTEMPTS] 次;局部变化不影响字的位置,照用。
+- *
+- * 时钟、等待、取帧都由调用方注入,便于在 JVM 上测。
+- */
+-internal object StillFrameRead {
+-    const val POLL_MS = 120L
+-    const val STILL_CAP_MS = 1_200L
+-    const val ATTEMPTS = 2
+-
+-    /** [recognize] 认当前一帧;它给 null(没有画面)时直接返回 null。每次都整页变了也返回 null。 */
+-    suspend fun <T : Any> read(now: () -> Long, sleep: suspend (Long) -> Unit, frame: () -> IntArray?, recognize: suspend () -> T?): T? {
+-        repeat(ATTEMPTS) {
+-            awaitStill(now, sleep, frame)
+-            val before = frame()
+-            val result = recognize() ?: return null
+-            if (!FrameMath.pageChanged(before, frame())) return result
+-        }
+-        return null
+-    }
+-
+-    /** 等到前后两帧相近;到时限还在动返回 false。没有画面时不等。 */
+-    suspend fun awaitStill(now: () -> Long, sleep: suspend (Long) -> Unit, frame: () -> IntArray?): Boolean {
+-        val deadline = now() + STILL_CAP_MS
+-        var prev = frame() ?: return true
+-        while (true) {
+-            sleep(minOf(POLL_MS, (deadline - now()).coerceAtLeast(0)))
+-            val cur = frame() ?: return true
+-            if (!FrameMath.differs(prev, cur)) return true
+-            if (now() >= deadline) return false
+-            prev = cur
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/CallAudioPreflight.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/CallAudioPreflight.kt
+index 60b4bef414604636ee9209fab4765143d4e339ca..d5313239d6d45272d88a268fdabe7f4d30cf7fac 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/CallAudioPreflight.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/CallAudioPreflight.kt
+@@ -2,7 +2,6 @@ package com.wangzan101.mika.cap.phone.shell
+ 
+ import android.os.Looper
+ import android.os.Process
+-import androidx.annotation.Keep
+ import kotlin.system.exitProcess
+ 
+ /**
+@@ -10,7 +9,6 @@ import kotlin.system.exitProcess
+  * From an authorized adb shell:
+  * CLASSPATH=<Mika base.apk> app_process /system/bin com.wangzan101.mika.cap.phone.shell.CallAudioPreflight
+  */
+-@Keep
+ object CallAudioPreflight {
+     @JvmStatic
+     @Suppress("DEPRECATION") // app_process has no Application/main looper until we initialize it.
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspect.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspect.kt
+index d8c41a84e5e44a119dd0328265adcc8542f4dd79..7c6a47eb916def994b031f60396643b0416ecf03 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspect.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspect.kt
+@@ -14,7 +14,6 @@ import android.os.SystemClock
+ import android.view.Display
+ import android.view.accessibility.AccessibilityNodeInfo
+ import android.view.accessibility.AccessibilityWindowInfo
+-import androidx.annotation.Keep
+ import kotlinx.serialization.json.JsonNull
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+@@ -39,7 +38,6 @@ import kotlin.system.exitProcess
+  * 密码框不输出文字和描述,控件数和深度有上限(见 [ScreenInspectTree])。整个过程不超过 [WATCHDOG_MS]。
+  * 不写日志:屏幕内容只出现在这一行输出里。
+  */
+-@Keep
+ object ScreenInspect {
+     private const val WATCHDOG_MS = 15_000L
+     private const val IDLE_MS = 300L
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShizukuShellUserService.kt b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShizukuShellUserService.kt
+index 5db672b0aa3f449648d6a3343eb9cae7b6d45073..318f6cecd4e63e67fdaaf50571f89bda167ff456 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShizukuShellUserService.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShizukuShellUserService.kt
+@@ -11,7 +11,6 @@ import android.os.Parcel
+ import android.os.ParcelFileDescriptor
+ import android.os.Process
+ import android.view.Surface
+-import androidx.annotation.Keep
+ import com.wangzan101.mika.BuildConfig
+ import com.wangzan101.mika.core.device.shell.HelperHandoff
+ import com.wangzan101.mika.shell.IMikaShell
+@@ -21,19 +20,16 @@ import kotlin.system.exitProcess
+  * Shizuku UserService entry point exposing [ShellService] over Shizuku's bound binder.
+  * Instantiated by Shizuku inside the privileged UserService process via reflection.
+  */
+-@Keep
+ class ShizukuShellUserService : IMikaShell.Stub {
+     private val allowedUid: Int
+     private val delegate: ShellService
+ 
+-    @Keep
+     constructor(context: Context) : super() {
+         ensureMainLooper()
+         allowedUid = resolveUid(context)
+         delegate = ShellService(allowedUid = allowedUid).apply { recoverMuted() }
+     }
+ 
+-    @Keep
+     constructor() : super() {
+         ensureMainLooper()
+         allowedUid = resolveUid(null)
 diff --git a/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt b/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt
 index 49d83afb906e9ea012921f0c9ab5a8a48ac1a59e..bb1329b6520462df1cf8606a50853eb214334dce 100644
 --- a/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt
@@ -980,6 +1927,81 @@ index 5087421ddadd9befd35fd69e389addc7faa35d8a..eb9ec5859cfeac10c6a799a0a7f4f816
          installing?.let { return it }
          val r = record()
          val step = r["completedStep"]?.jsonPrimitive?.contentOrNull
+diff --git a/app/src/main/java/com/wangzan101/mika/capsule/RegionCapture.kt b/app/src/main/java/com/wangzan101/mika/capsule/RegionCapture.kt
+index b1134ac13612eddb4f8be0ce24a2c87cae4140d0..768926cd147d001a18ad39681b9abae7b7ebedf1 100644
+--- a/app/src/main/java/com/wangzan101/mika/capsule/RegionCapture.kt
++++ b/app/src/main/java/com/wangzan101/mika/capsule/RegionCapture.kt
+@@ -6,11 +6,9 @@ import android.view.Gravity
+ import android.widget.Toast
+ import com.wangzan101.mika.MikaApp
+ import com.wangzan101.mika.R
+-import com.wangzan101.mika.cap.phone.a11y.MainScreenCapture
+ import com.wangzan101.mika.cap.phone.a11y.OverlayConceal
+ import com.wangzan101.mika.cap.phone.a11y.OverlayPlacement
+ import com.wangzan101.mika.cap.phone.a11y.OverlayWindow
+-import com.wangzan101.mika.cap.phone.a11y.PhoneOcr
+ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
+ import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
+ import com.wangzan101.mika.capsule.region.RegionBitmap
+@@ -25,15 +23,12 @@ import com.wangzan101.mika.capsule.region.regionCaptureFinish
+ import com.wangzan101.mika.capsule.region.regionInputAfter
+ import com.wangzan101.mika.capsule.region.spansOf
+ import com.wangzan101.mika.chat.ui.screenThumbnail
+-import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
+ import com.wangzan101.mika.core.screen.user.CapturedScreen
+ import com.wangzan101.mika.core.screen.user.UserScreen
+-import com.wangzan101.mika.core.screen.user.UserScreenText
+ import com.wangzan101.mika.i18n.tr
+ import com.wangzan101.mika.media.BitmapImageOps
+ import com.wangzan101.mika.ui.theme.MikaTheme
+ import com.wangzan101.mika.ui.theme.animationsOff
+-import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.currentCoroutineContext
+ import kotlinx.coroutines.job
+@@ -83,7 +78,6 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
+                     } else {
+                         val screenW = fresh.area.width.takeIf { it > 0 } ?: bmp.width
+                         val screenH = fresh.area.height.takeIf { it > 0 } ?: bmp.height
+-                        val snap = fresh.read?.let { MainScreenCapture.snapshot(it, screenW, screenH) }
+                         val edit = editRegion(bmp, fresh.area.insetTop, fresh.area.insetBottom)
+                         val crop = edit?.crop
+                         val delivery = regionDelivery(edit)
+@@ -94,11 +88,9 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
+                             Toast.makeText(context, tr(R.string.appaccess_share_expired), Toast.LENGTH_SHORT).show()
+                             confirmed = false
+                         } else {
+-                            // 识别放到完成之后。框选过程中不拷整图、不做 OCR。
+-                            val recognized = if (snap != null && UserScreenText.needsOcr(snap)) recognizeRegion(bmp) else null
+                             val spans = spansOf(
+                                 fresh.read?.entries?.map { it.element }.orEmpty(),
+-                                screenW, screenH, recognized, bmp.width, bmp.height,
++                                screenW, screenH, ocr = null, bitmapW = bmp.width, bitmapH = bmp.height,
+                             )
+                             val captured = withContext(Dispatchers.Default) { encodeRegion(bmp, edit, spans, fresh) }
+                             val thumb = captured.jpeg?.let { bytes -> withContext(Dispatchers.Default) { screenThumbnail(bytes) } }
+@@ -164,21 +156,6 @@ private fun CapsuleController.blockedScreen(fresh: FreshShot): PendingScreen {
+     return PendingScreen(shot, null)
+ }
+ 
+-private suspend fun recognizeRegion(bmp: Bitmap): List<VisibleTextLine>? = withContext(Dispatchers.Default) {
+-    val copy = runCatching { bmp.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return@withContext null
+-    readOcr(copy)
+-}
+-
+-private suspend fun readOcr(copy: Bitmap): List<VisibleTextLine>? = try {
+-    // PhoneOcr 会回收这份副本。原图留给冻结帧,确认前不做第二次识别。
+-    PhoneOcr.read(copy)
+-} catch (e: CancellationException) {
+-    throw e
+-} catch (e: Exception) {
+-    Log.w(TAG, "region text recognition failed", e)
+-    null
+-}
+-
+ private fun CapsuleController.encodeRegion(
+     bitmap: Bitmap,
+     edit: RegionEdit,
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt b/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt
 index 8c6c7b67798557bea43d64313d51c82c7828d35b..05b5b4a1e488206eeb5ecfec53471a961bc4d3a8 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt
@@ -1197,10 +2219,18 @@ index 0fa9fb603de283ce67522103494f265e38191a12..d575e09660bd9f76ec1573b11b51a0df
          }
      }
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
-index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb3d25efa9 100644
+index b4c936226d9fcdeb44339e983c800cb345ffac85..5ce3b26d3c33e2275a49df8d30c59cca43762b0f 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
-@@ -99,6 +99,9 @@ import kotlinx.coroutines.launch
+@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import com.wangzan101.mika.BuildConfig
+ import com.wangzan101.mika.MikaApp
+ import com.wangzan101.mika.R
+ import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
+@@ -99,6 +100,9 @@ import kotlinx.coroutines.launch
  import com.wangzan101.mika.files.ui.DeviceFileBrowser
  import com.wangzan101.mika.settings.ui.PhoneSetupLine
  import com.wangzan101.mika.settings.ui.StatusCopy
@@ -1210,7 +2240,7 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
  import com.wangzan101.mika.task.ui.RecommendedTaskDialog
  import com.wangzan101.mika.task.ui.SavedChecklistsScreen
  import com.wangzan101.mika.task.ui.TaskFillDialog
-@@ -158,10 +161,11 @@ fun ChatScreen(
+@@ -158,10 +162,12 @@ fun ChatScreen(
      openDeskRun: (taskId: String, phase: com.wangzan101.mika.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
      /** 右上角 ⋯ 里的「通话设置」。 */
      openCallSettings: () -> Unit = {},
@@ -1220,12 +2250,13 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
 -    val workflowRuntime = workflows ?: (LocalContext.current.applicationContext as? MikaApp)?.workflows
 -    val recommendationStore = recommendations
 +    val checklistStore = if (textOnly) null else checklists ?: (LocalContext.current.applicationContext as? MikaApp)?.savedChecklists
-+    val workflowRuntime = if (textOnly) null else workflows ?: (LocalContext.current.applicationContext as? MikaApp)?.workflows
++    val workflowRuntime = if (BuildConfig.OML_LITE || textOnly) null else workflows
++        ?: (LocalContext.current.applicationContext as? MikaApp)?.workflows
 +    val recommendationStore = if (textOnly) null else recommendations
          ?: (LocalContext.current.applicationContext as? MikaApp)?.recommendedTasks
      val appContext = LocalContext.current.applicationContext
      val recommendedTasksFlow = remember(recommendationStore) {
-@@ -172,6 +176,13 @@ fun ChatScreen(
+@@ -172,14 +178,23 @@ fun ChatScreen(
      }
      val recommendedTasks by recommendedTasksFlow.collectAsState()
      val ui by vm.ui.collectAsState()
@@ -1239,7 +2270,22 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
      val projects by vm.projects.collectAsState()
      val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
      var deviceBrowserConversation by remember { mutableStateOf<String?>(null) }
-@@ -526,6 +537,7 @@ fun ChatScreen(
+-    LaunchedEffect(ui.conversationId, deviceBrowserConversation) {
+-        if (deviceBrowserConversation != null && deviceBrowserConversation != vm.ui.value.conversationId) deviceBrowserConversation = null
+-    }
+-    deviceBrowserConversation?.takeIf { it == ui.conversationId }?.let { id ->
+-        DeviceFileBrowser(vm, id) { deviceBrowserConversation = null }
++    if (!BuildConfig.OML_LITE) {
++        LaunchedEffect(ui.conversationId, deviceBrowserConversation) {
++            if (deviceBrowserConversation != null && deviceBrowserConversation != vm.ui.value.conversationId) deviceBrowserConversation = null
++        }
++        deviceBrowserConversation?.takeIf { it == ui.conversationId }?.let { id ->
++            DeviceFileBrowser(vm, id) { deviceBrowserConversation = null }
++        }
+     }
+     val pendingJump by vm.jump.collectAsState()
+     val callLog by remember(ui.conversationId) { vm.calls(ui.conversationId) }.collectAsState(emptyList())
+@@ -526,6 +541,7 @@ fun ChatScreen(
                                  onCallSettings = openCallSettings,
                                  onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                  bare = true,
@@ -1247,7 +2293,7 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
                              )
                          }
                      }
-@@ -560,7 +572,7 @@ fun ChatScreen(
+@@ -560,7 +576,7 @@ fun ChatScreen(
              hasHistory = ui.exchanges.isNotEmpty(),
              onSend = { vm.submitComposer(check) { confirmEditSave = true } },
              onStop = vm::stopAll,
@@ -1256,7 +2302,7 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
              queued = ui.queued,
              onQueueActions = { queueActions = it },
              onCancelQueued = { id ->
-@@ -568,7 +580,7 @@ fun ChatScreen(
+@@ -568,7 +584,7 @@ fun ChatScreen(
              },
              onEditQueued = { id -> vm.editQueued(id)?.let { editRequest++ } },
              onStartQueued = vm::startQueued,
@@ -1265,7 +2311,7 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
                  focusManager.clearFocus()
                  keyboardController?.hide()
                  showPlus = true
-@@ -603,6 +615,13 @@ fun ChatScreen(
+@@ -603,6 +619,13 @@ fun ChatScreen(
              onStopTask = vm::cancelDeskTask,
              onTaskDetail = openDeskTask,
              onTaskJump = vm::openConversation,
@@ -1279,7 +2325,7 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
          )
  
          val pipOccupiesCorner = !screenDocked && pip.visible && pip.mode != PipMode.Done
-@@ -636,11 +655,16 @@ fun ChatScreen(
+@@ -636,11 +659,16 @@ fun ChatScreen(
          )
  
          if (showMainModel) {
@@ -1296,6 +2342,42 @@ index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb
              )
          }
          if (showThinking) {
+@@ -659,7 +687,7 @@ fun ChatScreen(
+                 },
+                 onToggle = vm::toggleAttachment,
+                 onFull = { Toast.makeText(context, AttachCopy.FULL, Toast.LENGTH_SHORT).show() },
+-                onDeviceFiles = if (FeatureFlags.get(context).deviceFiles()) ({
++                onDeviceFiles = if (!BuildConfig.OML_LITE && FeatureFlags.get(context).deviceFiles()) ({
+                     showPlus = false
+                     deviceBrowserConversation = vm.libraryTargetConversation()
+                 }) else null,
+@@ -679,7 +707,7 @@ fun ChatScreen(
+                     onOpenTeach(vm.ui.value.input.trim())
+                 }) else null,
+                 onChecklists = { showPlus = false; showChecklists = true },
+-                onWorkflows = { showPlus = false; showWorkflows = true },
++                onWorkflows = { if (!BuildConfig.OML_LITE) { showPlus = false; showWorkflows = true } },
+                 tasks = recommendedTasks,
+                 onPickTask = { showPlus = false; pickTask(it) },
+                 onPickSkill = { skill ->
+@@ -712,7 +740,7 @@ fun ChatScreen(
+         DeskTasksSheet(items, titles, onPick = { showTasks = false; openDeskTask(it.taskId) }, onDismiss = { showTasks = false })
+     }
+ 
+-        if (!screenDocked) AgentPip(
++        if (!BuildConfig.OML_LITE && !screenDocked) AgentPip(
+             pip = pip,
+             frame = frame,
+             webContent = webContent,
+@@ -936,7 +964,7 @@ fun ChatScreen(
+             dismissButton = { TextButton({ pendingChecklistDraft = null }) { Text(stringResource(R.string.cancel)) } },
+         )
+     }
+-    if (showWorkflows && workflowRuntime != null) androidx.compose.ui.window.Dialog(
++    if (!BuildConfig.OML_LITE && showWorkflows && workflowRuntime != null) androidx.compose.ui.window.Dialog(
+         onDismissRequest = { showWorkflows = false },
+         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+     ) {
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt
 index b96bb7de6dce5ba149757a637fb58bef6897da39..09fb9536c745229af7cec06f08e077123996b4ae 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt
@@ -2815,6 +3897,67 @@ index 0000000000000000000000000000000000000000..0f8774c06e70c4523b5c155aed9f1208
 +        runCatching { Shizuku.unbindUserService(args, connection, true) }
 +    }
 +}
+diff --git a/app/src/main/java/com/wangzan101/mika/settings/ChatGptSignInService.kt b/app/src/main/java/com/wangzan101/mika/settings/ChatGptSignInService.kt
+index a37e53fc70960858f21c9756d56a6d29a3c91cb0..b52919d7bbbc5f2f8aaa1e836cdd5df7ed289f5d 100644
+--- a/app/src/main/java/com/wangzan101/mika/settings/ChatGptSignInService.kt
++++ b/app/src/main/java/com/wangzan101/mika/settings/ChatGptSignInService.kt
+@@ -1,6 +1,8 @@
+ package com.wangzan101.mika.settings
+ 
+ import android.app.Notification
++import android.app.NotificationChannel
++import android.app.NotificationManager
+ import android.app.PendingIntent
+ import android.app.Service
+ import android.content.Context
+@@ -11,7 +13,7 @@ import com.wangzan101.mika.MikaApp
+ import com.wangzan101.mika.R
+ import com.wangzan101.mika.enterForeground
+ import com.wangzan101.mika.i18n.tr
+-import com.wangzan101.mika.task.TaskService
++import com.wangzan101.mika.ui.MainActivity
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+@@ -33,7 +35,9 @@ class ChatGptSignInService : Service() {
+     override fun onBind(intent: Intent?): IBinder? = null
+ 
+     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+-        TaskService.ensureChannels(this)
++        getSystemService(NotificationManager::class.java).createNotificationChannel(
++            NotificationChannel(CHANNEL_ID, tr(R.string.channel_progress), NotificationManager.IMPORTANCE_LOW),
++        )
+         // startForegroundService 之后必须尽快进前台,哪怕马上就要停;进不了前台就此停下,登录照常(只是少了这层保护)
+         val foreground = enterForeground(
+             NOTIFICATION_ID,
+@@ -63,19 +67,25 @@ class ChatGptSignInService : Service() {
+     private fun notification(): Notification {
+         val cancel = PendingIntent.getService(this, 1, Intent(this, ChatGptSignInService::class.java).setAction(ACTION_CANCEL),
+             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+-        return Notification.Builder(this, TaskService.CHANNEL_PROGRESS)
++        val open = PendingIntent.getActivity(
++            this, 0, Intent(this, MainActivity::class.java)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
++            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
++        )
++        return Notification.Builder(this, CHANNEL_ID)
+             .setSmallIcon(R.drawable.ic_notification)
+             .setContentTitle(signIns.noticeTitle ?: tr(R.string.chatgpt_signin_notif_title))
+             .setContentText(signIns.noticeBody ?: tr(R.string.chatgpt_signin_notif_body))
+             .setOngoing(true)
+             .setOnlyAlertOnce(true)
+-            .setContentIntent(TaskService.openApp(this))
++            .setContentIntent(open)
+             .addAction(Notification.Action.Builder(null, tr(R.string.cancel), cancel).build())
+             .build()
+     }
+ 
+     companion object {
+         private const val TAG = "MikaChatGpt"
++        private const val CHANNEL_ID = "task_progress"
+         private const val ACTION_CANCEL = "com.wangzan101.mika.chatgpt.CANCEL_SIGN_IN"
+         /** 和任务、电脑连接的通知错开。 */
+         internal const val NOTIFICATION_ID = 30_002
 diff --git a/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt b/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt
 index 1a7862a24c029b3af458ed601d9e94981e6ca4d5..ee3dbbec8de28514de96b8a6a0e08d58eb4670eb 100644
 --- a/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt
@@ -2897,8 +4040,26 @@ index b47632e5e479ace3383931b9fb99b5d5c5b6702a..386bdc358e026d56b50ce09b0f516817
              }
          }
      }
+diff --git a/app/src/main/java/com/wangzan101/mika/shell/ScreenInspectMain.kt b/app/src/main/java/com/wangzan101/mika/shell/ScreenInspectMain.kt
+index 66fd12a2f68661bdc94c1f79a06e8fb9e1b17852..2ef287ff3186bc5f85b24ce4d90894bbf83a2f02 100644
+--- a/app/src/main/java/com/wangzan101/mika/shell/ScreenInspectMain.kt
++++ b/app/src/main/java/com/wangzan101/mika/shell/ScreenInspectMain.kt
+@@ -1,13 +1,11 @@
+ package com.wangzan101.mika.shell
+ 
+-import androidx.annotation.Keep
+ import com.wangzan101.mika.cap.phone.shell.ScreenInspect
+ 
+ /**
+  * 只读读屏的入口:电脑端 CLI(`mika screen`)的命令里写的是这个全名,不随内部重构改名;实现在手机能力里。
+  * `CLASSPATH=<base.apk> app_process /system/bin com.wangzan101.mika.shell.ScreenInspectMain`
+  */
+-@Keep
+ object ScreenInspectMain {
+     @JvmStatic
+     fun main(args: Array<String>) = ScreenInspect.main(args)
 diff --git a/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt b/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
-index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726a77cd728 100644
+index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..f44aa6e46262784f5cd06e1d073cc0b8dfe2c9df 100644
 --- a/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
 +++ b/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
 @@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
@@ -2909,12 +4070,16 @@ index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726
  import com.wangzan101.mika.MikaApp
  import com.wangzan101.mika.R
  import com.wangzan101.mika.about.Diagnostics
-@@ -182,7 +183,7 @@ class MainActivity : ComponentActivity() {
-     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+@@ -179,10 +180,10 @@ class MainActivity : ComponentActivity() {
+     private var shareHandled = false
+     private var verifiedShareUris: List<String> = emptyList()
+ 
+-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
++    private val notificationPermission = if (BuildConfig.OML_LITE) null else registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
          // 用户选过「不再询问」时系统不再弹窗,只能去设置里打开
          if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings()
 -        monitor.refresh()
-+        if (::monitor.isInitialized) monitor.refresh()
++        if (!BuildConfig.OML_LITE && ::monitor.isInitialized) monitor.refresh()
      }
  
      // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
@@ -3014,7 +4179,7 @@ index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726
          super.onResume()
          foreground = true
 -        monitor.refresh()
-+        if (::monitor.isInitialized) monitor.refresh()
++        if (!BuildConfig.OML_LITE && ::monitor.isInitialized) monitor.refresh()
          recentsExclusion.reapply()
          // 回到前台时按最新设置查一次自动归档(启动时也查过,这里照顾长期不退出的进程)
          (application as MikaApp).autoArchiveNow()
@@ -3023,10 +4188,19 @@ index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726
      override fun onStop() {
          updateWatch?.cancel()
 -        monitor.stop()
-+        if (::monitor.isInitialized) monitor.stop()
++        if (!BuildConfig.OML_LITE && ::monitor.isInitialized) monitor.stop()
          foreground = false
          super.onStop()
      }
+@@ -394,7 +403,7 @@ class MainActivity : ComponentActivity() {
+             Fix.AllowNotifications -> {
+                 val needsGrant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+-                if (needsGrant) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotificationSettings()
++                if (needsGrant) notificationPermission?.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotificationSettings()
+             }
+             Fix.OpenAttentionChannel -> openChannelSettings(TaskService.CHANNEL_ATTENTION)
+             Fix.OpenResultChannel -> openChannelSettings(TaskService.CHANNEL_RESULT)
 @@ -521,7 +530,7 @@ internal fun openInSystemBrowser(context: Context, url: String) {
  /** 依次试 [candidates],第一个 [start] 成功的就停;都不行返回 false。系统设置页各家不一定都有,靠这个退回通用页。 */
  internal fun <T> firstThatStarts(candidates: List<T>, start: (T) -> Boolean): Boolean = candidates.any(start)
@@ -3054,6 +4228,217 @@ index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726
          Route.ModelSetup -> {
              val inOnboarding = onboarding == OnboardingStep.Model
              ModelSetupScreen(
+diff --git a/app/src/main/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistry.kt b/app/src/main/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistry.kt
+index c423d10ead69dc75e2b056bbe4b07e679f624e0f..9f97085e2bef39f558420b9a19e83f5c66df87da 100644
+--- a/app/src/main/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistry.kt
++++ b/app/src/main/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistry.kt
+@@ -45,10 +45,6 @@ class VoiceAdapterRegistry(
+     }
+ 
+     companion object {
+-        /**
+-         * 不依赖设备的识别协议。本机语音包([com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter])
+-         * 要用 App 的文件目录和共用的模型,由 [VoiceModelEnvironment.get] 另外加上。
+-         */
+         fun defaultSttAdapters(): List<SttAdapter> = listOf(
+             AndroidSystemSttAdapter(),
+             ProviderSttAdapter(SttProtocol.AudioTranscriptions),
+diff --git a/app/src/main/java/com/wangzan101/mika/voice/model/VoiceModelEnvironment.kt b/app/src/main/java/com/wangzan101/mika/voice/model/VoiceModelEnvironment.kt
+index be40827f6fd43cdb86a48c759ecb4f7f9d7fe8e5..bd097831d8efa8525daf9a457081c486bada5dc7 100644
+--- a/app/src/main/java/com/wangzan101/mika/voice/model/VoiceModelEnvironment.kt
++++ b/app/src/main/java/com/wangzan101/mika/voice/model/VoiceModelEnvironment.kt
+@@ -2,12 +2,9 @@ package com.wangzan101.mika.voice.model
+ 
+ import android.content.Context
+ import com.wangzan101.mika.settings.ProviderStore
+-import com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter
+ import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
+-import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
+ import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
+ import com.wangzan101.mika.voice.ondevice.VoicePackStore
+-import java.io.File
+ 
+ /**
+  * Durable marker that the one-time legacy migration has completed. It lives outside the catalog JSON so a
+@@ -33,11 +30,11 @@ class VoiceModelEnvironment(
+     /** Writable voice-owned credential store; null in tests that never persist owned accounts. */
+     val credentialStore: VoiceCredentialStore? = null,
+     private val migrationMarker: MigrationMarker = MigrationMarker.None,
+-    /** 本机语音包的存放(`filesDir/voice-models`),App 里共用这一份;测试里不用时为 null。 */
++    /** 本机语音包的存放(`filesDir/voice-models`);不提供离线识别时为 null。 */
+     val voicePacks: VoicePackStore? = null,
+-    /** 随 APK 的语音包清单,第一次用到时读;测试里不用时为 null。 */
++    /** 语音包清单,第一次用到时读;不提供离线识别时为 null。 */
+     val voicePackCatalog: (() -> VoicePackCatalog)? = null,
+-    /** 本机识别引擎(看设备跑不跑得了某个语音包);测试里不用时为 null。 */
++    /** 本机识别引擎(看设备跑不跑得了某个语音包);不提供离线识别时为 null。 */
+     val voicePackBackends: OnDeviceBackends? = null,
+ ) {
+     /** Set when the one-time legacy migration failed; the catalog page surfaces it while legacy behavior is retained. */
+@@ -178,23 +175,13 @@ class VoiceModelEnvironment(
+                     prefs.edit().remove("migration_complete").apply()
+                 }
+             }
+-            val backends = OnDeviceBackends()
+-            val packCatalog by lazy { VoicePackCatalog.load(context, backends::supports) }
+-            val packCatalogSource = { packCatalog }
+-            val packs = VoicePackStore(File(context.filesDir, VOICE_PACK_DIR))
+             return VoiceModelEnvironment(
+                 catalog = VoiceCatalogStore(backend, migrated = prefs.getBoolean("migration_complete", false)),
+                 accountResolver = VoiceAccountResolver(ProviderStore.get(context), credentials),
+-                registry = VoiceAdapterRegistry(
+-                    sttAdapters = VoiceAdapterRegistry.defaultSttAdapters() +
+-                        OnDeviceSttAdapter(packCatalogSource, packs, OnDeviceEngines.shared, backends),
+-                ),
++                registry = VoiceAdapterRegistry(),
+                 credentials = credentials,
+                 credentialStore = credentials,
+                 migrationMarker = marker,
+-                voicePacks = packs,
+-                voicePackCatalog = packCatalogSource,
+-                voicePackBackends = backends,
+             )
+         }
+     }
+diff --git a/app/src/main/java/com/wangzan101/mika/voice/ondevice/OnDeviceBackend.kt b/app/src/main/java/com/wangzan101/mika/voice/ondevice/OnDeviceBackend.kt
+index 33353317fa2751d542a8fef0c87f7183082b6d94..c00d666b2097bb4ef0031c794ab3a135af98bfc7 100644
+--- a/app/src/main/java/com/wangzan101/mika/voice/ondevice/OnDeviceBackend.kt
++++ b/app/src/main/java/com/wangzan101/mika/voice/ondevice/OnDeviceBackend.kt
+@@ -50,7 +50,7 @@ class OnDeviceSttException(val kind: Kind, message: String, cause: Throwable? =
+ }
+ 
+ /** 后端注册表:构造时传入列表,测试换成假的。 */
+-class OnDeviceBackends(private val backends: List<OnDeviceSttBackend> = listOf(SherpaOnnxBackend())) {
++class OnDeviceBackends(private val backends: List<OnDeviceSttBackend> = emptyList()) {
+     fun find(id: String): OnDeviceSttBackend? = backends.firstOrNull { it.id == id }
+ 
+     /** 有这个后端、而且它认这种模型;清单解析时用它筛掉当前版本跑不了的包。 */
+diff --git a/app/src/main/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackend.kt b/app/src/main/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackend.kt
+deleted file mode 100644
+index 85d7f2897b4b45e97a1e75ab8f7cbd72e7d8c079..0000000000000000000000000000000000000000
+--- a/app/src/main/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackend.kt
++++ /dev/null
+@@ -1,107 +0,0 @@
+-package com.wangzan101.mika.voice.ondevice
+-
+-import android.os.Build
+-import com.k2fsa.sherpa.onnx.FeatureConfig
+-import com.k2fsa.sherpa.onnx.OfflineDolphinModelConfig
+-import com.k2fsa.sherpa.onnx.OfflineModelConfig
+-import com.k2fsa.sherpa.onnx.OfflineRecognizer
+-import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+-import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+-import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
+-import com.wangzan101.mika.voice.Wav
+-import java.io.File
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.withContext
+-
+-/**
+- * sherpa-onnx 离线识别器(`OfflineRecognizer`,随 APK 的 AAR,只带 arm64-v8a)。
+- * 清单里的 `family` 决定配哪种模型配置,文件按 `role` 填进配置;再接一种 sherpa-onnx 已支持的模型,
+- * 在 [FAMILIES] 和 [modelConfig] 里各加一个分支。
+- */
+-class SherpaOnnxBackend : OnDeviceSttBackend {
+-    override val id = ID
+-
+-    override fun supports(family: String) = family in FAMILIES
+-
+-    override fun abiSupported() = ABI in Build.SUPPORTED_ABIS
+-
+-    override fun load(pack: InstalledVoicePack, options: EngineOptions): OnDeviceSttEngine {
+-        if (!abiSupported()) throw OnDeviceSttException(OnDeviceSttException.Kind.Unsupported, "sherpa-onnx needs $ABI")
+-        val model = modelConfig(pack, options)
+-        pack.entry.files.map { File(pack.dir, it.name) }.firstOrNull { !it.isFile }?.let {
+-            throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "voice pack ${pack.entry.id} is missing ${it.name}")
+-        }
+-        val config = OfflineRecognizerConfig(featConfig = FeatureConfig(sampleRate = Wav.RATE, featureDim = 80), modelConfig = model)
+-        // 原生侧拿不到模型时只返回空指针(require 抛 IllegalArgumentException),交给 OnDeviceEngines 记成文件损坏
+-        return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family)
+-    }
+-
+-    /** 一个加载好的识别器。解码和释放互斥:不会在解码途中释放原生对象。 */
+-    private class Engine(
+-        private val recognizer: OfflineRecognizer,
+-        private val config: OfflineRecognizerConfig,
+-        private val family: String,
+-    ) : OnDeviceSttEngine {
+-        private val lock = Any()
+-        private var closed = false
+-        private var senseVoiceLanguage = config.modelConfig.senseVoice.language
+-
+-        override suspend fun transcribe(pcm: ShortArray, language: String?): String =
+-            withContext(Dispatchers.Default) { synchronized(lock) { decode(pcm, language.orEmpty()) } }
+-
+-        private fun decode(pcm: ShortArray, language: String): String {
+-            if (closed) throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
+-            // SenseVoice 的语言只在识别器配置里(解码时读),换语言要改配置;空串是自动
+-            if (family == SENSE_VOICE && language != senseVoiceLanguage) {
+-                recognizer.setConfig(
+-                    config.copy(modelConfig = config.modelConfig.copy(senseVoice = config.modelConfig.senseVoice.copy(language = language))),
+-                )
+-                senseVoiceLanguage = language
+-            }
+-            val stream = recognizer.createStream()
+-            try {
+-                if (family == WHISPER) {
+-                    // Whisper 每段单独指定语言,空串是自动;默认上限每秒音频 6 个 token,语速快时会截断,放宽到 25
+-                    stream.setOption("language", language)
+-                    stream.setOption("max_tokens_per_second", "25")
+-                }
+-                stream.acceptWaveform(toFloat(pcm), Wav.RATE)
+-                recognizer.decode(stream)
+-                return recognizer.getResult(stream).text.trim()
+-            } finally {
+-                stream.release()
+-            }
+-        }
+-
+-        override fun close() = synchronized(lock) {
+-            if (!closed) {
+-                closed = true
+-                recognizer.release()
+-            }
+-        }
+-    }
+-
+-    companion object {
+-        const val ID = "sherpa-onnx"
+-        private const val ABI = "arm64-v8a"
+-        private const val SENSE_VOICE = "sense_voice"
+-        private const val WHISPER = "whisper"
+-        private const val DOLPHIN = "dolphin"
+-        private val FAMILIES = setOf(SENSE_VOICE, WHISPER, DOLPHIN)
+-
+-        /** 按 family 把包里的文件(按 role)填进模型配置;语言先留空(自动),每次识别再指定。 */
+-        internal fun modelConfig(pack: InstalledVoicePack, options: EngineOptions): OfflineModelConfig {
+-            fun path(role: String) = pack.file(role).path
+-            val m = OfflineModelConfig(tokens = path("tokens"), numThreads = options.threads)
+-            when (pack.entry.family) {
+-                SENSE_VOICE -> m.senseVoice = OfflineSenseVoiceModelConfig(model = path("model"), language = "")
+-                WHISPER -> m.whisper = OfflineWhisperModelConfig(encoder = path("encoder"), decoder = path("decoder"), language = "", task = "transcribe")
+-                DOLPHIN -> m.dolphin = OfflineDolphinModelConfig(model = path("model"))
+-                else -> throw OnDeviceSttException(OnDeviceSttException.Kind.Unsupported, "sherpa-onnx family ${pack.entry.family}")
+-            }
+-            return m
+-        }
+-
+-        internal fun toFloat(pcm: ShortArray) = FloatArray(pcm.size) { pcm[it] / 32768f }
+-    }
+-}
+diff --git a/app/src/main/res/values-ar/strings_about.xml b/app/src/main/res/values-ar/strings_about.xml
+index f41362c37edbec7def32bdbcc12ed9853bd35514..7c66743a278b03a661b58c5034e60088fa921615 100644
+--- a/app/src/main/res/values-ar/strings_about.xml
++++ b/app/src/main/res/values-ar/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">الإصدار %1$s (api و provider)؛ يرتبط بخدمة المساعد المحلية عبر الواجهة الرسمية فقط عندما يكون Shizuku مثبتًا وقيد التشغيل ومصرّحًا له على الجهاز. %2$s</string>
+     <string name="licenses_note_mcp_logos">رموز أيقونات العلامات التجارية المحددة في صفحات دليل الخدمات وقائمتها وإدارتها مرخصة بـ CC0 1.0؛ وتبقى كل علامة ملكًا لصاحبها وتُستخدم فقط لتمييز الخدمات القابلة للاتصال.</string>
+     <string name="licenses_note_lobe">Lobe Icons الإصدار %1$s؛ يضيف شعارات أحادية اللون لخدمات الذكاء الاصطناعي والبحث غير الموجودة في البند السابق. %2$s</string>
+-    <string name="licenses_note_sherpa">الإصدار %1$s (حزمة AAR مع ONNX Runtime مربوط ثابتًا، arm64-v8a فقط)؛ التعرّف على الكلام دون اتصال على الجهاز. %2$s</string>
+-    <string name="licenses_note_onnx">مربوط ثابتًا داخل sherpa-onnx؛ محرك الاستدلال للتعرّف دون اتصال. %1$s</string>
+     <string name="licenses_note_voice_pack">غير مضمّن في الحزمة؛ يُحفظ على الهاتف بعد تنزيل حزمة الصوت. %1$s</string>
+     <string name="licenses_note_models_dev">بيانات النماذج المضمّنة (السياق والرؤية واستدعاء الأدوات والتفكير) مولّدة من بياناته. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-ar/strings_oml_arch.xml b/app/src/main/res/values-ar/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..2843b321812605cf7f5c6b3c8e56b89d7a6fc7ac
@@ -3086,6 +4471,19 @@ index 0000000000000000000000000000000000000000..2843b321812605cf7f5c6b3c8e56b89d
 +    <string name="oml_arch_reasoning_ultra">فائق</string>
 +    <string name="oml_arch_reasoning_model_auto">تلقائي حسب النموذج</string>
 +</resources>
+diff --git a/app/src/main/res/values-b+zh+Hant/strings_about.xml b/app/src/main/res/values-b+zh+Hant/strings_about.xml
+index ce988ab28d8af0938b1722bb67f4482810392c53..91e6c177e9635fba2727d5081d90db22197f99c1 100644
+--- a/app/src/main/res/values-b+zh+Hant/strings_about.xml
++++ b/app/src/main/res/values-b+zh+Hant/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">版本 %1$s（api 與 provider），僅在裝置已安裝、啟動並授權 Shizuku 時依官方 API 綁定本機助手服務。%2$s</string>
+     <string name="licenses_note_mcp_logos">服務目錄／清單／管理頁的品牌輪廓圖示字形本體為 CC0 1.0；各品牌標誌仍歸各自品牌所有，僅用於「可連接的服務」標示。</string>
+     <string name="licenses_note_lobe">Lobe Icons 版本 %1$s，補上前一項沒有的 AI／搜尋服務單色標誌。%2$s</string>
+-    <string name="licenses_note_sherpa">版本 %1$s（靜態連結 ONNX Runtime 的 AAR，只含 arm64-v8a），本機離線語音辨識。%2$s</string>
+-    <string name="licenses_note_onnx">由 sherpa-onnx 靜態連結，離線辨識的推論引擎。%1$s</string>
+     <string name="licenses_note_voice_pack">不隨安裝包發布，下載語音包後存在手機上。%1$s</string>
+     <string name="licenses_note_models_dev">內建的模型資料（上下文、看圖、工具呼叫、思考）由它的資料產生。%1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-b+zh+Hant/strings_oml_arch.xml b/app/src/main/res/values-b+zh+Hant/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..4417cb2a8612f8965be538187c813c204ca48128
@@ -3118,6 +4516,19 @@ index 0000000000000000000000000000000000000000..4417cb2a8612f8965be538187c813c20
 +    <string name="oml_arch_reasoning_ultra">極高</string>
 +    <string name="oml_arch_reasoning_model_auto">模型自動</string>
 +</resources>
+diff --git a/app/src/main/res/values-es/strings_about.xml b/app/src/main/res/values-es/strings_about.xml
+index baf20451e2cc80a0360e6c48e661121d5f632f4d..37cb88be93a76fa87db1a3f6bafe4e9709f41c9b 100644
+--- a/app/src/main/res/values-es/strings_about.xml
++++ b/app/src/main/res/values-es/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Versión %1$s (api y provider); se conecta al servicio auxiliar local mediante la API oficial solo si Shizuku está instalado, en ejecución y autorizado en el dispositivo. %2$s</string>
+     <string name="licenses_note_mcp_logos">Los glifos de los iconos de contorno de marca en las páginas de catálogo, lista y gestión de servicios son CC0 1.0; cada marca sigue perteneciendo a su titular y solo se usa para identificar servicios conectables.</string>
+     <string name="licenses_note_lobe">Lobe Icons versión %1$s; añade logotipos monocromos de servicios de IA y búsqueda que faltan en el elemento anterior. %2$s</string>
+-    <string name="licenses_note_sherpa">Versión %1$s (AAR con ONNX Runtime enlazado estáticamente, solo arm64-v8a); reconocimiento de voz sin conexión en el dispositivo. %2$s</string>
+-    <string name="licenses_note_onnx">Enlazado estáticamente por sherpa-onnx; el motor de inferencia del reconocimiento sin conexión. %1$s</string>
+     <string name="licenses_note_voice_pack">No se incluye en el paquete; se guarda en el teléfono al descargar el paquete de voz. %1$s</string>
+     <string name="licenses_note_models_dev">Los datos de modelos integrados (contexto, visión, llamadas a herramientas, razonamiento) se generan a partir de sus datos. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-es/strings_oml_arch.xml b/app/src/main/res/values-es/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..66fe44abce11a0ef22ba57524538b8bf0c15c506
@@ -3150,6 +4561,19 @@ index 0000000000000000000000000000000000000000..66fe44abce11a0ef22ba57524538b8bf
 +    <string name="oml_arch_reasoning_ultra">Ultra</string>
 +    <string name="oml_arch_reasoning_model_auto">Automático del modelo</string>
 +</resources>
+diff --git a/app/src/main/res/values-fa/strings_about.xml b/app/src/main/res/values-fa/strings_about.xml
+index 884b884a74c79735f26983e6dedba08296ed2779..b32feb3c3cd56de18c9a0168ca1751e701bd29cc 100644
+--- a/app/src/main/res/values-fa/strings_about.xml
++++ b/app/src/main/res/values-fa/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">نسخه %1$s (api و provider)؛ فقط وقتی Shizuku روی دستگاه نصب، اجرا و مجاز شده باشد از راه API رسمی به سرویس کمکی محلی وصل می‌شود. %2$s</string>
+     <string name="licenses_note_mcp_logos">خود نقش‌های آیکون‌های طرح‌دار برندها در صفحه‌های فهرست، کاتالوگ و مدیریت سرویس‌ها CC0 1.0 هستند؛ نشان هر برند همچنان از آنِ همان برند است و فقط برای شناساندن سرویس‌های قابل اتصال به کار می‌رود.</string>
+     <string name="licenses_note_lobe">Lobe Icons نسخه %1$s؛ نشان‌های تک‌رنگ سرویس‌های هوش مصنوعی و جستجو را که در مورد قبلی نیست اضافه می‌کند. %2$s</string>
+-    <string name="licenses_note_sherpa">نسخه %1$s (AAR با ONNX Runtime پیوند ایستا، فقط arm64-v8a)؛ تشخیص گفتار آفلاین روی دستگاه. %2$s</string>
+-    <string name="licenses_note_onnx">به‌صورت ایستا در sherpa-onnx پیوند خورده؛ موتور استنتاج تشخیص آفلاین. %1$s</string>
+     <string name="licenses_note_voice_pack">همراه بسته منتشر نمی‌شود؛ پس از دانلود بسته صدا روی گوشی ذخیره می‌شود. %1$s</string>
+     <string name="licenses_note_models_dev">اطلاعات داخلی مدل‌ها (بافت، بینایی، فراخوانی ابزار، استدلال) از داده‌های آن ساخته می‌شود. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-fa/strings_oml_arch.xml b/app/src/main/res/values-fa/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..3c6efb0847223e448e160498604cf0d67ba13357
@@ -3182,6 +4606,19 @@ index 0000000000000000000000000000000000000000..3c6efb0847223e448e160498604cf0d6
 +    <string name="oml_arch_reasoning_ultra">فوق‌العاده</string>
 +    <string name="oml_arch_reasoning_model_auto">خودکار مدل</string>
 +</resources>
+diff --git a/app/src/main/res/values-in/strings_about.xml b/app/src/main/res/values-in/strings_about.xml
+index 1fdba7157a6debcafc66af63d348eda7063b1a37..9ba14d88f2343f04aacad01641bc6c3498614e76 100644
+--- a/app/src/main/res/values-in/strings_about.xml
++++ b/app/src/main/res/values-in/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Versi %1$s (api dan provider); menyambung ke layanan pembantu lokal lewat API resmi hanya jika Shizuku terpasang, berjalan, dan diizinkan di perangkat. %2$s</string>
+     <string name="licenses_note_mcp_logos">Glif ikon garis merek di halaman katalog, daftar, dan pengelolaan layanan berlisensi CC0 1.0; setiap logo merek tetap milik mereknya dan hanya dipakai untuk menandai layanan yang dapat disambungkan.</string>
+     <string name="licenses_note_lobe">Lobe Icons versi %1$s; menambahkan logo monokrom layanan AI dan pencarian yang tidak ada di item sebelumnya. %2$s</string>
+-    <string name="licenses_note_sherpa">Versi %1$s (AAR dengan ONNX Runtime tertaut statis, hanya arm64-v8a); pengenalan suara offline di perangkat. %2$s</string>
+-    <string name="licenses_note_onnx">Ditautkan statis oleh sherpa-onnx; mesin inferensi untuk pengenalan offline. %1$s</string>
+     <string name="licenses_note_voice_pack">Tidak disertakan dalam paket; disimpan di ponsel setelah Anda mengunduh paket suara. %1$s</string>
+     <string name="licenses_note_models_dev">Data model bawaan (konteks, penglihatan, panggilan alat, penalaran) dibuat dari datanya. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-in/strings_oml_arch.xml b/app/src/main/res/values-in/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..786147ab1e192c3b462f07c74b09487fdd4011cd
@@ -3214,6 +4651,19 @@ index 0000000000000000000000000000000000000000..786147ab1e192c3b462f07c74b09487f
 +    <string name="oml_arch_reasoning_ultra">Ultra</string>
 +    <string name="oml_arch_reasoning_model_auto">Otomatis model</string>
 +</resources>
+diff --git a/app/src/main/res/values-ja/strings_about.xml b/app/src/main/res/values-ja/strings_about.xml
+index 0139c9c289a3cc4a665336615a2ccae2f9c1b11b..4cd1ef62c01fd871a03cfdb6845d569aca268a43 100644
+--- a/app/src/main/res/values-ja/strings_about.xml
++++ b/app/src/main/res/values-ja/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">バージョン %1$s（api と provider）。端末に Shizuku がインストール・起動・許可されている場合に限り、公式 API でローカルヘルパーサービスに接続します。%2$s</string>
+     <string name="licenses_note_mcp_logos">サービスカタログ・一覧・管理画面のブランドのアウトラインアイコンのグリフ自体は CC0 1.0 です。各ブランドのロゴは各ブランドに帰属し、接続できるサービスの識別にのみ使います。</string>
+     <string name="licenses_note_lobe">Lobe Icons バージョン %1$s。前項にない AI・検索サービスの単色ロゴを補います。%2$s</string>
+-    <string name="licenses_note_sherpa">バージョン %1$s（ONNX Runtime を静的リンクした AAR、arm64-v8a のみ）。端末上のオフライン音声認識。%2$s</string>
+-    <string name="licenses_note_onnx">sherpa-onnx に静的リンクされた、オフライン認識の推論エンジン。%1$s</string>
+     <string name="licenses_note_voice_pack">パッケージには含まれず、音声パックをダウンロードすると端末に保存されます。%1$s</string>
+     <string name="licenses_note_models_dev">内蔵のモデル情報（コンテキスト、画像理解、ツール呼び出し、思考）はこのデータから生成しています。%1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-ja/strings_oml_arch.xml b/app/src/main/res/values-ja/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..3d5de972c97abccb0ba385be9da4d1b05de7d466
@@ -3246,6 +4696,19 @@ index 0000000000000000000000000000000000000000..3d5de972c97abccb0ba385be9da4d1b0
 +    <string name="oml_arch_reasoning_ultra">ウルトラ</string>
 +    <string name="oml_arch_reasoning_model_auto">モデルの自動設定</string>
 +</resources>
+diff --git a/app/src/main/res/values-ko/strings_about.xml b/app/src/main/res/values-ko/strings_about.xml
+index fda64094becd6178a4dc2c66e44f17b671109538..66e6818e8797343a955a1404681ea3eb5e393c2d 100644
+--- a/app/src/main/res/values-ko/strings_about.xml
++++ b/app/src/main/res/values-ko/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">버전 %1$s(api 및 provider). 기기에 Shizuku가 설치·실행·승인된 경우에만 공식 API로 로컬 도우미 서비스에 연결합니다. %2$s</string>
+     <string name="licenses_note_mcp_logos">서비스 카탈로그·목록·관리 화면의 브랜드 윤곽 아이콘 글리프 자체는 CC0 1.0입니다. 각 브랜드 로고는 해당 브랜드의 소유이며 연결 가능한 서비스를 표시하는 데만 씁니다.</string>
+     <string name="licenses_note_lobe">Lobe Icons 버전 %1$s. 앞 항목에 없는 AI·검색 서비스의 단색 로고를 보충합니다. %2$s</string>
+-    <string name="licenses_note_sherpa">버전 %1$s(ONNX Runtime을 정적 링크한 AAR, arm64-v8a만). 기기 내 오프라인 음성 인식. %2$s</string>
+-    <string name="licenses_note_onnx">sherpa-onnx에 정적 링크된 오프라인 인식용 추론 엔진. %1$s</string>
+     <string name="licenses_note_voice_pack">설치 패키지에 포함되지 않으며 음성 팩을 내려받으면 휴대폰에 저장됩니다. %1$s</string>
+     <string name="licenses_note_models_dev">내장 모델 정보(컨텍스트, 이미지 이해, 도구 호출, 추론)는 이 데이터로 생성합니다. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-ko/strings_oml_arch.xml b/app/src/main/res/values-ko/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..57c1d8aceefce34054c00e973b92fc4a359bccdc
@@ -3278,6 +4741,19 @@ index 0000000000000000000000000000000000000000..57c1d8aceefce34054c00e973b92fc4a
 +    <string name="oml_arch_reasoning_ultra">울트라</string>
 +    <string name="oml_arch_reasoning_model_auto">모델 자동</string>
 +</resources>
+diff --git a/app/src/main/res/values-pt/strings_about.xml b/app/src/main/res/values-pt/strings_about.xml
+index 36e639360ea3540dae33025bc35ac3b1d8659438..a430ba55c90b083ca4a0501181c228da9d1e1482 100644
+--- a/app/src/main/res/values-pt/strings_about.xml
++++ b/app/src/main/res/values-pt/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Versão %1$s (api e provider); conecta-se ao serviço auxiliar local pela API oficial somente quando o Shizuku está instalado, em execução e autorizado no aparelho. %2$s</string>
+     <string name="licenses_note_mcp_logos">Os glifos dos ícones de contorno de marcas nas páginas de catálogo, lista e gerenciamento de serviços são CC0 1.0; cada marca continua pertencendo ao seu titular e é usada só para identificar serviços conectáveis.</string>
+     <string name="licenses_note_lobe">Lobe Icons versão %1$s; acrescenta logotipos monocromáticos de serviços de IA e busca que faltam no item anterior. %2$s</string>
+-    <string name="licenses_note_sherpa">Versão %1$s (AAR com ONNX Runtime vinculado estaticamente, só arm64-v8a); reconhecimento de voz offline no aparelho. %2$s</string>
+-    <string name="licenses_note_onnx">Vinculado estaticamente pelo sherpa-onnx; o mecanismo de inferência do reconhecimento offline. %1$s</string>
+     <string name="licenses_note_voice_pack">Não vem no pacote; fica guardado no telefone depois que você baixa o pacote de voz. %1$s</string>
+     <string name="licenses_note_models_dev">Os dados de modelos embutidos (contexto, visão, chamadas de ferramentas, raciocínio) são gerados a partir dos dados dele. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-pt/strings_oml_arch.xml b/app/src/main/res/values-pt/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..165854b5dbb73c261e70c5d1de1201dc8b2e73e1
@@ -3310,6 +4786,19 @@ index 0000000000000000000000000000000000000000..165854b5dbb73c261e70c5d1de1201dc
 +    <string name="oml_arch_reasoning_ultra">Ultra</string>
 +    <string name="oml_arch_reasoning_model_auto">Automático do modelo</string>
 +</resources>
+diff --git a/app/src/main/res/values-ru/strings_about.xml b/app/src/main/res/values-ru/strings_about.xml
+index 796f91697909f99cd6aa885fe52cc38a8476489f..b2778dcfd9df0c7adb4e548ef09478b297c6900c 100644
+--- a/app/src/main/res/values-ru/strings_about.xml
++++ b/app/src/main/res/values-ru/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Версия %1$s (api и provider); подключается к локальной вспомогательной службе через официальный API, только если Shizuku установлен, запущен и разрешён на устройстве. %2$s</string>
+     <string name="licenses_note_mcp_logos">Сами глифы контурных значков брендов на страницах каталога, списка и управления сервисами распространяются по CC0 1.0; знаки брендов принадлежат их владельцам и служат только для обозначения подключаемых сервисов.</string>
+     <string name="licenses_note_lobe">Lobe Icons версии %1$s; добавляет монохромные знаки сервисов ИИ и поиска, которых нет в предыдущем пункте. %2$s</string>
+-    <string name="licenses_note_sherpa">Версия %1$s (AAR со статически скомпонованным ONNX Runtime, только arm64-v8a); офлайн-распознавание речи на устройстве. %2$s</string>
+-    <string name="licenses_note_onnx">Статически скомпонован в sherpa-onnx; движок вывода для офлайн-распознавания. %1$s</string>
+     <string name="licenses_note_voice_pack">Не входит в пакет; хранится на телефоне после загрузки голосового пакета. %1$s</string>
+     <string name="licenses_note_models_dev">Встроенные сведения о моделях (контекст, зрение, вызов инструментов, рассуждение) созданы из его данных. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-ru/strings_oml_arch.xml b/app/src/main/res/values-ru/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..29a1be21c209a27121c2b8463e136ee116496ded
@@ -3342,6 +4831,19 @@ index 0000000000000000000000000000000000000000..29a1be21c209a27121c2b8463e136ee1
 +    <string name="oml_arch_reasoning_ultra">Ультра</string>
 +    <string name="oml_arch_reasoning_model_auto">Авто модели</string>
 +</resources>
+diff --git a/app/src/main/res/values-tr/strings_about.xml b/app/src/main/res/values-tr/strings_about.xml
+index be4f99f4e613d4fb2315ff69ea526749bdd7f7eb..94bac939159f8997507a418bad8ca8ffac086ec7 100644
+--- a/app/src/main/res/values-tr/strings_about.xml
++++ b/app/src/main/res/values-tr/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Sürüm %1$s (api ve provider); yalnızca Shizuku cihazda kurulu, çalışır ve yetkili olduğunda resmi API ile yerel yardımcı hizmete bağlanır. %2$s</string>
+     <string name="licenses_note_mcp_logos">Hizmet kataloğu, listesi ve yönetim sayfalarındaki marka anahat simgelerinin glifleri CC0 1.0’dır; her marka logosu yine kendi sahibine aittir ve yalnızca bağlanabilir hizmetleri tanıtmak için kullanılır.</string>
+     <string name="licenses_note_lobe">Lobe Icons sürüm %1$s; önceki öğede bulunmayan yapay zekâ ve arama hizmetlerinin tek renkli logolarını ekler. %2$s</string>
+-    <string name="licenses_note_sherpa">Sürüm %1$s (ONNX Runtime statik bağlı AAR, yalnızca arm64-v8a); cihazda çevrimdışı konuşma tanıma. %2$s</string>
+-    <string name="licenses_note_onnx">sherpa-onnx tarafından statik olarak bağlanır; çevrimdışı tanımanın çıkarım motoru. %1$s</string>
+     <string name="licenses_note_voice_pack">Pakete dahil değildir; ses paketini indirdikten sonra telefonda saklanır. %1$s</string>
+     <string name="licenses_note_models_dev">Yerleşik model bilgileri (bağlam, görsel anlama, araç çağırma, akıl yürütme) bunun verilerinden üretilir. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-tr/strings_oml_arch.xml b/app/src/main/res/values-tr/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..7feb21ab2165e34e09956eef6da554f6e6c3067c
@@ -3374,6 +4876,19 @@ index 0000000000000000000000000000000000000000..7feb21ab2165e34e09956eef6da554f6
 +    <string name="oml_arch_reasoning_ultra">Ultra</string>
 +    <string name="oml_arch_reasoning_model_auto">Model otomatik</string>
 +</resources>
+diff --git a/app/src/main/res/values-vi/strings_about.xml b/app/src/main/res/values-vi/strings_about.xml
+index ae727753a1e260302cb913ba44ec746c2f2670c6..190f7a379ea2b5b6ccc0a48628af02abcfe71c00 100644
+--- a/app/src/main/res/values-vi/strings_about.xml
++++ b/app/src/main/res/values-vi/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">Phiên bản %1$s (api và provider); chỉ kết nối dịch vụ trợ giúp cục bộ qua API chính thức khi Shizuku đã được cài, đang chạy và được cấp quyền trên máy. %2$s</string>
+     <string name="licenses_note_mcp_logos">Bản thân glyph biểu tượng đường viền thương hiệu trên các trang danh mục, danh sách và quản lý dịch vụ dùng CC0 1.0; logo của từng thương hiệu vẫn thuộc về thương hiệu đó và chỉ dùng để nhận diện các dịch vụ có thể kết nối.</string>
+     <string name="licenses_note_lobe">Lobe Icons phiên bản %1$s; bổ sung logo đơn sắc của các dịch vụ AI và tìm kiếm mà mục trước chưa có. %2$s</string>
+-    <string name="licenses_note_sherpa">Phiên bản %1$s (AAR liên kết tĩnh ONNX Runtime, chỉ arm64-v8a); nhận dạng giọng nói ngoại tuyến trên máy. %2$s</string>
+-    <string name="licenses_note_onnx">Được sherpa-onnx liên kết tĩnh; công cụ suy luận cho nhận dạng ngoại tuyến. %1$s</string>
+     <string name="licenses_note_voice_pack">Không đi kèm gói cài đặt; được lưu trên điện thoại sau khi bạn tải gói giọng nói. %1$s</string>
+     <string name="licenses_note_models_dev">Dữ liệu mô hình tích hợp (ngữ cảnh, xem ảnh, gọi công cụ, suy luận) được tạo từ dữ liệu của nó. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-vi/strings_oml_arch.xml b/app/src/main/res/values-vi/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..370d1a6566f52efd0e0739e74a3565048b139bcc
@@ -3406,6 +4921,19 @@ index 0000000000000000000000000000000000000000..370d1a6566f52efd0e0739e74a356504
 +    <string name="oml_arch_reasoning_ultra">Cực cao</string>
 +    <string name="oml_arch_reasoning_model_auto">Mô hình tự chọn</string>
 +</resources>
+diff --git a/app/src/main/res/values-zh/strings_about.xml b/app/src/main/res/values-zh/strings_about.xml
+index cc28878c2ce0f665a4bbd37ce6d76f0c48f069d1..78fd5442c23c7c8373dad8d9cdac0c1a50072707 100644
+--- a/app/src/main/res/values-zh/strings_about.xml
++++ b/app/src/main/res/values-zh/strings_about.xml
+@@ -128,8 +128,6 @@
+     <string name="licenses_note_shizuku">版本 %1$s（api 与 provider），仅在设备已安装、启动并授权 Shizuku 时按官方 API 绑定本地助手服务。%2$s</string>
+     <string name="licenses_note_mcp_logos">服务目录/列表/管理页的品牌轮廓图标字形本体为 CC0 1.0；各品牌标志仍归各自品牌所有，仅用于「可连接的服务」标识。</string>
+     <string name="licenses_note_lobe">Lobe Icons 版本 %1$s，补上前一项没有的 AI/搜索服务单色标志。%2$s</string>
+-    <string name="licenses_note_sherpa">版本 %1$s（静态链接 ONNX Runtime 的 AAR，只带 arm64-v8a），本机离线语音识别。%2$s</string>
+-    <string name="licenses_note_onnx">由 sherpa-onnx 静态链接，离线识别的推理引擎。%1$s</string>
+     <string name="licenses_note_voice_pack">不随安装包发布，下载语音包后存在手机上。%1$s</string>
+     <string name="licenses_note_models_dev">内置的模型资料（上下文、看图、工具调用、思考）由它的数据生成。%1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values-zh/strings_oml_arch.xml b/app/src/main/res/values-zh/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..a4f9403b8bd9eaee75d257e1f3154177f52bc269
@@ -3438,6 +4966,19 @@ index 0000000000000000000000000000000000000000..a4f9403b8bd9eaee75d257e1f3154177
 +    <string name="oml_arch_reasoning_ultra">极高</string>
 +    <string name="oml_arch_reasoning_model_auto">模型自动</string>
 +</resources>
+diff --git a/app/src/main/res/values/strings_about.xml b/app/src/main/res/values/strings_about.xml
+index 4bfbdb76d1b3a2e2e67fd9b38f746a7c6ab015c6..437d02fe7890b7db4e8cb17acc7fc0448a8b1bc2 100644
+--- a/app/src/main/res/values/strings_about.xml
++++ b/app/src/main/res/values/strings_about.xml
+@@ -129,8 +129,6 @@
+     <string name="licenses_note_shizuku">Version %1$s (api and provider); binds the local helper service through the official API only when Shizuku is installed, running and authorized on the device. %2$s</string>
+     <string name="licenses_note_mcp_logos">The brand outline icon glyphs on the service catalog, list and management pages are CC0 1.0; each brand mark still belongs to its brand and is used only to identify connectable services.</string>
+     <string name="licenses_note_lobe">Lobe Icons version %1$s; adds monochrome marks for AI and search services missing from the previous item. %2$s</string>
+-    <string name="licenses_note_sherpa">Version %1$s (AAR with ONNX Runtime statically linked, arm64-v8a only); on-device offline speech recognition. %2$s</string>
+-    <string name="licenses_note_onnx">Statically linked by sherpa-onnx; the inference engine for offline recognition. %1$s</string>
+     <string name="licenses_note_voice_pack">Not included in the package; stored on the phone after you download the voice pack. %1$s</string>
+     <string name="licenses_note_models_dev">The built-in model facts (context, vision, tool calls, reasoning) are generated from its data. %1$s</string>
+ </resources>
 diff --git a/app/src/main/res/values/strings_oml_arch.xml b/app/src/main/res/values/strings_oml_arch.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..22d8811ac640c8525600d9a0f6e8a4d859c381bc
@@ -3641,6 +5182,80 @@ index 1ffc064dc44b90209dd796711af078c11911a52f..deb97e7b26207005768b89f8495e9674
 +        return (0 until nodes.length).any { (nodes.item(it) as Element).getAttributeNS(androidNs, "name") == name }
 +    }
  }
+diff --git a/app/src/test/java/com/wangzan101/mika/cap/phone/a11y/StillFrameReadTest.kt b/app/src/test/java/com/wangzan101/mika/cap/phone/a11y/StillFrameReadTest.kt
+deleted file mode 100644
+index ffba48309d6d46cf870b14c7910427e6f328add5..0000000000000000000000000000000000000000
+--- a/app/src/test/java/com/wangzan101/mika/cap/phone/a11y/StillFrameReadTest.kt
++++ /dev/null
+@@ -1,68 +0,0 @@
+-package com.wangzan101.mika.cap.phone.a11y
+-
+-import com.wangzan101.mika.cap.phone.display.FrameMath
+-import kotlinx.coroutines.test.runTest
+-import org.junit.Assert.assertEquals
+-import org.junit.Assert.assertFalse
+-import org.junit.Assert.assertNull
+-import org.junit.Assert.assertTrue
+-import org.junit.Test
+-
+-class StillFrameReadTest {
+-    private val cells = FrameMath.GRID_W * FrameMath.GRID_H
+-    private val pageA = IntArray(cells) { 200 }
+-    private val pageB = IntArray(cells) { 20 }
+-    /** 每 50 ms 都不一样的过渡帧(页面在滑入、键盘在升起)。 */
+-    private fun moving(t: Long) = IntArray(cells) { ((t / 50 * 37 + it * 11) % 256).toInt() }
+-    /** A 页上有一小块一直在动(动图头像):只动几格。 */
+-    private fun animatedA(t: Long) = pageA.copyOf().also { f -> for (i in 0 until 4) f[i] = if ((t / 100) % 2 == 0L) 0 else 255 }
+-
+-    private class Clock { var now = 0L }
+-
+-    @Test fun waitsForTheTransitionToEndBeforeReading() = runTest {
+-        val c = Clock()
+-        val frame = { if (c.now < 500) moving(c.now) else pageA }
+-        var readAt = -1L
+-        val r = StillFrameRead.read({ c.now }, { c.now += it }, frame) { readAt = c.now; "lines" }
+-        assertEquals("lines", r)
+-        assertTrue("read at $readAt", readAt >= 500)
+-    }
+-
+-    @Test fun smallAnimationsDoNotDiscardTheText() = runTest {
+-        val c = Clock()
+-        // 头像一直在动:等到上限就认,认完只有那几格变了,照用
+-        val r = StillFrameRead.read({ c.now }, { c.now += it }, { animatedA(c.now) }) { c.now += 300; "lines" }
+-        assertEquals("lines", r)
+-        assertTrue(c.now <= StillFrameRead.STILL_CAP_MS + 400)
+-    }
+-
+-    @Test fun pageSwitchDuringRecognitionReadsAgainOnTheNewPage() = runTest {
+-        val c = Clock()
+-        var reads = 0
+-        // 第一次认的时候换了页:丢掉,按新的一页再认
+-        val r = StillFrameRead.read({ c.now }, { c.now += it }, { if (reads == 0 || c.now < 1_000) pageA else pageB }) {
+-            reads++
+-            if (reads == 1) c.now = 1_000
+-            "read $reads"
+-        }
+-        assertEquals("read 2", r)
+-        // 一直在整页变:认两次都对不上,不给
+-        var n = 0
+-        assertNull(StillFrameRead.read({ c.now }, { c.now += it }, { if (n % 2 == 0) pageA else pageB }) { n++; "x" })
+-    }
+-
+-    @Test fun noFrameMeansNothingToRead() = runTest {
+-        val c = Clock()
+-        assertNull(StillFrameRead.read<String>({ c.now }, { c.now += it }, { null }) { null })
+-        assertTrue(StillFrameRead.awaitStill({ c.now }, { c.now += it }, { null }))
+-        assertFalse(StillFrameRead.awaitStill({ c.now }, { c.now += it }, { moving(c.now) }))
+-    }
+-
+-    @Test fun pageChangedNeedsAQuarterOfTheScreen() {
+-        val few = pageA.copyOf().also { for (i in 0 until 10) it[i] = 0 }
+-        assertTrue(FrameMath.differs(pageA, few))
+-        assertFalse(FrameMath.pageChanged(pageA, few))
+-        assertTrue(FrameMath.pageChanged(pageA, pageB))
+-        assertFalse(FrameMath.pageChanged(null, pageB))
+-    }
+-}
 diff --git a/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt b/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt
 index 0f24faaf98d8beb98fbe6a98a5e080324ba5d3b9..3416e0f1ebfb43cb59c91b10385159c96b30b86b 100644
 --- a/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt
@@ -4217,6 +5832,100 @@ index ef85d33da4b6d19fa6f82fe4c15b999c2df91cd2..b8a022d78d9fa84489c67773e209757c
          assertEquals("false", s.getAttributeNS(ns, "enabled"))
          assertEquals("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", s.getAttributeNS(ns, "permission"))
          val metas = s.getElementsByTagName("meta-data")
+diff --git a/app/src/test/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistryTest.kt b/app/src/test/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistryTest.kt
+index 3905d4bfb494f4b8ae8ddba2c53718a91162eb4e..6a1d2800a4563a26d93cec8ad56016c7ec673450 100644
+--- a/app/src/test/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistryTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/voice/model/VoiceAdapterRegistryTest.kt
+@@ -145,7 +145,6 @@ class VoiceAdapterRegistryTest {
+                 java.io.File("/nonexistent"), com.wangzan101.mika.voice.model.adapters.FakeOnDeviceBackend(),
+             ),
+         )
+-        // 本机语音包要用 App 的文件目录,不在不依赖设备的默认列表里,由 VoiceModelEnvironment.get 加上
+         assertTrue(VoiceAdapterRegistry.defaultSttAdapters().none { it.protocol == SttProtocol.OnDevice })
+ 
+         SttProtocol.entries.forEach { protocol ->
+diff --git a/app/src/test/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackendTest.kt b/app/src/test/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackendTest.kt
+deleted file mode 100644
+index c04ee7712f4c11677b6093355abf0d5cb12a3f4e..0000000000000000000000000000000000000000
+--- a/app/src/test/java/com/wangzan101/mika/voice/ondevice/SherpaOnnxBackendTest.kt
++++ /dev/null
+@@ -1,76 +0,0 @@
+-package com.wangzan101.mika.voice.ondevice
+-
+-import java.io.File
+-import org.junit.Assert.assertEquals
+-import org.junit.Assert.assertFalse
+-import org.junit.Assert.assertTrue
+-import org.junit.Assert.fail
+-import org.junit.Test
+-
+-/** 只测按 role 拼配置这一段(纯 Kotlin 数据类,不加载原生库)。 */
+-class SherpaOnnxBackendTest {
+-
+-    private val catalog = VoicePackCatalog.parse(
+-        File("src/main/assets/voice-models/catalog.json").readText(),
+-    ) { _, _ -> true }
+-
+-    private fun installed(id: String) = InstalledVoicePack(catalog.entry(id)!!, File("/packs/$id/1"))
+-
+-    @Test
+-    fun everyBundledPackIsSupported() {
+-        val backend = SherpaOnnxBackend()
+-        catalog.packs.forEach {
+-            assertEquals(it.id, SherpaOnnxBackend.ID, it.backend)
+-            assertTrue(it.id, backend.supports(it.family))
+-        }
+-        assertFalse(backend.supports("paraformer"))
+-    }
+-
+-    @Test
+-    fun senseVoiceMapsModelAndTokensByRole() {
+-        val m = SherpaOnnxBackend.modelConfig(installed("sensevoice-small-int8"), EngineOptions(3))
+-        assertEquals("/packs/sensevoice-small-int8/1/model.int8.onnx", m.senseVoice.model)
+-        assertEquals("", m.senseVoice.language)
+-        assertEquals("/packs/sensevoice-small-int8/1/tokens.txt", m.tokens)
+-        assertEquals(3, m.numThreads)
+-        assertEquals("", m.whisper.encoder)
+-    }
+-
+-    @Test
+-    fun whisperMapsEncoderDecoderAndAutoLanguage() {
+-        val m = SherpaOnnxBackend.modelConfig(installed("whisper-base-int8"), EngineOptions(2))
+-        assertEquals("/packs/whisper-base-int8/1/base-encoder.int8.onnx", m.whisper.encoder)
+-        assertEquals("/packs/whisper-base-int8/1/base-decoder.int8.onnx", m.whisper.decoder)
+-        assertEquals("", m.whisper.language)
+-        assertEquals("transcribe", m.whisper.task)
+-        assertEquals("/packs/whisper-base-int8/1/base-tokens.txt", m.tokens)
+-    }
+-
+-    @Test
+-    fun dolphinMapsModel() {
+-        val m = SherpaOnnxBackend.modelConfig(installed("dolphin-base-ctc-int8"), EngineOptions(4))
+-        assertEquals("/packs/dolphin-base-ctc-int8/1/model.int8.onnx", m.dolphin.model)
+-        assertEquals("/packs/dolphin-base-ctc-int8/1/tokens.txt", m.tokens)
+-        assertEquals("", m.senseVoice.model)
+-    }
+-
+-    @Test
+-    fun unknownFamilyIsUnsupported() {
+-        val p = installed("dolphin-base-ctc-int8")
+-        try {
+-            SherpaOnnxBackend.modelConfig(p.copy(entry = p.entry.copy(family = "paraformer")), EngineOptions(1))
+-            fail()
+-        } catch (e: OnDeviceSttException) {
+-            assertEquals(OnDeviceSttException.Kind.Unsupported, e.kind)
+-        }
+-    }
+-
+-    @Test
+-    fun pcmToFloatScalesBy32768() {
+-        val f = SherpaOnnxBackend.toFloat(shortArrayOf(0, 16384, Short.MIN_VALUE, Short.MAX_VALUE))
+-        assertEquals(0f, f[0])
+-        assertEquals(0.5f, f[1])
+-        assertEquals(-1f, f[2])
+-        assertEquals(32767f / 32768f, f[3])
+-    }
+-}
 diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchAttachments.kt b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchAttachments.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..81f56ec3ccdc802f214cfc718e6e5f037535706d
@@ -4752,3 +6461,73 @@ index d41b65dd0ecca05a1c36b06bc373c8970e700744..769adadd394699cd4237330c809a2b40
 -service	com.wangzan101.mika.telegram.TelegramService
 -service	com.wangzan101.mika.voicecall.VoiceCallService
 -service	com.wangzan101.mika.wechat.WechatService
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 3107c5998a768b6d13b9bca796b8aa0719488c9f..731afa2eaa0dbe6de1aa432c6f583721b3a00160 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -19,7 +19,6 @@ xz = "1.10"
+ conscrypt = "2.7.0"
+ commonmark = "0.30.1"
+ jsoup = "1.18.3"
+-mlkitTextRecognition = "16.0.1"
+ zxing = "3.5.3"
+ shizuku = "13.1.5"
+ otelProto = "1.11.1-alpha"
+@@ -55,8 +54,6 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+ commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+ commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+ commonmark-ext-gfm-strikethrough = { module = "org.commonmark:commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
+-mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitTextRecognition" }
+-mlkit-text-recognition-chinese = { module = "com.google.mlkit:text-recognition-chinese", version.ref = "mlkitTextRecognition" }
+ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+ shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+ shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+diff --git a/licenses/THIRD_PARTY_NOTICES.md b/licenses/THIRD_PARTY_NOTICES.md
+index e50304eccc045c6b7d784080748b587bb63570c0..80b594256da95d7933a9e9a50c325c1d5279caaf 100644
+--- a/licenses/THIRD_PARTY_NOTICES.md
++++ b/licenses/THIRD_PARTY_NOTICES.md
+@@ -365,44 +365,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ ```
+ 
+-## sherpa-onnx
+-
+-- Project: https://github.com/k2-fsa/sherpa-onnx
+-- Artifact: `sherpa-onnx-static-link-onnxruntime-2.0.3.aar`(GitHub Release v2.0.3,未修改;放在 `app/libs/sherpa-onnx-2.0.3-static.aar`,SHA-256 见 `app/libs/README.md`)
+-- License: Apache-2.0;Copyright (c) Xiaomi Corporation and the k2-fsa/sherpa-onnx contributors
+-- Usage: 以库的形式依赖,未修改其代码;本机离线语音识别(`OfflineRecognizer`)。只打包 arm64-v8a 的原生库。
+-
+-## ONNX Runtime
+-
+-- Project: https://github.com/microsoft/onnxruntime
+-- Version: 由 sherpa-onnx 2.0.3 官方构建静态链接进 `libsherpa-onnx-jni.so`
+-- License: MIT;Copyright (c) Microsoft Corporation
+-- Usage: sherpa-onnx 的推理引擎,随 sherpa-onnx 一起发布,未修改。
+-
+-```
+-MIT License
+-
+-Copyright (c) Microsoft Corporation
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-```
+-
+ ## SenseVoice Small(离线识别语音包)
+ 
+ - Project: https://github.com/FunAudioLLM/SenseVoice(FunAudioLLM,阿里巴巴集团通义实验室);ONNX 转换:k2-fsa/sherpa-onnx
