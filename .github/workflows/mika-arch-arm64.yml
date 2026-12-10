@@ -2,16 +2,16 @@ name: Mika Arch OML arm64-v8a test candidate
 
 on:
   push:
-    tags: ['mika-oml/signed-v0.1.58-oml.1']
+    tags: ['mika-oml/signed-v0.1.58-oml.2']
 
 permissions:
   contents: read
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: e2c6ba4cfc7c955667be80fa6afe383cdc3cf7c3
-  MIKA_VERSION: 0.1.58-oml.1
-  MIKA_CODE: '60'
+  MIKA_TREE: c91b16075dca54defde9bbc2426709b641be5e79
+  MIKA_VERSION: 0.1.58-oml.2
+  MIKA_CODE: '61'
 
 jobs:
   assemble:
@@ -41,10 +41,12 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/mika-arch-0.1.58-oml.1.patch
+          git apply --index ../.github/ci/mika-arch-0.1.58-oml.2.patch
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned Mika Arch OML test changes.'
-          ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArchChatTest' :app:assembleRelease
+          ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArch*Test' \
+            :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
+            :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
           cp app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk "$RUNNER_TEMP/unsigned/Mika-unsigned.apk"
           (
@@ -96,10 +98,11 @@ jobs:
           "$sdk/aapt2" dump badging Mika-unsigned.apk > badging.txt
           grep -Fq "package: name='dev.omalauncher.mika' versionCode='$MIKA_CODE' versionName='$MIKA_VERSION'" badging.txt
           grep -Fxq "native-code: 'arm64-v8a'" badging.txt
-          ! grep -q '^application-debuggable' badging.txt
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
           "$sdk/aapt2" dump xmltree --file AndroidManifest.xml Mika-unsigned.apk > manifest.txt
           grep -Fq 'dev.omalauncher.oml.permission.ARCH_CHAT' manifest.txt
-          grep -Fq 'com.wangzan101.mika.oml.ui.OmlArchActivity' manifest.txt
+          grep -Fq 'com.wangzan101.mika.ui.MainActivity' manifest.txt
+          if grep -Fq 'com.wangzan101.mika.oml.ui.OmlArchActivity' manifest.txt; then exit 1; fi
           "$sdk/zipalign" -P 16 -f 4 Mika-unsigned.apk "$RUNNER_TEMP/Mika-aligned.apk"
       - name: Sign with the permanent OML certificate
         shell: bash
@@ -162,5 +165,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "Mika OML $MIKA_VERSION (POCO test)" \
-            --notes 'First Arch OML test. Install the matching OML .23 update without uninstalling OML, then install Mika separately. Uses the existing OML Arch and its Codex and Qwen CLIs.'
+            --notes 'Обновление Mika для теста на POCO. Установите поверх Mika OML .1. Обновлять OML .23 не нужно. В обычном чате откройте выбор основной модели и выберите Codex · OML или Qwen · OML.'
           [ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
