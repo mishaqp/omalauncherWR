@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.14
+  group: owl-signed-v0.1.58-oml.15
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: b501ab9b4e4a41888ff7b7b781c4996bb80f1e81
-  MIKA_SOURCE: 3c9e04ef8316d492b1a3bc02807ba6e896d425b1
-  MIKA_VERSION: 0.1.58-oml.14
-  MIKA_CODE: '73'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.14
+  MIKA_TREE: d905215a6464739af866e87356673185ebfa2a68
+  MIKA_SOURCE: 7cc3152feb9e14a0858aa3ab245c2d1b0aca886b
+  MIKA_VERSION: 0.1.58-oml.15
+  MIKA_CODE: '74'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.15
 
 jobs:
   assemble:
@@ -47,14 +47,14 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.14.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.15.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
           ./gradlew --console=plain --max-workers=2 --continue :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
             --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' --tests '*OmlArchZipPreviewTest' --tests '*ChatUsageEntryTest' \
-            --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' --tests '*StockAgentRunnerTest' --tests '*StockDocumentsTest' \
+            --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' --tests '*StockAgentRunnerTest' --tests '*StockDocumentsTest' --tests '*ArchTaskMemoryTest' \
             :app:compileDebugAndroidTestKotlin :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
           for output in app-arm64-v8a-release-unsigned.apk app-universal-release-unsigned.apk app-release-unsigned.apk; do
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --index ../.github/ci/owl-0.1.58-oml.14.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.15.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
@@ -266,5 +266,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Для оригинального OmaLauncher 1.19.0 с Vector. Установите поверх owl .13 и перезапустите OmaLauncher. Исправлена обработка запросов, в которых Codex или Qwen добавляет пояснение перед чтением каталога или диагностической командой Arch. В журнале отображается результат вызова инструмента.'
+            --notes 'Для оригинального OmaLauncher с Vector. Версия сохраняет прогресс прерванной задачи для продолжения с Codex или Qwen, запоминает вложения в чате и позволяет добавить модель с глубиной размышлений в избранное. Во время работы виден текущий шаг. Установите поверх owl .14 и перезапустите OmaLauncher.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
