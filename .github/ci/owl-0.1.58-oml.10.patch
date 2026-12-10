@@ -7328,7 +7328,7 @@ index 0000000000000000000000000000000000000000..af0298d124727828ec0d9f96d4014284
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchPaths.kt b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchPaths.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..b54ddb6041964b8fb9dd2b9d7760afab1e9f3816
+index 0000000000000000000000000000000000000000..48b83000ded20ad3659ec10f8348d60faf9bfeb1
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchPaths.kt
 @@ -0,0 +1,38 @@
@@ -7354,7 +7354,7 @@ index 0000000000000000000000000000000000000000..b54ddb6041964b8fb9dd2b9d7760afab
 +    // Only the pinned launcher's private bindings and ordinary projects under guest HOME.
 +    fun components(path: String): List<String> {
 +        require(path.length <= 512)
-+        val root = roots.firstOrNull { path == it || path.startsWith("$it/") } ?: error("path")
++        val root = roots.filter { path == it || path.startsWith("$it/") }.maxByOrNull { it.length } ?: error("path")
 +        val prefix = if (root == HOME) listOf("arch", "root") else listOf(root.substringAfterLast('/'))
 +        val tail = if (path == root) emptyList() else path.substring(root.length + 1).split('/')
 +        require(tail.size <= 16 && tail.all(::name))
@@ -15523,10 +15523,10 @@ index 0000000000000000000000000000000000000000..691c03aff816e80d8a1a18804c7b9471
 +}
 diff --git a/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockDocumentsTest.kt b/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockDocumentsTest.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ece64a0590d057e185a2a11658ecf24706f3c973
+index 0000000000000000000000000000000000000000..0124c2d97f22bacab9d5850a3b28762be386121e
 --- /dev/null
 +++ b/app/src/test/java/com/wangzan101/mika/stockarch/runtime/StockDocumentsTest.kt
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,50 @@
 +package com.wangzan101.mika.stockarch.runtime
 +
 +import com.wangzan101.mika.stockarch.files.ArchPaths
@@ -15567,6 +15567,9 @@ index 0000000000000000000000000000000000000000..ece64a0590d057e185a2a11658ecf247
 +        val root = ArchPaths.WIDGETS
 +        assertEquals(listOf("widgets","hello.owl"), ArchPaths.components("$root/hello.owl"))
 +        assertEquals(listOf("arch","root","my project","file"), ArchPaths.components("/root/my project/file"))
++        assertEquals(listOf("style", "style.toml"), ArchPaths.components("${ArchPaths.STYLE}/style.toml"))
++        assertEquals(listOf("themes", "custom"), ArchPaths.components("${ArchPaths.THEMES}/custom"))
++        assertEquals(listOf("home", "layout.toml"), ArchPaths.components("${ArchPaths.LAYOUT}/layout.toml"))
 +        assertFalse(ArchPaths.folderGrant("/root"))
 +        for (bad in listOf("$root/../x", "$root//x", "$root/.private", "${root}2/x", "/root/.ssh/id", "$root/x\u0000")) {
 +            assertFalse(ArchPaths.within(bad, root))
