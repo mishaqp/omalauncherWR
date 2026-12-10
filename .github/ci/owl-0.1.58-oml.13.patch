@@ -1024,10 +1024,10 @@ index 0000000000000000000000000000000000000000..f3edf6891275842d5f4a67f584ab1bf7
 +}
 diff --git a/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt b/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..77dd92f515cc65b91a145581e69563f203f6cde9
+index 0000000000000000000000000000000000000000..2103bd246a0bdc298559a8b4e424d702b138c168
 --- /dev/null
 +++ b/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,90 @@
 +package com.wangzan101.mika.stockarch.files
 +
 +import android.system.Os
@@ -1068,6 +1068,36 @@ index 0000000000000000000000000000000000000000..77dd92f515cc65b91a145581e69563f2
 +            assertTrue(runCatching { WorkspacePaths.phone("/sdcard/Android/data/another.app/files/a.txt") }.isFailure)
 +            assertTrue(runCatching { WorkspacePaths.guest("/sdcard/Documents/a.txt") }.isFailure)
 +        } finally { dir.deleteRecursively() }
++    }
++
++    @Test fun readsAndEditsAnotherOwnersDocumentOnEmulatedSharedStorage() {
++        val instrumentation = InstrumentationRegistry.getInstrumentation()
++        val pkg = instrumentation.targetContext.packageName
++        require(pkg.matches(Regex("[a-zA-Z0-9_.]+")))
++        val folder = "owl-test-${UUID.randomUUID()}"
++        val path = "/sdcard/Download/$folder/readme.txt"
++        fun shell(line: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
++            instrumentation.uiAutomation.executeShellCommand(line)).bufferedReader().use { it.readText().trim() }
++        val state = shell("appops get --uid $pkg MANAGE_EXTERNAL_STORAGE")
++        val prior = Regex("MANAGE_EXTERNAL_STORAGE: (allow|deny|ignore|foreground|default)").find(state)?.groupValues?.get(1) ?: "default"
++        try {
++            shell("appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow")
++            val deadline = android.os.SystemClock.elapsedRealtime() + 5000
++            while (!phoneWorkspaceGranted() && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
++            assertTrue(phoneWorkspaceGranted())
++            shell("mkdir -p /sdcard/Download/$folder && echo from-shell > $path")
++            val io = WorkspaceFiles(ArchFileStore(android.os.Environment.getExternalStorageDirectory(), WorkspacePaths::phone,
++                preservePosixMode = false))
++            val read = io.handle(JSONObject().put("op","read").put("path",path))
++            assertEquals("from-shell", read.getString("text").trim())
++            assertTrue(io.handle(JSONObject().put("op","write").put("path",path).put("sha",read.getString("sha"))
++                .put("text","edited")).getBoolean("verified"))
++            assertEquals("edited", shell("cat $path"))
++        } finally {
++            shell("rm -f $path")
++            shell("rmdir /sdcard/Download/$folder")
++            shell("appops set --uid $pkg MANAGE_EXTERNAL_STORAGE $prior")
++        }
 +    }
 +
 +    @Test fun usersOptInToTheNewScopeEvenWhenFullModeWasAlreadySaved() {
@@ -8163,10 +8193,10 @@ index 0000000000000000000000000000000000000000..0a1c6a8f07a1ef9d2f2c2c6b428fc2b2
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..22cf23d894f36e7e24e116d827e07b8240662bdc
+index 0000000000000000000000000000000000000000..04397c39402310f961e8c22e28fc251be43c698c
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchFileStore.kt
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,266 @@
 +package com.wangzan101.mika.stockarch.files
 +
 +import android.os.ParcelFileDescriptor
@@ -8177,7 +8207,11 @@ index 0000000000000000000000000000000000000000..22cf23d894f36e7e24e116d827e07b82
 +import com.wangzan101.mika.oml.readOmlFile
 +
 +/** Open each component relative to a held directory descriptor. Never traverse guest symlinks. */
-+internal class ArchFileStore(private val files: File, private val partsFor: (String) -> List<String> = ArchPaths::components) {
++internal class ArchFileStore(
++    private val files: File,
++    private val partsFor: (String) -> List<String> = ArchPaths::components,
++    private val preservePosixMode: Boolean = true,
++) {
 +    private fun open(path: String, flags: Int, mode: Int = 0): ParcelFileDescriptor {
 +        val raw = Os.open(path, flags or O_CLOEXEC or O_NOFOLLOW or O_NONBLOCK, mode)
 +        return try { ParcelFileDescriptor.dup(raw) } finally { Os.close(raw) }
@@ -8415,7 +8449,7 @@ index 0000000000000000000000000000000000000000..22cf23d894f36e7e24e116d827e07b82
 +            try {
 +                ParcelFileDescriptor.AutoCloseOutputStream(output).use { stream ->
 +                    stream.write(bytes)
-+                    if (original != null) Os.fchmod(output.fileDescriptor, original.st_mode and 511)
++                    if (original != null && preservePosixMode) Os.fchmod(output.fileDescriptor, original.st_mode and 511)
 +                    stream.fd.sync()
 +                }
 +                if (original == null) {
@@ -8476,7 +8510,7 @@ index 0000000000000000000000000000000000000000..02014705d2e62a9b68f277b0a11253a0
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchRecovery.kt b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchRecovery.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..e839788a38bebee683c3c5754c3ca1877da83289
+index 0000000000000000000000000000000000000000..994772c0b9a7d806afcad32f0b7d8db3276aa2a4
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/stockarch/files/ArchRecovery.kt
 @@ -0,0 +1,216 @@
@@ -8554,7 +8588,7 @@ index 0000000000000000000000000000000000000000..e839788a38bebee683c3c5754c3ca187
 +            val phone = WorkspacePaths.onPhone(copy.path)
 +            withStockFileEndpoint(app) { endpoint ->
 +                require(endpoint.fileApi >= StockArchWire.FILE_API_WORKSPACE)
-+                val storage = WorkspaceFiles(ArchFileStore(android.os.Environment.getExternalStorageDirectory(), WorkspacePaths::phone))
++                val storage = WorkspaceFiles(ArchFileStore(android.os.Environment.getExternalStorageDirectory(), WorkspacePaths::phone, preservePosixMode = false))
 +                fun execute(req: JSONObject): JSONObject {
 +                    check(grants.workspaceActive())
 +                    req.put("path", copy.path)
@@ -9298,7 +9332,7 @@ index 0000000000000000000000000000000000000000..acf97ff52b19bedd937fb34e337196b1
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/stockarch/files/WorkspaceSession.kt b/app/src/main/java/com/wangzan101/mika/stockarch/files/WorkspaceSession.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc7f2365fdf806abe7e80b2e2282310fc7cd783e
+index 0000000000000000000000000000000000000000..88d63291324383ebaa968a4378fd1ae8617b0763
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/stockarch/files/WorkspaceSession.kt
 @@ -0,0 +1,88 @@
@@ -9320,7 +9354,7 @@ index 0000000000000000000000000000000000000000..bc7f2365fdf806abe7e80b2e2282310f
 +    private val app = context.applicationContext
 +    private val recovery = ArchRecovery(app)
 +    private val grants = ArchAgentPermissions.get(app)
-+    private val phone = WorkspaceFiles(ArchFileStore(Environment.getExternalStorageDirectory(), WorkspacePaths::phone))
++    private val phone = WorkspaceFiles(ArchFileStore(Environment.getExternalStorageDirectory(), WorkspacePaths::phone, preservePosixMode = false))
 +    @Volatile private var active = true
 +    private val observed = HashMap<String, Pair<String, Int>>()
 +    private val epoch = grants.workspaceEpoch
