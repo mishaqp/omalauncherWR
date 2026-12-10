@@ -13,8 +13,8 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 830c5a74e97a810d5a0d732bc81982bc5fd2f8e8
-  MIKA_SOURCE: 1dd33ce6b27d848ea348bbe62eb93a20536f7199
+  MIKA_TREE: 5f10c2f2067f10485132a05748d8a8ba14e4f21a
+  MIKA_SOURCE: 55feeaf6d7baba2030238dc4ecf011b0d5be7675
   MIKA_VERSION: 0.1.58-oml.13
   MIKA_CODE: '72'
   MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.13
@@ -127,13 +127,20 @@ jobs:
           trap 'kill "$emupid" 2>/dev/null || true' EXIT
           timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | tr -d "\r" | grep -qx 1; do sleep 2; done'
           adb shell input keyevent 82
-          ./gradlew --console=plain --max-workers=2 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.stockarch.files.ArchFileStoreDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsUiTest,com.wangzan101.mika.stockarch.files.OwlBackupDeviceTest,com.wangzan101.mika.stockarch.files.WorkspaceDeviceTest
+          ./gradlew --console=plain --max-workers=2 :app:installDebug :app:installDebugAndroidTest
+          adb shell appops set --uid dev.omalauncher.mika MANAGE_EXTERNAL_STORAGE allow
+          classes=com.wangzan101.mika.stockarch.files
+          adb shell am instrument -w -e class "$classes.ArchFileStoreDeviceTest,$classes.ArchPermissionsDeviceTest,$classes.ArchPermissionsUiTest,$classes.OwlBackupDeviceTest,$classes.WorkspaceDeviceTest" \
+            dev.omalauncher.mika.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          adb logcat -d > "$RUNNER_TEMP/instrumentation-logcat.txt"
+          grep -Eq '^OK \(13 tests\)' "$RUNNER_TEMP/instrumentation.txt"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: owl-android-file-diagnostics
           path: |
             mika/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/instrumentation*.txt
             ${{ runner.temp }}/emulator.log
           retention-days: 2
           if-no-files-found: ignore

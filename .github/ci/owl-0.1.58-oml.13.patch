@@ -1024,10 +1024,10 @@ index 0000000000000000000000000000000000000000..f3edf6891275842d5f4a67f584ab1bf7
 +}
 diff --git a/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt b/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2103bd246a0bdc298559a8b4e424d702b138c168
+index 0000000000000000000000000000000000000000..337851d0fd28f954babef6220f74b4677ca23905
 --- /dev/null
 +++ b/app/src/androidTest/java/com/wangzan101/mika/stockarch/files/WorkspaceDeviceTest.kt
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,86 @@
 +package com.wangzan101.mika.stockarch.files
 +
 +import android.system.Os
@@ -1072,31 +1072,27 @@ index 0000000000000000000000000000000000000000..2103bd246a0bdc298559a8b4e424d702
 +
 +    @Test fun readsAndEditsAnotherOwnersDocumentOnEmulatedSharedStorage() {
 +        val instrumentation = InstrumentationRegistry.getInstrumentation()
-+        val pkg = instrumentation.targetContext.packageName
-+        require(pkg.matches(Regex("[a-zA-Z0-9_.]+")))
 +        val folder = "owl-test-${UUID.randomUUID()}"
 +        val path = "/sdcard/Download/$folder/readme.txt"
 +        fun shell(line: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
 +            instrumentation.uiAutomation.executeShellCommand(line)).bufferedReader().use { it.readText().trim() }
-+        val state = shell("appops get --uid $pkg MANAGE_EXTERNAL_STORAGE")
-+        val prior = Regex("MANAGE_EXTERNAL_STORAGE: (allow|deny|ignore|foreground|default)").find(state)?.groupValues?.get(1) ?: "default"
++        // Android may restart owl when its storage permission changes. The test runner grants it before launch.
++        assertTrue("Grant shared storage access before starting instrumentation", phoneWorkspaceGranted())
 +        try {
-+            shell("appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow")
-+            val deadline = android.os.SystemClock.elapsedRealtime() + 5000
-+            while (!phoneWorkspaceGranted() && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
-+            assertTrue(phoneWorkspaceGranted())
-+            shell("mkdir -p /sdcard/Download/$folder && echo from-shell > $path")
++            shell("mkdir -p /sdcard/Download/$folder")
++            shell("cp /system/etc/hosts $path")
++            val expected = shell("cat /system/etc/hosts")
++            assertTrue(expected.isNotBlank())
 +            val io = WorkspaceFiles(ArchFileStore(android.os.Environment.getExternalStorageDirectory(), WorkspacePaths::phone,
 +                preservePosixMode = false))
 +            val read = io.handle(JSONObject().put("op","read").put("path",path))
-+            assertEquals("from-shell", read.getString("text").trim())
++            assertEquals(expected, read.getString("text").trim())
 +            assertTrue(io.handle(JSONObject().put("op","write").put("path",path).put("sha",read.getString("sha"))
 +                .put("text","edited")).getBoolean("verified"))
 +            assertEquals("edited", shell("cat $path"))
 +        } finally {
 +            shell("rm -f $path")
 +            shell("rmdir /sdcard/Download/$folder")
-+            shell("appops set --uid $pkg MANAGE_EXTERNAL_STORAGE $prior")
 +        }
 +    }
 +
