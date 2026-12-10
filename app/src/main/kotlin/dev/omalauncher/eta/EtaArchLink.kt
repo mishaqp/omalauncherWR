@@ -1,0 +1,120 @@
+package dev.omalauncher.eta
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+
+internal object EtaArchLink {
+    const val VERSION = 1
+    const val PERMISSION = "dev.omalauncher.oml.permission.ARCH_CHAT"
+    const val CLIENT = "dev.omalauncher.mika"
+    const val HELLO = 1
+    const val SEND = 2
+    const val STOP = 3
+    const val READY = 10
+    const val STARTED = 11
+    const val TEXT = 12
+    const val DONE = 13
+    const val FAILED = 14
+    const val STOPPED = 15
+    const val VERSION_KEY = "version"
+    const val ID = "id"
+    const val AGENT = "agent"
+    const val CONTENT = "content"
+    const val ARCH = "arch"
+    const val MAX_PROMPT = 4096
+    const val MAX_REPLY = 65_536
+}
+
+internal data class EtaArchRequest(val id: String, val agent: EtaConsoleAgent, val prompt: String)
+
+internal fun etaArchRequest(id: String?, agent: String?, prompt: String?): EtaArchRequest? {
+    if (id == null || !etaLocalCodexThreadIdValid(id)) return null
+    val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == agent } ?: return null
+    if (prompt == null || prompt.length > EtaArchLink.MAX_PROMPT || '\u0000' in prompt || prompt.isBlank()) return null
+    return EtaArchRequest(id, cli, prompt.trim())
+}
+
+internal sealed interface EtaArchEvent {
+    data object Started : EtaArchEvent
+    data class Text(val delta: String) : EtaArchEvent
+    data class Done(val answer: String) : EtaArchEvent
+    data class Failed(val reason: String) : EtaArchEvent
+    data object Stopped : EtaArchEvent
+}
+
+internal class EtaArchRuns(
+    private val scope: CoroutineScope,
+    private val archReady: () -> Boolean,
+    private val runAgent: suspend (EtaArchRequest, suspend (String) -> Unit) -> String,
+) {
+    private data class Active(val owner: Any, val requestId: String, val job: Job)
+
+    private var active: Active? = null
+
+    fun start(owner: Any, request: EtaArchRequest, send: (EtaArchEvent) -> Unit) {
+        if (active != null) {
+            send(EtaArchEvent.Failed("busy"))
+            return
+        }
+        if (!archReady()) {
+            send(EtaArchEvent.Failed("arch_stopped"))
+            return
+        }
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val current = active ?: return@launch
+            var emitted = 0
+            var end: EtaArchEvent = EtaArchEvent.Stopped
+            try {
+                send(EtaArchEvent.Started)
+                val response = runAgent(request) { delta ->
+                    ensureActive()
+                    val portion = delta.etaTextPrefix((EtaArchLink.MAX_REPLY - emitted).coerceAtLeast(0))
+                    if (portion.isNotEmpty()) {
+                        emitted += portion.length
+                        send(EtaArchEvent.Text(portion))
+                    }
+                }
+                ensureActive()
+                end = EtaArchEvent.Done(response.etaTextPrefix(EtaArchLink.MAX_REPLY))
+            } catch (_: CancellationException) {
+                end = EtaArchEvent.Stopped
+            } catch (failure: EtaLocalCodexFailure) {
+                end = EtaArchEvent.Failed(failure.reason)
+            } catch (_: Exception) {
+                end = EtaArchEvent.Failed("run_failed")
+            } finally {
+                if (active === current) {
+                    active = null
+                    send(end)
+                }
+            }
+        }
+        val running = Active(owner, request.id, job)
+        active = running
+        job.invokeOnCompletion { cause ->
+            if (cause is CancellationException) scope.launch {
+                if (active === running) {
+                    active = null
+                    send(EtaArchEvent.Stopped)
+                }
+            }
+        }
+        job.start()
+    }
+
+    fun stop(owner: Any, requestId: String): Boolean {
+        val current = active?.takeIf { it.owner == owner && it.requestId == requestId } ?: return false
+        current.job.cancel()
+        return true
+    }
+
+    fun close() {
+        val current = active
+        active = null
+        current?.job?.cancel()
+    }
+}

@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <permission
+        android:name="dev.omalauncher.oml.permission.ARCH_CHAT"
+        android:protectionLevel="signature" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 17+: widgets and Linux reaching 192.168.x and other local addresses. Asked for
          from a row in settings (LocalNetwork.kt). -->
@@ -40,6 +43,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="dev.omalauncher.mika" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -434,6 +438,11 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".eta.EtaArchLinkService"
+            android:exported="true"
+            android:permission="dev.omalauncher.oml.permission.ARCH_CHAT" />
 
         <service
             android:name=".eta.EtaRunService"
