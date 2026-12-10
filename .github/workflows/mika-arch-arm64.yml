@@ -2,16 +2,17 @@ name: Mika Arch OML arm64-v8a test candidate
 
 on:
   push:
-    tags: ['mika-oml/signed-v0.1.58-oml.3']
+    tags: ['mika-oml/signed-v0.1.58-oml.4']
 
 permissions:
   contents: read
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 18d264c4f848bc6036d5d61f394dbd0ddd178f41
-  MIKA_VERSION: 0.1.58-oml.3
-  MIKA_CODE: '62'
+  MIKA_TREE: 67d778a29878820b980029293631fc76d5e56e81
+  MIKA_SOURCE: 49055eb2b71c702ffa8eb23274eb982063fee083
+  MIKA_VERSION: 0.1.58-oml.4
+  MIKA_CODE: '63'
 
 jobs:
   assemble:
@@ -41,11 +42,12 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/mika-arch-0.1.58-oml.3.patch
+          git apply --index ../.github/ci/mika-arch-0.1.58-oml.4.patch
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned Mika Arch OML test changes.'
           ./gradlew --console=plain --max-workers=2 :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
+            --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' \
             --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' \
             :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
@@ -55,6 +57,7 @@ jobs:
             printf '%s\n' "$GITHUB_SHA" > BUILD-COMMIT
             printf '%s\n' "$MIKA_BASE" > MIKA-BASE
             printf '%s\n' "$MIKA_TREE" > MIKA-TREE
+            printf '%s\n' "$MIKA_SOURCE" > MIKA-SOURCE
             sha256sum Mika-unsigned.apk > SHA256SUMS
           )
       - uses: actions/upload-artifact@v7
@@ -94,6 +97,7 @@ jobs:
           [ "$(cat BUILD-COMMIT)" = "$GITHUB_SHA" ]
           [ "$(cat MIKA-BASE)" = "$MIKA_BASE" ]
           [ "$(cat MIKA-TREE)" = "$MIKA_TREE" ]
+          [ "$(cat MIKA-SOURCE)" = "$MIKA_SOURCE" ]
           sha256sum --strict -c SHA256SUMS
           unzip -tq Mika-unsigned.apk
           "$sdk/aapt2" dump badging Mika-unsigned.apk > badging.txt
@@ -142,7 +146,7 @@ jobs:
           [ "$signed" = "$expected" ]
           "$sdk/aapt2" dump badging "$apk" > apk-badging.txt
           cmp apk-badging.txt "$RUNNER_TEMP/unsigned/badging.txt"
-          cp "$RUNNER_TEMP/unsigned/"{BUILD-COMMIT,MIKA-BASE,MIKA-TREE} .
+          cp "$RUNNER_TEMP/unsigned/"{BUILD-COMMIT,MIKA-BASE,MIKA-TREE,MIKA-SOURCE} .
           sha256sum "$apk" > SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
@@ -172,8 +176,8 @@ jobs:
           [ "$(cat BUILD-COMMIT)" = "$GITHUB_SHA" ]
           sha256sum --strict -c SHA256SUMS
           apk="Mika-OML-$MIKA_VERSION-arm64-v8a.apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE \
+          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "Mika OML $MIKA_VERSION (POCO test)" \
-            --notes 'Обновление Mika для теста на POCO. Установите поверх Mika OML .2, не удаляя приложение. OML .23 не меняется. Обычный чат, история и резервный API сохранены. Встроенный Linux убран из APK. Shizuku доступен вручную в настройках для просмотра списка запускаемых приложений и не выдаётся моделям.'
+            --notes 'Тестовая сборка для POCO. Установите обновлённый OML и Mika поверх прежних версий, не удаляя приложения. В Mika можно выбрать глубину размышлений для каждого чата Codex или Qwen, а также приложить скриншот и текстовый файл. Эти функции используют обновлённый мост OML. История чатов, резервный API и ручной просмотр через Shizuku сохраняются.'
           [ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]

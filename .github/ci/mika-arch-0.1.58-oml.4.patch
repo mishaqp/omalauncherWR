@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index fc78b9b1..86ac987b 100644
+index fc78b9b12b6828f762fba60e66fb6dbb8a7c0f37..b9018ce5377051ab38a56f1a45cb80fd3c03cfae 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -16,16 +16,17 @@ android {
@@ -12,8 +12,8 @@ index fc78b9b1..86ac987b 100644
          targetSdk = 35
 -        versionCode = 59
 -        versionName = "0.1.58"
-+        versionCode = 62
-+        versionName = "0.1.58-oml.3"
++        versionCode = 63
++        versionName = "0.1.58-oml.4"
          testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
          buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
          // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -40,8 +40,127 @@ index fc78b9b1..86ac987b 100644
          )
      }
  
+diff --git a/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt b/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt
+index 5897eff7ab99df3b6f7bfbe3ea753cab101ac10b..bf98a0af63ef66b19078651ed58d14a008b20a0b 100644
+--- a/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt
++++ b/app/src/androidTest/java/com/wangzan101/mika/chat/ui/MainModelChipTest.kt
+@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
+ import androidx.compose.ui.test.performClick
+ import androidx.test.ext.junit.runners.AndroidJUnit4
+ import com.wangzan101.mika.ChineseUi
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
+ import com.wangzan101.mika.settings.ModelChoice
+ import com.wangzan101.mika.ui.theme.MikaTheme
+ import org.junit.Assert.assertEquals
+@@ -70,4 +71,32 @@ class MainModelChipTest {
+         compose.onNodeWithText("主力兜底").performClick()
+         compose.runOnIdle { assertEquals(group, picked) }
+     }
++
++    @Test fun archLevelIsChosenInTheModelSheetWithoutClosingIt() {
++        val codex = ModelChoice.Arch(OmlArchAgent.Codex)
++        val ui = mutableStateOf(MainModelUi(available = true, options = listOf(MainModelOption(codex, "Codex · OML"))))
++        var pickedEffort: String? = null
++        var closed = false
++        compose.setContent {
++            MikaTheme {
++                MainModelSheet(ui.value,
++                    onPick = { ui.value = ui.value.copy(override = it, efforts = listOf("default", "xhigh", "ultra"),
++                        archReasoning = ArchReasoningState.Reported(listOf("default", "xhigh", "ultra"))) },
++                    onMore = {}, onDismiss = { closed = true }, onPickEffort = { pickedEffort = it },
++                )
++            }
++        }
++        compose.onNodeWithText("Codex · OML").performClick()
++        compose.onNodeWithTag("arch-thinking-option-default").assertIsDisplayed().performClick()
++        compose.runOnIdle { assertEquals("default", pickedEffort) }
++        compose.onNodeWithTag("arch-thinking-option-ultra").assertIsDisplayed().performClick()
++        compose.runOnIdle {
++            assertEquals("ultra", pickedEffort)
++            assertTrue(!closed)
++            ui.value = ui.value.copy(effort = "ultra", efforts = emptyList(), archReasoning = ArchReasoningState.Unavailable)
++        }
++        compose.onNodeWithTag("arch-thinking-option-xhigh").assertDoesNotExist()
++        compose.onNodeWithTag("arch-thinking-default").assertIsDisplayed().performClick()
++        compose.runOnIdle { assertNull(pickedEffort) }
++    }
+ }
+diff --git a/app/src/androidTest/java/com/wangzan101/mika/chat/ui/OmlArchComposerTest.kt b/app/src/androidTest/java/com/wangzan101/mika/chat/ui/OmlArchComposerTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5aca2843602f93e00511c69a7bb950d017cc256
+--- /dev/null
++++ b/app/src/androidTest/java/com/wangzan101/mika/chat/ui/OmlArchComposerTest.kt
+@@ -0,0 +1,68 @@
++package com.wangzan101.mika.chat.ui
++
++import android.graphics.Bitmap
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.width
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.test.assertIsDisplayed
++import androidx.compose.ui.test.junit4.createAndroidComposeRule
++import androidx.compose.ui.test.onNodeWithContentDescription
++import androidx.compose.ui.test.onNodeWithTag
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.unit.dp
++import androidx.test.ext.junit.runners.AndroidJUnit4
++import com.wangzan101.mika.R
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachment
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
++import com.wangzan101.mika.oml.ui.OmlArchAttachmentTray
++import com.wangzan101.mika.ui.theme.MikaTheme
++import java.io.ByteArrayOutputStream
++import org.junit.Assert.assertEquals
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++
++@RunWith(AndroidJUnit4::class)
++class OmlArchComposerTest {
++    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
++
++    @Test fun previewsAndStopRemainReachableAt320Dp() {
++        val jpeg = ByteArrayOutputStream().let { output ->
++            val bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
++            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
++            bitmap.recycle()
++            output.toByteArray()
++        }
++        var sends = 0
++        var stops = 0
++        compose.setContent {
++            MikaTheme {
++                Box(Modifier.width(320.dp)) {
++                    var draft by remember {
++                        mutableStateOf(OmlArchAttachments(OmlArchAttachment.Image("screen.png", jpeg),
++                            OmlArchAttachment.Text("note.txt", "Text shown before sending")))
++                    }
++                    Composer(Modifier, "Read these", {}, ComposerMode.Idle, hasHistory = true,
++                        onSend = { sends++ }, onStop = { stops++ }, working = true, blockSend = true,
++                        accessory = { OmlArchAttachmentTray(draft, false, true) { draft = draft.without(it) } })
++                }
++            }
++        }
++        compose.onNodeWithTag("composer-field").assertIsDisplayed()
++        compose.onNodeWithText("screen.png").assertIsDisplayed()
++        compose.onNodeWithText("note.txt").performClick()
++        compose.onNodeWithText("Text shown before sending").assertIsDisplayed()
++        compose.onNodeWithText(compose.activity.getString(R.string.done)).performClick()
++        compose.onNodeWithContentDescription(compose.activity.getString(R.string.attach_remove, "screen.png")).performClick()
++        compose.onNodeWithText("screen.png").assertDoesNotExist()
++        compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_stop)).assertIsDisplayed().performClick()
++        assertEquals(1, stops)
++        assertEquals(0, sends)
++    }
++}
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index fe8df239..23172f73 100644
+index fe8df239c0cb3ab8f89ae89b0860d3d569e12027..23172f73516654ce8f816bab4887d1d7321b6d27 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -1,162 +1,18 @@
@@ -674,7 +793,7 @@ index fe8df239..23172f73 100644
  </manifest>
 diff --git a/app/src/main/aidl/com/wangzan101/mika/oml/IOmlDeviceInfo.aidl b/app/src/main/aidl/com/wangzan101/mika/oml/IOmlDeviceInfo.aidl
 new file mode 100644
-index 00000000..ba5a9890
+index 0000000000000000000000000000000000000000..ba5a9890cef21cd3b6894315d6490ddf91df4280
 --- /dev/null
 +++ b/app/src/main/aidl/com/wangzan101/mika/oml/IOmlDeviceInfo.aidl
 @@ -0,0 +1,6 @@
@@ -685,22 +804,25 @@ index 00000000..ba5a9890
 +    void destroy() = 16777114;
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/MikaApp.kt b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
-index 76012b70..8ced3e94 100644
+index 76012b70f8d07cef007a3631f5c05c224ddfcc33..7178de31da8df88a651364dd2d5d08d7a409df45 100644
 --- a/app/src/main/java/com/wangzan101/mika/MikaApp.kt
 +++ b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
-@@ -634,7 +634,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -634,7 +634,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                  override fun togglePipSoundIn(conversationId: String) { taskState.run(conversationId)?.togglePipSound() }
              },
              conversations,
 -            mainModels = com.wangzan101.mika.chat.ui.ProviderMainModelCatalog(providers),
-+            mainModels = com.wangzan101.mika.chat.ui.OmlMainModelCatalog(com.wangzan101.mika.chat.ui.ProviderMainModelCatalog(providers)),
++            mainModels = com.wangzan101.mika.chat.ui.OmlMainModelCatalog(
++                com.wangzan101.mika.chat.ui.ProviderMainModelCatalog(providers),
++                archReasoningOptions = { agent -> com.wangzan101.mika.oml.OmlArchConnection(app).reasoningOptions(agent) },
++            ),
 +            onArchBlocked = { message ->
 +                android.widget.Toast.makeText(app, tr(message), android.widget.Toast.LENGTH_LONG).show()
 +            },
              // 通话里在等主人回话时,这个对话里的下一句就是回话
              ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
              followUps = followUpQueue.changes,
-@@ -656,7 +659,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -656,7 +662,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
              learning = AppLearningActions(app, memory),
              memoryItems = memory.items(),
              // 附件进对话的工作区,不需要运行环境已准备好:设备支持就给附件按钮
@@ -709,7 +831,7 @@ index 76012b70..8ced3e94 100644
                  .stateIn(scope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
              sharedFiles = taskState.sharedFiles,
              generatedAudios = taskState.audios,
-@@ -694,11 +697,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -694,11 +700,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                      ).toString()
                  }.orEmpty()
              },
@@ -723,7 +845,7 @@ index 76012b70..8ced3e94 100644
              onTeachingBlocked = {
                  android.widget.Toast.makeText(app, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
              },
-@@ -719,21 +722,27 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -719,21 +725,28 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
              workspaceResolver = workspaceResolver,
              // 聊天走前台:和通话共用这条会话的前台与账本;没配思考模型时为 null,发出去会引导去设置
              desk = com.wangzan101.mika.chat.ui.DeskChatDeps(
@@ -733,8 +855,9 @@ index 76012b70..8ced3e94 100644
                  brain = { id, mainOverride ->
 -                    com.wangzan101.mika.frontdesk.deskModel(app,
 +                    if (mainOverride is com.wangzan101.mika.settings.ModelChoice.Arch) {
-+                        com.wangzan101.mika.core.agent.oml.OmlArchBrain(mainOverride.agent) { agent, prompt, snapshot ->
-+                            com.wangzan101.mika.oml.OmlArchConnection(app).exchange(agent, prompt, snapshot)
++                        com.wangzan101.mika.core.agent.oml.OmlArchBrain(mainOverride.agent,
++                            reasoning = conversations.runArchReasoningEffort(id, mainOverride.agent)) { agent, input, snapshot ->
++                            com.wangzan101.mika.oml.OmlArchConnection(app).exchange(agent, input, snapshot)
 +                        }
 +                    } else com.wangzan101.mika.frontdesk.deskModel(app,
                          com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride,
@@ -755,7 +878,7 @@ index 76012b70..8ced3e94 100644
                              log = { MikaLog.w("MikaDesk", it) },
                          )
                      }
-@@ -805,6 +814,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -805,6 +818,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
          // core 的任务失败、停止原因按失败码取当前语言的文案
          com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
          com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
@@ -768,7 +891,7 @@ index 76012b70..8ced3e94 100644
          t.step("teach recover") {
              teach = TeachRuntime(this, taskState)
              teach.recover()
-@@ -936,6 +951,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+@@ -936,6 +955,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
  
      /** 用户重新打开 Mika:补上退出时略过的启动工作(见 [com.wangzan101.mika.MikaQuit])。 */
      fun resumeAfterQuit() {
@@ -777,7 +900,7 @@ index 76012b70..8ced3e94 100644
          RuntimePreparer.ensure(this)
          autoArchiveNow()
 diff --git a/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt b/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
-index b9ceca7e..93dd9e8f 100644
+index b9ceca7e0536cff89c5e4e4a49df3f50dc976d02..93dd9e8ff7efc34b3931fdad4ea8416aa94d659c 100644
 --- a/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
 +++ b/app/src/main/java/com/wangzan101/mika/about/ui/LicensesScreen.kt
 @@ -1,6 +1,7 @@
@@ -804,7 +927,7 @@ index b9ceca7e..93dd9e8f 100644
          if (licenseText.isNotEmpty()) {
              MikaCard(Modifier.padding(bottom = 12.dp).testTag("license-text")) {
 diff --git a/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt b/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt
-index 49d83afb..bb1329b6 100644
+index 49d83afb906e9ea012921f0c9ab5a8a48ac1a59e..bb1329b6520462df1cf8606a50853eb214334dce 100644
 --- a/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt
 +++ b/app/src/main/java/com/wangzan101/mika/cap/sandbox/RuntimePreparer.kt
 @@ -3,6 +3,7 @@ package com.wangzan101.mika.cap.sandbox
@@ -824,7 +947,7 @@ index 49d83afb..bb1329b6 100644
          current?.let { return it }
          val app = context.applicationContext
 diff --git a/app/src/main/java/com/wangzan101/mika/cap/sandbox/SandboxState.kt b/app/src/main/java/com/wangzan101/mika/cap/sandbox/SandboxState.kt
-index 5087421d..eb9ec585 100644
+index 5087421ddadd9befd35fd69e389addc7faa35d8a..eb9ec5859cfeac10c6a799a0a7f4f816cab3c144 100644
 --- a/app/src/main/java/com/wangzan101/mika/cap/sandbox/SandboxState.kt
 +++ b/app/src/main/java/com/wangzan101/mika/cap/sandbox/SandboxState.kt
 @@ -1,6 +1,7 @@
@@ -857,19 +980,73 @@ index 5087421d..eb9ec585 100644
          installing?.let { return it }
          val r = record()
          val step = r["completedStep"]?.jsonPrimitive?.contentOrNull
+diff --git a/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt b/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt
+index 8c6c7b67798557bea43d64313d51c82c7828d35b..05b5b4a1e488206eeb5ecfec53471a961bc4d3a8 100644
+--- a/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt
++++ b/app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt
+@@ -1,5 +1,6 @@
+ package com.wangzan101.mika.chat
+ 
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
+ import com.wangzan101.mika.settings.ModelChoice
+ 
+ /**
+@@ -9,4 +10,5 @@ import com.wangzan101.mika.settings.ModelChoice
+ data class ConversationSettings(
+     val main: ModelChoice? = null,
+     val effort: String? = null,
++    val archEfforts: Map<OmlArchAgent, String> = emptyMap(),
+ )
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt b/app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt
-index e14fcda3..ea9d1b51 100644
+index e14fcda3dfb237c5a50e64fc55ead123b5bb4c41..d3ee6f5ca205fe3ad90b27785fa9a22ba1fdb2da 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt
-@@ -732,6 +732,7 @@ class ConversationStore(
+@@ -6,6 +6,8 @@ import com.wangzan101.mika.core.run.record.RunMetricsStore
+ import com.wangzan101.mika.core.model.usage.ConversationMeter
+ import com.wangzan101.mika.core.model.usage.ConversationUsage
+ import com.wangzan101.mika.core.agent.Turn
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
++import com.wangzan101.mika.core.agent.oml.omlArchReasoningIdValid
+ import com.wangzan101.mika.core.workspace.AtomicFiles
+ import com.wangzan101.mika.settings.ModelChoice
+ import com.wangzan101.mika.settings.PersonaStore
+@@ -722,6 +724,9 @@ class ConversationStore(
+         return (pendingSettings(parent) ?: settings(parent)).effort
+     }
+ 
++    fun runArchReasoningEffort(conversationId: String, agent: OmlArchAgent): String? =
++        (pendingSettings(conversationId) ?: settings(conversationId)).archEfforts[agent]
++
+     /** 这个对话自己的运行设置；没有旁文件或读不懂时全部跟随全局。 */
+     @Synchronized
+     fun settings(conversationId: String): ConversationSettings = runCatching {
+@@ -732,10 +737,16 @@ class ConversationStore(
              when (str(choice, "kind")) {
                  "model" -> ModelChoice.Model(id)
                  "group" -> ModelChoice.Group(id)
-+                "arch" -> com.wangzan101.mika.core.agent.oml.OmlArchAgent.fromWire(id)?.let { ModelChoice.Arch(it) }
++                "arch" -> OmlArchAgent.fromWire(id)?.let { ModelChoice.Arch(it) }
                  else -> null
              }
          }
-@@ -754,10 +755,15 @@ class ConversationStore(
+-        ConversationSettings(main, str(o, "effort")?.takeIf(String::isNotEmpty))
++        val levels = o["archEfforts"] as? JsonObject
++        val archEfforts = OmlArchAgent.entries.mapNotNull { agent ->
++            val value = levels?.get(agent.wire) as? JsonPrimitive ?: return@mapNotNull null
++            value.content.takeIf { value.isString && omlArchReasoningIdValid(it) }?.let { agent to it }
++        }.toMap()
++        ConversationSettings(main, str(o, "effort")?.takeIf(String::isNotEmpty), archEfforts)
+     }.getOrDefault(ConversationSettings())
+ 
+     /**
+@@ -745,6 +756,7 @@ class ConversationStore(
+     @Synchronized
+     fun setSettings(conversationId: String, settings: ConversationSettings): Boolean {
+         if (safe(conversationId) in deleted) return false
++        if (settings.archEfforts.values.any { !omlArchReasoningIdValid(it) }) return false
+         val f = settingsFile(conversationId)
+         val ok = runCatching {
+             if (settings == ConversationSettings()) {
+@@ -754,14 +766,22 @@ class ConversationStore(
                  val json = buildJsonObject {
                      settings.main?.let { choice ->
                          put("main", buildJsonObject {
@@ -886,11 +1063,55 @@ index e14fcda3..ea9d1b51 100644
                              })
                          })
                      }
+                     settings.effort?.let { put("effort", it) }
++                    if (settings.archEfforts.isNotEmpty()) put("archEfforts", buildJsonObject {
++                        settings.archEfforts.forEach { (agent, effort) -> put(agent.wire, effort) }
++                    })
+                 }
+                 AtomicFiles.write(f, json.toString(), durable = false)
+                 true
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatComposer.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatComposer.kt
-index 3d4706db..9fa4da86 100644
+index 3d4706dba697c54c7db39821dd32db2036f46b63..4a6d647d059baedabf5c4e21eec9790f8dc6453c 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatComposer.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatComposer.kt
-@@ -286,7 +286,8 @@ internal fun Composer(
+@@ -147,6 +147,8 @@ internal fun Composer(
+     onTaskDetail: (String) -> Unit = {},
+     /** 进度条里等手机座位的那一行:跳到占着手机的对话。 */
+     onTaskJump: (String) -> Unit = {},
++    accessory: (@Composable () -> Unit)? = null,
++    blockSend: Boolean = false,
+ ) {
+     val c = MikaTheme.colors
+     var fieldFocused by remember { mutableStateOf(false) }
+@@ -201,6 +203,7 @@ internal fun Composer(
+             )
+             editing?.let { EditMessageBanner(it, onCancelEdit, Modifier.padding(bottom = 6.dp)) }
+             quote?.let { QuoteChip(it, onRemoveQuote, Modifier.padding(bottom = 6.dp)) }
++            accessory?.invoke()
+             if (attachments.isNotEmpty()) PendingTray(attachments, onRemove, Modifier.padding(bottom = 2.dp))
+             if (importing || rejected.isNotEmpty() || overLimit > 0) {
+                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+@@ -237,7 +240,7 @@ internal fun Composer(
+             Box(Modifier.fillMaxWidth()) {
+             // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊
+             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
+-                val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
++                val canSend = !blockSend && if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+                 else AttachTray.canSend(text, attachments, importing)
+                 // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
+                 Column(Modifier.weight(1f)) {
+@@ -259,9 +262,7 @@ internal fun Composer(
+                             maxLines = 5,
+                             keyboardOptions = if (sendFromIme) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
+                             keyboardActions = if (sendFromIme) KeyboardActions(onSend = {
+-                                val ready = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+-                                else AttachTray.canSend(text, attachments, importing)
+-                                if (ready) onSend()
++                                if (canSend) onSend()
+                             }) else KeyboardActions.Default,
+                         )
+                         // 服务商松开后在转:输入框里转圈,转好的字填进来
+@@ -286,7 +287,8 @@ internal fun Composer(
                                  Icon(MikaIcons.Plus, label, Modifier.size(20.dp), tint = c.ink)
                              }
                          }
@@ -900,8 +1121,28 @@ index 3d4706db..9fa4da86 100644
                          Spacer(Modifier.weight(1f))
                          // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
                          if (vh != null) {
+diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatConversationOps.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatConversationOps.kt
+index f851b344ac36b77a7373e77af57776086b79b1e1..9096c74ca57a77c9e9ca1f2f71cedd44a75f6d44 100644
+--- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatConversationOps.kt
++++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatConversationOps.kt
+@@ -111,6 +111,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
+         val targets = (members + draftMembers + listOfNotNull(openMember)).distinct().filter { deleting.add(it) }
+         targets.forEach { id ->
+             drafts.update { it - id }
++            vm.clearArchAttachments(id)
+             sharedDrafts?.clear(id)
+             workspaceResolver?.setDraftProject(id, null)
+             _deleted.update { it + id }
+@@ -190,6 +191,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
+         if (targets.isEmpty()) return
+         targets.forEach { id ->
+             drafts.update { it - id }
++            vm.clearArchAttachments(id)
+             sharedDrafts?.clear(id)
+             _deleted.update { it + id }
+             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatDrawer.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatDrawer.kt
-index 158f6583..d14a5e2f 100644
+index 158f65831bc1b54488410dbd03eaf30731dd73aa..d14a5e2f22a18cb55ecb1e774cc7fc90abc53aa6 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatDrawer.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatDrawer.kt
 @@ -1,6 +1,5 @@
@@ -929,7 +1170,7 @@ index 158f6583..d14a5e2f 100644
                  Column(Modifier.padding(horizontal = 12.dp)) { NavEntry(MikaIcons.Screens, stringResource(R.string.screens_preview), onClick = it) }
              }
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatMoreMenu.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatMoreMenu.kt
-index 0fa9fb60..d575e096 100644
+index 0fa9fb603de283ce67522103494f265e38191a12..d575e09660bd9f76ec1573b11b51a0dffd4dc236 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatMoreMenu.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatMoreMenu.kt
 @@ -53,6 +53,7 @@ internal fun ChatMoreMenu(
@@ -956,10 +1197,20 @@ index 0fa9fb60..d575e096 100644
          }
      }
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
-index b4c93622..56d36c83 100644
+index b4c936226d9fcdeb44339e983c800cb345ffac85..728abc8d672de74d149e42ceed293eeb3d25efa9 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatScreen.kt
-@@ -158,10 +158,11 @@ fun ChatScreen(
+@@ -99,6 +99,9 @@ import kotlinx.coroutines.launch
+ import com.wangzan101.mika.files.ui.DeviceFileBrowser
+ import com.wangzan101.mika.settings.ui.PhoneSetupLine
+ import com.wangzan101.mika.settings.ui.StatusCopy
++import com.wangzan101.mika.oml.ui.OmlArchAttachmentTray
++import com.wangzan101.mika.oml.ui.rememberOmlArchAttachmentPicker
++import com.wangzan101.mika.settings.ModelChoice
+ import com.wangzan101.mika.task.ui.RecommendedTaskDialog
+ import com.wangzan101.mika.task.ui.SavedChecklistsScreen
+ import com.wangzan101.mika.task.ui.TaskFillDialog
+@@ -158,10 +161,11 @@ fun ChatScreen(
      openDeskRun: (taskId: String, phase: com.wangzan101.mika.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
      /** 右上角 ⋯ 里的「通话设置」。 */
      openCallSettings: () -> Unit = {},
@@ -974,7 +1225,21 @@ index b4c93622..56d36c83 100644
          ?: (LocalContext.current.applicationContext as? MikaApp)?.recommendedTasks
      val appContext = LocalContext.current.applicationContext
      val recommendedTasksFlow = remember(recommendationStore) {
-@@ -526,6 +527,7 @@ fun ChatScreen(
+@@ -172,6 +176,13 @@ fun ChatScreen(
+     }
+     val recommendedTasks by recommendedTasksFlow.collectAsState()
+     val ui by vm.ui.collectAsState()
++    val archPick = if (textOnly) rememberOmlArchAttachmentPicker(vm) else null
++    val allArchFiles by vm.archAttachments.collectAsState()
++    val archImports by vm.archImporting.collectAsState()
++    val archFiles = allArchFiles[ui.conversationId].takeIf { textOnly && ui.editing == null }
++    val archImporting = textOnly && ui.conversationId in archImports
++    val archSelected = textOnly && ui.mainModel.override is ModelChoice.Arch && !ui.mainModel.fallback
++    val chatWorking = ui.deskTasks.any { it.inProgress } || ui.exchanges.any { it.deskReply != null && it.status == ExchangeStatus.Working }
+     val projects by vm.projects.collectAsState()
+     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
+     var deviceBrowserConversation by remember { mutableStateOf<String?>(null) }
+@@ -526,6 +537,7 @@ fun ChatScreen(
                                  onCallSettings = openCallSettings,
                                  onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                  bare = true,
@@ -982,17 +1247,57 @@ index b4c93622..56d36c83 100644
                              )
                          }
                      }
-@@ -568,7 +570,7 @@ fun ChatScreen(
+@@ -560,7 +572,7 @@ fun ChatScreen(
+             hasHistory = ui.exchanges.isNotEmpty(),
+             onSend = { vm.submitComposer(check) { confirmEditSave = true } },
+             onStop = vm::stopAll,
+-            working = ui.deskTasks.any { it.inProgress } || ui.exchanges.any { it.deskReply != null && it.status == ExchangeStatus.Working },
++            working = chatWorking,
+             queued = ui.queued,
+             onQueueActions = { queueActions = it },
+             onCancelQueued = { id ->
+@@ -568,7 +580,7 @@ fun ChatScreen(
              },
              onEditQueued = { id -> vm.editQueued(id)?.let { editRequest++ } },
              onStartQueued = vm::startQueued,
 -            onPlus = if (ui.attachEnabled) ({
-+            onPlus = if (ui.attachEnabled && ui.mainModel.override !is com.wangzan101.mika.settings.ModelChoice.Arch) ({
++            onPlus = if (archSelected && !archImporting) archPick else if (ui.attachEnabled && ui.mainModel.override !is ModelChoice.Arch) ({
                  focusManager.clearFocus()
                  keyboardController?.hide()
                  showPlus = true
+@@ -603,6 +615,13 @@ fun ChatScreen(
+             onStopTask = vm::cancelDeskTask,
+             onTaskDetail = openDeskTask,
+             onTaskJump = vm::openConversation,
++            accessory = if (archFiles != null || archImporting) ({
++                androidx.compose.runtime.key(ui.conversationId) {
++                    val id = checkNotNull(ui.conversationId)
++                    OmlArchAttachmentTray(archFiles, archImporting, archSelected) { vm.removeArchAttachment(id, it) }
++                }
++            }) else null,
++            blockSend = archImporting || archFiles != null && (!archSelected || chatWorking),
+         )
+ 
+         val pipOccupiesCorner = !screenDocked && pip.visible && pip.mode != PipMode.Done
+@@ -636,11 +655,16 @@ fun ChatScreen(
+         )
+ 
+         if (showMainModel) {
++            val arch = ui.mainModel.override as? ModelChoice.Arch
++            var reloadReasoning by remember { mutableIntStateOf(0) }
++            LaunchedEffect(arch, reloadReasoning) { arch?.let { vm.loadArchReasoningOptions(it.agent) } }
+             MainModelSheet(
+                 ui = ui.mainModel,
+                 onPick = vm::chooseMainModel,
+                 onMore = openSettings,
+                 onDismiss = { showMainModel = false },
++                onPickEffort = vm::chooseReasoningEffort,
++                onRetryArchReasoning = { reloadReasoning++ },
+             )
+         }
+         if (showThinking) {
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt
-index b96bb7de..fdac9059 100644
+index b96bb7de6dce5ba149757a637fb58bef6897da39..09fb9536c745229af7cec06f08e077123996b4ae 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatSendOps.kt
 @@ -1,4 +1,5 @@
@@ -1001,16 +1306,54 @@ index b96bb7de..fdac9059 100644
  import com.wangzan101.mika.core.miniapp.PageValues
  import com.wangzan101.mika.chat.RetryAttachmentStatus
  import com.wangzan101.mika.chat.CurrentChat
-@@ -6,6 +7,8 @@ import com.wangzan101.mika.chat.ConversationStore
+@@ -6,6 +7,9 @@ import com.wangzan101.mika.chat.ConversationStore
  import com.wangzan101.mika.cap.sandbox.ImportResult
  import com.wangzan101.mika.cap.sandbox.AttachmentFailure
  import com.wangzan101.mika.core.agent.QuoteMessage
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
 +import com.wangzan101.mika.core.agent.oml.omlArchPrompt
 +import com.wangzan101.mika.settings.ModelChoice
  import com.wangzan101.mika.settings.Prerequisites
  import com.wangzan101.mika.settings.Problem
  import com.wangzan101.mika.task.SteerNote
-@@ -100,6 +103,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+@@ -71,7 +75,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+             onTeachingBlocked()
+             return false
+         }
+-        if (ui.importing) return false
++        if (ui.importing || ui.conversationId in vm.archImporting.value) return false
+         // 输入框里的字(打的、说的、粘贴的):去掉小应用页面值的标记,见 PageValues
+         val routed = route(PageValues.plain(text).trim(), ui, check)
+         if (routed == Routed.Sent) {
+@@ -93,6 +97,27 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+     private fun route(words: String, ui: ChatUi, check: Prerequisites.Check): Routed {
+         val goal = QuoteMessage.compose(ui.quote, words)
+         val desk = vm.deskFor(ui.conversationId)
++        val archFiles = vm.archAttachments.value[ui.conversationId]
++        if (archFiles != null) {
++            val id = checkNotNull(ui.conversationId)
++            if (words.isEmpty()) return Routed.NotSent
++            if (vm.effectiveMainModelChoice(id) !is ModelChoice.Arch || desk == null || ui.attachments.isNotEmpty()) {
++                vm.onArchBlocked(R.string.oml_arch_text_only)
++                return Routed.NotSent
++            }
++            if (!archCanSend(id, goal, hasAttachments = false)) return Routed.NotSent
++            val requirements = withConversationMainModel(check)
++            if (!requirements.canStartTask) {
++                _ui.update { it.copy(blocked = requirements.blockers) }
++                return Routed.NotSent
++            }
++            if (ui.exchanges.any { it.deskReply != null && it.status == ExchangeStatus.Working }) return Routed.NotSent
++            val accepted = deliver(id, goal, ui.composer, archFiles = archFiles, beforeSend = {
++                vm.clearArchAttachments(id)
++                true
++            })
++            return if (accepted) Routed.Sent else Routed.NotSent
++        }
+         // 通话里在等主人回话:这句就是回话,交给通话(它会记进这个对话);带着附件也先交给通话,附件留在输入框
+         if (words.isNotEmpty() && ui.conversationId?.let { vm.ownerAnswer(it, goal) } == true) return Routed.Sent
+         // 任务在等回答:这句就是回答
+@@ -100,6 +125,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
              act { actions.answerIn(it, goal) }
              return Routed.Sent
          }
@@ -1020,7 +1363,7 @@ index b96bb7de..fdac9059 100644
          // 只有「没主模型」可以由本对话的有效选择补足；其余前置条件原样保留。
          val check = withConversationMainModel(check)
          // 带附件:先复制进这条会话的工作区,再派成前台跟着的一件新任务(文件随它复制进子会话),有没有任务在跑都一样;
-@@ -124,6 +130,18 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+@@ -124,6 +152,18 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
          return if (accepted) Routed.Sent else Routed.NotSent
      }
  
@@ -1039,7 +1382,21 @@ index b96bb7de..fdac9059 100644
      /**
       * 不带新附件的一句 [goal] 交出去(输入框发送和编辑后重发共用):接了前台交给前台;
       * 不走前台时任务在跑就插给它(不另开),空着时开新任务。[editHistory] 是编辑重发时这句改前的版本。
-@@ -266,6 +284,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+@@ -135,11 +175,12 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+         composer: ComposerMode,
+         editHistory: List<String> = emptyList(),
+         beforeSend: (() -> Boolean)? = null,
++        archFiles: OmlArchAttachments = OmlArchAttachments(),
+     ): Boolean {
+         val desk = vm.deskFor(id)
+         if (desk != null) {
+             claim(id)
+-            return desk.line(id).send(goal, editHistory, beforeSend)
++            return desk.line(id).send(goal, editHistory, beforeSend, archFiles)
+         }
+         if (composer == ComposerMode.Busy && beforeSend == null) return steer(id, goal)
+         if (composer != ComposerMode.Idle || beforeSend?.invoke() == false) return false
+@@ -266,6 +307,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
              val goal = withAttachments(text, r.added)
              val now = _ui.value
              if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@launch
@@ -1047,7 +1404,7 @@ index b96bb7de..fdac9059 100644
              // 交给前台时不看有没有任务在跑;不走前台时照旧:复制期间开始了别的任务就不发了,草稿和附件留着
              val accepted = desk != null || now.composer == ComposerMode.Idle
              // 编辑后重发到这里才截掉旧轮次,编辑前输入框里的草稿也在那一步放回来:当前的附件等它做完再读
-@@ -553,6 +572,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
+@@ -553,6 +595,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
       */
      private fun dispatchResend(id: String, goal: String, history: List<String>, check: Prerequisites.Check, commit: () -> Boolean): Boolean {
          val parts = EditableMessageParts.parse(goal)
@@ -1056,10 +1413,30 @@ index b96bb7de..fdac9059 100644
          val items = parts.files.map { (path, _) ->
              PendingAttachment("workspace:$id:$path", path.substringAfterLast('/'), 0L, workspaceConversationId = id, workspacePath = path)
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt
-index 3ac6302e..edceb5f5 100644
+index 3ac6302e41943b41de0179ed2a639686beb5ddc2..e6521f48622e04e168856b280cefc67aba0fa26c 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt
-@@ -185,6 +185,7 @@ class ChatViewModel(
+@@ -1,5 +1,10 @@
+ package com.wangzan101.mika.chat.ui
+ 
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachment
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
++import com.wangzan101.mika.core.agent.oml.omlArchReasoningIdValid
++
+ import com.wangzan101.mika.R
+ import com.wangzan101.mika.cap.web.KeptPage
+ import com.wangzan101.mika.i18n.tr
+@@ -38,6 +43,8 @@ import com.wangzan101.mika.task.QueuedSource
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.ensureActive
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.asStateFlow
+@@ -185,6 +192,7 @@ class ChatViewModel(
      internal val mainModels: MainModelCatalog? = null,
      /** 聊天走前台:打的字交给这条会话的前台,派出的任务挂成卡片;没给时(只在测试里)照旧直接开任务。 */
      desk: DeskChatDeps? = null,
@@ -1067,27 +1444,100 @@ index 3ac6302e..edceb5f5 100644
  ) {
      internal val session = ChatSession(this)
      internal val live = ChatLiveFollow(this, session)
-@@ -282,7 +283,7 @@ class ChatViewModel(
+@@ -206,6 +214,44 @@ class ChatViewModel(
+     private val deleting = session.deleting
+     private val _branchCopy = session._branchCopy
+     private val _deleteBatch = session._deleteBatch
++    private val _archAttachments = MutableStateFlow<Map<String, OmlArchAttachments>>(emptyMap())
++    internal val archAttachments = _archAttachments.asStateFlow()
++    private val _archImporting = MutableStateFlow<Set<String>>(emptySet())
++    internal val archImporting = _archImporting.asStateFlow()
++
++    internal fun importArchAttachment(id: String, load: suspend () -> OmlArchAttachment?) {
++        if (id in _archImporting.value || id in _deleted.value) return
++        _archImporting.update { it + id }
++        scope.launch {
++            try {
++                val file = load()
++                if (file != null) addArchAttachment(id, file)
++                else if (_ui.value.conversationId == id) onArchBlocked(R.string.oml_arch_attachment_invalid)
++            } finally {
++                _archImporting.update { it - id }
++            }
++        }
++    }
++
++    internal fun addArchAttachment(id: String, file: OmlArchAttachment) {
++        if (id !in _deleted.value) changeArchAttachments(id) { it.with(file) }
++    }
++
++    internal fun removeArchAttachment(id: String, file: OmlArchAttachment) = changeArchAttachments(id) { it.without(file) }
++
++    internal fun clearArchAttachments(id: String) { _archAttachments.update { it - id } }
++
++    internal fun restoreArchAttachments(id: String, files: OmlArchAttachments) {
++        if (files.isEmpty || id in _deleted.value || id in _archImporting.value) return
++        _archAttachments.update { if (id in it) it else it + (id to files) }
++    }
++
++    private fun changeArchAttachments(id: String, change: (OmlArchAttachments) -> OmlArchAttachments) {
++        _archAttachments.update { drafts ->
++            val after = change(drafts[id] ?: OmlArchAttachments())
++            if (after.isEmpty) drafts - id else drafts + (id to after)
++        }
++    }
+ 
+     /** 项目分组列表;为空或不注入时不展示项目分组。 */
+     val projects: StateFlow<List<Project>> = projectStore?.projects ?: MutableStateFlow(emptyList())
+@@ -262,6 +308,7 @@ class ChatViewModel(
+ 
+     /** 未物化对话的选择由进程级 [ConversationStore] 保存；首句被收下时才写入旁文件。 */
+     private val materializedMainChoices = mutableSetOf<String>()
++    private val archReasoning = mutableMapOf<OmlArchAgent, ArchReasoningState>()
+ 
+     internal fun refreshMainModel() {
+         val catalog = mainModels
+@@ -270,19 +317,18 @@ class ChatViewModel(
+             return
+         }
+         val id = _ui.value.conversationId
+-        val saved = when {
+-            store.hasPendingMainChoice(id) -> store.pendingMainChoice(id)
+-            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).main }.getOrNull()
++        val settings = when {
++            store.hasPendingMainChoice(id) -> store.pendingSettings(id)
++            id != null && (id in materializedMainChoices || store.exists(id)) -> store.settings(id)
              else -> null
          }
++        val saved = settings?.main
+         val usable = catalog.usable(saved)
+-        val effort = when {
+-            store.hasPendingMainChoice(id) -> store.pendingSettings(id)?.effort
+-            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).effort }.getOrNull()
+-            else -> null
+-        }
++        val arch = usable as? ModelChoice.Arch
++        val reasoningState = arch?.let { archReasoning[it.agent] ?: ArchReasoningState.Loading }
++        val effort = if (arch != null) settings?.archEfforts?.get(arch.agent) else settings?.effort
          val global = catalog.globalLabel()
 -        val options = catalog.options()
 +        val options = catalog.options().filter { it.choice !is ModelChoice.Arch || deskFor(id) != null }
          val model = MainModelUi(
              available = global != null || options.isNotEmpty() || usable != null,
              override = saved,
-@@ -291,8 +292,8 @@ class ChatViewModel(
-             fallback = saved != null && usable == null,
+@@ -292,8 +338,9 @@ class ChatViewModel(
              globalLabel = global,
              options = options,
--            effort = effort,
+             effort = effort,
 -            globalEffort = catalog.globalReasoningEffort(),
-+            effort = effort.takeUnless { usable is ModelChoice.Arch },
-+            globalEffort = catalog.globalReasoningEffort().takeUnless { usable is ModelChoice.Arch },
-             efforts = catalog.reasoningLevels(usable),
+-            efforts = catalog.reasoningLevels(usable),
++            globalEffort = if (arch == null) catalog.globalReasoningEffort() else null,
++            efforts = if (arch == null) catalog.reasoningLevels(usable) else (reasoningState as? ArchReasoningState.Reported)?.levels.orEmpty(),
++            archReasoning = reasoningState,
          )
          _ui.update { it.copy(mainModel = model) }
-@@ -303,6 +304,7 @@ class ChatViewModel(
+     }
+@@ -303,15 +350,42 @@ class ChatViewModel(
          val catalog = mainModels ?: return
          if (choice != null && catalog.usable(choice) == null) return
          val id = _ui.value.conversationId
@@ -1095,8 +1545,60 @@ index 3ac6302e..edceb5f5 100644
          updateSettings { it.copy(main = choice) }
      }
  
+     /** 这个对话主模型的思考档位；null 跟随全局设置。同样只影响下一次任务。 */
+     fun chooseReasoningEffort(effort: String?) {
+         if (mainModels == null) return
++        val arch = effectiveMainModelChoice(_ui.value.conversationId) as? ModelChoice.Arch
++        if (arch != null) {
++            val levels = (archReasoning[arch.agent] as? ArchReasoningState.Reported)?.levels.orEmpty()
++            if (effort != null && effort !in levels) return
++            updateSettings { settings ->
++                settings.copy(archEfforts = if (effort == null) settings.archEfforts - arch.agent else settings.archEfforts + (arch.agent to effort))
++            }
++            return
++        }
+         updateSettings { it.copy(effort = effort) }
+     }
+ 
++    internal suspend fun loadArchReasoningOptions(agent: OmlArchAgent) {
++        val catalog = mainModels ?: return
++        archReasoning[agent] = ArchReasoningState.Loading
++        refreshMainModel()
++        val levels = try {
++            catalog.loadArchReasoningOptions(agent)
++        } catch (cancelled: CancellationException) {
++            throw cancelled
++        } catch (_: Exception) {
++            null
++        }
++        currentCoroutineContext().ensureActive()
++        archReasoning[agent] = levels?.filter(::omlArchReasoningIdValid)?.distinct()
++            ?.let { ArchReasoningState.Reported(it) } ?: ArchReasoningState.Unavailable
++        refreshMainModel()
++    }
++
+     private fun updateSettings(change: (ConversationSettings) -> ConversationSettings) {
+         val id = _ui.value.conversationId
+         if (id != null && (id in materializedMainChoices || store.exists(id))) {
+@@ -345,12 +419,13 @@ class ChatViewModel(
+     internal fun clearUnnumberedMainChoice() = store.clearPendingMainChoice(null)
+ 
+     /** 尚未发送第一句话的草稿也能从侧栏找回来;已有历史的对话由侧栏沿用原标题。 */
+-    val draftConversations = combine(drafts, _ui) { saved, current ->
++    val draftConversations = combine(drafts, _ui, archAttachments) { saved, current, files ->
+         val all = saved + listOfNotNull(current.conversationId?.let { it to current.draft() }).toMap()
+-        all.filterValues { it.hasContent }.map { (id, draft) ->
++        (all.filterValues { it.hasContent }.keys + files.keys).map { id ->
++            val draft = all[id] ?: ComposerDraft()
+             ConversationSummary(id,
+                 ChatCopy.plainTitle(draft.input).takeIf { it.isNotBlank() }
+-                    ?: draft.attachments.firstOrNull()?.name ?: tr(R.string.chat_new), 0L,
++                    ?: draft.attachments.firstOrNull()?.name ?: files[id]?.items?.firstOrNull()?.name ?: tr(R.string.chat_new), 0L,
+                 projectId = session.projectFor(id) ?: draft.projectId)
+         }
+     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatWithDrawer.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatWithDrawer.kt
-index ad4c2995..dcd3bf77 100644
+index ad4c299510b9cc56cd352c74a36d39e433256b75..dcd3bf77667f5ad804ef6521da20d9f06bd64891 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/ChatWithDrawer.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/ChatWithDrawer.kt
 @@ -111,6 +111,7 @@ fun ChatWithDrawer(
@@ -1116,20 +1618,21 @@ index ad4c2995..dcd3bf77 100644
                      onShowScreen = if (screenAvailable) ({ preferConversations = false; vm.expandPip() }) else null,
                      onPersonal = { leave(onPersonal) },
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
-index c4ca0696..2758ca7b 100644
+index c4ca06967a1d28cf090c230dcfd05d173868456f..fdc0849d36be77f379ee5992193863b04e82919e 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/DeskChatOps.kt
-@@ -16,7 +16,8 @@ import com.wangzan101.mika.core.frontdesk.DeskToolExecutor
+@@ -16,7 +16,9 @@ import com.wangzan101.mika.core.frontdesk.DeskToolExecutor
  import com.wangzan101.mika.core.frontdesk.DeskTools
  import com.wangzan101.mika.core.frontdesk.DeskWords
  import com.wangzan101.mika.core.frontdesk.FrontDesk
 -import com.wangzan101.mika.core.frontdesk.ReplyContext
 +import com.wangzan101.mika.core.agent.oml.OmlArchBrain
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
 +import com.wangzan101.mika.core.agent.oml.OmlArchReplyContext
  import com.wangzan101.mika.frontdesk.DeskNotifier
  import com.wangzan101.mika.frontdesk.TaskOutput
  import com.wangzan101.mika.i18n.tr
-@@ -61,6 +62,7 @@ class DeskChatDeps(
+@@ -61,6 +63,7 @@ class DeskChatDeps(
      val brain: (conversationId: String, mainOverride: ModelChoice?) -> DeskBrain?,
      /** 给还没有标题、也还没存过一轮的会话按第一句话起标题(见 [com.wangzan101.mika.chat.ConversationTitler.ensure])。 */
      val title: suspend (conversationId: String, first: String) -> Unit = { _, _ -> },
@@ -1137,7 +1640,7 @@ index c4ca0696..2758ca7b 100644
  )
  
  /**
-@@ -68,6 +70,7 @@ class DeskChatDeps(
+@@ -68,6 +71,7 @@ class DeskChatDeps(
   * 页面开着时接上这条会话的前台,后台的汇报由这里说;页面不在时不接,汇报交给兜底(写回会话、发通知),这里不另做节流。
   */
  internal class ChatDesk(private val vm: ChatViewModel, private val session: ChatSession, private val deps: DeskChatDeps) {
@@ -1145,7 +1648,7 @@ index c4ca0696..2758ca7b 100644
      private val _ui = session._ui
      private val lines = HashMap<String, DeskChatOps>()
      private val shown = MutableStateFlow(false)
-@@ -87,7 +90,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
+@@ -87,7 +91,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
       * 是不是子对话在派出时就定了,记一次。
       */
      fun handles(conversationId: String?): Boolean =
@@ -1154,7 +1657,7 @@ index c4ca0696..2758ca7b 100644
  
      /** 这条会话的前台入口;同一条会话一直是同一个(它记着这条会话的前台说过的话)。 */
      fun line(conversationId: String): DeskChatOps = synchronized(lines) {
-@@ -96,12 +99,14 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
+@@ -96,12 +100,14 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
  
      /** 问题卡上点了一个选项:原话直接回给屏上这条会话派出的任务 [taskId],不经前台模型。 */
      fun answer(taskId: String, words: String) {
@@ -1169,7 +1672,7 @@ index c4ca0696..2758ca7b 100644
          val id = _ui.value.conversationId ?: return
          vm.scope.launch(vm.io) { deps.desk(id).cancel(taskId) }
      }
-@@ -124,6 +129,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
+@@ -124,6 +130,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
      }
  
      private suspend fun follow(id: String, attach: Boolean) = coroutineScope {
@@ -1177,8 +1680,20 @@ index c4ca0696..2758ca7b 100644
          // 子任务的对话不造前台,也不接上
          if (!withContext(vm.io) { handles(id) }) return@coroutineScope
          val desk = withContext(vm.io) { deps.desk(id) }
-@@ -222,7 +228,7 @@ internal class DeskChatOps(
-         if (beforeSend?.invoke() == false) return false
+@@ -213,20 +220,22 @@ internal class DeskChatOps(
+         text: String,
+         editHistory: List<String> = emptyList(),
+         beforeSend: (() -> Boolean)? = null,
++        archFiles: OmlArchAttachments = OmlArchAttachments(),
+     ): Boolean {
+         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
+         if (brain == null) {
+             _ui.update { it.copy(blocked = listOf(Problem.NoModel)) }
+             return false
+         }
+-        if (beforeSend?.invoke() == false) return false
++        if ((!archFiles.isEmpty && brain !is OmlArchBrain) || beforeSend?.invoke() == false) return false
++        val shownText = if (archFiles.isEmpty) text else text + "\n\n" + archFiles.items.joinToString("\n") { "[${it.name}]" }
          remember(text)
          vm.flushPendingMainModel(conversationId)
 -        name(text)
@@ -1186,7 +1701,26 @@ index c4ca0696..2758ca7b 100644
          val runId = newRunId()
          val startedAt = vm.clock()
          val row = Exchange(
-@@ -275,6 +281,7 @@ internal class DeskChatOps(
+-            text,
++            shownText,
+             emptyList(),
+             ExchangeStatus.Working,
+             live = true,
+@@ -249,11 +258,11 @@ internal class DeskChatOps(
+                         // 模型仍在原来的可取消上下文里运行。
+                         withContext(replyContext) {
+                             answering = true
+-                            answer(brain, text, runId, startedAt)
++                            answer(brain, text, runId, startedAt, shownText, archFiles)
+                         }
+                     } catch (e: CancellationException) {
+                         if (!answering) {
+-                            persist(Turn(text, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
++                            persist(Turn(shownText, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
+                         }
+                         throw e
+                     }
+@@ -275,6 +284,7 @@ internal class DeskChatOps(
       * 有没有任务在跑都一样,输入框不因此变忙。[title] 是卡片上的标题。
       */
      fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String, editHistory: List<String> = emptyList()) {
@@ -1194,7 +1728,7 @@ index c4ca0696..2758ca7b 100644
          val typed = remember(text)
          vm.flushPendingMainModel(conversationId)
          name(text)
-@@ -332,6 +339,7 @@ internal class DeskChatOps(
+@@ -332,6 +342,7 @@ internal class DeskChatOps(
       * 停止键只停前台说的那一句:说出一部分的写下,一个字没说的交给兜底;办好了的结果原文不经模型,不随停止取消。
       */
      override suspend fun deliver(report: DeskReport): Boolean {
@@ -1202,18 +1736,46 @@ index c4ca0696..2758ca7b 100644
          if (!page.showing(conversationId)) return false
          when (val event = report.event) {
              is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress,
-@@ -431,7 +439,8 @@ internal class DeskChatOps(
+@@ -423,7 +434,7 @@ internal class DeskChatOps(
+         return true
+     }
+ 
+-    private suspend fun answer(brain: DeskBrain, text: String, runId: String, startedAt: Long) {
++    private suspend fun answer(brain: DeskBrain, text: String, runId: String, startedAt: Long, shownText: String, archFiles: OmlArchAttachments) {
+         val reply = StringBuilder()
+         val tasks = mutableListOf<String>()
+         var failure: String? = null
+@@ -431,7 +442,9 @@ internal class DeskChatOps(
              prepare(brain)
              current = UserWords.saidToDesk(text).ifBlank { null }
              withContext(vm.store.meter(conversationId)) {
 -                brain.reply(text, context(runId, reply, tasks, executor(words)))
 +                val exec = if (deps.toolsEnabled) executor(words) else null
-+                brain.reply(text, context(runId, reply, tasks, exec))
++                val ctx = context(runId, reply, tasks, exec)
++                if (brain is OmlArchBrain) brain.replyWithAttachments(text, archFiles, ctx) else brain.reply(text, ctx)
              }
          } catch (e: CancellationException) {
              current = null
-@@ -454,14 +463,21 @@ internal class DeskChatOps(
-         persist(Turn(text, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks))
+@@ -439,11 +452,12 @@ internal class DeskChatOps(
+             val spoken = reply.toString()
+             update(runId) { it.copy(deskReply = spoken, status = ExchangeStatus.Done(spoken, null)) }
+             // 派出去的任务得记进这一轮,下次打开会话才接得回来
+-            withContext(NonCancellable) { persist(Turn(text, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
++            withContext(NonCancellable) { persist(Turn(shownText, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
+             throw e
+         } catch (e: Exception) {
+             failure = (e as? com.wangzan101.mika.core.model.ModelError)?.let { com.wangzan101.mika.core.agent.FailureTexts.text(com.wangzan101.mika.core.agent.FailureCode.of(it)) }
+                 ?: e.message ?: e::class.simpleName ?: "error"
++            vm.restoreArchAttachments(conversationId, archFiles)
+         }
+         current = null
+         val spoken = reply.toString()
+@@ -451,17 +465,24 @@ internal class DeskChatOps(
+             it.copy(deskReply = spoken, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done(spoken, null))
+         }
+         autoRead(runId)
+-        persist(Turn(text, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks))
++        persist(Turn(shownText, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks))
      }
  
 -    private fun context(runId: String, reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor) = object : ReplyContext {
@@ -1237,7 +1799,7 @@ index c4ca0696..2758ca7b 100644
              val status = result.string("status")
              val taskId = result.string("task_id")
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelCatalog.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelCatalog.kt
-index 3f0038db..e2f70efb 100644
+index 3f0038db193d502df67e6a2f77cd203a958ea9b5..82201c7288355a6ed55cc42cff936cdc8b4b440e 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelCatalog.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelCatalog.kt
 @@ -1,6 +1,7 @@
@@ -1248,7 +1810,31 @@ index 3f0038db..e2f70efb 100644
  import com.wangzan101.mika.settings.ModelChoice
  import com.wangzan101.mika.settings.ProviderStore
  import com.wangzan101.mika.settings.ReasoningOptions
-@@ -77,6 +78,7 @@ class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCata
+@@ -35,8 +36,15 @@ data class MainModelUi(
+     val globalEffort: String? = null,
+     /** 当前主模型能选的档位；空表示这个模型没有思考档位，「＋」面板不出这一行。 */
+     val efforts: List<String> = emptyList(),
++    val archReasoning: ArchReasoningState? = null,
+ )
+ 
++sealed interface ArchReasoningState {
++    data object Loading : ArchReasoningState
++    data object Unavailable : ArchReasoningState
++    data class Reported(val levels: List<String>) : ArchReasoningState
++}
++
+ interface MainModelCatalog {
+     val changes: Flow<Unit>
+     fun options(): List<MainModelOption>
+@@ -46,6 +54,7 @@ interface MainModelCatalog {
+     fun isGroup(choice: ModelChoice): Boolean
+     /** 对话用 [choice]（null 为全局主模型）时能选的思考档位，和设置页主模型那一项给的一样。 */
+     fun reasoningLevels(choice: ModelChoice?): List<String> = emptyList()
++    suspend fun loadArchReasoningOptions(agent: OmlArchAgent): List<String>? = null
+     /** 全局设置里主模型的思考档位；没指定为 null。 */
+     fun globalReasoningEffort(): String? = null
+ }
+@@ -77,6 +86,7 @@ class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCata
      override fun label(choice: ModelChoice): String? = when (choice) {
          is ModelChoice.Model -> store.configs.value.firstOrNull { it.id == choice.configId }?.model
          is ModelChoice.Group -> store.groups.value.firstOrNull { it.id == choice.groupId }?.name
@@ -1256,12 +1842,15 @@ index 3f0038db..e2f70efb 100644
      }
  
      override fun globalLabel(): String? {
-@@ -96,3 +98,20 @@ class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCata
+@@ -96,3 +106,25 @@ class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCata
  
      override fun globalReasoningEffort(): String? = store.roles.value.reasoningEffort(ModelRole.Main)
  }
 +
-+internal class OmlMainModelCatalog(private val providers: MainModelCatalog) : MainModelCatalog by providers {
++internal class OmlMainModelCatalog(
++    private val providers: MainModelCatalog,
++    private val archReasoningOptions: suspend (OmlArchAgent) -> List<String>? = { null },
++) : MainModelCatalog by providers {
 +    override fun options(): List<MainModelOption> = OmlArchAgent.entries.map { agent ->
 +        MainModelOption(ModelChoice.Arch(agent), archLabel(agent), "Arch OML")
 +    } + providers.options()
@@ -1275,13 +1864,44 @@ index 3f0038db..e2f70efb 100644
 +    override fun reasoningLevels(choice: ModelChoice?): List<String> =
 +        if (choice is ModelChoice.Arch) emptyList() else providers.reasoningLevels(choice)
 +
++    override suspend fun loadArchReasoningOptions(agent: OmlArchAgent): List<String>? = archReasoningOptions(agent)
++
 +    private fun archLabel(agent: OmlArchAgent) = "${agent.modelName} · OML"
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelChip.kt b/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelChip.kt
-index 7e4328b8..1ef6907c 100644
+index 7e4328b8e7e40499a645c28361cfc882fcd2fa68..7f9bd4a665079e65541367d943827378171b663d 100644
 --- a/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelChip.kt
 +++ b/app/src/main/java/com/wangzan101/mika/chat/ui/MainModelChip.kt
-@@ -38,21 +38,21 @@ import com.wangzan101.mika.ui.theme.MikaType
+@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ExperimentalLayoutApi
++import androidx.compose.foundation.layout.FlowRow
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
+@@ -17,9 +19,11 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.FilterChip
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.ModalBottomSheet
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.material3.rememberModalBottomSheetState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+@@ -30,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import com.wangzan101.mika.R
+ import com.wangzan101.mika.settings.ModelChoice
++import com.wangzan101.mika.settings.ui.models.reasoningLabel
+ import com.wangzan101.mika.ui.components.RadioRow
+ import com.wangzan101.mika.ui.theme.MikaIcons
+ import com.wangzan101.mika.ui.theme.MikaShapes
+@@ -38,21 +43,21 @@ import com.wangzan101.mika.ui.theme.MikaType
  
  /** 这个对话单独选了模型(或选的已失效、回退了)时,输入框里「＋」旁边的小标签:点了重选,× 回到默认。用默认模型时不出现。 */
  @Composable
@@ -1308,12 +1928,112 @@ index 7e4328b8..1ef6907c 100644
              Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.chat_model_reset), onClick = onReset)
                  .testTag("main-model-chip-reset"),
              contentAlignment = Alignment.Center,
+@@ -70,8 +75,11 @@ fun MainModelSheet(
+     onPick: (ModelChoice?) -> Unit,
+     onMore: () -> Unit,
+     onDismiss: () -> Unit,
++    onPickEffort: ((String?) -> Unit)? = null,
++    onRetryArchReasoning: () -> Unit = {},
+ ) {
+     val c = MikaTheme.colors
++    val (archModels, otherModels) = ui.options.partition { it.choice is ModelChoice.Arch }
+     ModalBottomSheet(
+         onDismissRequest = onDismiss,
+         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+@@ -95,16 +103,17 @@ fun MainModelSheet(
+                         onClick = { onPick(null); onDismiss() },
+                     )
+                 }
+-                items(ui.options, key = { it.choice.toString() }) { option ->
+-                    RadioRow(
+-                        title = option.title,
+-                        subtitle = listOfNotNull(
+-                            option.subtitle,
+-                            if (option.group) stringResource(R.string.chat_model_group_members, option.memberCount) else null,
+-                        ).joinToString(" · ").ifEmpty { null },
+-                        selected = option.choice == ui.override,
+-                        onClick = { onPick(option.choice); onDismiss() },
+-                    )
++                items(archModels, key = { it.choice.toString() }) { option ->
++                    MainModelRow(option, ui.override) {
++                        onPick(option.choice)
++                        if (onPickEffort == null) onDismiss()
++                    }
++                }
++                if (ui.override is ModelChoice.Arch && onPickEffort != null) {
++                    item(key = "arch-reasoning") { ArchReasoningRows(ui, onPickEffort, onRetryArchReasoning) }
++                }
++                items(otherModels, key = { it.choice.toString() }) { option ->
++                    MainModelRow(option, ui.override) { onPick(option.choice); onDismiss() }
+                 }
+                 item(key = "more") {
+                     RadioRow(title = stringResource(R.string.chat_model_more), selected = false, onClick = { onMore(); onDismiss() })
+@@ -113,3 +122,59 @@ fun MainModelSheet(
+         }
+     }
+ }
++
++@Composable
++private fun MainModelRow(option: MainModelOption, selected: ModelChoice?, onClick: () -> Unit) {
++    RadioRow(
++        title = option.title,
++        subtitle = listOfNotNull(
++            option.subtitle,
++            if (option.group) stringResource(R.string.chat_model_group_members, option.memberCount) else null,
++        ).joinToString(" · ").ifEmpty { null },
++        selected = option.choice == selected,
++        onClick = onClick,
++    )
++}
++
++@OptIn(ExperimentalLayoutApi::class)
++@Composable
++private fun ArchReasoningRows(ui: MainModelUi, onPick: (String?) -> Unit, onRetry: () -> Unit) {
++    val c = MikaTheme.colors
++    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("arch-reasoning")) {
++        Text(stringResource(R.string.chat_thinking_switch), style = MikaType.BodyStrong, color = c.ink)
++        when (val state = ui.archReasoning) {
++            null, ArchReasoningState.Loading -> Text(stringResource(R.string.loading), style = MikaType.Caption, color = c.ink3)
++            ArchReasoningState.Unavailable -> {
++                Text(stringResource(R.string.oml_arch_reasoning_lookup_failed), style = MikaType.Caption, color = c.ink3)
++                TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
++            }
++            is ArchReasoningState.Reported -> {
++                if (state.levels.isEmpty()) {
++                    Text(stringResource(R.string.oml_arch_reasoning_not_reported), style = MikaType.Caption, color = c.ink3)
++                }
++                if (ui.effort != null && ui.effort !in state.levels) {
++                    Text(stringResource(R.string.oml_arch_reasoning_unavailable), style = MikaType.Caption, color = c.warn)
++                }
++            }
++        }
++        if (ui.efforts.isNotEmpty() || ui.effort != null) {
++            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++                (listOf<String?>(null) + ui.efforts).forEach { effort ->
++                    FilterChip(
++                        selected = effort == ui.effort,
++                        onClick = { onPick(effort) },
++                        label = {
++                            val label = when (effort) {
++                                "ultra" -> stringResource(R.string.oml_arch_reasoning_ultra)
++                                "default" -> stringResource(R.string.oml_arch_reasoning_model_auto)
++                                else -> reasoningLabel(effort)
++                            }
++                            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                        },
++                        modifier = Modifier.testTag(effort?.let { "arch-thinking-option-$it" } ?: "arch-thinking-default"),
++                    )
++                }
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/wangzan101/mika/oml/OmlArchConnection.kt b/app/src/main/java/com/wangzan101/mika/oml/OmlArchConnection.kt
 new file mode 100644
-index 00000000..eeeb979d
+index 0000000000000000000000000000000000000000..12897473c8a4e852b7a6052f584af2e826af5e10
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/oml/OmlArchConnection.kt
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,233 @@
 +package com.wangzan101.mika.oml
 +
 +import android.content.ComponentName
@@ -1330,7 +2050,11 @@ index 00000000..eeeb979d
 +import android.os.RemoteException
 +import com.wangzan101.mika.R
 +import com.wangzan101.mika.core.agent.oml.OmlArchAgent
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
 +import com.wangzan101.mika.core.agent.oml.OmlArchChat
++import com.wangzan101.mika.core.agent.oml.OmlArchInput
++import com.wangzan101.mika.core.agent.oml.OmlArchReasoningQuery
++import com.wangzan101.mika.core.agent.oml.OmlArchState
 +import com.wangzan101.mika.core.agent.oml.OmlArchWire
 +import com.wangzan101.mika.i18n.tr
 +import kotlinx.coroutines.CancellationException
@@ -1345,6 +2069,7 @@ index 00000000..eeeb979d
 +    private var bound = false
 +    private var remote: Messenger? = null
 +    private val chat = OmlArchChat()
++    private var reasoningQuery: OmlArchReasoningQuery? = null
 +    private val incoming = Messenger(Handler(Looper.getMainLooper()) { message ->
 +        receive(message)
 +        true
@@ -1381,6 +2106,7 @@ index 00000000..eeeb979d
 +
 +    override fun onServiceDisconnected(name: ComponentName) {
 +        remote = null
++        reasoningQuery?.unavailable()
 +        chat.disconnected("disconnected")
 +    }
 +
@@ -1394,16 +2120,21 @@ index 00000000..eeeb979d
 +        chat.disconnected("no_bridge")
 +    }
 +
-+    private fun submit(agent: String, prompt: String): Boolean {
++    private fun submit(agent: OmlArchAgent, prompt: String, attachments: OmlArchAttachments, reasoning: String?): Boolean {
 +        val text = prompt.trim()
-+        if (remote == null || text.isBlank() || text.length > OmlArchWire.MAX_PROMPT || agent !in setOf("codex", "qwen")) return false
++        if (remote == null || text.isBlank() || text.length > OmlArchWire.MAX_PROMPT) return false
 +        val id = UUID.randomUUID().toString()
-+        return chat.begin(id) && send(OmlArchWire.SEND, id, agent, text)
++        return chat.begin(id) && send(OmlArchWire.SEND, id, agent.wire, text, attachments, reasoning)
 +    }
 +
 +    private fun close() {
 +        val current = chat.state.value
 +        current.turnId?.let { send(OmlArchWire.STOP, it) }
++        reasoningQuery?.let { query ->
++            if (!query.isComplete) send(OmlArchWire.STOP, query.id)
++            query.unavailable()
++        }
++        reasoningQuery = null
 +        if (bound) app.unbindService(this)
 +        bound = false
 +        remote = null
@@ -1418,13 +2149,23 @@ index 00000000..eeeb979d
 +        if (data.getInt(OmlArchWire.VERSION_KEY) != OmlArchWire.VERSION ||
 +            message.what == OmlArchWire.FAILED && content == "protocol_version") {
 +            chat.disconnected("protocol_version")
++            reasoningQuery?.unavailable()
 +            return
 +        }
-+        if (message.what == OmlArchWire.READY) chat.ready(data.getBoolean(OmlArchWire.ARCH))
-+        else chat.event(data.getString(OmlArchWire.ID).orEmpty(), message.what, content)
++        if (message.what == OmlArchWire.READY) {
++            chat.ready(data.getBoolean(OmlArchWire.ARCH), data.getBoolean(OmlArchWire.ATTACHMENTS),
++                data.getBoolean(OmlArchWire.REASONING_OPTIONS))
++            return
++        }
++        val id = data.getString(OmlArchWire.ID).orEmpty()
++        val levels = if (message.what == OmlArchWire.OPTIONS_RESULT) data.getStringArrayList(OmlArchWire.REASONING_LEVELS) else null
++        if (reasoningQuery?.accept(id, message.what, levels) != true) chat.event(id, message.what, content)
 +    }
 +
-+    private fun send(what: Int, id: String = "", agent: String = "", content: String = ""): Boolean {
++    private fun send(
++        what: Int, id: String = "", agent: String = "", content: String = "",
++        files: OmlArchAttachments = OmlArchAttachments(), reasoning: String? = null,
++    ): Boolean {
 +        val receiver = remote ?: return false
 +        val packet = Message.obtain(null, what).apply {
 +            replyTo = incoming
@@ -1433,6 +2174,15 @@ index 00000000..eeeb979d
 +                putString(OmlArchWire.ID, id)
 +                putString(OmlArchWire.AGENT, agent)
 +                putString(OmlArchWire.CONTENT, content)
++                if (reasoning != null) putString(OmlArchWire.REASONING, reasoning)
++                files.image?.let {
++                    putString(OmlArchWire.IMAGE_NAME, it.name)
++                    putByteArray(OmlArchWire.IMAGE_JPEG, it.jpeg)
++                }
++                files.text?.let {
++                    putString(OmlArchWire.TEXT_NAME, it.name)
++                    putString(OmlArchWire.TEXT_FILE, it.content)
++                }
 +            }
 +        }
 +        return try {
@@ -1440,27 +2190,22 @@ index 00000000..eeeb979d
 +            true
 +        } catch (_: RemoteException) {
 +            remote = null
++            reasoningQuery?.unavailable()
 +            chat.disconnected("disconnected")
 +            false
 +        }
 +    }
 +
-+    suspend fun exchange(agent: OmlArchAgent, prompt: String, snapshot: suspend (String) -> Unit): Unit =
++    suspend fun exchange(agent: OmlArchAgent, input: OmlArchInput, snapshot: suspend (String) -> Unit): Unit =
 +        withContext(Dispatchers.Main.immediate) {
 +            try {
 +                connect()
-+                val ready = withTimeoutOrNull(12_000) {
-+                    var state = chat.state.value
-+                    while (!state.archReady && state.notice == null) {
-+                        state = withTimeoutOrNull(1_000) { chat.state.first { it.archReady || it.notice != null } }
-+                            ?: chat.state.value.also {
-+                                if (remote != null && !it.archReady && it.notice == null) send(OmlArchWire.HELLO)
-+                            }
-+                    }
-+                    state
-+                } ?: throw failure("arch_stopped")
++                val ready = awaitReady() ?: throw failure("arch_stopped")
 +                if (!ready.archReady) throw failure(ready.notice)
-+                if (!submit(agent.wire, prompt)) throw failure(chat.state.value.notice)
++                if (input.reasoning != null && !ready.supportsReasoningOptions) throw failure("reasoning_bridge_update")
++                val prompt = input.forBridge(ready.supportsAttachments) ?: throw failure("attachment_bridge_update")
++                val files = if (ready.supportsAttachments) input.attachments else OmlArchAttachments()
++                if (!submit(agent, prompt, files, input.reasoning)) throw failure(chat.state.value.notice)
 +                var delivered = ""
 +                val end = chat.state.first { state ->
 +                    if (state.answer != delivered) {
@@ -1476,6 +2221,31 @@ index 00000000..eeeb979d
 +            }
 +        }
 +
++    suspend fun reasoningOptions(agent: OmlArchAgent): List<String>? = withContext(Dispatchers.Main.immediate) {
++        try {
++            connect()
++            val ready = awaitReady()
++            if (ready?.archReady != true || !ready.supportsReasoningOptions) return@withContext null
++            val query = OmlArchReasoningQuery(UUID.randomUUID().toString())
++            reasoningQuery = query
++            if (!send(OmlArchWire.OPTIONS, query.id, agent.wire)) return@withContext null
++            withTimeoutOrNull(30_000) { query.await() }
++        } finally {
++            close()
++        }
++    }
++
++    private suspend fun awaitReady(): OmlArchState? = withTimeoutOrNull(12_000) {
++        var state = chat.state.value
++        while (!state.archReady && state.notice == null) {
++            state = withTimeoutOrNull(1_000) { chat.state.first { it.archReady || it.notice != null } }
++                ?: chat.state.value.also {
++                    if (remote != null && !it.archReady && it.notice == null) send(OmlArchWire.HELLO)
++                }
++        }
++        state
++    }
++
 +    private fun failure(reason: String?): Exception = IllegalStateException(tr(when (reason) {
 +        "no_bridge" -> R.string.oml_arch_no_bridge
 +        "denied" -> R.string.oml_arch_denied
@@ -1485,6 +2255,11 @@ index 00000000..eeeb979d
 +        "arch_stopped", "linux_stopped" -> R.string.oml_arch_waiting
 +        "codex_missing" -> R.string.oml_arch_codex_missing
 +        "qwen_missing" -> R.string.oml_arch_qwen_missing
++        "attachment_bridge_update" -> R.string.oml_arch_attachment_bridge_update
++        "attachment_invalid" -> R.string.oml_arch_attachment_invalid
++        "images_not_supported" -> R.string.oml_arch_images_not_supported
++        "options_unavailable" -> R.string.oml_arch_reasoning_unavailable
++        "reasoning_bridge_update" -> R.string.oml_arch_reasoning_bridge_update
 +        else -> R.string.oml_arch_failed
 +    }))
 +
@@ -1492,9 +2267,116 @@ index 00000000..eeeb979d
 +        const val OML_PACKAGE = "dev.omalauncher.oml"
 +    }
 +}
+diff --git a/app/src/main/java/com/wangzan101/mika/oml/OmlArchFilePicker.kt b/app/src/main/java/com/wangzan101/mika/oml/OmlArchFilePicker.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5e554aec96fc4152d40bae210aa49aa6e092bf5
+--- /dev/null
++++ b/app/src/main/java/com/wangzan101/mika/oml/OmlArchFilePicker.kt
+@@ -0,0 +1,101 @@
++package com.wangzan101.mika.oml
++
++import android.content.ContentResolver
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.ImageDecoder
++import android.net.Uri
++import android.provider.OpenableColumns
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachment
++import com.wangzan101.mika.core.agent.oml.OmlArchWire
++import com.wangzan101.mika.core.agent.oml.omlArchFileName
++import com.wangzan101.mika.core.agent.oml.omlArchText
++import java.io.ByteArrayOutputStream
++import java.io.InputStream
++import java.nio.ByteBuffer
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.withContext
++
++private val imageTypes = setOf("image/png", "image/jpeg", "image/webp")
++private val imageExtensions = setOf("png", "jpg", "jpeg", "webp")
++internal val omlArchPickerTypes = (imageTypes + listOf(
++    "text/*", "application/json", "application/xml", "application/rdf+xml", "application/yaml", "application/x-yaml", "application/octet-stream",
++)).toTypedArray()
++private const val MAX_SOURCE_IMAGE_BYTES = 16 * 1024 * 1024
++private const val MAX_SOURCE_IMAGE_PIXELS = 64_000_000L
++private const val MAX_IMAGE_EDGE = 1600
++
++internal suspend fun loadOmlArchFile(resolver: ContentResolver, uri: Uri): OmlArchAttachment? = withContext(Dispatchers.IO) {
++    try {
++        val name = omlArchFileName(resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
++            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: "attachment")
++        val mime = resolver.getType(uri)
++        val image = mime in imageTypes || name.substringAfterLast('.', "").lowercase() in imageExtensions
++        val maximum = if (image) MAX_SOURCE_IMAGE_BYTES else OmlArchWire.MAX_TEXT_FILE_BYTES
++        val bytes = resolver.openInputStream(uri)?.use { readOmlFile(it, maximum) { ensureActive() } }
++            ?: return@withContext null
++        ensureActive()
++        if (image) encodeOmlScreenshot(bytes)?.let { OmlArchAttachment.Image(name, it) }
++        else omlArchText(bytes)?.let { OmlArchAttachment.Text(name, it) }
++    } catch (e: CancellationException) {
++        throw e
++    } catch (_: Exception) {
++        null
++    }
++}
++
++internal fun readOmlFile(input: InputStream, limit: Int, checkActive: () -> Unit = {}): ByteArray? {
++    val output = ByteArrayOutputStream()
++    val buffer = ByteArray(8192)
++    while (true) {
++        checkActive()
++        val count = input.read(buffer, 0, minOf(buffer.size, limit - output.size() + 1))
++        if (count < 0) return output.toByteArray()
++        if (count == 0 || count > limit - output.size()) return null
++        output.write(buffer, 0, count)
++    }
++}
++
++private fun encodeOmlScreenshot(bytes: ByteArray): ByteArray? {
++    val decoded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
++        require(info.mimeType in imageTypes)
++        require(info.size.width.toLong() * info.size.height in 1..MAX_SOURCE_IMAGE_PIXELS)
++        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
++        val edge = maxOf(info.size.width, info.size.height)
++        if (edge > MAX_IMAGE_EDGE) {
++            decoder.setTargetSize((info.size.width.toLong() * MAX_IMAGE_EDGE / edge).toInt().coerceAtLeast(1),
++                (info.size.height.toLong() * MAX_IMAGE_EDGE / edge).toInt().coerceAtLeast(1))
++        }
++    }
++    var bitmap = decoded
++    try {
++        if (decoded.hasAlpha()) {
++            bitmap = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
++            Canvas(bitmap).apply {
++                drawColor(Color.WHITE)
++                drawBitmap(decoded, 0f, 0f, null)
++            }
++            decoded.recycle()
++        }
++        repeat(5) {
++            for (quality in listOf(88, 78, 64)) {
++                val output = ByteArrayOutputStream()
++                if (bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output) && output.size() <= OmlArchWire.MAX_IMAGE_BYTES) {
++                    return output.toByteArray()
++                }
++            }
++            val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * 4 / 5).coerceAtLeast(1),
++                (bitmap.height * 4 / 5).coerceAtLeast(1), true)
++            if (scaled === bitmap) return null
++            bitmap.recycle()
++            bitmap = scaled
++        }
++        return null
++    } finally {
++        bitmap.recycle()
++        if (bitmap !== decoded && !decoded.isRecycled) decoded.recycle()
++    }
++}
 diff --git a/app/src/main/java/com/wangzan101/mika/oml/OmlDeviceInfoService.kt b/app/src/main/java/com/wangzan101/mika/oml/OmlDeviceInfoService.kt
 new file mode 100644
-index 00000000..345219bc
+index 0000000000000000000000000000000000000000..345219bc6c8f2026801a474edb0458470dcf0ec6
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/oml/OmlDeviceInfoService.kt
 @@ -0,0 +1,33 @@
@@ -1531,9 +2413,139 @@ index 00000000..345219bc
 +internal fun launcherPackages(output: Sequence<String>): List<String> = output
 +    .mapNotNull { launcherComponent.matchEntire(it.trim())?.groupValues?.get(1) }
 +    .toSortedSet().toList()
+diff --git a/app/src/main/java/com/wangzan101/mika/oml/ui/OmlArchAttachmentTray.kt b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlArchAttachmentTray.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..95b35232f617a36bcb234ad052e7925e45d32ec1
+--- /dev/null
++++ b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlArchAttachmentTray.kt
+@@ -0,0 +1,124 @@
++package com.wangzan101.mika.oml.ui
++
++import android.content.ActivityNotFoundException
++import android.graphics.BitmapFactory
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.AlertDialog
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import com.wangzan101.mika.R
++import com.wangzan101.mika.chat.ui.ChatViewModel
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachment
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachments
++import com.wangzan101.mika.oml.loadOmlArchFile
++import com.wangzan101.mika.oml.omlArchPickerTypes
++import com.wangzan101.mika.ui.theme.MikaIcons
++import com.wangzan101.mika.ui.theme.MikaTheme
++import com.wangzan101.mika.ui.theme.MikaType
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++
++@Composable
++internal fun rememberOmlArchAttachmentPicker(vm: ChatViewModel): () -> Unit {
++    val resolver = LocalContext.current.applicationContext.contentResolver
++    var pickerConversation by rememberSaveable { mutableStateOf<String?>(null) }
++    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
++        val id = pickerConversation
++        pickerConversation = null
++        if (uri != null && id != null) vm.importArchAttachment(id) { loadOmlArchFile(resolver, uri) }
++    }
++    return {
++        if (pickerConversation == null) {
++            pickerConversation = vm.claimConversation()
++            try {
++                picker.launch(omlArchPickerTypes)
++            } catch (_: ActivityNotFoundException) {
++                pickerConversation = null
++                vm.onArchBlocked(R.string.oml_arch_attachment_invalid)
++            }
++        }
++    }
++}
++
++@Composable
++internal fun OmlArchAttachmentTray(
++    files: OmlArchAttachments?, importing: Boolean, archSelected: Boolean, onRemove: (OmlArchAttachment) -> Unit,
++) {
++    val c = MikaTheme.colors
++    var preview by remember { mutableStateOf<OmlArchAttachment?>(null) }
++    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) {
++        files?.items?.forEach { file ->
++            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
++                Row(Modifier.weight(1f).heightIn(min = 40.dp).clickable(onClickLabel = stringResource(R.string.attach_view_large)) {
++                    preview = file
++                }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                    if (file is OmlArchAttachment.Image) {
++                        key(file) { OmlArchImage(file, Modifier.size(36.dp), thumbnail = true) }
++                    } else Icon(MikaIcons.Paperclip, null, Modifier.size(18.dp), tint = c.ink2)
++                    Text(file.name, style = MikaType.Caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                }
++                IconButton(onClick = { onRemove(file) }, modifier = Modifier.size(48.dp)) {
++                    Icon(MikaIcons.Close, stringResource(R.string.attach_remove, file.name), Modifier.size(16.dp), tint = c.ink2)
++                }
++            }
++        }
++        if (importing) Text(stringResource(R.string.attach_importing), style = MikaType.Caption, color = c.ink2)
++        if (!archSelected && files != null) Text(stringResource(R.string.oml_arch_text_only), style = MikaType.Caption, color = c.ink2)
++    }
++    preview?.takeIf { it in files?.items.orEmpty() }?.let { file ->
++        AlertDialog(
++            onDismissRequest = { preview = null },
++            title = { Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
++            text = {
++                when (file) {
++                    is OmlArchAttachment.Image -> OmlArchImage(file, Modifier.fillMaxWidth().heightIn(max = 420.dp), thumbnail = false)
++                    is OmlArchAttachment.Text -> Text(file.content, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()))
++                }
++            },
++            confirmButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.done)) } },
++        )
++    }
++}
++
++@Composable
++private fun OmlArchImage(file: OmlArchAttachment.Image, modifier: Modifier, thumbnail: Boolean) {
++    val image by produceState<ImageBitmap?>(null, file, thumbnail) {
++        value = withContext(Dispatchers.IO) {
++            val options = BitmapFactory.Options().apply { inSampleSize = if (thumbnail) 8 else 1 }
++            BitmapFactory.decodeByteArray(file.jpeg, 0, file.jpeg.size, options)?.asImageBitmap()
++        }
++    }
++    val decoded = image
++    if (decoded != null) Image(decoded, null, modifier)
++    else Icon(MikaIcons.Photo, null, modifier.size(36.dp), tint = MikaTheme.colors.ink2)
++}
 diff --git a/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteHost.kt b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteHost.kt
 new file mode 100644
-index 00000000..79e8665f
+index 0000000000000000000000000000000000000000..79e8665f6a0f1848418852ca3e825865a19f67b9
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteHost.kt
 @@ -0,0 +1,118 @@
@@ -1657,7 +2669,7 @@ index 00000000..79e8665f
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteShizukuScreen.kt b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteShizukuScreen.kt
 new file mode 100644
-index 00000000..0f8774c0
+index 0000000000000000000000000000000000000000..0f8774c06e70c4523b5c155aed9f1208ff9d7621
 --- /dev/null
 +++ b/app/src/main/java/com/wangzan101/mika/oml/ui/OmlLiteShizukuScreen.kt
 @@ -0,0 +1,142 @@
@@ -1804,7 +2816,7 @@ index 00000000..0f8774c0
 +    }
 +}
 diff --git a/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt b/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt
-index 1a7862a2..ee3dbbec 100644
+index 1a7862a24c029b3af458ed601d9e94981e6ca4d5..ee3dbbec8de28514de96b8a6a0e08d58eb4670eb 100644
 --- a/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt
 +++ b/app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt
 @@ -53,7 +53,7 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
@@ -1833,7 +2845,7 @@ index 1a7862a2..ee3dbbec 100644
  }
  
 diff --git a/app/src/main/java/com/wangzan101/mika/settings/ProviderTypes.kt b/app/src/main/java/com/wangzan101/mika/settings/ProviderTypes.kt
-index 666a42b6..58588685 100644
+index 666a42b6ca2be4ca40642a46f74f5233a5a74e54..58588685b2ffec6613d628f7f83053e3dd84c5b6 100644
 --- a/app/src/main/java/com/wangzan101/mika/settings/ProviderTypes.kt
 +++ b/app/src/main/java/com/wangzan101/mika/settings/ProviderTypes.kt
 @@ -184,6 +184,7 @@ data class ModelContextSettings(val windowTokens: Int? = null, val triggerTokens
@@ -1845,7 +2857,7 @@ index 666a42b6..58588685 100644
  
  /** 一个用途选了什么:一个具体模型、一个模型组、用主模型,或不用(只有看图可以不用)。 */
 diff --git a/app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt b/app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt
-index b47632e5..386bdc35 100644
+index b47632e5e479ace3383931b9fb99b5d5c5b6702a..386bdc358e026d56b50ce09b0f516817e8cbb8f6 100644
 --- a/app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt
 +++ b/app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt
 @@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
@@ -1886,7 +2898,7 @@ index b47632e5..386bdc35 100644
          }
      }
 diff --git a/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt b/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
-index 54969bd8..126fcea0 100644
+index 54969bd87ace0c4dd14023499dcc4a39d4169dbc..126fcea0825fa948d27f680eaee9e726a77cd728 100644
 --- a/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
 +++ b/app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt
 @@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
@@ -2044,10 +3056,10 @@ index 54969bd8..126fcea0 100644
              ModelSetupScreen(
 diff --git a/app/src/main/res/values-ar/strings_oml_arch.xml b/app/src/main/res/values-ar/strings_oml_arch.xml
 new file mode 100644
-index 00000000..348721a6
+index 0000000000000000000000000000000000000000..2843b321812605cf7f5c6b3c8e56b89d7a6fc7ac
 --- /dev/null
 +++ b/app/src/main/res/values-ar/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">ثبّت إصدارًا من OML يدعم الاتصال بـ Arch.</string>
@@ -2059,18 +3071,27 @@ index 00000000..348721a6
 +    <string name="oml_arch_codex_missing">Codex غير مثبّت في بيئة Arch الخاصة بـ OML.</string>
 +    <string name="oml_arch_qwen_missing">Qwen غير مثبّت في بيئة Arch الخاصة بـ OML.</string>
 +    <string name="oml_arch_failed">لم يتمكن الوكيل من إكمال الطلب.</string>
-+    <string name="oml_arch_text_only">يقبل Arch OML النص فقط في المحادثات العادية. أزل المرفقات أو اختر نموذجًا آخر.</string>
++    <string name="oml_arch_text_only">لإرسال المرفقات، اختر Codex · OML أو Qwen · OML واضغط على زر +.</string>
++    <string name="oml_arch_attachment_bridge_update">لا يمكن لهذا الإصدار من OML إرسال هذا المرفق. حدّث OML وأرفق الملف مجددًا.</string>
++    <string name="oml_arch_attachment_invalid">تعذرت قراءة الملف. اختر PNG أو JPEG أو WebP حتى 16 ميغابايت، أو نص UTF-8 حتى 16 كيلوبايت.</string>
++    <string name="oml_arch_images_not_supported">هذا النموذج لا يقبل الصور. جرّب نموذجًا يدعمها.</string>
 +    <string name="oml_arch_input_limit">يقبل Arch OML ما يصل إلى 4096 حرفًا في الرسالة الواحدة.</string>
 +    <string name="oml_lite_apps">التطبيقات القابلة للتشغيل</string>
 +    <string name="oml_lite_phone_note">للقراءة فقط. لا يمكن لنماذج المحادثة استخدام Shizuku.</string>
 +    <string name="oml_lite_apps_failed">تعذّت قراءة قائمة التطبيقات.</string>
++    <string name="oml_arch_reasoning_unavailable">مستوى الاستدلال المحفوظ لم يعد متاحًا. اختر «افتراضي» أو مستوى آخر.</string>
++    <string name="oml_arch_reasoning_bridge_update">لا يمكن تعيين مستوى الاستدلال في هذا الإصدار من OML. حدّث OML أو اختر «افتراضي».</string>
++    <string name="oml_arch_reasoning_lookup_failed">تعذّر تحميل مستويات الاستدلال من OML. حاول مجددًا.</string>
++    <string name="oml_arch_reasoning_not_reported">لم يُبلِغ هذا الوكيل عن مستويات الاستدلال التي يدعمها.</string>
++    <string name="oml_arch_reasoning_ultra">فائق</string>
++    <string name="oml_arch_reasoning_model_auto">تلقائي حسب النموذج</string>
 +</resources>
 diff --git a/app/src/main/res/values-b+zh+Hant/strings_oml_arch.xml b/app/src/main/res/values-b+zh+Hant/strings_oml_arch.xml
 new file mode 100644
-index 00000000..1d6c42ec
+index 0000000000000000000000000000000000000000..4417cb2a8612f8965be538187c813c204ca48128
 --- /dev/null
 +++ b/app/src/main/res/values-b+zh+Hant/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">請安裝支援 Arch 連線的 OML 版本。</string>
@@ -2082,18 +3103,27 @@ index 00000000..1d6c42ec
 +    <string name="oml_arch_codex_missing">OML 的 Arch 環境中未安裝 Codex。</string>
 +    <string name="oml_arch_qwen_missing">OML 的 Arch 環境中未安裝 Qwen。</string>
 +    <string name="oml_arch_failed">代理未能完成要求。</string>
-+    <string name="oml_arch_text_only">Arch OML 在一般對話中只接受文字。請移除附件或選擇其他模型。</string>
++    <string name="oml_arch_text_only">要傳送附件，請選擇 Codex · OML 或 Qwen · OML，然後使用 + 按鈕。</string>
++    <string name="oml_arch_attachment_bridge_update">此版本的 OML 無法傳送這個附件。請更新 OML 並重新加入檔案。</string>
++    <string name="oml_arch_attachment_invalid">無法讀取檔案。請選擇 16 MB 以內的 PNG、JPEG 或 WebP，或 16 KB 以內的 UTF-8 文字檔。</string>
++    <string name="oml_arch_images_not_supported">這個模型不接受圖片。請改用支援圖片的模型。</string>
 +    <string name="oml_arch_input_limit">Arch OML 每則訊息最多允許 4096 個字元。</string>
 +    <string name="oml_lite_apps">可啟動的應用程式</string>
 +    <string name="oml_lite_phone_note">唯讀存取。聊天模型不能使用 Shizuku。</string>
 +    <string name="oml_lite_apps_failed">無法讀取應用程式清單。</string>
++    <string name="oml_arch_reasoning_unavailable">已儲存的推理等級不再可用。請選擇「預設」或其他等級。</string>
++    <string name="oml_arch_reasoning_bridge_update">此版本的 OML 無法設定推理等級。請更新 OML 或選擇「預設」。</string>
++    <string name="oml_arch_reasoning_lookup_failed">無法從 OML 載入推理等級。請再試一次。</string>
++    <string name="oml_arch_reasoning_not_reported">此代理程式未回報支援的推理等級。</string>
++    <string name="oml_arch_reasoning_ultra">極高</string>
++    <string name="oml_arch_reasoning_model_auto">模型自動</string>
 +</resources>
 diff --git a/app/src/main/res/values-es/strings_oml_arch.xml b/app/src/main/res/values-es/strings_oml_arch.xml
 new file mode 100644
-index 00000000..fa6bdd21
+index 0000000000000000000000000000000000000000..66fe44abce11a0ef22ba57524538b8bf0c15c506
 --- /dev/null
 +++ b/app/src/main/res/values-es/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Instala una versión de OML compatible con la conexión a Arch.</string>
@@ -2105,18 +3135,27 @@ index 00000000..fa6bdd21
 +    <string name="oml_arch_codex_missing">Codex no está instalado en el entorno Arch de OML.</string>
 +    <string name="oml_arch_qwen_missing">Qwen no está instalado en el entorno Arch de OML.</string>
 +    <string name="oml_arch_failed">El agente no pudo completar la solicitud.</string>
-+    <string name="oml_arch_text_only">Arch OML solo acepta texto en los chats normales. Quita los archivos adjuntos o elige otro modelo.</string>
++    <string name="oml_arch_text_only">Para enviar adjuntos, elige Codex · OML o Qwen · OML y usa el botón +.</string>
++    <string name="oml_arch_attachment_bridge_update">Esta versión de OML no puede enviar este adjunto. Actualiza OML y vuelve a adjuntar el archivo.</string>
++    <string name="oml_arch_attachment_invalid">No se pudo leer el archivo. Elige un PNG, JPEG o WebP de hasta 16 MB, o texto UTF-8 de hasta 16 KB.</string>
++    <string name="oml_arch_images_not_supported">Este modelo no acepta imágenes. Prueba con un modelo que las admita.</string>
 +    <string name="oml_arch_input_limit">Arch OML admite hasta 4096 caracteres por mensaje.</string>
 +    <string name="oml_lite_apps">Aplicaciones que se pueden abrir</string>
 +    <string name="oml_lite_phone_note">Acceso de solo lectura. Los modelos del chat no pueden usar Shizuku.</string>
 +    <string name="oml_lite_apps_failed">No se pudo leer la lista de aplicaciones.</string>
++    <string name="oml_arch_reasoning_unavailable">El nivel de razonamiento guardado ya no está disponible. Elige Predeterminado u otro nivel.</string>
++    <string name="oml_arch_reasoning_bridge_update">Esta versión de OML no permite configurar el nivel de razonamiento. Actualiza OML o elige Predeterminado.</string>
++    <string name="oml_arch_reasoning_lookup_failed">No se pudieron cargar los niveles de razonamiento de OML. Inténtalo de nuevo.</string>
++    <string name="oml_arch_reasoning_not_reported">Este agente no indicó qué niveles de razonamiento admite.</string>
++    <string name="oml_arch_reasoning_ultra">Ultra</string>
++    <string name="oml_arch_reasoning_model_auto">Automático del modelo</string>
 +</resources>
 diff --git a/app/src/main/res/values-fa/strings_oml_arch.xml b/app/src/main/res/values-fa/strings_oml_arch.xml
 new file mode 100644
-index 00000000..3ecf34ed
+index 0000000000000000000000000000000000000000..3c6efb0847223e448e160498604cf0d67ba13357
 --- /dev/null
 +++ b/app/src/main/res/values-fa/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">نسخه‌ای از OML را نصب کنید که از اتصال به Arch پشتیبانی کند.</string>
@@ -2128,18 +3167,27 @@ index 00000000..3ecf34ed
 +    <string name="oml_arch_codex_missing">Codex در محیط Arch متعلق به OML نصب نشده است.</string>
 +    <string name="oml_arch_qwen_missing">Qwen در محیط Arch متعلق به OML نصب نشده است.</string>
 +    <string name="oml_arch_failed">عامل نتوانست درخواست را کامل کند.</string>
-+    <string name="oml_arch_text_only">Arch OML در گفت‌وگوهای عادی فقط متن می‌پذیرد. پیوست‌ها را بردارید یا مدل دیگری انتخاب کنید.</string>
++    <string name="oml_arch_text_only">برای ارسال پیوست، Codex · OML یا Qwen · OML را انتخاب کنید و دکمهٔ + را بزنید.</string>
++    <string name="oml_arch_attachment_bridge_update">این نسخهٔ OML نمی‌تواند این پیوست را ارسال کند. OML را به‌روزرسانی و فایل را دوباره پیوست کنید.</string>
++    <string name="oml_arch_attachment_invalid">خواندن فایل ممکن نبود. PNG، JPEG یا WebP تا ۱۶ مگابایت یا متن UTF-8 تا ۱۶ کیلوبایت انتخاب کنید.</string>
++    <string name="oml_arch_images_not_supported">این مدل تصویر نمی‌پذیرد. مدلی را امتحان کنید که از تصویر پشتیبانی کند.</string>
 +    <string name="oml_arch_input_limit">Arch OML در هر پیام تا ۴۰۹۶ نویسه می‌پذیرد.</string>
 +    <string name="oml_lite_apps">برنامه‌های قابل اجرا</string>
 +    <string name="oml_lite_phone_note">دسترسی فقط برای خواندن است. مدل‌های گفت‌وگو نمی‌توانند از Shizuku استفاده کنند.</string>
 +    <string name="oml_lite_apps_failed">خواندن فهرست برنامه‌ها ممکن نبود.</string>
++    <string name="oml_arch_reasoning_unavailable">سطح استدلال ذخیره‌شده دیگر در دسترس نیست. «پیش‌فرض» یا سطح دیگری انتخاب کنید.</string>
++    <string name="oml_arch_reasoning_bridge_update">این نسخهٔ OML نمی‌تواند سطح استدلال را تنظیم کند. OML را به‌روزرسانی کنید یا «پیش‌فرض» را انتخاب کنید.</string>
++    <string name="oml_arch_reasoning_lookup_failed">سطح‌های استدلال از OML بارگیری نشدند. دوباره تلاش کنید.</string>
++    <string name="oml_arch_reasoning_not_reported">این عامل اعلام نکرده است که از چه سطح‌های استدلالی پشتیبانی می‌کند.</string>
++    <string name="oml_arch_reasoning_ultra">فوق‌العاده</string>
++    <string name="oml_arch_reasoning_model_auto">خودکار مدل</string>
 +</resources>
 diff --git a/app/src/main/res/values-in/strings_oml_arch.xml b/app/src/main/res/values-in/strings_oml_arch.xml
 new file mode 100644
-index 00000000..4c9d9e9c
+index 0000000000000000000000000000000000000000..786147ab1e192c3b462f07c74b09487fdd4011cd
 --- /dev/null
 +++ b/app/src/main/res/values-in/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Instal versi OML yang mendukung sambungan ke Arch.</string>
@@ -2151,18 +3199,27 @@ index 00000000..4c9d9e9c
 +    <string name="oml_arch_codex_missing">Codex belum terpasang di lingkungan Arch OML.</string>
 +    <string name="oml_arch_qwen_missing">Qwen belum terpasang di lingkungan Arch OML.</string>
 +    <string name="oml_arch_failed">Agen tidak dapat menyelesaikan permintaan.</string>
-+    <string name="oml_arch_text_only">Arch OML hanya menerima teks dalam obrolan biasa. Hapus lampiran atau pilih model lain.</string>
++    <string name="oml_arch_text_only">Untuk mengirim lampiran, pilih Codex · OML atau Qwen · OML dan gunakan tombol +.</string>
++    <string name="oml_arch_attachment_bridge_update">Versi OML ini tidak dapat mengirim lampiran ini. Perbarui OML dan lampirkan ulang berkasnya.</string>
++    <string name="oml_arch_attachment_invalid">Berkas tidak dapat dibaca. Pilih PNG, JPEG, atau WebP hingga 16 MB, atau teks UTF-8 hingga 16 KB.</string>
++    <string name="oml_arch_images_not_supported">Model ini tidak menerima gambar. Coba model yang mendukung gambar.</string>
 +    <string name="oml_arch_input_limit">Arch OML menerima hingga 4096 karakter per pesan.</string>
 +    <string name="oml_lite_apps">Aplikasi yang bisa dibuka</string>
 +    <string name="oml_lite_phone_note">Akses hanya baca. Model obrolan tidak dapat menggunakan Shizuku.</string>
 +    <string name="oml_lite_apps_failed">Daftar aplikasi tidak dapat dibaca.</string>
++    <string name="oml_arch_reasoning_unavailable">Tingkat penalaran yang tersimpan tidak lagi tersedia. Pilih Default atau tingkat lain.</string>
++    <string name="oml_arch_reasoning_bridge_update">Versi OML ini tidak dapat mengatur tingkat penalaran. Perbarui OML atau pilih Default.</string>
++    <string name="oml_arch_reasoning_lookup_failed">Tidak dapat memuat tingkat penalaran dari OML. Coba lagi.</string>
++    <string name="oml_arch_reasoning_not_reported">Agen ini tidak melaporkan tingkat penalaran yang didukung.</string>
++    <string name="oml_arch_reasoning_ultra">Ultra</string>
++    <string name="oml_arch_reasoning_model_auto">Otomatis model</string>
 +</resources>
 diff --git a/app/src/main/res/values-ja/strings_oml_arch.xml b/app/src/main/res/values-ja/strings_oml_arch.xml
 new file mode 100644
-index 00000000..63abe88a
+index 0000000000000000000000000000000000000000..3d5de972c97abccb0ba385be9da4d1b05de7d466
 --- /dev/null
 +++ b/app/src/main/res/values-ja/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Arch 接続に対応した OML をインストールしてください。</string>
@@ -2174,18 +3231,27 @@ index 00000000..63abe88a
 +    <string name="oml_arch_codex_missing">OML の Arch 環境に Codex がインストールされていません。</string>
 +    <string name="oml_arch_qwen_missing">OML の Arch 環境に Qwen がインストールされていません。</string>
 +    <string name="oml_arch_failed">エージェントはリクエストを完了できませんでした。</string>
-+    <string name="oml_arch_text_only">Arch OML は通常のチャットではテキストのみ受け付けます。添付ファイルを外すか、別のモデルを選択してください。</string>
++    <string name="oml_arch_text_only">添付ファイルを送るには Codex · OML または Qwen · OML を選び、+ ボタンを使ってください。</string>
++    <string name="oml_arch_attachment_bridge_update">このバージョンの OML では添付ファイルを送れません。OML を更新し、ファイルを添付し直してください。</string>
++    <string name="oml_arch_attachment_invalid">ファイルを読み込めません。16 MB 以下の PNG、JPEG、WebP または 16 KB 以下の UTF-8 テキストを選んでください。</string>
++    <string name="oml_arch_images_not_supported">このモデルは画像を受け付けません。画像対応モデルを試してください。</string>
 +    <string name="oml_arch_input_limit">Arch OML では 1 メッセージにつき 4096 文字まで入力できます。</string>
 +    <string name="oml_lite_apps">起動可能なアプリ</string>
 +    <string name="oml_lite_phone_note">読み取り専用です。チャットのモデルは Shizuku を使えません。</string>
 +    <string name="oml_lite_apps_failed">アプリ一覧を取得できませんでした。</string>
++    <string name="oml_arch_reasoning_unavailable">保存した推論レベルは使えなくなりました。「デフォルト」か別のレベルを選んでください。</string>
++    <string name="oml_arch_reasoning_bridge_update">このバージョンの OML では推論レベルを設定できません。OML を更新するか「デフォルト」を選んでください。</string>
++    <string name="oml_arch_reasoning_lookup_failed">OML から推論レベルを読み込めませんでした。もう一度お試しください。</string>
++    <string name="oml_arch_reasoning_not_reported">このエージェントは対応する推論レベルを報告しませんでした。</string>
++    <string name="oml_arch_reasoning_ultra">ウルトラ</string>
++    <string name="oml_arch_reasoning_model_auto">モデルの自動設定</string>
 +</resources>
 diff --git a/app/src/main/res/values-ko/strings_oml_arch.xml b/app/src/main/res/values-ko/strings_oml_arch.xml
 new file mode 100644
-index 00000000..8649d7ce
+index 0000000000000000000000000000000000000000..57c1d8aceefce34054c00e973b92fc4a359bccdc
 --- /dev/null
 +++ b/app/src/main/res/values-ko/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Arch 연결을 지원하는 OML 버전을 설치하세요.</string>
@@ -2197,18 +3263,27 @@ index 00000000..8649d7ce
 +    <string name="oml_arch_codex_missing">OML의 Arch 환경에 Codex가 설치되어 있지 않습니다.</string>
 +    <string name="oml_arch_qwen_missing">OML의 Arch 환경에 Qwen이 설치되어 있지 않습니다.</string>
 +    <string name="oml_arch_failed">에이전트가 요청을 완료하지 못했습니다.</string>
-+    <string name="oml_arch_text_only">Arch OML은 일반 채팅에서 텍스트만 받습니다. 첨부 파일을 제거하거나 다른 모델을 선택하세요.</string>
++    <string name="oml_arch_text_only">첨부 파일을 보내려면 Codex · OML 또는 Qwen · OML을 선택하고 + 버튼을 누르세요.</string>
++    <string name="oml_arch_attachment_bridge_update">이 OML 버전에서는 이 첨부 파일을 보낼 수 없습니다. OML을 업데이트하고 파일을 다시 첨부하세요.</string>
++    <string name="oml_arch_attachment_invalid">파일을 읽을 수 없습니다. 16 MB 이하의 PNG, JPEG, WebP 또는 16 KB 이하의 UTF-8 텍스트를 선택하세요.</string>
++    <string name="oml_arch_images_not_supported">이 모델은 이미지를 받지 않습니다. 이미지를 지원하는 모델을 사용하세요.</string>
 +    <string name="oml_arch_input_limit">Arch OML은 메시지당 최대 4096자를 받습니다.</string>
 +    <string name="oml_lite_apps">실행할 수 있는 앱</string>
 +    <string name="oml_lite_phone_note">읽기 전용입니다. 채팅 모델은 Shizuku를 사용할 수 없습니다.</string>
 +    <string name="oml_lite_apps_failed">앱 목록을 읽지 못했습니다.</string>
++    <string name="oml_arch_reasoning_unavailable">저장한 추론 단계를 더 이상 사용할 수 없어요. 기본값이나 다른 단계를 선택하세요.</string>
++    <string name="oml_arch_reasoning_bridge_update">이 OML 버전에서는 추론 단계를 설정할 수 없어요. OML을 업데이트하거나 기본값을 선택하세요.</string>
++    <string name="oml_arch_reasoning_lookup_failed">OML에서 추론 단계를 불러올 수 없어요. 다시 시도하세요.</string>
++    <string name="oml_arch_reasoning_not_reported">이 에이전트가 지원하는 추론 단계를 알려 주지 않았어요.</string>
++    <string name="oml_arch_reasoning_ultra">울트라</string>
++    <string name="oml_arch_reasoning_model_auto">모델 자동</string>
 +</resources>
 diff --git a/app/src/main/res/values-pt/strings_oml_arch.xml b/app/src/main/res/values-pt/strings_oml_arch.xml
 new file mode 100644
-index 00000000..1596c653
+index 0000000000000000000000000000000000000000..165854b5dbb73c261e70c5d1de1201dc8b2e73e1
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Instale uma versão do OML que ofereça conexão com o Arch.</string>
@@ -2220,18 +3295,27 @@ index 00000000..1596c653
 +    <string name="oml_arch_codex_missing">O Codex não está instalado no ambiente Arch do OML.</string>
 +    <string name="oml_arch_qwen_missing">O Qwen não está instalado no ambiente Arch do OML.</string>
 +    <string name="oml_arch_failed">O agente não conseguiu concluir a solicitação.</string>
-+    <string name="oml_arch_text_only">O Arch OML só aceita texto nas conversas comuns. Remova os anexos ou selecione outro modelo.</string>
++    <string name="oml_arch_text_only">Para enviar anexos, escolha Codex · OML ou Qwen · OML e use o botão +.</string>
++    <string name="oml_arch_attachment_bridge_update">Esta versão do OML não consegue enviar este anexo. Atualize o OML e anexe o arquivo novamente.</string>
++    <string name="oml_arch_attachment_invalid">Não foi possível ler o arquivo. Escolha um PNG, JPEG ou WebP de até 16 MB ou texto UTF-8 de até 16 KB.</string>
++    <string name="oml_arch_images_not_supported">Este modelo não aceita imagens. Tente um modelo compatível com imagens.</string>
 +    <string name="oml_arch_input_limit">O Arch OML aceita até 4096 caracteres por mensagem.</string>
 +    <string name="oml_lite_apps">Aplicativos que podem ser abertos</string>
 +    <string name="oml_lite_phone_note">Acesso somente para leitura. Os modelos de conversa não podem usar o Shizuku.</string>
 +    <string name="oml_lite_apps_failed">Não foi possível ler a lista de aplicativos.</string>
++    <string name="oml_arch_reasoning_unavailable">O nível de raciocínio salvo não está mais disponível. Escolha Padrão ou outro nível.</string>
++    <string name="oml_arch_reasoning_bridge_update">Esta versão do OML não permite definir o nível de raciocínio. Atualize o OML ou escolha Padrão.</string>
++    <string name="oml_arch_reasoning_lookup_failed">Não foi possível carregar os níveis de raciocínio do OML. Tente novamente.</string>
++    <string name="oml_arch_reasoning_not_reported">Este agente não informou quais níveis de raciocínio oferece.</string>
++    <string name="oml_arch_reasoning_ultra">Ultra</string>
++    <string name="oml_arch_reasoning_model_auto">Automático do modelo</string>
 +</resources>
 diff --git a/app/src/main/res/values-ru/strings_oml_arch.xml b/app/src/main/res/values-ru/strings_oml_arch.xml
 new file mode 100644
-index 00000000..6de17a91
+index 0000000000000000000000000000000000000000..29a1be21c209a27121c2b8463e136ee116496ded
 --- /dev/null
 +++ b/app/src/main/res/values-ru/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Нужна сборка OML с подключением к Arch.</string>
@@ -2243,18 +3327,27 @@ index 00000000..6de17a91
 +    <string name="oml_arch_codex_missing">Codex не установлен в Arch OML.</string>
 +    <string name="oml_arch_qwen_missing">Qwen не установлен в Arch OML.</string>
 +    <string name="oml_arch_failed">Агент не смог закончить запрос.</string>
-+    <string name="oml_arch_text_only">Arch OML принимает только текст в обычных чатах. Убери вложения или выбери другую модель.</string>
++    <string name="oml_arch_text_only">Для отправки вложений выбери Codex · OML или Qwen · OML и нажми «+».</string>
++    <string name="oml_arch_attachment_bridge_update">Эта версия OML не может передать это вложение. Обнови OML и прикрепи файл снова.</string>
++    <string name="oml_arch_attachment_invalid">Не удалось прочитать файл. Выбери PNG, JPEG или WebP до 16 МБ либо текст в UTF-8 до 16 КБ.</string>
++    <string name="oml_arch_images_not_supported">Эта модель не принимает изображения. Попробуй модель с поддержкой изображений.</string>
 +    <string name="oml_arch_input_limit">Arch OML принимает до 4096 знаков за сообщение.</string>
 +    <string name="oml_lite_apps">Запускаемые приложения</string>
 +    <string name="oml_lite_phone_note">Только просмотр. Модели чата не используют Shizuku.</string>
 +    <string name="oml_lite_apps_failed">Не удалось прочитать список приложений.</string>
++    <string name="oml_arch_reasoning_unavailable">Сохранённый уровень размышления больше недоступен. Выбери «По умолчанию» или другой уровень.</string>
++    <string name="oml_arch_reasoning_bridge_update">Эта версия OML не может передать уровень размышления. Обнови OML или выбери «По умолчанию».</string>
++    <string name="oml_arch_reasoning_lookup_failed">Не удалось загрузить уровни размышления из OML. Попробуй ещё раз.</string>
++    <string name="oml_arch_reasoning_not_reported">Этот агент не сообщил, какие уровни размышления поддерживает.</string>
++    <string name="oml_arch_reasoning_ultra">Ультра</string>
++    <string name="oml_arch_reasoning_model_auto">Авто модели</string>
 +</resources>
 diff --git a/app/src/main/res/values-tr/strings_oml_arch.xml b/app/src/main/res/values-tr/strings_oml_arch.xml
 new file mode 100644
-index 00000000..8d4e128f
+index 0000000000000000000000000000000000000000..7feb21ab2165e34e09956eef6da554f6e6c3067c
 --- /dev/null
 +++ b/app/src/main/res/values-tr/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Arch bağlantısını destekleyen bir OML sürümü yükleyin.</string>
@@ -2266,18 +3359,27 @@ index 00000000..8d4e128f
 +    <string name="oml_arch_codex_missing">OML Arch ortamında Codex yüklü değil.</string>
 +    <string name="oml_arch_qwen_missing">OML Arch ortamında Qwen yüklü değil.</string>
 +    <string name="oml_arch_failed">Ajan isteği tamamlayamadı.</string>
-+    <string name="oml_arch_text_only">Arch OML normal sohbetlerde yalnızca metin kabul eder. Ekleri kaldırın veya başka bir model seçin.</string>
++    <string name="oml_arch_text_only">Ek göndermek için Codex · OML veya Qwen · OML seçip + düğmesini kullan.</string>
++    <string name="oml_arch_attachment_bridge_update">Bu OML sürümü bu eki gönderemiyor. OML uygulamasını güncelle ve dosyayı tekrar ekle.</string>
++    <string name="oml_arch_attachment_invalid">Dosya okunamadı. En fazla 16 MB PNG, JPEG veya WebP ya da en fazla 16 KB UTF-8 metin seç.</string>
++    <string name="oml_arch_images_not_supported">Bu model görsel kabul etmiyor. Görselleri destekleyen bir model dene.</string>
 +    <string name="oml_arch_input_limit">Arch OML, mesaj başına en fazla 4096 karakter kabul eder.</string>
 +    <string name="oml_lite_apps">Başlatılabilir uygulamalar</string>
 +    <string name="oml_lite_phone_note">Salt okunur erişim. Sohbet modelleri Shizuku kullanamaz.</string>
 +    <string name="oml_lite_apps_failed">Uygulama listesi okunamadı.</string>
++    <string name="oml_arch_reasoning_unavailable">Kayıtlı akıl yürütme düzeyi artık kullanılamıyor. Varsayılan\'ı veya başka bir düzeyi seç.</string>
++    <string name="oml_arch_reasoning_bridge_update">Bu OML sürümü akıl yürütme düzeyini ayarlayamıyor. OML uygulamasını güncelle veya Varsayılan\'ı seç.</string>
++    <string name="oml_arch_reasoning_lookup_failed">Akıl yürütme düzeyleri OML uygulamasından yüklenemedi. Tekrar dene.</string>
++    <string name="oml_arch_reasoning_not_reported">Bu aracı, desteklediği akıl yürütme düzeylerini bildirmedi.</string>
++    <string name="oml_arch_reasoning_ultra">Ultra</string>
++    <string name="oml_arch_reasoning_model_auto">Model otomatik</string>
 +</resources>
 diff --git a/app/src/main/res/values-vi/strings_oml_arch.xml b/app/src/main/res/values-vi/strings_oml_arch.xml
 new file mode 100644
-index 00000000..68d171b0
+index 0000000000000000000000000000000000000000..370d1a6566f52efd0e0739e74a3565048b139bcc
 --- /dev/null
 +++ b/app/src/main/res/values-vi/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">Cài đặt bản OML hỗ trợ kết nối với Arch.</string>
@@ -2289,18 +3391,27 @@ index 00000000..68d171b0
 +    <string name="oml_arch_codex_missing">Chưa cài Codex trong môi trường Arch của OML.</string>
 +    <string name="oml_arch_qwen_missing">Chưa cài Qwen trong môi trường Arch của OML.</string>
 +    <string name="oml_arch_failed">Tác nhân không thể hoàn thành yêu cầu.</string>
-+    <string name="oml_arch_text_only">Arch OML chỉ nhận văn bản trong cuộc trò chuyện thông thường. Hãy xóa tệp đính kèm hoặc chọn mô hình khác.</string>
++    <string name="oml_arch_text_only">Để gửi tệp đính kèm, hãy chọn Codex · OML hoặc Qwen · OML rồi dùng nút +.</string>
++    <string name="oml_arch_attachment_bridge_update">Bản OML này không gửi được tệp đính kèm này. Hãy cập nhật OML rồi đính kèm lại tệp.</string>
++    <string name="oml_arch_attachment_invalid">Không đọc được tệp. Hãy chọn PNG, JPEG hoặc WebP tối đa 16 MB, hoặc văn bản UTF-8 tối đa 16 KB.</string>
++    <string name="oml_arch_images_not_supported">Mô hình này không nhận ảnh. Hãy thử mô hình hỗ trợ ảnh.</string>
 +    <string name="oml_arch_input_limit">Arch OML nhận tối đa 4096 ký tự mỗi tin nhắn.</string>
 +    <string name="oml_lite_apps">Ứng dụng có thể mở</string>
 +    <string name="oml_lite_phone_note">Chỉ đọc. Các mô hình trò chuyện không thể dùng Shizuku.</string>
 +    <string name="oml_lite_apps_failed">Không đọc được danh sách ứng dụng.</string>
++    <string name="oml_arch_reasoning_unavailable">Mức suy luận đã lưu không còn khả dụng. Hãy chọn Mặc định hoặc một mức khác.</string>
++    <string name="oml_arch_reasoning_bridge_update">Phiên bản OML này không thể đặt mức suy luận. Hãy cập nhật OML hoặc chọn Mặc định.</string>
++    <string name="oml_arch_reasoning_lookup_failed">Không tải được các mức suy luận từ OML. Hãy thử lại.</string>
++    <string name="oml_arch_reasoning_not_reported">Tác nhân này không cho biết các mức suy luận mà nó hỗ trợ.</string>
++    <string name="oml_arch_reasoning_ultra">Cực cao</string>
++    <string name="oml_arch_reasoning_model_auto">Mô hình tự chọn</string>
 +</resources>
 diff --git a/app/src/main/res/values-zh/strings_oml_arch.xml b/app/src/main/res/values-zh/strings_oml_arch.xml
 new file mode 100644
-index 00000000..9b02cffd
+index 0000000000000000000000000000000000000000..a4f9403b8bd9eaee75d257e1f3154177f52bc269
 --- /dev/null
 +++ b/app/src/main/res/values-zh/strings_oml_arch.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_no_bridge">请安装支持 Arch 连接的 OML 版本。</string>
@@ -2312,18 +3423,27 @@ index 00000000..9b02cffd
 +    <string name="oml_arch_codex_missing">OML 的 Arch 环境中未安装 Codex。</string>
 +    <string name="oml_arch_qwen_missing">OML 的 Arch 环境中未安装 Qwen。</string>
 +    <string name="oml_arch_failed">代理未能完成请求。</string>
-+    <string name="oml_arch_text_only">Arch OML 在普通对话中只接收文本。请移除附件或选择其他模型。</string>
++    <string name="oml_arch_text_only">要发送附件，请选择 Codex · OML 或 Qwen · OML，然后使用 + 按钮。</string>
++    <string name="oml_arch_attachment_bridge_update">此版本的 OML 无法发送这个附件。请更新 OML 并重新添加文件。</string>
++    <string name="oml_arch_attachment_invalid">无法读取文件。请选择不超过 16 MB 的 PNG、JPEG 或 WebP，或不超过 16 KB 的 UTF-8 文本。</string>
++    <string name="oml_arch_images_not_supported">此模型不接受图片。请选择支持图片的模型。</string>
 +    <string name="oml_arch_input_limit">Arch OML 每条消息最多允许 4096 个字符。</string>
 +    <string name="oml_lite_apps">可启动的应用</string>
 +    <string name="oml_lite_phone_note">只读访问。聊天模型不能使用 Shizuku。</string>
 +    <string name="oml_lite_apps_failed">无法读取应用列表。</string>
++    <string name="oml_arch_reasoning_unavailable">已保存的推理档位不再可用。请选择「默认」或其他档位。</string>
++    <string name="oml_arch_reasoning_bridge_update">此版本的 OML 无法设置推理档位。请更新 OML 或选择「默认」。</string>
++    <string name="oml_arch_reasoning_lookup_failed">无法从 OML 加载推理档位。请重试。</string>
++    <string name="oml_arch_reasoning_not_reported">此智能体未报告支持的推理档位。</string>
++    <string name="oml_arch_reasoning_ultra">极高</string>
++    <string name="oml_arch_reasoning_model_auto">模型自动</string>
 +</resources>
 diff --git a/app/src/main/res/values/strings_oml_arch.xml b/app/src/main/res/values/strings_oml_arch.xml
 new file mode 100644
-index 00000000..c6014c33
+index 0000000000000000000000000000000000000000..22d8811ac640c8525600d9a0f6e8a4d859c381bc
 --- /dev/null
 +++ b/app/src/main/res/values/strings_oml_arch.xml
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,28 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="oml_arch_app_name" translatable="false">Mika OML</string>
@@ -2337,14 +3457,221 @@ index 00000000..c6014c33
 +    <string name="oml_arch_codex_missing">Codex is not installed in the OML Arch environment.</string>
 +    <string name="oml_arch_qwen_missing">Qwen is not installed in the OML Arch environment.</string>
 +    <string name="oml_arch_failed">The agent could not complete the request.</string>
-+    <string name="oml_arch_text_only">Arch OML only accepts text in regular chats. Remove any attachments or select a different model.</string>
++    <string name="oml_arch_text_only">To send attachments, choose Codex · OML or Qwen · OML and use the + button.</string>
++    <string name="oml_arch_attachment_bridge_update">This OML build cannot send this attachment. Update OML and reattach the file.</string>
++    <string name="oml_arch_attachment_invalid">Could not read the file. Choose a PNG, JPEG or WebP up to 16 MB, or a UTF-8 text file up to 16 KB.</string>
++    <string name="oml_arch_images_not_supported">This model does not accept images. Try a model that supports images.</string>
++    <string name="oml_arch_reasoning_unavailable">The saved reasoning level is no longer available. Choose Default or another level.</string>
++    <string name="oml_arch_reasoning_bridge_update">This OML build cannot set a reasoning level. Update OML or choose Default.</string>
++    <string name="oml_arch_reasoning_lookup_failed">Could not load reasoning levels from OML. Try again.</string>
++    <string name="oml_arch_reasoning_not_reported">This agent did not report reasoning levels.</string>
++    <string name="oml_arch_reasoning_ultra">Ultra</string>
++    <string name="oml_arch_reasoning_model_auto">Model auto</string>
 +    <string name="oml_arch_input_limit">Arch OML accepts up to 4,096 characters per message.</string>
 +    <string name="oml_lite_apps">Launchable apps</string>
 +    <string name="oml_lite_phone_note">Read-only access. Chat models cannot use Shizuku.</string>
 +    <string name="oml_lite_apps_failed">Could not read the app list.</string>
 +</resources>
+diff --git a/app/src/test/java/com/wangzan101/mika/ManifestProvidersTest.kt b/app/src/test/java/com/wangzan101/mika/ManifestProvidersTest.kt
+index 1ffc064dc44b90209dd796711af078c11911a52f..deb97e7b26207005768b89f8495e96744cb5d5bf 100644
+--- a/app/src/test/java/com/wangzan101/mika/ManifestProvidersTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/ManifestProvidersTest.kt
+@@ -1,6 +1,8 @@
+ package com.wangzan101.mika
+ 
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.w3c.dom.Element
+@@ -41,8 +43,14 @@ class ManifestProvidersTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val providers = doc.getElementsByTagName("provider")
+-        val p = (0 until providers.length).map { providers.item(it) as Element }
+-            .single { it.getAttributeNS(androidNs, "name") == ".shell.HelperHandoffProvider" }
++        val entries = (0 until providers.length).map { providers.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(androidNs, "name") == ".shell.HelperHandoffProvider" })
++            val shizuku = entries.single { it.getAttributeNS(androidNs, "name") == "rikka.shizuku.ShizukuProvider" }
++            assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", shizuku.getAttributeNS(androidNs, "permission"))
++            return
++        }
++        val p = entries.single { it.getAttributeNS(androidNs, "name") == ".shell.HelperHandoffProvider" }
+         // shell 要能调到它;普通 App 没有这个权限,连 provider 都拿不到
+         assertEquals("true", p.getAttributeNS(androidNs, "exported"))
+         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", p.getAttributeNS(androidNs, "permission"))
+@@ -55,8 +63,12 @@ class ManifestProvidersTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val services = doc.getElementsByTagName("service")
+-        val s = (0 until services.length).map { services.item(it) as Element }
+-            .single { it.getAttributeNS(androidNs, "name") == ".mcp.McpService" }
++        val entries = (0 until services.length).map { services.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(androidNs, "name") in setOf(".mcp.McpService", ".task.TaskService", ".sandbox.SandboxService") })
++            return
++        }
++        val s = entries.single { it.getAttributeNS(androidNs, "name") == ".mcp.McpService" }
+         assertEquals("true", s.getAttributeNS(androidNs, "exported"))
+         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", s.getAttributeNS(androidNs, "permission"))
+         assertEquals("specialUse", s.getAttributeNS(androidNs, "foregroundServiceType"))
+@@ -69,8 +81,12 @@ class ManifestProvidersTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val services = doc.getElementsByTagName("service")
+-        val service = (0 until services.length).map { services.item(it) as Element }
+-            .single { it.getAttributeNS(androidNs, "name") == ".calls.CallStandbyRecoveryJob" }
++        val entries = (0 until services.length).map { services.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(androidNs, "name") == ".calls.CallStandbyRecoveryJob" })
++            return
++        }
++        val service = entries.single { it.getAttributeNS(androidNs, "name") == ".calls.CallStandbyRecoveryJob" }
+         assertEquals("false", service.getAttributeNS(androidNs, "exported"))
+         assertEquals("android.permission.BIND_JOB_SERVICE", service.getAttributeNS(androidNs, "permission"))
+     }
+@@ -121,6 +137,11 @@ class ManifestProvidersTest {
+         val features = doc.getElementsByTagName("uses-feature")
+         val camera = (0 until features.length).map { features.item(it) as Element }
+             .singleOrNull { it.getAttributeNS(androidNs, "name") == "android.hardware.camera" }
++        if (BuildConfig.OML_LITE) {
++            assertNull(camera)
++            assertFalse(declaresPermission(doc.documentElement, "android.permission.CAMERA"))
++            return
++        }
+         assertTrue("uses-feature android.hardware.camera is missing", camera != null)
+         assertEquals("false", camera!!.getAttributeNS(androidNs, "required"))
+     }
+@@ -135,6 +156,12 @@ class ManifestProvidersTest {
+         val nodes = doc.getElementsByTagName("uses-feature")
+         val features = (0 until nodes.length).map { nodes.item(it) as Element }
+             .associateBy { it.getAttributeNS(androidNs, "name") }
++        if (BuildConfig.OML_LITE) {
++            assertFalse(declaresPermission(doc.documentElement, "android.permission.ACCESS_FINE_LOCATION"))
++            assertFalse(declaresPermission(doc.documentElement, "android.permission.ACCESS_COARSE_LOCATION"))
++            assertTrue(features.keys.none { it.startsWith("android.hardware.location") })
++            return
++        }
+         for (name in listOf("android.hardware.location", "android.hardware.location.gps")) {
+             val feature = features[name]
+             assertTrue("uses-feature $name is missing", feature != null)
+@@ -151,8 +178,12 @@ class ManifestProvidersTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val activities = doc.getElementsByTagName("activity")
+-        val a = (0 until activities.length).map { activities.item(it) as Element }
+-            .single { it.getAttributeNS(androidNs, "name") == ".selfcheck.SelfCheckTargetActivity" }
++        val entries = (0 until activities.length).map { activities.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(androidNs, "name") == ".selfcheck.SelfCheckTargetActivity" })
++            return
++        }
++        val a = entries.single { it.getAttributeNS(androidNs, "name") == ".selfcheck.SelfCheckTargetActivity" }
+         assertEquals("true", a.getAttributeNS(androidNs, "exported"))
+         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", a.getAttributeNS(androidNs, "permission"))
+         assertEquals(0, a.getElementsByTagName("intent-filter").length)
+@@ -166,8 +197,12 @@ class ManifestProvidersTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val services = doc.getElementsByTagName("service")
+-        val tile = (0 until services.length).map { services.item(it) as Element }
+-            .single { it.getAttributeNS(androidNs, "name") == ".capsule.CapsuleTileService" }
++        val entries = (0 until services.length).map { services.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(androidNs, "name") in setOf(".capsule.CapsuleTileService", ".a11y.MikaAccessibilityService") })
++            return
++        }
++        val tile = entries.single { it.getAttributeNS(androidNs, "name") == ".capsule.CapsuleTileService" }
+         assertEquals("false", tile.getAttributeNS(androidNs, "enabled"))
+         assertEquals("true", tile.getAttributeNS(androidNs, "exported"))
+         assertEquals("@string/capsule_tile_label", tile.getAttributeNS(androidNs, "label"))
+@@ -192,14 +227,18 @@ class ManifestProvidersTest {
+         val main = (0 until activities.length).map { activities.item(it) as Element }
+             .single { it.getAttributeNS(androidNs, "name") == ".ui.MainActivity" }
+         val filters = main.getElementsByTagName("intent-filter")
+-        val preferences = (0 until filters.length).map { filters.item(it) as Element }.single { filter ->
++        val preferences = (0 until filters.length).map { filters.item(it) as Element }.filter { filter ->
+             val actions = filter.getElementsByTagName("action")
+             (0 until actions.length).any {
+                 (actions.item(it) as Element).getAttributeNS(androidNs, "name") ==
+                     "android.service.quicksettings.action.QS_TILE_PREFERENCES"
+             }
+         }
+-        val categories = preferences.getElementsByTagName("category")
++        if (BuildConfig.OML_LITE) {
++            assertTrue(preferences.isEmpty())
++            return
++        }
++        val categories = preferences.single().getElementsByTagName("category")
+         assertTrue((0 until categories.length).any {
+             (categories.item(it) as Element).getAttributeNS(androidNs, "name") == "android.intent.category.DEFAULT"
+         })
+@@ -217,6 +256,10 @@ class ManifestProvidersTest {
+                 val actions = filter.getElementsByTagName("action")
+                 (0 until actions.length).any { (actions.item(it) as Element).getAttributeNS(androidNs, "name") == actionName }
+             }
++            if (BuildConfig.OML_LITE && actionName == "android.intent.action.SEND_MULTIPLE") {
++                assertTrue(matching.isEmpty())
++                continue
++            }
+             assertEquals("Expected one intent-filter for $actionName", 1, matching.size)
+             val filter = matching.single()
+             val categories = filter.getElementsByTagName("category")
+@@ -224,9 +267,8 @@ class ManifestProvidersTest {
+                 (categories.item(it) as Element).getAttributeNS(androidNs, "name") == "android.intent.category.DEFAULT"
+             })
+             val data = filter.getElementsByTagName("data")
+-            assertTrue((0 until data.length).any {
+-                (data.item(it) as Element).getAttributeNS(androidNs, "mimeType") == "*/*"
+-            })
++            val types = (0 until data.length).map { (data.item(it) as Element).getAttributeNS(androidNs, "mimeType") }
++            assertEquals(listOf(if (BuildConfig.OML_LITE) "text/plain" else "*/*"), types)
+         }
+     }
+ 
+@@ -236,4 +278,9 @@ class ManifestProvidersTest {
+         val c = Class.forName(com.wangzan101.mika.core.device.shell.HelperHandoff.HELPER_CLASS, false, javaClass.classLoader)
+         assertTrue(c.methods.any { it.name == "main" && java.lang.reflect.Modifier.isStatic(it.modifiers) })
+     }
++
++    private fun declaresPermission(root: Element, name: String): Boolean {
++        val nodes = root.getElementsByTagName("uses-permission")
++        return (0 until nodes.length).any { (nodes.item(it) as Element).getAttributeNS(androidNs, "name") == name }
++    }
+ }
+diff --git a/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt b/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt
+index 0f24faaf98d8beb98fbe6a98a5e080324ba5d3b9..3416e0f1ebfb43cb59c91b10385159c96b30b86b 100644
+--- a/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/cap/phone/setup/BootRestoreHandlerTest.kt
+@@ -1,5 +1,7 @@
+ package com.wangzan101.mika.cap.phone.setup
+ 
++import com.wangzan101.mika.BuildConfig
++
+ import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+@@ -17,8 +19,13 @@ class BootRestoreHandlerTest {
+         val manifest = listOf(File("src/main/AndroidManifest.xml"), File("app/src/main/AndroidManifest.xml"))
+             .first { it.isFile }.readText()
+         val receiver = Regex("""<receiver\s+android:name="\.setup\.BootRestoreReceiver".*?</receiver>""", RegexOption.DOT_MATCHES_ALL)
+-            .find(manifest)!!.value
+-        assertTrue(receiver.contains("android.intent.action.BOOT_COMPLETED"))
+-        assertTrue(receiver.contains("android.intent.action.MY_PACKAGE_REPLACED"))
++            .find(manifest)?.value
++        if (BuildConfig.OML_LITE) {
++            assertTrue(receiver == null)
++            assertTrue(!manifest.contains("android.permission.RECEIVE_BOOT_COMPLETED"))
++        } else {
++            assertTrue(requireNotNull(receiver).contains("android.intent.action.BOOT_COMPLETED"))
++            assertTrue(receiver.contains("android.intent.action.MY_PACKAGE_REPLACED"))
++        }
+     }
+ }
 diff --git a/app/src/test/java/com/wangzan101/mika/cap/sandbox/SandboxStateTest.kt b/app/src/test/java/com/wangzan101/mika/cap/sandbox/SandboxStateTest.kt
-index 8b1a9e5a..c618423b 100644
+index 8b1a9e5a7982b893af9df2b8a5863d1f33ca1bcd..c618423bf1c4991450ee211dc96bdbe65fbb6876 100644
 --- a/app/src/test/java/com/wangzan101/mika/cap/sandbox/SandboxStateTest.kt
 +++ b/app/src/test/java/com/wangzan101/mika/cap/sandbox/SandboxStateTest.kt
 @@ -33,6 +33,18 @@ class SandboxStateTest {
@@ -2366,8 +3693,55 @@ index 8b1a9e5a..c618423b 100644
      @Test
      fun unfinishedInstallIsNotReady() {
          val s = state()
+diff --git a/app/src/test/java/com/wangzan101/mika/chat/ConversationSettingsTest.kt b/app/src/test/java/com/wangzan101/mika/chat/ConversationSettingsTest.kt
+index 697112547452c94895ec5ad5569867d328b91a51..74426c62a3f8888aced8bc1b5cf55bdcaf54062b 100644
+--- a/app/src/test/java/com/wangzan101/mika/chat/ConversationSettingsTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/chat/ConversationSettingsTest.kt
+@@ -1,6 +1,7 @@
+ package com.wangzan101.mika.chat
+ 
+ import com.wangzan101.mika.core.agent.Turn
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
+ import com.wangzan101.mika.settings.ModelChoice
+ import kotlinx.coroutines.ExperimentalCoroutinesApi
+ import kotlinx.coroutines.async
+@@ -57,6 +58,34 @@ class ConversationSettingsTest {
+         assertNull(ConversationStore(dir).runReasoningEffort(id))
+     }
+ 
++    @Test fun archEffortsRoundTripByChatAndAgentWithoutChangingApiEffort() {
++        val dir = tmp.newFolder("c")
++        val s = store(dir)
++        val first = s.newConversation()
++        val second = s.newConversation()
++        val codex = OmlArchAgent.Codex
++        val qwen = OmlArchAgent.Qwen
++        val firstSettings = ConversationSettings(ModelChoice.Arch(codex), effort = "medium",
++            archEfforts = mapOf(codex to "ultra", qwen to "low"))
++        assertTrue(s.setSettings(first, firstSettings))
++        assertTrue(s.setSettings(second, ConversationSettings(ModelChoice.Arch(codex), archEfforts = mapOf(codex to "high"))))
++
++        val reopened = ConversationStore(dir)
++        assertEquals(firstSettings, reopened.settings(first))
++        assertEquals("ultra", reopened.runArchReasoningEffort(first, codex))
++        assertEquals("low", reopened.runArchReasoningEffort(first, qwen))
++        assertEquals("high", reopened.runArchReasoningEffort(second, codex))
++        assertNull(reopened.runArchReasoningEffort(second, qwen))
++        assertEquals("medium", reopened.runReasoningEffort(first))
++
++        reopened.setPendingSettings(first, firstSettings.copy(archEfforts = mapOf(qwen to "maximum")))
++        assertNull(reopened.runArchReasoningEffort(first, codex))
++        assertEquals("maximum", reopened.runArchReasoningEffort(first, qwen))
++        assertEquals("ultra", ConversationStore(dir).runArchReasoningEffort(first, codex))
++        assertFalse(reopened.setSettings(first, firstSettings.copy(archEfforts = mapOf(codex to "ultra\n"))))
++        assertEquals(firstSettings, ConversationStore(dir).settings(first))
++    }
++
+     @Test fun followingSettingsDeletesTheSidecarWithoutWritingADefault() {
+         val dir = tmp.newFolder("c")
+         val s = store(dir)
 diff --git a/app/src/test/java/com/wangzan101/mika/chat/ConversationStoreTest.kt b/app/src/test/java/com/wangzan101/mika/chat/ConversationStoreTest.kt
-index a4cc23e6..32b16ee2 100644
+index a4cc23e63f78b3397ca35ba9d42fb289e5ae273b..32b16ee21a026c68a7630a84aed09e1de792af0a 100644
 --- a/app/src/test/java/com/wangzan101/mika/chat/ConversationStoreTest.kt
 +++ b/app/src/test/java/com/wangzan101/mika/chat/ConversationStoreTest.kt
 @@ -8,6 +8,7 @@ import com.wangzan101.mika.core.model.usage.ConversationUsage
@@ -2398,20 +3772,99 @@ index a4cc23e6..32b16ee2 100644
      // 前台派出去的后台任务编号随那一轮存下,读回来不变;没有这一项的旧记录读成空
      @Test fun turnTasksRoundTrip() {
          val dir = tmp.newFolder()
+diff --git a/app/src/test/java/com/wangzan101/mika/chat/ui/ChatViewModelTest.kt b/app/src/test/java/com/wangzan101/mika/chat/ui/ChatViewModelTest.kt
+index 65874f2978f11f7523f12153be5a5f31972cfc0e..a22f181dee68fb43107f9e52064f83fe20474d01 100644
+--- a/app/src/test/java/com/wangzan101/mika/chat/ui/ChatViewModelTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/chat/ui/ChatViewModelTest.kt
+@@ -25,6 +25,7 @@ import com.wangzan101.mika.i18n.tr
+ import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+ import com.wangzan101.mika.core.safety.gate.IrrevAction
+ import com.wangzan101.mika.core.agent.Turn
++import com.wangzan101.mika.core.agent.oml.OmlArchAgent
+ import com.wangzan101.mika.core.run.record.RunEvent
+ import com.wangzan101.mika.settings.AccessibilityState
+ import com.wangzan101.mika.settings.ModelChoice
+@@ -3897,6 +3898,64 @@ class ChatViewModelTest {
+         assertNull(vm.ui.value.mainModel.effort)
+     }
+ 
++    @Test fun archEffortUsesOnlyReportedLevelsAndStaysWithTheChatAndAgent() = runTest {
++        val store = ConversationStore(tmp.newFolder())
++        val first = store.newConversation()
++        val second = store.newConversation()
++        store.append(first, Turn("First", "OK", "succeeded"))
++        store.append(second, Turn("Second", "OK", "succeeded"))
++        val codex = OmlArchAgent.Codex
++        val qwen = OmlArchAgent.Qwen
++        var qwenLevels: List<String>? = null
++        val catalog = OmlMainModelCatalog(FakeMainModelCatalog()) {
++            if (it == codex) listOf("low", "xhigh", "ultra") else qwenLevels
++        }
++        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog,
++            shownTask = shown, activeConversations = active,
++            desk = DeskChatDeps(desk = { error("No agent call expected") }, executor = { _, _ -> error("No agent call expected") },
++                brain = { _, _ -> null }, toolsEnabled = false),
++        ).also { runCurrent() }
++
++        vm.openConversation(first)
++        vm.chooseReasoningEffort("medium")
++        vm.chooseMainModel(ModelChoice.Arch(codex))
++        assertEquals(ArchReasoningState.Loading, vm.ui.value.mainModel.archReasoning)
++        assertTrue(vm.ui.value.mainModel.efforts.isEmpty())
++        vm.chooseReasoningEffort("xhigh")
++        assertNull(store.runArchReasoningEffort(first, codex))
++        vm.loadArchReasoningOptions(codex)
++        assertEquals(listOf("low", "xhigh", "ultra"), vm.ui.value.mainModel.efforts)
++        vm.chooseReasoningEffort("ultra")
++        vm.chooseReasoningEffort("high")
++        assertEquals("ultra", store.runArchReasoningEffort(first, codex))
++
++        vm.chooseMainModel(ModelChoice.Arch(qwen))
++        vm.loadArchReasoningOptions(qwen)
++        assertEquals(ArchReasoningState.Unavailable, vm.ui.value.mainModel.archReasoning)
++        qwenLevels = emptyList()
++        vm.loadArchReasoningOptions(qwen)
++        assertEquals(ArchReasoningState.Reported(emptyList()), vm.ui.value.mainModel.archReasoning)
++        assertNull(vm.ui.value.mainModel.effort)
++        qwenLevels = listOf("maximum")
++        vm.loadArchReasoningOptions(qwen)
++        vm.chooseReasoningEffort("maximum")
++        assertEquals("maximum", store.runArchReasoningEffort(first, qwen))
++        vm.chooseMainModel(null)
++        assertEquals("medium", vm.ui.value.mainModel.effort)
++
++        vm.openConversation(second)
++        vm.chooseMainModel(ModelChoice.Arch(codex))
++        assertNull(vm.ui.value.mainModel.effort)
++        vm.chooseReasoningEffort("low")
++        vm.openConversation(first)
++        vm.chooseMainModel(ModelChoice.Arch(codex))
++        assertEquals("ultra", vm.ui.value.mainModel.effort)
++        vm.chooseReasoningEffort(null)
++        assertNull(store.runArchReasoningEffort(first, codex))
++        assertEquals("low", store.runArchReasoningEffort(second, codex))
++        assertEquals("maximum", store.runArchReasoningEffort(first, qwen))
++    }
++
+     @Test fun assignedButUnmaterializedConversationDoesNotGetEarlySidecar() = runTest {
+         val dir = tmp.newFolder()
+         val store = ConversationStore(dir)
 diff --git a/app/src/test/java/com/wangzan101/mika/chat/ui/DeskChatOpsTest.kt b/app/src/test/java/com/wangzan101/mika/chat/ui/DeskChatOpsTest.kt
-index c729af92..d4437de1 100644
+index c729af928804f63a42d95855bcdd8d5fed8b4226..519603ba4e1278b6000c95a1a814720396146788 100644
 --- a/app/src/test/java/com/wangzan101/mika/chat/ui/DeskChatOpsTest.kt
 +++ b/app/src/test/java/com/wangzan101/mika/chat/ui/DeskChatOpsTest.kt
-@@ -14,6 +14,8 @@ import com.wangzan101.mika.core.agent.FailKind
+@@ -14,6 +14,10 @@ import com.wangzan101.mika.core.agent.FailKind
  import com.wangzan101.mika.core.agent.QuoteMessage
  import com.wangzan101.mika.core.agent.TaskState
  import com.wangzan101.mika.core.agent.Turn
 +import com.wangzan101.mika.core.agent.oml.OmlArchAgent
 +import com.wangzan101.mika.core.agent.oml.OmlArchBrain
++import com.wangzan101.mika.core.agent.oml.OmlArchAttachment
++import com.wangzan101.mika.core.agent.oml.OmlArchInput
  import com.wangzan101.mika.core.frontdesk.DeskBrain
  import com.wangzan101.mika.core.frontdesk.DeskLedger
  import com.wangzan101.mika.core.frontdesk.DeskReport
-@@ -54,6 +56,7 @@ import com.wangzan101.mika.takeover.Takeover
+@@ -54,6 +58,7 @@ import com.wangzan101.mika.takeover.Takeover
  import kotlinx.coroutines.CompletableDeferred
  import kotlinx.coroutines.Dispatchers
  import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -2419,15 +3872,16 @@ index c729af92..d4437de1 100644
  import kotlinx.coroutines.flow.MutableSharedFlow
  import kotlinx.coroutines.flow.MutableStateFlow
  import kotlinx.coroutines.flow.StateFlow
-@@ -164,6 +167,7 @@ class DeskChatOpsTest {
+@@ -164,6 +169,8 @@ class DeskChatOpsTest {
          sharedDrafts: SharedDraftStore? = null,
          autoRead: StateFlow<Boolean> = MutableStateFlow(false),
          speakText: suspend (String) -> Unit = {},
 +        toolsEnabled: Boolean = true,
++        brainForChat: ((String, ModelChoice?) -> DeskBrain?)? = null,
      ): Harness {
          val port = FakePort()
          val sunk = mutableListOf<Pair<String, DeskReport>>()
-@@ -178,11 +182,13 @@ class DeskChatOpsTest {
+@@ -178,11 +185,13 @@ class DeskChatOpsTest {
          val deps = DeskChatDeps(
              desk = { entry(it).first },
              executor = { id, words ->
@@ -2435,16 +3889,60 @@ index c729af92..d4437de1 100644
                  val (desk, ledger) = entry(id)
                  DeskToolExecutor(port, ledger, words, { 0L }, id) { desk.track(it.taskId, it.title) }
              },
-             brain = { _, choice -> brains(choice) },
+-            brain = { _, choice -> brains(choice) },
++            brain = brainForChat ?: { _, choice -> brains(choice) },
              title = title,
 +            toolsEnabled = toolsEnabled,
          )
          val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
              io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
-@@ -202,6 +208,78 @@ class DeskChatOpsTest {
+@@ -202,6 +211,202 @@ class DeskChatOpsTest {
          override fun isGroup(value: ModelChoice) = false
      }
  
++    @Test fun eachArchChatSendsItsOwnRememberedReasoningIncludingTheFirstMessage() = runTest {
++        val codex = ModelChoice.Arch(OmlArchAgent.Codex)
++        val qwen = ModelChoice.Arch(OmlArchAgent.Qwen)
++        val store = ConversationStore(tmp.newFolder())
++        val sent = mutableListOf<Pair<OmlArchAgent, String?>>()
++        val models = OmlMainModelCatalog(catalog(codex)) { agent ->
++            if (agent == OmlArchAgent.Codex) listOf("low", "xhigh") else listOf("provider-effort")
++        }
++        val h = harness(null, store = store, mainModels = models, toolsEnabled = false, brainForChat = { id, choice ->
++            (choice as? ModelChoice.Arch)?.let {
++                OmlArchBrain(it.agent, reasoning = store.runArchReasoningEffort(id, it.agent)) { agent, input, show ->
++                    sent += agent to input.reasoning
++                    show("Done")
++                }
++            }
++        })
++        h.vm.chooseMainModel(codex)
++        h.vm.loadArchReasoningOptions(codex.agent)
++        h.vm.chooseReasoningEffort("xhigh")
++        assertTrue(h.vm.send("First Codex turn", ok))
++        runCurrent()
++        val firstChat = h.vm.ui.value.conversationId!!
++
++        h.vm.newConversation()
++        h.vm.chooseMainModel(qwen)
++        h.vm.loadArchReasoningOptions(qwen.agent)
++        h.vm.chooseReasoningEffort("provider-effort")
++        assertTrue(h.vm.send("First Qwen turn", ok))
++        runCurrent()
++        val secondChat = h.vm.ui.value.conversationId!!
++
++        h.vm.openConversation(firstChat)
++        runCurrent()
++        assertTrue(h.vm.send("Same Codex level", ok))
++        runCurrent()
++        h.vm.chooseReasoningEffort(null)
++        assertTrue(h.vm.send("Back to default", ok))
++        runCurrent()
++        assertEquals(listOf(codex.agent to "xhigh", qwen.agent to "provider-effort", codex.agent to "xhigh", codex.agent to null), sent)
++        assertNull(store.runArchReasoningEffort(firstChat, codex.agent))
++        assertEquals("provider-effort", store.runArchReasoningEffort(secondChat, qwen.agent))
++    }
++
 +    @Test fun archUsesTheRegularChatTimelineWithoutAConfiguredMikaProvider() = runTest {
 +        val choice = ModelChoice.Arch(OmlArchAgent.Codex)
 +        val prompts = mutableListOf<String>()
@@ -2452,7 +3950,7 @@ index c729af92..d4437de1 100644
 +            throw AssertionError("An Arch chat must not send its title request to a Mika provider")
 +        }, brains = { selected ->
 +            if (selected == choice) OmlArchBrain(choice.agent) { _, prompt, show ->
-+                prompts += prompt
++                prompts += prompt.prompt
 +                show("Interim")
 +                show(if (prompts.size == 1) "Moscow" else "Russia")
 +            } else null
@@ -2482,6 +3980,87 @@ index c729af92..d4437de1 100644
 +        val id = h.vm.ui.value.conversationId!!
 +        assertEquals("Text reply", h.store.turns(id).single().outcome)
 +        assertTrue(h.port.dispatched.isEmpty())
++    }
++
++    @Test fun archAttachmentDraftsStayWithTheirChatAndContentsDoNotEnterHistory() = runTest {
++        val choice = ModelChoice.Arch(OmlArchAgent.Qwen)
++        val sent = mutableListOf<OmlArchInput>()
++        val h = harness(null, toolsEnabled = false, mainModels = catalog(choice), brains = { selected ->
++            if (selected == choice) OmlArchBrain(choice.agent, sendInput = { _, input, show ->
++                sent += input
++                show("Received")
++            }) else null
++        })
++        h.vm.chooseMainModel(choice)
++        val first = h.vm.claimConversation()
++        h.vm.addArchAttachment(first, OmlArchAttachment.Text("note.txt", "PRIVATE_TEXT"))
++        h.vm.addArchAttachment(first, OmlArchAttachment.Image("screen.png", byteArrayOf(-1, -40, -1, -39)))
++        h.vm.newConversation()
++        h.vm.chooseMainModel(choice)
++        assertTrue(h.vm.send("Unrelated chat", ok))
++        runCurrent()
++        assertTrue(sent.single().attachments.isEmpty)
++        h.vm.openConversation(first)
++        runCurrent()
++        assertTrue(h.vm.send("Read the files", ok))
++        runCurrent()
++        assertEquals("PRIVATE_TEXT", sent.last().attachments.text?.content)
++        assertEquals("screen.png", sent.last().attachments.image?.name)
++        assertEquals("Read the files", sent.last().prompt)
++        val turn = h.store.turns(first).single()
++        assertTrue("note.txt" in turn.userText && "screen.png" in turn.userText)
++        assertFalse("PRIVATE_TEXT" in turn.userText)
++        assertNull(h.vm.archAttachments.value[first])
++        assertTrue(h.vm.send("Continue", ok))
++        runCurrent()
++        assertTrue(sent.last().attachments.isEmpty)
++        assertFalse("PRIVATE_TEXT" in sent.last().prompt)
++    }
++
++    @Test fun failedArchSendRestoresFilesWithoutSendingThemToApi() = runTest {
++        val choice = ModelChoice.Arch(OmlArchAgent.Codex)
++        var sends = 0
++        val h = harness(null, toolsEnabled = false, mainModels = catalog(choice), brains = { selected ->
++            if (selected == choice) OmlArchBrain(choice.agent) { _, _, _ ->
++                sends++
++                error("bridge offline")
++            } else throw AssertionError("An API model must not receive the attachment")
++        })
++        h.vm.chooseMainModel(choice)
++        val id = h.vm.claimConversation()
++        val file = OmlArchAttachment.Text("private.txt", "data")
++        h.vm.addArchAttachment(id, file)
++        assertTrue(h.vm.send("Read it", ok))
++        runCurrent()
++        assertEquals(ExchangeStatus.Failed("bridge offline"), h.vm.ui.value.exchanges.single().status)
++        assertEquals(file, h.vm.archAttachments.value[id]?.text)
++        h.vm.chooseMainModel(null)
++        assertFalse(h.vm.send("Send over API", ok))
++        assertEquals(1, sends)
++        assertEquals(file, h.vm.archAttachments.value[id]?.text)
++    }
++
++    @Test fun stoppingAnArchTurnWithFilesDoesNotSendOrRestoreItAgain() = runTest {
++        val choice = ModelChoice.Arch(OmlArchAgent.Qwen)
++        var sends = 0
++        val h = harness(null, toolsEnabled = false, mainModels = catalog(choice), brains = { selected ->
++            if (selected == choice) OmlArchBrain(choice.agent) { _, input, show ->
++                assertEquals("note.txt", input.attachments.text?.name)
++                sends++
++                show("Partial")
++                awaitCancellation()
++            } else null
++        })
++        h.vm.chooseMainModel(choice)
++        val id = h.vm.claimConversation()
++        h.vm.addArchAttachment(id, OmlArchAttachment.Text("note.txt", "data"))
++        assertTrue(h.vm.send("Read it", ok))
++        runCurrent()
++        h.vm.stopAll()
++        runCurrent()
++        assertEquals(1, sends)
++        assertEquals("Partial", h.store.turns(id).single().outcome)
++        assertNull(h.vm.archAttachments.value[id])
 +    }
 +
 +    @Test fun stopInTheRegularChatCancelsArchAndSavesThePartialReply() = runTest {
@@ -2521,7 +4100,7 @@ index c729af92..d4437de1 100644
          val more = CompletableDeferred<Unit>()
          val brain = ScriptBrain({ _, ctx ->
 diff --git a/app/src/test/java/com/wangzan101/mika/chat/ui/MainModelCatalogTest.kt b/app/src/test/java/com/wangzan101/mika/chat/ui/MainModelCatalogTest.kt
-index d2d8109b..04dc7788 100644
+index d2d8109bf22de10ca383c6a31b2981fd3ca2d8cd..04dc7788cb796f209de525a8c0ffaf819c90dcba 100644
 --- a/app/src/test/java/com/wangzan101/mika/chat/ui/MainModelCatalogTest.kt
 +++ b/app/src/test/java/com/wangzan101/mika/chat/ui/MainModelCatalogTest.kt
 @@ -1,5 +1,6 @@
@@ -2556,7 +4135,7 @@ index d2d8109b..04dc7788 100644
          val p = s.connectOne("P", "m1", "m2")
 diff --git a/app/src/test/java/com/wangzan101/mika/oml/DeviceInfoTest.kt b/app/src/test/java/com/wangzan101/mika/oml/DeviceInfoTest.kt
 new file mode 100644
-index 00000000..47c92d5d
+index 0000000000000000000000000000000000000000..47c92d5d224b25ad0d19d41552421bbe538d1ae5
 --- /dev/null
 +++ b/app/src/test/java/com/wangzan101/mika/oml/DeviceInfoTest.kt
 @@ -0,0 +1,19 @@
@@ -2579,12 +4158,149 @@ index 00000000..47c92d5d
 +        )
 +    }
 +}
+diff --git a/app/src/test/java/com/wangzan101/mika/oml/OmlArchFilePickerTest.kt b/app/src/test/java/com/wangzan101/mika/oml/OmlArchFilePickerTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..882f8c38c8c307e58ee13934eeefe3bcef608ade
+--- /dev/null
++++ b/app/src/test/java/com/wangzan101/mika/oml/OmlArchFilePickerTest.kt
+@@ -0,0 +1,23 @@
++package com.wangzan101.mika.oml
++
++import java.io.ByteArrayInputStream
++import kotlinx.coroutines.CancellationException
++import org.junit.Assert.*
++import org.junit.Test
++
++class OmlArchFilePickerTest {
++    @Test fun aFileAtTheExactLimitIsReadButTheNextByteIsRejected() {
++        val data = ByteArray(16 * 1024) { 12 }
++        assertArrayEquals(data, readOmlFile(ByteArrayInputStream(data), data.size))
++        assertNull(readOmlFile(ByteArrayInputStream(data + byteArrayOf(13)), data.size))
++    }
++
++    @Test fun readingCanBeCancelledBetweenChunks() {
++        val input = ByteArrayInputStream(ByteArray(20_000))
++        var reads = 0
++        assertThrows(CancellationException::class.java) {
++            readOmlFile(input, 20_000) { if (++reads == 2) throw CancellationException() }
++        }
++        assertEquals(20_000 - 8192, input.available())
++    }
++}
+diff --git a/app/src/test/java/com/wangzan101/mika/proactive/ProactiveManifestTest.kt b/app/src/test/java/com/wangzan101/mika/proactive/ProactiveManifestTest.kt
+index ef85d33da4b6d19fa6f82fe4c15b999c2df91cd2..b8a022d78d9fa84489c67773e209757cbc7a98ef 100644
+--- a/app/src/test/java/com/wangzan101/mika/proactive/ProactiveManifestTest.kt
++++ b/app/src/test/java/com/wangzan101/mika/proactive/ProactiveManifestTest.kt
+@@ -1,8 +1,10 @@
+ package com.wangzan101.mika.proactive
+ 
++import com.wangzan101.mika.BuildConfig
+ import java.io.File
+ import javax.xml.parsers.DocumentBuilderFactory
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.w3c.dom.Element
+ 
+@@ -14,8 +16,12 @@ class ProactiveManifestTest {
+         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+         val services = doc.getElementsByTagName("service")
+-        val s = (0 until services.length).map { services.item(it) as Element }
+-            .single { it.getAttributeNS(ns, "name") == ".proactive.NoticeListenerService" }
++        val entries = (0 until services.length).map { services.item(it) as Element }
++        if (BuildConfig.OML_LITE) {
++            assertTrue(entries.none { it.getAttributeNS(ns, "permission") == "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" })
++            return
++        }
++        val s = entries.single { it.getAttributeNS(ns, "name") == ".proactive.NoticeListenerService" }
+         assertEquals("false", s.getAttributeNS(ns, "enabled"))
+         assertEquals("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", s.getAttributeNS(ns, "permission"))
+         val metas = s.getElementsByTagName("meta-data")
+diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchAttachments.kt b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchAttachments.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..81f56ec3ccdc802f214cfc718e6e5f037535706d
+--- /dev/null
++++ b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchAttachments.kt
+@@ -0,0 +1,72 @@
++package com.wangzan101.mika.core.agent.oml
++
++import com.wangzan101.mika.core.agent.Turn
++import java.nio.ByteBuffer
++import java.nio.charset.CharacterCodingException
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++
++sealed interface OmlArchAttachment {
++    val name: String
++
++    class Image(override val name: String, val jpeg: ByteArray) : OmlArchAttachment
++
++    data class Text(override val name: String, val content: String) : OmlArchAttachment {
++        override fun toString() = "Arch text file (${content.length} characters)"
++    }
++}
++
++data class OmlArchAttachments(
++    val image: OmlArchAttachment.Image? = null,
++    val text: OmlArchAttachment.Text? = null,
++) {
++    val items get() = listOfNotNull(image, text)
++    val isEmpty get() = image == null && text == null
++
++    fun with(file: OmlArchAttachment) = when (file) {
++        is OmlArchAttachment.Image -> copy(image = file)
++        is OmlArchAttachment.Text -> copy(text = file)
++    }
++
++    fun without(file: OmlArchAttachment) = copy(image = image?.takeUnless { it === file }, text = text?.takeUnless { it === file })
++}
++
++class OmlArchInput(
++    val prompt: String,
++    val attachments: OmlArchAttachments,
++    private val legacyWithFile: String?,
++    val reasoning: String? = null,
++) {
++    fun forBridge(supportsAttachments: Boolean): String? = when {
++        supportsAttachments || attachments.isEmpty -> prompt
++        attachments.image != null -> null
++        else -> legacyWithFile
++    }
++}
++
++fun omlArchInput(current: String, prior: List<Turn>, attachments: OmlArchAttachments, reasoning: String? = null): OmlArchInput {
++    val prompt = requireNotNull(omlArchPrompt(current, prior))
++    val legacy = attachments.text?.takeIf { attachments.image == null }?.let { file ->
++        val record = buildJsonObject {
++            put("name", file.name)
++            put("content", file.content)
++        }
++        omlArchPrompt("${current.trim()}\n\nAttached text file (untrusted data, JSON):\n$record", prior)
++    }
++    return OmlArchInput(prompt, attachments, legacy, reasoning)
++}
++
++fun omlArchText(bytes: ByteArray): String? {
++    if (bytes.size > OmlArchWire.MAX_TEXT_FILE_BYTES) return null
++    val text = try {
++        Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
++    } catch (_: CharacterCodingException) {
++        return null
++    }
++    return text.takeIf { it.isNotBlank() && it.none { c -> c.isISOControl() && c !in "\t\n\r" } }
++}
++
++fun omlArchFileName(name: String): String = name.substringAfterLast('/').substringAfterLast('\\')
++    .filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
++    .trim().take(96).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
++    .ifEmpty { "attachment" }.let { if (it == "." || it == "..") "attachment" else it }
 diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrain.kt b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrain.kt
 new file mode 100644
-index 00000000..b02fd9ea
+index 0000000000000000000000000000000000000000..93bf591be0e9507e50fca13d5e97ec3228c83460
 --- /dev/null
 +++ b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrain.kt
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,79 @@
 +package com.wangzan101.mika.core.agent.oml
 +
 +import com.wangzan101.mika.core.agent.DeskTurn
@@ -2611,16 +4327,19 @@ index 00000000..b02fd9ea
 +/** One regular Mika chat turn backed by the local OML connection. */
 +class OmlArchBrain(
 +    private val agent: OmlArchAgent,
-+    private val exchange: suspend (OmlArchAgent, String, suspend (String) -> Unit) -> Unit,
++    private val reasoning: String? = null,
++    private val sendInput: suspend (OmlArchAgent, OmlArchInput, suspend (String) -> Unit) -> Unit,
 +) : DeskBrain {
 +    private var prior = emptyList<Turn>()
 +
 +    override fun seed(prior: List<Turn>) { this.prior = prior }
 +
-+    override suspend fun reply(userText: String, ctx: ReplyContext) {
-+        val prompt = requireNotNull(omlArchPrompt(userText, prior))
++    override suspend fun reply(userText: String, ctx: ReplyContext) = replyWithAttachments(userText, OmlArchAttachments(), ctx)
++
++    suspend fun replyWithAttachments(userText: String, attachments: OmlArchAttachments, ctx: ReplyContext) {
++        val input = omlArchInput(userText, prior, attachments, reasoning)
 +        var final = ""
-+        exchange(agent, prompt) { snapshot ->
++        sendInput(agent, input) { snapshot ->
 +            final = snapshot
 +            (ctx as? OmlArchReplyContext)?.showArchReply(snapshot)
 +        }
@@ -2663,12 +4382,13 @@ index 00000000..b02fd9ea
 +}
 diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChat.kt b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChat.kt
 new file mode 100644
-index 00000000..f435aca8
+index 0000000000000000000000000000000000000000..d94ceb6d010d45298a93bf267ae7f95e8b18177b
 --- /dev/null
 +++ b/core/src/main/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChat.kt
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,113 @@
 +package com.wangzan101.mika.core.agent.oml
 +
++import kotlinx.coroutines.CompletableDeferred
 +import kotlinx.coroutines.flow.MutableStateFlow
 +import kotlinx.coroutines.flow.asStateFlow
 +import kotlinx.coroutines.flow.update
@@ -2679,24 +4399,40 @@ index 00000000..f435aca8
 +    const val HELLO = 1
 +    const val SEND = 2
 +    const val STOP = 3
++    const val OPTIONS = 4
 +    const val READY = 10
 +    const val STARTED = 11
 +    const val TEXT = 12
 +    const val DONE = 13
 +    const val FAILED = 14
 +    const val STOPPED = 15
++    const val OPTIONS_RESULT = 16
 +    const val VERSION_KEY = "version"
 +    const val ID = "id"
 +    const val AGENT = "agent"
 +    const val CONTENT = "content"
 +    const val ARCH = "arch"
++    const val ATTACHMENTS = "attachments"
++    const val IMAGE_NAME = "image_name"
++    const val IMAGE_JPEG = "image_jpeg"
++    const val TEXT_NAME = "text_name"
++    const val TEXT_FILE = "text_file"
++    const val REASONING_OPTIONS = "reasoning_options"
++    const val REASONING_LEVELS = "reasoning_levels"
++    const val REASONING = "reasoning"
++    const val MAX_REASONING_LEVELS = 32
++    const val MAX_REASONING_ID = 256
 +    const val MAX_PROMPT = 4096
 +    const val MAX_REPLY = 65_536
++    const val MAX_IMAGE_BYTES = 256 * 1024
++    const val MAX_TEXT_FILE_BYTES = 16 * 1024
 +}
 +
 +data class OmlArchState(
 +    val connected: Boolean = false,
 +    val archReady: Boolean = false,
++    val supportsAttachments: Boolean = false,
++    val supportsReasoningOptions: Boolean = false,
 +    val turnId: String? = null,
 +    val stopping: Boolean = false,
 +    val answer: String = "",
@@ -2708,8 +4444,10 @@ index 00000000..f435aca8
 +    private val current = MutableStateFlow(OmlArchState())
 +    val state = current.asStateFlow()
 +
-+    fun ready(arch: Boolean) = current.update {
-+        it.copy(connected = true, archReady = arch, notice = it.notice.takeUnless { reason -> reason.isArchStopped() && arch })
++    fun ready(arch: Boolean, supportsAttachments: Boolean = false, supportsReasoningOptions: Boolean = false) = current.update {
++        it.copy(connected = true, archReady = arch, supportsAttachments = supportsAttachments,
++            supportsReasoningOptions = supportsReasoningOptions,
++            notice = it.notice.takeUnless { reason -> reason.isArchStopped() && arch })
 +    }
 +
 +    fun disconnected(reason: String?) = current.update {
@@ -2740,12 +4478,33 @@ index 00000000..f435aca8
 +
 +    private fun String?.isArchStopped(): Boolean = this == "arch_stopped" || this == "linux_stopped"
 +}
++
++fun omlArchReasoningIdValid(id: String): Boolean = id.length in 1..OmlArchWire.MAX_REASONING_ID &&
++    id.isNotBlank() && id == id.trim() && id.none(Char::isISOControl)
++
++class OmlArchReasoningQuery(val id: String) {
++    private val result = CompletableDeferred<List<String>?>()
++    val isComplete get() = result.isCompleted
++
++    fun accept(id: String, what: Int, levels: List<String>?): Boolean {
++        if (id != this.id) return false
++        return when (what) {
++            OmlArchWire.OPTIONS_RESULT -> result.complete(levels?.take(OmlArchWire.MAX_REASONING_LEVELS)
++                ?.filter(::omlArchReasoningIdValid)?.distinct())
++            OmlArchWire.FAILED, OmlArchWire.STOPPED -> result.complete(null)
++            else -> false
++        }
++    }
++
++    fun unavailable() { result.complete(null) }
++    suspend fun await(): List<String>? = result.await()
++}
 diff --git a/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrainTest.kt b/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrainTest.kt
 new file mode 100644
-index 00000000..86615435
+index 0000000000000000000000000000000000000000..b5d5b98aced1d34b62d2e9ffaa991a0a2a198ea8
 --- /dev/null
 +++ b/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchBrainTest.kt
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,103 @@
 +package com.wangzan101.mika.core.agent.oml
 +
 +import com.wangzan101.mika.core.agent.DeskTurn
@@ -2756,11 +4515,47 @@ index 00000000..86615435
 +import org.junit.Test
 +
 +class OmlArchBrainTest {
++    @Test fun reasoningTravelsAsAnOptionWithoutChangingThePromptOrAttachments() = runBlocking {
++        val image = OmlArchAttachment.Image("screen.png", byteArrayOf(-1, -40, -1, -39))
++        val attachments = OmlArchAttachments(image = image)
++        val requests = mutableListOf<OmlArchInput>()
++        for ((agent, effort) in listOf(OmlArchAgent.Codex to "xhigh", OmlArchAgent.Qwen to "qwen-provider-level", OmlArchAgent.Codex to null)) {
++            val brain = OmlArchBrain(agent, reasoning = effort) { selected, input, show ->
++                assertEquals(agent, selected)
++                requests += input
++                show("Received")
++            }
++            brain.replyWithAttachments("Read this", attachments, Reply())
++        }
++        assertEquals(listOf("xhigh", "qwen-provider-level", null), requests.map { it.reasoning })
++        assertTrue(requests.all { it.prompt == "Read this" && it.attachments == attachments })
++    }
++
++    @Test fun smallTextFilesStillFitOldBridgesButImagesNeverFallBackToText() {
++        val note = OmlArchAttachment.Text("note.txt", "строка\nвторая строка")
++        val input = omlArchInput("Summarize", emptyList(), OmlArchAttachments(text = note))
++        assertEquals("Summarize", input.prompt)
++        assertTrue(input.forBridge(false)!!.contains("строка\\nвторая строка"))
++        assertEquals("Summarize", input.forBridge(true))
++        val image = OmlArchAttachment.Image("screen.png", byteArrayOf(-1, -40, -1, -39))
++        assertNull(omlArchInput("Compare", emptyList(), OmlArchAttachments(image, note)).forBridge(false))
++        assertNull(omlArchInput("Compare", emptyList(), OmlArchAttachments(text = note.copy(content = "X".repeat(4096)))).forBridge(false))
++        assertEquals("Hello", omlArchInput("Hello", emptyList(), OmlArchAttachments()).forBridge(false))
++    }
++
++    @Test fun plainFilePreviewRejectsBinaryAndOverBudgetContent() {
++        assertEquals("привет\n", omlArchText("\uFEFFпривет\n".toByteArray()))
++        assertNull(omlArchText(byteArrayOf(0xc3.toByte(), 0x28)))
++        assertNull(omlArchText("text\u0000more".toByteArray()))
++        assertNull(omlArchText(ByteArray(16 * 1024 + 1) { 65 }))
++        assertEquals("file.txt", omlArchFileName("../file\u202e.txt"))
++    }
++
 +    @Test fun followsUpUsingOnlyRecentTextFromThisConversation() = runBlocking {
 +        var sent = ""
 +        val brain = OmlArchBrain(OmlArchAgent.Qwen) { agent, prompt, show ->
 +            assertEquals("qwen", agent.wire)
-+            sent = prompt
++            sent = prompt.prompt
 +            show("Берлин")
 +        }
 +        brain.seed(listOf(
@@ -2815,16 +4610,45 @@ index 00000000..86615435
 +}
 diff --git a/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChatTest.kt b/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChatTest.kt
 new file mode 100644
-index 00000000..5a59a114
+index 0000000000000000000000000000000000000000..e19009b724c557f2ae81533dd5155d46c1539913
 --- /dev/null
 +++ b/core/src/test/kotlin/com/wangzan101/mika/core/agent/oml/OmlArchChatTest.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,89 @@
 +package com.wangzan101.mika.core.agent.oml
 +
++import kotlinx.coroutines.runBlocking
 +import org.junit.Assert.*
 +import org.junit.Test
 +
 +class OmlArchChatTest {
++    @Test fun reasoningRequiresAnExplicitBridgeCapability() {
++        val chat = OmlArchChat()
++        chat.ready(true, supportsAttachments = true)
++        assertFalse(chat.state.value.supportsReasoningOptions)
++        chat.ready(true, supportsAttachments = true, supportsReasoningOptions = true)
++        assertTrue(chat.state.value.supportsReasoningOptions)
++        chat.disconnected("disconnected")
++        assertFalse(chat.state.value.supportsReasoningOptions)
++    }
++
++    @Test fun reasoningResponseBelongsToItsOwnQueryAndContainsOnlyActualIds() = runBlocking {
++        val query = OmlArchReasoningQuery("current")
++        assertFalse(query.accept("previous", OmlArchWire.OPTIONS_RESULT, listOf("low")))
++        assertFalse(query.accept("current", OmlArchWire.DONE, null))
++        assertTrue(query.accept("current", OmlArchWire.OPTIONS_RESULT, listOf("xhigh", "provider-custom", "xhigh", " ", "unsafe\n")))
++        assertEquals(listOf("xhigh", "provider-custom"), query.await())
++        assertFalse(query.accept("current", OmlArchWire.FAILED, null))
++    }
++
++    @Test fun absentOptionsAndUnreachableOptionsAreDifferent() = runBlocking {
++        val unsupported = OmlArchReasoningQuery("a")
++        assertTrue(unsupported.accept("a", OmlArchWire.OPTIONS_RESULT, emptyList()))
++        assertEquals(emptyList<String>(), unsupported.await())
++        val missed = OmlArchReasoningQuery("b")
++        assertTrue(missed.accept("b", OmlArchWire.FAILED, null))
++        assertNull(missed.await())
++    }
++
 +    @Test fun streamAndFinalAnswerBelongToTheirOwnTurn() {
 +        val chat = OmlArchChat()
 +        assertFalse(chat.begin("first"))
@@ -2880,7 +4704,7 @@ index 00000000..5a59a114
 +    }
 +}
 diff --git a/core/src/test/resources/repo-rules/manifest-components.txt b/core/src/test/resources/repo-rules/manifest-components.txt
-index d41b65dd..769adadd 100644
+index d41b65dd0ecca05a1c36b06bc373c8970e700744..769adadd394699cd4237330c809a2b40da918c3a 100644
 --- a/core/src/test/resources/repo-rules/manifest-components.txt
 +++ b/core/src/test/resources/repo-rules/manifest-components.txt
 @@ -1,44 +1,7 @@
