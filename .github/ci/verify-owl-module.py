@@ -40,6 +40,8 @@ def verify_manifest(xml, resources):
     assert meta['"xposedscope"'].get("resource") == "@" + scope_id
     assert scope == ["() (array) size=1", '["dev.omalauncher"]'], scope
     assert broker.get("exported") == "true", broker
+    widget, = [attrs for name, attrs in elements if name == "activity" and attrs.get("name") == '"com.wangzan101.mika.stockarch.WidgetDraftActivity"']
+    assert widget.get("exported") == "true", widget
     assert any(name == "package" and attrs.get("name") == '"dev.omalauncher"' for name, attrs in elements)
 
 
@@ -50,7 +52,7 @@ def main(apk, aapt2):
         assert archive.read("assets/xposed_init").decode().splitlines() == [ENTRY]
         optional_api = [n for n in definitions if n.startswith(b"Lde/robv/android/xposed/")]
         assert not optional_api, "Xposed API must be supplied by LSPosed, not included in owl"
-        expected = {b"L" + name.replace(".", "/").encode() + b";" for name in (ENTRY, BROKER)}
+        expected = {b"L" + name.replace(".", "/").encode() + b";" for name in (ENTRY, BROKER, "com.wangzan101.mika.stockarch.WidgetDraftActivity", "com.wangzan101.mika.stockarch.files.ArchRecoveryMain")}
         assert expected <= definitions, expected - definitions
     dump_xml = subprocess.check_output([aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
     dump_res = subprocess.check_output([aapt2, "dump", "resources", apk], text=True)

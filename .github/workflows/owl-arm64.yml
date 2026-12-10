@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.7
+  group: owl-signed-v0.1.58-oml.8
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 374eb84a6aea7a6b761644f7e951f24f4624f889
-  MIKA_SOURCE: e3fafb94e16eef0d0bc436b8f1aa56bad480748c
-  MIKA_VERSION: 0.1.58-oml.7
-  MIKA_CODE: '66'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.7
+  MIKA_TREE: 10a66dd244b6e421d41a8cb07d16c659e9a3d7e0
+  MIKA_SOURCE: 1d3f555abb96ab712f5d0f8a9233eab531a9698e
+  MIKA_VERSION: 0.1.58-oml.8
+  MIKA_CODE: '67'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.8
 
 jobs:
   assemble:
@@ -47,15 +47,15 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.7.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.8.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
           ./gradlew --console=plain --max-workers=2 --continue :core:test --tests '*OmlArch*Test' \
             :app:testDebugUnitTest --tests '*DeskChatOpsTest' --tests '*MainModelCatalogTest' --tests '*ConversationStoreTest' \
             --tests '*ConversationSettingsTest' --tests '*ChatViewModelTest' --tests '*OmlArchFilePickerTest' --tests '*OmlArchZipPreviewTest' --tests '*ChatUsageEntryTest' \
-            --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' --tests '*StockAgentRunnerTest' \
-            :app:assembleRelease
+            --tests '*SandboxStateTest' --tests '*DeviceInfoTest' --tests '*StringResourcesTest' --tests '*StockAgentRunnerTest' --tests '*StockDocumentsTest' \
+            :app:compileDebugAndroidTestKotlin :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/unsigned"
           for output in app-arm64-v8a-release-unsigned.apk app-universal-release-unsigned.apk app-release-unsigned.apk; do
             apk="app/build/outputs/apk/release/$output"
@@ -201,10 +201,16 @@ jobs:
             [ "$existing_commit" = "$GITHUB_SHA" ]
           else
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$MIKA_RELEASE_TAG" -f sha="$GITHUB_SHA" --silent
-            [ "$(gh api "$ref" --jq '.object.sha')" = "$GITHUB_SHA" ]
           fi
+          # Ref reads may briefly lag ref creation.
+          for delay in 1 2 4 8 16; do
+            actual=$(gh api "$ref" --jq '.object.sha' 2>/dev/null || true)
+            [ "$actual" != "$GITHUB_SHA" ] || break
+            sleep "$delay"
+          done
+          [ "$actual" = "$GITHUB_SHA" ]
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Тестовое обновление owl для POCO. Установите поверх owl .6 без удаления. Упрощены боковое меню, выбор модели, шапка и настройки. Можно прикрепить ZIP к чату Arch: модели передаются список и доступные текстовые фрагменты, а не исполняемые файлы. Подключение к оригинальному OmaLauncher 1.19.0, история и Shizuku сохранены.'
+            --notes 'Тест owl для POCO. Установите поверх owl .7. В чате Codex и Qwen можно выбрать файлы из Arch, передать оригиналы с телефона и отправить фото модели с поддержкой изображений. Под ответом доступен отчёт о работе с файлами. В настройках выбираются папка для правок и root для резервной копии раскладки, восстановления и диагностики. При выборе виджета в оригинальном OmaLauncher 1.19.0 появляется действие «Спросить owl».'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
