@@ -6,6 +6,11 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.19.0-oml.24 (versionCode 152)
+
+- Let Mika send a screenshot and a text file to its local Codex or Qwen through the signed Arch bridge.
+- Report the reasoning levels offered by the active Arch model and apply Mika's selected level to the request without changing the model or the global agent settings.
+
 ## 1.19.0-oml.22 (versionCode 150)
 
 - Update the launcher, terminal and OWL runtime to upstream Omalauncher 1.19.0.
