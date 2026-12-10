@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.13
+  group: owl-signed-v0.1.58-oml.14
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 5f10c2f2067f10485132a05748d8a8ba14e4f21a
-  MIKA_SOURCE: 55feeaf6d7baba2030238dc4ecf011b0d5be7675
-  MIKA_VERSION: 0.1.58-oml.13
-  MIKA_CODE: '72'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.13
+  MIKA_TREE: b501ab9b4e4a41888ff7b7b781c4996bb80f1e81
+  MIKA_SOURCE: 3c9e04ef8316d492b1a3bc02807ba6e896d425b1
+  MIKA_VERSION: 0.1.58-oml.14
+  MIKA_CODE: '73'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.14
 
 jobs:
   assemble:
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.13.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.14.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --index ../.github/ci/owl-0.1.58-oml.13.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.14.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
@@ -266,5 +266,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Для оригинального OmaLauncher 1.19.0 с Vector. Установите поверх owl .12. В настройках «Доступ к Arch и восстановление» включите «Все папки Arch и лаунчера». Для Download, Documents и Pictures выдайте owl доступ к общей памяти Android. В чате доступны просмотр каталогов, чтение текстов, правки документов с копией и диагностические команды Arch. Кнопка терминала открывает Bash, Codex CLI или Qwen CLI в оригинальном лаунчере.'
+            --notes 'Для оригинального OmaLauncher 1.19.0 с Vector. Установите поверх owl .13 и перезапустите OmaLauncher. Исправлена обработка запросов, в которых Codex или Qwen добавляет пояснение перед чтением каталога или диагностической командой Arch. В журнале отображается результат вызова инструмента.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
