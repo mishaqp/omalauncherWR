@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.12
+  group: owl-signed-v0.1.58-oml.13
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 7d83a0e5de4e2801d8ed8ef6852137afdf328427
-  MIKA_SOURCE: 83104af3825b79b76a636324f89770a6e638c184
-  MIKA_VERSION: 0.1.58-oml.12
-  MIKA_CODE: '71'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.12
+  MIKA_TREE: 235fe6a3fb46bebda5daccb1e7d5948fdabbc31b
+  MIKA_SOURCE: 896d82f27f8352661846577c11962ee139cd544e
+  MIKA_VERSION: 0.1.58-oml.13
+  MIKA_CODE: '72'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.13
 
 jobs:
   assemble:
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.12.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.13.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --index ../.github/ci/owl-0.1.58-oml.12.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.13.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
@@ -127,7 +127,7 @@ jobs:
           trap 'kill "$emupid" 2>/dev/null || true' EXIT
           timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | tr -d "\r" | grep -qx 1; do sleep 2; done'
           adb shell input keyevent 82
-          ./gradlew --console=plain --max-workers=2 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.stockarch.files.ArchFileStoreDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsUiTest,com.wangzan101.mika.stockarch.files.OwlBackupDeviceTest
+          ./gradlew --console=plain --max-workers=2 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.stockarch.files.ArchFileStoreDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsDeviceTest,com.wangzan101.mika.stockarch.files.ArchPermissionsUiTest,com.wangzan101.mika.stockarch.files.OwlBackupDeviceTest,com.wangzan101.mika.stockarch.files.WorkspaceDeviceTest
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -259,5 +259,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Для оригинального OmaLauncher 1.19.0 с Vector. Установите поверх owl .11. Точка рядом с owl показывает готовность Arch. В настройках можно включить постоянные логи и экспортировать ZIP. Прикрепите бэкап .tar.gz и нажмите «Восстановить». По умолчанию выбраны оформление, фоны и виджеты. Раскладка выбирается отдельно.'
+            --notes 'Для оригинального OmaLauncher 1.19.0 с Vector. Установите поверх owl .12. В настройках «Доступ к Arch и восстановление» включите «Все папки Arch и лаунчера». Для Download, Documents и Pictures выдайте owl доступ к общей памяти Android. В чате доступны просмотр каталогов, чтение текстов, правки документов с копией и диагностические команды Arch. Кнопка терминала открывает Bash, Codex CLI или Qwen CLI в оригинальном лаунчере.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
