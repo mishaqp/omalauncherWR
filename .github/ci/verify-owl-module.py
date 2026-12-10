@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ENTRY = "com.wangzan101.mika.stockarch.host.StockArchEntry"
+VECTOR_ENTRY = "com.wangzan101.mika.stockarch.host.VectorStockEntry"
 BROKER = "com.wangzan101.mika.stockarch.StockArchBrokerService"
 
 
@@ -50,14 +51,19 @@ def main(apk, aapt2):
     definitions = runpy.run_path(str(previous))["definitions"]
     with ZipFile(apk) as archive:
         assert archive.read("assets/xposed_init").decode().splitlines() == [ENTRY]
-        optional_api = [n for n in definitions if n.startswith(b"Lde/robv/android/xposed/")]
+        metadata = "META-INF/xposed/"
+        assert archive.read(metadata + "scope.list").decode().splitlines() == ["dev.omalauncher"]
+        assert archive.read(metadata + "java_init.list").decode().splitlines() == [VECTOR_ENTRY]
+        properties = dict(line.split("=", 1) for line in archive.read(metadata + "module.prop").decode().splitlines())
+        assert properties == dict(minApiVersion="102", targetApiVersion="102", staticScope="true", autoHotReload="true"), properties
+        optional_api = [n for n in definitions if n.startswith((b"Lde/robv/android/xposed/", b"Lio/github/libxposed/api/"))]
         assert not optional_api, "Xposed API must be supplied by LSPosed, not included in owl"
-        expected = {b"L" + name.replace(".", "/").encode() + b";" for name in (ENTRY, BROKER, "com.wangzan101.mika.stockarch.WidgetDraftActivity", "com.wangzan101.mika.stockarch.files.ArchRecoveryMain")}
+        expected = {b"L" + name.replace(".", "/").encode() + b";" for name in (ENTRY, VECTOR_ENTRY, BROKER, "com.wangzan101.mika.stockarch.WidgetDraftActivity", "com.wangzan101.mika.stockarch.files.ArchRecoveryMain")}
         assert expected <= definitions, expected - definitions
     dump_xml = subprocess.check_output([aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
     dump_res = subprocess.check_output([aapt2, "dump", "resources", apk], text=True)
     verify_manifest(dump_xml, dump_res)
-    print("Verified owl label, Binder broker, LSPosed entry, and scope restricted to the stock launcher")
+    print("Verified owl label, Binder broker, legacy and Vector API 102 entries, opt-in hot reload, and scope restricted to the stock launcher")
 
 
 if __name__ == "__main__":
