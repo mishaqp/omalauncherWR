@@ -95,6 +95,29 @@ class EtaDraftTest {
     }
 
     @Test
+    fun queuedMessageAndNewComposerTextReopenWithIndependentFiles() {
+        val files = Files()
+        val notes = EtaAttachment.Text("notes.md", "Queued file")
+        val followUp = EtaQueuedMessage(second, "Queued request", listOf(notes))
+        val draft = EtaDraft("Separate draft", listOf(EtaAttachment.Text("new.md", "A different file")), queued = followUp)
+        files.open().save(id, draft)
+
+        assertEquals(draft, files.open().load(id))
+        assertEquals("Separate draft", files.open().conversations().single().preview)
+        files.open().save(id, EtaDraft(queued = followUp))
+        assertEquals("Queued request", files.open().conversations().single().preview)
+        assertEquals(followUp, files.open().load(id)?.queued)
+    }
+
+    @Test
+    fun checkpointedQueueIdIsNeverReopenedAsAnUnsentMessage() {
+        val queued = EtaQueuedMessage(second, "Do it", emptyList())
+        val unrelated = EtaMessage("user", "Do it", requestId = id)
+        assertTrue(queued.stillPending(listOf(unrelated)))
+        assertTrue(!queued.stillPending(listOf(unrelated, unrelated.copy(requestId = second))))
+    }
+
+    @Test
     fun failedIndexUpdateKeepsPreviousDraftAndLeavesNoStagedBody() {
         val files = Files()
         val writer = files.open()

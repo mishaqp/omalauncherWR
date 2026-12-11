@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">В очередь</string>
+    <string name="eta_queue_pending">Сообщение в очереди</string>
+    <string name="eta_queue_edit">Вернуть в черновик</string>
+    <string name="eta_queue_remove">Убрать из очереди</string>
+    <string name="eta_queue_sending">Отправляю сообщение из очереди…</string>
+    <string name="eta_queue_review">Проверь отправку из очереди</string>
+    <string name="eta_queue_review_help">Отправку не удалось подтвердить. Проверь переписку перед повторной отправкой.</string>
+</resources>

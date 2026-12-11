@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Tambahkan ke antrean</string>
+    <string name="eta_queue_pending">Pesan dalam antrean</string>
+    <string name="eta_queue_edit">Edit di kolom tulis</string>
+    <string name="eta_queue_remove">Hapus dari antrean</string>
+    <string name="eta_queue_sending">Mengirim pesan dari antrean…</string>
+    <string name="eta_queue_review">Periksa pesan dalam antrean</string>
+    <string name="eta_queue_review_help">Pengiriman belum terkonfirmasi. Periksa percakapan sebelum mengirim ulang pesan.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Thêm vào hàng đợi</string>
+    <string name="eta_queue_pending">Tin nhắn trong hàng đợi</string>
+    <string name="eta_queue_edit">Chỉnh sửa trong ô soạn thảo</string>
+    <string name="eta_queue_remove">Xóa khỏi hàng đợi</string>
+    <string name="eta_queue_sending">Đang gửi tin nhắn trong hàng đợi…</string>
+    <string name="eta_queue_review">Kiểm tra tin nhắn trong hàng đợi</string>
+    <string name="eta_queue_review_help">Chưa xác nhận được việc gửi. Hãy kiểm tra cuộc trò chuyện trước khi gửi lại.</string>
+</resources>

@@ -62,13 +62,14 @@ internal fun EtaAgentChatInputBar(
     var expanded by remember { mutableStateOf(false) }
     var hadIme by remember { mutableStateOf(false) }
     var overLimit by remember(model.activeConversationId) { mutableStateOf(false) }
+    var reviewQueue by remember(model.sessionId) { mutableStateOf(false) }
     val editing = focused || expanded
     val importing = model.importingAttachment
     val canInput = !model.loading && !model.saving && !importing
     val canAttach = model.canEditAttachments
     val canEditImages = canAttach && model.supportsImages
     val hasAttachments = model.attachments.isNotEmpty()
-    val showAttachmentNotice = model.running && hasAttachments
+    val showAttachmentNotice = model.running && hasAttachments && !model.canQueueMessage
     val reuseReference = model.willReuseReference
     val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex
     val run = model.telemetry
@@ -79,7 +80,7 @@ internal fun EtaAgentChatInputBar(
     val showReport = model.running && detailsExpanded
     val draftExtrasDp = (if (reuseReference) 68f else 0f) + (if (hasAttachments) 48f else 0f) +
         (if (showAttachmentNotice) 18f * density.fontScale else 0f) + (if (model.steerNotice != null) 18f * density.fontScale else 0f) +
-        (if (showReport) reportHeight else 0f)
+        (if (showReport) reportHeight else 0f) + (if (model.queuedMessage != null || model.canQueueMessage) 48f else 0f)
     val lines = if (editing) etaComposerLineLimit(viewportDp, density.fontScale, expanded, draftExtrasDp) else 1
     val shape = RoundedCornerShape(22.dp)
 
@@ -111,6 +112,16 @@ internal fun EtaAgentChatInputBar(
                 Modifier.fillMaxWidth().clip(shape).background(colors.input).border(1.dp, colors.outline, shape)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
+                if (model.queuedMessage != null) {
+                    val title = when {
+                        model.queuedSending -> R.string.eta_queue_sending
+                        model.queuedNeedsReview -> R.string.eta_queue_review
+                        else -> R.string.eta_queue_pending
+                    }
+                    EtaActionRow(stringResource(title), EtaIcon.Clock) { reviewQueue = true }
+                } else if (model.canQueueMessage) {
+                    EtaPill(stringResource(R.string.eta_queue_add), icon = EtaIcon.Clock, onClick = model::queueMessage)
+                }
                 if (showAttachmentNotice) {
                     EtaText(stringResource(R.string.eta_chat_next_draft), Modifier.padding(start = 9.dp, end = 9.dp, top = 4.dp),
                         size = 12, color = colors.secondary, maxLines = 2)
@@ -195,6 +206,17 @@ internal fun EtaAgentChatInputBar(
                 }
             }
         }
+    }
+    model.queuedMessage?.takeIf { reviewQueue }?.let { queued ->
+        EtaQueuedMessageSheet(queued, model.queuedNeedsReview, model.canEditQueuedMessage, model.canSendQueuedMessage,
+            model.canRemoveQueuedMessage,
+            onClose = { reviewQueue = false },
+            onEdit = { reviewQueue = false; model.editQueuedMessage() },
+            onSend = { reviewQueue = false; model.sendQueuedMessage() },
+            onRemove = { reviewQueue = false; model.removeQueuedMessage() })
+    }
+    LaunchedEffect(model.queuedMessage) {
+        if (model.queuedMessage == null) reviewQueue = false
     }
 }
 

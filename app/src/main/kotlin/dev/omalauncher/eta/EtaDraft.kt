@@ -17,12 +17,26 @@ internal data class EtaDraft(
     val localChat: EtaLocalChat? = null,
     val workspace: String? = null,
     val referenceOverride: Boolean? = null,
+    val queued: EtaQueuedMessage? = null,
 )
+
+internal data class EtaQueuedMessage(val id: String, val text: String, val attachments: List<EtaAttachment>) {
+    init {
+        require(id != "legacy" && etaConversationIdValid(id))
+        require(text.isNotBlank() || attachments.isNotEmpty())
+    }
+
+    fun stillPending(history: List<EtaMessage>): Boolean = history.none { it.role == "user" && it.requestId == id }
+
+    fun asDraft() = EtaDraft(text, attachments, referenceOverride = false)
+}
 
 internal const val ETA_DRAFT_EDIT_SOURCE_LIMIT = 2 * 1024 * 1024
 internal const val ETA_DRAFT_LIMIT = 16
 private const val DRAFT_VERSION = 1
-private const val DRAFT_BODY_LIMIT = 7 * 1024 * 1024
+private const val DRAFT_METADATA_VERSION = 2
+private const val DRAFT_QUEUE_LIMIT = 2 * 1024 * 1024
+private const val DRAFT_BODY_LIMIT = 7 * 1024 * 1024 + DRAFT_QUEUE_LIMIT
 private const val DRAFT_INDEX_LIMIT = 64 * 1024
 private const val DRAFT_METADATA_LIMIT = 48 * 1024
 private const val DRAFT_ATTACHMENT_TEXT_LIMIT = 64 * 1024
@@ -102,7 +116,9 @@ internal class EtaDraftStorage(
         }
         if (old == null && entries.size >= ETA_DRAFT_LIMIT) throw EtaHistoryFull()
         val contents = encodeEtaDraft(draft)
-        val preview = draft.text.trim().ifBlank { draft.attachments.joinToString(", ") { it.name } }.etaTextPrefix(140)
+        val preview = draft.text.trim().ifBlank { draft.attachments.joinToString(", ") { it.name } }.ifBlank {
+            draft.queued?.let { it.text.trim().ifBlank { it.attachments.joinToString(", ") { file -> file.name } } }.orEmpty()
+        }.etaTextPrefix(140)
         val fresh = Entry(scope, id, UUID.randomUUID().toString(), preview)
         try {
             write(fresh.filename, contents)
@@ -152,9 +168,10 @@ private fun validateEtaDraft(value: EtaDraft) {
 
 private fun encodeEtaDraft(value: EtaDraft): ByteArray {
     validateEtaDraft(value)
-    val metadata = Versioned.write(DRAFT_VERSION, JSONObject().put("text", value.text).put("profile_key", value.profileKey)
+    val metadata = Versioned.write(if (value.queued == null) DRAFT_VERSION else DRAFT_METADATA_VERSION,
+        JSONObject().put("text", value.text).put("profile_key", value.profileKey)
         .put("local_chat", value.localChat?.let(::encodeEtaLocalChat)).put("workspace", value.workspace)
-        .put("reference_override", value.referenceOverride).put("attachments", JSONArray(value.attachments.map {
+        .put("reference_override", value.referenceOverride).put("queued_id", value.queued?.id).put("attachments", JSONArray(value.attachments.map {
             JSONObject().put("name", it.name).put("type", if (it is EtaAttachment.Image) "image" else "text")
         }))).encodeToByteArray()
     if (metadata.size > DRAFT_METADATA_LIMIT) throw EtaHistoryFull()
@@ -172,14 +189,22 @@ private fun encodeEtaDraft(value: EtaDraft): ByteArray {
                 }
             }
         }
+        value.queued?.let { queued ->
+            val payload = encodeEtaDraft(queued.asDraft())
+            if (payload.size > DRAFT_QUEUE_LIMIT) throw EtaHistoryFull()
+            output.writePart(payload)
+        }
     }
     if (bytes.size() > DRAFT_BODY_LIMIT - GCM_OVERHEAD) throw EtaHistoryFull()
     return bytes.toByteArray()
 }
 
-private fun decodeEtaDraft(contents: ByteArray): EtaDraft = DataInputStream(ByteArrayInputStream(contents)).use { input ->
+private fun decodeEtaDraft(contents: ByteArray, allowQueue: Boolean = true): EtaDraft = DataInputStream(ByteArrayInputStream(contents)).use { input ->
     val metadata = input.readPart(DRAFT_METADATA_LIMIT).decodeToString(throwOnInvalidSequence = true)
-    val data = Versioned.read(metadata, DRAFT_VERSION) as? JSONObject ?: throw IOException("Invalid Eta draft metadata")
+    val data = Versioned.read(metadata, DRAFT_METADATA_VERSION) { from, fields ->
+        require(from == DRAFT_VERSION)
+        fields
+    } as? JSONObject ?: throw IOException("Invalid Eta draft metadata")
     val rows = data.getJSONArray("attachments")
     require(rows.length() <= ETA_ATTACHMENT_COUNT)
     val attachments = List(rows.length()) { i ->
@@ -195,13 +220,18 @@ private fun decodeEtaDraft(contents: ByteArray): EtaDraft = DataInputStream(Byte
             else -> throw IOException("Unknown Eta draft attachment")
         }
     }
+    val queued = data.stringOrNull("queued_id")?.let { id ->
+        require(allowQueue)
+        val payload = decodeEtaDraft(input.readPart(DRAFT_QUEUE_LIMIT), allowQueue = false)
+        EtaQueuedMessage(id, payload.text, payload.attachments)
+    }
     require(input.available() == 0)
     val referenceOverride = if (data.isNull("reference_override")) null else {
         data.opt("reference_override") as? Boolean ?: throw IOException("Invalid Eta draft reference choice")
     }
     EtaDraft(data.getString("text"), attachments, data.stringOrNull("profile_key"),
         if (data.isNull("local_chat")) null else decodeEtaLocalChat(data.getJSONObject("local_chat")), data.stringOrNull("workspace"),
-        referenceOverride).also(::validateEtaDraft)
+        referenceOverride, queued).also(::validateEtaDraft)
 }
 
 private fun JSONObject.stringOrNull(key: String): String? =

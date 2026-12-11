@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">افزودن به صف</string>
+    <string name="eta_queue_pending">پیام در صف</string>
+    <string name="eta_queue_edit">ویرایش در کادر پیام</string>
+    <string name="eta_queue_remove">حذف از صف</string>
+    <string name="eta_queue_sending">در حال ارسال پیام صف…</string>
+    <string name="eta_queue_review">بررسی پیام در صف</string>
+    <string name="eta_queue_review_help">تحویل تأیید نشد. پیش از ارسال دوباره، گفتگو را بررسی کنید.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Añadir a la cola</string>
+    <string name="eta_queue_pending">Mensaje en cola</string>
+    <string name="eta_queue_edit">Editar en el campo de texto</string>
+    <string name="eta_queue_remove">Quitar de la cola</string>
+    <string name="eta_queue_sending">Enviando mensaje en cola…</string>
+    <string name="eta_queue_review">Revisar el mensaje en cola</string>
+    <string name="eta_queue_review_help">No se pudo confirmar la entrega. Revisa la conversación antes de volver a enviar el mensaje.</string>
+</resources>

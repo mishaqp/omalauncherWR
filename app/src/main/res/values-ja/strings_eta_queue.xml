@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">キューに追加</string>
+    <string name="eta_queue_pending">送信待ちのメッセージ</string>
+    <string name="eta_queue_edit">入力欄で編集</string>
+    <string name="eta_queue_remove">キューから削除</string>
+    <string name="eta_queue_sending">キューのメッセージを送信中…</string>
+    <string name="eta_queue_review">送信待ちのメッセージを確認</string>
+    <string name="eta_queue_review_help">配信を確認できませんでした。再送する前に会話を確認してください。</string>
+</resources>

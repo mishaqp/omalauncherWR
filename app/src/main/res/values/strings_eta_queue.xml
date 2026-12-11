@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Add to queue</string>
+    <string name="eta_queue_pending">Queued message</string>
+    <string name="eta_queue_edit">Edit in composer</string>
+    <string name="eta_queue_remove">Remove from queue</string>
+    <string name="eta_queue_sending">Sending queued message…</string>
+    <string name="eta_queue_review">Check queued message</string>
+    <string name="eta_queue_review_help">Delivery could not be confirmed. Check the conversation before sending this message again.</string>
+</resources>

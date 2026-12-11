@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">In die Warteschlange</string>
+    <string name="eta_queue_pending">Nachricht in der Warteschlange</string>
+    <string name="eta_queue_edit">Im Eingabefeld bearbeiten</string>
+    <string name="eta_queue_remove">Aus der Warteschlange entfernen</string>
+    <string name="eta_queue_sending">Nachricht aus der Warteschlange wird gesendet…</string>
+    <string name="eta_queue_review">Nachricht aus der Warteschlange prüfen</string>
+    <string name="eta_queue_review_help">Die Zustellung konnte nicht bestätigt werden. Prüfe den Chat, bevor du die Nachricht erneut sendest.</string>
+</resources>

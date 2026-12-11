@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Metti in coda</string>
+    <string name="eta_queue_pending">Messaggio in coda</string>
+    <string name="eta_queue_edit">Modifica nel campo di testo</string>
+    <string name="eta_queue_remove">Rimuovi dalla coda</string>
+    <string name="eta_queue_sending">Invio del messaggio in coda…</string>
+    <string name="eta_queue_review">Controlla il messaggio in coda</string>
+    <string name="eta_queue_review_help">Impossibile confermare la consegna. Controlla la conversazione prima di inviare di nuovo il messaggio.</string>
+</resources>

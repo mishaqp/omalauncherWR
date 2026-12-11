@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Sıraya ekle</string>
+    <string name="eta_queue_pending">Sıradaki mesaj</string>
+    <string name="eta_queue_edit">Yazma alanında düzenle</string>
+    <string name="eta_queue_remove">Sıradan kaldır</string>
+    <string name="eta_queue_sending">Sıradaki mesaj gönderiliyor…</string>
+    <string name="eta_queue_review">Sıradaki mesajı kontrol et</string>
+    <string name="eta_queue_review_help">Teslim doğrulanamadı. Mesajı yeniden göndermeden önce sohbeti kontrol et.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">加入队列</string>
+    <string name="eta_queue_pending">队列中的消息</string>
+    <string name="eta_queue_edit">在输入框中编辑</string>
+    <string name="eta_queue_remove">从队列中移除</string>
+    <string name="eta_queue_sending">正在发送队列中的消息…</string>
+    <string name="eta_queue_review">检查队列消息</string>
+    <string name="eta_queue_review_help">无法确认送达。重新发送前请检查对话。</string>
+</resources>

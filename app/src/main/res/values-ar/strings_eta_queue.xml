@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">أضف إلى قائمة الانتظار</string>
+    <string name="eta_queue_pending">رسالة في قائمة الانتظار</string>
+    <string name="eta_queue_edit">عدّل في حقل الكتابة</string>
+    <string name="eta_queue_remove">أزل من قائمة الانتظار</string>
+    <string name="eta_queue_sending">جارٍ إرسال الرسالة من قائمة الانتظار…</string>
+    <string name="eta_queue_review">تحقّق من الرسالة في قائمة الانتظار</string>
+    <string name="eta_queue_review_help">تعذّر تأكيد التسليم. راجع المحادثة قبل إرسال الرسالة مجددًا.</string>
+</resources>

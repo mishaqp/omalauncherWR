@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Ajouter à la file</string>
+    <string name="eta_queue_pending">Message en attente</string>
+    <string name="eta_queue_edit">Modifier dans la zone de saisie</string>
+    <string name="eta_queue_remove">Retirer de la file</string>
+    <string name="eta_queue_sending">Envoi du message en attente…</string>
+    <string name="eta_queue_review">Vérifier le message en attente</string>
+    <string name="eta_queue_review_help">Impossible de confirmer la remise. Vérifie la conversation avant de renvoyer le message.</string>
+</resources>

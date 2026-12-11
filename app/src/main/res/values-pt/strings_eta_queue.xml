@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Adicionar à fila</string>
+    <string name="eta_queue_pending">Mensagem na fila</string>
+    <string name="eta_queue_edit">Editar no campo de texto</string>
+    <string name="eta_queue_remove">Remover da fila</string>
+    <string name="eta_queue_sending">Enviando mensagem da fila…</string>
+    <string name="eta_queue_review">Verificar mensagem na fila</string>
+    <string name="eta_queue_review_help">Não foi possível confirmar a entrega. Confira a conversa antes de enviar a mensagem de novo.</string>
+</resources>

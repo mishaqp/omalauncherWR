@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Додати до черги</string>
+    <string name="eta_queue_pending">Повідомлення в черзі</string>
+    <string name="eta_queue_edit">Повернути в чернетку</string>
+    <string name="eta_queue_remove">Видалити з черги</string>
+    <string name="eta_queue_sending">Надсилаю повідомлення з черги…</string>
+    <string name="eta_queue_review">Перевір надсилання з черги</string>
+    <string name="eta_queue_review_help">Не вдалося підтвердити надсилання. Перевір чат, перш ніж надсилати повідомлення знову.</string>
+</resources>
