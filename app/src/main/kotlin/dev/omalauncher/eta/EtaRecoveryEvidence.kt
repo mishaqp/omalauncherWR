@@ -36,7 +36,7 @@ internal data class EtaRecoveryStep(
 )
 
 internal data class EtaRecoveryFile(val path: String, val expectedSha256: String? = null)
-internal enum class EtaRecoveryFileState { Matches, Different, Missing, Unverified }
+internal enum class EtaRecoveryFileState { Matches, Different, Missing, Present, Unverified }
 internal data class EtaRecoveryFileCheck(val file: EtaRecoveryFile, val state: EtaRecoveryFileState)
 internal data class EtaRecoveryCheck(val step: EtaRecoveryStep, val files: List<EtaRecoveryFileCheck>)
 
@@ -130,8 +130,10 @@ internal fun etaVerifyRecovery(
     val probes = mutableMapOf<String, EtaRecoveryProbe>()
     val bounded = boundEtaRecoverySteps(steps)
     val paths = bounded.asReversed().flatMap { row -> row.files }
+    val latest = paths.distinctBy(EtaRecoveryFile::path)
+    val serviceable = (latest.filter { it.expectedSha256 != null } + latest)
+        .distinctBy(EtaRecoveryFile::path).take(ETA_RECOVERY_PROBE_LIMIT).map(EtaRecoveryFile::path).toSet()
     val hashPaths = paths.filter { it.expectedSha256 != null }.map(EtaRecoveryFile::path).toSet()
-    val serviceable = (hashPaths + paths.map(EtaRecoveryFile::path)).take(ETA_RECOVERY_PROBE_LIMIT).toSet()
     return bounded.map { step ->
         EtaRecoveryCheck(step, step.files.map { file ->
             val probe = if (workspace == null || file.path !in serviceable) EtaRecoveryProbe.Unverified else {
@@ -139,9 +141,10 @@ internal fun etaVerifyRecovery(
             }
             val state = when (probe) {
                 EtaRecoveryProbe.Missing -> EtaRecoveryFileState.Missing
+                EtaRecoveryProbe.Present -> EtaRecoveryFileState.Present
                 EtaRecoveryProbe.Unverified -> EtaRecoveryFileState.Unverified
                 is EtaRecoveryProbe.Digest -> when (file.expectedSha256) {
-                    null -> EtaRecoveryFileState.Unverified
+                    null -> EtaRecoveryFileState.Present
                     probe.value -> EtaRecoveryFileState.Matches
                     else -> EtaRecoveryFileState.Different
                 }
@@ -154,6 +157,7 @@ internal fun etaVerifyRecovery(
 private sealed interface EtaRecoveryProbe {
     data class Digest(val value: String) : EtaRecoveryProbe
     data object Missing : EtaRecoveryProbe
+    data object Present : EtaRecoveryProbe
     data object Unverified : EtaRecoveryProbe
 }
 
@@ -192,7 +196,9 @@ private fun probeEtaRecoveryFile(directory: SecureDirectoryStream<Path>, path: P
             probeEtaRecoveryFile(child, path.subpath(1, path.nameCount), hash)
         }
     }
-    if (!hash || !before.isRegularFile || before.size() > ETA_RECOVERY_DIGEST_BYTES) return EtaRecoveryProbe.Unverified
+    if (!before.isRegularFile) return EtaRecoveryProbe.Unverified
+    if (!hash) return EtaRecoveryProbe.Present
+    if (before.size() > ETA_RECOVERY_DIGEST_BYTES) return EtaRecoveryProbe.Unverified
     val digest = MessageDigest.getInstance("SHA-256")
     directory.newByteChannel(first, setOf(READ, NOFOLLOW_LINKS)).use { channel ->
         if (channel.size() != before.size() || !before.sameRecoveryFile(view.readAttributes())) return EtaRecoveryProbe.Unverified

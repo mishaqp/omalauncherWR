@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Dosyaya göre son kontroller</string>
+    <string name="eta_recovery_present">Dosya var · içerik doğrulanmadı</string>
+    <string name="eta_recovery_copy_path">Yolu kopyala</string>
+    <string name="eta_recovery_recheck">Dosyaları yeniden kontrol et</string>
+</resources>

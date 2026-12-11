@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Остання перевірка кожного файлу</string>
+    <string name="eta_recovery_present">Файл існує · вміст не перевірено</string>
+    <string name="eta_recovery_copy_path">Копіювати шлях</string>
+    <string name="eta_recovery_recheck">Перевірити файли знову</string>
+</resources>

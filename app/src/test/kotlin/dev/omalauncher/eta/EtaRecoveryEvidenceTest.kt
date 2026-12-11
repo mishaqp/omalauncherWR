@@ -51,13 +51,56 @@ class EtaRecoveryEvidenceTest {
         val rows = etaVerifyRecovery(steps, workspace, resolver)
         assertEquals(steps, rows.map(EtaRecoveryCheck::step))
         assertEquals(listOf(EtaRecoveryFileState.Matches, EtaRecoveryFileState.Different, EtaRecoveryFileState.Missing,
-            EtaRecoveryFileState.Unverified, null, EtaRecoveryFileState.Matches), rows.map { it.files.singleOrNull()?.state })
+            EtaRecoveryFileState.Present, null, EtaRecoveryFileState.Matches), rows.map { it.files.singleOrNull()?.state })
         assertEquals(digest, etaReadRecoveryDigest("$workspace/matches", workspace, resolver))
         assertNull(etaReadRecoveryDigest("$workspace/missing/child", workspace, resolver))
         assertEquals(EtaRecoveryFileState.Unverified, verify(steps[0], workspace, resolve = { null }))
         val attempted = mutableListOf<String>()
         assertEquals(EtaRecoveryFileState.Unverified, verify(steps[0], null) { attempted += it; root })
         assertTrue(attempted.isEmpty())
+    }
+
+    @Test fun anUnfinishedLaterEditKeepsAnEarlierMatchingSnapshotFromConfirmingTheFile() {
+        val root = temporary.newFolder("repeated")
+        val changed = File(root, "repeat.txt").apply { writeBytes(expected) }
+        val steps = listOf(
+            step("a:1", EtaToolStatus.Done, "repeat.txt"),
+            step("a:2", EtaToolStatus.Running, "repeat.txt", sha = null),
+            step("a:3", EtaToolStatus.Stopped, "not-created.txt", sha = null),
+        )
+        val checks = etaVerifyRecovery(steps, workspace, resolver(root))
+        assertEquals(EtaRecoveryFileState.Matches, checks.first().files.single().state)
+        assertEquals(listOf("not-created.txt" to EtaRecoveryFileState.Missing, "repeat.txt" to EtaRecoveryFileState.Present),
+            etaRecoveryLatestFiles(checks).map { it.file.path.substringAfterLast('/') to it.state })
+
+        val report = JSONObject(etaRecoveryReport(checks))
+        val files = report.getJSONArray("latest_file_checks")
+        assertEquals(2, files.length())
+        assertEquals("Present", files.getJSONObject(1).getString("current_check"))
+        assertEquals(3, report.getJSONArray("recent_tool_statuses").length())
+        assertFalse(report.toString().contains(digest))
+        assertTrue(expected.contentEquals(changed.readBytes()))
+
+        changed.delete()
+        val refreshed = etaVerifyRecovery(steps, workspace, resolver(root))
+        assertTrue(etaRecoveryLatestFiles(refreshed).all { it.state == EtaRecoveryFileState.Missing })
+    }
+
+    @Test fun theRecoveryPromptStaysBoundedAndDisclosesOmittedFiles() {
+        val longPaths = (1..18).map { index ->
+            val name = "a".repeat(900) + index
+            EtaRecoveryCheck(step("b:$index", EtaToolStatus.Done, name),
+                listOf(EtaRecoveryFileCheck(EtaRecoveryFile("$workspace/$name"), EtaRecoveryFileState.Missing)))
+        }
+        val text = etaRecoveryReport(longPaths)
+        assertTrue(text.length <= 6_000)
+        val report = JSONObject(text)
+        val included = report.getJSONArray("latest_file_checks").length()
+        assertTrue(included in 1 until longPaths.size)
+        assertEquals(longPaths.size - included, report.getInt("omitted_file_checks"))
+        val statuses = report.getJSONArray("recent_tool_statuses")
+        assertEquals(16, statuses.length())
+        assertEquals("Done", statuses.getJSONObject(0).getString("recorded_status"))
     }
 
     @Test fun doesNotFollowSymlinksProbeUnmappedFilesOrReadLargeFiles() {

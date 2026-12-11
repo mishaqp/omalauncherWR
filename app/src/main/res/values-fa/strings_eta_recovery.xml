@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">آخرین بررسی هر فایل</string>
+    <string name="eta_recovery_present">فایل وجود دارد · محتوا بررسی نشده است</string>
+    <string name="eta_recovery_copy_path">کپی مسیر</string>
+    <string name="eta_recovery_recheck">بررسی دوباره فایل‌ها</string>
+</resources>

@@ -1,17 +1,23 @@
 package dev.omalauncher.eta
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -22,10 +28,12 @@ internal fun EtaRecoverySheet(
     loading: Boolean,
     onClose: () -> Unit,
     onContinue: () -> Unit,
+    onRecheck: () -> Unit,
     @StringRes problem: Int? = null,
     canContinue: Boolean = true,
 ) {
     val colors = etaUi
+    val files = remember(rows) { etaRecoveryLatestFiles(rows) }
     EtaMobileSheet(stringResource(R.string.eta_recovery_review), onClose = onClose) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -38,7 +46,12 @@ internal fun EtaRecoverySheet(
             if (!loading && problem == null && rows.isEmpty()) item {
                 EtaText(stringResource(R.string.eta_recovery_no_steps), size = 14, color = colors.secondary)
             }
-            items(rows, key = { it.step.id }) { row -> EtaRecoveryRow(row) }
+            if (files.isNotEmpty() || problem != null) item {
+                EtaPill(stringResource(R.string.eta_recovery_recheck), enabled = !loading, onClick = onRecheck)
+            }
+            if (files.isNotEmpty()) item { EtaText(stringResource(R.string.eta_recovery_files), strong = true, size = 14) }
+            items(files, key = { "file:${it.file.path}" }) { file -> EtaRecoveryFileRow(file) }
+            items(rows, key = { "step:${it.step.id}" }) { row -> EtaRecoveryStepRow(row) }
         }
         EtaPill(stringResource(R.string.eta_recovery_continue), enabled = !loading && canContinue,
             primary = true, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
@@ -47,7 +60,7 @@ internal fun EtaRecoverySheet(
 }
 
 @Composable
-private fun EtaRecoveryRow(row: EtaRecoveryCheck) {
+private fun EtaRecoveryStepRow(row: EtaRecoveryCheck) {
     val colors = etaUi
     val name = when (row.step.name) {
         "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
@@ -61,18 +74,30 @@ private fun EtaRecoveryRow(row: EtaRecoveryCheck) {
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EtaText(stringResource(R.string.eta_recovery_reported, status), size = 13, strong = true)
         if (row.files.isEmpty()) EtaText(stringResource(R.string.eta_recovery_unverified), size = 12, color = colors.secondary)
-        for (check in row.files) {
-            val state = when (check.state) {
-                EtaRecoveryFileState.Matches -> R.string.eta_recovery_matches
-                EtaRecoveryFileState.Different -> R.string.eta_recovery_different
-                EtaRecoveryFileState.Missing -> R.string.eta_recovery_missing
-                EtaRecoveryFileState.Unverified -> R.string.eta_recovery_unverified
-            }
-            Column {
-                EtaText(check.file.path, size = 13, maxLines = 3)
-                EtaText(stringResource(state), size = 12,
-                    color = if (check.state == EtaRecoveryFileState.Matches) colors.success else colors.secondary)
-            }
+    }
+}
+
+@Composable
+private fun EtaRecoveryFileRow(check: EtaRecoveryFileCheck) {
+    val colors = etaUi
+    val context = LocalContext.current
+    val state = when (check.state) {
+        EtaRecoveryFileState.Matches -> R.string.eta_recovery_matches
+        EtaRecoveryFileState.Different -> R.string.eta_recovery_different
+        EtaRecoveryFileState.Missing -> R.string.eta_recovery_missing
+        EtaRecoveryFileState.Present -> R.string.eta_recovery_present
+        EtaRecoveryFileState.Unverified -> R.string.eta_recovery_unverified
+    }
+    val copy = stringResource(R.string.eta_recovery_copy_path)
+    Row(Modifier.fillMaxWidth().background(colors.raised, RoundedCornerShape(10.dp)).padding(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EtaText(check.file.path, size = 13, maxLines = 4)
+            EtaText(stringResource(state), size = 12,
+                color = if (check.state == EtaRecoveryFileState.Matches) colors.success else colors.secondary)
+        }
+        EtaPill(copy) {
+            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copy, check.file.path))
         }
     }
 }

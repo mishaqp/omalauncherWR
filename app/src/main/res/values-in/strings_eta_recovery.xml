@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Pemeriksaan terakhir per berkas</string>
+    <string name="eta_recovery_present">Berkas ada · isi belum diverifikasi</string>
+    <string name="eta_recovery_copy_path">Salin jalur</string>
+    <string name="eta_recovery_recheck">Periksa ulang berkas</string>
+</resources>

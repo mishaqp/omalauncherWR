@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Última comprobación por archivo</string>
+    <string name="eta_recovery_present">El archivo existe · contenido sin verificar</string>
+    <string name="eta_recovery_copy_path">Copiar ruta</string>
+    <string name="eta_recovery_recheck">Volver a comprobar los archivos</string>
+</resources>

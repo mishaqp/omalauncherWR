@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">ファイルごとの最新の確認結果</string>
+    <string name="eta_recovery_present">ファイルあり · 内容は未確認</string>
+    <string name="eta_recovery_copy_path">パスをコピー</string>
+    <string name="eta_recovery_recheck">ファイルを再確認</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Dernière vérification par fichier</string>
+    <string name="eta_recovery_present">Le fichier existe · contenu non vérifié</string>
+    <string name="eta_recovery_copy_path">Copier le chemin</string>
+    <string name="eta_recovery_recheck">Revérifier les fichiers</string>
+</resources>

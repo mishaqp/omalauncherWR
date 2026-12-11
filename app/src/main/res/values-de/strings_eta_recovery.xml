@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Letzte Prüfung je Datei</string>
+    <string name="eta_recovery_present">Datei vorhanden · Inhalt ungeprüft</string>
+    <string name="eta_recovery_copy_path">Pfad kopieren</string>
+    <string name="eta_recovery_recheck">Dateien erneut prüfen</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">آخر تحقق لكل ملف</string>
+    <string name="eta_recovery_present">الملف موجود · لم يتم التحقق من محتواه</string>
+    <string name="eta_recovery_copy_path">نسخ المسار</string>
+    <string name="eta_recovery_recheck">إعادة التحقق من الملفات</string>
+</resources>

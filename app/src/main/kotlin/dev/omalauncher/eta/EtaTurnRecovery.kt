@@ -27,19 +27,25 @@ internal fun etaLastRequestKey(rows: List<EtaMessage>): String? =
 internal fun etaRecoveryForRequest(steps: List<EtaRecoveryStep>, requestId: String?): List<EtaRecoveryStep> =
     if (requestId == null) emptyList() else steps.filter { it.id.startsWith("$requestId:") }
 
+internal fun etaRecoveryLatestFiles(checks: List<EtaRecoveryCheck>): List<EtaRecoveryFileCheck> =
+    checks.asReversed().flatMap { it.files }.distinctBy { it.file.path }
+
 internal fun etaRecoveryReport(checks: List<EtaRecoveryCheck>): String {
-    val rows = ArrayDeque<JSONObject>()
-    var length = 2
-    for (check in checks.asReversed().take(16)) {
-        val files = check.files.take(3).map { file ->
-            JSONObject().put("path", file.file.path).put("current_check", file.state.name)
+    val statuses = JSONArray(checks.takeLast(16).map { check ->
+        JSONObject().put("operation", check.step.name).put("recorded_status", check.step.status.name)
+    })
+    val latest = etaRecoveryLatestFiles(checks)
+    val files = JSONArray()
+    val report = JSONObject().put("recent_tool_statuses", statuses).put("latest_file_checks", files)
+        .put("omitted_file_checks", latest.size)
+    var remaining = 6000 - report.toString().length
+    for (check in latest) {
+        val row = JSONObject().put("path", check.file.path).put("current_check", check.state.name)
+        val size = row.toString().length + if (files.length() == 0) 0 else 1
+        if (size <= remaining) {
+            files.put(row)
+            remaining -= size
         }
-        val row = JSONObject().put("operation", check.step.name).put("recorded_status", check.step.status.name)
-            .put("files", JSONArray(files))
-        val size = row.toString().length + 1
-        if (length + size > 6000) break
-        rows.addFirst(row)
-        length += size
     }
-    return JSONArray(rows.toList()).toString()
+    return report.put("omitted_file_checks", latest.size - files.length()).toString()
 }

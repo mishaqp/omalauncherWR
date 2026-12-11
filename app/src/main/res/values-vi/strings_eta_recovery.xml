@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Lần kiểm tra gần nhất theo tệp</string>
+    <string name="eta_recovery_present">Tệp tồn tại · chưa xác minh nội dung</string>
+    <string name="eta_recovery_copy_path">Sao chép đường dẫn</string>
+    <string name="eta_recovery_recheck">Kiểm tra lại các tệp</string>
+</resources>

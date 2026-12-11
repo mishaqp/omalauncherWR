@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">逐文件最新检查</string>
+    <string name="eta_recovery_present">文件存在 · 内容未经验证</string>
+    <string name="eta_recovery_copy_path">复制路径</string>
+    <string name="eta_recovery_recheck">重新检查文件</string>
+</resources>

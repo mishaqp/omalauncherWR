@@ -86,12 +86,16 @@ internal fun EtaChatWorkPanels(
             var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
             var loading by remember { mutableStateOf(true) }
             var problem by remember { mutableStateOf<Int?>(null) }
-            LaunchedEffect(model.sessionId) {
+            var recheck by remember(model.sessionId) { mutableStateOf(0) }
+            LaunchedEffect(model.sessionId, recheck) {
+                loading = true
+                problem = null
                 try {
                     checks = model.inspectRecovery()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    checks = emptyList()
                     problem = R.string.eta_recovery_read_failed
                 }
                 loading = false
@@ -99,7 +103,8 @@ internal fun EtaChatWorkPanels(
             EtaRecoverySheet(checks, loading, onClose = close, onContinue = {
                 close()
                 model.resumeInterrupted()
-            }, problem = problem, canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured)
+            }, onRecheck = { loading = true; recheck++ }, problem = problem,
+                canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured)
         }
     }
 }
