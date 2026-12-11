@@ -209,6 +209,69 @@ class EtaQwenProtocolTest {
         assertEquals(1, writes.size)
     }
 
+    @Test fun advertisedResumeKeepsTheStoredSessionAndAppliesItsOptionsBeforePrompting() {
+        openWithResumeCapability()
+        assertEquals("session/resume", calls.last().getString("method"))
+        val resume = calls.last().getJSONObject("params")
+        assertEquals(id, resume.getString("sessionId"))
+        assertEquals("/root", resume.getString("cwd"))
+        assertEquals(0, resume.getJSONArray("mcpServers").length())
+        assertTrue(reply("""{
+            "modes":{"currentModeId":"yolo","availableModes":[{"id":"default"},{"id":"yolo"}]},
+            "configOptions":[{"type":"select","id":"model","category":"model","currentValue":"qwen-a",
+                "options":[{"value":"qwen-a","name":"Qwen A"},{"value":"qwen-b","name":"Qwen B"}]}]
+        }""").isEmpty())
+        assertEquals("session/set_mode", calls.last().getString("method"))
+        assertEquals("default", calls.last().getJSONObject("params").getString("modeId"))
+        assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, "qwen-a")), reply("null"))
+        protocol.configuredTurn("Continue", emptyList(), EtaConsoleSettings(model = "qwen-b"))
+        assertEquals("session/set_config_option", calls.last().getString("method"))
+        assertEquals("qwen-b", calls.last().getJSONObject("params").getString("value"))
+        assertTrue(reply("""{"configOptions":[{"type":"select","id":"model","category":"model",
+            "currentValue":"qwen-b","options":[{"value":"qwen-b","name":"Qwen B"}]}]}""").isEmpty())
+        assertEquals("session/prompt", calls.last().getString("method"))
+        assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
+    }
+
+    @Test fun advertisedResumeWorksWithoutLegacyLoad() {
+        openWithResumeCapability(load = false)
+        assertEquals("session/resume", calls.last().getString("method"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+    }
+
+    @Test fun missingResumeMethodFallsBackToAdvertisedLoadOfTheSameStoredSession() {
+        openWithResumeCapability()
+        assertEquals("session/resume", calls.last().getString("method"))
+        assertTrue(rejectOpen(-32601).isEmpty())
+        assertEquals(listOf("initialize", "session/resume", "session/load"), calls.map { it.getString("method") })
+        assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+        assertEquals(3, calls.size)
+    }
+
+    @Test fun rejectedResumeDoesNotReplayOrSilentlyOpenAnotherSession() {
+        openWithResumeCapability()
+        assertEquals("session/resume", calls.last().getString("method"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")), rejectOpen(-32002))
+        assertEquals(listOf("initialize", "session/resume"), calls.map { it.getString("method") })
+    }
+
+    @Test fun mismatchedSessionEchoCannotSwitchToAnotherSession() {
+        openWithResumeCapability()
+        assertEquals("session/resume", calls.last().getString("method"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")),
+            reply("""{"sessionId":"89beefb0-1bc1-4abd-a93a-e900e933a034"}"""))
+        assertEquals(2, calls.size)
+    }
+
+    @Test fun missingResumeMethodCannotUseAnUnadvertisedLegacyLoad() {
+        openWithResumeCapability(load = false)
+        assertEquals("session/resume", calls.last().getString("method"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")), rejectOpen(-32601))
+        assertEquals(2, calls.size)
+    }
+
     @Test fun keepsTheExistingCommandGuardAndUsesTheInstalledQwen() {
         val shell = etaLockedAgentCommand(id, "/root/My Folder", EtaConsoleAgent.Qwen, listOf("qwen", "--acp"))
         assertTrue(shell.contains("command -v qwen"))
@@ -224,6 +287,17 @@ class EtaQwenProtocolTest {
             """{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":$vision}}}""",
         ))
     }
+
+    private fun openWithResumeCapability(load: Boolean = true) {
+        protocol.open(id, "/root", "current widget 157", false, false)
+        assertEquals("initialize", calls.last().getString("method"))
+        assertTrue(reply("""{"protocolVersion":1,"agentCapabilities":{"loadSession":$load,
+            "promptCapabilities":{"image":true},"sessionCapabilities":{"list":{},"resume":{}}}}""").isEmpty())
+    }
+
+    private fun rejectOpen(code: Int) = protocol.read(
+        """{"jsonrpc":"2.0","id":${calls.last().getInt("id")},"error":{"code":$code,"message":"Session unavailable"}}""",
+    )
 
     private fun opened(mode: String? = null): List<EtaLocalCodexEvent> {
         val state = if (mode == null) "" else ""","modes":{"currentModeId":"$mode","availableModes":[{"id":"default"},{"id":"yolo"}]}"""

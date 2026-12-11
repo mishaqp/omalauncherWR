@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
     private enum class Phase { Idle, Opening, Ready, Running, Limited, Ended }
-    private enum class Request { Initialize, Open, Mode, Model, Reasoning, Speed, Prompt }
+    private enum class Request { Initialize, Open, Resume, Mode, Model, Reasoning, Speed, Prompt }
     private enum class ToolStatus {
         Pending, Running, Completed, Failed;
 
@@ -33,6 +33,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private var full = false
     private var resetFull = false
     private var images = false
+    private var canLoadSession = false
     private var optionsOnly = false
     private var previewModel: String? = null
     private var configured: ConfiguredTurn? = null
@@ -114,34 +115,51 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 method == "session/request_permission" && (id is Number || id is String) ->
                     permission(id, args)
                 id is Number || id is String -> {
-                    write(obj("jsonrpc" to "2.0", "id" to id, "error" to obj("code" to -32601, "message" to "Method not supported")).toString())
+                    write(obj("jsonrpc" to "2.0", "id" to id, "error" to obj("code" to ACP_METHOD_NOT_FOUND, "message" to "Method not supported")).toString())
                     emptyList()
                 }
                 else -> emptyList()
             }
         }
         val call = pending.remove((id as? Number)?.toInt() ?: return emptyList()) ?: return emptyList()
-        if (message.has("error")) return fail(when (call) {
-            Request.Open -> if (resume == null) "launch_failed" else "resume_failed"
-            Request.Mode -> "permission_unavailable"
-            Request.Model, Request.Reasoning, Request.Speed -> "options_unavailable"
-            else -> "protocol_error"
-        })
+        if (message.has("error")) {
+            val code = message.optJSONObject("error")?.opt("code")
+            if (call == Request.Resume && canLoadSession &&
+                (code == ACP_METHOD_NOT_FOUND || code == ACP_METHOD_NOT_FOUND.toLong())) {
+                openSession(Request.Open, "session/load")
+                return emptyList()
+            }
+            return fail(when (call) {
+                Request.Resume -> "resume_failed"
+                Request.Open -> if (resume == null) "launch_failed" else "resume_failed"
+                Request.Mode -> "permission_unavailable"
+                Request.Model, Request.Reasoning, Request.Speed -> "options_unavailable"
+                else -> "protocol_error"
+            })
+        }
         if (call == Request.Mode && message.has("result") && message.isNull("result")) return ready()
         val result = message.optJSONObject("result") ?: return fail("protocol_error")
         return when (call) {
             Request.Initialize -> {
                 if (result.optInt("protocolVersion") != 1) return fail("protocol_error")
                 val caps = result.optJSONObject("agentCapabilities")
-                if (resume != null && caps?.optBoolean("loadSession") != true) return fail("resume_failed")
+                canLoadSession = caps?.optBoolean("loadSession") == true
+                val canResume = caps?.optJSONObject("sessionCapabilities")?.optJSONObject("resume") != null
                 images = caps?.optJSONObject("promptCapabilities")?.optBoolean("image") == true
-                val args = obj("cwd" to cwd, "mcpServers" to JSONArray())
-                resume?.let { args.put("sessionId", it) }
-                request(Request.Open, if (resume == null) "session/new" else "session/load", args)
+                when {
+                    resume == null -> openSession(Request.Open, "session/new")
+                    canResume -> openSession(Request.Resume, "session/resume")
+                    canLoadSession -> openSession(Request.Open, "session/load")
+                    else -> return fail("resume_failed")
+                }
                 emptyList()
             }
-            Request.Open -> {
-                val opened = resume ?: result.optString("sessionId")
+            Request.Open, Request.Resume -> {
+                val saved = resume
+                if (saved != null && result.has("sessionId") && result.opt("sessionId") != saved) {
+                    return fail("resume_failed")
+                }
+                val opened = saved ?: result.optString("sessionId")
                 if (!EtaConsoleAgent.Qwen.validThreadId(opened)) return fail("protocol_error")
                 session = opened
                 readOptions(result)
@@ -432,6 +450,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         write(obj("jsonrpc" to "2.0", "id" to id, "result" to response).toString())
     }
 
+    private fun openSession(call: Request, method: String) {
+        val args = obj("cwd" to cwd, "mcpServers" to JSONArray())
+        resume?.let { args.put("sessionId", it) }
+        request(call, method, args)
+    }
+
     private fun request(call: Request, method: String, params: JSONObject) {
         val id = ++nextId
         pending[id] = call
@@ -447,3 +471,5 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else
         (0 until minOf(length(), 128)).mapNotNull { optJSONObject(it) }
 }
+
+private const val ACP_METHOD_NOT_FOUND = -32601
