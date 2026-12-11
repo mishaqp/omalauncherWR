@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -12,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -289,12 +291,147 @@ class EtaLocalCodexRuntimeTest {
                         send({'method':'turn/completed','params':{'threadId':thread,'turn':{'id':turn,'status':'completed','items':[]}}})
                 pathlib.Path(sys.argv[2]).touch()
             """.trimIndent(), ready.path, exited.path).start() }
-            val answer = runtime.ask(dir.path, onEvent = { if (it is EtaLocalCodexEvent.Ready) ready.writeText(it.threadId) })
+            val events = mutableListOf<String>()
+            val answer = runtime.ask(dir.path, onEvent = {
+                if (it is EtaLocalCodexEvent.Ready) ready.writeText(it.threadId)
+                events += it.javaClass.simpleName
+            })
             assertEquals("Done.", answer)
             assertEquals(thread, ready.readText())
             assertTrue(exited.isFile)
+            assertEquals(listOf("Ready", "TurnSent", "TurnAccepted", "Text", "Done"), events)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun prewarmInitializesWithoutSendingAndKeepsTheSameThreadForTheNextRequest() = runBlocking {
+        val directory = Files.createTempDirectory("eta-warm-codex").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = driver { fixtureCodex(requests).also(processes::add) }
+        try {
+            runtime.warm(chat, directory.path)
+            withTimeout(3_000) {
+                while (!requests.exists() || requests.length() == 0L) delay(5)
+            }
+            assertEquals(1, processes.size)
+            assertEquals(listOf("initialize"), requests.readLines().map { JSONObject(it).getString("method") })
+            val ready = mutableListOf<String>()
+            assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins") { ready += it.threadId })
+            assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei") { ready += it.threadId })
+            assertEquals(listOf(thread, thread), ready)
+            assertTrue(processes.single().isAlive)
+            runtime.closeWarm()
+            assertFalse(processes.single().isAlive)
+            assertEquals(listOf("initialize", "thread/start", "turn/start", "turn/start"),
+                requests.readLines().map { JSONObject(it).getString("method") })
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun freshInstructionsAndModelSettingsColdResumeTheSameSavedThread() = runBlocking {
+        val directory = Files.createTempDirectory("eta-warm-changed-context").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = driver { fixtureCodex(requests).also(processes::add) }
+        try {
+            assertEquals("first", runtime.retainedTurn(directory, null, "first"))
+            assertEquals("second", runtime.retainedTurn(directory, thread, "second", instructions = "New context"))
+            assertEquals("third", runtime.retainedTurn(directory, thread, "third", instructions = "New context",
+                settings = EtaConsoleSettings(model = "codex-fixture", reasoning = "medium")))
+            assertEquals(3, processes.size)
+            assertFalse(processes[0].isAlive)
+            assertFalse(processes[1].isAlive)
+            runtime.closeWarm()
+            val calls = requests.readLines().map(::JSONObject)
+            val resumes = calls.filter { it.getString("method") == "thread/resume" }.map { it.getJSONObject("params") }
+            assertEquals(listOf(thread, thread), resumes.map { it.getString("threadId") })
+            assertEquals(listOf("New context", "New context"), resumes.map { it.getString("developerInstructions") })
+            assertEquals(listOf("first", "second", "third"), sentPrompts(calls))
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun anIdleProcessExpiresAndAFailedTurnIsNeverReusedOrReplayed() = runBlocking {
+        val directory = Files.createTempDirectory("eta-warm-expire").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = EtaLocalCodexRuntime({ true }, { fixtureCodex(requests).also(processes::add) },
+            { it.destroyForcibly() }, warmIdleTimeoutMs = 100)
+        try {
+            runtime.warm(chat, directory.path)
+            assertTrue(processes.single().waitFor(3, TimeUnit.SECONDS))
+            val failure = try {
+                runtime.retainedTurn(directory, null, "break")
+                error("Expected Codex to fail")
+            } catch (failure: EtaLocalCodexFailure) {
+                failure
+            }
+            assertEquals("turn_failed", failure.reason)
+            assertEquals(2, processes.size)
+            assertFalse(processes[1].isAlive)
+            assertEquals("again", runtime.retainedTurn(directory, thread, "again") { runtime.discardWarm() })
+            assertEquals(3, processes.size)
+            assertFalse(processes[2].isAlive)
+            runtime.closeWarm()
+            assertEquals(listOf("break", "again"), sentPrompts(requests.readLines().map(::JSONObject)))
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
+    private suspend fun EtaLocalCodexRuntime.retainedTurn(
+        directory: File, resume: String?, prompt: String, instructions: String = "Only the test context",
+        settings: EtaConsoleSettings = EtaConsoleSettings(),
+        ready: (EtaLocalCodexEvent.Ready) -> Unit = {},
+    ) = withTimeout(7_500) {
+        run(chat, resume, directory.path, instructions, prompt, emptyList(),
+            onEvent = { if (it is EtaLocalCodexEvent.Ready) ready(it) }, approve = { error("Unexpected approval") },
+            retainCodex = true, settings = settings)
+    }
+
+    private fun sentPrompts(calls: List<JSONObject>) = calls.filter { it.getString("method") == "turn/start" }.map {
+        it.getJSONObject("params").getJSONArray("input").getJSONObject(0).getString("text")
+    }
+
+    private fun fixtureCodex(requests: File): Process = ProcessBuilder("python3", "-u", "-c", """
+        import json, sys
+        thread = sys.argv[1]
+        def send(message):
+            print(json.dumps(message), flush=True)
+        def reply(request, result):
+            send({'id': request['id'], 'result': result})
+        def event(method, params):
+            send({'method': method, 'params': params})
+        count = 0
+        for line in sys.stdin:
+            request = json.loads(line)
+            method = request['method']
+            if method == 'initialized':
+                continue
+            with open(sys.argv[2], 'a') as log:
+                log.write(line)
+            if method == 'initialize':
+                reply(request, {'userAgent': 'fixture'})
+            elif method in ('thread/start', 'thread/resume'):
+                reply(request, {'thread': {'id': thread}, 'model': 'codex-fixture'})
+            elif method == 'model/list':
+                reply(request, {'data': [{'model': 'codex-fixture',
+                    'supportedReasoningEfforts': [{'reasoningEffort': 'medium'}]}]})
+            elif method == 'turn/start':
+                count += 1
+                turn_id = f'turn-{count}'
+                prompt = request['params']['input'][0]['text']
+                reply(request, {'turn': {'id': turn_id}})
+                if prompt != 'break':
+                    event('item/agentMessage/delta', {'threadId': thread, 'turnId': turn_id, 'itemId': 'msg', 'delta': prompt})
+                event('turn/completed', {'threadId': thread,
+                    'turn': {'id': turn_id, 'status': 'failed' if prompt == 'break' else 'completed', 'items': []}})
+    """.trimIndent(), thread, requests.path).start()
 
     @Test fun approvalsWaitForTheUserAndAnExitedProcessDismissesItsQuestion() = runBlocking {
         val dir = Files.createTempDirectory("eta-approval").toFile()

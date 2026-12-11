@@ -165,7 +165,7 @@ internal fun EtaAgentChatInputBar(
                     value = model.draft,
                     onValueChange = { value ->
                         overLimit = value.length > ETA_PROMPT_LIMIT
-                        if (!overLimit) model.draft = value
+                        if (!overLimit) model.updateDraft(value, fromTyping = true)
                     },
                     enabled = canInput,
                     modifier = Modifier.fillMaxWidth().onFocusChanged {

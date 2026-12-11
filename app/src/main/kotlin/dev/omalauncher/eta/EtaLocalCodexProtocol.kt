@@ -33,12 +33,14 @@ private val threadIdPattern = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}
 internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.matches(id)
 
 internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, private val write: (String) -> Unit) : EtaConsoleProtocol {
-    private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, CompactStarting, CompactRunning, Limited, Ended }
+    private enum class State { Idle, Preparing, Prepared, Initializing, Opening, Ready, Starting, Running, CompactStarting, CompactRunning, Limited, Ended }
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class FileChange(val detail: String, val paths: List<String>)
 
     private var state = State.Idle
     private var resume: String? = null
+    private var inheritedApprovalOnResume = false
+    private var fullAccess = false
     private var restoreGuestPermissions = false
     private var expectedPermissions: ThreadPermissions? = null
     private var cwd = ""
@@ -46,7 +48,9 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     private var thread = ""
     private var turnId = ""
     private var turnActive = false
+    private var reusable = false
     private var turnSent = false
+    private var submittedSettings = EtaConsoleSettings()
     private var pendingSteer: String? = null
     private val submittedSteers = mutableSetOf<String>()
     private var stopping = false
@@ -81,6 +85,34 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     }
 
     @Synchronized
+    fun prepare() {
+        check(state == State.Idle && !workshopOnly)
+        state = State.Preparing
+        initialize()
+    }
+
+    @Synchronized
+    fun canReuse(resume: String, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean): Boolean =
+        reusable && state == State.Ended && resume == thread && cwd == this.cwd && instructions == this.instructions &&
+            inheritApprovalOnResume == inheritedApprovalOnResume && fullAccess == this.fullAccess
+
+    @Synchronized
+    fun reopen(resume: String): EtaLocalCodexEvent.Ready {
+        check(reusable && state == State.Ended && resume == thread)
+        reusable = false
+        turnId = ""
+        turnActive = false
+        turnSent = false
+        submittedSteers.clear()
+        earlyBytes = 0
+        finalItem = null
+        lastItem = null
+        textSize = 0
+        state = State.Ready
+        return EtaLocalCodexEvent.Ready(thread, options.model)
+    }
+
+    @Synchronized
     fun openForCompaction(resume: String, cwd: String, inheritApprovalOnResume: Boolean = false, fullAccess: Boolean = false) {
         check(!workshopOnly)
         openProtocol(resume, cwd, "", inheritApprovalOnResume, fullAccess, compactionOnly = true)
@@ -90,22 +122,44 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean,
         compactionOnly: Boolean,
     ) {
-        check(state == State.Idle)
+        val initialState = state
+        val warmed = initialState == State.Preparing || initialState == State.Prepared
+        check(initialState == State.Idle || warmed && !compactionOnly)
         require(resume == null || etaLocalCodexThreadIdValid(resume))
         require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
         require(instructions.length <= 32 * 1024)
         require(!workshopOnly || resume == null && !fullAccess)
+        val restoresGuestPolicy = resume != null && inheritApprovalOnResume && !fullAccess
+        check(!warmed || !restoresGuestPolicy)
         this.resume = resume
         this.compactionOnly = compactionOnly
-        restoreGuestPermissions = resume != null && inheritApprovalOnResume && !fullAccess
+        this.inheritedApprovalOnResume = inheritApprovalOnResume
+        this.fullAccess = fullAccess
+        restoreGuestPermissions = restoresGuestPolicy
         if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
         this.cwd = cwd
         this.instructions = instructions
-        state = State.Initializing
+        if (initialState == State.Prepared) openInitialized()
+        else {
+            state = State.Initializing
+            if (!warmed) initialize()
+        }
+    }
+
+    private fun initialize() {
         val client = obj("name" to "omalauncher_eta", "title" to "Omalauncher Eta", "version" to "1")
         val params = obj("clientInfo" to client)
         if (restoreGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
         request("initialize", params)
+    }
+
+    private fun openInitialized() {
+        state = if (optionsOnly) State.Ready else State.Opening
+        when {
+            optionsOnly -> request("config/read", obj("cwd" to cwd, "includeLayers" to false))
+            restoreGuestPermissions -> request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
+            else -> openTarget()
+        }
     }
 
     @Synchronized
@@ -185,6 +239,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         settings.model?.let { params.put("model", it) }
         settings.reasoning?.let { params.put("effort", it) }
         settings.speed?.let { params.put("serviceTier", it) }
+        submittedSettings = settings
         state = State.Starting
         request("turn/start", params)
         turnSent = true
@@ -352,12 +407,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         "initialize" -> {
             if (result == null) fail("initialize_failed") else {
                 write(obj("method" to "initialized").toString())
-                state = if (optionsOnly) State.Ready else State.Opening
-                if (optionsOnly) {
-                    request("config/read", obj("cwd" to cwd, "includeLayers" to false))
-                } else if (restoreGuestPermissions) {
-                    request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
-                } else openTarget()
+                if (state == State.Preparing) state = State.Prepared else openInitialized()
                 emptyList()
             }
         }
@@ -758,6 +808,13 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
 
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
         if (state == State.Ended) return emptyList()
+        reusable = event is EtaLocalCodexEvent.Done && !stopping && !workshopOnly &&
+            (!inheritedApprovalOnResume || fullAccess)
+        if (reusable) options = EtaConsoleSettings(
+            submittedSettings.model ?: options.model,
+            submittedSettings.reasoning ?: options.reasoning,
+            submittedSettings.speed ?: options.speed,
+        )
         state = State.Ended
         pending.clear()
         early.clear()

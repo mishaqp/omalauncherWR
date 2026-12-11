@@ -39,6 +39,84 @@ class EtaLocalCodexProtocolTest {
     private fun item(method: String, vararg fields: Pair<String, Any>) = read("item/$method", scoped("item" to obj(*fields)))
     private fun finished(status: String) = read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to turn, "status" to status)))
 
+    @Test fun preparationSendsNoChatDataAndDoesNotRepeatInitializeWhenTheChatClaimsIt() {
+        link.prepare()
+        val initialize = wire.single()
+        assertEquals("initialize", initialize.getString("method"))
+        assertFalse(initialize.getJSONObject("params").has("cwd"))
+        assertFalse(initialize.getJSONObject("params").has("developerInstructions"))
+        link.open(thread, "/root/guest folder", "Use the launcher's tools")
+        assertEquals(1, wire.size)
+        reply(initialize.get("id"), JSONObject())
+        assertEquals(listOf("initialize", "initialized", "thread/resume"), wire.map { it.getString("method") })
+        assertEquals(thread, wire.last().getJSONObject("params").getString("threadId"))
+        assertEquals("Use the launcher's tools", wire.last().getJSONObject("params").getString("developerInstructions"))
+    }
+
+    @Test fun preparedInitializationCanCompleteBeforeChoosingTheConversation() {
+        link.prepare()
+        reply(wire.single().get("id"), JSONObject())
+        assertEquals(listOf("initialize", "initialized"), wire.map { it.getString("method") })
+        link.open(null, "/root/guest folder", "Use the launcher's tools")
+        assertEquals("thread/start", wire.last().getString("method"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), reply(wire.last().get("id"), obj("thread" to obj("id" to thread))))
+    }
+
+    @Test fun aPreparedProcessCannotSkipAnInheritedApprovalProbe() {
+        link.prepare()
+        assertTrue(runCatching {
+            link.open(thread, "/root/guest folder", "Use the launcher's tools", inheritApprovalOnResume = true, fullAccess = false)
+        }.isFailure)
+        assertEquals("initialize", wire.single().getString("method"))
+    }
+
+    @Test fun aSuccessfulTurnCanReuseOnlyTheSameThreadAndContextWithoutLeakingOldState() {
+        ready()
+        link.turn("First", emptyList())
+        val firstRpc = wire.last().getInt("id")
+        reply(firstRpc, obj("turn" to obj("id" to turn)))
+        started()
+        assertTrue(link.steer("receipt", "Clarify first"))
+        val steerRpc = wire.last().getInt("id")
+        reply(steerRpc, obj("turnId" to turn))
+        delta("First reply")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("First reply")), finished("completed"))
+
+        assertTrue(link.canReuse(thread, "/root/guest folder", "Use the launcher's tools", false, false))
+        assertFalse(link.canReuse("other", "/root/guest folder", "Use the launcher's tools", false, false))
+        assertFalse(link.canReuse(thread, "/different", "Use the launcher's tools", false, false))
+        assertFalse(link.canReuse(thread, "/root/guest folder", "New instructions", false, false))
+        assertFalse(link.canReuse(thread, "/root/guest folder", "Use the launcher's tools", true, false))
+        assertFalse(link.canReuse(thread, "/root/guest folder", "Use the launcher's tools", false, true))
+        val framesBeforeReuse = wire.size
+        assertEquals(EtaLocalCodexEvent.Ready(thread), link.reopen(thread))
+        assertEquals(framesBeforeReuse, wire.size)
+
+        link.turn("Second", emptyList())
+        val secondRpc = wire.last().getInt("id")
+        assertTrue(secondRpc > steerRpc)
+        assertTrue(delta("Late old text").isEmpty())
+        assertTrue(reply(steerRpc, obj("turnId" to turn)).isEmpty())
+        reply(secondRpc, obj("turn" to obj("id" to "second-turn")))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnActive), started(id = "second-turn"))
+        assertTrue(link.steer("receipt", "Clarify second"))
+        reply(wire.last().getInt("id"), obj("turnId" to "second-turn"))
+        assertEquals(listOf(EtaLocalCodexEvent.Text("Second reply")),
+            read("item/agentMessage/delta", scoped("turnId" to "second-turn", "itemId" to "reply", "delta" to "Second reply")))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Second reply")),
+            read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to "second-turn", "status" to "completed"))))
+        assertEquals(1, wire.count { it.optString("method") == "initialize" })
+        assertEquals(1, wire.count { it.optString("method") == "thread/start" })
+    }
+
+    @Test fun anInterruptedTurnCannotReopenItsProcess() {
+        running()
+        link.interrupt()
+        assertEquals(listOf(EtaLocalCodexEvent.Interrupted), finished("interrupted"))
+        assertFalse(link.canReuse(thread, "/root/guest folder", "Use the launcher's tools", false, false))
+        assertTrue(runCatching { link.reopen(thread) }.isFailure)
+    }
+
     @Test fun failedOrMismatchedResumeNeverCreatesAnotherThread() {
         open(thread)
         assertEquals(listOf("initialize", "initialized", "thread/resume"), wire.map { it.getString("method") })

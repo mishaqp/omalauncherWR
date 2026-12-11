@@ -23,6 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
@@ -82,6 +83,8 @@ internal class EtaChatModel(
     private val console = EtaLocalCodexRuntime(runtime)
     private var runJob: Job? = null
     private var codexCompactionJob: Job? = null
+    private var codexWarmJob: Job? = null
+    private var codexWarmAt: Long? = null
     private var loginJob: Job? = null
     private var importJob: Job? = null
     private var consoleOptionsJob: Job? = null
@@ -185,6 +188,7 @@ internal class EtaChatModel(
     var streamed by mutableStateOf("")
         private set
     var draft by mutableStateOf("")
+        private set
     var quote by mutableStateOf<EtaQuote?>(null)
         private set
     var queuedMessage by mutableStateOf<EtaQueuedMessage?>(null)
@@ -473,6 +477,7 @@ internal class EtaChatModel(
         val leaving = this.visible && !visible
         this.visible = visible
         if (leaving) {
+            discardWarmCodex()
             publishDraft()
             viewModelScope.launch { persistComposer() }
         }
@@ -485,6 +490,7 @@ internal class EtaChatModel(
     }
 
     fun releaseSession() {
+        discardWarmCodex()
         directory.showDraft(sessionId, null)
         directory.updateStatus(sessionId, null)
     }
@@ -590,6 +596,7 @@ internal class EtaChatModel(
                 }
                 if (error == null) {
                     if (id != null) withinStore { store.archive.setWorkspace(id, expected, path) }.getOrThrow()
+                    if (workspace != path) discardWarmCodex()
                     workspace = path
                     resetConsoleOptions()
                 }
@@ -708,6 +715,7 @@ internal class EtaChatModel(
     }
 
     private fun replaceConsole(selected: EtaConsoleAgent?, settings: EtaConsoleSettings = EtaConsoleSettings()) {
+        discardWarmCodex()
         localChat = selected?.let { EtaLocalChat(agent = it, settings = settings) }
         notice = null
         steerNotice = null
@@ -745,6 +753,7 @@ internal class EtaChatModel(
                 val catalogue = console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
                 if (!catalogue.contains(settings)) throw EtaLocalCodexFailure("options_unavailable")
                 if (local != null && local.agent == agent) {
+                    if (local.settings != settings) discardWarmCodex()
                     localChat = if (id == null) local.copy(settings = settings) else {
                         withinStore { store.archive.setLocalOptions(id, expected, settings) }.getOrThrow()
                     }
@@ -774,10 +783,19 @@ internal class EtaChatModel(
     fun openConsoleTerminal() {
         val local = localChat ?: return
         if (!canOpenConsoleTerminal || !visible) return
-        try {
-            runtime.openEtaConsoleTerminal(sessionId, workspace, local.agent, local.threadId)
-        } catch (_: IllegalArgumentException) {
-            notice = R.string.eta_console_failed
+        val folder = workspace
+        saving = true
+        viewModelScope.launch {
+            try {
+                closeWarmCodex()
+                if (visible) runtime.openEtaConsoleTerminal(sessionId, folder, local.agent, local.threadId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice = R.string.eta_console_failed
+            } finally {
+                saving = false
+            }
         }
     }
 
@@ -830,6 +848,7 @@ internal class EtaChatModel(
             consoleOptionsError = R.string.eta_console_options_unavailable
             return
         }
+        discardWarmCodex()
         val id = activeConversationId
         if (id == null) {
             localChat = local.copy(settings = settings)
@@ -884,6 +903,7 @@ internal class EtaChatModel(
     fun setFullArchAccess(enabled: Boolean) {
         val local = localChat ?: return
         if (!canChangeArchAccess || local.fullArchAccess == enabled) return
+        discardWarmCodex()
         val id = activeConversationId
         if (id == null) {
             localChat = local.copy(fullArchAccess = enabled, restoreCliPermissions = local.restoreCliPermissions || enabled)
@@ -1152,6 +1172,39 @@ internal class EtaChatModel(
         runCatching {
             if (fs.isDir(directory)) fs.list(directory, showHidden = false).take(300) else emptyList()
         }.getOrDefault(emptyList())
+    }
+
+    fun updateDraft(value: String, fromTyping: Boolean = false) {
+        if (value.length > ETA_PROMPT_LIMIT) return
+        draft = value
+        if (!fromTyping || !visible || !canChooseOptions || !archAvailable || value.isBlank()) return
+        val local = localChat?.takeIf { it.agent == EtaConsoleAgent.Codex } ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (codexWarmJob?.isActive == true || codexWarmAt?.let { now - it < 5_000L } == true) return
+        codexWarmAt = now
+        val folder = workspace
+        val prepare = local.threadId == null || !local.restoreCliPermissions || local.fullArchAccess
+        codexWarmJob = viewModelScope.launch {
+            try {
+                console.warm(sessionId, folder, prepare = prepare)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@launch
+            }
+        }
+    }
+
+    private fun discardWarmCodex() {
+        codexWarmJob?.cancel()
+        codexWarmAt = null
+        console.discardWarm()
+    }
+
+    private suspend fun closeWarmCodex() {
+        discardWarmCodex()
+        codexWarmJob?.cancelAndJoin()
+        console.closeWarm()
     }
 
     fun appendTemplate(prompt: String) {
@@ -1671,7 +1724,8 @@ internal class EtaChatModel(
                     val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
                         scrub(consoleContext), wirePrompt, outgoing,
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
-                        fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, catalogue = catalogue, onEvent = { event ->
+                        fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly,
+                        retainCodex = visible, catalogue = catalogue, onEvent = { event ->
                             val receivedAt = SystemClock.elapsedRealtime()
                             if (localTiming?.record(event, receivedAt) == true) publishTiming()
                             if (event == EtaLocalCodexEvent.TurnAccepted || event == EtaLocalCodexEvent.TurnActive ||
@@ -2055,7 +2109,10 @@ internal class EtaChatModel(
     }
 
     fun cancel() {
-        if (running) runJob?.cancel() else cancelSignIn()
+        if (running) {
+            discardWarmCodex()
+            runJob?.cancel()
+        } else cancelSignIn()
     }
 
     fun cancelSignIn() {
@@ -2109,6 +2166,7 @@ internal class EtaChatModel(
         id: String?, snapshot: EtaHistorySnapshot, reference: List<EtaAttachment.Image> = emptyList(),
         checkpoint: List<EtaAttachment.Image> = emptyList(),
     ) {
+        if (workspace != snapshot.workspace || localChat != snapshot.localCodex) discardWarmCodex()
         activeConversationId = id.takeIf { snapshot.revision != null }
         codexCompactionResult = null
         focusOverride = activeConversationId?.let { EtaChatFocus.decode(focusPrefs.getString(it, null)) }

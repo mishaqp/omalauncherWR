@@ -333,7 +333,7 @@ internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifi
             val prompt = stringResource(id)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { model.draft = prompt; onPick() }
+                    .clickable(role = Role.Button) { model.updateDraft(prompt); onPick() }
                     .heightIn(min = 48.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
