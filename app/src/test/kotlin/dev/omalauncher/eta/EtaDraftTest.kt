@@ -112,9 +112,10 @@ class EtaDraftTest {
     }
 
     @Test
-    fun checkpointedQueueIdIsNeverReopenedAsAnUnsentMessage() {
+    fun aCheckpointedOrOrphanedQueueIsNeverReopenedAsAnUnsentMessage() {
         val queued = EtaQueuedMessage(second, "Do it", emptyList())
         val unrelated = EtaMessage("user", "Do it", requestId = id)
+        assertTrue(!queued.stillPending(emptyList()))
         assertTrue(queued.stillPending(listOf(unrelated)))
         assertTrue(!queued.stillPending(listOf(unrelated, unrelated.copy(requestId = second))))
     }

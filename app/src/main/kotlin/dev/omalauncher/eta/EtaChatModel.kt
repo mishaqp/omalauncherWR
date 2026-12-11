@@ -229,7 +229,7 @@ internal class EtaChatModel(
     val fullArchAccess get() = localChat?.fullArchAccess == true
     val canChangeArchAccess get() = canChooseOptions && localChat != null
     val steerPending get() = pendingSteer != null
-    val canSteer get() = consoleAgent == EtaConsoleAgent.Codex && running && activeLocalTurn && !steerPending && localApproval == null
+    val canSteer get() = consoleAgent == EtaConsoleAgent.Codex && running && activeLocalTurn && !saving && !steerPending && localApproval == null
     val canChangeWorkspace get() = canChooseOptions && localChat?.threadId == null
     val canUseReference get() = canEditAttachments && supportsImages &&
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()

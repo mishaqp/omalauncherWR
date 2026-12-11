@@ -29,7 +29,8 @@ internal data class EtaQueuedMessage(
         require(text.isNotBlank() || attachments.isNotEmpty())
     }
 
-    fun stillPending(history: List<EtaMessage>): Boolean = history.none { it.role == "user" && it.requestId == id }
+    fun stillPending(history: List<EtaMessage>): Boolean = history.any { it.role == "user" } &&
+        history.none { it.role == "user" && it.requestId == id }
 
     fun asDraft() = EtaDraft(text, attachments, referenceOverride = false, quote = quote)
 }
