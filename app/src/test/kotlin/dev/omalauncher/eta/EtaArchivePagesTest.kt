@@ -46,6 +46,39 @@ class EtaArchivePagesTest {
         assertEquals(EtaArchiveError.Changed, assertThrows(EtaArchiveException::class.java) { read(next) }.reason)
     }
 
+    @Test fun tarCannotResumePastReplacedTextWithTheSameNameDateAndSize() = withCache { cache ->
+        for (compressed in listOf(false, true)) {
+            var files = (1..15).map { "$it.txt" to "Part $it" }
+            fun read(position: EtaArchivePosition) = tar(files, compressed).inputStream().use {
+                readEtaArchivePage(it, cache, "data.tar", position) {}
+            }
+            val next = requireNotNull(read(EtaArchivePosition()).next)
+            files = listOf("1.txt" to "Edit 1") + files.drop(1)
+            assertEquals(EtaArchiveError.Changed, assertThrows(EtaArchiveException::class.java) { read(next) }.reason)
+        }
+    }
+
+    @Test fun shortTarHeadersAreUnreadableAndAProperlyEmptyTarIsAccepted() = withCache { cache ->
+        fun read(data: ByteArray) = data.inputStream().use { readEtaArchivePage(it, cache, "data.tar", EtaArchivePosition()) {} }
+        assertNull(read(tar(emptyList())).attachment)
+        val data = tar(listOf("one.txt" to "First", "two.txt" to "Second"))
+        for (incomplete in listOf(ByteArray(0), data.copyOf(200), data.copyOf(1024 + 128))) {
+            assertEquals(EtaArchiveError.Unreadable, assertThrows(EtaArchiveException::class.java) { read(incomplete) }.reason)
+        }
+    }
+
+    @Test fun finalTarPageChecksTheGzipTrailerAfterTarPadding() = withCache { cache ->
+        val padded = tar(listOf("one.txt" to "First")).copyOf(20 * 1024)
+        val compressed = ByteArrayOutputStream().use { bytes ->
+            GZIPOutputStream(bytes).use { it.write(padded) }
+            bytes.toByteArray()
+        }
+        compressed[compressed.size - 8] = (compressed[compressed.size - 8].toInt() xor 1).toByte()
+        assertThrows(java.io.IOException::class.java) {
+            compressed.inputStream().use { readEtaArchivePage(it, cache, "data.tar.gz", EtaArchivePosition()) {} }
+        }
+    }
+
     @Test fun attachmentsThenFitTheTextBudgetEvenWhenTheArchivePartCouldUseMoreFiles() = withCache { cache ->
         val input = zip((1..5).map { "$it.txt" to ("A quote \"\n".repeat(1_500)) })
         var position: EtaArchivePosition? = EtaArchivePosition()

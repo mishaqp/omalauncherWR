@@ -10,6 +10,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.Channels
+import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.GZIPInputStream
@@ -58,12 +59,20 @@ private class ArchiveBudget(input: InputStream, private var left: Long, private 
 }
 
 private data class Entry(
-    val path: String, val size: Long, val stamp: Long, val directory: Boolean, val regular: Boolean, val read: () -> ByteArray,
+    val path: String, val size: Long, val stamp: Long, val directory: Boolean, val regular: Boolean,
+    val tarDigest: String? = null, val read: () -> ByteArray,
 )
 
 private class BoundedTar(input: InputStream) : TarArchiveInputStream(input) {
     private var headerDepth = 0
     private var metadataLeft = TAR_METADATA_LIMIT
+
+    override fun readRecord(): ByteArray? {
+        val before = bytesRead
+        val record = super.readRecord()
+        if (record == null && (before == 0L || bytesRead != before)) throw EtaArchiveException(EtaArchiveError.Unreadable)
+        return record
+    }
 
     override fun getNextEntry(): TarArchiveEntry? {
         if (headerDepth >= 16) throw EtaArchiveException(EtaArchiveError.Limit)
@@ -161,16 +170,32 @@ private fun validateZipDirectory(file: RandomAccessFile) {
     file.seek(0)
 }
 
-private fun readTar(input: InputStream, name: String, start: EtaArchivePosition, check: () -> Unit): EtaArchivePage =
-    BoundedTar(ArchiveBudget(input, ARCHIVE_EXPANDED_LIMIT, check)).use { tar ->
+private fun readTar(input: InputStream, name: String, start: EtaArchivePosition, check: () -> Unit): EtaArchivePage {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val expanded = ArchiveBudget(input, ARCHIVE_EXPANDED_LIMIT, check)
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    val hashed = object : DigestInputStream(expanded, digest) {
+        override fun markSupported() = false
+        override fun skip(count: Long): Long {
+            if (count <= 0) return 0
+            return read(buffer, 0, minOf(count, buffer.size.toLong()).toInt()).coerceAtLeast(0).toLong()
+        }
+    }
+    return BoundedTar(hashed).use { tar ->
         readPage(name, start, check) {
             val entry = tar.nextEntry ?: return@readPage null
             if (!entry.isCheckSumOK) throw EtaArchiveException(EtaArchiveError.Unreadable)
             Entry(entry.name, entry.size, entry.lastModifiedTime.toMillis(), entry.isDirectory,
                 entry.isFile && !entry.isLink && !entry.isSymbolicLink && !entry.isSparse && !entry.isFIFO &&
-                    !entry.isCharacterDevice && !entry.isBlockDevice && tar.canReadEntryData(entry)) { readEntry(tar, entry.size, check) }
+                    !entry.isCharacterDevice && !entry.isBlockDevice && tar.canReadEntryData(entry),
+                digest.digest().hex()) { readEntry(tar, entry.size, check) }
+        }.also { page ->
+            if (page.next == null && input is GZIPInputStream) {
+                while (expanded.read(buffer) >= 0) check()
+            }
         }
     }
+}
 
 private fun readPage(name: String, start: EtaArchivePosition, check: () -> Unit, source: () -> Entry?): EtaArchivePage {
     val entries = mutableListOf<EtaArchiveRow>()
@@ -188,7 +213,7 @@ private fun readPage(name: String, start: EtaArchivePosition, check: () -> Unit,
         val entry = source() ?: break
         if (index >= ETA_ARCHIVE_ENTRY_LIMIT) throw EtaArchiveException(EtaArchiveError.Limit)
         val metadata = JSONObject().put("path", entry.path).put("size", entry.size).put("stamp", entry.stamp)
-            .put("directory", entry.directory).put("regular", entry.regular)
+            .put("directory", entry.directory).put("regular", entry.regular).putOpt("tarDigest", entry.tarDigest)
         anchor = MessageDigest.getInstance("SHA-256").digest((anchor + metadata.toString()).encodeToByteArray()).hex()
         if (index == start.entry && start.anchor != null && anchor != start.anchor) throw EtaArchiveException(EtaArchiveError.Changed)
         if (index < start.entry || entry.directory) {
