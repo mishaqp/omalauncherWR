@@ -5,9 +5,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EtaLocalRunTimingTest {
-    @Test fun keepsTheFirstReadyAndTheFirstNonemptyReply() {
+    @Test fun keepsTheFirstReadyAndTheFirstVisibleReply() {
         val run = EtaLocalRunTiming()
         run.record(EtaLocalCodexEvent.Text(""), 1_100)
+        run.record(EtaLocalCodexEvent.Text(" \n\t"), 1_120)
         assertNull(run.firstReply)
         run.record(EtaLocalCodexEvent.Ready("thread", qwenOpen = EtaQwenSessionOpen.Resume), 1_240)
         run.record(EtaLocalCodexEvent.Ready("thread", qwenOpen = EtaQwenSessionOpen.Load), 1_300)
@@ -28,7 +29,7 @@ class EtaLocalRunTimingTest {
         run.record(tool("b", completed = true), 1_600)
         run.record(tool("c"), 1_850)
         run.record(tool("c", completed = true), 1_950)
-        assertEquals(600L, run.toolMillis(2_100))
+        assertEquals(600L, run.toolActivity?.millisAt(2_100))
     }
 
     @Test fun excludesTheTimeSpentWaitingForConfirmation() {
@@ -37,20 +38,38 @@ class EtaLocalRunTimingTest {
         run.waitingForUser(true, 1_200)
         run.record(tool("b"), 1_300)
         run.record(tool("a", completed = true), 1_500)
-        assertEquals(200L, run.toolMillis(1_600))
+        assertEquals(200L, run.toolActivity?.millisAt(1_600))
         run.waitingForUser(false, 1_800)
         run.record(tool("b", completed = true), 1_900)
-        assertEquals(300L, run.toolMillis(2_000))
+        assertEquals(300L, run.toolActivity?.millisAt(2_000))
+    }
+
+    @Test fun aPublishedReportTicksWithoutAnotherEventAndFreezesWhileWaitingOrFinished() {
+        val run = EtaLocalRunTiming()
+        run.record(tool("a"), 1_100)
+        val active = EtaRunTelemetry(began = 1_000, toolActivity = run.toolActivity)
+        assertEquals(0L, active.toolActivity?.millisAt(1_000))
+        assertEquals(900L, active.toolActivity?.millisAt(2_000))
+        run.waitingForUser(true, 2_500)
+        val paused = active.copy(toolActivity = run.toolActivity)
+        assertEquals(1_400L, paused.toolActivity?.millisAt(3_900))
+        run.waitingForUser(false, 4_000)
+        val resumed = paused.copy(toolActivity = run.toolActivity)
+        assertEquals(1_700L, resumed.toolActivity?.millisAt(4_300))
+        run.finish(4_500)
+        val finished = resumed.copy(toolActivity = run.toolActivity)
+        assertEquals(1_900L, finished.toolActivity?.millisAt(6_000))
+        assertEquals(1_400L, paused.toolActivity?.millisAt(6_000))
     }
 
     @Test fun excludesRetriesAndDisregardsCompletionsWithoutAStart() {
         val run = EtaLocalRunTiming()
         run.record(EtaLocalCodexEvent.Activity("retry", "", false), 1_000)
         run.record(tool("unknown", completed = true), 1_200)
-        assertNull(run.toolMillis(1_400))
+        assertNull(run.toolActivity)
         run.record(tool("started"), 1_500)
         run.finish(1_700)
-        assertEquals(200L, run.toolMillis(2_000))
+        assertEquals(200L, run.toolActivity?.millisAt(2_000))
     }
 
     private fun tool(id: String, completed: Boolean = false) =

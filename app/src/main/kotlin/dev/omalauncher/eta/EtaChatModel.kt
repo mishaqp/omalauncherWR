@@ -1387,10 +1387,10 @@ internal class EtaChatModel(
             val localTiming = originalLocal?.let { EtaLocalRunTiming() }
             val requestIndex = withPrompt.lastIndex
             fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
-            fun publishTiming(now: Long) {
+            fun publishTiming() {
                 val timing = localTiming ?: return
                 telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
-                    toolActivityMillis = timing.toolMillis(now), qwenOpen = timing.qwenOpen)
+                    toolActivity = timing.toolActivity, qwenOpen = timing.qwenOpen)
             }
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
@@ -1439,7 +1439,7 @@ internal class EtaChatModel(
                 if (localTiming != null) {
                     val now = SystemClock.elapsedRealtime()
                     localTiming.waitingForUser(waiting, now)
-                    publishTiming(now)
+                    publishTiming()
                 }
                 lease.setWaitingForUser(waiting)
                 directory.updateStatus(id, if (waiting) EtaHistoryStatus.Waiting else EtaHistoryStatus.Running)
@@ -1517,7 +1517,7 @@ internal class EtaChatModel(
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
                         fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, onEvent = { event ->
                             val receivedAt = SystemClock.elapsedRealtime()
-                            if (localTiming?.record(event, receivedAt) == true) publishTiming(receivedAt)
+                            if (localTiming?.record(event, receivedAt) == true) publishTiming()
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> {
                                     val thread = event.threadId
@@ -1773,7 +1773,7 @@ internal class EtaChatModel(
                     if (localTiming != null) {
                         val now = SystemClock.elapsedRealtime()
                         localTiming.finish(now)
-                        publishTiming(now)
+                        publishTiming()
                     }
                     activeLocalTurn = false
                     steering?.close()
@@ -1824,7 +1824,7 @@ internal class EtaChatModel(
                         val readyMs = timing.agentReady?.minus(timing.began)
                         val firstMs = timing.firstReply?.minus(timing.began)
                         Log.i("EtaLocalTiming", "agent=${originalLocal.agent.bin} outcome=${outcome.name} total_ms=${endedAt - timing.began} " +
-                            "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivityMillis} " +
+                            "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivity?.millisAt(endedAt)} " +
                             "qwen_open=${timing.qwenOpen?.method}")
                     }
                     outgoingImageSet = null

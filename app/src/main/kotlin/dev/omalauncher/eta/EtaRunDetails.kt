@@ -71,8 +71,8 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
             val time = if (run.agentReady == null) runTime(first - run.began) else runTimePrecise(first - run.began)
             EtaText(stringResource(R.string.eta_run_first_reply, time), color = colors.secondary, size = 12)
         }
-        run.toolActivityMillis?.let { elapsed ->
-            EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(elapsed)), color = colors.secondary, size = 12)
+        run.toolActivity?.let { activity ->
+            EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(activity.millisAt(ended ?: now))), color = colors.secondary, size = 12)
         }
         if (run.summary.isNotBlank()) {
             EtaText(stringResource(R.string.eta_run_summary), color = colors.secondary, size = 12)

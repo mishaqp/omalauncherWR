@@ -13,9 +13,13 @@ internal data class EtaRunTelemetry(
     val summary: String = "",
     val image: EtaImageDelivery? = null,
     val agentReady: Long? = null,
-    val toolActivityMillis: Long? = null,
+    val toolActivity: EtaToolActivityTime? = null,
     val qwenOpen: EtaQwenSessionOpen? = null,
 )
+
+internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
+    fun millisAt(now: Long): Long = elapsedMillis + (activeSince?.let { (now - it).coerceAtLeast(0) } ?: 0L)
+}
 
 internal class EtaLocalRunTiming {
     var readyAt: Long? = null
@@ -24,11 +28,11 @@ internal class EtaLocalRunTiming {
         private set
     var firstReply: Long? = null
         private set
+    var toolActivity: EtaToolActivityTime? = null
+        private set
     private val activeTools = mutableSetOf<String>()
     private var waiting = false
     private var ended = false
-    private var toolWindowAt: Long? = null
-    private var finishedToolMillis: Long? = null
 
     fun record(event: EtaLocalCodexEvent, now: Long): Boolean {
         if (ended) return false
@@ -39,7 +43,7 @@ internal class EtaLocalRunTiming {
                 qwenOpen = event.qwenOpen
             }
             is EtaLocalCodexEvent.Text -> {
-                if (firstReply != null || event.delta.isEmpty()) return false
+                if (firstReply != null || event.delta.isBlank()) return false
                 firstReply = now
             }
             is EtaLocalCodexEvent.Activity -> {
@@ -66,15 +70,12 @@ internal class EtaLocalRunTiming {
         updateToolWindow(now)
     }
 
-    fun toolMillis(now: Long): Long? = toolWindowAt?.let { (finishedToolMillis ?: 0L) + (now - it).coerceAtLeast(0) }
-        ?: finishedToolMillis
-
     private fun updateToolWindow(now: Long) {
+        val current = toolActivity
         if (activeTools.isNotEmpty() && !waiting && !ended) {
-            if (toolWindowAt == null) toolWindowAt = now
-        } else {
-            finishedToolMillis = toolMillis(now)
-            toolWindowAt = null
+            if (current?.activeSince == null) toolActivity = EtaToolActivityTime(current?.elapsedMillis ?: 0L, now)
+        } else if (current?.activeSince != null) {
+            toolActivity = EtaToolActivityTime(current.millisAt(now))
         }
     }
 }
