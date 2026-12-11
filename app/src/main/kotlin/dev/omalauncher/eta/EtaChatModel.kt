@@ -66,6 +66,7 @@ internal class EtaChatModel(
     private val favoritePrefs = attachmentContext.getSharedPreferences("eta-console-favorites", Context.MODE_PRIVATE)
     private val draftLock = Mutex()
     val artifactLibrary = EtaArtifactLibrary(store.privateFiles("materials-v1"))
+    val archiveDocuments = EtaArchiveDocuments(store.privateFiles("archive-cursors-v1", perTarget = true))
     private val projectNotes = EtaProjectMemory(store.privateFiles("project-notes-v1"))
     private val recoveryJournal = EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true))
     private var savedDraft: EtaDraft? = null
@@ -988,6 +989,7 @@ internal class EtaChatModel(
                 quote = null
                 queuedMessage = null
                 persistComposer()
+                withinStore { archiveDocuments.forget(id) }
                 refreshDirectory()
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(id)
@@ -1006,6 +1008,22 @@ internal class EtaChatModel(
             return
         }
         importAttachments(uris.distinct().map { uri -> suspend { loadEtaAttachment(attachmentContext, uri) } })
+    }
+
+    suspend fun attachArchivePage(page: EtaAttachment.Text): Boolean {
+        if (!composerReady || !canEditAttachments) return false
+        val previous = attachments
+        if (page in previous) return persistComposer() && savedDraft?.attachments?.contains(page) == true
+        val next = previous + page
+        val failure = attachmentNotice(next, config?.provider.takeIf { consoleAgent == null }, profiles)
+        if (failure != null) {
+            notice = failure
+            return false
+        }
+        attachments = next
+        val saved = persistComposer() && savedDraft?.attachments?.contains(page) == true
+        if (!saved && attachments === next) attachments = previous
+        return saved
     }
 
     fun outgoingImages(setId: String) = outgoingImageSet?.takeIf { it.first == setId }?.second

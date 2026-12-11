@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archives</string>
+    <string name="eta_archive_open">Choisir un fichier ZIP, TAR ou TAR.GZ</string>
+    <string name="eta_archive_attach">Joindre cette partie</string>
+    <string name="eta_archive_done">Plus aucune entrée</string>
+    <string name="eta_archive_changed">L’archive a changé. Sélectionne-la à nouveau pour recommencer.</string>
+    <string name="eta_archive_skipped">Ignorée · entrée non prise en charge</string>
+    <string name="eta_archive_entry_large">Ignorée · le texte dépasse la taille maximale</string>
+    <string name="eta_archive_attach_failed">Cette partie n’a pas pu être enregistrée dans le brouillon.</string>
+</resources>

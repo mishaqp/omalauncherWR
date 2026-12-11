@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archivos comprimidos</string>
+    <string name="eta_archive_open">Elegir un archivo ZIP, TAR o TAR.GZ</string>
+    <string name="eta_archive_attach">Adjuntar esta parte</string>
+    <string name="eta_archive_done">No hay más entradas</string>
+    <string name="eta_archive_changed">El archivo cambió. Vuelve a elegirlo para empezar de nuevo.</string>
+    <string name="eta_archive_skipped">Omitida · entrada no admitida</string>
+    <string name="eta_archive_entry_large">Omitida · el texto supera el límite de tamaño</string>
+    <string name="eta_archive_attach_failed">No se pudo guardar esta parte en el borrador.</string>
+</resources>

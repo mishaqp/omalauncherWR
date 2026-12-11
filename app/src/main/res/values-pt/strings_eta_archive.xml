@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Arquivos compactados</string>
+    <string name="eta_archive_open">Escolher um arquivo ZIP, TAR ou TAR.GZ</string>
+    <string name="eta_archive_attach">Anexar esta parte</string>
+    <string name="eta_archive_done">Não há mais entradas</string>
+    <string name="eta_archive_changed">O arquivo mudou. Selecione-o novamente para recomeçar.</string>
+    <string name="eta_archive_skipped">Ignorada · entrada não compatível</string>
+    <string name="eta_archive_entry_large">Ignorada · texto acima do limite de tamanho</string>
+    <string name="eta_archive_attach_failed">Não foi possível salvar esta parte no rascunho.</string>
+</resources>

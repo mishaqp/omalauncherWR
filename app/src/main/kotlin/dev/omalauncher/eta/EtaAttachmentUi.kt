@@ -53,7 +53,7 @@ private val textTypes = arrayOf("text/*", "application/json", "application/x-ndj
     "application/x-yaml", "application/toml", "application/javascript", "application/ecmascript", "application/sql",
     "application/x-sh", "application/x-shellscript", "application/x-python-code", "application/octet-stream")
 
-private enum class EtaAttachPage { Menu, Arch, More }
+private enum class EtaAttachPage { Menu, Arch, Archive, More }
 
 @Composable
 internal fun EtaAttachmentPicker(
@@ -70,6 +70,8 @@ internal fun EtaAttachmentPicker(
     onInspectRecent: (() -> Unit)?,
     onForgetRecent: (() -> Unit)?,
     onDismiss: () -> Unit,
+    archiveDocuments: EtaArchiveDocuments? = null,
+    onArchivePage: (suspend (EtaAttachment.Text) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     var pendingPick by remember { mutableStateOf<((List<Uri>) -> Unit)?>(null) }
@@ -83,8 +85,13 @@ internal fun EtaAttachmentPicker(
     if (!visible) return
     val colors = etaUi
     val initial = EtaAttachPage.Menu
-    var page by remember(initial) { mutableStateOf(initial) }
+    var page by rememberSaveable(sessionId) { mutableStateOf(initial) }
     var directory by remember(archDirectory) { mutableStateOf(archDirectory) }
+    if (page == EtaAttachPage.Archive && archiveDocuments != null && onArchivePage != null) {
+        EtaArchiveReader(sessionId, archiveDocuments, onArchivePage, onBack = { page = EtaAttachPage.Menu },
+            onClose = { page = EtaAttachPage.Menu; onDismiss() })
+        return
+    }
     val back: (() -> Unit)? = when {
         page == initial -> null
         else -> { { page = EtaAttachPage.Menu } }
@@ -93,6 +100,7 @@ internal fun EtaAttachmentPicker(
         EtaAttachPage.Menu -> R.string.eta_chat_attach
         EtaAttachPage.More -> R.string.eta_chat_more
         EtaAttachPage.Arch -> R.string.eta_chat_arch_files
+        EtaAttachPage.Archive -> R.string.eta_archive_title
     })
     EtaMobileSheet(title, onClose = onDismiss, onBack = back) {
         val files by produceState<List<GuestEntry>?>(null, page, directory) {
@@ -127,6 +135,9 @@ internal fun EtaAttachmentPicker(
                         EtaActionRow(stringResource(R.string.eta_chat_arch_files), EtaIcon.Terminal, enabled = archAvailable) {
                             page = EtaAttachPage.Arch
                         }
+                    }
+                    if (archiveDocuments != null && onArchivePage != null) item {
+                        EtaActionRow(stringResource(R.string.eta_archive_title), EtaIcon.File) { page = EtaAttachPage.Archive }
                     }
                     item { EtaActionRow(stringResource(R.string.eta_chat_more), EtaIcon.More) { page = EtaAttachPage.More } }
                 }
@@ -175,6 +186,7 @@ internal fun EtaAttachmentPicker(
                         }
                     }
                 }
+                EtaAttachPage.Archive -> Unit
             }
         }
     }

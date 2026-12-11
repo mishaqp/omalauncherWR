@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Архивы</string>
+    <string name="eta_archive_open">Выбрать ZIP, TAR или TAR.GZ</string>
+    <string name="eta_archive_attach">Прикрепить эту часть</string>
+    <string name="eta_archive_done">Больше записей нет</string>
+    <string name="eta_archive_changed">Архив изменился. Выбери его заново, чтобы начать сначала.</string>
+    <string name="eta_archive_skipped">Пропущено · запись не поддерживается</string>
+    <string name="eta_archive_entry_large">Пропущено · текст превышает лимит размера</string>
+    <string name="eta_archive_attach_failed">Не удалось сохранить эту часть в черновике.</string>
+</resources>

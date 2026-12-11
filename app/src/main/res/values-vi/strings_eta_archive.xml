@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Tệp nén</string>
+    <string name="eta_archive_open">Chọn tệp ZIP, TAR hoặc TAR.GZ</string>
+    <string name="eta_archive_attach">Đính kèm phần này</string>
+    <string name="eta_archive_done">Không còn mục nào</string>
+    <string name="eta_archive_changed">Tệp nén đã thay đổi. Hãy chọn lại để đọc từ đầu.</string>
+    <string name="eta_archive_skipped">Đã bỏ qua · mục không được hỗ trợ</string>
+    <string name="eta_archive_entry_large">Đã bỏ qua · văn bản vượt giới hạn kích thước</string>
+    <string name="eta_archive_attach_failed">Không thể lưu phần này vào bản nháp.</string>
+</resources>

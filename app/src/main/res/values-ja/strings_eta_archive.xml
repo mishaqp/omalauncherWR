@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">アーカイブ</string>
+    <string name="eta_archive_open">ZIP、TAR または TAR.GZ ファイルを選択</string>
+    <string name="eta_archive_attach">この部分を添付</string>
+    <string name="eta_archive_done">これ以上の項目はありません</string>
+    <string name="eta_archive_changed">アーカイブが変更されました。最初から再開するには選び直してください。</string>
+    <string name="eta_archive_skipped">スキップ · 非対応の項目</string>
+    <string name="eta_archive_entry_large">スキップ · テキストのサイズが上限を超過</string>
+    <string name="eta_archive_attach_failed">この部分を下書きに保存できませんでした。</string>
+</resources>

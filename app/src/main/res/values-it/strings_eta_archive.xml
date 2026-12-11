@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archivi</string>
+    <string name="eta_archive_open">Scegli un file ZIP, TAR o TAR.GZ</string>
+    <string name="eta_archive_attach">Allega questa parte</string>
+    <string name="eta_archive_done">Non ci sono altre voci</string>
+    <string name="eta_archive_changed">L’archivio è cambiato. Selezionalo di nuovo per ricominciare.</string>
+    <string name="eta_archive_skipped">Saltata · voce non supportata</string>
+    <string name="eta_archive_entry_large">Saltata · il testo supera il limite di dimensione</string>
+    <string name="eta_archive_attach_failed">Impossibile salvare questa parte nella bozza.</string>
+</resources>

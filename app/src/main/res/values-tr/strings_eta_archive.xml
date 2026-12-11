@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Arşivler</string>
+    <string name="eta_archive_open">ZIP, TAR veya TAR.GZ dosyası seç</string>
+    <string name="eta_archive_attach">Bu bölümü ekle</string>
+    <string name="eta_archive_done">Başka kayıt yok</string>
+    <string name="eta_archive_changed">Arşiv değişti. Baştan başlamak için yeniden seç.</string>
+    <string name="eta_archive_skipped">Atlandı · desteklenmeyen kayıt</string>
+    <string name="eta_archive_entry_large">Atlandı · metin boyut sınırını aşıyor</string>
+    <string name="eta_archive_attach_failed">Bu bölüm taslağa kaydedilemedi.</string>
+</resources>

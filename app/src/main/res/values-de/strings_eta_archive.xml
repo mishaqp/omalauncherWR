@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archive</string>
+    <string name="eta_archive_open">ZIP-, TAR- oder TAR.GZ-Datei auswählen</string>
+    <string name="eta_archive_attach">Diesen Teil anhängen</string>
+    <string name="eta_archive_done">Keine weiteren Einträge</string>
+    <string name="eta_archive_changed">Das Archiv hat sich geändert. Wähle es erneut, um von vorn zu beginnen.</string>
+    <string name="eta_archive_skipped">Übersprungen · nicht unterstützter Eintrag</string>
+    <string name="eta_archive_entry_large">Übersprungen · Text überschreitet das Größenlimit</string>
+    <string name="eta_archive_attach_failed">Dieser Teil konnte nicht im Entwurf gespeichert werden.</string>
+</resources>

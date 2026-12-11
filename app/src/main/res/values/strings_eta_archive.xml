@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archives</string>
+    <string name="eta_archive_open">Choose a ZIP, TAR or TAR.GZ file</string>
+    <string name="eta_archive_attach">Attach this part</string>
+    <string name="eta_archive_done">No more entries</string>
+    <string name="eta_archive_changed">The archive changed. Choose it again to start over.</string>
+    <string name="eta_archive_skipped">Skipped · unsupported entry</string>
+    <string name="eta_archive_entry_large">Skipped · text exceeds the size limit</string>
+    <string name="eta_archive_attach_failed">This part could not be saved to the draft.</string>
+</resources>

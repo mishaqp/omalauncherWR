@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">بایگانی‌ها</string>
+    <string name="eta_archive_open">فایل ZIP، TAR یا TAR.GZ را انتخاب کنید</string>
+    <string name="eta_archive_attach">این بخش را پیوست کنید</string>
+    <string name="eta_archive_done">مورد دیگری نیست</string>
+    <string name="eta_archive_changed">بایگانی تغییر کرده است. برای شروع دوباره آن را انتخاب کنید.</string>
+    <string name="eta_archive_skipped">رد شد · مورد پشتیبانی‌نشده</string>
+    <string name="eta_archive_entry_large">رد شد · متن از حد حجم بیشتر است</string>
+    <string name="eta_archive_attach_failed">این بخش در پیش‌نویس ذخیره نشد.</string>
+</resources>

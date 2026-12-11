@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">आर्काइव</string>
+    <string name="eta_archive_open">ZIP, TAR या TAR.GZ फ़ाइल चुनें</string>
+    <string name="eta_archive_attach">इस हिस्से को संलग्न करें</string>
+    <string name="eta_archive_done">कोई और प्रविष्टि नहीं</string>
+    <string name="eta_archive_changed">आर्काइव बदल गया है। फिर से शुरू करने के लिए उसे दोबारा चुनें।</string>
+    <string name="eta_archive_skipped">छोड़ दिया · असमर्थित प्रविष्टि</string>
+    <string name="eta_archive_entry_large">छोड़ दिया · पाठ आकार सीमा से बड़ा है</string>
+    <string name="eta_archive_attach_failed">इस हिस्से को ड्राफ़्ट में सहेजा नहीं जा सका।</string>
+</resources>

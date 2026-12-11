@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">الأرشيفات</string>
+    <string name="eta_archive_open">اختر ملف ZIP أو TAR أو TAR.GZ</string>
+    <string name="eta_archive_attach">أرفق هذا الجزء</string>
+    <string name="eta_archive_done">لا توجد عناصر أخرى</string>
+    <string name="eta_archive_changed">تغيّر الأرشيف. اختره مجددًا للبدء من جديد.</string>
+    <string name="eta_archive_skipped">تم التخطي · عنصر غير مدعوم</string>
+    <string name="eta_archive_entry_large">تم التخطي · النص يتجاوز حد الحجم</string>
+    <string name="eta_archive_attach_failed">تعذّر حفظ هذا الجزء في المسودة.</string>
+</resources>

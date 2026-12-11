@@ -259,6 +259,8 @@ internal fun EtaChatScreen(
         onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
         onForgetRecent = (model::forgetReference).takeIf { canEditSettings && model.referenceImages.isNotEmpty() },
         onDismiss = { attachmentOpen = false },
+        archiveDocuments = model.archiveDocuments,
+        onArchivePage = model::attachArchivePage,
     )
     if (focusOpen && canEditSettings) {
         EtaChatFocusSheet(model.focusChoices(), model.focusTarget, onPick = { model.chooseFocus(it); focusOpen = false },
