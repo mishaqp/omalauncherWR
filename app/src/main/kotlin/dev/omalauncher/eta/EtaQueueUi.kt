@@ -26,6 +26,9 @@ internal fun EtaQueuedMessageSheet(
             if (queued.text.isNotBlank()) EtaText(queued.text, size = 14)
             for (file in queued.attachments) EtaText(file.name, size = 13, color = etaUi.secondary)
             if (needsReview) EtaText(stringResource(R.string.eta_queue_review_help), size = 13, color = etaUi.secondary)
+            else if (queued.delivery == EtaQueueDelivery.OnReconnect) {
+                EtaText(stringResource(R.string.eta_queue_reconnect_help), size = 13, color = etaUi.secondary)
+            }
             EtaActionRow(stringResource(R.string.eta_queue_edit), EtaIcon.Chat, enabled = canEdit, onClick = onEdit)
             EtaActionRow(stringResource(R.string.voice_send), EtaIcon.Send, enabled = canSend, onClick = onSend)
             EtaActionRow(stringResource(R.string.eta_queue_remove), EtaIcon.Trash, enabled = canRemove, onClick = onRemove)

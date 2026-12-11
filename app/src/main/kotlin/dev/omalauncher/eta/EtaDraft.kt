@@ -21,19 +21,28 @@ internal data class EtaDraft(
     val quote: EtaQuote? = null,
 )
 
+internal enum class EtaQueueDelivery(val wire: String) {
+    AfterRun("after_run"), OnReconnect("on_reconnect"), VerifyDelivery("verify_delivery"),
+}
+
 internal data class EtaQueuedMessage(
     val id: String, val text: String, val attachments: List<EtaAttachment>, val quote: EtaQuote? = null,
+    val delivery: EtaQueueDelivery = EtaQueueDelivery.AfterRun,
 ) {
     init {
         require(id != "legacy" && etaConversationIdValid(id))
         require(text.isNotBlank() || attachments.isNotEmpty())
     }
 
-    fun stillPending(history: List<EtaMessage>): Boolean = history.any { it.role == "user" } &&
+    fun stillPending(history: List<EtaMessage>): Boolean = delivery != EtaQueueDelivery.VerifyDelivery &&
+        (delivery == EtaQueueDelivery.OnReconnect || history.any { it.role == "user" }) &&
         history.none { it.role == "user" && it.requestId == id }
 
     fun shouldFollowRun(queueIdAtStart: String?, outcome: EtaRunOutcome, visible: Boolean): Boolean =
-        visible && outcome == EtaRunOutcome.Completed && id != queueIdAtStart
+        delivery == EtaQueueDelivery.AfterRun && visible && outcome == EtaRunOutcome.Completed && id != queueIdAtStart
+
+    fun shouldSendOnReconnect(history: List<EtaMessage>, network: EtaNetworkStatus, visible: Boolean, canStart: Boolean): Boolean =
+        delivery == EtaQueueDelivery.OnReconnect && visible && canStart && network == EtaNetworkStatus.Available && stillPending(history)
 
     fun asDraft() = EtaDraft(text, attachments, referenceOverride = false, quote = quote)
 }
@@ -41,7 +50,7 @@ internal data class EtaQueuedMessage(
 internal const val ETA_DRAFT_EDIT_SOURCE_LIMIT = 2 * 1024 * 1024
 internal const val ETA_DRAFT_LIMIT = 16
 private const val DRAFT_VERSION = 1
-private const val DRAFT_METADATA_VERSION = 2
+private const val DRAFT_METADATA_VERSION = 3
 private const val DRAFT_QUEUE_LIMIT = 2 * 1024 * 1024
 private const val DRAFT_BODY_LIMIT = 7 * 1024 * 1024 + DRAFT_QUEUE_LIMIT
 private const val DRAFT_INDEX_LIMIT = 64 * 1024
@@ -179,6 +188,7 @@ private fun encodeEtaDraft(value: EtaDraft): ByteArray {
         JSONObject().put("text", value.text).put("profile_key", value.profileKey)
         .put("local_chat", value.localChat?.let(::encodeEtaLocalChat)).put("workspace", value.workspace)
         .put("reference_override", value.referenceOverride).put("queued_id", value.queued?.id).put("quote", value.quote?.encode())
+        .put("queued_delivery", value.queued?.delivery?.takeUnless { it == EtaQueueDelivery.AfterRun }?.wire)
         .put("attachments", JSONArray(value.attachments.map {
             JSONObject().put("name", it.name).put("type", if (it is EtaAttachment.Image) "image" else "text")
         }))).encodeToByteArray()
@@ -210,8 +220,13 @@ private fun encodeEtaDraft(value: EtaDraft): ByteArray {
 private fun decodeEtaDraft(contents: ByteArray, allowQueue: Boolean = true): EtaDraft = DataInputStream(ByteArrayInputStream(contents)).use { input ->
     val metadata = input.readPart(DRAFT_METADATA_LIMIT).decodeToString(throwOnInvalidSequence = true)
     val data = Versioned.read(metadata, DRAFT_METADATA_VERSION) { from, fields ->
-        require(from == DRAFT_VERSION)
-        fields
+        when (from) {
+            DRAFT_VERSION -> fields
+            2 -> (fields as JSONObject).apply {
+                if (!isNull("queued_id") && isNull("queued_delivery")) put("queued_delivery", EtaQueueDelivery.AfterRun.wire)
+            }
+            else -> throw IOException("Invalid Eta draft version")
+        }
     } as? JSONObject ?: throw IOException("Invalid Eta draft metadata")
     val rows = data.getJSONArray("attachments")
     require(rows.length() <= ETA_ATTACHMENT_COUNT)
@@ -231,7 +246,10 @@ private fun decodeEtaDraft(contents: ByteArray, allowQueue: Boolean = true): Eta
     val queued = data.stringOrNull("queued_id")?.let { id ->
         require(allowQueue)
         val payload = decodeEtaDraft(input.readPart(DRAFT_QUEUE_LIMIT), allowQueue = false)
-        EtaQueuedMessage(id, payload.text, payload.attachments, payload.quote)
+        val mode = data.opt("queued_delivery")
+        val delivery = if (mode == null || mode == JSONObject.NULL) EtaQueueDelivery.AfterRun
+            else EtaQueueDelivery.entries.firstOrNull { it.wire == mode } ?: EtaQueueDelivery.VerifyDelivery
+        EtaQueuedMessage(id, payload.text, payload.attachments, payload.quote, delivery)
     }
     require(input.available() == 0)
     val referenceOverride = if (data.isNull("reference_override")) null else {

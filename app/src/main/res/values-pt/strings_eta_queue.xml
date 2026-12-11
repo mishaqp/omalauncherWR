@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Enviando mensagem da fila…</string>
     <string name="eta_queue_review">Verificar mensagem na fila</string>
     <string name="eta_queue_review_help">Não foi possível confirmar a entrega. Confira a conversa antes de enviar a mensagem de novo.</string>
+    <string name="eta_queue_waiting_network">Aguardando conexão</string>
+    <string name="eta_queue_reconnect_help">O Owl enviará esta mensagem quando a conexão voltar e este chat do Codex estiver aberto.</string>
+    <string name="eta_queue_offline_full">Já há uma mensagem na fila. Esta fica no campo de texto.</string>
+    <string name="eta_codex_wait_to_continue">Reconecte-se à rede para continuar.</string>
 </resources>

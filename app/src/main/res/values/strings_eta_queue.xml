@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Sending queued message…</string>
     <string name="eta_queue_review">Check queued message</string>
     <string name="eta_queue_review_help">Delivery could not be confirmed. Check the conversation before sending this message again.</string>
+    <string name="eta_queue_waiting_network">Waiting for network</string>
+    <string name="eta_queue_reconnect_help">Owl will send this message when the network returns and this Codex chat is open.</string>
+    <string name="eta_queue_offline_full">You already have a queued message. This one stays in the composer.</string>
+    <string name="eta_codex_wait_to_continue">Reconnect to the network to continue.</string>
 </resources>

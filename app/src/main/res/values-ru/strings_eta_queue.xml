@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Отправляю сообщение из очереди…</string>
     <string name="eta_queue_review">Проверь отправку из очереди</string>
     <string name="eta_queue_review_help">Отправку не удалось подтвердить. Проверь переписку перед повторной отправкой.</string>
+    <string name="eta_queue_waiting_network">Ждёт подключения</string>
+    <string name="eta_queue_reconnect_help">Owl отправит сообщение, когда сеть вернётся и этот чат Codex будет открыт.</string>
+    <string name="eta_queue_offline_full">В очереди уже есть сообщение. Это останется в поле ввода.</string>
+    <string name="eta_codex_wait_to_continue">Подключись к сети, чтобы продолжить.</string>
 </resources>

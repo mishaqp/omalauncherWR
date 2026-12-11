@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Nachricht aus der Warteschlange wird gesendet…</string>
     <string name="eta_queue_review">Nachricht aus der Warteschlange prüfen</string>
     <string name="eta_queue_review_help">Die Zustellung konnte nicht bestätigt werden. Prüfe den Chat, bevor du die Nachricht erneut sendest.</string>
+    <string name="eta_queue_waiting_network">Warte auf Netzwerk</string>
+    <string name="eta_queue_reconnect_help">Owl sendet diese Nachricht, wenn die Netzwerkverbindung wieder da und dieser Codex-Chat geöffnet ist.</string>
+    <string name="eta_queue_offline_full">Eine Nachricht wartet schon. Diese bleibt im Eingabefeld.</string>
+    <string name="eta_codex_wait_to_continue">Stell die Netzwerkverbindung wieder her, um fortzufahren.</string>
 </resources>

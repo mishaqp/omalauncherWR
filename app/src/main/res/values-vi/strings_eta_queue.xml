@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Đang gửi tin nhắn trong hàng đợi…</string>
     <string name="eta_queue_review">Kiểm tra tin nhắn trong hàng đợi</string>
     <string name="eta_queue_review_help">Chưa xác nhận được việc gửi. Hãy kiểm tra cuộc trò chuyện trước khi gửi lại.</string>
+    <string name="eta_queue_waiting_network">Đang chờ kết nối mạng</string>
+    <string name="eta_queue_reconnect_help">Owl sẽ gửi tin nhắn khi có mạng trở lại và cuộc trò chuyện Codex này đang mở.</string>
+    <string name="eta_queue_offline_full">Đã có một tin nhắn trong hàng đợi. Tin này sẽ ở lại ô soạn thảo.</string>
+    <string name="eta_codex_wait_to_continue">Kết nối lại với mạng để tiếp tục.</string>
 </resources>

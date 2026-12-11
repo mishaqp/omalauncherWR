@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">キューのメッセージを送信中…</string>
     <string name="eta_queue_review">送信待ちのメッセージを確認</string>
     <string name="eta_queue_review_help">配信を確認できませんでした。再送する前に会話を確認してください。</string>
+    <string name="eta_queue_waiting_network">ネットワーク接続を待機中</string>
+    <string name="eta_queue_reconnect_help">ネット接続が戻り、この Codex チャットが開いているときに Owl がメッセージを送信します。</string>
+    <string name="eta_queue_offline_full">すでに送信待ちのメッセージがあります。このメッセージは入力欄に残ります。</string>
+    <string name="eta_codex_wait_to_continue">続けるにはネットワークに再接続してください。</string>
 </resources>

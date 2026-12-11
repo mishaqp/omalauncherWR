@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Envoi du message en attente…</string>
     <string name="eta_queue_review">Vérifier le message en attente</string>
     <string name="eta_queue_review_help">Impossible de confirmer la remise. Vérifie la conversation avant de renvoyer le message.</string>
+    <string name="eta_queue_waiting_network">En attente de connexion</string>
+    <string name="eta_queue_reconnect_help">Owl enverra ce message quand la connexion sera rétablie et que cette conversation Codex sera ouverte.</string>
+    <string name="eta_queue_offline_full">Un message est déjà en attente. Celui-ci reste dans la zone de saisie.</string>
+    <string name="eta_codex_wait_to_continue">Reconnecte-toi au réseau pour continuer.</string>
 </resources>

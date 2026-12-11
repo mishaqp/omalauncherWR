@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Надсилаю повідомлення з черги…</string>
     <string name="eta_queue_review">Перевір надсилання з черги</string>
     <string name="eta_queue_review_help">Не вдалося підтвердити надсилання. Перевір чат, перш ніж надсилати повідомлення знову.</string>
+    <string name="eta_queue_waiting_network">Очікує підключення</string>
+    <string name="eta_queue_reconnect_help">Owl надішле повідомлення, коли мережа відновиться і цей чат Codex буде відкритий.</string>
+    <string name="eta_queue_offline_full">У черзі вже є повідомлення. Це залишиться в полі введення.</string>
+    <string name="eta_codex_wait_to_continue">Підключися до мережі, щоб продовжити.</string>
 </resources>

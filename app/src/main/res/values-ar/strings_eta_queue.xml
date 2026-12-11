@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">جارٍ إرسال الرسالة من قائمة الانتظار…</string>
     <string name="eta_queue_review">تحقّق من الرسالة في قائمة الانتظار</string>
     <string name="eta_queue_review_help">تعذّر تأكيد التسليم. راجع المحادثة قبل إرسال الرسالة مجددًا.</string>
+    <string name="eta_queue_waiting_network">بانتظار الاتصال بالشبكة</string>
+    <string name="eta_queue_reconnect_help">سيرسل Owl هذه الرسالة عند عودة الاتصال بالشبكة وفتح محادثة Codex هذه.</string>
+    <string name="eta_queue_offline_full">لديك رسالة في قائمة الانتظار بالفعل. ستبقى هذه الرسالة في حقل الكتابة.</string>
+    <string name="eta_codex_wait_to_continue">أعد الاتصال بالشبكة للمتابعة.</string>
 </resources>

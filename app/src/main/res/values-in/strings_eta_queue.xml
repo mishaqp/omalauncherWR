@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Mengirim pesan dari antrean…</string>
     <string name="eta_queue_review">Periksa pesan dalam antrean</string>
     <string name="eta_queue_review_help">Pengiriman belum terkonfirmasi. Periksa percakapan sebelum mengirim ulang pesan.</string>
+    <string name="eta_queue_waiting_network">Menunggu koneksi</string>
+    <string name="eta_queue_reconnect_help">Owl akan mengirim pesan ini ketika koneksi pulih dan chat Codex ini terbuka.</string>
+    <string name="eta_queue_offline_full">Sudah ada pesan dalam antrean. Pesan ini tetap di kolom tulis.</string>
+    <string name="eta_codex_wait_to_continue">Sambungkan kembali ke jaringan untuk melanjutkan.</string>
 </resources>

@@ -117,6 +117,7 @@ internal fun EtaAgentChatInputBar(
                     val title = when {
                         model.queuedSending -> R.string.eta_queue_sending
                         model.queuedNeedsReview -> R.string.eta_queue_review
+                        model.queuedWaitingForNetwork -> R.string.eta_queue_waiting_network
                         else -> R.string.eta_queue_pending
                     }
                     EtaActionRow(stringResource(title), EtaIcon.Clock) { reviewQueue = true }

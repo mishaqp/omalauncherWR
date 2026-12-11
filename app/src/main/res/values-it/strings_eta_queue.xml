@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Invio del messaggio in coda…</string>
     <string name="eta_queue_review">Controlla il messaggio in coda</string>
     <string name="eta_queue_review_help">Impossibile confermare la consegna. Controlla la conversazione prima di inviare di nuovo il messaggio.</string>
+    <string name="eta_queue_waiting_network">In attesa di connessione</string>
+    <string name="eta_queue_reconnect_help">Owl invierà il messaggio quando tornerà la connessione e questa chat di Codex sarà aperta.</string>
+    <string name="eta_queue_offline_full">Hai già un messaggio in coda. Questo rimane nel campo di testo.</string>
+    <string name="eta_codex_wait_to_continue">Riconnettiti alla rete per continuare.</string>
 </resources>

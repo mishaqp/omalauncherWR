@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">در حال ارسال پیام صف…</string>
     <string name="eta_queue_review">بررسی پیام در صف</string>
     <string name="eta_queue_review_help">تحویل تأیید نشد. پیش از ارسال دوباره، گفتگو را بررسی کنید.</string>
+    <string name="eta_queue_waiting_network">در انتظار اتصال به شبکه</string>
+    <string name="eta_queue_reconnect_help">وقتی اتصال شبکه برقرار شود و این گفت‌وگوی Codex باز باشد، Owl این پیام را می‌فرستد.</string>
+    <string name="eta_queue_offline_full">یک پیام در صف است. این پیام در کادر نوشتن می‌ماند.</string>
+    <string name="eta_codex_wait_to_continue">برای ادامه دوباره به شبکه متصل شوید.</string>
 </resources>

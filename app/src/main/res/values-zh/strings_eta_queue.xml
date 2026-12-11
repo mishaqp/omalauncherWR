@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">正在发送队列中的消息…</string>
     <string name="eta_queue_review">检查队列消息</string>
     <string name="eta_queue_review_help">无法确认送达。重新发送前请检查对话。</string>
+    <string name="eta_queue_waiting_network">正在等待网络连接</string>
+    <string name="eta_queue_reconnect_help">网络恢复且此 Codex 对话打开时，Owl 将发送这条消息。</string>
+    <string name="eta_queue_offline_full">已有一条消息在排队。这条消息将保留在输入框中。</string>
+    <string name="eta_codex_wait_to_continue">重新连接网络后即可继续。</string>
 </resources>

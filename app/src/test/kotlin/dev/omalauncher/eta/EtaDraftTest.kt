@@ -121,6 +121,57 @@ class EtaDraftTest {
     }
 
     @Test
+    fun anOfflineFirstMessageRestoresTheSameRequestWithItsFilesAndQuote() {
+        val files = Files()
+        val quote = requireNotNull(etaQuote(listOf(EtaMessage("assistant", "Quoted source")), 0))
+        val queued = EtaQueuedMessage(second, "Wait for the connection", listOf(EtaAttachment.Text("notes.md", "Full notes")),
+            quote, EtaQueueDelivery.OnReconnect)
+        files.open().save(id, EtaDraft("Another draft", localChat = EtaLocalChat(), queued = queued))
+
+        val restored = requireNotNull(files.open().load(id)?.queued)
+        assertEquals(queued, restored)
+        assertTrue(restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = true))
+        assertTrue(!restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Offline, visible = true, canStart = true))
+        assertTrue(!restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Unknown, visible = true, canStart = true))
+        assertTrue(!restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = false, canStart = true))
+        assertTrue(!restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = false))
+        assertTrue(!restored.shouldFollowRun(null, EtaRunOutcome.Completed, visible = true))
+    }
+
+    @Test
+    fun anExistingQueueDoesNotBecomeAnAutomaticReconnectSendAfterUpdating() {
+        val files = Files()
+        val previous = EtaQueuedMessage(second, "Queued before the update", emptyList())
+        files.open().save(id, EtaDraft(queued = previous))
+        val body = files.contents.keys.single { it.startsWith("body-") }
+        files.contents[body] = files.contents.getValue(body).toString(Charsets.ISO_8859_1).replace("\"v\":3", "\"v\":2")
+            .toByteArray(Charsets.ISO_8859_1)
+
+        val restored = requireNotNull(files.open().load(id)?.queued)
+        assertEquals(previous, restored)
+        assertTrue(!restored.shouldSendOnReconnect(listOf(EtaMessage("user", "Earlier turn")),
+            EtaNetworkStatus.Available, visible = true, canStart = true))
+        assertTrue(restored.shouldFollowRun(null, EtaRunOutcome.Completed, visible = true))
+    }
+
+    @Test
+    fun aReconnectAttemptOrMatchingCheckpointRequiresReviewEvenAfterRestart() {
+        val files = Files()
+        val queued = EtaQueuedMessage(second, "Do it", emptyList(), delivery = EtaQueueDelivery.OnReconnect)
+        val sent = EtaMessage("user", queued.text, requestId = queued.id)
+        assertTrue(!queued.shouldSendOnReconnect(listOf(sent), EtaNetworkStatus.Available, visible = true, canStart = true))
+
+        val attempted = queued.copy(delivery = EtaQueueDelivery.VerifyDelivery)
+        files.open().save(id, EtaDraft(queued = attempted))
+        val restored = requireNotNull(files.open().load(id)?.queued)
+        val compacted = listOf(EtaMessage("user", "Unrelated request", requestId = id))
+        assertEquals(attempted, restored)
+        assertTrue(!restored.stillPending(compacted))
+        assertTrue(!restored.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = true))
+        assertTrue(!restored.shouldFollowRun(null, EtaRunOutcome.Completed, visible = true))
+    }
+
+    @Test
     fun onlyTheRunThatReceivedTheQueueMayAutomaticallySendItAfterVisibleSuccess() {
         val queued = EtaQueuedMessage(second, "My next task", emptyList())
         assertTrue(queued.shouldFollowRun(null, EtaRunOutcome.Completed, visible = true))

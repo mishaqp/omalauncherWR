@@ -7,4 +7,8 @@
     <string name="eta_queue_sending">Sıradaki mesaj gönderiliyor…</string>
     <string name="eta_queue_review">Sıradaki mesajı kontrol et</string>
     <string name="eta_queue_review_help">Teslim doğrulanamadı. Mesajı yeniden göndermeden önce sohbeti kontrol et.</string>
+    <string name="eta_queue_waiting_network">Ağ bağlantısı bekleniyor</string>
+    <string name="eta_queue_reconnect_help">Bağlantı geri geldiğinde ve bu Codex sohbeti açık olduğunda Owl mesajı gönderir.</string>
+    <string name="eta_queue_offline_full">Sırada zaten bir mesaj var. Bu mesaj yazma alanında kalır.</string>
+    <string name="eta_codex_wait_to_continue">Devam etmek için ağa yeniden bağlan.</string>
 </resources>
