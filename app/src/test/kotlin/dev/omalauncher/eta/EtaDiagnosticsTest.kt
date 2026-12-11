@@ -92,6 +92,20 @@ class EtaDiagnosticsTest {
         assertFalse(restored.json().has("issue"))
     }
 
+    @Test fun httpFailuresKeepTheirCauseThroughJournalAndZipExport() {
+        val journal = EtaDiagnosticJournal(MemoryFiles())
+        val cases = mapOf(429 to "RateLimit", 401 to "Authentication", 403 to "Permission", 408 to "TurnTimeout",
+            504 to "TurnTimeout", 422 to "ProviderRejected", 503 to "ProviderUnavailable")
+        journal.setRecording(true)
+        for ((status, _) in cases) {
+            journal.record(UUID(0, status.toLong()), report(request, EtaDiagnosticsIssue.fromHttpStatus(status)))
+        }
+        val (_, saved) = journal.read()
+        val archive = unpack(EtaDiagnosticExport(null, saved))
+        val records = org.json.JSONArray(archive.getValue("recorded-runs.json"))
+        assertEquals(cases.values.toList(), (0 until records.length()).map { records.getJSONObject(it).getString("issue") })
+    }
+
     private fun report(run: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) =
         EtaDiagnosticRun.capture("1.19.0-oml.26", 154, 36, EtaConsoleAgent.Qwen, EtaProviderId.CODEX, run, issue)
 

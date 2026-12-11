@@ -55,12 +55,16 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit) {
     var includeLogs by rememberSaveable { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(context) {
-        try {
-            snapshot = EtaDiagnostics.read(context)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            error = R.string.eta_diagnostics_read_failed
+        EtaDiagnostics.changes.collect {
+            try {
+                snapshot = EtaDiagnostics.read(context)
+                if (error == R.string.eta_diagnostics_read_failed) error = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                snapshot = null
+                error = R.string.eta_diagnostics_read_failed
+            }
         }
     }
     val current = snapshot

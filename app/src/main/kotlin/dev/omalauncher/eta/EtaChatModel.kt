@@ -1930,7 +1930,8 @@ internal class EtaChatModel(
                     is EtaHistoryFull, is ArchiveFailure -> EtaDiagnosticsIssue.History
                     is EtaProviderTimeout -> EtaDiagnosticsIssue.TurnTimeout
                     is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
-                    is EtaHttpException -> if (failure.status in listOf(401, 403)) EtaDiagnosticsIssue.Authentication else EtaDiagnosticsIssue.Network
+                    is EtaHttpException -> EtaDiagnosticsIssue.fromHttpStatus(failure.status)
+                    is java.net.UnknownHostException, is java.net.SocketException -> EtaDiagnosticsIssue.Network
                     else -> EtaDiagnosticsIssue.Other
                 }
                 when (failure) {

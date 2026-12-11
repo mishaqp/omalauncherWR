@@ -11,6 +11,9 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -18,9 +21,20 @@ import org.json.JSONObject
 
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
-    Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, Other;
+    Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
+    ProviderRejected, ProviderUnavailable, Other;
 
     companion object {
+        fun fromHttpStatus(status: Int): EtaDiagnosticsIssue = when (status) {
+            401 -> Authentication
+            403 -> Permission
+            408, 504 -> TurnTimeout
+            429 -> RateLimit
+            in 400..499 -> ProviderRejected
+            in 500..599 -> ProviderUnavailable
+            else -> Other
+        }
+
         fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
             "startup_timeout" -> StartupTimeout
             "turn_timeout" -> TurnTimeout
@@ -173,6 +187,8 @@ internal object EtaDiagnostics {
     private val worker = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + worker)
     private val lock = Any()
+    private val revision = MutableStateFlow(0L)
+    val changes = revision.asStateFlow()
     private var latest: Pair<UUID, EtaDiagnosticRun>? = null
     private var writeFailed = false
 
@@ -193,6 +209,7 @@ internal object EtaDiagnostics {
     suspend fun setRecording(context: Context, recording: Boolean) = withContext(worker) {
         journal(context).setRecording(recording)
         synchronized(lock) { writeFailed = false }
+        revision.update { it + 1 }
     }
 
     private fun journal(context: Context) = EtaDiagnosticJournal(EtaChatStore(context.applicationContext, null).privateFiles("diagnostics-v1"))
@@ -205,6 +222,7 @@ internal object EtaDiagnostics {
         scope.launch {
             val failed = runCatching { journal.record(key, snapshot) }.isFailure
             synchronized(lock) { writeFailed = failed }
+            revision.update { it + 1 }
         }
     }
 
