@@ -172,6 +172,20 @@ internal fun EtaChatScreen(
                     }
                 }
             }
+            if (model.codexNetworkInterrupted && reviewRecovery != null) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    EtaText(stringResource(R.string.eta_codex_network_interrupted), size = 13, color = colors.secondary)
+                    model.lastStep?.let { step ->
+                        val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
+                        EtaText(stringResource(label, step.label), size = 12, color = colors.secondary, maxLines = 2)
+                    }
+                    EtaPill(stringResource(R.string.eta_console_continue), enabled = !model.loading && !model.saving,
+                        primary = true, onClick = reviewRecovery)
+                }
+            }
             if (model.signingIn) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),

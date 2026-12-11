@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">في انتظار ردّ النموذج…</string>
     <string name="eta_codex_network_retry">إعادة الاتصال · %1$d</string>
     <string name="eta_codex_request_retry">إعادة المحاولة · %1$d</string>
+    <string name="eta_codex_network_interrupted">انقطع الاتصال بـ Codex. تم حفظ التقدم.</string>
 </resources>

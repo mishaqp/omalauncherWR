@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">در انتظار پاسخ مدل…</string>
     <string name="eta_codex_network_retry">اتصال دوباره · %1$d</string>
     <string name="eta_codex_request_retry">تلاش دوباره · %1$d</string>
+    <string name="eta_codex_network_interrupted">اتصال به Codex قطع شد. پیشرفت ذخیره شده است.</string>
 </resources>

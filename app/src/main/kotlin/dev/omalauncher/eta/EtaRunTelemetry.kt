@@ -59,6 +59,8 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
         private set
     var codex: EtaCodexProgress? = initialCodex
         private set
+    var acceptedNetworkInterruption = false
+        private set
     private val activeTools = mutableSetOf<String>()
     private var waiting = false
     private var ended = false
@@ -104,6 +106,9 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 updateToolWindow(now)
             }
             is EtaLocalCodexEvent.Failed -> {
+                acceptedNetworkInterruption = turnAccepted != null && codex != null &&
+                    (event.issue == EtaDiagnosticsIssue.Network || event.issue == null && event.reason == "turn_failed" &&
+                        codex?.retrying == true && retryIssue == EtaDiagnosticsIssue.Network)
                 codex = codex?.copy(failureConnection = event.connection)
                 finish(now)
             }

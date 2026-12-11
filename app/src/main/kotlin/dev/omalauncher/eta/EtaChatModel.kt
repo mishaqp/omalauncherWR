@@ -118,6 +118,8 @@ internal class EtaChatModel(
         private set
     var hasInterruptedRun by mutableStateOf(false)
         private set
+    var codexNetworkInterrupted by mutableStateOf(false)
+        private set
     var lastStep by mutableStateOf<EtaSavedStep?>(null)
         private set
 
@@ -213,6 +215,7 @@ internal class EtaChatModel(
     val queuedNeedsReview get() = !queuedSending && queuedMessage?.stillPending(transcript) == false
     val queuedWaitingForNetwork get() = queuedMessage?.delivery == EtaQueueDelivery.OnReconnect &&
         consoleAgent == EtaConsoleAgent.Codex && networkStatus == EtaNetworkStatus.Offline
+    val resumeWaitingForNetwork get() = consoleAgent == EtaConsoleAgent.Codex && networkStatus == EtaNetworkStatus.Offline
     val canRemoveQueuedMessage get() = canEditAttachments && !queuedSending
     val canEditQueuedMessage get() = canRemoveQueuedMessage && !steerPending && draft.isEmpty() && attachments.isEmpty() && quote == null
     val canSendQueuedMessage get() = canChooseOptions && configured && queuedMessage?.let {
@@ -1558,6 +1561,7 @@ internal class EtaChatModel(
 
         val previousId = activeConversationId
         val oldInterrupted = hasInterruptedRun
+        val oldNetworkInterrupted = codexNetworkInterrupted
         val oldStep = lastStep
         val id = sessionId
         val prior = transcript
@@ -1630,6 +1634,7 @@ internal class EtaChatModel(
         latestRunJournal = null
         streamed = ""
         hasInterruptedRun = false
+        codexNetworkInterrupted = false
         activeConversationId = id
         showTranscript(withPrompt)
         publishDraft()
@@ -1641,6 +1646,7 @@ internal class EtaChatModel(
             var runRevision: String? = null
             var outcome = EtaRunOutcome.Failed
             var diagnosticIssue: EtaDiagnosticsIssue? = null
+            var networkInterrupted = false
             var unsavedSteer: EtaMessage? = null
             var evidence = emptyList<EtaRecoveryStep>()
             var turnResponse: String? = null
@@ -1649,6 +1655,7 @@ internal class EtaChatModel(
             var conflict = false
             var acceptedConfig = current
             val localTiming = originalLocal?.let { EtaLocalRunTiming(initialTelemetry.codex) }
+            fun previousNetworkPause() = resuming && oldNetworkInterrupted && localTiming?.turnAccepted == null
             val requestIndex = withPrompt.lastIndex
             fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
             fun publishTiming() {
@@ -1668,13 +1675,14 @@ internal class EtaChatModel(
             }
             suspend fun checkpoint(
                 rows: List<EtaMessage>, images: List<EtaAttachment.Image>? = null, initial: Boolean = false,
+                networkPause: Boolean = previousNetworkPause(),
             ) {
                 withContext(NonCancellable) {
                     val profile = acceptedConfig?.profileKey.takeIf { originalLocal == null }
                     val committed = archiveOperation {
                         store.archive.save(id, revision, rows, inFlight = true, initialWorkspace = folder, references = images,
                             localCodex = localChat, sentImages = if (initial) sentImages else emptyList(), profileKey = profile,
-                            resetStep = initial && !resuming)
+                            resetStep = initial && !resuming, codexNetworkInterrupted = networkPause)
                     }
                     revision = committed.revision
                     runRevision = committed.revision
@@ -1711,6 +1719,7 @@ internal class EtaChatModel(
                 if (!conflict) {
                     activeConversationId = previousId
                     hasInterruptedRun = oldInterrupted
+                    codexNetworkInterrupted = oldNetworkInterrupted
                     lastStep = oldStep
                 }
             }
@@ -2118,7 +2127,13 @@ internal class EtaChatModel(
                     }
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error
-                    is EtaLocalCodexFailure -> notice = consoleError(failure.reason)
+                    is EtaLocalCodexFailure -> {
+                        if (localCodex && localChat?.threadId != null && localTiming?.acceptedNetworkInterruption == true) {
+                            networkInterrupted = true
+                            outcome = EtaRunOutcome.Paused
+                            diagnosticIssue = EtaDiagnosticsIssue.Network
+                        } else notice = consoleError(failure.reason)
+                    }
                     else -> if (originalLocal == null && current != null) reportProviderError(current.provider, failure)
                         else notice = R.string.eta_console_failed
                 }
@@ -2152,9 +2167,11 @@ internal class EtaChatModel(
                             EtaMessage("assistant", it, providerOrigin = acceptedConfig?.provider.takeIf { originalLocal == null })
                         }, unsavedSteer, journal)
                         val finalRows = placeEtaTurnPlan(rowsWithReply, requestIndex, turnPlan?.copy(outcome = outcome))
-                        if (finalRows != persisted) {
+                        val networkPause = networkInterrupted || previousNetworkPause() && outcome != EtaRunOutcome.Completed
+                        if (finalRows != persisted || networkPause) {
                             try {
-                                checkpoint(finalRows)
+                                checkpoint(finalRows, networkPause = networkPause)
+                                codexNetworkInterrupted = networkPause
                             } catch (failure: Exception) {
                                 outcome = EtaRunOutcome.Failed
                                 diagnosticIssue = EtaDiagnosticsIssue.History
@@ -2290,6 +2307,7 @@ internal class EtaChatModel(
         localChat = snapshot.localCodex
         resetConsoleOptions()
         hasInterruptedRun = snapshot.inFlight
+        codexNetworkInterrupted = snapshot.codexNetworkInterrupted
         lastStep = snapshot.lastStep
         referenceImages = if (activeConversationId == null) emptyList() else reference
         checkpointImages = checkpoint

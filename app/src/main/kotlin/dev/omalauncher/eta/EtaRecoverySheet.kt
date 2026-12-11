@@ -31,6 +31,7 @@ internal fun EtaRecoverySheet(
     onRecheck: () -> Unit,
     @StringRes problem: Int? = null,
     canContinue: Boolean = true,
+    waitingForNetwork: Boolean = false,
 ) {
     val colors = etaUi
     val files = remember(rows) { etaRecoveryLatestFiles(rows) }
@@ -52,6 +53,10 @@ internal fun EtaRecoverySheet(
             if (files.isNotEmpty()) item { EtaText(stringResource(R.string.eta_recovery_files), strong = true, size = 14) }
             items(files, key = { "file:${it.file.path}" }) { file -> EtaRecoveryFileRow(file) }
             items(rows, key = { "step:${it.step.id}" }) { row -> EtaRecoveryStepRow(row) }
+        }
+        if (waitingForNetwork) {
+            EtaText(stringResource(R.string.eta_codex_wait_to_continue), Modifier.padding(horizontal = 16.dp), size = 13,
+                color = colors.secondary)
         }
         EtaPill(stringResource(R.string.eta_recovery_continue), enabled = !loading && canContinue,
             primary = true, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),

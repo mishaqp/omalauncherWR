@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">モデルの応答を待機中…</string>
     <string name="eta_codex_network_retry">再接続中 · %1$d</string>
     <string name="eta_codex_request_retry">再試行 · %1$d</string>
+    <string name="eta_codex_network_interrupted">Codex との接続が切れました。進捗は保存されています。</string>
 </resources>

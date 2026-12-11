@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">Жду ответа модели…</string>
     <string name="eta_codex_network_retry">Переподключение · %1$d</string>
     <string name="eta_codex_request_retry">Повтор · %1$d</string>
+    <string name="eta_codex_network_interrupted">Связь с Codex прервалась. Прогресс сохранён.</string>
 </resources>

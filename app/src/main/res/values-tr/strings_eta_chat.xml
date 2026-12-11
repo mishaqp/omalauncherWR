@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">Modelin yanıtı bekleniyor…</string>
     <string name="eta_codex_network_retry">Yeniden bağlanılıyor · %1$d</string>
     <string name="eta_codex_request_retry">Yeniden deneniyor · %1$d</string>
+    <string name="eta_codex_network_interrupted">Codex bağlantısı kesildi. İlerleme kaydedildi.</string>
 </resources>

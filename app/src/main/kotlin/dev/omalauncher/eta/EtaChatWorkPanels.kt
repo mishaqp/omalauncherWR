@@ -108,7 +108,8 @@ internal fun EtaChatWorkPanels(
                 close()
                 model.resumeInterrupted()
             }, onRecheck = { loading = true; recheck++ }, problem = problem,
-                canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured)
+                canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured && !model.resumeWaitingForNetwork,
+                waitingForNetwork = model.resumeWaitingForNetwork)
         }
     }
 }

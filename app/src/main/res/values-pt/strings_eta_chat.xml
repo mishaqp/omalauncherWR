@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">Aguardando o modelo…</string>
     <string name="eta_codex_network_retry">Reconectando · %1$d</string>
     <string name="eta_codex_request_retry">Nova tentativa · %1$d</string>
+    <string name="eta_codex_network_interrupted">A conexão com o Codex foi interrompida. O progresso foi salvo.</string>
 </resources>

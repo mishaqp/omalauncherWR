@@ -116,6 +116,29 @@ class EtaLocalRunTimingTest {
         assertEquals(EtaCodexSessionOpen.ReusedThread, run.codex?.open)
     }
 
+    @Test fun anAcceptedCodexTurnPausesForANetworkFailureOrExhaustedNetworkRetries() {
+        val network = EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.Network)
+        val generic = EtaLocalCodexEvent.Failed("turn_failed")
+        val retry = EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network)
+        assertEquals(true, codexInterruption(network))
+        assertEquals(true, codexInterruption(retry, retry, generic))
+        assertEquals(false, codexInterruption(EtaLocalCodexEvent.TurnSent, network, accepted = false))
+        assertEquals(false, codexInterruption(generic))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.ModelActivity, generic))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.RateLimit)))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.Authentication)))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.ProviderUnavailable), generic))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Done("Finished"), generic))
+    }
+
+    private fun codexInterruption(vararg events: EtaLocalCodexEvent, accepted: Boolean = true): Boolean {
+        val ran = EtaLocalRunTiming(EtaCodexProgress())
+        if (accepted) ran.record(EtaLocalCodexEvent.TurnAccepted, 100)
+        events.forEachIndexed { index, event -> ran.record(event, 200L + index) }
+        ran.finish(500)
+        return ran.acceptedNetworkInterruption
+    }
+
     private fun tool(id: String, completed: Boolean = false) =
         EtaLocalCodexEvent.Activity("commandExecution", "", completed, toolId = id)
 }

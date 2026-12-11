@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">正在等待模型回复…</string>
     <string name="eta_codex_network_retry">正在重新连接 · %1$d</string>
     <string name="eta_codex_request_retry">正在重试 · %1$d</string>
+    <string name="eta_codex_network_interrupted">与 Codex 的连接已断开。进度已保存。</string>
 </resources>

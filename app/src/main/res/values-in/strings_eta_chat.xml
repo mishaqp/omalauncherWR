@@ -356,4 +356,5 @@
     <string name="eta_codex_waiting_for_model">Menunggu jawaban model…</string>
     <string name="eta_codex_network_retry">Menyambung kembali · %1$d</string>
     <string name="eta_codex_request_retry">Percobaan ulang · %1$d</string>
+    <string name="eta_codex_network_interrupted">Koneksi ke Codex terputus. Progres tersimpan.</string>
 </resources>

@@ -62,6 +62,7 @@ internal data class EtaHistorySnapshot(
     val localCodex: EtaLocalChat? = null,
     val lastStep: EtaSavedStep? = null,
     val profileKey: String? = null,
+    val codexNetworkInterrupted: Boolean = false,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -74,7 +75,7 @@ internal class EtaConversationArchive(
     private data class ImageReference(val slot: Int, val rank: Int)
     private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false,
         val workspace: String? = null, val reference: ImageReference? = null, val localCodex: JSONObject? = null,
-        val lastStep: EtaSavedStep? = null, val profileKey: String? = null)
+        val lastStep: EtaSavedStep? = null, val profileKey: String? = null, val codexNetworkInterrupted: Boolean = false)
 
     private var imageSlotsClean = false
     private val indexName = "index-$historyName"
@@ -162,7 +163,8 @@ internal class EtaConversationArchive(
                 (row.opt("profile_key") as? String)?.takeIf(::etaProfileKeyValid) ?: throw IOException("Invalid Eta profile key")
             }
             Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned")), revision,
-                row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey)
+                row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey,
+                row.opt("codex_network_interrupted") == true)
         }
     }
 
@@ -202,8 +204,9 @@ internal class EtaConversationArchive(
         require(etaConversationIdValid(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
-        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, decodeEtaLocalChat(entry.localCodex),
-            entry.lastStep, entry.profileKey)
+        val chat = decodeEtaLocalChat(entry.localCodex)
+        EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, chat, entry.lastStep, entry.profileKey,
+            entry.inFlight && chat?.agent == EtaConsoleAgent.Codex && chat.threadId != null && entry.codexNetworkInterrupted)
     }
 
     fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
@@ -280,7 +283,9 @@ internal class EtaConversationArchive(
         val entry = entries.firstOrNull { it.summary.id == id } ?: return@synchronized false
         if (entry.revision != expected) return@synchronized false
         if (entry.inFlight || entry.lastStep != null) {
-            val finished = entries.map { if (it.summary.id == id) it.copy(inFlight = false, lastStep = null) else it }
+            val finished = entries.map {
+                if (it.summary.id == id) it.copy(inFlight = false, lastStep = null, codexNetworkInterrupted = false) else it
+            }
             write(indexName, encodeIndex(finished))
         }
         true
@@ -354,10 +359,11 @@ internal class EtaConversationArchive(
         initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null,
         localCodex: EtaLocalChat? = null, sentImages: List<EtaAttachment.Image> = emptyList(),
         discardImageSet: String? = null, profileKey: String? = null, retireLocalThread: Boolean = false,
-        resetStep: Boolean = false): EtaHistoryCommit = synchronized(lock) {
+        resetStep: Boolean = false, codexNetworkInterrupted: Boolean = false): EtaHistoryCommit = synchronized(lock) {
         require(etaConversationIdValid(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         require(profileKey == null || etaProfileKeyValid(profileKey))
+        require(!codexNetworkInterrupted || inFlight && messages.isNotEmpty())
         val entries = index()
         val old = entries.firstOrNull { it.summary.id == id }
         if (old?.revision != expected) throw EtaHistoryConflict()
@@ -369,7 +375,7 @@ internal class EtaConversationArchive(
             Entry(summary(id, messages, old?.summary?.pinned == true), UUID.randomUUID().toString(), inFlight,
                 if (old == null) initialWorkspace else old.workspace, old?.reference,
                 if (retireLocalThread) localCodex?.let(::encodeEtaLocalChat) else localChatRecord(old?.localCodex, localCodex),
-                old?.lastStep.takeUnless { resetStep || retireLocalThread }, profileKey ?: old?.profileKey)
+                old?.lastStep.takeUnless { resetStep || retireLocalThread }, profileKey ?: old?.profileKey, codexNetworkInterrupted)
         }
         val next = listOfNotNull(fresh) + remaining
         val removedImages = if (fresh == null && old != null) {
@@ -428,6 +434,7 @@ internal class EtaConversationArchive(
             JSONObject().put("id", entry.summary.id).put("title", entry.summary.title)
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
+                .apply { if (entry.codexNetworkInterrupted) put("codex_network_interrupted", true) }
                     .apply { if (entry.summary.pinned) put("pinned", true) }
                 .put("arch_workspace", entry.workspace)
                 .put("local_codex", entry.localCodex)

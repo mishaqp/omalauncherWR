@@ -267,6 +267,34 @@ class EtaConversationArchiveTest {
     }
 
     @Test
+    fun aNetworkPauseReopensInTheSameCodexThreadWithItsPartialWork() {
+        val files = Files()
+        val archive = files.open()
+        val local = EtaLocalChat("05050505-2222-4333-8444-555555555555")
+        val partial = firstTurn + EtaMessage("assistant", "Partial answer")
+        val step = EtaSavedStep("Write widget", true)
+        val start = archive.save(id, null, firstTurn, inFlight = true, localCodex = local)
+        archive.setRunStep(id, start.revision, step)
+        val paused = archive.save(id, start.revision, partial, inFlight = true, codexNetworkInterrupted = true)
+        archive.setPinned(id, true)
+
+        val restored = files.open().history(id)
+        assertTrue(restored.inFlight)
+        assertTrue(restored.codexNetworkInterrupted)
+        assertEquals(local, restored.localCodex)
+        assertEquals(partial, restored.messages)
+        assertEquals(step, restored.lastStep)
+
+        val continued = archive.save(id, paused.revision, partial + EtaMessage("user", "Continue"), inFlight = true)
+        val running = files.open().history(id)
+        assertFalse(running.codexNetworkInterrupted)
+        assertEquals(local, running.localCodex)
+        assertEquals(step, running.lastStep)
+        assertTrue(archive.finishRun(id, continued.revision))
+        assertFalse(files.open().history(id).inFlight)
+    }
+
+    @Test
     fun reopeningKeepsPartialProgressAndFinishingOnlyWritesTheIndex() {
         val files = Files()
         val writer = files.open()

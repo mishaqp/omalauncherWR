@@ -488,6 +488,41 @@ class EtaLocalCodexRuntimeTest {
         }
     }
 
+    @Test fun anAcceptedNetworkFailureContinuesOnlyOnRequestAndInTheSameThread() = runBlocking {
+        val directory = Files.createTempDirectory("eta-codex-network-pause").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val runtime = driver { fixtureCodex(requests) }
+        val timing = EtaLocalRunTiming(EtaCodexProgress())
+        var savedThread: String? = null
+        try {
+            val failure = try {
+                withTimeout(7_500) {
+                    runtime.run(chat, null, directory.path, "Only the test context", "disconnect", emptyList(),
+                        onEvent = { event ->
+                            if (event is EtaLocalCodexEvent.Ready) savedThread = event.threadId
+                            timing.record(event, TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
+                        }, approve = { error("Unexpected approval") }, retainCodex = true)
+                }
+                error("Expected the connection to fail")
+            } catch (failure: EtaLocalCodexFailure) {
+                failure
+            }
+            assertEquals("turn_failed", failure.reason)
+            assertEquals(true, timing.acceptedNetworkInterruption)
+            assertEquals(thread, savedThread)
+            assertEquals(listOf("disconnect"), sentPrompts(requests.readLines().map(::JSONObject)))
+
+            val continuePrompt = "Continue remaining work after checking saved files"
+            assertEquals(continuePrompt, runtime.retainedTurn(directory, requireNotNull(savedThread), continuePrompt))
+            val calls = requests.readLines().map(::JSONObject)
+            assertEquals(thread, calls.single { it.getString("method") == "thread/resume" }.getJSONObject("params").getString("threadId"))
+            assertEquals(listOf("disconnect", continuePrompt), sentPrompts(calls))
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
     private suspend fun EtaLocalCodexRuntime.retainedTurn(
         directory: File, resume: String?, prompt: String, instructions: String = "Only the test context",
         settings: EtaConsoleSettings = EtaConsoleSettings(),
@@ -539,8 +574,12 @@ class EtaLocalCodexRuntimeTest {
                 reply(request, {'turn': {'id': turn_id}})
                 if prompt != 'break':
                     event('item/agentMessage/delta', {'threadId': thread, 'turnId': turn_id, 'itemId': 'msg', 'delta': prompt})
+                if prompt == 'disconnect':
+                    for _ in range(3):
+                        event('error', {'threadId': thread, 'turnId': turn_id, 'willRetry': True,
+                            'error': {'codexErrorInfo': {'responseStreamDisconnected': {'httpStatusCode': None}}}})
                 event('turn/completed', {'threadId': thread,
-                    'turn': {'id': turn_id, 'status': 'failed' if prompt == 'break' else 'completed', 'items': []}})
+                    'turn': {'id': turn_id, 'status': 'failed' if prompt in ('break', 'disconnect') else 'completed', 'items': []}})
     """.trimIndent(), thread, requests.path, rejectInitialize.toString()).start()
 
     @Test fun approvalsWaitForTheUserAndAnExitedProcessDismissesItsQuestion() = runBlocking {
