@@ -91,6 +91,7 @@ internal class EtaChatModel(
     private var consoleOptionsGeneration = 0
     private data class ConsoleOptionsKey(val agent: EtaConsoleAgent, val cwd: String?, val preview: String?)
     private var consoleOptionsKey: ConsoleOptionsKey? = null
+    private var codexTurnCatalogue: EtaConsoleCatalogue? = null
     private var pendingAttachmentUris = emptyList<Uri>()
     private var transcript: List<EtaMessage> = emptyList()
     private var revision: String? = null
@@ -277,6 +278,9 @@ internal class EtaChatModel(
                 if (revision == null) {
                     localChat = composer?.localChat ?: seed.localChat
                     workspace = composer?.workspace ?: seed.workspace
+                    if (composer == null && localChat?.agent == EtaConsoleAgent.Codex && seed.codexCatalogue != null) {
+                        rememberConsoleCatalogue(ConsoleOptionsKey(EtaConsoleAgent.Codex, workspace, null), seed.codexCatalogue)
+                    }
                     focusOverride = EtaChatFocus.decode(focusPrefs.getString(sessionId, null)) ?: seed.initialFocus
                     seed.initialFocus?.let { focusPrefs.edit().putString(sessionId, it.encode()).apply() }
                 }
@@ -753,6 +757,7 @@ internal class EtaChatModel(
                 previousLookup?.join()
                 val catalogue = console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
                 if (!catalogue.contains(settings)) throw EtaLocalCodexFailure("options_unavailable")
+                val codexCatalogue = catalogue.takeIf { agent == EtaConsoleAgent.Codex }
                 if (local != null && local.agent == agent) {
                     if (local.settings != settings) discardWarmCodex()
                     localChat = if (id == null) local.copy(settings = settings) else {
@@ -762,7 +767,10 @@ internal class EtaChatModel(
                     replaceConsole(agent, settings)
                 } else {
                     onNew(EtaChatSeed(localChat = EtaLocalChat(agent = agent, settings = settings), workspace = folder,
-                        restoreLegacyDraft = false))
+                        restoreLegacyDraft = false, codexCatalogue = codexCatalogue))
+                }
+                if (codexCatalogue != null && visible && localChat?.agent == agent && workspace == folder) {
+                    rememberConsoleCatalogue(ConsoleOptionsKey(agent, folder, null), codexCatalogue)
                 }
                 onApplied()
             } catch (cancelled: CancellationException) {
@@ -820,8 +828,7 @@ internal class EtaChatModel(
                 old?.join()
                 val next = console.options(key.cwd, key.agent, key.preview)
                 if (consoleOptionsGeneration != generation) return@launch
-                consoleCatalogue = next
-                if (key.preview == null && consoleDefaultModel == null) consoleDefaultModel = next.current.model
+                rememberConsoleCatalogue(key, next)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: EtaLocalCodexFailure) {
@@ -835,6 +842,13 @@ internal class EtaChatModel(
                 }
             }
         }
+    }
+
+    private fun rememberConsoleCatalogue(key: ConsoleOptionsKey, catalogue: EtaConsoleCatalogue) {
+        consoleOptionsKey = key
+        consoleCatalogue = catalogue
+        if (key.agent == EtaConsoleAgent.Codex) codexTurnCatalogue = catalogue
+        if (key.preview == null && consoleDefaultModel == null) consoleDefaultModel = catalogue.current.model
     }
 
     fun setConsoleSettings(settings: EtaConsoleSettings, onSaved: () -> Unit) {
@@ -879,6 +893,7 @@ internal class EtaChatModel(
         consoleOptionsJob?.cancel()
         consoleOptionsKey = null
         consoleCatalogue = null
+        codexTurnCatalogue = null
         consoleDefaultModel = null
         consoleOptionsLoading = false
         consoleOptionsError = null
@@ -1718,10 +1733,7 @@ internal class EtaChatModel(
                         showLocalTranscript()
                     }
                     var continuation: String? = null
-                    val catalogue = consoleCatalogue.takeIf {
-                        originalLocal.agent == EtaConsoleAgent.Codex && !visualOnly &&
-                            consoleOptionsKey == ConsoleOptionsKey(EtaConsoleAgent.Codex, folder, null)
-                    }
+                    val catalogue = codexTurnCatalogue.takeIf { originalLocal.agent == EtaConsoleAgent.Codex && !visualOnly }
                     val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
                         scrub(consoleContext), wirePrompt, outgoing,
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
@@ -1828,7 +1840,10 @@ internal class EtaChatModel(
                                     activeLocalTurn = false
                                 }
                                 is EtaLocalCodexEvent.Failed, EtaLocalCodexEvent.Interrupted -> activeLocalTurn = false
-                                is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models, is EtaLocalCodexEvent.Options,
+                                is EtaLocalCodexEvent.Options -> if (visible && workspace == folder && originalLocal.agent == EtaConsoleAgent.Codex) {
+                                    codexTurnCatalogue = event.catalogue
+                                }
+                                is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models,
                                 EtaLocalCodexEvent.Compacted -> Unit
                             }
                             telemetry?.let { diagnostic.update(it) }

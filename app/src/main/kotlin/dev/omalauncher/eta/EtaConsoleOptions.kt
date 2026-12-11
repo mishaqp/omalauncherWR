@@ -46,7 +46,11 @@ internal data class EtaConsoleModelOptions(
     val defaultReasoning: String? = null,
     val defaultSpeed: String? = null,
     val imageInput: Boolean? = null,
-)
+) {
+    fun supports(settings: EtaConsoleSettings): Boolean =
+        (settings.reasoning == null || reasoning.any { it.id == settings.reasoning }) &&
+            (settings.speed == null || speed.any { it.id == settings.speed })
+}
 
 internal data class EtaConsoleCatalogue(
     val models: List<EtaConsoleModelOptions>,
@@ -54,15 +58,14 @@ internal data class EtaConsoleCatalogue(
     val allowModelSelection: Boolean = true,
     val imageInput: Boolean? = null,
     val sessionReasoning: List<EtaConsoleChoice>? = null,
+    val defaultModel: String? = null,
 ) {
     fun model(id: String?) = models.firstOrNull { it.id == (id ?: current.model) }
 
     fun contains(settings: EtaConsoleSettings): Boolean {
         if (settings.isEmpty) return true
         val offer = model(settings.model) ?: return false
-        return (settings.model == null || settings.model == current.model || allowModelSelection) &&
-            (settings.reasoning == null || offer.reasoning.any { it.id == settings.reasoning }) &&
-            (settings.speed == null || offer.speed.any { it.id == settings.speed })
+        return (settings.model == null || settings.model == current.model || allowModelSelection) && offer.supports(settings)
     }
 
     fun favoriteSettings(requested: EtaConsoleSettings): EtaConsoleSettings? {

@@ -93,6 +93,56 @@ class EtaConsoleOptionsTest {
         assertEquals("low", params().getString("effort"))
     }
 
+    @Test fun aThreadMissingItsModelPreservesItsEffortAndTierWhenChoosingTheCatalogueDefault() {
+        val menu = EtaLocalCodexProtocol { frames += JSONObject(it) }
+        menu.openOptions("/root", null)
+        reply(menu, "{}")
+        reply(menu, """{"config":{"model":"configured-elsewhere"}}""")
+        val catalogue = (reply(menu, codexModels()).single() as EtaLocalCodexEvent.Options).catalogue
+
+        val protocol = EtaLocalCodexProtocol { frames += JSONObject(it) }
+        protocol.open(null, "/root", "")
+        reply(protocol, "{}")
+        reply(protocol, """{"thread":{"id":"$session"},"reasoningEffort":"low","serviceTier":"priority"}""")
+        protocol.configuredTurn("Keep my defaults", emptyList(), EtaConsoleSettings("gpt-6.2-sol"), catalogue)
+        assertEquals("turn/start", method())
+        assertEquals("gpt-6.2-sol", params().getString("model"))
+        assertFalse(params().has("effort"))
+        assertFalse(params().has("serviceTier"))
+    }
+
+    @Test fun aCachedConflictChecksTheActualThreadModelAndSendsOnlyAfterConfirmation() {
+        val protocol = codexReady()
+        val low = EtaConsoleChoice("low", "Low")
+        val ultra = EtaConsoleChoice("ultra", "Ultra")
+        val cache = EtaConsoleCatalogue(listOf(
+            EtaConsoleModelOptions("ui-default", "Menu default", reasoning = listOf(ultra)),
+            EtaConsoleModelOptions("gpt-6.2-sol", "Thread model", reasoning = listOf(low)),
+        ), EtaConsoleSettings("ui-default"))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings(reasoning = "ultra"), cache)
+        assertEquals("model/list", method())
+        assertFalse(frames.any { it.optString("method") == "turn/start" })
+        val refreshed = (reply(protocol, codexModels()).single() as EtaLocalCodexEvent.Options).catalogue
+        assertEquals("turn/start", method())
+        assertEquals("ultra", params().getString("effort"))
+        assertFalse(params().has("model"))
+        assertEquals(1, frames.count { it.optString("method") == "turn/start" })
+        val reopened = codexReady()
+        reopened.configuredTurn("Next message", emptyList(), EtaConsoleSettings(reasoning = "ultra"), refreshed)
+        assertEquals("turn/start", method())
+        assertEquals(1, frames.count { it.optString("method") == "model/list" })
+    }
+
+    @Test fun aSettingMissingFromBothCataloguesNeverSubmitsTheUserPrompt() {
+        val protocol = codexReady()
+        val cache = EtaConsoleCatalogue(listOf(EtaConsoleModelOptions("gpt-6.2-sol", "Thread model")),
+            EtaConsoleSettings("gpt-6.2-sol"))
+        protocol.configuredTurn("Keep my settings", emptyList(), EtaConsoleSettings(speed = "removed-tier"), cache)
+        assertEquals("model/list", method())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(protocol, codexModels()))
+        assertFalse(frames.any { it.optString("method") == "turn/start" })
+    }
+
     @Test fun mikaCodexKeepsTheWorkshopPermissionsAndSendsOnlyTheSelectedEffort() {
         val protocol = EtaLocalCodexProtocol(workshopOnly = true) { frames += JSONObject(it) }
         protocol.open(null, "/root", "", false, false)

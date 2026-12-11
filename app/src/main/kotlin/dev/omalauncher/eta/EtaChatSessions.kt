@@ -23,6 +23,7 @@ internal data class EtaChatSeed(
     val restoreLegacyDraft: Boolean = true,
     val initialDraft: EtaDraft? = null,
     val initialFocus: EtaChatFocus? = null,
+    val codexCatalogue: EtaConsoleCatalogue? = null,
 )
 
 internal fun etaLegacyComposerKey(target: String?, conversationId: String?): String =

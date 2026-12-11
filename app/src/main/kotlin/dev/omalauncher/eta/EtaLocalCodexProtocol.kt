@@ -207,17 +207,25 @@ internal class EtaLocalCodexProtocol(
     fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?) {
         if (settings.isEmpty) return turn(prompt, attachments)
         check(state == State.Ready && !stopping && !compactionOnly && configured == null)
-        val switchingModel = settings.model != null && settings.model != options.model
-        val selected = catalogue?.model(settings.model)
-        if (!workshopOnly && (!switchingModel || settings.reasoning != null || selected != null)) {
-            sendTurn(prompt, attachments, settings.copy(
-                reasoning = settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel },
-                speed = settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" },
-            ))
-            return
+        val active = options.model ?: catalogue?.defaultModel
+        val switchingModel = settings.model != null && settings.model != active
+        val selected = (settings.model ?: active)?.let { catalogue?.model(it) }
+        val missingDefaults = switchingModel && settings.reasoning == null && selected == null
+        if (workshopOnly || missingDefaults || selected?.supports(settings) == false) {
+            configured = ConfiguredTurn(prompt, attachments, settings)
+            listModels()
+        } else {
+            sendConfiguredTurn(prompt, attachments, settings, selected, switchingModel)
         }
-        configured = ConfiguredTurn(prompt, attachments, settings)
-        listModels()
+    }
+
+    private fun sendConfiguredTurn(
+        prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings,
+        selected: EtaConsoleModelOptions?, switchingModel: Boolean,
+    ) {
+        val reasoning = settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel }
+        val speed = settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" }
+        sendTurn(prompt, attachments, settings.copy(reasoning = reasoning, speed = speed))
     }
 
     @Synchronized
@@ -778,18 +786,15 @@ internal class EtaLocalCodexProtocol(
         val offer = offers[active]
         val current = EtaConsoleSettings(active, options.reasoning ?: offer?.defaultReasoning, options.speed ?: offer?.defaultSpeed
             ?: "default".takeIf { offer?.speed?.any { mode -> mode.id == "default" } == true })
-        val catalogue = EtaConsoleCatalogue(offers.values.toList(), current)
+        val catalogue = EtaConsoleCatalogue(offers.values.toList(), current, defaultModel = defaultModel)
         if (optionsOnly) return listOf(EtaLocalCodexEvent.Options(catalogue))
         val next = checkNotNull(configured)
         configured = null
         if (!catalogue.contains(next.settings)) return fail("options_unavailable")
         val selected = catalogue.model(next.settings.model)
         val switchingModel = next.settings.model != null && next.settings.model != active
-        sendTurn(next.prompt, next.attachments, next.settings.copy(
-            reasoning = next.settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel },
-            speed = next.settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" },
-        ))
-        return emptyList()
+        sendConfiguredTurn(next.prompt, next.attachments, next.settings, selected, switchingModel)
+        return if (workshopOnly) emptyList() else listOf(EtaLocalCodexEvent.Options(catalogue))
     }
 
     private fun decision(id: Any, allow: Boolean) =
