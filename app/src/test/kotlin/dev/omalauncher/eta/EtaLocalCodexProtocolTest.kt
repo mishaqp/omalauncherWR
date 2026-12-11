@@ -702,6 +702,21 @@ class EtaLocalCodexProtocolTest {
         assertTrue(read(method, scoped("turnId" to "earlier", "itemId" to "old", "delta" to "irrelevant")).isEmpty())
     }
 
+    @Test fun earlyReasoningBurstsPreserveOneActivitySignalOnEachSideOfARetry() {
+        ready()
+        link.turn("hello", emptyList())
+        val request = wire.last().getInt("id")
+        val method = "item/reasoning/summaryTextDelta"
+        val chunk = "x".repeat(4_096)
+        repeat(300) { assertTrue(read(method, scoped("itemId" to "a", "delta" to chunk)).isEmpty()) }
+        assertTrue(read("error", scoped("willRetry" to true)).isEmpty())
+        repeat(300) { assertTrue(read(method, scoped("itemId" to "b", "delta" to chunk)).isEmpty()) }
+        assertTrue(delta("Visible answer").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.ModelActivity,
+            EtaLocalCodexEvent.TurnRetry(null), EtaLocalCodexEvent.ModelActivity, EtaLocalCodexEvent.Text("Visible answer")),
+            reply(request, obj("turn" to obj("id" to turn))))
+    }
+
     @Test fun codexReportsARejectedStartWithNoAcceptanceOrSecondSend() {
         ready()
         link.turn("hello", emptyList())

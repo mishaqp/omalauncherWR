@@ -68,6 +68,7 @@ internal class EtaLocalCodexProtocol(
     private var nextRequest = 0
     private val pending = mutableMapOf<Int, String>()
     private val early = mutableListOf<JSONObject>()
+    private val earlyReasoningTurns = mutableSetOf<String>()
     private var earlyBytes = 0
     private val models = linkedMapOf<String, EtaCodexModel>()
     private val offers = linkedMapOf<String, EtaConsoleModelOptions>()
@@ -374,9 +375,22 @@ internal class EtaLocalCodexProtocol(
         }
         if (state == State.Starting && params.opt("threadId") == thread && method in TURN_EVENTS &&
             notificationTurnId(method, params) !in completedTurnIds && !(stopping && rpc != null)) {
+            if (method == REASONING_DELTA) return bufferEarlyReasoning(params)
+            if (method == "error" && params.opt("willRetry") == true) {
+                identifier(params, "turnId")?.let(earlyReasoningTurns::remove)
+            }
             return bufferEarly(message, line.length)
         }
         return event(method, params, rpc)
+    }
+
+    private fun bufferEarlyReasoning(params: JSONObject): List<EtaLocalCodexEvent> {
+        val turn = identifier(params, "turnId") ?: return emptyList()
+        val item = identifier(params, "itemId") ?: return emptyList()
+        if ((params.opt("delta") as? String).isNullOrBlank() || !earlyReasoningTurns.add(turn)) return emptyList()
+        val progress = obj("threadId" to thread, "turnId" to turn, "item" to obj("id" to item, "type" to "reasoning"))
+        val marker = obj("method" to "item/started", "params" to progress)
+        return bufferEarly(marker, marker.toString().length)
     }
 
     private fun bufferEarly(message: JSONObject, size: Int): List<EtaLocalCodexEvent> {
@@ -497,6 +511,7 @@ internal class EtaLocalCodexProtocol(
                 if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
                 val saved = early.toList()
                 early.clear()
+                earlyReasoningTurns.clear()
                 listOf(EtaLocalCodexEvent.TurnAccepted) +
                     saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
             }
@@ -590,7 +605,7 @@ internal class EtaLocalCodexProtocol(
                 val delta = params.opt("delta") as? String ?: return emptyList()
                 agentText(item, delta, complete = false)
             }
-            "item/reasoning/summaryTextDelta" -> if (identifier(params, "itemId") != null &&
+            REASONING_DELTA -> if (identifier(params, "itemId") != null &&
                 (params.opt("delta") as? String)?.isNotBlank() == true) modelActivity() else emptyList()
             "item/started", "item/completed" -> {
                 val item = params.optJSONObject("item") ?: return emptyList()
@@ -879,6 +894,7 @@ internal class EtaLocalCodexProtocol(
         state = State.Ended
         pending.clear()
         early.clear()
+        earlyReasoningTurns.clear()
         approvals.clear()
         commands.clear()
         changes.clear()
@@ -903,11 +919,12 @@ internal class EtaLocalCodexProtocol(
         val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
+        const val REASONING_DELTA = "item/reasoning/summaryTextDelta"
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
         val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta",
-            "item/reasoning/summaryTextDelta", "item/started", "item/completed", "turn/completed", "error")
+            REASONING_DELTA, "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
     }
 }
