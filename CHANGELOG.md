@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.19.0-oml.29 (versionCode 157)
+
+- Warm up Codex while typing and reuse its session across messages. Show startup, network retries and the first model response in the chat diagnostics.
+- Keep unsent Codex messages and their attachments in the chat queue while offline. Send them when the connection returns and the chat is open.
+- Show saved progress after a network interruption. Continue the accepted task in its original Codex thread after reviewing the recorded steps.
+
 ## 1.19.0-oml.24 (versionCode 152)
 
 - Let Mika send a screenshot and a text file to its local Codex or Qwen through the signed Arch bridge.
