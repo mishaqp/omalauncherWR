@@ -30,6 +30,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private val permissions = mutableMapOf<String, Permission>()
     private val tools = linkedMapOf<String, ToolNote>()
     private val received = StringBuilder()
+    private var answeredAt: Int? = null
     private var resume: String? = null
     private var session: String? = null
     private var openedBy: EtaQwenSessionOpen? = null
@@ -218,8 +219,8 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 phase = Phase.Ended
                 when (val reason = result.optString("stopReason")) {
                     "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
-                    "end_turn" -> listOf(EtaLocalCodexEvent.Done(received.toString()))
-                    "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Limited(reason, received.toString()))
+                    "end_turn" -> listOf(EtaLocalCodexEvent.Done(received.toString(), continuation()))
+                    "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Limited(reason, received.toString(), continuation()))
                     else -> listOf(EtaLocalCodexEvent.Failed("turn_failed"))
                 }
             }
@@ -326,6 +327,8 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         else -> emptyList()
     }
 
+    private fun continuation(): String? = answeredAt?.let { received.substring(it) }
+
     private fun agentText(delta: String): List<EtaLocalCodexEvent> {
         if (delta.isEmpty()) return emptyList()
         val remaining = ETA_CONSOLE_ANSWER_LIMIT - received.length
@@ -337,7 +340,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         received.append(prefix)
         phase = Phase.Limited
         return listOfNotNull(prefix.takeIf(String::isNotEmpty)?.let { EtaLocalCodexEvent.Text(it) },
-            EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, received.toString()))
+            EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, received.toString(), continuation()))
     }
 
     private fun toolUpdate(update: JSONObject, initial: Boolean): List<EtaLocalCodexEvent> {
@@ -435,6 +438,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         val payload = if (answers == null) null else question.answers(answers) ?: return false
         permissions.remove(id)
         decision(choice.rpc, if (payload == null) choice.reject else choice.allow, payload)
+        if (payload != null) answeredAt = received.length
         return true
     }
 

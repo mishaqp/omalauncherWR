@@ -177,6 +177,8 @@ class EtaQwenProtocolTest {
         opened(mode = "default")
         reply("{}")
         protocol.turn("Предложи идеи", emptyList())
+        val promptId = calls.last().getInt("id")
+        chunk(id, "Before. ")
         val request = JSONObject().put("jsonrpc", "2.0").put("id", "ask42").put("method", "session/request_permission")
             .put("params", JSONObject().put("sessionId", id).put("toolCall", qwenQuestionTool())
                 .put("options", JSONArray().put(JSONObject().put("optionId", "proceed_once").put("kind", "allow_once"))
@@ -191,6 +193,9 @@ class EtaQwenProtocolTest {
         assertEquals("proceed_once", result.getJSONObject("outcome").getString("optionId"))
         assertEquals("Плеер", result.getJSONObject("answers").getString("0"))
         assertFalse(protocol.answerQuestion(question.id, mapOf(0 to "Ничего")))
+        chunk(id, "After.")
+        assertEquals(listOf(EtaLocalCodexEvent.Limited("max_tokens", "Before. After.", "After.")),
+            protocol.read("""{"jsonrpc":"2.0","id":$promptId,"result":{"stopReason":"max_tokens"}}"""))
     }
 
     @Test fun resumesWithoutSilentlyCreatingANewThreadOrInheritingFullMode() {

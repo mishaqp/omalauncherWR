@@ -204,11 +204,11 @@ internal class EtaLocalCodexRuntime(
         val responder = launch(caller) {
             for (question in approvals) {
                 val choice = try {
-                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, ask(question))
+                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, question.question, ask(question))
                     else ConsoleInput.Answer(question.id, approve(question))
                 } catch (_: CancellationException) {
                     ensureActive()
-                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, null) else ConsoleInput.Answer(question.id, false)
+                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, question.question, null) else ConsoleInput.Answer(question.id, false)
                 }
                 pipes.incoming.send(choice)
             }
@@ -260,6 +260,9 @@ internal class EtaLocalCodexRuntime(
                     is ConsoleInput.QuestionAnswer -> {
                         awaitingApproval.remove(input.id)
                         if (!safeProtocol { protocol.answerQuestion(input.id, input.answers) }) throw EtaLocalCodexFailure("protocol_error")
+                        input.answers?.let { answers ->
+                            withContext(caller) { onEvent(EtaLocalCodexEvent.QuestionAnswered(input.question, answers)) }
+                        }
                     }
                     is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(agent, ready))
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
@@ -325,7 +328,7 @@ private sealed interface ConsoleInput {
     data object SteeringClosed : ConsoleInput
     class Line(val text: String) : ConsoleInput
     class Answer(val id: String, val allow: Boolean) : ConsoleInput
-    class QuestionAnswer(val id: String, val answers: Map<Int, String>?) : ConsoleInput
+    class QuestionAnswer(val id: String, val question: EtaQuestionnaire, val answers: Map<Int, String>?) : ConsoleInput
     class Fault(val reason: String) : ConsoleInput
     class Closed(val code: Int, val diagnostic: String?) : ConsoleInput {
         fun reason(agent: EtaConsoleAgent, ready: Boolean): String = when {

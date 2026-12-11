@@ -1653,6 +1653,14 @@ internal class EtaChatModel(
                     }
                     val consoleContext = if (visualOnly) ETA_VISUAL_INSTRUCTIONS else
                         localHomeInstructions(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
+                    suspend fun appendDialogue(rows: List<EtaMessage>) {
+                        val preceding = streamed.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
+                        checkpoint(persisted + listOfNotNull(preceding) + rows)
+                        precedingLocalText = (precedingLocalText + fragments).takeLast(ETA_CONSOLE_ANSWER_LIMIT)
+                        fragments.clear()
+                        streamed = ""
+                        showLocalTranscript()
+                    }
                     var continuation: String? = null
                     val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
                         scrub(consoleContext), wirePrompt, outgoing,
@@ -1684,29 +1692,32 @@ internal class EtaChatModel(
                                     if (sent != null) {
                                         if (event.accepted == true) {
                                             val row = EtaMessage("user", sent.text, liveClarification = true, quote = sent.quote)
-                                            val preceding = streamed.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
                                             try {
-                                                checkpoint(persisted + listOfNotNull(preceding, row))
-                                                precedingLocalText = (precedingLocalText + fragments).takeLast(ETA_CONSOLE_ANSWER_LIMIT)
-                                                fragments.clear()
-                                                streamed = ""
-                                                if (draft.trim() == sent.text && quote == sent.quote) {
-                                                    draft = ""
-                                                    quote = null
-                                                }
-                                                steerNotice = null
-                                                showLocalTranscript()
+                                                appendDialogue(listOf(row))
                                             } catch (failure: Exception) {
-                                                unsavedSteer = row
+                                                if (persisted.lastOrNull() !== row) unsavedSteer = row
                                                 throw failure
                                             } finally {
                                                 pendingSteer = null
                                             }
+                                            if (draft.trim() == sent.text && quote == sent.quote) {
+                                                draft = ""
+                                                quote = null
+                                                persistComposer()
+                                            }
+                                            steerNotice = null
                                         } else {
                                             pendingSteer = null
                                             steerNotice = if (event.accepted == false) R.string.eta_console_steer_rejected else R.string.eta_console_steer_unknown
                                         }
                                     }
+                                }
+                                is EtaLocalCodexEvent.QuestionAnswered -> {
+                                    val questions = event.question.questions
+                                    val question = questions.joinToString("\n") { it.text }
+                                    val reply = questions.indices.joinToString("\n") { event.answers[it].orEmpty() }
+                                    appendDialogue(listOf(EtaMessage("assistant", scrub(question)),
+                                        EtaMessage("user", scrub(reply), liveClarification = true)))
                                 }
                                 is EtaLocalCodexEvent.Text -> {
                                     if (event.delta.isNotEmpty()) {
@@ -1778,7 +1789,7 @@ internal class EtaChatModel(
                             questionDecision = decision
                             localApproval = approval
                             waitingForUser(true)
-                            val value = try {
+                            try {
                                 decision.await()
                             } finally {
                                 if (questionDecision === decision) {
@@ -1787,14 +1798,6 @@ internal class EtaChatModel(
                                 }
                                 waitingForUser(false)
                             }
-                            if (value != null && approval.question != null) {
-                                val question = approval.question.questions.joinToString("\n") { it.text }
-                                val reply = approval.question.questions.indices.joinToString("\n") { value[it].orEmpty() }
-                                checkpoint(persisted + EtaMessage("assistant", scrub(question)) +
-                                    EtaMessage("user", scrub(reply), liveClarification = true))
-                                showLocalTranscript()
-                            }
-                            value
                         })
                     val answer = scrub(final).etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                     if (answer.isBlank()) throw EtaLocalCodexFailure("empty_reply")

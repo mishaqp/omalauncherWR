@@ -546,6 +546,52 @@ class EtaLocalCodexRuntimeTest {
         }
     }
 
+    @Test fun qwenQuestionAndAnswerSplitTheStreamOnlyAfterTheReplyIsSent() = runBlocking {
+        val runtime = driver {
+            ProcessBuilder("python3", "-u", "-c", """
+                import json, sys
+                def send(o): print(json.dumps({'jsonrpc':'2.0', **o}), flush=True)
+                def chunk(text):
+                    send({'method':'session/update','params':{'sessionId':'$thread','update':{
+                        'sessionUpdate':'agent_message_chunk','content':{'type':'text','text':text}}}})
+                for line in sys.stdin:
+                    o = json.loads(line)
+                    method, rpc = o.get('method'), o.get('id')
+                    if method == 'initialize':
+                        send({'id':rpc,'result':{'protocolVersion':1}})
+                    elif method == 'session/new':
+                        send({'id':rpc,'result':{'sessionId':'$thread'}})
+                    elif method == 'session/prompt':
+                        prompt_id = rpc
+                        chunk('Before. ')
+                        send({'id':'ask','method':'session/request_permission','params':{
+                            'sessionId':'$thread','toolCall':json.loads(sys.argv[1]),
+                            'options':[{'kind':'allow_once','optionId':'yes'}]}})
+                        chunk('Still before. ')
+                    elif rpc == 'ask':
+                        assert o['result']['answers']['0'] == 'Player'
+                        chunk('After.')
+                        send({'id':prompt_id,'result':{'stopReason':'end_turn'}})
+            """.trimIndent(), qwenQuestionTool().toString()).start()
+        }
+        val events = mutableListOf<EtaLocalCodexEvent>()
+        val pendingText = CompletableDeferred<Unit>()
+        val answers = mapOf(0 to "Player")
+        val response = withTimeout(8_000) {
+            runtime.run(chat, null, null, "", "Hello", emptyList(), agent = EtaConsoleAgent.Qwen,
+                onEvent = { event ->
+                    events += event
+                    if (event == EtaLocalCodexEvent.Text("Still before. ")) pendingText.complete(Unit)
+                }, approve = { error("Unexpected approval") }, ask = { pendingText.await(); answers })
+        }
+        val question = events.filterIsInstance<EtaLocalCodexEvent.Approval>().single()
+        assertEquals("Before. Still before. After.", response)
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread, qwenOpen = EtaQwenSessionOpen.New),
+            EtaLocalCodexEvent.Text("Before. "), question, EtaLocalCodexEvent.Text("Still before. "),
+            EtaLocalCodexEvent.QuestionAnswered(checkNotNull(question.question), answers), EtaLocalCodexEvent.Text("After."),
+            EtaLocalCodexEvent.Done(response, "After.")), events)
+    }
+
     @Test fun qwenLimitsReachTheCallerWithPartialTextAndNoDoneEvent() = runBlocking {
         for (reason in listOf("max_tokens", "max_turn_requests", "output_limit")) {
             val events = mutableListOf<EtaLocalCodexEvent>()

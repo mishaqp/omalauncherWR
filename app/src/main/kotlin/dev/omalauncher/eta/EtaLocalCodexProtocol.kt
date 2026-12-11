@@ -7,6 +7,7 @@ internal const val ETA_LOCAL_STEER_LIMIT = 16_000
 
 internal sealed interface EtaLocalCodexEvent {
     data object TurnActive : EtaLocalCodexEvent
+    data class QuestionAnswered(val question: EtaQuestionnaire, val answers: Map<Int, String>) : EtaLocalCodexEvent
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
     data class Ready(val threadId: String, val modelId: String? = null, val qwenOpen: EtaQwenSessionOpen? = null) : EtaLocalCodexEvent
     data class Text(val delta: String) : EtaLocalCodexEvent
