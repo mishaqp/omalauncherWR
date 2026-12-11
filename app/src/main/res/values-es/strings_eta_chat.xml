@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Contexto comprimido en la misma sesión de Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Esta versión de Codex no permite comprimir el contexto de la sesión actual.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex no confirmó la compresión. El historial del chat no cambió.</string>
+    <string name="eta_quote_reply">Responder con una cita</string>
+    <string name="eta_quote_jump">Ir al mensaje citado</string>
+    <string name="eta_quote_remove">Quitar la cita</string>
 </resources>

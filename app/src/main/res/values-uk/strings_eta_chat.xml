@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Контекст стиснуто в тій самій сесії Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Ця версія Codex не підтримує стиснення контексту поточної сесії.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex не підтвердив стиснення. Історія розмови не змінилася.</string>
+    <string name="eta_quote_reply">Відповісти з цитатою</string>
+    <string name="eta_quote_jump">Перейти до цитованого повідомлення</string>
+    <string name="eta_quote_remove">Прибрати цитату</string>
 </resources>

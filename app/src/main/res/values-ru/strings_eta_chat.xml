@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Контекст сжат в той же сессии Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Эта версия Codex не умеет сжимать контекст текущей сессии.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex не подтвердил сжатие. Переписка не изменилась.</string>
+    <string name="eta_quote_reply">Ответить с цитатой</string>
+    <string name="eta_quote_jump">Перейти к цитируемому сообщению</string>
+    <string name="eta_quote_remove">Убрать цитату</string>
 </resources>

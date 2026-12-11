@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Kontext in derselben Codex-Sitzung gekürzt.</string>
     <string name="eta_context_codex_compact_unsupported">Diese Codex-Version unterstützt das Kürzen im laufenden Chat nicht.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex hat das Kürzen nicht bestätigt. Der Chatverlauf bleibt unverändert.</string>
+    <string name="eta_quote_reply">Mit einem Zitat antworten</string>
+    <string name="eta_quote_jump">Zur zitierten Nachricht springen</string>
+    <string name="eta_quote_remove">Zitat entfernen</string>
 </resources>

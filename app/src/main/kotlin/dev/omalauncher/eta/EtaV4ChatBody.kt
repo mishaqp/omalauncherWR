@@ -81,9 +81,15 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val dragging by state.interactionSource.collectIsDraggedAsState()
     var followBottom by remember { mutableStateOf(true) }
     var searchHighlight by remember { mutableStateOf<Pair<Int, EtaHistoryHit>?>(null) }
+    var quoteHighlight by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(dragging, state.canScrollForward) {
-        if (dragging) searchHighlight = null
-        if (dragging || !state.canScrollForward) followBottom = if (searchHighlight == null) !state.canScrollForward else false
+        if (dragging) {
+            searchHighlight = null
+            quoteHighlight = null
+        }
+        if (dragging || !state.canScrollForward) {
+            followBottom = searchHighlight == null && quoteHighlight == null && !state.canScrollForward
+        }
     }
     val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
     val conversationId = model.activeConversationId
@@ -94,6 +100,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     LaunchedEffect(model.revealLatest) {
         if (model.revealLatest > 0 && model.historyJump == null) {
             searchHighlight = null
+            quoteHighlight = null
             followBottom = true
             if (count > 0) state.scrollToItem(count)
         }
@@ -107,6 +114,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             val row = rows.indexOfFirst { if (answer != null) it.messageIndex == answer else it.owns(index) }
             if (row >= 0) {
                 followBottom = false
+                quoteHighlight = null
                 searchHighlight = index to hit
                 state.scrollToItem(row)
             }
@@ -167,12 +175,39 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         expanded = !expanded
                         if (expanded) followBottom = false
                     }
-                    val mark = if (found != null) Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp)) else Modifier
+                    val mark = if (found != null || quoteHighlight == index) {
+                        Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp))
+                    } else Modifier
+                    val quote = message.quote
+                    val quoteSource = remember(quote, visibleMessages) {
+                        quote?.sourceIndex(visibleMessages.subList(0, index))
+                    }
+                    val jumpToQuote: (() -> Unit)? = quoteSource?.let { source ->
+                        {
+                            val target = rows.indexOfFirst { it.messageIndex == source }
+                            if (target >= 0) {
+                                followBottom = false
+                                searchHighlight = null
+                                quoteHighlight = source
+                                scope.launch { state.scrollToItem(target) }
+                            }
+                        }
+                    }
+                    val quoteMessage: (() -> Unit)? = if (!model.canEditAttachments || model.steerPending) null else ({
+                        etaQuote(visibleMessages, index)?.let {
+                            model.chooseQuote(it)
+                            searchHighlight = null
+                            quoteHighlight = null
+                            followBottom = true
+                            scope.launch { state.scrollToItem(count) }
+                        }
+                    })
                     Column(Modifier.fillMaxWidth().then(mark)) {
                         EtaTimelineMessage(message, images,
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
-                            onMark = (model::addImageMarkup).takeIf { canEditImages })
+                            onMark = (model::addImageMarkup).takeIf { canEditImages },
+                            onQuote = quoteMessage, onJumpToQuote = jumpToQuote)
                         if (status != null) EtaTurnProgressLine(status, expanded, toggle)
                         else if (hasDetails) EtaAnswerReportControl(expanded, toggle)
                         if (expanded && hasDetails) {
@@ -209,6 +244,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                 stringResource(R.string.eta_chat_latest), primary = true,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = gutter, bottom = 7.dp),
             ) {
+                searchHighlight = null
+                quoteHighlight = null
                 followBottom = true
                 scope.launch { state.scrollToItem(count) }
             }
@@ -316,16 +353,20 @@ private fun EtaTimelineMessage(
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
+    onQuote: (() -> Unit)? = null,
+    onJumpToQuote: (() -> Unit)? = null,
 ) {
     val colors = etaUi
+    val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 5.dp)
             Column(
-                Modifier.widthIn(max = minOf(maxWidth * .80f, 520.dp)).background(colors.bubble, shape)
+                Modifier.widthIn(max = minOf(maxWidth * .80f, 520.dp)).then(quoteGesture).background(colors.bubble, shape)
                     .padding(horizontal = 13.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
+                message.quote?.let { EtaQuoteExcerpt(it, onJump = onJumpToQuote) }
                 if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 15) }
                 if (message.attachmentNames.isNotEmpty()) {
                     EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
@@ -334,7 +375,7 @@ private fun EtaTimelineMessage(
         }
     } else {
         val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 5.dp, bottomEnd = 16.dp)
-        EtaMarkdown(message.text, Modifier.background(colors.surface, shape).padding(horizontal = 13.dp, vertical = 9.dp),
+        EtaMarkdown(message.text, quoteGesture.background(colors.surface, shape).padding(horizontal = 13.dp, vertical = 9.dp),
             bodyStyle = owlAnswerText)
     }
 }

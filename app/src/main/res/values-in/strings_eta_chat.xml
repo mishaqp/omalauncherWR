@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Konteks diringkas dalam sesi Codex yang sama.</string>
     <string name="eta_context_codex_compact_unsupported">Versi Codex ini tidak mendukung peringkasan dalam sesi yang sama.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex belum mengonfirmasi peringkasan. Riwayat chat tidak berubah.</string>
+    <string name="eta_quote_reply">Balas dengan kutipan</string>
+    <string name="eta_quote_jump">Lompat ke pesan yang dikutip</string>
+    <string name="eta_quote_remove">Hapus kutipan</string>
 </resources>

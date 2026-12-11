@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">上下文已在同一个 Codex 会话中压缩。</string>
     <string name="eta_context_codex_compact_unsupported">此版本的 Codex 不支持压缩当前会话的上下文。</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex 未确认压缩。聊天记录未更改。</string>
+    <string name="eta_quote_reply">引用回复</string>
+    <string name="eta_quote_jump">跳转到引用的消息</string>
+    <string name="eta_quote_remove">移除引用</string>
 </resources>

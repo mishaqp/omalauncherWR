@@ -18,9 +18,12 @@ internal data class EtaDraft(
     val workspace: String? = null,
     val referenceOverride: Boolean? = null,
     val queued: EtaQueuedMessage? = null,
+    val quote: EtaQuote? = null,
 )
 
-internal data class EtaQueuedMessage(val id: String, val text: String, val attachments: List<EtaAttachment>) {
+internal data class EtaQueuedMessage(
+    val id: String, val text: String, val attachments: List<EtaAttachment>, val quote: EtaQuote? = null,
+) {
     init {
         require(id != "legacy" && etaConversationIdValid(id))
         require(text.isNotBlank() || attachments.isNotEmpty())
@@ -28,7 +31,7 @@ internal data class EtaQueuedMessage(val id: String, val text: String, val attac
 
     fun stillPending(history: List<EtaMessage>): Boolean = history.none { it.role == "user" && it.requestId == id }
 
-    fun asDraft() = EtaDraft(text, attachments, referenceOverride = false)
+    fun asDraft() = EtaDraft(text, attachments, referenceOverride = false, quote = quote)
 }
 
 internal const val ETA_DRAFT_EDIT_SOURCE_LIMIT = 2 * 1024 * 1024
@@ -171,7 +174,8 @@ private fun encodeEtaDraft(value: EtaDraft): ByteArray {
     val metadata = Versioned.write(if (value.queued == null) DRAFT_VERSION else DRAFT_METADATA_VERSION,
         JSONObject().put("text", value.text).put("profile_key", value.profileKey)
         .put("local_chat", value.localChat?.let(::encodeEtaLocalChat)).put("workspace", value.workspace)
-        .put("reference_override", value.referenceOverride).put("queued_id", value.queued?.id).put("attachments", JSONArray(value.attachments.map {
+        .put("reference_override", value.referenceOverride).put("queued_id", value.queued?.id).put("quote", value.quote?.encode())
+        .put("attachments", JSONArray(value.attachments.map {
             JSONObject().put("name", it.name).put("type", if (it is EtaAttachment.Image) "image" else "text")
         }))).encodeToByteArray()
     if (metadata.size > DRAFT_METADATA_LIMIT) throw EtaHistoryFull()
@@ -223,7 +227,7 @@ private fun decodeEtaDraft(contents: ByteArray, allowQueue: Boolean = true): Eta
     val queued = data.stringOrNull("queued_id")?.let { id ->
         require(allowQueue)
         val payload = decodeEtaDraft(input.readPart(DRAFT_QUEUE_LIMIT), allowQueue = false)
-        EtaQueuedMessage(id, payload.text, payload.attachments)
+        EtaQueuedMessage(id, payload.text, payload.attachments, payload.quote)
     }
     require(input.available() == 0)
     val referenceOverride = if (data.isNull("reference_override")) null else {
@@ -231,7 +235,7 @@ private fun decodeEtaDraft(contents: ByteArray, allowQueue: Boolean = true): Eta
     }
     EtaDraft(data.getString("text"), attachments, data.stringOrNull("profile_key"),
         if (data.isNull("local_chat")) null else decodeEtaLocalChat(data.getJSONObject("local_chat")), data.stringOrNull("workspace"),
-        referenceOverride, queued).also(::validateEtaDraft)
+        referenceOverride, queued, decodeEtaQuote(data.optJSONObject("quote"))).also(::validateEtaDraft)
 }
 
 private fun JSONObject.stringOrNull(key: String): String? =

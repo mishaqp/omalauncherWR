@@ -17,6 +17,7 @@ internal fun etaConsumeSentDraft(sent: EtaDraft, next: EtaDraft): EtaDraft =
         text = next.text.takeUnless { it == sent.text }.orEmpty(),
         attachments = next.attachments.filter { queued -> sent.attachments.none { it === queued } },
         referenceOverride = next.referenceOverride.takeUnless { it == sent.referenceOverride },
+        quote = next.quote.takeUnless { it == sent.quote },
     )
 
 internal fun etaApplyToolUpdate(cards: List<EtaToolCard>, update: EtaToolCard): List<EtaToolCard> {

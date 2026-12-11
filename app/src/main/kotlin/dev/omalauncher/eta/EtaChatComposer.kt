@@ -80,7 +80,8 @@ internal fun EtaAgentChatInputBar(
     val showReport = model.running && detailsExpanded
     val draftExtrasDp = (if (reuseReference) 68f else 0f) + (if (hasAttachments) 48f else 0f) +
         (if (showAttachmentNotice) 18f * density.fontScale else 0f) + (if (model.steerNotice != null) 18f * density.fontScale else 0f) +
-        (if (showReport) reportHeight else 0f) + (if (model.queuedMessage != null || model.canQueueMessage) 48f else 0f)
+        (if (showReport) reportHeight else 0f) + (if (model.queuedMessage != null || model.canQueueMessage) 48f else 0f) +
+        (if (model.quote != null) 48f else 0f)
     val lines = if (editing) etaComposerLineLimit(viewportDp, density.fontScale, expanded, draftExtrasDp) else 1
     val shape = RoundedCornerShape(22.dp)
 
@@ -140,6 +141,7 @@ internal fun EtaAgentChatInputBar(
                         onCrop = (model::addImageCrop).takeIf { canEditImages },
                         onMark = (model::addImageMarkup).takeIf { canEditImages })
                 }
+                model.quote?.let { EtaQuotePreview(it, onRemove = { model.chooseQuote(null) }) }
                 if (importing) {
                     Row(
                         Modifier.padding(start = 8.dp, top = 5.dp).semantics { liveRegion = LiveRegionMode.Polite },

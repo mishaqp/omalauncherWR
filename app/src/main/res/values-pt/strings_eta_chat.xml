@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Contexto compactado na mesma sessão do Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Esta versão do Codex não permite compactar o contexto na sessão atual.</string>
     <string name="eta_context_codex_compact_unconfirmed">O Codex não confirmou a compactação. O histórico da conversa não mudou.</string>
+    <string name="eta_quote_reply">Responder com citação</string>
+    <string name="eta_quote_jump">Ir para a mensagem citada</string>
+    <string name="eta_quote_remove">Remover a citação</string>
 </resources>

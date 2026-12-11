@@ -22,6 +22,7 @@ internal fun EtaQueuedMessageSheet(
             Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            queued.quote?.let { EtaQuoteExcerpt(it, Modifier.fillMaxWidth()) }
             if (queued.text.isNotBlank()) EtaText(queued.text, size = 14)
             for (file in queued.attachments) EtaText(file.name, size = 13, color = etaUi.secondary)
             if (needsReview) EtaText(stringResource(R.string.eta_queue_review_help), size = 13, color = etaUi.secondary)

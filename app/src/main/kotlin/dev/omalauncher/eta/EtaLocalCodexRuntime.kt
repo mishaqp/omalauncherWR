@@ -26,7 +26,7 @@ import kotlinx.coroutines.selects.selectUnbiased
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal data class EtaLocalSteerRequest(val receiptId: String, val text: String)
+internal data class EtaLocalSteerRequest(val receiptId: String, val text: String, val quote: EtaQuote? = null)
 
 internal class EtaLocalCodexFailure(val reason: String) : IOException(reason)
 internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String, val continuation: String? = null) : IOException(reason)
@@ -246,7 +246,8 @@ internal class EtaLocalCodexRuntime(
                     is ConsoleInput.Steer -> {
                         val request = input.request
                         if (pendingReceipt == request.receiptId) continue
-                        if (safeProtocol { protocol.steer(receiptId = request.receiptId, text = request.text) }) {
+                        val input = request.quote?.promptWith(request.text) ?: request.text
+                        if (safeProtocol { protocol.steer(receiptId = request.receiptId, text = input) }) {
                             pendingReceipt = request.receiptId
                         } else {
                             withContext(caller) { onEvent(EtaLocalCodexEvent.SteerResult(request.receiptId, false)) }

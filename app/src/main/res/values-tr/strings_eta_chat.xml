@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Bağlam aynı Codex oturumunda sıkıştırıldı.</string>
     <string name="eta_context_codex_compact_unsupported">Bu Codex sürümü, mevcut oturumda bağlam sıkıştırmayı desteklemiyor.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex sıkıştırmayı onaylamadı. Sohbet geçmişi değişmedi.</string>
+    <string name="eta_quote_reply">Alıntıyla yanıtla</string>
+    <string name="eta_quote_jump">Alıntılanan mesaja git</string>
+    <string name="eta_quote_remove">Alıntıyı kaldır</string>
 </resources>

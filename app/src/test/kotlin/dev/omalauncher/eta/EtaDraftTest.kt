@@ -98,8 +98,10 @@ class EtaDraftTest {
     fun queuedMessageAndNewComposerTextReopenWithIndependentFiles() {
         val files = Files()
         val notes = EtaAttachment.Text("notes.md", "Queued file")
-        val followUp = EtaQueuedMessage(second, "Queued request", listOf(notes))
-        val draft = EtaDraft("Separate draft", listOf(EtaAttachment.Text("new.md", "A different file")), queued = followUp)
+        val quote = requireNotNull(etaQuote(listOf(EtaMessage("assistant", "Quoted source")), 0))
+        val followUp = EtaQueuedMessage(second, "Queued request", listOf(notes), quote)
+        val draft = EtaDraft("Separate draft", listOf(EtaAttachment.Text("new.md", "A different file")),
+            queued = followUp, quote = quote.copy(excerpt = "New quote"))
         files.open().save(id, draft)
 
         assertEquals(draft, files.open().load(id))

@@ -133,9 +133,12 @@ internal fun etaHistoryMessageKey(row: EtaMessage): String = sha256Hex(buildStri
     }
 }.encodeToByteArray())
 
-internal fun etaHistoryMessageIndex(hit: EtaHistoryHit, messages: List<EtaMessage>): Int? {
-    fun matches(index: Int) = messages.getOrNull(index)?.let(::etaHistoryMessageKey) == hit.messageKey
-    if (matches(hit.messageIndex)) return hit.messageIndex
+internal fun etaHistoryMessageIndex(hit: EtaHistoryHit, messages: List<EtaMessage>): Int? =
+    etaHistoryMessageIndex(hit.messageIndex, hit.messageKey, messages)
+
+internal fun etaHistoryMessageIndex(savedIndex: Int, messageKey: String, messages: List<EtaMessage>): Int? {
+    fun matches(index: Int) = messages.getOrNull(index)?.let(::etaHistoryMessageKey) == messageKey
+    if (matches(savedIndex)) return savedIndex
     var match: Int? = null
     for (index in messages.indices) {
         if (!matches(index)) continue

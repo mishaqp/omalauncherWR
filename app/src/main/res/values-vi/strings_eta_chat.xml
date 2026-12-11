@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Đã nén ngữ cảnh trong cùng phiên Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Phiên bản Codex này không hỗ trợ nén ngữ cảnh trong phiên hiện tại.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex chưa xác nhận đã nén. Lịch sử trò chuyện không thay đổi.</string>
+    <string name="eta_quote_reply">Trả lời kèm trích dẫn</string>
+    <string name="eta_quote_jump">Chuyển đến tin nhắn được trích dẫn</string>
+    <string name="eta_quote_remove">Bỏ trích dẫn</string>
 </resources>

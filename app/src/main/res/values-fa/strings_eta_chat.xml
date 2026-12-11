@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">زمینه در همان نشست Codex فشرده شد.</string>
     <string name="eta_context_codex_compact_unsupported">این نسخهٔ Codex از فشرده‌سازی در نشست فعلی پشتیبانی نمی‌کند.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex فشرده‌سازی را تأیید نکرد. تاریخچهٔ گفت‌وگو تغییر نکرده است.</string>
+    <string name="eta_quote_reply">پاسخ با نقل‌قول</string>
+    <string name="eta_quote_jump">رفتن به پیام نقل‌شده</string>
+    <string name="eta_quote_remove">حذف نقل‌قول</string>
 </resources>

@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Contexte réduit dans la même session Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Cette version de Codex ne permet pas de réduire le contexte de la session en cours.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex n’a pas confirmé la réduction. L’historique du chat est inchangé.</string>
+    <string name="eta_quote_reply">Répondre avec une citation</string>
+    <string name="eta_quote_jump">Aller au message cité</string>
+    <string name="eta_quote_remove">Retirer la citation</string>
 </resources>

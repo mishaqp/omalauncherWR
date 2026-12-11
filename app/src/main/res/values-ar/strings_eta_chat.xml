@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">تم ضغط السياق في جلسة Codex نفسها.</string>
     <string name="eta_context_codex_compact_unsupported">لا يدعم هذا الإصدار من Codex ضغط السياق داخل الجلسة.</string>
     <string name="eta_context_codex_compact_unconfirmed">لم يؤكد Codex عملية الضغط. لم يتغير سجل المحادثة.</string>
+    <string name="eta_quote_reply">الرد باقتباس</string>
+    <string name="eta_quote_jump">الانتقال إلى الرسالة المقتبسة</string>
+    <string name="eta_quote_remove">إزالة الاقتباس</string>
 </resources>

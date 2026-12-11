@@ -65,6 +65,7 @@ internal data class EtaMessage(
     val journal: List<EtaToolCard> = emptyList(),
     val requestId: String? = null,
     val turnPlan: EtaTurnPlan? = null,
+    val quote: EtaQuote? = null,
 )
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()

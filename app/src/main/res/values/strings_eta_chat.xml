@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Context compacted in the same Codex session.</string>
     <string name="eta_context_codex_compact_unsupported">This version of Codex does not support in-session compaction.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex did not confirm compaction. The chat history is unchanged.</string>
+    <string name="eta_quote_reply">Reply with a quote</string>
+    <string name="eta_quote_jump">Jump to quoted message</string>
+    <string name="eta_quote_remove">Remove quote</string>
 </resources>

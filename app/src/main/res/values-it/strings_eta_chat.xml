@@ -348,4 +348,7 @@
     <string name="eta_context_codex_compact_done">Contesto compattato nella stessa sessione Codex.</string>
     <string name="eta_context_codex_compact_unsupported">Questa versione di Codex non supporta la compattazione nella sessione attuale.</string>
     <string name="eta_context_codex_compact_unconfirmed">Codex non ha confermato la compattazione. La cronologia della chat non è cambiata.</string>
+    <string name="eta_quote_reply">Rispondi con una citazione</string>
+    <string name="eta_quote_jump">Vai al messaggio citato</string>
+    <string name="eta_quote_remove">Rimuovi la citazione</string>
 </resources>
