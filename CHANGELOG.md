@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.19.0-oml.30 (versionCode 158)
+
+- Reduce delays in Codex and Qwen, handle pending Codex approvals and keep streamed API replies intact.
+- Keep new messages, attachments and chat controls in view when the keyboard opens. Show connection changes and make interrupted tasks easier to resume.
+- Improve history and model search. Keep Qwen answers and selected handoff files in memory while switching views.
+
 ## 1.19.0-oml.29 (versionCode 157)
 
 - Warm up Codex while typing and reuse its session across messages. Show startup, network retries and the first model response in the chat diagnostics.
