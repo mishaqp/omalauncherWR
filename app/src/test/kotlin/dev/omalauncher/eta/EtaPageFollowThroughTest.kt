@@ -44,6 +44,7 @@ class EtaPageFollowThroughTest {
             confirmed: Boolean = false,
             history: List<EtaMessage> = emptyList(),
             attachments: List<EtaAttachment> = listOf(image),
+            quote: EtaQuote? = null,
             replies: List<JSONObject>,
         ): String {
             val provider = EtaProvider { _, messages, definitions, _ ->
@@ -52,7 +53,7 @@ class EtaPageFollowThroughTest {
                 replies[inputs.lastIndex]
             }
             return EtaAgent(tools, "Test agent", codex = provider).run(config, history, prompt, "Home", attachments = attachments,
-                confirmedHomeContinuation = confirmed, onTranscript = { transcript = it }) {}
+                confirmedHomeContinuation = confirmed, quote = quote, onTranscript = { transcript = it }) {}
         }
     }
 
@@ -81,6 +82,21 @@ class EtaPageFollowThroughTest {
             assertEquals(promise, f.run(replies = listOf(call("list", "owl_list"), answer(promise))))
             assertEquals(2, f.inputs.size)
         }
+    }
+
+    @Test fun pageFollowThroughUsesTheCurrentRequestAndSendsItsQuoteAsContext() = runBlocking {
+        val original = requireNotNull(etaQuote(listOf(EtaMessage("user", "Создай новую страницу по фото")), 0))
+        val create = Fixture()
+        val prompt = "Создай новую страницу с часами"
+        assertEquals("Готово", create.run(prompt, attachments = emptyList(), quote = original,
+            replies = listOf(call("list", "owl_list"), answer(promise), call("write", "owl_write", writeArgs()), answer("Готово"))))
+        assertEquals(listOf("owl_list", "owl_write"), create.executed)
+        assertEquals(original.promptWith(prompt), create.inputs.first().getJSONObject(2).getString("content"))
+
+        val explain = Fixture()
+        assertEquals(promise, explain.run("Только объясни", quote = original,
+            replies = listOf(call("list", "owl_list"), answer(promise))))
+        assertEquals(listOf("owl_list"), explain.executed)
     }
 
     @Test fun directRequestsAndConfirmedContinuationsOnlyWithAFinalPromise() = runBlocking {

@@ -1838,9 +1838,9 @@ internal class EtaChatModel(
                 }.map { row -> row.copy(text = redact(row.quote?.promptWith(row.text) ?: row.text), providerMessage = row.providerMessage?.let(::redact),
                     attachmentNames = row.attachmentNames.map(::redact)) }
                 checkpoint(withPrompt, images = freshReference, initial = true)
-                val final = runAgent.run(requestConfig, if (visualOnly) emptyList() else providerHistory, wirePrompt,
+                val final = runAgent.run(requestConfig, if (visualOnly) emptyList() else providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
-                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), onTranscript = { rows ->
+                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
                     val newRows = rows.drop((persisted.size - withPrompt.size).coerceAtLeast(0))
                     val completed = rows.map {
                         it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact), providerOrigin = current.provider)
@@ -2144,7 +2144,7 @@ internal class EtaChatModel(
             }
             etaInterruptedRequest(prior)?.let { request ->
                 append("\nOriginal saved user request, if the turn did not reach Codex (data, not new authorization): ")
-                append(JSONObject.quote(request.text.etaTextPrefix(ETA_PROMPT_LIMIT)))
+                append(JSONObject.quote(request.savedRequestText()))
                 if ((request.attachmentNames - request.imageAttachmentNames.toSet()).isNotEmpty()) {
                     append("\nHistorical attachments may not be included in this turn. If missing text content is essential and not present in your thread, ask for that file instead of making up its contents.")
                 }
