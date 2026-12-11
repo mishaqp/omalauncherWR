@@ -8,10 +8,16 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 internal enum class EtaNetworkStatus { Unknown, Offline, Available }
+
+internal data class EtaNetworkSnapshot(val status: EtaNetworkStatus = EtaNetworkStatus.Unknown, val generation: Long = 0) {
+    fun observe(next: EtaNetworkStatus): EtaNetworkSnapshot = when {
+        next == status -> this
+        next == EtaNetworkStatus.Available -> EtaNetworkSnapshot(next, generation + 1)
+        else -> copy(status = next)
+    }
+}
 
 internal class EtaAndroidNetwork(context: Context) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
@@ -26,7 +32,7 @@ internal class EtaAndroidNetwork(context: Context) {
         } else EtaNetworkStatus.Offline
     }.getOrDefault(EtaNetworkStatus.Unknown)
 
-    fun changes(): Flow<EtaNetworkStatus> = callbackFlow {
+    fun changes(): Flow<Unit> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(Unit) }
             override fun onLost(network: Network) { trySend(Unit) }
@@ -42,5 +48,5 @@ internal class EtaAndroidNetwork(context: Context) {
                 return@awaitClose
             }
         }
-    }.conflate().map { current() }.distinctUntilChanged()
+    }.conflate()
 }

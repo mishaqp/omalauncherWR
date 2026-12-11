@@ -62,7 +62,8 @@ internal class EtaChatModel(
     @Volatile private var visible = false
     private val attachmentContext = context.applicationContext
     private val connectivity = EtaAndroidNetwork(attachmentContext)
-    private var networkStatus by mutableStateOf(EtaNetworkStatus.Unknown)
+    private var networkSnapshot by mutableStateOf(EtaNetworkSnapshot())
+    private val networkStatus get() = networkSnapshot.status
     private var networkWatch: Job? = null
     private val drafts = attachmentContext.getSharedPreferences("eta-composer-drafts", Context.MODE_PRIVATE)
     private val focusPrefs = attachmentContext.getSharedPreferences("eta-chat-focus", Context.MODE_PRIVATE)
@@ -504,7 +505,7 @@ internal class EtaChatModel(
         }
     }
 
-    private fun readNetworkStatus(): EtaNetworkStatus = connectivity.current().also { networkStatus = it }
+    private fun readNetworkStatus(): EtaNetworkStatus = connectivity.current().also { networkSnapshot = networkSnapshot.observe(it) }
 
     private fun reconnectCandidate(): EtaQueuedMessage? = queuedMessage?.takeIf {
         it.shouldSendOnReconnect(transcript, networkStatus, visible,
@@ -514,16 +515,16 @@ internal class EtaChatModel(
     private fun watchNetwork(): Job = viewModelScope.launch {
         launch {
             connectivity.changes().collect {
-                networkStatus = it
-                if (it == EtaNetworkStatus.Available && notice == R.string.eta_codex_wait_to_continue) notice = null
+                if (readNetworkStatus() == EtaNetworkStatus.Available && notice == R.string.eta_codex_wait_to_continue) notice = null
             }
         }
-        var attempted: String? = null
-        snapshotFlow { networkStatus to reconnectCandidate()?.id }.collect { (network, id) ->
-            if (network != EtaNetworkStatus.Available) attempted = null
-            if (id != null && id != attempted) reconnectCandidate()?.takeIf { it.id == id }?.let {
-                attempted = id
-                send(resumeSaved = false, queued = it, reconnect = true)
+        var attempted: Pair<Long, String>? = null
+        snapshotFlow { reconnectCandidate()?.let { networkSnapshot.generation to it.id } }.collect { offer ->
+            if (offer != null && offer != attempted && offer.first == networkSnapshot.generation) {
+                reconnectCandidate()?.takeIf { it.id == offer.second }?.let {
+                    attempted = offer
+                    send(resumeSaved = false, queued = it, reconnect = true)
+                }
             }
         }
     }
