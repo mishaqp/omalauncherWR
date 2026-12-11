@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.R
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +22,15 @@ class EtaChatContextTest {
         val files = mutableMapOf<String, String>()
         return EtaConversationArchive("history.bin", { name, _ -> files[name] },
             { name, text -> files[name] = text }, { name -> files.remove(name) })
+    }
+
+    @Test
+    fun codexCompactionCanBeReopenedWhileEditingIsLockedEvenWithoutALocalBrief() {
+        assertNull(etaContextActionTitle(canCompact = false, hasBrief = false, hasCodexStatus = false))
+        assertEquals(R.string.eta_context_brief, etaContextActionTitle(false, true, false))
+        assertEquals(R.string.eta_context_compact, etaContextActionTitle(true, false, false))
+        assertEquals(R.string.eta_context_compact, etaContextActionTitle(false, false, true))
+        assertEquals(R.string.eta_context_compact, etaContextActionTitle(false, true, true))
     }
 
     @Test

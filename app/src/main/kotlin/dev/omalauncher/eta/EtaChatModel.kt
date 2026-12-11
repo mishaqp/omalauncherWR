@@ -155,6 +155,9 @@ internal class EtaChatModel(
         private set
     var compactingInCodex by mutableStateOf(false)
         private set
+    @get:StringRes
+    var codexCompactionResult by mutableStateOf<Int?>(null)
+        private set
     var signingIn by mutableStateOf(false)
         private set
     var running by mutableStateOf(false)
@@ -355,6 +358,7 @@ internal class EtaChatModel(
                 val committed = withinStore { store.archive.compactContext(sessionId, expected, brief) }.getOrThrow()
                 revision = committed.revision
                 localChat = localChat?.copy(threadId = null)
+                codexCompactionResult = null
                 referenceOverride = false
                 checkpointImages = emptyList()
                 lastStep = null
@@ -379,16 +383,18 @@ internal class EtaChatModel(
         }
     }
 
-    fun compactInCodex(completed: (Int?) -> Unit) {
+    fun compactInCodex() {
+        if (compactingInCodex) return
         val local = localChat
         val thread = local?.threadId
         if (!canCompactInCodex || local == null || thread == null) {
-            completed(if (archAvailable) R.string.eta_chat_history_changed else R.string.eta_console_linux_stopped)
+            codexCompactionResult = if (archAvailable) R.string.eta_chat_history_changed else R.string.eta_console_linux_stopped
             return
         }
         val expected = revision
         val folder = workspace
         saving = true
+        codexCompactionResult = null
         compactingInCodex = true
         codexCompactionJob = viewModelScope.launch {
             suspend fun verifyHistory() {
@@ -396,30 +402,31 @@ internal class EtaChatModel(
                 if (snapshot.revision != expected || snapshot.localCodex != local || snapshot.inFlight ||
                     snapshot.workspace != folder) throw EtaHistoryConflict()
             }
-            var issue: Int? = null
+            var result = R.string.eta_context_codex_compact_unconfirmed
             try {
                 verifyHistory()
                 console.compactCodex(sessionId, thread, folder, local.restoreCliPermissions, local.fullArchAccess)
                 verifyHistory()
+                result = R.string.eta_context_codex_compact_done
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(sessionId)
-                issue = R.string.eta_chat_history_changed
+                result = R.string.eta_chat_history_changed
             } catch (failure: EtaLocalCodexFailure) {
-                issue = when (failure.reason) {
+                result = when (failure.reason) {
                     "compact_unsupported" -> R.string.eta_context_codex_compact_unsupported
                     "compact_failed", "compact_unconfirmed", "process_exited" -> R.string.eta_context_codex_compact_unconfirmed
                     else -> consoleError(failure.reason)
                 }
             } catch (_: Exception) {
-                issue = R.string.eta_chat_storage_error
+                result = R.string.eta_chat_storage_error
             } finally {
+                codexCompactionResult = result
                 codexCompactionJob = null
                 compactingInCodex = false
                 saving = false
             }
-            completed(issue)
         }
     }
 
@@ -1360,6 +1367,7 @@ internal class EtaChatModel(
         pendingSteer = null
         if (!resumeSaved) steerNotice = null
         running = true
+        codexCompactionResult = null
         directory.updateStatus(id, EtaHistoryStatus.Running)
         outgoingImageSet = imageSetId?.let { it to sentImages }
         telemetry = EtaRunTelemetry(submittedAt, image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
@@ -1907,6 +1915,7 @@ internal class EtaChatModel(
         checkpoint: List<EtaAttachment.Image> = emptyList(),
     ) {
         activeConversationId = id.takeIf { snapshot.revision != null }
+        codexCompactionResult = null
         focusOverride = activeConversationId?.let { EtaChatFocus.decode(focusPrefs.getString(it, null)) }
         revision = snapshot.revision
         archivedProfileKey = snapshot.profileKey

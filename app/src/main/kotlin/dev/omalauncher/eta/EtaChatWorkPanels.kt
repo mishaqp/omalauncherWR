@@ -26,6 +26,12 @@ import kotlinx.coroutines.CancellationException
 
 internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery }
 
+internal fun etaContextActionTitle(canCompact: Boolean, hasBrief: Boolean, hasCodexStatus: Boolean): Int? = when {
+    canCompact || hasCodexStatus -> R.string.eta_context_compact
+    hasBrief -> R.string.eta_context_brief
+    else -> null
+}
+
 @Composable
 internal fun EtaChatWorkPanels(
     model: EtaChatModel,
@@ -59,8 +65,9 @@ internal fun EtaChatWorkPanels(
                     }
                 }
                 item {
-                    val title = if (model.contextBrief != null && !model.canCompactContext) R.string.eta_context_brief else R.string.eta_context_compact
-                    EtaActionRow(stringResource(title), EtaIcon.Collapse, enabled = model.canCompactContext || model.contextBrief != null) {
+                    val title = etaContextActionTitle(model.canCompactContext, model.contextBrief != null,
+                        model.compactingInCodex || model.codexCompactionResult != null)
+                    EtaActionRow(stringResource(title ?: R.string.eta_context_compact), EtaIcon.Collapse, enabled = title != null) {
                         onPanel(EtaWorkPanel.Compact)
                     }
                 }
@@ -101,7 +108,6 @@ internal fun EtaChatWorkPanels(
 private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = false)) }
     var problem by remember { mutableStateOf<Int?>(null) }
-    var compactResult by remember { mutableStateOf<Int?>(null) }
     val editable = model.canCompactContext
     EtaMobileSheet(stringResource(R.string.eta_context_compact), onClose = onClose, onBack = onBack, secure = true) {
         LazyColumn(
@@ -113,20 +119,16 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
                 EtaActionRow(stringResource(R.string.eta_context_codex_compact), EtaIcon.Collapse,
                     detail = stringResource(R.string.eta_context_codex_compact_explain), enabled = model.canCompactInCodex) {
                     problem = null
-                    compactResult = null
-                    model.compactInCodex { error ->
-                        if (error == null) compactResult = R.string.eta_context_codex_compact_done else problem = error
-                    }
+                    model.compactInCodex()
                 }
             }
             if (model.compactingInCodex) item {
                 EtaWorkHint(R.string.eta_context_codex_compact_running)
-                EtaPill(stringResource(R.string.files_cancel)) {
-                    model.cancelCodexCompaction()
-                    compactResult = R.string.eta_chat_cancelled
-                }
+                EtaPill(stringResource(R.string.files_cancel), onClick = model::cancelCodexCompaction)
             }
-            compactResult?.let { result -> item { EtaWorkHint(result) } }
+            model.codexCompactionResult?.let { result -> item {
+                if (result == R.string.eta_context_codex_compact_done) EtaWorkHint(result) else EtaWorkProblem(result)
+            } }
             if (problem != null) item { EtaWorkProblem(problem) }
             item { EtaWorkHint(R.string.eta_context_explain) }
             item {
