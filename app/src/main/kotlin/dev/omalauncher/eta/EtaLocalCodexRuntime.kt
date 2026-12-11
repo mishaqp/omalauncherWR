@@ -64,6 +64,7 @@ internal class EtaLocalCodexRuntime(
         ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>? = { null },
         visualOnly: Boolean = false,
         workshopOnly: Boolean = false,
+        catalogue: EtaConsoleCatalogue? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -76,7 +77,10 @@ internal class EtaLocalCodexRuntime(
                     inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
             }
             pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools) {
-                safeProtocol { protocol.configuredTurn(prompt, attachments, settings) }
+                safeProtocol {
+                    if (protocol is EtaLocalCodexProtocol) protocol.configuredTurn(prompt, attachments, settings, catalogue)
+                    else protocol.configuredTurn(prompt, attachments, settings)
+                }
             }
         }
     }

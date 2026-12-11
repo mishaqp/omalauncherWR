@@ -141,10 +141,23 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         sendTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
     }
 
-    @Synchronized
     override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+        configuredTurn(prompt, attachments, settings, catalogue = null)
+    }
+
+    @Synchronized
+    fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?) {
         if (settings.isEmpty) return turn(prompt, attachments)
         check(state == State.Ready && !stopping && !compactionOnly && configured == null)
+        val switchingModel = settings.model != null && settings.model != options.model
+        val selected = catalogue?.model(settings.model)
+        if (!workshopOnly && (!switchingModel || settings.reasoning != null || selected != null)) {
+            sendTurn(prompt, attachments, settings.copy(
+                reasoning = settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel },
+                speed = settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" },
+            ))
+            return
+        }
         configured = ConfiguredTurn(prompt, attachments, settings)
         listModels()
     }

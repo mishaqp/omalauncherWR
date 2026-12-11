@@ -1664,10 +1664,14 @@ internal class EtaChatModel(
                         showLocalTranscript()
                     }
                     var continuation: String? = null
+                    val catalogue = consoleCatalogue.takeIf {
+                        originalLocal.agent == EtaConsoleAgent.Codex && !visualOnly &&
+                            consoleOptionsKey == ConsoleOptionsKey(EtaConsoleAgent.Codex, folder, null)
+                    }
                     val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
                         scrub(consoleContext), wirePrompt, outgoing,
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
-                        fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, onEvent = { event ->
+                        fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, catalogue = catalogue, onEvent = { event ->
                             val receivedAt = SystemClock.elapsedRealtime()
                             if (localTiming?.record(event, receivedAt) == true) publishTiming()
                             if (event == EtaLocalCodexEvent.TurnAccepted || event == EtaLocalCodexEvent.TurnActive ||
