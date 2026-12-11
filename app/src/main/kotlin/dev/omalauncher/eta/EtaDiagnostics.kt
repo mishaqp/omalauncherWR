@@ -22,7 +22,7 @@ import org.json.JSONObject
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
     Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
-    ProviderRejected, ProviderUnavailable, ContextLimit, TurnRejected, TurnFailed, EmptyReply, Other;
+    ProviderRejected, ProviderUnavailable, CliUnavailable, InputLimit, ContextLimit, ThreadOpen, TurnRejected, TurnFailed, EmptyReply, Other;
 
     companion object {
         fun fromHttpStatus(status: Int): EtaDiagnosticsIssue = when (status) {
@@ -61,11 +61,25 @@ internal enum class EtaDiagnosticsIssue {
             }
         }
 
+        fun fromCodexRpcError(error: JSONObject?): EtaDiagnosticsIssue? {
+            if (error == null) return null
+            fromCodexError(error)?.let { return it }
+            val data = error.optJSONObject("data")
+            return when {
+                error.opt("code") == -32001 -> Busy
+                data?.opt("reason") == "serverShuttingDown" -> CliUnavailable
+                data?.opt("input_error_code") == "input_too_large" -> InputLimit
+                else -> null
+            }
+        }
+
         fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
             "startup_timeout" -> StartupTimeout
             "turn_timeout" -> TurnTimeout
             "resume_failed", "resume_mismatch", "invalid_thread" -> Resume
             "linux_stopped" -> Arch
+            "launch_failed" -> CliUnavailable
+            "thread_failed" -> ThreadOpen
             "codex_missing", "qwen_missing", "agent_missing", "command_missing" -> CliMissing
             "workspace_missing" -> Workspace
             "thread_busy", "lock_unavailable" -> Busy

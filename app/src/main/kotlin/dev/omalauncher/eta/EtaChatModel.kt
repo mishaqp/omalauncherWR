@@ -2071,12 +2071,15 @@ internal class EtaChatModel(
                     streamed = ""
                     val endedAt = SystemClock.elapsedRealtime()
                     telemetry = telemetry?.copy(ended = endedAt, outcome = outcome)
-                    telemetry?.let { diagnostic.update(it, diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }) }
+                    val issue = diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }
+                    telemetry?.let { diagnostic.update(it, issue) }
                     if (originalLocal != null) telemetry?.let { timing ->
                         val readyMs = timing.agentReady?.minus(timing.began)
                         val firstMs = timing.firstReply?.minus(timing.began)
                         Log.i("EtaLocalTiming", "agent=${originalLocal.agent.bin} outcome=${outcome.name} total_ms=${endedAt - timing.began} " +
                             "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivity?.millisAt(endedAt)} " +
+                            "turn_sent_ms=${timing.turnSent?.minus(timing.began)} turn_accepted_ms=${timing.turnAccepted?.minus(timing.began)} " +
+                            "retry_count=${timing.retryCount} last_retry_issue=${timing.retryIssue?.name} issue=${issue?.name} " +
                             "qwen_open=${timing.qwenOpen?.method}")
                     }
                     if (outcome == EtaRunOutcome.Completed) confirmQueuedDelivery()

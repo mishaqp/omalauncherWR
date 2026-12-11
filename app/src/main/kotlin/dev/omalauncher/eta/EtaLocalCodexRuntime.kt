@@ -363,7 +363,7 @@ internal class EtaLocalCodexRuntime(
         }
         val pipes = ConsolePipes(process)
         val protocol = when (agent) {
-            EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(workshopOnly, pipes::write)
+            EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(workshopOnly, pipes::writeTurn, pipes::write)
             EtaConsoleAgent.Qwen -> EtaQwenProtocol(pipes::write)
         }
         return AgentProcess(pipes, protocol)
@@ -408,17 +408,11 @@ internal class EtaLocalCodexRuntime(
         var control = steering
         var pendingReceipt: String? = null
         var lastServerInput = started
-        suspend fun publishTurnSent() {
-            if ((protocol as? EtaLocalCodexProtocol)?.takeTurnSent() == true) {
-                withContext(caller) { onEvent(EtaLocalCodexEvent.TurnSent) }
-            }
-        }
-        suspend fun startReady() {
+        fun startReady() {
             if (ready) throw EtaLocalCodexFailure("protocol_error")
             ready = true
             ensureActive()
             startTurn()
-            publishTurnSent()
         }
         suspend fun receive(): ConsoleInput {
             val requests = control ?: return pipes.incoming.receive()
@@ -448,6 +442,9 @@ internal class EtaLocalCodexRuntime(
                 }
                 when (input) {
                     ConsoleInput.SteeringClosed -> control = null
+                    is ConsoleInput.TurnWritten -> (protocol as? EtaLocalCodexProtocol)?.turnWritten(input.id)?.let { event ->
+                        withContext(caller) { onEvent(event) }
+                    }
                     is ConsoleInput.Steer -> {
                         val request = input.request
                         if (pendingReceipt == request.receiptId) continue
@@ -475,7 +472,6 @@ internal class EtaLocalCodexRuntime(
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
                     is ConsoleInput.Line -> {
                         val events = safeProtocol { protocol.read(input.text) }
-                        publishTurnSent()
                         for (event in events) {
                             if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
                             if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
@@ -532,6 +528,7 @@ internal fun etaConsoleArguments(agent: EtaConsoleAgent, visualOnly: Boolean): L
 private sealed interface ConsoleInput {
     class Steer(val request: EtaLocalSteerRequest) : ConsoleInput
     data object SteeringClosed : ConsoleInput
+    class TurnWritten(val id: Int) : ConsoleInput
     class Line(val text: String) : ConsoleInput
     class Answer(val token: Any, val id: String, val allow: Boolean) : ConsoleInput
     class QuestionAnswer(val token: Any, val id: String, val question: EtaQuestionnaire, val answers: Map<Int, String>?) : ConsoleInput
@@ -551,8 +548,9 @@ private sealed interface ConsoleInput {
 private const val CONSOLE_FRAME_LIMIT = 2 * 1024 * 1024
 
 private class ConsolePipes(private val process: Process) {
+    private data class Frame(val line: String, val turnRequestId: Int?)
     val incoming = Channel<ConsoleInput>(12)
-    private val outgoing = Channel<String>(12)
+    private val outgoing = Channel<Frame>(12)
     private val workers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var unhealthy = false
     val canReuse get() = !unhealthy && process.isAlive
@@ -574,10 +572,11 @@ private class ConsolePipes(private val process: Process) {
         workers.launch {
             try {
                 process.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
-                    for (line in outgoing) {
-                        writer.write(line)
+                    for (frame in outgoing) {
+                        writer.write(frame.line)
                         writer.write("\n")
                         writer.flush()
+                        frame.turnRequestId?.let { incoming.send(ConsoleInput.TurnWritten(it)) }
                     }
                 }
             } catch (_: IOException) {
@@ -587,9 +586,12 @@ private class ConsolePipes(private val process: Process) {
         }
     }
 
-    fun write(line: String) {
+    fun write(line: String) = enqueue(line, null)
+    fun writeTurn(id: Int, line: String) = enqueue(line, id)
+
+    private fun enqueue(line: String, turnRequestId: Int?) {
         if (line.length > CONSOLE_FRAME_LIMIT || line.toByteArray().size > CONSOLE_FRAME_LIMIT) throw EtaLocalCodexFailure("frame_too_large")
-        if (!outgoing.trySend(line.trimEnd('\r', '\n')).isSuccess) throw EtaLocalCodexFailure("write_failed")
+        if (!outgoing.trySend(Frame(line.trimEnd('\r', '\n'), turnRequestId)).isSuccess) throw EtaLocalCodexFailure("write_failed")
     }
 
     private fun failedPipe(): ConsoleInput = if (process.waitFor(250, TimeUnit.MILLISECONDS)) {

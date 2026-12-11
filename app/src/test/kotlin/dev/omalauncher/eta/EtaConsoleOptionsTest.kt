@@ -49,8 +49,9 @@ class EtaConsoleOptionsTest {
         val protocol = codexReady()
         protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("gpt-6.2-sol", "ultra", "priority"))
         assertEquals("turn/start", method())
-        assertTrue(protocol.takeTurnSent())
-        assertFalse(protocol.takeTurnSent())
+        val turn = frames.last().getInt("id")
+        assertEquals(EtaLocalCodexEvent.TurnSent, protocol.turnWritten(turn))
+        assertNull(protocol.turnWritten(turn))
         assertFalse(frames.any { it.optString("method") == "model/list" })
         assertEquals("gpt-6.2-sol", params().getString("model"))
         assertEquals("ultra", params().getString("effort"))
@@ -65,7 +66,7 @@ class EtaConsoleOptionsTest {
         assertEquals("old-model", params().getString("model"))
         val id = frames.last().getInt("id")
         val events = protocol.read("""{"id":$id,"error":{"code":-32602,"data":{"codexErrorInfo":"modelNotFound"}}}""")
-        assertTrue(events.single() is EtaLocalCodexEvent.Failed)
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.Options)), events)
         assertEquals(1, frames.count { it.optString("method") == "turn/start" })
     }
 
@@ -84,11 +85,11 @@ class EtaConsoleOptionsTest {
         val protocol = codexReady()
         protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("another-model"))
         assertEquals("model/list", method())
-        assertFalse(protocol.takeTurnSent())
+        assertNull(protocol.turnWritten(frames.last().getInt("id")))
         reply(protocol, """{"data":[{"model":"another-model","defaultReasoningEffort":"low",
             "supportedReasoningEfforts":[{"reasoningEffort":"low"}]}]}""")
         assertEquals("turn/start", method())
-        assertTrue(protocol.takeTurnSent())
+        assertEquals(EtaLocalCodexEvent.TurnSent, protocol.turnWritten(frames.last().getInt("id")))
         assertEquals("low", params().getString("effort"))
     }
 

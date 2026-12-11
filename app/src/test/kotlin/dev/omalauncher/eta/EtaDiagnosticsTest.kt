@@ -142,6 +142,17 @@ class EtaDiagnosticsTest {
         assertNull(EtaDiagnosticsIssue.fromCodexError(JSONObject().put("codexErrorInfo", secret)))
     }
 
+    @Test fun appServerErrorsUseStableCodesAndNeverUseTheErrorMessageAsEvidence() {
+        fun error(code: Int, data: JSONObject = JSONObject()) = JSONObject().put("code", code)
+            .put("message", "serverShuttingDown input_too_large").put("data", data)
+        assertEquals(EtaDiagnosticsIssue.Busy, EtaDiagnosticsIssue.fromCodexRpcError(error(-32001)))
+        assertEquals(EtaDiagnosticsIssue.CliUnavailable,
+            EtaDiagnosticsIssue.fromCodexRpcError(error(-32600, JSONObject().put("reason", "serverShuttingDown"))))
+        assertEquals(EtaDiagnosticsIssue.InputLimit,
+            EtaDiagnosticsIssue.fromCodexRpcError(error(-32602, JSONObject().put("input_error_code", "input_too_large"))))
+        assertNull(EtaDiagnosticsIssue.fromCodexRpcError(error(-32603)))
+    }
+
     private fun report(run: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) =
         EtaDiagnosticRun.capture("1.19.0-oml.26", 154, 36, EtaConsoleAgent.Qwen, EtaProviderId.CODEX, run, issue)
 

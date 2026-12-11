@@ -303,6 +303,33 @@ class EtaLocalCodexRuntimeTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun aWriteErrorBeforeThePromptReachesCodexIsNotReportedAsASentTurn() = runBlocking {
+        val runtime = driver {
+            ProcessBuilder("python3", "-u", "-c", """
+                import json, os, sys, time
+                for line in sys.stdin:
+                    request = json.loads(line)
+                    if request['method'] == 'initialize':
+                        result = {}
+                    elif request['method'] == 'thread/start':
+                        os.close(0)
+                        result = {'thread': {'id': sys.argv[1]}}
+                    else:
+                        continue
+                    print(json.dumps({'id': request['id'], 'result': result}), flush=True)
+                    if request['method'] == 'thread/start':
+                        time.sleep(20)
+            """.trimIndent(), thread).start()
+        }
+        val events = mutableListOf<EtaLocalCodexEvent>()
+        val failure = try {
+            withTimeout(7_500) { runtime.ask(onEvent = { events += it }) }
+            error("Expected the closed stdin to reject the write")
+        } catch (failure: EtaLocalCodexFailure) { failure }
+        assertEquals("write_failed", failure.reason)
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), events)
+    }
+
     @Test fun typingKeepsTheSameIdleProcessAliveUntilTypingStops() = runBlocking {
         val dir = Files.createTempDirectory("eta-typing-idle").toFile()
         val requests = File(dir, "calls.jsonl")
