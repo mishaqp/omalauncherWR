@@ -376,6 +376,7 @@ internal class EtaChatModel(
             try {
                 val committed = withinStore { store.archive.compactContext(sessionId, expected, brief) }.getOrThrow()
                 revision = committed.revision
+                if (localChat?.threadId != null) discardWarmCodex()
                 localChat = localChat?.copy(threadId = null)
                 codexCompactionResult = null
                 referenceOverride = false
@@ -1202,7 +1203,7 @@ internal class EtaChatModel(
     }
 
     private suspend fun closeWarmCodex() {
-        discardWarmCodex()
+        codexWarmAt = null
         codexWarmJob?.cancelAndJoin()
         console.closeWarm()
     }

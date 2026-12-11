@@ -303,6 +303,28 @@ class EtaLocalCodexRuntimeTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun typingKeepsTheSameIdleProcessAliveUntilTypingStops() = runBlocking {
+        val dir = Files.createTempDirectory("eta-typing-idle").toFile()
+        val requests = File(dir, "calls.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = EtaLocalCodexRuntime({ true }, { fixtureCodex(requests).also(processes::add) },
+            { it.destroyForcibly() }, warmIdleTimeoutMs = 1_500)
+        try {
+            runtime.warm(chat, dir.path)
+            repeat(4) {
+                delay(475)
+                runtime.warm(chat, dir.path)
+            }
+            assertEquals(1, processes.size)
+            assertTrue(processes.single().isAlive)
+            assertTrue(processes.single().waitFor(5, TimeUnit.SECONDS))
+            assertEquals(listOf("initialize"), requests.readLines().map { JSONObject(it).getString("method") })
+        } finally {
+            runtime.closeWarm()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun prewarmInitializesWithoutSendingAndKeepsTheSameThreadForTheNextRequest() = runBlocking {
         val directory = Files.createTempDirectory("eta-warm-codex").toFile()
         val requests = File(directory, "requests.jsonl")

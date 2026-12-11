@@ -71,7 +71,10 @@ internal class EtaLocalCodexRuntime(
             warmLock.withLock {
                 if (!running() || borrowedCodex || generation != warmGeneration.get()) return@withLock
                 val idle = idleCodex
-                if (idle?.scope == scope && idle.generation == generation && idle.agent.pipes.canReuse) return@withLock
+                if (idle?.scope == scope && idle.generation == generation && idle.agent.pipes.canReuse) {
+                    keepIdle(idle)
+                    return@withLock
+                }
                 removeIdle()?.agent?.let { closeAgent(it, interrupt = false) }
                 ensureActive()
                 if (generation != warmGeneration.get()) return@withLock
@@ -118,11 +121,12 @@ internal class EtaLocalCodexRuntime(
     }
 
     private fun keepIdle(codex: WarmCodex) {
+        codex.expiry?.cancel()
         idleCodex = codex
         codex.expiry = warmWorker.launch {
             delay(warmIdleTimeoutMs)
             warmLock.withLock {
-                if (idleCodex !== codex) return@withLock
+                if (idleCodex !== codex || codex.expiry !== coroutineContext[Job]) return@withLock
                 idleCodex = null
                 codex.expiry = null
                 try {
@@ -165,7 +169,7 @@ internal class EtaLocalCodexRuntime(
         val noTools = visualOnly || workshopOnly
         if (retainCodex && agent == EtaConsoleAgent.Codex && !noTools) {
             val scope = WarmScope(conversationId, folder)
-            return withWarmCodex(scope, resume, instructions, inheritApprovalOnResume, fullAccess, settings) { codex, initialReady ->
+            return withWarmCodex(scope, warmGeneration.get(), resume, instructions, inheritApprovalOnResume, fullAccess, settings) { codex, initialReady ->
                 pump(codex.agent.pipes, codex.protocol, caller, { event ->
                     if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                     onEvent(event)
@@ -189,6 +193,7 @@ internal class EtaLocalCodexRuntime(
 
     private suspend fun withWarmCodex(
         scope: WarmScope,
+        generation: Long,
         resume: String?,
         instructions: String,
         inheritApprovalOnResume: Boolean,
@@ -196,7 +201,6 @@ internal class EtaLocalCodexRuntime(
         settings: EtaConsoleSettings,
         operation: suspend (WarmCodex, EtaLocalCodexEvent.Ready?) -> String,
     ): String = withContext(Dispatchers.IO) {
-        val generation = warmGeneration.get()
         val restoreFromGuest = resume != null && inheritApprovalOnResume && !fullAccess
         val codex = warmLock.withLock {
             ensureActive()
