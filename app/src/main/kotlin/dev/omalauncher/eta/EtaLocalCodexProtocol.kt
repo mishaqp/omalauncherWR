@@ -309,6 +309,9 @@ internal class EtaLocalCodexProtocol(
     }
 
     @Synchronized
+    fun isPendingApproval(id: String): Boolean = id in approvals
+
+    @Synchronized
     override fun answer(id: String, allow: Boolean): Boolean {
         if (stopping || state != State.Running) return false
         val rpc = approvals.remove(id) ?: return false
@@ -362,7 +365,12 @@ internal class EtaLocalCodexProtocol(
         val rpc = message.opt("id")?.takeIf { it is Int || it is Long || it is String && it.length <= 256 }
         if (method == "serverRequest/resolved") {
             val resolved = params.opt("requestId")
-            if (params.opt("threadId") == thread) approvals.entries.removeAll { it.value == resolved }
+            if (params.opt("threadId") == thread && resolved != null) {
+                approvals.entries.removeAll { it.value == resolved }
+                if (state == State.Starting) {
+                    early.removeAll { it.opt("id") == resolved && it.optString("method") in APPROVALS }
+                }
+            }
             return emptyList()
         }
         if (rpc != null && method !in APPROVALS) {

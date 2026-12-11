@@ -230,11 +230,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             if (model.streamed.isNotEmpty()) item { EtaTimelineMessage(EtaMessage("assistant", model.streamed)) }
             if (approval != null) item(key = "approval-${approval.id}") {
                 if (approval.question != null) {
-                    EtaQuestionCard(approval, onAnswer = { model.answerLocalQuestion(approval.id, it) })
+                    EtaQuestionCard(approval, onAnswer = { model.answerLocalQuestion(approval, it) })
                 } else {
-                    EtaPermissionCard(approval.detail) { allow ->
-                        if (model.localApproval?.id == approval.id) model.answerLocalApproval(allow)
-                    }
+                    EtaPermissionCard(approval.detail) { allow -> model.answerLocalApproval(approval, allow) }
                 }
             }
             item(key = "chat-bottom") { Spacer(Modifier.height(1.dp)) }

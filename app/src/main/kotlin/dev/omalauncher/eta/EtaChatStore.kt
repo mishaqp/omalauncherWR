@@ -29,6 +29,7 @@ private const val MAX_PROFILES = 128
 
 internal data class EtaProfiles(val selected: String?, val profiles: List<EtaConfig>) {
     val active: EtaConfig? get() = profiles.firstOrNull { it.profileKey == selected }
+    val distinctCredentials by lazy { profiles.distinctBy { Triple(it.apiKey, it.codex?.accessToken, it.codex?.refreshToken) } }
 }
 
 internal fun EtaProfiles.withCodexCatalog(session: EtaCodexSession, models: List<EtaCodexModel>, preferCodex: Boolean): EtaProfiles {

@@ -37,7 +37,11 @@ internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (Stri
     val dataLines = mutableListOf<String>()
 
     suspend fun dispatch(): Boolean {
-        val payload = dataLines.joinToString("\n")
+        val payload = when (dataLines.size) {
+            0 -> return true
+            1 -> dataLines[0]
+            else -> dataLines.joinToString("\n")
+        }
         dataLines.clear()
         if (payload.isBlank()) return true
         currentCoroutineContext().ensureActive()
@@ -45,16 +49,19 @@ internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (Stri
     }
 
     LimitedStream(stream).bufferedReader(Charsets.UTF_8).use { reader ->
+        var firstLine = true
         while (true) {
             currentCoroutineContext().ensureActive()
-            val line = reader.readLine()
-            if (line == null) {
+            val raw = reader.readLine()
+            if (raw == null) {
                 dispatch()
                 break
             }
+            val line = if (firstLine) raw.removePrefix("\uFEFF") else raw
+            firstLine = false
             when {
                 line.isEmpty() -> if (!dispatch()) break
-                line.startsWith("data:") -> dataLines += line.removePrefix("data:").removePrefix(" ")
+                line.startsWith("data:") -> dataLines += line.substring(if (line.getOrNull(5) == ' ') 6 else 5)
             }
         }
     }
@@ -96,24 +103,27 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
         if (!chunk.isNull("error")) throw IOException("Provider reported a streaming error")
         val choice = chunk.optJSONArray("choices")?.optJSONObject(0) ?: return@readProviderSse true
         if (!choice.isNull("finish_reason")) finishReason = choice.getString("finish_reason")
-        if (finishReason in setOf("error", "content_filter")) {
+        if (finishReason == "error" || finishReason == "content_filter") {
             throw IOException("The provider stopped this response")
         }
-        val delta = choice.optJSONObject("delta") ?: JSONObject()
+        val delta = choice.optJSONObject("delta") ?: return@readProviderSse finishReason == null
         if (!delta.isNull("refusal")) refused = true
         (delta.opt("content") as? String)?.takeIf(String::isNotEmpty)?.let {
             content.append(it)
             require(content.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
             onText(it)
         }
+        val priorReasoningLength = reasoning.length
         (delta.opt("reasoning_content") as? String)?.let {
             reasoningKey = "reasoning_content"
             reasoning.append(it)
         } ?: (delta.opt("reasoning") as? String)?.let(reasoning::append)
-        delta.optJSONArray("reasoning_details")?.let { parts ->
-            for (i in 0 until parts.length()) reasoningDetails.put(parts.getJSONObject(i))
+        val details = delta.optJSONArray("reasoning_details")
+        if (details != null) {
+            for (i in 0 until details.length()) reasoningDetails.put(details.getJSONObject(i))
         }
-        val deltaToolCalls = delta.optJSONArray("tool_calls") ?: JSONArray()
+        if (reasoning.length > priorReasoningLength || details != null && details.length() > 0) etaProviderProgress()
+        val deltaToolCalls = delta.optJSONArray("tool_calls") ?: return@readProviderSse finishReason == null
         for (i in 0 until deltaToolCalls.length()) {
             val item = deltaToolCalls.getJSONObject(i)
             val index = item.optInt("index", i)

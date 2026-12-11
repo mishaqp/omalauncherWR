@@ -400,6 +400,22 @@ class EtaLocalCodexProtocolTest {
             "type" to first.kind, "id" to "sh1", "commandActions" to actions, "exitCode" to 0))
     }
 
+    @Test fun aWithdrawnApprovalBeforeTheTurnAcknowledgementNeverReachesTheUser() {
+        ready()
+        link.turn("hello", emptyList())
+        val request = wire.last().get("id")
+        val command = scoped("itemId" to "sh", "command" to "pwd")
+        read("item/commandExecution/requestApproval", command, 17)
+        read("item/commandExecution/requestApproval", command, 18)
+        read("serverRequest/resolved", obj("threadId" to thread, "requestId" to 17))
+        read("serverRequest/resolved", obj("threadId" to "other", "requestId" to 18))
+        val events = reply(request, obj("turn" to obj("id" to turn)))
+        val pending = events.filterIsInstance<EtaLocalCodexEvent.Approval>().single()
+        assertTrue(link.answer(pending.id, false))
+        assertEquals(18, wire.last().getInt("id"))
+        assertTrue(wire.none { it.opt("id") == 17 })
+    }
+
     @Test fun approvalsAreOneShotScopedAndUnsupportedRequestsNeverGrantAnything() {
         running()
         val command = scoped("itemId" to "sh", "command" to "pwd", "cwd" to "/root")

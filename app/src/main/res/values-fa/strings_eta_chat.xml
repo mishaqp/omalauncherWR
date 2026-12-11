@@ -357,4 +357,5 @@
     <string name="eta_codex_network_retry">اتصال دوباره · %1$d</string>
     <string name="eta_codex_request_retry">تلاش دوباره · %1$d</string>
     <string name="eta_codex_network_interrupted">اتصال به Codex قطع شد. پیشرفت ذخیره شده است.</string>
+    <string name="eta_console_sign_in_required">در ترمینال Arch وارد حساب کاربری عامل شوید و دوباره تلاش کنید.</string>
 </resources>

@@ -357,4 +357,5 @@
     <string name="eta_codex_network_retry">Reconectando · %1$d</string>
     <string name="eta_codex_request_retry">Reintento · %1$d</string>
     <string name="eta_codex_network_interrupted">Se perdió la conexión con Codex. El progreso está guardado.</string>
+    <string name="eta_console_sign_in_required">Inicia sesión en el agente desde la terminal de Arch y vuelve a intentarlo.</string>
 </resources>

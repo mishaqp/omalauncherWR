@@ -78,18 +78,14 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
 
     override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
         check(phase == Phase.Ready && configured == null)
+        if (!images && attachments.any { it is EtaAttachment.Image }) throw EtaLocalCodexFailure("images_not_supported")
+        if (settings.isEmpty) return sendPrompt(prompt, attachments)
         configured = ConfiguredTurn(prompt, attachments, settings)
-        if (settings.isEmpty) {
-            configured = null
-            sendPrompt(prompt, attachments)
-        } else {
-            configureRequest()?.let { throw EtaLocalCodexFailure(it) }
-        }
+        configureRequest()?.let { throw EtaLocalCodexFailure(it) }
     }
 
     private fun sendPrompt(prompt: String, attachments: List<EtaAttachment>) {
         check(phase == Phase.Ready)
-        if (!images && attachments.any { it is EtaAttachment.Image }) throw EtaLocalCodexFailure("images_not_supported")
         val content = etaAttachmentMessage(
             if (instructions.isBlank()) prompt else "$instructions\n\nUser request:\n$prompt",
             attachments,
@@ -108,7 +104,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     }
 
     override fun read(line: String): List<EtaLocalCodexEvent> {
-        if (phase == Phase.Ended || phase == Phase.Limited || !line.startsWith('{')) return emptyList()
+        if (phase == Phase.Ended || phase == Phase.Limited || line.firstOrNull { !it.isWhitespace() } != '{') return emptyList()
         val message = runCatching { JSONObject(line) }.getOrNull() ?: return emptyList()
         if (message.optString("jsonrpc") != "2.0") return emptyList()
         val id = message.opt("id")
@@ -129,7 +125,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         }
         val call = pending.remove(id as? Int ?: return emptyList()) ?: return emptyList()
         if (message.has("error")) {
-            val code = message.optJSONObject("error")?.opt("code")
+            val error = message.optJSONObject("error")
+            val code = error?.opt("code")
+            if ((code == ACP_AUTH_REQUIRED || code == ACP_AUTH_REQUIRED.toLong()) &&
+                error.optJSONObject("data")?.optJSONArray("authMethods") != null) {
+                return fail("authentication_required")
+            }
             if (call == Request.Resume && canLoadSession &&
                 (code == ACP_METHOD_NOT_FOUND || code == ACP_METHOD_NOT_FOUND.toLong())) {
                 openSession(EtaQwenSessionOpen.Load)
@@ -196,6 +197,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             Request.Model, Request.Reasoning, Request.Speed -> {
                 val wanted = pendingValue
                 pendingValue = null
+                val previousEffort = reasoningSetting?.current
                 if (call == Request.Reasoning && result.optJSONArray("configOptions") == null) return fail("options_unavailable")
                 readOptions(result)
                 val applied = when (call) {
@@ -211,9 +213,11 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 if (call == Request.Reasoning && !resetReasoning && reasoningSetting?.choices?.none { it.id == wanted } != false) {
                     return fail("options_unavailable")
                 }
+                if (call == Request.Speed && configured?.settings?.reasoning != null && previousEffort != reasoningSetting?.current) {
+                    return fail("options_unavailable")
+                }
                 if (optionsOnly) options()
-                else configureRequest(skipReasoning = call == Request.Reasoning || call == Request.Speed)
-                    ?.let(::fail) ?: emptyList()
+                else configureRequest(after = call)?.let(::fail) ?: emptyList()
             }
             Request.Prompt -> {
                 phase = Phase.Ended
@@ -227,15 +231,16 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         }
     }
 
-    private fun configureRequest(skipReasoning: Boolean = false): String? {
+    private fun configureRequest(after: Request? = null): String? {
         val next = checkNotNull(configured)
         val model = next.settings.model
         val effort = next.settings.reasoning
         val speed = next.settings.speed
         if (model != null && model != currentModel) {
+            if (after != null) return "options_unavailable"
             return if (setOption(Request.Model, modelSetting, model)) null else "options_unavailable"
         }
-        if (!skipReasoning && effort != null) {
+        if (effort != null && (after == null || after == Request.Model)) {
             val setting = reasoningSetting ?: return "options_unavailable"
             if (effort != setting.current) {
                 return if (setOption(Request.Reasoning, setting, effort)) null else "options_unavailable"
@@ -482,4 +487,5 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         (0 until minOf(length(), 128)).mapNotNull { optJSONObject(it) }
 }
 
+private const val ACP_AUTH_REQUIRED = -32000
 private const val ACP_METHOD_NOT_FOUND = -32601

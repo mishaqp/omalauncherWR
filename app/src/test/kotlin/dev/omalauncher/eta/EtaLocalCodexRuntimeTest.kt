@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -32,6 +33,17 @@ class EtaLocalCodexRuntimeTest {
         onEvent: suspend (EtaLocalCodexEvent) -> Unit = {},
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
     ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(), onEvent = onEvent, approve = approve, agent = agent, steering = steering)
+
+    @Test fun flushingARequestWakesAnIdleReaderAndRestartsFastPolling() = runBlocking {
+        val writes = Channel<Unit>(Channel.CONFLATED)
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { etaWaitForConsoleOutput(writes, 60_000L) }
+        assertTrue(writes.trySend(Unit).isSuccess)
+        assertEquals(12L, withTimeout(5_000) { waiting.await() })
+        assertEquals(24L, etaWaitForConsoleOutput(writes, 12L))
+        repeat(2) { writes.trySend(Unit) }
+        assertEquals(12L, etaWaitForConsoleOutput(writes, 400L))
+        assertEquals(24L, etaWaitForConsoleOutput(writes, 12L))
+    }
 
     @Test fun compactsTheSavedThreadWithoutSendingAChatPrompt() = runBlocking {
         val directory = Files.createTempDirectory("eta-thread-compaction").toFile()
@@ -633,6 +645,47 @@ class EtaLocalCodexRuntimeTest {
                     assertEquals("decline", decision.readText())
                 }
             }
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun aResolvedCodexQuestionDismissesThePromptAndFreesTheNextOne() = runBlocking {
+        val dir = Files.createTempDirectory("eta-resolved-approval").toFile()
+        val shown = File(dir, "shown")
+        try {
+            val runtime = driver { ProcessBuilder("python3", "-u", "-c", """
+                import json, pathlib, sys, time
+                t = '$thread'
+                def send(o): print('  ' + json.dumps(o), flush=True)
+                for line in sys.stdin:
+                    o = json.loads(line)
+                    method = o.get('method')
+                    if method == 'initialize': send({'id':o['id'],'result':{}})
+                    if method == 'thread/start': send({'id':o['id'],'result':{'thread':{'id':t}}})
+                    if method == 'turn/start':
+                        send({'id':o['id'],'result':{'turn':{'id':'turn-1'}}})
+                        for rpc, command in [(77, 'pwd'), (78, 'date')]:
+                            send({'id':rpc,'method':'item/commandExecution/requestApproval',
+                                'params':{'threadId':t,'turnId':'turn-1','itemId':str(rpc),'command':command}})
+                        while not pathlib.Path(sys.argv[1]).exists(): time.sleep(.01)
+                        send({'method':'serverRequest/resolved','params':{'threadId':t,'requestId':77}})
+                    if method is None:
+                        if o.get('id') != 78 or o['result']['decision'] != 'decline': sys.exit(9)
+                        send({'method':'turn/completed','params':{'threadId':t,'turn':{'id':'turn-1','status':'completed',
+                            'items':[{'type':'agentMessage','id':'reply','text':'done'}]}}})
+            """.trimIndent(), shown.path).start() }
+            var dismissed = false
+            val result = withTimeout(7_500) {
+                runtime.ask(approve = {
+                    if (it.detail == "pwd") {
+                        shown.writeText("open")
+                        try { awaitCancellation() } finally { dismissed = true }
+                    }
+                    assertTrue(dismissed)
+                    assertEquals("date", it.detail)
+                    false
+                })
+            }
+            assertEquals("done", result)
         } finally { dir.deleteRecursively() }
     }
 

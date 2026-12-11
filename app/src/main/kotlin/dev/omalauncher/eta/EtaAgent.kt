@@ -98,15 +98,14 @@ internal class EtaAgent(
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024) { "Message is empty or too long" }
 
-        val messages = JSONArray().put(message("system", systemPrompt))
-        if (systemContext.isNotBlank()) messages.put(message("system", systemContext.take(16 * 1024)))
-        if (extraContext.isNotBlank()) messages.put(message("system", extraContext.etaTextPrefix(24 * 1024)))
-        AgentConversationCodec.restore(history, config.provider).forEach(messages::put)
-        val wirePrompt = quote?.promptWith(prompt) ?: prompt
-        val user = if (attachments.isEmpty()) message("user", wirePrompt) else withContext(Dispatchers.Default) {
-            etaAttachmentMessage(wirePrompt, attachments, config.provider)
+        val messages = withContext(Dispatchers.Default) {
+            val rows = JSONArray().put(message("system", systemPrompt))
+            if (systemContext.isNotBlank()) rows.put(message("system", systemContext.take(16 * 1024)))
+            if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(24 * 1024)))
+            AgentConversationCodec.restore(history, config.provider).forEach(rows::put)
+            val wirePrompt = quote?.promptWith(prompt) ?: prompt
+            rows.put(if (attachments.isEmpty()) message("user", wirePrompt) else etaAttachmentMessage(wirePrompt, attachments, config.provider))
         }
-        messages.put(user)
 
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
         val hasImage = attachments.any { it is EtaAttachment.Image }

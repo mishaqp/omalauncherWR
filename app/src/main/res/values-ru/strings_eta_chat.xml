@@ -357,4 +357,5 @@
     <string name="eta_codex_network_retry">Переподключение · %1$d</string>
     <string name="eta_codex_request_retry">Повтор · %1$d</string>
     <string name="eta_codex_network_interrupted">Связь с Codex прервалась. Прогресс сохранён.</string>
+    <string name="eta_console_sign_in_required">Войдите в аккаунт агента через терминал Arch и повторите запрос.</string>
 </resources>

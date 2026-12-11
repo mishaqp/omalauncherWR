@@ -7,6 +7,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EtaLocalReplyStreamTest {
+    @Test fun anApiBurstPublishesFirstAndFinalTextWithoutRebuildingEveryFragment() = runBlocking {
+        val shown = mutableListOf<String>()
+        val stream = EtaLocalReplyStream(this, ETA_REPLY_LIMIT) { shown += it }
+        repeat(1_000) { stream.append("a") }
+        assertEquals(listOf("a"), shown)
+        stream.flush()
+        assertEquals(listOf("a", "a".repeat(1_000)), shown)
+    }
+
+    @Test fun anApiRoundDiscardsItsPendingPreviewBeforeTheNextRound() = runBlocking {
+        val shown = mutableListOf<String>()
+        val stream = EtaLocalReplyStream(this, 5) { shown += it }
+        stream.append("Old")
+        stream.append("!")
+        stream.clear()
+        stream.append("Hi")
+        stream.append(" 🌙!")
+        stream.flush()
+        assertEquals(listOf("Old", "Hi", "Hi 🌙"), shown)
+        assertEquals("Hi 🌙", stream.text)
+    }
+
     @Test fun publishesTheFirstFragmentImmediatelyAndCombinesLaterFragments() = runBlocking {
         val shown = mutableListOf<String>()
         val stream = EtaLocalReplyStream(this) { shown += it }

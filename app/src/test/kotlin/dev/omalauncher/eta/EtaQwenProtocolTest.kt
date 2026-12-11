@@ -36,6 +36,50 @@ class EtaQwenProtocolTest {
         assertEquals(previousCount, calls.size)
     }
 
+    @Test fun unsupportedImageIsRejectedBeforeChangingSessionSettings() {
+        open(vision = false)
+        reply(options("alpha", "medium"))
+        val image = EtaAttachment.Image("screen.jpg", byteArrayOf(-1, -40, -1, -39))
+        val failure = runCatching {
+            protocol.configuredTurn("Describe", listOf(image), EtaConsoleSettings("beta", "high"))
+        }.exceptionOrNull() as EtaLocalCodexFailure
+        assertEquals("images_not_supported", failure.reason)
+        assertEquals(listOf("initialize", "session/new"), calls.map { it.getString("method") })
+        protocol.turn("Text only", emptyList())
+        assertEquals("session/prompt", calls.last().getString("method"))
+    }
+
+    @Test fun reasoningReceiptCannotRestartTheModelSelectionLoop() {
+        open()
+        reply(options("alpha", "medium"))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("beta", "high"))
+        assertEquals("model", calls.last().getJSONObject("params").getString("configId"))
+        assertTrue(reply(options("beta", "medium")).isEmpty())
+        assertEquals("reasoning_effort", calls.last().getJSONObject("params").getString("configId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(options("alpha", "high")))
+        assertEquals(4, calls.size)
+    }
+
+    @Test fun fastModeCannotSilentlyRevertTheRequestedReasoning() {
+        open()
+        reply(options("alpha", "high"))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("alpha", "high", "true"))
+        assertEquals("fast_mode", calls.last().getJSONObject("params").getString("configId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("options_unavailable")), reply(options("alpha", "medium", fast = true)))
+        assertEquals(3, calls.size)
+    }
+
+    @Test fun resolvedDefaultReasoningSurvivesAChangeOfSpeedWithoutExtraRequests() {
+        open()
+        reply(options("alpha", "high"))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("alpha", "default", "true"))
+        assertTrue(reply(options("alpha", "medium")).isEmpty())
+        assertTrue(reply(options("alpha", "medium", fast = true)).isEmpty())
+        assertEquals(listOf("reasoning_effort", "fast_mode"), calls.filter { it.getString("method") == "session/set_config_option" }
+            .map { it.getJSONObject("params").getString("configId") })
+        assertEquals("session/prompt", calls.last().getString("method"))
+    }
+
     @Test fun streamsOnlyTheActiveSessionAndKeepsLauncherContext() {
         open()
         assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.New)), opened())
@@ -245,6 +289,29 @@ class EtaQwenProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Resume)), reply("{}"))
     }
 
+    @Test fun leadingJsonWhitespaceDoesNotLoseAReply() {
+        open()
+        val request = calls.last().getInt("id")
+        val response = """{"jsonrpc":"2.0","id":$request,"result":{"sessionId":"$id"}}"""
+        assertTrue(protocol.read("qwen: $response").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.New)),
+            protocol.read(" \t$response"))
+    }
+
+    @Test fun authenticationRequiredOnResumeIsDistinguishedFromAMissingSession() {
+        openWithResumeCapability()
+        val request = calls.last().getInt("id")
+        val error = """{"code":-32000,"message":"Authentication required","data":{"authMethods":[{"id":"oauth"}]}}"""
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("authentication_required")),
+            protocol.read("""{"jsonrpc":"2.0","id":$request,"error":$error}"""))
+        assertEquals(listOf("initialize", "session/resume"), calls.map { it.getString("method") })
+    }
+
+    @Test fun genericServerErrorIsNotReportedAsAnAuthenticationFailure() {
+        openWithResumeCapability()
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")), rejectOpen(-32000))
+    }
+
     @Test fun missingResumeMethodFallsBackToAdvertisedLoadOfTheSameStoredSession() {
         openWithResumeCapability()
         assertEquals("session/resume", calls.last().getString("method"))
@@ -320,6 +387,12 @@ class EtaQwenProtocolTest {
         val state = if (mode == null) "" else ""","modes":{"currentModeId":"$mode","availableModes":[{"id":"default"},{"id":"yolo"}]}"""
         return reply("""{"sessionId":"$id"$state}""")
     }
+
+    private fun options(model: String, effort: String, fast: Boolean = false) = """{"sessionId":"$id","configOptions":[
+        {"id":"model","type":"select","currentValue":"$model","options":[{"value":"alpha"},{"value":"beta"}]},
+        {"id":"reasoning_effort","type":"select","currentValue":"$effort",
+            "options":[{"value":"medium"},{"value":"high"},{"value":"default"}]},
+        {"id":"fast_mode","type":"boolean","currentValue":$fast}]}"""
 
     private fun reply(result: String) = protocol.read(
         """{"jsonrpc":"2.0","id":${calls.last().getInt("id")},"result":$result}""",

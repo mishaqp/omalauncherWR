@@ -145,7 +145,7 @@ internal fun EtaWorkshopScreen(
             choosing = true
             return
         }
-        if (chat.profiles.any { it.hasSecretIn(current.draft) }) {
+        if (chat.credentials.any { it.hasSecretIn(current.draft) }) {
             validation = R.string.eta_chat_key_in_message
             return
         }
@@ -157,10 +157,10 @@ internal fun EtaWorkshopScreen(
         validation = null
         closeKeyboard()
         val id = current.project.id
-        val profiles = chat.profiles
+        val credentials = chat.credentials
         session.send(id, model, current.draft, start = { stop ->
             EtaRunService.start(context, EtaLaunchContext.Settings, id, workshop = true, onStop = stop)
-        }, redact = { a -> profiles.fold(a) { value, profile -> profile.redact(value) } }) { snapshot, diagnostic, stage ->
+        }, redact = { a -> credentials.fold(a) { value, profile -> profile.redact(value) } }) { snapshot, diagnostic, stage ->
             runner.generate(model, snapshot, diagnostic, session, stage)
         }
     }

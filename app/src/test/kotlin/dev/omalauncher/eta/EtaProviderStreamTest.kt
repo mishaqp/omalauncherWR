@@ -1,0 +1,99 @@
+package dev.omalauncher.eta
+
+import dev.omalauncher.eta.vendor.AgentConversationCodec
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EtaProviderStreamTest {
+    @Test fun leadingUtf8MarkerDoesNotDropTheFirstTokenOrBreakMultilineEvents() = runBlocking {
+        val stream = "\uFEFFdata: {\"choices\":[{\"delta\":{\"content\":\"При\"}}]}\r\n\r\n" +
+            "data: {\"choices\":[\ndata: {\"delta\":{\"content\":\"вет\"},\"finish_reason\":\"stop\"}]}\n\n"
+        val text = mutableListOf<String>()
+        val message = readEtaTurn(stream.byteInputStream()) { text += it }
+        assertEquals(listOf("При", "вет"), text)
+        assertEquals("Привет", message.getString("content"))
+    }
+
+    @Test fun privateReasoningKeepsTheRequestActiveWithoutLeakingIntoText() = runBlocking {
+        for (field in listOf(""""reasoning_content":"private"""", """"reasoning":"private"""", """"reasoning_details":[{"text":"private"}]""")) {
+            val stream = "data: {\"choices\":[{\"delta\":{$field}}]}\n\n" +
+                "data: {\"choices\":[{\"delta\":{\"content\":\"Reply\"},\"finish_reason\":\"stop\"}]}\n\n"
+            val progress = EtaProviderProgress(170)
+            withContext(progress) {
+                delay(10)
+                val start = System.nanoTime()
+                val message = readEtaTurn(stream.byteInputStream()) { assertEquals("Reply", it) }
+                val idleMs = progress.idleMillis()
+                assertTrue(idleMs <= TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start))
+                assertEquals("Reply", message.getString("content"))
+            }
+        }
+    }
+
+    @Test fun codexFinalPartsSupplyOnlyMissingTextWithAnEmptyTerminalOutput() = runBlocking {
+        val stream = """
+            data: {"type":"response.output_text.delta","output_index":1,"content_index":0,"delta":"Hel"}
+
+            data: {"type":"response.output_text.done","output_index":1,"content_index":0,"text":"Hello"}
+
+            data: {"type":"response.output_text.done","output_index":1,"content_index":1,"text":"!"}
+
+            data: {"type":"response.output_text.done","output_index":1,"content_index":1,"text":"!"}
+
+            data: {"type":"response.completed","response":{"status":"completed","output":[]}}
+        """.trimIndent()
+        val text = mutableListOf<String>()
+        val message = readEtaCodexResponse(stream.byteInputStream()) { text += it }
+        assertEquals(listOf("Hel", "lo", "!"), text)
+        assertEquals("Hello!", message.getString("content"))
+    }
+
+    @Test fun streamedAssistantTextSurvivesReopeningWhenTerminalOutputContainsOnlyMetadata() = runBlocking {
+        val stream = """
+            data: {"type":"response.output_text.done","output_index":1,"content_index":0,"text":"Hello"}
+
+            data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_1","encrypted_content":"signed"}]}}
+        """.trimIndent()
+        val answer = readEtaCodexResponse(stream.byteInputStream()) {}
+        val saved = AgentConversationCodec.assistantHistoryMessage(answer, emptyList())
+        val row = AgentConversationCodec.transcriptMessage(saved, EtaProviderId.CODEX)
+        val restored = AgentConversationCodec.restore(listOf(row, EtaMessage("user", "Next")), EtaProviderId.CODEX)
+        val input = etaCodexRequest("codex", JSONArray(restored), JSONArray()).getJSONArray("input")
+        assertEquals(3, input.length())
+        assertEquals("signed", input.getJSONObject(0).getString("encrypted_content"))
+        assertEquals("assistant", input.getJSONObject(1).getString("role"))
+        assertEquals("Hello", input.getJSONObject(1).getString("content"))
+        assertEquals("Next", input.getJSONObject(2).getString("content"))
+    }
+
+    @Test fun recoveringStreamedTextKeepsTheCallAndItsResultTogether() = runBlocking {
+        val stream = """
+            data: {"type":"response.output_text.delta","output_index":0,"content_index":0,"delta":"Looking"}
+
+            data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"function_call","call_id":"c1","name":"list_apps","arguments":"{}"}]}}
+        """.trimIndent()
+        val answer = readEtaCodexResponse(stream.byteInputStream()) {}
+        val messages = JSONArray().put(answer).put(AgentConversationCodec.toolResultMessage("c1", "Done"))
+        val input = etaCodexRequest("codex", messages, JSONArray()).getJSONArray("input")
+        assertEquals(3, input.length())
+        assertEquals("Looking", input.getJSONObject(0).getString("content"))
+        assertEquals("function_call", input.getJSONObject(1).getString("type"))
+        assertEquals("function_call_output", input.getJSONObject(2).getString("type"))
+    }
+
+    @Test fun codexDoneRefusalIsVisibleOnceAndStillRequiresTerminalCompletion() = runBlocking {
+        val part = """data: {"type":"response.refusal.done","output_index":0,"content_index":0,"refusal":"No"}"""
+        val terminal = """data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"No"}]}]}}"""
+        assertTrue(runCatching { readEtaCodexResponse(part.byteInputStream()) {} }.isFailure)
+        val text = mutableListOf<String>()
+        val message = readEtaCodexResponse("$part\n\n$terminal".byteInputStream()) { text += it }
+        assertEquals(listOf("No"), text)
+        assertTrue(message.getBoolean("refusal"))
+    }
+}

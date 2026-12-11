@@ -10,6 +10,21 @@ class EtaProfileEditTest {
     private val empty = EtaProfiles(null, emptyList())
 
     @Test
+    fun modelsSharingCredentialsOnlyScanTheReplyOnceAndKeepDistinctTokensProtected() {
+        val common = List(12) { EtaConfig("", "model-$it", codex, old) }
+        val rotated = common.first().copy(codex = old.copy(refreshToken = "rotated"))
+        val other = common.first().copy(codex = old.copy(accessToken = "other"))
+        val api = EtaConfig("api-key-value", "first")
+        val all = common + listOf(rotated, other, api, api.copy(model = "second"))
+        val stored = EtaProfiles(null, all)
+        assertEquals(16, stored.profiles.size)
+        assertEquals(listOf(common.first(), rotated, other, api), stored.distinctCredentials)
+        val sample = "ess refresh rotated other api-key-value"
+        val output = stored.distinctCredentials.fold(sample) { text, profile -> profile.redact(text, "acc") }
+        assertEquals(List(5) { "[redacted]" }.joinToString(" "), output)
+    }
+
+    @Test
     fun blankKeyUsesTheCurrentStoredKeyAndCannotReviveADisconnectedProvider() {
         val provider = EtaProviderId.DEEPSEEK
         val current = EtaConfig("new-key-value-1234", "current", provider)

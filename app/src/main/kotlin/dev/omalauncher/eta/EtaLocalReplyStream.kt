@@ -5,14 +5,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal class EtaLocalReplyStream(private val scope: CoroutineScope, private val show: (String) -> Unit) {
+internal class EtaLocalReplyStream(
+    private val scope: CoroutineScope,
+    private val limit: Int = ETA_CONSOLE_ANSWER_LIMIT,
+    private val show: (String) -> Unit,
+) {
     private val buffer = StringBuilder()
     private var pending: Job? = null
 
     val text: String get() = buffer.toString()
 
     fun append(delta: String) {
-        val next = delta.etaTextPrefix((ETA_CONSOLE_ANSWER_LIMIT - buffer.length).coerceAtLeast(0))
+        val next = delta.etaTextPrefix((limit - buffer.length).coerceAtLeast(0))
         if (next.isEmpty()) return
         val first = buffer.isEmpty()
         buffer.append(next)

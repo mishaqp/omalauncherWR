@@ -32,12 +32,20 @@ internal fun etaCodexRequest(
                 .put("call_id", message.getString("tool_call_id")).put("output", message.optString("content")))
             "assistant" -> {
                 val items = message.optJSONArray(ETA_CODEX_OUTPUT)
+                val text = (content as? String)?.takeIf(String::isNotBlank)
                 if (items != null) {
-                    for (i in 0 until items.length()) input.put(items.getJSONObject(i))
-                } else {
-                    if (content is String && content.isNotBlank()) {
-                        input.put(JSONObject().put("type", "message").put("role", "assistant").put("content", content))
+                    var missing = text?.takeUnless { items.hasCodexReply() }
+                    for (i in 0 until items.length()) {
+                        val item = items.getJSONObject(i)
+                        if (missing != null && item.optString("type") == "function_call") {
+                            input.put(codexAssistantMessage(missing))
+                            missing = null
+                        }
+                        input.put(item)
                     }
+                    if (missing != null) input.put(codexAssistantMessage(missing))
+                } else {
+                    if (text != null) input.put(codexAssistantMessage(text))
                     val calls = message.optJSONArray("tool_calls") ?: continue
                     for (i in 0 until calls.length()) {
                         val call = calls.getJSONObject(i)
@@ -73,6 +81,25 @@ internal fun etaCodexRequest(
         .also { if (schema.length() > 0) it.put("tools", schema).put("tool_choice", "auto") }
 }
 
+private fun codexAssistantMessage(text: String) = JSONObject().put("type", "message").put("role", "assistant").put("content", text)
+
+private fun JSONArray.hasCodexReply(): Boolean {
+    for (i in 0 until length()) {
+        val item = getJSONObject(i)
+        if (item.optString("type") != "message") continue
+        val content = item.opt("content")
+        if (content is String && content.isNotEmpty()) return true
+        if (content is JSONArray) for (j in 0 until content.length()) {
+            val part = content.optJSONObject(j) ?: continue
+            when (part.optString("type")) {
+                "output_text" -> if (part.optString("text").isNotEmpty()) return true
+                "refusal" -> if (part.optString("refusal").isNotEmpty()) return true
+            }
+        }
+    }
+    return false
+}
+
 private fun convertUserContent(raw: Any?): Any {
     if (raw is String) return raw
     val source = raw as? JSONArray ?: return ""
@@ -90,12 +117,13 @@ private fun convertUserContent(raw: Any?): Any {
     }
 }
 
-private class CodexPublicSummaries(private val emit: suspend (String) -> Unit) {
+private class CodexStreamParts(private val summary: Boolean, private val emit: suspend (String) -> Unit) {
     private val parts = mutableMapOf<Pair<Int, Int>, StringBuilder>()
     private var length = 0
 
     suspend fun append(output: Int, part: Int, text: String, complete: Boolean) {
-        if (output !in 0..127 || part !in 0..63 || text.isEmpty() || length >= 4096) return
+        if (text.isEmpty()) return
+        if (summary && (output !in 0..127 || part !in 0..63 || length >= 4096)) return
         val key = output to part
         val prior = parts[key]
         val newText = when {
@@ -104,12 +132,13 @@ private class CodexPublicSummaries(private val emit: suspend (String) -> Unit) {
             else -> return
         }
         if (newText.isEmpty()) return
-        val separator = if (prior == null && parts.isNotEmpty()) "\n" else ""
-        val suffix = newText.etaTextPrefix((4096 - length - separator.length).coerceAtLeast(0))
+        val separator = if (summary && prior == null && parts.isNotEmpty()) "\n" else ""
+        val suffix = if (summary) newText.etaTextPrefix((4096 - length - separator.length).coerceAtLeast(0)) else newText
         if (suffix.isEmpty()) return
-        parts.getOrPut(key) { StringBuilder() }.append(suffix)
+        if (!summary && length + suffix.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
+        (prior ?: StringBuilder().also { parts[key] = it }).append(suffix)
         length += separator.length + suffix.length
-        emit(separator + suffix)
+        emit(if (separator.isEmpty()) suffix else separator + suffix)
     }
 }
 
@@ -118,8 +147,12 @@ internal suspend fun readEtaCodexResponse(
     onSummary: suspend (String) -> Unit = {},
     onText: suspend (String) -> Unit,
 ): JSONObject {
-    val summaries = CodexPublicSummaries(onSummary)
+    val summaries = CodexStreamParts(summary = true, onSummary)
     val emitted = StringBuilder()
+    val answers = CodexStreamParts(summary = false) { delta ->
+        emitted.append(delta)
+        onText(delta)
+    }
     val typedItems = sortedMapOf<Int, JSONObject>()
     var terminal: JSONObject? = null
     var terminalCompletion = false
@@ -139,16 +172,17 @@ internal suspend fun readEtaCodexResponse(
                     summaries.append(index, part, text, complete)
                 }
             }
-            "response.output_text.delta", "response.refusal.delta" -> {
-                if (type == "response.refusal.delta") refused = true
-                val delta = event.optString("delta")
-                if (delta.isNotEmpty()) {
-                    if (emitted.length + delta.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
-                    emitted.append(delta)
-                    onText(delta)
+            "response.output_text.delta", "response.output_text.done", "response.refusal.delta", "response.refusal.done" -> {
+                if (type.startsWith("response.refusal.")) refused = true
+                val field = when (type) {
+                    "response.output_text.done" -> "text"
+                    "response.refusal.done" -> "refusal"
+                    else -> "delta"
                 }
+                val value = event.opt(field) as? String ?: return@readProviderSse true
+                answers.append(event.optInt("output_index", 0), event.optInt("content_index", 0), value, field != "delta")
             }
-            "response.function_call_arguments.delta" -> {
+            "response.function_call_arguments.delta", "response.reasoning_text.delta" -> {
                 if (event.optInt("output_index", -1) in 0..127 && !(event.opt("delta") as? String).isNullOrEmpty()) etaProviderProgress()
             }
             "response.output_item.done" -> {

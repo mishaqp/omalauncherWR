@@ -234,6 +234,44 @@ class EtaConversationArchiveTest {
     }
 
     @Test
+    fun bindingAConsoleSessionWritesOnlyTheIndexAndKeepsTheRunRevision() {
+        for (agent in listOf(EtaConsoleAgent.Codex, EtaConsoleAgent.Qwen)) {
+            val files = Files()
+            val archive = files.open()
+            val local = EtaLocalChat(agent = agent, fullArchAccess = true, restoreCliPermissions = true)
+            val start = archive.save(id, null, firstTurn, inFlight = true, localCodex = local)
+            val thread = "05050505-2222-4333-8444-555555555555"
+            files.writes.clear()
+            archive.bindLocalThread(id, start.revision, agent, thread)
+            archive.bindLocalThread(id, start.revision, agent, thread)
+            assertEquals(listOf("index-history.bin"), files.writes)
+            val reopened = files.open().history(id)
+            assertEquals(start.revision, reopened.revision)
+            assertEquals(firstTurn, reopened.messages)
+            assertEquals(local.copy(threadId = thread), reopened.localCodex)
+            assertThrows(EtaHistoryConflict::class.java) {
+                archive.bindLocalThread(id, start.revision, agent, "00000000-0000-0000-0000-000000000001")
+            }
+            assertTrue(archive.finishRun(id, start.revision))
+            assertThrows(EtaHistoryConflict::class.java) { archive.bindLocalThread(id, start.revision, agent, thread) }
+        }
+    }
+
+    @Test
+    fun lateOrFailedConsoleHandshakeDoesNotReplaceTheSavedChat() {
+        val files = Files()
+        val archive = files.open()
+        val thread = "05050505-2222-4333-8444-555555555555"
+        val start = archive.save(id, null, firstTurn, inFlight = true, localCodex = EtaLocalChat())
+        val next = archive.save(id, start.revision, firstTurn, inFlight = true)
+        assertThrows(EtaHistoryConflict::class.java) { archive.bindLocalThread(id, start.revision, EtaConsoleAgent.Codex, thread) }
+        assertThrows(EtaHistoryConflict::class.java) { archive.bindLocalThread(id, next.revision, EtaConsoleAgent.Qwen, thread) }
+        files.failNextIndexWrite = true
+        assertThrows(IOException::class.java) { archive.bindLocalThread(id, next.revision, EtaConsoleAgent.Codex, thread) }
+        assertEquals(EtaLocalChat(), files.open().history(id).localCodex)
+    }
+
+    @Test
     fun completedAndPendingStepsAreIndexOnlyBoundedAndRevisionChecked() {
         val files = Files()
         val archive = files.open()

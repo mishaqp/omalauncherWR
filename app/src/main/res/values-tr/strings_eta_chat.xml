@@ -357,4 +357,5 @@
     <string name="eta_codex_network_retry">Yeniden bağlanılıyor · %1$d</string>
     <string name="eta_codex_request_retry">Yeniden deneniyor · %1$d</string>
     <string name="eta_codex_network_interrupted">Codex bağlantısı kesildi. İlerleme kaydedildi.</string>
+    <string name="eta_console_sign_in_required">Arch terminalinde ajanın hesabına giriş yapıp tekrar deneyin.</string>
 </resources>

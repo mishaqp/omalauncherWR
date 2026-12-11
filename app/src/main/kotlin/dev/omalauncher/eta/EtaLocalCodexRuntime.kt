@@ -428,10 +428,17 @@ internal class EtaLocalCodexRuntime(
         initialReady: EtaLocalCodexEvent.Ready? = null,
         startTurn: () -> Unit,
     ): String = coroutineScope {
-        val approvals = Channel<EtaLocalCodexEvent.Approval>(4)
+        val awaitingApproval = linkedMapOf<String, EtaLocalCodexEvent.Approval>()
         val approvalToken = Any()
-        val responder = launch(caller) {
-            for (question in approvals) {
+        var responder: Job? = null
+        var visibleApproval: String? = null
+        suspend fun showNextApproval() {
+            val question = awaitingApproval.values.firstOrNull()
+            if (visibleApproval == question?.id) return
+            responder?.cancelAndJoin()
+            visibleApproval = question?.id
+            if (question == null) return
+            responder = launch(caller) {
                 val choice = try {
                     if (question.question != null) ConsoleInput.QuestionAnswer(approvalToken, question.id, question.question, ask(question))
                     else ConsoleInput.Answer(approvalToken, question.id, approve(question))
@@ -444,7 +451,6 @@ internal class EtaLocalCodexRuntime(
             }
         }
         val started = System.nanoTime()
-        val awaitingApproval = mutableSetOf<String>()
         var ready = false
         var control = steering
         var pendingReceipt: String? = null
@@ -497,13 +503,11 @@ internal class EtaLocalCodexRuntime(
                         }
                     }
                     is ConsoleInput.Answer -> {
-                        if (input.token !== approvalToken) continue
-                        awaitingApproval.remove(input.id)
+                        if (input.token !== approvalToken || awaitingApproval.remove(input.id) == null) continue
                         safeProtocol { protocol.answer(input.id, input.allow) }
                     }
                     is ConsoleInput.QuestionAnswer -> {
-                        if (input.token !== approvalToken) continue
-                        awaitingApproval.remove(input.id)
+                        if (input.token !== approvalToken || awaitingApproval.remove(input.id) == null) continue
                         if (!safeProtocol { protocol.answerQuestion(input.id, input.answers) }) throw EtaLocalCodexFailure("protocol_error")
                         input.answers?.let { answers ->
                             withContext(caller) { onEvent(EtaLocalCodexEvent.QuestionAnswered(input.question, answers)) }
@@ -513,6 +517,9 @@ internal class EtaLocalCodexRuntime(
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
                     is ConsoleInput.Line -> {
                         val events = safeProtocol { protocol.read(input.text) }
+                        if (protocol is EtaLocalCodexProtocol && awaitingApproval.isNotEmpty()) {
+                            awaitingApproval.keys.removeAll { !protocol.isPendingApproval(it) }
+                        }
                         for (event in events) {
                             if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
                             if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
@@ -522,8 +529,8 @@ internal class EtaLocalCodexRuntime(
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> startReady()
                                 is EtaLocalCodexEvent.Approval -> {
-                                    if (!approvals.trySend(event).isSuccess) throw EtaLocalCodexFailure("approval_overflow")
-                                    awaitingApproval.add(event.id)
+                                    if (awaitingApproval.size >= 5) throw EtaLocalCodexFailure("approval_overflow")
+                                    awaitingApproval[event.id] = event
                                 }
                                 is EtaLocalCodexEvent.Done -> result = event.text
                                 is EtaLocalCodexEvent.Limited -> throw EtaLocalCodexLimit(event.reason, event.text, event.continuation)
@@ -534,12 +541,12 @@ internal class EtaLocalCodexRuntime(
                         }
                     }
                 }
+                if (result == null && (visibleApproval != null || awaitingApproval.isNotEmpty())) showNextApproval()
                 if (input is ConsoleInput.Line || input is ConsoleInput.Answer || input is ConsoleInput.QuestionAnswer) lastServerInput = System.nanoTime()
             }
             result
         } finally {
-            approvals.cancel()
-            responder.cancel()
+            responder?.cancel()
             pendingReceipt?.let { id ->
                 withContext(caller + NonCancellable) { onEvent(EtaLocalCodexEvent.SteerResult(id, null)) }
             }
@@ -587,11 +594,17 @@ private sealed interface ConsoleInput {
 }
 
 private const val CONSOLE_FRAME_LIMIT = 2 * 1024 * 1024
+private const val CONSOLE_POLL_MS = 12L
+
+internal suspend fun etaWaitForConsoleOutput(writes: ReceiveChannel<Unit>, idleDelayMs: Long): Long =
+    if (withTimeoutOrNull(idleDelayMs) { writes.receive() } != null) CONSOLE_POLL_MS
+    else minOf(idleDelayMs * 2, 400L)
 
 private class ConsolePipes(private val process: Process) {
     private data class Frame(val line: String, val turnRequestId: Int?)
     val incoming = Channel<ConsoleInput>(12)
     private val outgoing = Channel<Frame>(12)
+    private val writes = Channel<Unit>(Channel.CONFLATED)
     private val workers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var unhealthy = false
     val canReuse get() = !unhealthy && process.isAlive
@@ -617,6 +630,7 @@ private class ConsolePipes(private val process: Process) {
                         writer.write(frame.line)
                         writer.write("\n")
                         writer.flush()
+                        writes.trySend(Unit)
                         frame.turnRequestId?.let { incoming.send(ConsoleInput.TurnWritten(it)) }
                     }
                 }
@@ -643,7 +657,7 @@ private class ConsolePipes(private val process: Process) {
         val data = ByteArray(16384)
         val stderr = ByteArrayOutputStream()
         val line = ByteArrayOutputStream()
-        var idleDelay = 12L
+        var idleDelay = CONSOLE_POLL_MS
         while (currentCoroutineContext().isActive) {
             val exited = !process.isAlive
             val out = readAvailable(process.inputStream, data)
@@ -671,10 +685,9 @@ private class ConsolePipes(private val process: Process) {
                     incoming.send(ConsoleInput.Closed(process.exitValue(), diagnostic))
                     return
                 }
-                delay(idleDelay)
-                idleDelay = minOf(idleDelay * 2, 400L)
+                idleDelay = etaWaitForConsoleOutput(writes, idleDelay)
             } else {
-                idleDelay = 12L
+                idleDelay = CONSOLE_POLL_MS
             }
         }
     }
