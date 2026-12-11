@@ -18,6 +18,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.zip.UnixStat
 import org.apache.commons.compress.archivers.zip.ZipFile
+import org.apache.commons.compress.archivers.zip.ZipMethod
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -35,6 +36,7 @@ private const val ARCHIVE_PAGE_LIMIT = 60 * 1024
 private const val ARCHIVE_PAGE_FILES = 12
 private const val MAX_ZIP_COMMENT = 65535
 private const val TAR_METADATA_LIMIT = 1024 * 1024
+private val unsupportedZipMethods = setOf(ZipMethod.ZSTD.code, ZipMethod.ZSTD_DEPRECATED.code, ZipMethod.XZ.code)
 
 private class ArchiveBudget(input: InputStream, private var left: Long, private val check: () -> Unit) : FilterInputStream(input) {
     private fun consume(count: Long) {
@@ -133,7 +135,8 @@ private fun readZip(input: InputStream, cacheDir: File, name: String, start: Eta
                     val entry = entries.nextElement()
                     val kind = entry.unixMode and UnixStat.FILE_TYPE_FLAG
                     Entry(entry.name, entry.size, entry.crc, entry.isDirectory,
-                        (kind == 0 || kind == UnixStat.FILE_FLAG) && !entry.isUnixSymlink && zip.canReadEntryData(entry)) {
+                        (kind == 0 || kind == UnixStat.FILE_FLAG) && !entry.isUnixSymlink &&
+                            entry.method !in unsupportedZipMethods && zip.canReadEntryData(entry)) {
                         zip.getInputStream(entry).use { bytes ->
                             readEntry(bytes, entry.size, check).also { content ->
                                 if (CRC32().apply { update(content) }.value != entry.crc) throw EtaArchiveException(EtaArchiveError.Unreadable)

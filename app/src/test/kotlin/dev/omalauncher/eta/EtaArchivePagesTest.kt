@@ -1,6 +1,8 @@
 package dev.omalauncher.eta
 
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.util.zip.GZIPOutputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
@@ -32,6 +34,22 @@ class EtaArchivePagesTest {
         assertNull(rest.next)
         assertEquals(rest, read(first.next))
         assertEquals(emptyArray<String>().toList(), cache.list()!!.toList())
+    }
+
+    @Test fun zipSkipsEntriesUsingOptionalCodecsAndReadsTheRemainingFiles() = withCache { cache ->
+        for (method in listOf(20, 93, 95)) {
+            val input = zip(listOf("optional.txt" to "optional", "visible.txt" to "readable"))
+            val header = ByteBuffer.wrap(input).order(ByteOrder.LITTLE_ENDIAN)
+            val firstDirectoryEntry = header.getInt(input.size - 6)
+            assertEquals(0x02014b50, header.getInt(firstDirectoryEntry))
+            header.putShort(8, method.toShort())
+            header.putShort(firstDirectoryEntry + 10, method.toShort())
+            val page = input.inputStream().use { readEtaArchivePage(it, cache, "mixed.zip", EtaArchivePosition()) {} }
+            assertEquals(listOf(EtaArchiveEntryStatus.Unsupported, EtaArchiveEntryStatus.Text), page.rows.map(EtaArchiveRow::status))
+            val files = JSONObject(requireNotNull(page.attachment).content).getJSONArray("files")
+            assertFalse(files.getJSONObject(0).has("text"))
+            assertEquals("readable", files.getJSONObject(1).getString("text"))
+        }
     }
 
     @Test fun compressedTarPagesResumeAndDetectChangesBeforeTheirCursor() = withCache { cache ->
