@@ -12,6 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,6 +26,11 @@ import dev.omalauncher.R
 
 @Composable
 internal fun EtaChatSettingsSheet(canConfigure: Boolean, onAppearance: () -> Unit, onProviders: () -> Unit, onClose: () -> Unit) {
+    var diagnostics by rememberSaveable { mutableStateOf(false) }
+    if (diagnostics) {
+        EtaDiagnosticsSheet(onBack = { diagnostics = false }, onClose = onClose)
+        return
+    }
     EtaMobileSheet(stringResource(R.string.eta_chat_drawer_settings), onClose = onClose) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
@@ -31,6 +40,9 @@ internal fun EtaChatSettingsSheet(canConfigure: Boolean, onAppearance: () -> Uni
             }
             item {
                 EtaActionRow(stringResource(R.string.eta_chat_settings), EtaIcon.Terminal, enabled = canConfigure, onClick = onProviders)
+            }
+            item {
+                EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { diagnostics = true }
             }
         }
     }

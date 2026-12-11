@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Aufgabendiagnose</string>
+    <string name="eta_diagnostics_logs">Fortlaufende Laufprotokolle</string>
+    <string name="eta_diagnostics_logs_detail">Speichere die letzten %1$d Läufe auf diesem Gerät. Wenn du das Protokoll ausschaltest, bleiben vorhandene Einträge erhalten.</string>
+    <string name="eta_diagnostics_include_logs">Gespeicherte Protokolle einschließen (%1$d)</string>
+    <string name="eta_diagnostics_privacy">Die ZIP-Datei enthält nur Versionsinfos, Laufzustände, Fehlercodes und Zeitmessungen.</string>
+    <string name="eta_diagnostics_preview">ZIP-Inhalt ansehen</string>
+    <string name="eta_diagnostics_empty">Noch keine Laufdiagnose vorhanden.</string>
+    <string name="eta_diagnostics_share">ZIP teilen</string>
+    <string name="eta_diagnostics_read_failed">Die Diagnose ließ sich nicht lesen.</string>
+    <string name="eta_diagnostics_write_failed">Das Diagnoseprotokoll ließ sich nicht aktualisieren.</string>
+    <string name="eta_diagnostics_share_failed">Die Diagnose-ZIP ließ sich nicht teilen.</string>
+</resources>

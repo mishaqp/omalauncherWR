@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">تشخيص المهمة</string>
+    <string name="eta_diagnostics_logs">السجل المستمر للتشغيل</string>
+    <string name="eta_diagnostics_logs_detail">يحتفظ الجهاز بآخر %1$d من عمليات التشغيل. يؤدي إيقاف التسجيل إلى وقف الإدخالات الجديدة مع الاحتفاظ بالسجلات الحالية.</string>
+    <string name="eta_diagnostics_include_logs">تضمين السجلات المحفوظة (%1$d)</string>
+    <string name="eta_diagnostics_privacy">يحتوي ملف ZIP على معلومات الإصدار وحالات التشغيل ورموز الأخطاء والأزمنة فقط.</string>
+    <string name="eta_diagnostics_preview">معاينة محتويات ZIP</string>
+    <string name="eta_diagnostics_empty">لا تتوفر بيانات تشخيصية بعد.</string>
+    <string name="eta_diagnostics_share">مشاركة ملف ZIP</string>
+    <string name="eta_diagnostics_read_failed">تعذرت قراءة بيانات التشخيص.</string>
+    <string name="eta_diagnostics_write_failed">تعذر تحديث سجل التشخيص.</string>
+    <string name="eta_diagnostics_share_failed">تعذرت مشاركة ملف تشخيص ZIP.</string>
+</resources>

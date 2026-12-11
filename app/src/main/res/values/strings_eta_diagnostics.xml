@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Task diagnostics</string>
+    <string name="eta_diagnostics_logs">Continuous run logs</string>
+    <string name="eta_diagnostics_logs_detail">Keep the last %1$d runs on this device. Turning logging off stops new entries and keeps existing ones.</string>
+    <string name="eta_diagnostics_include_logs">Include saved logs (%1$d)</string>
+    <string name="eta_diagnostics_privacy">The ZIP contains only version information, run states, error codes, and timings.</string>
+    <string name="eta_diagnostics_preview">Preview ZIP contents</string>
+    <string name="eta_diagnostics_empty">No run diagnostics yet.</string>
+    <string name="eta_diagnostics_share">Share ZIP</string>
+    <string name="eta_diagnostics_read_failed">Couldn’t read the diagnostics.</string>
+    <string name="eta_diagnostics_write_failed">Couldn’t update the diagnostics log.</string>
+    <string name="eta_diagnostics_share_failed">Couldn’t share the diagnostics ZIP.</string>
+</resources>

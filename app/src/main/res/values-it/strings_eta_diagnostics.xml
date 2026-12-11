@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Diagnostica dell’attività</string>
+    <string name="eta_diagnostics_logs">Registro continuo delle esecuzioni</string>
+    <string name="eta_diagnostics_logs_detail">Conserva le ultime %1$d esecuzioni su questo dispositivo. Disattivando il registro non verranno aggiunte voci, ma quelle esistenti resteranno.</string>
+    <string name="eta_diagnostics_include_logs">Includi i registri salvati (%1$d)</string>
+    <string name="eta_diagnostics_privacy">Lo ZIP contiene solo versioni, stati di esecuzione, codici di errore e durate.</string>
+    <string name="eta_diagnostics_preview">Anteprima del contenuto ZIP</string>
+    <string name="eta_diagnostics_empty">Non sono ancora disponibili dati diagnostici.</string>
+    <string name="eta_diagnostics_share">Condividi lo ZIP</string>
+    <string name="eta_diagnostics_read_failed">Impossibile leggere i dati diagnostici.</string>
+    <string name="eta_diagnostics_write_failed">Impossibile aggiornare il registro diagnostico.</string>
+    <string name="eta_diagnostics_share_failed">Impossibile condividere lo ZIP diagnostico.</string>
+</resources>

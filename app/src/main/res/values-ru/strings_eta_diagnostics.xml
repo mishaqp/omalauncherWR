@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Диагностика задачи</string>
+    <string name="eta_diagnostics_logs">Постоянные логи задач</string>
+    <string name="eta_diagnostics_logs_detail">На устройстве хранятся последние %1$d задач. После выключения журнала новые записи не добавляются, а старые сохраняются.</string>
+    <string name="eta_diagnostics_include_logs">Включить сохранённые логи (%1$d)</string>
+    <string name="eta_diagnostics_privacy">В ZIP только сведения о версиях, состояния задач, коды ошибок и замеры времени.</string>
+    <string name="eta_diagnostics_preview">Показать содержимое ZIP</string>
+    <string name="eta_diagnostics_empty">Диагностики задач пока нет.</string>
+    <string name="eta_diagnostics_share">Поделиться ZIP</string>
+    <string name="eta_diagnostics_read_failed">Не удалось прочитать диагностику.</string>
+    <string name="eta_diagnostics_write_failed">Не удалось обновить журнал диагностики.</string>
+    <string name="eta_diagnostics_share_failed">Не удалось поделиться ZIP с диагностикой.</string>
+</resources>

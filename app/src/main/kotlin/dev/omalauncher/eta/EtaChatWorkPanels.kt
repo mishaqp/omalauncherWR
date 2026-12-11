@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 
-internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery }
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery, Diagnostics }
 
 internal fun etaContextActionTitle(canCompact: Boolean, hasBrief: Boolean, hasCodexStatus: Boolean): Int? = when {
     canCompact || hasCodexStatus -> R.string.eta_context_compact
@@ -55,6 +55,9 @@ internal fun EtaChatWorkPanels(
                     EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
                 }
                 item {
+                    EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { onPanel(EtaWorkPanel.Diagnostics) }
+                }
+                item {
                     EtaActionRow(stringResource(R.string.eta_handoff_title), EtaIcon.Chat, enabled = model.hasChatContext) {
                         onPanel(EtaWorkPanel.Handoff)
                     }
@@ -82,6 +85,7 @@ internal fun EtaChatWorkPanels(
         }
         EtaWorkPanel.Compact -> EtaCompactContextPanel(model, close, back)
         EtaWorkPanel.Memory -> EtaProjectNotesPanel(model, close, back)
+        EtaWorkPanel.Diagnostics -> EtaDiagnosticsSheet(onBack = back, onClose = close)
         EtaWorkPanel.Recovery -> {
             var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
             var loading by remember { mutableStateOf(true) }

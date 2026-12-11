@@ -1437,6 +1437,9 @@ internal class EtaChatModel(
                 (it.attachmentNames - it.imageAttachmentNames.toSet()).isNotEmpty()
             } == true && outgoing.none { it is EtaAttachment.Text })
             .put("checkpointImagesNotRestored", resuming && etaCheckpointImageRequest(contextWindow.rows) != null && sentImages.isEmpty())
+        val initialTelemetry = EtaRunTelemetry(submittedAt,
+            image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
+        val diagnostic = EtaDiagnostics.start(attachmentContext, originalLocal?.agent, current?.provider, initialTelemetry)
         var stopCause: EtaRunStopCause? = null
         val lease = EtaRunService.start(attachmentContext, entry, id) { cause ->
             stopCause = cause
@@ -1444,6 +1447,8 @@ internal class EtaChatModel(
         }
         if (lease == null) {
             notice = R.string.eta_run_start_failed
+            diagnostic.update(initialTelemetry.copy(ended = SystemClock.elapsedRealtime(), outcome = EtaRunOutcome.Failed),
+                EtaDiagnosticsIssue.ServiceStart)
             return
         }
         val runAgent = if (visualOnly) visualAgent else if (originalLocal != null) agent else {
@@ -1467,7 +1472,7 @@ internal class EtaChatModel(
         codexCompactionResult = null
         directory.updateStatus(id, EtaHistoryStatus.Running)
         outgoingImageSet = imageSetId?.let { it to sentImages }
-        telemetry = EtaRunTelemetry(submittedAt, image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
+        telemetry = initialTelemetry
         httpStatus = null
         notice = null
         cards = emptyList()
@@ -1483,6 +1488,7 @@ internal class EtaChatModel(
             var persisted = prior
             var runRevision: String? = null
             var outcome = EtaRunOutcome.Failed
+            var diagnosticIssue: EtaDiagnosticsIssue? = null
             var unsavedSteer: EtaMessage? = null
             var evidence = emptyList<EtaRecoveryStep>()
             var turnResponse: String? = null
@@ -1616,6 +1622,7 @@ internal class EtaChatModel(
                 if (originalLocal != null) {
                     if (!runtime.linuxRunning) {
                         notice = R.string.eta_console_linux_stopped
+                        diagnosticIssue = EtaDiagnosticsIssue.Arch
                         return@launch
                     }
                     val localProfiles = profiles
@@ -1734,6 +1741,7 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models, is EtaLocalCodexEvent.Options,
                                 EtaLocalCodexEvent.Compacted -> Unit
                             }
+                            telemetry?.let { diagnostic.update(it) }
                         }, approve = { question ->
                             val decision = CompletableDeferred<Boolean>()
                             approvalDecision = decision
@@ -1790,6 +1798,7 @@ internal class EtaChatModel(
                     requestConfig.codex?.let { it.accountId to it.subject } != current.codex?.let { it.accountId to it.subject }) {
                     latest?.let(::updateProfiles)
                     notice = if (latest == null) R.string.eta_chat_storage_error else R.string.eta_chat_profile_missing
+                    diagnosticIssue = if (latest == null) EtaDiagnosticsIssue.History else EtaDiagnosticsIssue.Authentication
                     return@launch
                 }
                 acceptedConfig = requestConfig
@@ -1855,6 +1864,7 @@ internal class EtaChatModel(
                                 recordEvidence(event.name, status)
                             }
                         }
+                        telemetry?.let { diagnostic.update(it) }
                     }
                 }
                 val answer = redact(final).etaTextPrefix(ETA_REPLY_LIMIT)
@@ -1869,6 +1879,11 @@ internal class EtaChatModel(
                 }
                 outcome = EtaRunOutcome.Completed
             } catch (cancelled: CancellationException) {
+                diagnosticIssue = when (stopCause) {
+                    EtaRunStopCause.PromotionFailed -> EtaDiagnosticsIssue.ServiceStart
+                    EtaRunStopCause.ServiceEnded -> EtaDiagnosticsIssue.ServiceEnded
+                    else -> null
+                }
                 outcome = when (stopCause) {
                     EtaRunStopCause.PromotionFailed -> EtaRunOutcome.Failed
                     EtaRunStopCause.ServiceEnded -> EtaRunOutcome.Paused
@@ -1882,9 +1897,20 @@ internal class EtaChatModel(
                 throw cancelled
             } catch (_: EtaHistoryConflict) {
                 conflict = true
+                diagnosticIssue = EtaDiagnosticsIssue.History
                 runRevision = null
                 refreshAfterConflict(id)
             } catch (failure: Exception) {
+                diagnosticIssue = when (failure) {
+                    is EtaLocalCodexLimit -> EtaDiagnosticsIssue.fromReason(failure.reason)
+                    is EtaLocalCodexFailure -> EtaDiagnosticsIssue.fromReason(failure.reason)
+                    is EtaRunLimitException -> EtaDiagnosticsIssue.ToolLimit
+                    is EtaHistoryFull, is ArchiveFailure -> EtaDiagnosticsIssue.History
+                    is EtaProviderTimeout -> EtaDiagnosticsIssue.TurnTimeout
+                    is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
+                    is EtaHttpException -> if (failure.status in listOf(401, 403)) EtaDiagnosticsIssue.Authentication else EtaDiagnosticsIssue.Network
+                    else -> EtaDiagnosticsIssue.Other
+                }
                 when (failure) {
                     is EtaLocalCodexLimit -> {
                         outcome = EtaRunOutcome.Paused
@@ -1941,6 +1967,7 @@ internal class EtaChatModel(
                                 checkpoint(finalRows)
                             } catch (failure: Exception) {
                                 outcome = EtaRunOutcome.Failed
+                                diagnosticIssue = EtaDiagnosticsIssue.History
                                 notice = if (failure is EtaHistoryFull) R.string.eta_chat_history_full else R.string.eta_chat_storage_error
                             }
                         }
@@ -1952,6 +1979,7 @@ internal class EtaChatModel(
                             if (finished) lastStep = null
                             else {
                                 outcome = EtaRunOutcome.Failed
+                                diagnosticIssue = EtaDiagnosticsIssue.History
                                 notice = R.string.eta_chat_storage_error
                             }
                         } else hasInterruptedRun = true
@@ -1960,6 +1988,7 @@ internal class EtaChatModel(
                     streamed = ""
                     val endedAt = SystemClock.elapsedRealtime()
                     telemetry = telemetry?.copy(ended = endedAt, outcome = outcome)
+                    telemetry?.let { diagnostic.update(it, diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }) }
                     if (originalLocal != null) telemetry?.let { timing ->
                         val readyMs = timing.agentReady?.minus(timing.began)
                         val firstMs = timing.firstReply?.minus(timing.began)

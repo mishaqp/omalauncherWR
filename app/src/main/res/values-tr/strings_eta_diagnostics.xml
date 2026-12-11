@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Görev tanılaması</string>
+    <string name="eta_diagnostics_logs">Sürekli çalışma günlükleri</string>
+    <string name="eta_diagnostics_logs_detail">Son %1$d çalışmayı bu cihazda sakla. Günlüğü kapatmak yeni kayıtları durdurur, var olanları saklar.</string>
+    <string name="eta_diagnostics_include_logs">Kaydedilen günlükleri ekle (%1$d)</string>
+    <string name="eta_diagnostics_privacy">ZIP yalnızca sürüm bilgilerini, çalışma durumlarını, hata kodlarını ve süreleri içerir.</string>
+    <string name="eta_diagnostics_preview">ZIP içeriğini önizle</string>
+    <string name="eta_diagnostics_empty">Henüz çalışma tanılaması yok.</string>
+    <string name="eta_diagnostics_share">ZIP’i paylaş</string>
+    <string name="eta_diagnostics_read_failed">Tanılama okunamadı.</string>
+    <string name="eta_diagnostics_write_failed">Tanılama günlüğü güncellenemedi.</string>
+    <string name="eta_diagnostics_share_failed">Tanılama ZIP’i paylaşılamadı.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">タスク診断</string>
+    <string name="eta_diagnostics_logs">実行ログを継続記録</string>
+    <string name="eta_diagnostics_logs_detail">この端末に直近 %1$d 件の実行を保存します。オフにすると新規記録が止まり、保存済みのログは残ります。</string>
+    <string name="eta_diagnostics_include_logs">保存済みログを含める（%1$d 件）</string>
+    <string name="eta_diagnostics_privacy">ZIP に含まれるのはバージョン情報、実行状態、エラーコード、所要時間だけです。</string>
+    <string name="eta_diagnostics_preview">ZIP の内容を確認</string>
+    <string name="eta_diagnostics_empty">実行の診断データはまだありません。</string>
+    <string name="eta_diagnostics_share">ZIP を共有</string>
+    <string name="eta_diagnostics_read_failed">診断データを読み込めませんでした。</string>
+    <string name="eta_diagnostics_write_failed">診断ログを更新できませんでした。</string>
+    <string name="eta_diagnostics_share_failed">診断 ZIP を共有できませんでした。</string>
+</resources>

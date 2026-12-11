@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Diagnóstico de la tarea</string>
+    <string name="eta_diagnostics_logs">Registro continuo de ejecuciones</string>
+    <string name="eta_diagnostics_logs_detail">Guarda las últimas %1$d ejecuciones en este dispositivo. Al desactivar el registro, se conservan las entradas existentes y dejan de añadirse nuevas.</string>
+    <string name="eta_diagnostics_include_logs">Incluir registros guardados (%1$d)</string>
+    <string name="eta_diagnostics_privacy">El ZIP solo contiene versiones, estados, códigos de error y tiempos.</string>
+    <string name="eta_diagnostics_preview">Ver el contenido del ZIP</string>
+    <string name="eta_diagnostics_empty">Aún no hay datos de diagnóstico.</string>
+    <string name="eta_diagnostics_share">Compartir ZIP</string>
+    <string name="eta_diagnostics_read_failed">No se pudieron leer los datos de diagnóstico.</string>
+    <string name="eta_diagnostics_write_failed">No se pudo actualizar el registro de diagnóstico.</string>
+    <string name="eta_diagnostics_share_failed">No se pudo compartir el ZIP de diagnóstico.</string>
+</resources>

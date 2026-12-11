@@ -1,0 +1,221 @@
+package dev.omalauncher.eta
+
+import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import dev.omalauncher.BuildConfig
+import java.io.OutputStream
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal enum class EtaDiagnosticsIssue {
+    ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
+    Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, Other;
+
+    companion object {
+        fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
+            "startup_timeout" -> StartupTimeout
+            "turn_timeout" -> TurnTimeout
+            "resume_failed", "resume_mismatch", "invalid_thread" -> Resume
+            "linux_stopped" -> Arch
+            "codex_missing", "qwen_missing", "agent_missing", "command_missing" -> CliMissing
+            "workspace_missing" -> Workspace
+            "thread_busy", "lock_unavailable" -> Busy
+            "permission_unavailable", "approval_overflow" -> Permission
+            "protocol_error", "protocol_limit", "initialize_failed", "invalid_frame", "frame_too_large",
+            "io_failed", "write_failed", "process_exited" -> Protocol
+            "options_unavailable" -> Options
+            ETA_CONSOLE_OUTPUT_LIMIT, "max_tokens", "max_turn_requests" -> OutputLimit
+            "authentication_required" -> Authentication
+            else -> Other
+        }
+    }
+}
+
+internal data class EtaDiagnosticRun(
+    val version: String,
+    val versionCode: Int,
+    val androidSdk: Int,
+    val cli: EtaConsoleAgent?,
+    val api: EtaProviderId?,
+    val phase: EtaPhase,
+    val outcome: EtaRunOutcome?,
+    val issue: EtaDiagnosticsIssue?,
+    val elapsedMs: Long,
+    val readyMs: Long?,
+    val firstReplyMs: Long?,
+    val toolMs: Long?,
+    val qwenRoute: EtaQwenSessionOpen?,
+) {
+    fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
+        .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
+        .put("phase", phase.name).putOpt("outcome", outcome?.name).putOpt("issue", issue?.name)
+        .put("elapsed_ms", elapsedMs).putOpt("agent_ready_ms", readyMs).putOpt("first_reply_ms", firstReplyMs)
+        .putOpt("tool_activity_ms", toolMs).putOpt("qwen_open", qwenRoute?.method)
+
+    companion object {
+        private val versionPattern = Regex("[a-zA-Z0-9._+\\-]{1,48}")
+
+        fun capture(
+            version: String, versionCode: Int, androidSdk: Int, cli: EtaConsoleAgent?, api: EtaProviderId?,
+            telemetry: EtaRunTelemetry, issue: EtaDiagnosticsIssue?, observedAt: Long = telemetry.began,
+        ): EtaDiagnosticRun {
+            fun stamp(time: Long?): Long? = time?.minus(telemetry.began)?.coerceAtLeast(0)
+            val now = telemetry.ended ?: observedAt
+            return EtaDiagnosticRun(version.takeIf(versionPattern::matches) ?: "unknown", versionCode, androidSdk,
+                cli, api.takeIf { cli == null }, telemetry.phase, telemetry.outcome, issue, stamp(now) ?: 0L,
+                stamp(telemetry.agentReady), stamp(telemetry.firstReply), telemetry.toolActivity?.millisAt(now), telemetry.qwenOpen)
+        }
+
+        fun decode(json: JSONObject): EtaDiagnosticRun? {
+            if (json.optInt("schema") != 1) return null
+            val version = json.optString("app_version").takeIf(versionPattern::matches) ?: return null
+            val code = json.optInt("app_version_code", -1).takeIf { it >= 0 } ?: return null
+            val sdk = json.optInt("android_sdk", -1).takeIf { it in 1..1000 } ?: return null
+            val phase = EtaPhase.entries.firstOrNull { it.name == json.opt("phase") } ?: return null
+            fun millis(key: String) = json.optLong(key, -1).takeIf { it >= 0 }
+            return EtaDiagnosticRun(version, code, sdk, EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") },
+                EtaProviderId.entries.firstOrNull { it.name == json.opt("api_provider") }, phase,
+                EtaRunOutcome.entries.firstOrNull { it.name == json.opt("outcome") },
+                EtaDiagnosticsIssue.entries.firstOrNull { it.name == json.opt("issue") }, millis("elapsed_ms") ?: return null,
+                millis("agent_ready_ms"), millis("first_reply_ms"), millis("tool_activity_ms"),
+                EtaQwenSessionOpen.entries.firstOrNull { it.method == json.opt("qwen_open") })
+        }
+    }
+}
+
+internal const val ETA_DIAGNOSTIC_LOG_LIMIT = 64
+
+internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
+    private data class Entry(val key: UUID, val run: EtaDiagnosticRun)
+    private data class State(val recording: Boolean, val entries: List<Entry>)
+
+    fun read(): Pair<Boolean, List<EtaDiagnosticRun>> = files.locked {
+        val state = readState()
+        state.recording to state.entries.map(Entry::run)
+    }
+
+    fun setRecording(recording: Boolean) = files.locked {
+        val current = readState()
+        if (recording != current.recording) save(current.copy(recording = recording))
+    }
+
+    fun record(key: UUID, run: EtaDiagnosticRun) = files.locked {
+        val current = readState()
+        if (!current.recording) return@locked
+        val index = current.entries.indexOfFirst { it.key == key }
+        val entry = Entry(key, run)
+        val entries = if (index < 0) current.entries + entry else current.entries.toMutableList().apply { set(index, entry) }
+        save(current.copy(entries = entries.takeLast(ETA_DIAGNOSTIC_LOG_LIMIT)))
+    }
+
+    private fun readState(): State {
+        val bytes = files.read("journal.json", MAX_BYTES) ?: return State(false, emptyList())
+        val json = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
+        val entries = json.getJSONArray("entries")
+        val start = (entries.length() - ETA_DIAGNOSTIC_LOG_LIMIT).coerceAtLeast(0)
+        val records = (start until entries.length()).mapNotNull { index ->
+            val entry = entries.optJSONObject(index) ?: return@mapNotNull null
+            val key = runCatching { UUID.fromString(entry.getString("key")) }.getOrNull() ?: return@mapNotNull null
+            val run = entry.optJSONObject("run")?.let(EtaDiagnosticRun::decode) ?: return@mapNotNull null
+            Entry(key, run)
+        }
+        return State(json.getBoolean("recording"), records)
+    }
+
+    private fun save(state: State) {
+        val entries = JSONArray(state.entries.map { JSONObject().put("key", it.key.toString()).put("run", it.run.json()) })
+        val bytes = JSONObject().put("recording", state.recording).put("entries", entries).toString().encodeToByteArray()
+        check(bytes.size <= MAX_BYTES)
+        files.write("journal.json", bytes)
+    }
+
+    private companion object {
+        const val MAX_BYTES = 48 * 1024
+    }
+}
+
+internal data class EtaDiagnosticSnapshot(
+    val recording: Boolean, val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>, val writeFailed: Boolean,
+) {
+    fun selected(includeLogs: Boolean): EtaDiagnosticExport = EtaDiagnosticExport(lastRun, logs.takeIf { includeLogs }.orEmpty())
+}
+
+internal data class EtaDiagnosticExport(val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>) {
+    val hasContent: Boolean get() = lastRun != null || logs.isNotEmpty()
+
+    fun files(): Map<String, String> = buildMap {
+        lastRun?.let { put("last-run.json", it.json().toString(2)) }
+        if (logs.isNotEmpty()) put("recorded-runs.json", JSONArray(logs.map(EtaDiagnosticRun::json)).toString(2))
+    }
+
+    fun writeZip(target: OutputStream) {
+        require(hasContent)
+        ZipOutputStream(target).use { zip ->
+            for ((name, contents) in files()) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(contents.encodeToByteArray())
+                zip.closeEntry()
+            }
+        }
+    }
+}
+
+internal object EtaDiagnostics {
+    private val worker = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + worker)
+    private val lock = Any()
+    private var latest: Pair<UUID, EtaDiagnosticRun>? = null
+    private var writeFailed = false
+
+    fun start(context: Context, localAgent: EtaConsoleAgent?, provider: EtaProviderId?, telemetry: EtaRunTelemetry): Run {
+        val snapshot = capture(localAgent, provider, telemetry, null)
+        val key = UUID.randomUUID()
+        synchronized(lock) { latest = key to snapshot }
+        val journal = journal(context)
+        save(journal, key, snapshot)
+        return Run(journal, key, snapshot)
+    }
+
+    suspend fun read(context: Context): EtaDiagnosticSnapshot = withContext(worker) {
+        val (recording, entries) = journal(context).read()
+        synchronized(lock) { EtaDiagnosticSnapshot(recording, latest?.second ?: entries.lastOrNull(), entries, writeFailed) }
+    }
+
+    suspend fun setRecording(context: Context, recording: Boolean) = withContext(worker) {
+        journal(context).setRecording(recording)
+        synchronized(lock) { writeFailed = false }
+    }
+
+    private fun journal(context: Context) = EtaDiagnosticJournal(EtaChatStore(context.applicationContext, null).privateFiles("diagnostics-v1"))
+
+    private fun capture(agent: EtaConsoleAgent?, provider: EtaProviderId?, telemetry: EtaRunTelemetry, issue: EtaDiagnosticsIssue?) =
+        EtaDiagnosticRun.capture(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT,
+            agent, provider, telemetry, issue, SystemClock.elapsedRealtime())
+
+    private fun save(journal: EtaDiagnosticJournal, key: UUID, snapshot: EtaDiagnosticRun) {
+        scope.launch {
+            val failed = runCatching { journal.record(key, snapshot) }.isFailure
+            synchronized(lock) { writeFailed = failed }
+        }
+    }
+
+    class Run internal constructor(private val journal: EtaDiagnosticJournal, private val key: UUID, private var previous: EtaDiagnosticRun) {
+        fun update(telemetry: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) {
+            val current = capture(previous.cli, previous.api, telemetry, issue)
+            if (current == previous || current.outcome == null &&
+                current.copy(elapsedMs = previous.elapsedMs, toolMs = previous.toolMs) == previous) return
+            previous = current
+            synchronized(lock) { if (latest?.first == key) latest = key to current }
+            save(journal, key, current)
+        }
+    }
+}
