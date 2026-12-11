@@ -2,6 +2,8 @@ package dev.omalauncher.eta
 
 internal enum class EtaImageDelivery { Sending, Sent }
 
+internal const val ETA_CODEX_RETRY_COUNT_LIMIT = 255
+
 internal data class EtaRunTelemetry(
     val began: Long,
     val ended: Long? = null,
@@ -15,6 +17,10 @@ internal data class EtaRunTelemetry(
     val agentReady: Long? = null,
     val toolActivity: EtaToolActivityTime? = null,
     val qwenOpen: EtaQwenSessionOpen? = null,
+    val turnSent: Long? = null,
+    val turnAccepted: Long? = null,
+    val retryCount: Int = 0,
+    val retryIssue: EtaDiagnosticsIssue? = null,
 )
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
@@ -23,6 +29,14 @@ internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince
 
 internal class EtaLocalRunTiming {
     var readyAt: Long? = null
+        private set
+    var turnSent: Long? = null
+        private set
+    var turnAccepted: Long? = null
+        private set
+    var retryCount = 0
+        private set
+    var retryIssue: EtaDiagnosticsIssue? = null
         private set
     var qwenOpen: EtaQwenSessionOpen? = null
         private set
@@ -42,12 +56,24 @@ internal class EtaLocalRunTiming {
                 readyAt = now
                 qwenOpen = event.qwenOpen
             }
+            EtaLocalCodexEvent.TurnSent -> {
+                if (turnSent != null) return false
+                turnSent = now
+            }
+            EtaLocalCodexEvent.TurnAccepted -> {
+                if (turnAccepted != null) return false
+                turnAccepted = now
+            }
+            is EtaLocalCodexEvent.TurnRetry -> {
+                retryCount = (retryCount + 1).coerceAtMost(ETA_CODEX_RETRY_COUNT_LIMIT)
+                retryIssue = event.issue
+            }
             is EtaLocalCodexEvent.Text -> {
                 if (firstReply != null || event.delta.isBlank()) return false
                 firstReply = now
             }
             is EtaLocalCodexEvent.Activity -> {
-                val id = event.toolId?.takeIf { event.kind != "retry" } ?: return false
+                val id = event.toolId ?: return false
                 val changed = if (event.completed) activeTools.remove(id) else activeTools.size < 256 && activeTools.add(id)
                 if (!changed) return false
                 updateToolWindow(now)

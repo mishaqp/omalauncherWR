@@ -8,6 +8,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -104,6 +105,41 @@ class EtaDiagnosticsTest {
         val archive = unpack(EtaDiagnosticExport(null, saved))
         val records = org.json.JSONArray(archive.getValue("recorded-runs.json"))
         assertEquals(cases.values.toList(), (0 until records.length()).map { records.getJSONObject(it).getString("issue") })
+    }
+
+    @Test fun codexProgressAndAllowlistedFailuresSurviveJournalAndZipExport() {
+        val run = request.copy(ended = 2_000, turnSent = 1_120, turnAccepted = 1_250, firstReply = 1_500,
+            retryCount = 2, retryIssue = EtaDiagnosticsIssue.Network, outcome = EtaRunOutcome.Failed)
+        val secret = "untrusted diagnostic text or path"
+        val failures = listOf(
+            "contextWindowExceeded" to EtaDiagnosticsIssue.ContextLimit,
+            JSONObject("""{"responseStreamDisconnected":{"httpStatusCode":429}}""") to EtaDiagnosticsIssue.RateLimit,
+            JSONObject("""{"responseStreamConnectionFailed":{"httpStatusCode":null}}""") to EtaDiagnosticsIssue.Network,
+            "serverOverloaded" to EtaDiagnosticsIssue.ProviderUnavailable,
+            "unauthorized" to EtaDiagnosticsIssue.Authentication,
+            "modelNotFound" to EtaDiagnosticsIssue.Options,
+        )
+        val journal = EtaDiagnosticJournal(MemoryFiles())
+        journal.setRecording(true)
+        for ((index, sample) in failures.withIndex()) {
+            val error = JSONObject().put("message", secret).put("codexErrorInfo", sample.first)
+            val issue = EtaDiagnosticsIssue.fromCodexError(error)
+            assertEquals(sample.second, issue)
+            journal.record(UUID(0, index.toLong()), EtaDiagnosticRun.capture("1.19.0-oml.27", 155, 37,
+                EtaConsoleAgent.Codex, null, run, issue))
+        }
+        val (_, saved) = journal.read()
+        val archive = unpack(EtaDiagnosticExport(saved.last(), saved))
+        val reports = org.json.JSONArray(archive.getValue("recorded-runs.json"))
+        assertEquals(failures.map { it.second.name }, (0 until reports.length()).map { reports.getJSONObject(it).getString("issue") })
+        val last = JSONObject(archive.getValue("last-run.json"))
+        assertEquals(120L, last.getLong("turn_sent_ms"))
+        assertEquals(250L, last.getLong("turn_accepted_ms"))
+        assertEquals(500L, last.getLong("first_reply_ms"))
+        assertEquals(2, last.getInt("retry_count"))
+        assertEquals("Network", last.getString("last_retry_issue"))
+        assertFalse(archive.values.any { secret in it })
+        assertNull(EtaDiagnosticsIssue.fromCodexError(JSONObject().put("codexErrorInfo", secret)))
     }
 
     private fun report(run: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) =

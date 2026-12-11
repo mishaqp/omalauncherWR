@@ -6,6 +6,9 @@ import org.json.JSONObject
 internal const val ETA_LOCAL_STEER_LIMIT = 16_000
 
 internal sealed interface EtaLocalCodexEvent {
+    data object TurnSent : EtaLocalCodexEvent
+    data object TurnAccepted : EtaLocalCodexEvent
+    data class TurnRetry(val issue: EtaDiagnosticsIssue?) : EtaLocalCodexEvent
     data object TurnActive : EtaLocalCodexEvent
     data class QuestionAnswered(val question: EtaQuestionnaire, val answers: Map<Int, String>) : EtaLocalCodexEvent
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
@@ -22,7 +25,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class Done(val text: String, val continuation: String? = null) : EtaLocalCodexEvent
     data object Compacted : EtaLocalCodexEvent
     data class Limited(val reason: String, val text: String, val continuation: String? = null) : EtaLocalCodexEvent
-    data class Failed(val reason: String) : EtaLocalCodexEvent
+    data class Failed(val reason: String, val issue: EtaDiagnosticsIssue? = null) : EtaLocalCodexEvent
     data object Interrupted : EtaLocalCodexEvent
 }
 
@@ -43,6 +46,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     private var thread = ""
     private var turnId = ""
     private var turnActive = false
+    private var turnSent = false
     private var pendingSteer: String? = null
     private val submittedSteers = mutableSetOf<String>()
     private var stopping = false
@@ -145,6 +149,9 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         listModels()
     }
 
+    @Synchronized
+    fun takeTurnSent(): Boolean = turnSent.also { turnSent = false }
+
     private fun sendTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
         val content = etaAttachmentMessage(prompt, attachments, EtaProviderId.CODEX).get("content")
@@ -167,6 +174,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         settings.speed?.let { params.put("serviceTier", it) }
         state = State.Starting
         request("turn/start", params)
+        turnSent = true
     }
 
     @Synchronized
@@ -238,7 +246,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                 return fail("resume_failed")
             }
             if (call == COMPACT_START) return compactAcknowledgement(result, message.optJSONObject("error"))
-            return response(call, result)
+            return response(call, result, message.optJSONObject("error"))
         }
         val params = message.optJSONObject("params") ?: JSONObject()
         val rpc = message.opt("id")?.takeIf { it is Int || it is Long || it is String && it.length <= 256 }
@@ -327,7 +335,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         }
     }
 
-    private fun response(call: String, result: JSONObject?): List<EtaLocalCodexEvent> = when (call) {
+    private fun response(call: String, result: JSONObject?, error: JSONObject?): List<EtaLocalCodexEvent> = when (call) {
         "initialize" -> {
             if (result == null) fail("initialize_failed") else {
                 write(obj("method" to "initialized").toString())
@@ -374,14 +382,19 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
             }
         }
         "turn/start" -> {
-            val id = result?.optJSONObject("turn")?.let { identifier(it, "id") }
-            if (id == null) fail("turn_failed") else {
+            val turn = result?.optJSONObject("turn")
+            val id = turn?.let { identifier(it, "id") }
+            if (id == null) {
+                fail("turn_failed", EtaDiagnosticsIssue.fromCodexError(error)
+                    ?: if (error == null) EtaDiagnosticsIssue.Protocol else EtaDiagnosticsIssue.TurnRejected)
+            } else {
                 turnId = id
                 state = State.Running
                 if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
                 val saved = early.toList()
                 early.clear()
-                saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
+                listOf(EtaLocalCodexEvent.TurnAccepted) +
+                    saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
             }
         }
         "model/list" -> catalogue(result)
@@ -473,10 +486,13 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                 val item = params.optJSONObject("item") ?: return emptyList()
                 itemUpdate(item, method == "item/completed")
             }
-            "error" -> when (params.opt("willRetry")) {
-                true -> listOf(EtaLocalCodexEvent.Activity("retry", "", completed = false))
-                false -> fail("turn_failed")
-                else -> emptyList()
+            "error" -> {
+                val issue = EtaDiagnosticsIssue.fromCodexError(params.optJSONObject("error"))
+                when (params.opt("willRetry")) {
+                    true -> listOf(EtaLocalCodexEvent.TurnRetry(issue))
+                    false -> fail("turn_failed", issue)
+                    else -> emptyList()
+                }
             }
             "turn/completed" -> complete(requireNotNull(turn))
             else -> emptyList()
@@ -574,7 +590,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                 val result = finalItem?.let(texts::get)?.toString() ?: bufferedText()
                 events + end(EtaLocalCodexEvent.Done(result, continuation(finalItem)))
             }
-            else -> fail("turn_failed")
+            else -> fail("turn_failed", EtaDiagnosticsIssue.fromCodexError(turn.optJSONObject("error")))
         }
     }
 
@@ -711,7 +727,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         write(obj("id" to id, "method" to method, "params" to params).toString())
     }
 
-    private fun fail(reason: String) = end(EtaLocalCodexEvent.Failed(reason))
+    private fun fail(reason: String, issue: EtaDiagnosticsIssue? = null) = end(EtaLocalCodexEvent.Failed(reason, issue))
 
     private fun bufferedText(): String = texts.values.joinToString("\n\n")
 

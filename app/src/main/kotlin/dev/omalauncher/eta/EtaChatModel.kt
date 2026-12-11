@@ -1522,7 +1522,8 @@ internal class EtaChatModel(
             fun publishTiming() {
                 val timing = localTiming ?: return
                 telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
-                    toolActivity = timing.toolActivity, qwenOpen = timing.qwenOpen)
+                    toolActivity = timing.toolActivity, qwenOpen = timing.qwenOpen, turnSent = timing.turnSent,
+                    turnAccepted = timing.turnAccepted, retryCount = timing.retryCount, retryIssue = timing.retryIssue)
             }
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
@@ -1669,9 +1670,10 @@ internal class EtaChatModel(
                         fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, onEvent = { event ->
                             val receivedAt = SystemClock.elapsedRealtime()
                             if (localTiming?.record(event, receivedAt) == true) publishTiming()
-                            if (event == EtaLocalCodexEvent.TurnActive || event is EtaLocalCodexEvent.Text ||
+                            if (event == EtaLocalCodexEvent.TurnAccepted || event == EtaLocalCodexEvent.TurnActive ||
+                                event is EtaLocalCodexEvent.Text ||
                                 event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Done ||
-                                event is EtaLocalCodexEvent.Activity && event.kind != "retry") confirmQueuedDelivery()
+                                event is EtaLocalCodexEvent.Activity) confirmQueuedDelivery()
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> {
                                     val thread = event.threadId
@@ -1688,6 +1690,8 @@ internal class EtaChatModel(
                                     activeLocalTurn = true
                                     imageReceived()
                                 }
+                                EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted -> Unit
+                                is EtaLocalCodexEvent.TurnRetry -> telemetry = telemetry?.copy(phase = EtaPhase.Requesting)
                                 is EtaLocalCodexEvent.SteerResult -> {
                                     val sent = pendingSteer?.takeIf { it.receiptId == event.receiptId }
                                     if (sent != null) {
@@ -1742,20 +1746,16 @@ internal class EtaChatModel(
                                     val label = scrub(event.kind).etaTextPrefix(96).ifBlank { originalLocal.agent.bin }
                                     val detail = scrub(event.detail).etaTextPrefix(900)
                                     val toolId = event.toolId?.let(::scrub)
-                                    if (event.kind == "retry") {
-                                        telemetry = telemetry?.copy(phase = EtaPhase.Requesting)
-                                    } else {
-                                        recordStep(label, completed = event.completed && !event.failed)
-                                        val status = when {
-                                            event.failed -> EtaToolStatus.Failed
-                                            event.completed -> EtaToolStatus.Done
-                                            else -> EtaToolStatus.Running
-                                        }
-                                        markTool(label, status, detail, toolId)
-                                        recordEvidence(label, status, toolId, event.paths)
-                                        if (!event.completed) telemetry = telemetry?.copy(phase = EtaPhase.Tools,
-                                            toolCount = cards.count { it.status == EtaToolStatus.Running })
+                                    recordStep(label, completed = event.completed && !event.failed)
+                                    val status = when {
+                                        event.failed -> EtaToolStatus.Failed
+                                        event.completed -> EtaToolStatus.Done
+                                        else -> EtaToolStatus.Running
                                     }
+                                    markTool(label, status, detail, toolId)
+                                    recordEvidence(label, status, toolId, event.paths)
+                                    if (!event.completed) telemetry = telemetry?.copy(phase = EtaPhase.Tools,
+                                        toolCount = cards.count { it.status == EtaToolStatus.Running })
                                 }
                                 is EtaLocalCodexEvent.Limited -> {
                                     activeLocalTurn = false
@@ -1926,7 +1926,7 @@ internal class EtaChatModel(
             } catch (failure: Exception) {
                 diagnosticIssue = when (failure) {
                     is EtaLocalCodexLimit -> EtaDiagnosticsIssue.fromReason(failure.reason)
-                    is EtaLocalCodexFailure -> EtaDiagnosticsIssue.fromReason(failure.reason)
+                    is EtaLocalCodexFailure -> failure.issue ?: EtaDiagnosticsIssue.fromReason(failure.reason)
                     is EtaRunLimitException -> EtaDiagnosticsIssue.ToolLimit
                     is EtaHistoryFull, is ArchiveFailure -> EtaDiagnosticsIssue.History
                     is EtaProviderTimeout -> EtaDiagnosticsIssue.TurnTimeout

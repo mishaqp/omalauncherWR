@@ -22,7 +22,7 @@ import org.json.JSONObject
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
     Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
-    ProviderRejected, ProviderUnavailable, Other;
+    ProviderRejected, ProviderUnavailable, ContextLimit, TurnRejected, TurnFailed, EmptyReply, Other;
 
     companion object {
         fun fromHttpStatus(status: Int): EtaDiagnosticsIssue = when (status) {
@@ -33,6 +33,32 @@ internal enum class EtaDiagnosticsIssue {
             in 400..499 -> ProviderRejected
             in 500..599 -> ProviderUnavailable
             else -> Other
+        }
+
+        fun fromCodexError(error: JSONObject?): EtaDiagnosticsIssue? {
+            val info = error?.opt("codexErrorInfo") ?: error?.optJSONObject("data")?.opt("codexErrorInfo")
+            val kind = when (info) {
+                is String -> info
+                is JSONObject -> info.keys().asSequence().singleOrNull()
+                else -> null
+            } ?: return null
+            return when (kind) {
+                "contextWindowExceeded" -> ContextLimit
+                "sessionBudgetExceeded", "usageLimitExceeded", "apiKeySpendLimitExceeded", "projectSpendLimitExceeded",
+                "organizationSpendLimitExceeded", "rateLimitExceeded" -> RateLimit
+                "flexUnavailable", "serverOverloaded", "internalServerError", "policyCapacityUnavailable" -> ProviderUnavailable
+                "modelNotFound" -> Options
+                "unauthorized" -> Authentication
+                "tooManyDenials", "sandboxError", "inferenceHookDenied", "cyberPolicy", "bioPolicy",
+                "misalignmentPolicyViolation" -> Permission
+                "badRequest" -> ProviderRejected
+                "threadRollbackFailed" -> Resume
+                "activeTurnNotSteerable" -> Busy
+                "httpConnectionFailed", "responseStreamConnectionFailed", "responseStreamDisconnected", "responseTooManyFailedAttempts" ->
+                    ((info as? JSONObject)?.optJSONObject(kind)?.opt("httpStatusCode") as? Int)
+                        ?.takeIf { it in 400..599 }?.let(::fromHttpStatus) ?: Network
+                else -> null
+            }
         }
 
         fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
@@ -47,6 +73,8 @@ internal enum class EtaDiagnosticsIssue {
             "protocol_error", "protocol_limit", "initialize_failed", "invalid_frame", "frame_too_large",
             "io_failed", "write_failed", "process_exited" -> Protocol
             "options_unavailable" -> Options
+            "turn_failed" -> TurnFailed
+            "empty_reply" -> EmptyReply
             ETA_CONSOLE_OUTPUT_LIMIT, "max_tokens", "max_turn_requests" -> OutputLimit
             "authentication_required" -> Authentication
             else -> Other
@@ -68,12 +96,18 @@ internal data class EtaDiagnosticRun(
     val firstReplyMs: Long?,
     val toolMs: Long?,
     val qwenRoute: EtaQwenSessionOpen?,
+    val turnSentMs: Long? = null,
+    val turnAcceptedMs: Long? = null,
+    val retryCount: Int = 0,
+    val retryIssue: EtaDiagnosticsIssue? = null,
 ) {
     fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
         .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
         .put("phase", phase.name).putOpt("outcome", outcome?.name).putOpt("issue", issue?.name)
         .put("elapsed_ms", elapsedMs).putOpt("agent_ready_ms", readyMs).putOpt("first_reply_ms", firstReplyMs)
         .putOpt("tool_activity_ms", toolMs).putOpt("qwen_open", qwenRoute?.method)
+        .putOpt("turn_sent_ms", turnSentMs).putOpt("turn_accepted_ms", turnAcceptedMs)
+        .putOpt("retry_count", retryCount.takeIf { it > 0 }).putOpt("last_retry_issue", retryIssue?.name)
 
     companion object {
         private val versionPattern = Regex("[a-zA-Z0-9._+\\-]{1,48}")
@@ -86,7 +120,9 @@ internal data class EtaDiagnosticRun(
             val now = telemetry.ended ?: observedAt
             return EtaDiagnosticRun(version.takeIf(versionPattern::matches) ?: "unknown", versionCode, androidSdk,
                 cli, api.takeIf { cli == null }, telemetry.phase, telemetry.outcome, issue, stamp(now) ?: 0L,
-                stamp(telemetry.agentReady), stamp(telemetry.firstReply), telemetry.toolActivity?.millisAt(now), telemetry.qwenOpen)
+                stamp(telemetry.agentReady), stamp(telemetry.firstReply), telemetry.toolActivity?.millisAt(now), telemetry.qwenOpen,
+                stamp(telemetry.turnSent), stamp(telemetry.turnAccepted), telemetry.retryCount.coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT),
+                telemetry.retryIssue)
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -96,12 +132,15 @@ internal data class EtaDiagnosticRun(
             val sdk = json.optInt("android_sdk", -1).takeIf { it in 1..1000 } ?: return null
             val phase = EtaPhase.entries.firstOrNull { it.name == json.opt("phase") } ?: return null
             fun millis(key: String) = json.optLong(key, -1).takeIf { it >= 0 }
+            val retries = json.optInt("retry_count", 0).coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT)
             return EtaDiagnosticRun(version, code, sdk, EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") },
                 EtaProviderId.entries.firstOrNull { it.name == json.opt("api_provider") }, phase,
                 EtaRunOutcome.entries.firstOrNull { it.name == json.opt("outcome") },
                 EtaDiagnosticsIssue.entries.firstOrNull { it.name == json.opt("issue") }, millis("elapsed_ms") ?: return null,
                 millis("agent_ready_ms"), millis("first_reply_ms"), millis("tool_activity_ms"),
-                EtaQwenSessionOpen.entries.firstOrNull { it.method == json.opt("qwen_open") })
+                EtaQwenSessionOpen.entries.firstOrNull { it.method == json.opt("qwen_open") },
+                millis("turn_sent_ms"), millis("turn_accepted_ms"), retries,
+                EtaDiagnosticsIssue.entries.firstOrNull { retries > 0 && it.name == json.opt("last_retry_issue") })
         }
     }
 }

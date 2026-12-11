@@ -186,7 +186,8 @@ class EtaLocalCodexProtocolTest {
         link.turn("hi", emptyList())
         val start = wire.last().get("id")
         assertTrue(delta("до ").isEmpty())
-        assertEquals(listOf(EtaLocalCodexEvent.Text("до ")), reply(start, obj("turn" to obj("id" to turn))))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.Text("до ")),
+            reply(start, obj("turn" to obj("id" to turn))))
         assertTrue(read("item/agentMessage/delta", scoped("turnId" to "else", "itemId" to "foreign", "delta" to "private")).isEmpty())
         assertTrue(read("item/agentMessage/delta", scoped("threadId" to "other", "itemId" to "foreign", "delta" to "private")).isEmpty())
         delta("конца")
@@ -217,7 +218,7 @@ class EtaLocalCodexProtocolTest {
         assertTrue(read("turn/plan/updated", scoped("threadId" to "foreign", "plan" to entries)).isEmpty())
         assertTrue(read("turn/plan/updated", scoped("turnId" to "foreign", "plan" to entries)).isEmpty())
         assertTrue(read("turn/plan/updated", scoped("plan" to entries)).isEmpty())
-        assertEquals(listOf(event), reply(start, obj("turn" to obj("id" to turn))))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnAccepted, event), reply(start, obj("turn" to obj("id" to turn))))
         assertTrue(read("turn/plan/updated", scoped("plan" to JSONArray().put(obj("step" to "Verify", "status" to "guessed")))).isEmpty())
         assertTrue(read("item/plan/delta", scoped("itemId" to "draft-plan", "delta" to "Test output")).isEmpty())
         assertEquals(listOf(EtaLocalCodexEvent.PlanUpdated(emptyList())), read("turn/plan/updated", scoped("plan" to JSONArray())))
@@ -378,7 +379,8 @@ class EtaLocalCodexProtocolTest {
         val start = wire.last().get("id")
         assertTrue(started().isEmpty())
         assertFalse(link.steer("0", "pending"))
-        assertEquals(listOf(EtaLocalCodexEvent.TurnActive), reply(start, obj("turn" to obj("id" to turn))))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.TurnActive),
+            reply(start, obj("turn" to obj("id" to turn))))
         assertFalse(link.steer("b", "   "))
         assertFalse(link.steer("big", "a".repeat(ETA_LOCAL_STEER_LIMIT + 1)))
         assertFalse(link.steer("", "ok"))
@@ -559,11 +561,29 @@ class EtaLocalCodexProtocolTest {
             .single() as EtaLocalCodexEvent.Approval
         read("serverRequest/resolved", obj("threadId" to thread, "requestId" to 17))
         assertFalse(link.answer(ask.id, true))
-        val retry = read("error", scoped("willRetry" to true, "error" to obj("message" to "provider details")))
-        assertEquals("retry", (retry.single() as EtaLocalCodexEvent.Activity).kind)
+        val retry = read("error", scoped("willRetry" to true, "error" to obj("message" to "provider details",
+            "codexErrorInfo" to obj("responseStreamDisconnected" to obj("httpStatusCode" to JSONObject.NULL)))))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network)), retry)
         assertTrue(read("error", scoped("turnId" to "foreign", "willRetry" to false)).isEmpty())
         assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed")), read("error", scoped("willRetry" to false)))
         assertTrue(finished("failed").isEmpty())
+    }
+
+    @Test fun codexReportsARejectedStartWithNoAcceptanceOrSecondSend() {
+        ready()
+        link.turn("hello", emptyList())
+        val error = obj("code" to -32602, "message" to "private provider data",
+            "data" to obj("codexErrorInfo" to "modelNotFound"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.Options)),
+            link.read(obj("id" to wire.last().get("id"), "error" to error).toString()))
+        assertEquals(1, wire.count { it.optString("method") == "turn/start" })
+    }
+
+    @Test fun codexReportsAStructuredFailureAfterAnAcceptedTurn() {
+        running()
+        val failure = obj("id" to turn, "status" to "failed", "error" to obj("codexErrorInfo" to "contextWindowExceeded"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.ContextLimit)),
+            read("turn/completed", obj("threadId" to thread, "turn" to failure)))
     }
 
     @Test fun modelsAndEffortComeFromTheLocalCatalogueAndUseTurnOverrides() {

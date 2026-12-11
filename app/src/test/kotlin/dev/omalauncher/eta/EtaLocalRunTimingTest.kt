@@ -64,12 +64,33 @@ class EtaLocalRunTimingTest {
 
     @Test fun excludesRetriesAndDisregardsCompletionsWithoutAStart() {
         val run = EtaLocalRunTiming()
-        run.record(EtaLocalCodexEvent.Activity("retry", "", false), 1_000)
+        run.record(EtaLocalCodexEvent.TurnRetry(null), 1_000)
         run.record(tool("unknown", completed = true), 1_200)
         assertNull(run.toolActivity)
         run.record(tool("started"), 1_500)
         run.finish(1_700)
         assertEquals(200L, run.toolActivity?.millisAt(2_000))
+    }
+
+    @Test fun codexSubmissionAndAcceptanceHaveSeparateFirstTimestamps() {
+        val run = EtaLocalRunTiming()
+        run.record(EtaLocalCodexEvent.Ready("thread"), 1_050)
+        assertNull(run.turnSent)
+        assertNull(run.turnAccepted)
+        run.record(EtaLocalCodexEvent.TurnSent, 1_100)
+        run.record(EtaLocalCodexEvent.TurnSent, 1_101)
+        run.record(EtaLocalCodexEvent.TurnAccepted, 1_120)
+        run.record(EtaLocalCodexEvent.TurnAccepted, 1_121)
+        run.record(EtaLocalCodexEvent.TurnRetry(null), 1_500)
+        run.record(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network), 1_600)
+        run.record(EtaLocalCodexEvent.Text("first"), 1_700)
+        run.finish(1_800)
+        run.record(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.ProviderUnavailable), 1_900)
+        assertEquals(1_100L, run.turnSent)
+        assertEquals(1_120L, run.turnAccepted)
+        assertEquals(1_700L, run.firstReply)
+        assertEquals(2, run.retryCount)
+        assertEquals(EtaDiagnosticsIssue.Network, run.retryIssue)
     }
 
     private fun tool(id: String, completed: Boolean = false) =

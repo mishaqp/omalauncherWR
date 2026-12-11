@@ -28,7 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class EtaLocalSteerRequest(val receiptId: String, val text: String, val quote: EtaQuote? = null)
 
-internal class EtaLocalCodexFailure(val reason: String) : IOException(reason)
+internal class EtaLocalCodexFailure(val reason: String, val issue: EtaDiagnosticsIssue? = null) : IOException(reason)
 internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String, val continuation: String? = null) : IOException(reason)
 
 internal class EtaLocalCodexRuntime(
@@ -112,7 +112,7 @@ internal class EtaLocalCodexRuntime(
                         if (ready) return
                         throw EtaLocalCodexFailure("compact_unconfirmed")
                     }
-                    is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
+                    is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason, event.issue)
                     else -> throw EtaLocalCodexFailure("compact_unconfirmed")
                 }
             }
@@ -142,7 +142,7 @@ internal class EtaLocalCodexRuntime(
                 is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
                     when (event) {
                         is EtaLocalCodexEvent.Options -> return event.catalogue
-                        is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
+                        is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason, event.issue)
                         is EtaLocalCodexEvent.Approval -> throw EtaLocalCodexFailure("protocol_error")
                         else -> Unit
                     }
@@ -208,7 +208,8 @@ internal class EtaLocalCodexRuntime(
                     else ConsoleInput.Answer(question.id, approve(question))
                 } catch (_: CancellationException) {
                     ensureActive()
-                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, question.question, null) else ConsoleInput.Answer(question.id, false)
+                    if (question.question != null) ConsoleInput.QuestionAnswer(question.id, question.question, null)
+                    else ConsoleInput.Answer(question.id, false)
                 }
                 pipes.incoming.send(choice)
             }
@@ -219,6 +220,18 @@ internal class EtaLocalCodexRuntime(
         var control = steering
         var pendingReceipt: String? = null
         var lastServerInput = started
+        suspend fun publishTurnSent() {
+            if ((protocol as? EtaLocalCodexProtocol)?.takeTurnSent() == true) {
+                withContext(caller) { onEvent(EtaLocalCodexEvent.TurnSent) }
+            }
+        }
+        suspend fun startReady() {
+            if (ready) throw EtaLocalCodexFailure("protocol_error")
+            ready = true
+            ensureActive()
+            startTurn()
+            publishTurnSent()
+        }
         suspend fun receive(): ConsoleInput {
             val requests = control ?: return pipes.incoming.receive()
             return selectUnbiased {
@@ -266,28 +279,27 @@ internal class EtaLocalCodexRuntime(
                     }
                     is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(agent, ready))
                     is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
-                    is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
-                        if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
-                        if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
-                            throw EtaLocalCodexFailure("visual_tool_requested")
-                        }
-                        withContext(caller) { onEvent(event) }
-                        when (event) {
-                            is EtaLocalCodexEvent.Ready -> {
-                                if (ready) throw EtaLocalCodexFailure("protocol_error")
-                                ready = true
-                                ensureActive()
-                                startTurn()
+                    is ConsoleInput.Line -> {
+                        val events = safeProtocol { protocol.read(input.text) }
+                        publishTurnSent()
+                        for (event in events) {
+                            if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
+                            if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
+                                throw EtaLocalCodexFailure("visual_tool_requested")
                             }
-                            is EtaLocalCodexEvent.Approval -> {
-                                if (!approvals.trySend(event).isSuccess) throw EtaLocalCodexFailure("approval_overflow")
-                                awaitingApproval.add(event.id)
+                            withContext(caller) { onEvent(event) }
+                            when (event) {
+                                is EtaLocalCodexEvent.Ready -> startReady()
+                                is EtaLocalCodexEvent.Approval -> {
+                                    if (!approvals.trySend(event).isSuccess) throw EtaLocalCodexFailure("approval_overflow")
+                                    awaitingApproval.add(event.id)
+                                }
+                                is EtaLocalCodexEvent.Done -> result = event.text
+                                is EtaLocalCodexEvent.Limited -> throw EtaLocalCodexLimit(event.reason, event.text, event.continuation)
+                                is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason, event.issue)
+                                EtaLocalCodexEvent.Interrupted -> throw CancellationException("Local console turn interrupted")
+                                else -> Unit
                             }
-                            is EtaLocalCodexEvent.Done -> result = event.text
-                            is EtaLocalCodexEvent.Limited -> throw EtaLocalCodexLimit(event.reason, event.text, event.continuation)
-                            is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
-                            EtaLocalCodexEvent.Interrupted -> throw CancellationException("Local console turn interrupted")
-                            else -> Unit
                         }
                     }
                 }
