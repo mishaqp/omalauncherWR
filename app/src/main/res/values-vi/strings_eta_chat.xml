@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">Tác nhân sẵn sàng sau %1$s</string>
     <string name="eta_run_tool_activity">Thời gian hoạt động công cụ ghi nhận: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f giây</string>
+    <string name="eta_run_qwen_open">Phiên Qwen được mở qua %1$s</string>
 </resources>

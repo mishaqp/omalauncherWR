@@ -140,7 +140,8 @@ class EtaConsoleOptionsTest {
         val protocol = EtaQwenProtocol { frames += JSONObject(it) }
         protocol.open(null, "/root", "", false, false)
         qwenInitialized(protocol)
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(session, "qwen3.8-flash")), reply(protocol, qwenOptions("qwen3.8-flash", "low")))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(session, "qwen3.8-flash", EtaQwenSessionOpen.New)),
+            reply(protocol, qwenOptions("qwen3.8-flash", "low")))
         protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("qwen4-max", "high"))
         assertEquals("model", params().getString("configId"))
         reply(protocol, qwenOptions("qwen4-max", "medium"))

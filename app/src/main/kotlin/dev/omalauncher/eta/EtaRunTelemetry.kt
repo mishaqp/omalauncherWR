@@ -14,10 +14,13 @@ internal data class EtaRunTelemetry(
     val image: EtaImageDelivery? = null,
     val agentReady: Long? = null,
     val toolActivityMillis: Long? = null,
+    val qwenOpen: EtaQwenSessionOpen? = null,
 )
 
 internal class EtaLocalRunTiming {
     var readyAt: Long? = null
+        private set
+    var qwenOpen: EtaQwenSessionOpen? = null
         private set
     var firstReply: Long? = null
         private set
@@ -33,6 +36,7 @@ internal class EtaLocalRunTiming {
             is EtaLocalCodexEvent.Ready -> {
                 if (readyAt != null) return false
                 readyAt = now
+                qwenOpen = event.qwenOpen
             }
             is EtaLocalCodexEvent.Text -> {
                 if (firstReply != null || event.delta.isEmpty()) return false

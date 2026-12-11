@@ -1337,7 +1337,7 @@ internal class EtaChatModel(
             fun publishTiming(now: Long) {
                 val timing = localTiming ?: return
                 telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
-                    toolActivityMillis = timing.toolMillis(now))
+                    toolActivityMillis = timing.toolMillis(now), qwenOpen = timing.qwenOpen)
             }
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
@@ -1770,7 +1770,8 @@ internal class EtaChatModel(
                         val readyMs = timing.agentReady?.minus(timing.began)
                         val firstMs = timing.firstReply?.minus(timing.began)
                         Log.i("EtaLocalTiming", "agent=${originalLocal.agent.bin} outcome=${outcome.name} total_ms=${endedAt - timing.began} " +
-                            "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivityMillis}")
+                            "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivityMillis} " +
+                            "qwen_open=${timing.qwenOpen?.method}")
                     }
                     outgoingImageSet = null
                     running = false

@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">智能体就绪用时：%1$s</string>
     <string name="eta_run_tool_activity">观测到的工具活动：%1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
+    <string name="eta_run_qwen_open">Qwen 会话打开方式：%1$s</string>
 </resources>

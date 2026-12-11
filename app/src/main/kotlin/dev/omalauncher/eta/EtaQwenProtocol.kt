@@ -3,6 +3,10 @@ package dev.omalauncher.eta
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal enum class EtaQwenSessionOpen(val method: String) {
+    New("session/new"), Load("session/load"), Resume("session/resume"),
+}
+
 internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
     private enum class Phase { Idle, Opening, Ready, Running, Limited, Ended }
     private enum class Request { Initialize, Open, Resume, Mode, Model, Reasoning, Speed, Prompt }
@@ -28,6 +32,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private val received = StringBuilder()
     private var resume: String? = null
     private var session: String? = null
+    private var openedBy: EtaQwenSessionOpen? = null
     private var cwd = ""
     private var instructions = ""
     private var full = false
@@ -126,7 +131,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             val code = message.optJSONObject("error")?.opt("code")
             if (call == Request.Resume && canLoadSession &&
                 (code == ACP_METHOD_NOT_FOUND || code == ACP_METHOD_NOT_FOUND.toLong())) {
-                openSession(Request.Open, "session/load")
+                openSession(EtaQwenSessionOpen.Load)
                 return emptyList()
             }
             return fail(when (call) {
@@ -147,9 +152,9 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 val canResume = caps?.optJSONObject("sessionCapabilities")?.optJSONObject("resume") != null
                 images = caps?.optJSONObject("promptCapabilities")?.optBoolean("image") == true
                 when {
-                    resume == null -> openSession(Request.Open, "session/new")
-                    canResume -> openSession(Request.Resume, "session/resume")
-                    canLoadSession -> openSession(Request.Open, "session/load")
+                    resume == null -> openSession(EtaQwenSessionOpen.New)
+                    canResume -> openSession(EtaQwenSessionOpen.Resume)
+                    canLoadSession -> openSession(EtaQwenSessionOpen.Load)
                     else -> return fail("resume_failed")
                 }
                 emptyList()
@@ -306,7 +311,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
 
     private fun ready(): List<EtaLocalCodexEvent> {
         phase = Phase.Ready
-        return listOf(EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel))
+        return listOf(EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel, checkNotNull(openedBy)))
     }
 
     private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
@@ -450,10 +455,11 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         write(obj("jsonrpc" to "2.0", "id" to id, "result" to response).toString())
     }
 
-    private fun openSession(call: Request, method: String) {
+    private fun openSession(method: EtaQwenSessionOpen) {
+        openedBy = method
         val args = obj("cwd" to cwd, "mcpServers" to JSONArray())
         resume?.let { args.put("sessionId", it) }
-        request(call, method, args)
+        request(if (method == EtaQwenSessionOpen.Resume) Request.Resume else Request.Open, method.method, args)
     }
 
     private fun request(call: Request, method: String, params: JSONObject) {

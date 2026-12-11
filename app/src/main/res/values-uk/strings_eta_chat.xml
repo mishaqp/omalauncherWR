@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">Агент готовий через %1$s</string>
     <string name="eta_run_tool_activity">Зафіксована активність інструментів: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f с</string>
+    <string name="eta_run_qwen_open">Спосіб відкриття сесії Qwen: %1$s</string>
 </resources>

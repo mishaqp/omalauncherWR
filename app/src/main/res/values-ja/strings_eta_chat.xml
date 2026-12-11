@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">エージェントの準備時間: %1$s</string>
     <string name="eta_run_tool_activity">観測したツールの稼働時間: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
+    <string name="eta_run_qwen_open">Qwen のセッションを %1$s で開きました</string>
 </resources>

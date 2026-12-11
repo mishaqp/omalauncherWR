@@ -9,11 +9,12 @@ class EtaLocalRunTimingTest {
         val run = EtaLocalRunTiming()
         run.record(EtaLocalCodexEvent.Text(""), 1_100)
         assertNull(run.firstReply)
-        run.record(EtaLocalCodexEvent.Ready("thread"), 1_240)
-        run.record(EtaLocalCodexEvent.Ready("thread"), 1_300)
+        run.record(EtaLocalCodexEvent.Ready("thread", qwenOpen = EtaQwenSessionOpen.Resume), 1_240)
+        run.record(EtaLocalCodexEvent.Ready("thread", qwenOpen = EtaQwenSessionOpen.Load), 1_300)
         run.record(EtaLocalCodexEvent.Text("first"), 1_500)
         run.record(EtaLocalCodexEvent.Text("later"), 1_650)
         assertEquals(1_240L, run.readyAt)
+        assertEquals(EtaQwenSessionOpen.Resume, run.qwenOpen)
         assertEquals(1_500L, run.firstReply)
     }
 

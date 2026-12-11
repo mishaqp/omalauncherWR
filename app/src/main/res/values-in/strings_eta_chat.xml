@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">Agen siap setelah %1$s</string>
     <string name="eta_run_tool_activity">Aktivitas alat yang teramati: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f d</string>
+    <string name="eta_run_qwen_open">Sesi Qwen dibuka melalui %1$s</string>
 </resources>

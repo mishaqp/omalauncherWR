@@ -38,7 +38,7 @@ class EtaQwenProtocolTest {
 
     @Test fun streamsOnlyTheActiveSessionAndKeepsLauncherContext() {
         open()
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), opened())
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.New)), opened())
         protocol.turn("Проверь виджет", listOf(EtaAttachment.Text("note.owl", "Text { size 24 }")))
         val turn = calls.last().getJSONObject("params")
         val prompt = turn.getJSONArray("prompt").getJSONObject(0).getString("text")
@@ -169,7 +169,7 @@ class EtaQwenProtocolTest {
         val request = calls.last()
         assertEquals("session/set_mode", request.getString("method"))
         assertEquals("yolo", request.getJSONObject("params").getString("modeId"))
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.New)), reply("{}"))
     }
 
     @Test fun itsQuestionIsAnsweredInTheSameRequestWithNoGenericApproval() {
@@ -198,7 +198,7 @@ class EtaQwenProtocolTest {
         assertEquals("session/load", calls.last().getString("method"))
         assertEquals(emptyList<EtaLocalCodexEvent>(), opened(mode = "yolo"))
         assertEquals("default", calls.last().getJSONObject("params").getString("modeId"))
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Load)), reply("{}"))
 
         val writes = mutableListOf<String>()
         val noResume = EtaQwenProtocol { writes += it }
@@ -224,7 +224,7 @@ class EtaQwenProtocolTest {
         assertEquals("session/set_mode", calls.last().getString("method"))
         assertEquals("default", calls.last().getJSONObject("params").getString("modeId"))
         assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, "qwen-a")), reply("null"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, "qwen-a", EtaQwenSessionOpen.Resume)), reply("null"))
         protocol.configuredTurn("Continue", emptyList(), EtaConsoleSettings(model = "qwen-b"))
         assertEquals("session/set_config_option", calls.last().getString("method"))
         assertEquals("qwen-b", calls.last().getJSONObject("params").getString("value"))
@@ -237,7 +237,7 @@ class EtaQwenProtocolTest {
     @Test fun advertisedResumeWorksWithoutLegacyLoad() {
         openWithResumeCapability(load = false)
         assertEquals("session/resume", calls.last().getString("method"))
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Resume)), reply("{}"))
     }
 
     @Test fun missingResumeMethodFallsBackToAdvertisedLoadOfTheSameStoredSession() {
@@ -246,7 +246,7 @@ class EtaQwenProtocolTest {
         assertTrue(rejectOpen(-32601).isEmpty())
         assertEquals(listOf("initialize", "session/resume", "session/load"), calls.map { it.getString("method") })
         assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(id)), reply("{}"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Load)), reply("{}"))
         assertEquals(3, calls.size)
     }
 

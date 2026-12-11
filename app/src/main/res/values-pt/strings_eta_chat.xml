@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">Agente pronto após %1$s</string>
     <string name="eta_run_tool_activity">Atividade observada das ferramentas: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
+    <string name="eta_run_qwen_open">Sessão do Qwen aberta via %1$s</string>
 </resources>

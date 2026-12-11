@@ -341,4 +341,5 @@
     <string name="eta_run_agent_ready">Aracı %1$s sonra hazır</string>
     <string name="eta_run_tool_activity">Gözlemlenen araç etkinliği: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f sn</string>
+    <string name="eta_run_qwen_open">Qwen oturumu %1$s ile açıldı</string>
 </resources>

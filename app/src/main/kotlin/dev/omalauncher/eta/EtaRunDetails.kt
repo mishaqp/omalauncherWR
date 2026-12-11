@@ -64,6 +64,9 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
         run.agentReady?.let { ready ->
             EtaText(stringResource(R.string.eta_run_agent_ready, runTimePrecise(ready - run.began)), color = colors.secondary, size = 12)
         }
+        run.qwenOpen?.let { opened ->
+            EtaText(stringResource(R.string.eta_run_qwen_open, opened.method), color = colors.secondary, size = 12)
+        }
         run.firstReply?.let { first ->
             val time = if (run.agentReady == null) runTime(first - run.began) else runTimePrecise(first - run.began)
             EtaText(stringResource(R.string.eta_run_first_reply, time), color = colors.secondary, size = 12)

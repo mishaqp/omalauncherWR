@@ -531,7 +531,7 @@ class EtaLocalCodexRuntimeTest {
             val partial = if (reason != "output_limit") "Partial answer." else "A".repeat(ETA_CONSOLE_ANSWER_LIMIT)
             assertEquals(reason, limit.reason)
             assertEquals(partial, limit.partialAnswer)
-            assertEquals(listOf(EtaLocalCodexEvent.Ready(thread), EtaLocalCodexEvent.Text(partial),
+            assertEquals(listOf(EtaLocalCodexEvent.Ready(thread, qwenOpen = EtaQwenSessionOpen.New), EtaLocalCodexEvent.Text(partial),
                 EtaLocalCodexEvent.Limited(reason, partial)), events)
             assertFalse(process.isAlive)
             assertEquals(if (reason == "output_limit") 17 else 0, process.exitValue())
