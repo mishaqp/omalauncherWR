@@ -5,7 +5,7 @@ on:
     branches: ['prototype/owl-test-actions']
 
 concurrency:
-  group: owl-signed-v0.1.58-oml.19
+  group: owl-signed-v0.1.58-oml.20
   cancel-in-progress: false
 
 permissions:
@@ -13,11 +13,11 @@ permissions:
 
 env:
   MIKA_BASE: 872c4015d314794241c902b88ce61bc56f8a9771
-  MIKA_TREE: 35d56c4d292012e0be133c15228e51e037f4254a
-  MIKA_SOURCE: 7adb89049eecfe29c0e298d0f658e4893a5a8729
-  MIKA_VERSION: 0.1.58-oml.19
-  MIKA_CODE: '78'
-  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.19
+  MIKA_TREE: 203e025b51136027a403785617a7c8ea35a6f7f7
+  MIKA_SOURCE: 11ec474f4b163eab21a7ce720879bb8d966cbde9
+  MIKA_VERSION: 0.1.58-oml.20
+  MIKA_CODE: '79'
+  MIKA_RELEASE_TAG: owl/signed-v0.1.58-oml.20
 
 jobs:
   assemble:
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$MIKA_BASE" ]
-          git apply --index ../.github/ci/owl-0.1.58-oml.19.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.20.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           git -c user.name='OML Actions' -c user.email='oml-actions@users.noreply.github.com' commit -m 'Apply the pinned owl test changes.'
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --index ../.github/ci/owl-0.1.58-oml.19.patch
+          git apply --index ../.github/ci/owl-0.1.58-oml.20.patch
           git rm -- app/libs/sherpa-onnx-2.0.3-static.aar
           [ "$(git write-tree)" = "$MIKA_TREE" ]
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
@@ -130,10 +130,10 @@ jobs:
           ./gradlew --console=plain --max-workers=2 :app:installDebug :app:installDebugAndroidTest
           adb shell appops set --uid dev.omalauncher.mika MANAGE_EXTERNAL_STORAGE allow
           classes=com.wangzan101.mika.stockarch.files
-          adb shell am instrument -w -e class "$classes.ArchFileStoreDeviceTest,$classes.ArchPermissionsDeviceTest,$classes.ArchPermissionsUiTest,$classes.OwlBackupDeviceTest,$classes.WorkspaceDeviceTest,com.wangzan101.mika.stockarch.host.StockWidgetCheckDeviceTest,com.wangzan101.mika.chat.ui.ChatMoreMenuTest" \
+          adb shell am instrument -w -e class "$classes.ArchFileStoreDeviceTest,$classes.ArchPermissionsDeviceTest,$classes.ArchPermissionsUiTest,$classes.OwlBackupDeviceTest,$classes.WorkspaceDeviceTest,$classes.WorkspaceRestoreDeviceTest,com.wangzan101.mika.stockarch.host.StockWidgetCheckDeviceTest,com.wangzan101.mika.chat.ui.ChatMoreMenuTest" \
             dev.omalauncher.mika.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
           adb logcat -d > "$RUNNER_TEMP/instrumentation-logcat.txt"
-          grep -Eq '^OK \(24 tests\)' "$RUNNER_TEMP/instrumentation.txt"
+          grep -Eq '^OK \(32 tests\)' "$RUNNER_TEMP/instrumentation.txt"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -266,5 +266,5 @@ jobs:
           gh release create "$MIKA_RELEASE_TAG" "$apk" SHA256SUMS BUILD-COMMIT MIKA-BASE MIKA-TREE MIKA-SOURCE \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --target "$GITHUB_SHA" \
             --title "owl $MIKA_VERSION (POCO test)" \
-            --notes 'Тестовая версия для arm64. Сохранение сессии Codex, снимки виджетов до и после, восстановление после разрыва связи во время чтения. Агент получает руководство установленного лаунчера, шаблоны для виджетов и команды определения пользователя Arch.'
+            --notes 'Тестовая версия для arm64 и Vector. Улучшена обработка промежуточных ответов Codex и Qwen. Запросы из разных чатов выполняются по очереди. Исправлены предпросмотры при предупреждениях и восстановление из резервной копии. Установите поверх owl .19 и заново откройте OmaLauncher.'
           [ "$(gh release view "$MIKA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]
