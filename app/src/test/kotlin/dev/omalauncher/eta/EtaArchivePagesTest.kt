@@ -121,6 +121,56 @@ class EtaArchivePagesTest {
         assertNull(EtaArchiveDocuments(cache).load(id)?.next)
     }
 
+    @Test fun archivePermissionsLastUntilTheFinalReaderAcrossScopesIsDone() {
+        val vault = Vault()
+        val grants = mutableSetOf("content://files/already-owned")
+        fun documents(scope: String) = EtaArchiveDocuments(vault.scope(scope), vault, grants::add) { grants.remove(it) }
+        val a = documents("home")
+        val b = documents("widget")
+        val shared = EtaArchiveDocument("content://files/notes", "notes.zip")
+        val second = shared.copy(uri = "content://files/second")
+
+        a.select(id, shared)
+        val fromB = b.select(id, shared)
+        a.select(id, second)
+        assertEquals(setOf(shared.uri, second.uri, "content://files/already-owned"), grants)
+        assertNotNull(documents("widget").advance(id, fromB, null))
+        assertEquals(setOf(second.uri, "content://files/already-owned"), grants)
+        a.select(id, shared.copy(uri = "content://files/already-owned"))
+        a.forget(id)
+        assertEquals(setOf("content://files/already-owned"), grants)
+    }
+
+    @Test fun anUnreadableCursorAllowsSelectionButKeepsPossiblySharedGrants() {
+        val vault = Vault()
+        vault.write("other-cursor.bin", byteArrayOf(1))
+        val shared = EtaArchiveDocument("content://files/notes", "notes.zip")
+        val second = shared.copy(uri = "content://files/second")
+        val grants = mutableSetOf(shared.uri)
+        val docs = EtaArchiveDocuments(vault.scope("home"), vault, grants::add) { grants.remove(it) }
+        assertFalse(docs.select(id, shared).ownsReadGrant)
+        docs.select(id, second)
+        docs.forget(id)
+        assertEquals(setOf(shared.uri, second.uri), grants)
+    }
+
+    @Test fun failedSelectionReleasesOnlyTheNewlyAcquiredGrant() {
+        val vault = Vault()
+        val grants = mutableSetOf<String>()
+        val doc = EtaArchiveDocument("content://files/notes", "notes.zip")
+        val docs = EtaArchiveDocuments(vault, vault, grants::add) { grants.remove(it) }
+        val before = docs.select(id, doc)
+        val failing = object : EtaPrivateFiles by vault {
+            override fun write(name: String, bytes: ByteArray) { throw java.io.IOException() }
+        }
+        val failed = EtaArchiveDocuments(failing, vault, grants::add) { grants.remove(it) }
+        assertThrows(java.io.IOException::class.java) { failed.select(id, doc.copy(uri = "content://files/second")) }
+        assertEquals(before, docs.load(id))
+        assertEquals(setOf(doc.uri), grants)
+        docs.forget(id)
+        assertEquals(emptySet<String>(), grants)
+    }
+
     private fun zip(files: List<Pair<String, String>>, symlink: Boolean = false): ByteArray = ByteArrayOutputStream().use { bytes ->
         ZipArchiveOutputStream(bytes).use { zip ->
             for ((path, text) in files) {
@@ -162,12 +212,12 @@ class EtaArchivePagesTest {
         }
     }
 
-    private class Vault : EtaPrivateFiles {
-        private val files = mutableMapOf<String, ByteArray>()
-        override fun read(name: String, maxBytes: Int) = files[name]?.also { require(it.size <= maxBytes) }
-        override fun write(name: String, bytes: ByteArray) { files[name] = bytes }
-        override fun delete(name: String) { files.remove(name) }
-        override fun names() = files.keys.toList()
+    private class Vault(private val files: MutableMap<String, ByteArray> = mutableMapOf(), private val prefix: String = "") : EtaPrivateFiles {
+        fun scope(name: String) = Vault(files, "$name-")
+        override fun read(name: String, maxBytes: Int) = files[prefix + name]?.also { require(it.size <= maxBytes) }
+        override fun write(name: String, bytes: ByteArray) { files[prefix + name] = bytes }
+        override fun delete(name: String) { files.remove(prefix + name) }
+        override fun names() = files.keys.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
         override fun <T> locked(action: () -> T): T = synchronized(files, action)
     }
 }

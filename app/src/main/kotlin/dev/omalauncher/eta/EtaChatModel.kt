@@ -65,7 +65,7 @@ internal class EtaChatModel(
     private val favoritePrefs = attachmentContext.getSharedPreferences("eta-console-favorites", Context.MODE_PRIVATE)
     private val draftLock = Mutex()
     val artifactLibrary = EtaArtifactLibrary(store.privateFiles("materials-v1"))
-    val archiveDocuments = EtaArchiveDocuments(store.privateFiles("archive-cursors-v1", perTarget = true))
+    val archiveDocuments = etaArchiveDocuments(attachmentContext, store)
     private val projectNotes = EtaProjectMemory(store.privateFiles("project-notes-v1"))
     private val recoveryJournal = EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true))
     private var savedDraft: EtaDraft? = null

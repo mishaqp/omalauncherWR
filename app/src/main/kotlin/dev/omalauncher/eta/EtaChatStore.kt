@@ -167,14 +167,17 @@ internal class EtaChatStore(context: Context, private val target: String?) {
         val folder = File(directory, namespace)
         val prefix = if (perTarget) "$historyName-" else ""
         return object : EtaPrivateFiles {
-            private fun file(name: String): AtomicFile {
-                require(name.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")))
+            private fun file(name: String, read: Boolean = false): AtomicFile {
+                require(name.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")) ||
+                    (read && namespace == "archive-cursors-v1" && prefix.isEmpty() && name.endsWith(".bin") &&
+                        etaHistoryNameValid(name.substringBefore("-document-")) &&
+                        etaConversationIdValid(name.substringAfter("-document-", "").removeSuffix(".bin"))))
                 return AtomicFile(File(folder, prefix + name))
             }
 
             override fun read(name: String, maxBytes: Int): ByteArray? {
                 require(maxBytes in 0..Int.MAX_VALUE - IV_BYTES - 16)
-                return readBytes(file(name), maxBytes + IV_BYTES + 16)
+                return readBytes(file(name, read = true), maxBytes + IV_BYTES + 16)
             }
 
             override fun write(name: String, bytes: ByteArray) = writeBytes(file(name), bytes)

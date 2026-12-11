@@ -74,7 +74,6 @@ internal fun EtaArchiveReader(
                 val selected = withContext(Dispatchers.IO) {
                     val selected = selectArchiveDocument(context, uri)
                     documents.select(sessionId, selected)
-                    selected
                 }
                 page = null
                 document = selected
@@ -94,12 +93,16 @@ internal fun EtaArchiveReader(
         page = null
         if (selected?.next != null) {
             try {
-                page = withContext(Dispatchers.IO) {
+                val loaded = withContext(Dispatchers.IO) {
                     val check = { coroutineContext.ensureActive() }
                     val source = context.contentResolver.openInputStream(Uri.parse(selected.uri))
                         ?: throw EtaArchiveException(EtaArchiveError.Unreadable)
                     source.use { readEtaArchivePage(it, context.cacheDir, selected.name, selected.next, check) }
                 }
+                if (loaded.attachment == null && loaded.next == null) {
+                    document = withContext(Dispatchers.IO) { documents.advance(sessionId, selected, null) }
+                        ?: throw EtaArchiveException(EtaArchiveError.Changed)
+                } else page = loaded
             } catch (e: CancellationException) {
                 throw e
             } catch (e: EtaArchiveException) {
@@ -181,7 +184,22 @@ private fun selectArchiveDocument(context: Context, uri: Uri): EtaArchiveDocumen
         val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
     }
-    val document = EtaArchiveDocument(uri.toString(), etaAttachmentName(name, image = false))
-    resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    return document
+    return EtaArchiveDocument(uri.toString(), etaAttachmentName(name, image = false))
+}
+
+internal fun etaArchiveDocuments(context: Context, store: EtaChatStore): EtaArchiveDocuments {
+    val resolver = context.contentResolver
+    return EtaArchiveDocuments(store.privateFiles("archive-cursors-v1", perTarget = true), store.privateFiles("archive-cursors-v1"),
+        takeReadGrant = { value ->
+            val uri = Uri.parse(value)
+            val acquire = resolver.persistedUriPermissions.none { it.uri == uri && it.isReadPermission }
+            if (acquire) resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            acquire
+        },
+        releaseReadGrant = { value ->
+            val uri = Uri.parse(value)
+            if (resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && !it.isWritePermission }) {
+                resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        })
 }
