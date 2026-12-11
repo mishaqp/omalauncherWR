@@ -12,13 +12,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +50,9 @@ internal fun EtaChatFocusSheet(
 }
 
 @Composable
-internal fun EtaQuestionCard(approval: EtaLocalCodexEvent.Approval, onAnswer: (Map<Int, String>?) -> Unit) {
+internal fun EtaQuestionCard(
+    approval: EtaLocalCodexEvent.Approval, form: EtaQuestionForm, credentials: List<EtaConfig>, onAnswer: (Map<Int, String>?) -> Unit,
+) {
     val questionnaire = approval.question ?: return
     val colors = etaUi
     val header = stringResource(R.string.eta_chat_qwen_question)
@@ -66,39 +67,31 @@ internal fun EtaQuestionCard(approval: EtaLocalCodexEvent.Approval, onAnswer: (M
         EtaMark(EtaIcon.Chat, colors.accent, Modifier.size(18.dp))
         Column(Modifier.weight(1f)) {
             EtaText(header, size = 12, strong = true)
-            EtaText(questionnaire.questions.first().text, size = 14, maxLines = 2)
+            EtaText(questionnaire.questions[form.index].text, size = 14, maxLines = 2)
         }
         EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(12.dp))
     }
-    if (open) EtaQuestionSheet(approval, onAnswer = { answer ->
+    if (open) EtaQuestionSheet(questionnaire, form.index, form.drafts, credentials, onIndex = { form.index = it }, onAnswer = { answer ->
         onAnswer(answer)
         if (answer == null) open = false
     }, onClose = { open = false })
 }
 
-private data class EtaQuestionDraft(val selected: Set<Int> = emptySet(), val text: String = "") {
-    fun answer(question: EtaQuestion): String = (question.options.mapIndexedNotNull { i, option ->
-        option.label.takeIf { i in selected }
-    } + listOfNotNull(text.trim().takeIf(String::isNotEmpty))).joinToString(", ").etaTextPrefix(1000)
-}
-
 @Composable
 private fun EtaQuestionSheet(
-    approval: EtaLocalCodexEvent.Approval, onAnswer: (Map<Int, String>?) -> Unit, onClose: () -> Unit,
+    questionnaire: EtaQuestionnaire, index: Int, drafts: MutableMap<Int, EtaQuestionDraft>, credentials: List<EtaConfig>, onIndex: (Int) -> Unit,
+    onAnswer: (Map<Int, String>?) -> Unit, onClose: () -> Unit,
 ) {
-    val questionnaire = approval.question ?: return
     val colors = etaUi
-    var index by remember(approval.id) { mutableIntStateOf(0) }
-    val drafts = remember(approval.id) { mutableStateMapOf<Int, EtaQuestionDraft>() }
     val question = questionnaire.questions[index]
     val draft = drafts[index] ?: EtaQuestionDraft()
-    var writing by remember(index) { mutableStateOf(draft.text.isNotBlank() || question.options.isEmpty()) }
-    val canReply = draft.answer(question).isNotBlank()
+    val issue = draft.issue(question, credentials)
     val last = index == questionnaire.questions.lastIndex
     val header = stringResource(R.string.eta_chat_qwen_question)
-    EtaMobileSheet(header, onClose = onClose, onBack = if (index > 0) ({ index-- }) else null) {
+    EtaMobileSheet(header, onClose = onClose, onBack = if (index > 0) ({ onIndex(index - 1) }) else null) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
+            state = remember(index) { LazyListState() },
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -113,36 +106,38 @@ private fun EtaQuestionSheet(
                 val option = question.options[i]
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     EtaPill(option.label, selected = i in draft.selected, modifier = Modifier.fillMaxWidth()) {
-                        val next = if (i in draft.selected) draft.selected - i
-                            else if (question.multiple) draft.selected + i else setOf(i)
-                        drafts[index] = draft.copy(selected = next, text = if (question.multiple) draft.text else "")
-                        if (!question.multiple) writing = false
+                        drafts[index] = draft.toggle(question, i)
                     }
                     if (option.description.isNotBlank()) EtaText(option.description, Modifier.padding(horizontal = 6.dp),
                         color = colors.secondary, size = 12, maxLines = 2)
                 }
             }
             item {
-                if (writing) {
-                    EtaField(draft.text, { drafts[index] = draft.copy(text = it.take(1000),
-                        selected = if (question.multiple) draft.selected else emptySet()) },
-                        stringResource(R.string.eta_chat_question_own))
-                } else EtaPill(stringResource(R.string.eta_chat_question_own), onClick = { writing = true })
+                if (draft.writing || question.options.isEmpty()) {
+                    EtaField(draft.text, { drafts[index] = draft.copy(text = it) },
+                        stringResource(R.string.eta_chat_question_own), multiline = true)
+                } else EtaPill(stringResource(R.string.eta_chat_question_own), onClick = { drafts[index] = draft.write(question) })
             }
         }
+        val problem = when (issue) {
+            EtaQuestionIssue.TooLong -> stringResource(R.string.eta_chat_input_limit, ETA_QUESTION_ANSWER_LIMIT)
+            EtaQuestionIssue.ContainsKey -> stringResource(R.string.eta_chat_key_in_message)
+            else -> null
+        }
+        if (problem != null) EtaText(problem, Modifier.padding(horizontal = 14.dp), size = 13, color = colors.danger)
         Row(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             EtaPill(stringResource(R.string.eta_chat_question_skip), modifier = Modifier.weight(1f)) { onAnswer(null) }
             EtaPill(stringResource(if (last) R.string.voice_send else R.string.eta_chat_question_next),
-                enabled = canReply, primary = true, modifier = Modifier.weight(1f)) {
+                enabled = issue == null, primary = true, modifier = Modifier.weight(1f)) {
                 if (last) {
                     val answers = questionnaire.questions.indices.associateWith { key ->
                         drafts[key]?.answer(questionnaire.questions[key]).orEmpty()
                     }
                     if (questionnaire.answers(answers) != null) onAnswer(answers)
-                } else index++
+                } else onIndex(index + 1)
             }
         }
     }

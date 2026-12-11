@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val activeRequest = visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification }
     val run = model.telemetry
     val approval = model.localApproval
+    val questionForm = model.questionForm
     val pendingRequest = activeRequest.takeIf { model.running || approval != null || onReviewRecovery != null }
     val reportRows = remember(rows, visibleMessages, pendingRequest) { etaAnswerReportRows(rows, visibleMessages, pendingRequest) }
     val relocatedRequests = remember(reportRows) { reportRows.values.mapTo(HashSet()) { it.messageIndex } }
@@ -82,27 +84,38 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     var followBottom by remember { mutableStateOf(true) }
     var searchHighlight by remember { mutableStateOf<Pair<Int, EtaHistoryHit>?>(null) }
     var quoteHighlight by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(dragging, state.canScrollForward) {
-        if (dragging) {
+    val scrolling = dragging || state.isScrollInProgress
+    LaunchedEffect(state.lastScrolledBackward) {
+        if (state.lastScrolledBackward && state.canScrollForward) followBottom = false
+    }
+    LaunchedEffect(scrolling, state.canScrollForward) {
+        if (scrolling) {
             searchHighlight = null
             quoteHighlight = null
         }
-        if (dragging || !state.canScrollForward) {
+        if (scrolling || !state.canScrollForward) {
             followBottom = searchHighlight == null && quoteHighlight == null && !state.canScrollForward
         }
     }
     val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
     val conversationId = model.activeConversationId
-    val count = rows.size + (if (model.streamed.isEmpty()) 0 else 1) + (if (approval == null) 0 else 1)
-    LaunchedEffect(count, model.streamed.length) {
-        if (count > 0 && followBottom && !dragging && model.historyJump == null) state.scrollToItem(count)
+    val bottomTarget by remember(model, state) {
+        derivedStateOf {
+            val layout = state.layoutInfo
+            val lastRow = layout.visibleItemsInfo.lastOrNull { it.index < layout.totalItemsCount - 1 }
+            etaBottomTarget(layout.totalItemsCount, layout.viewportSize.height, lastRow?.size ?: 0,
+                following = followBottom && !dragging && !state.isScrollInProgress && model.historyJump == null,
+                canScrollForward = state.canScrollForward)
+        }
+    }
+    LaunchedEffect(bottomTarget) {
+        bottomTarget?.let { state.scrollToItem(it.index) }
     }
     LaunchedEffect(model.revealLatest) {
         if (model.revealLatest > 0 && model.historyJump == null) {
             searchHighlight = null
             quoteHighlight = null
             followBottom = true
-            if (count > 0) state.scrollToItem(count)
         }
     }
     LaunchedEffect(model.historyJump, model.loading) {
@@ -123,9 +136,10 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val gutter = if (maxWidth < 360.dp) 12.dp else 16.dp
+        val header = if (maxHeight >= etaChatHeaderHeight) etaChatHeaderHeight else 0.dp
         LazyColumn(
             Modifier.fillMaxSize(), state = state,
-            contentPadding = PaddingValues(start = gutter, end = gutter, top = etaChatHeaderHeight + 4.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(start = gutter, end = gutter, top = header + 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             items(rows, key = { "message-${it.messageIndex}" }) { row ->
@@ -199,7 +213,6 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                             searchHighlight = null
                             quoteHighlight = null
                             followBottom = true
-                            scope.launch { state.scrollToItem(count) }
                         }
                     })
                     Column(Modifier.fillMaxWidth().then(mark)) {
@@ -230,7 +243,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             if (model.streamed.isNotEmpty()) item { EtaTimelineMessage(EtaMessage("assistant", model.streamed)) }
             if (approval != null) item(key = "approval-${approval.id}") {
                 if (approval.question != null) {
-                    EtaQuestionCard(approval, onAnswer = { model.answerLocalQuestion(approval, it) })
+                    EtaQuestionCard(approval, questionForm, model.credentials) { model.answerLocalQuestion(approval, it) }
                 } else {
                     EtaPermissionCard(approval.detail) { allow -> model.answerLocalApproval(approval, allow) }
                 }
@@ -245,7 +258,6 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                 searchHighlight = null
                 quoteHighlight = null
                 followBottom = true
-                scope.launch { state.scrollToItem(count) }
             }
         }
     }

@@ -13,7 +13,7 @@ internal data class EtaQuestionnaire(val questions: List<EtaQuestion>) {
         val result = JSONObject()
         for ((index, answer) in values) {
             val text = answer.trim()
-            if (text.isEmpty() || text.length > 1000 || text.any { it.isISOControl() && it !in "\n\t" }) return null
+            if (text.isEmpty() || text.length > ETA_QUESTION_ANSWER_LIMIT || text.any { it.isISOControl() && it !in "\n\t" }) return null
             result.put(index.toString(), text)
         }
         return result

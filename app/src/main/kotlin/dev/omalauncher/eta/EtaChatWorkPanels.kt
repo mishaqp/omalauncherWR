@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +27,16 @@ import kotlinx.coroutines.CancellationException
 
 internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery, Diagnostics }
 
+internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): EtaHandoffChoice? =
+    consoles.firstOrNull { key == null || it.bin == key }?.let { EtaHandoffChoice(console = it) }
+        ?: profiles.firstOrNull { key == null || it.profileKey == key }?.let { EtaHandoffChoice(profileKey = it.profileKey) }
+
+internal fun etaRecoveryBlock(console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean): Int? = when {
+    console != null && !archAvailable -> R.string.eta_console_linux_stopped
+    !configured -> R.string.eta_chat_profile_missing
+    else -> null
+}
+
 internal fun etaContextActionTitle(canCompact: Boolean, hasBrief: Boolean, hasCodexStatus: Boolean): Int? = when {
     canCompact || hasCodexStatus -> R.string.eta_context_compact
     hasBrief -> R.string.eta_context_brief
@@ -39,8 +50,12 @@ internal fun EtaChatWorkPanels(
     onPanel: (EtaWorkPanel?) -> Unit,
     onNewConversation: (EtaChatSeed) -> Unit,
 ) {
-    val close = { onPanel(null) }
-    val back = { onPanel(EtaWorkPanel.Actions) }
+    fun leave(next: EtaWorkPanel?) {
+        if (panel == EtaWorkPanel.Handoff) model.handoffFiles.value = emptyList()
+        onPanel(next)
+    }
+    val close = { leave(null) }
+    val back = { leave(EtaWorkPanel.Actions) }
     when (panel) {
         EtaWorkPanel.Actions -> EtaMobileSheet(stringResource(R.string.eta_chat_actions), onClose = close) {
             LazyColumn(
@@ -90,10 +105,12 @@ internal fun EtaChatWorkPanels(
             var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
             var loading by remember { mutableStateOf(true) }
             var problem by remember { mutableStateOf<Int?>(null) }
-            var recheck by remember(model.sessionId) { mutableStateOf(0) }
-            LaunchedEffect(model.sessionId, recheck) {
+            var recheck by remember(model.sessionId) { mutableIntStateOf(0) }
+            val blocked = if (model.loading) null else etaRecoveryBlock(model.consoleAgent, model.configured, model.archAvailable)
+            LaunchedEffect(model.sessionId, model.loading, recheck) {
                 loading = true
                 problem = null
+                if (model.loading) return@LaunchedEffect
                 try {
                     checks = model.inspectRecovery()
                 } catch (cancelled: CancellationException) {
@@ -107,8 +124,8 @@ internal fun EtaChatWorkPanels(
             EtaRecoverySheet(checks, loading, onClose = close, onContinue = {
                 close()
                 model.resumeInterrupted()
-            }, onRecheck = { loading = true; recheck++ }, problem = problem,
-                canContinue = model.hasInterruptedRun && model.canChooseOptions && model.configured && !model.resumeWaitingForNetwork,
+            }, onRecheck = { loading = true; recheck++ }, problem = blocked ?: problem,
+                canContinue = model.hasInterruptedRun && model.canChooseOptions && blocked == null && !model.resumeWaitingForNetwork,
                 waitingForNetwork = model.resumeWaitingForNetwork)
         }
     }
@@ -203,14 +220,13 @@ private fun EtaHandoffFlow(
 ) {
     var panel by rememberSaveable { mutableStateOf(EtaHandoffPanel.Review) }
     var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = true)) }
-    var selected by remember { mutableStateOf<EtaHandoffChoice?>(null) }
-    var files by remember { mutableStateOf<List<EtaAttachment>>(emptyList()) }
+    var selected by rememberSaveable(model.sessionId) { mutableStateOf<String?>(null) }
+    var files by model.handoffFiles
     var error by remember { mutableStateOf<Int?>(null) }
     val consoles = EtaConsoleAgent.entries.filter { model.archAvailable && it != model.consoleAgent }
     val profiles = model.profiles.filter { model.consoleAgent != null || it.profileKey != model.config?.profileKey }
-    val default = consoles.firstOrNull()?.let { EtaHandoffChoice(console = it) }
-        ?: profiles.firstOrNull()?.let { EtaHandoffChoice(profileKey = it.profileKey) }
-    val choice = selected ?: default
+    val choice = etaHandoffTarget(selected, consoles, profiles)
+    val noTargets = consoles.isEmpty() && profiles.isEmpty()
     val currentFiles = (model.attachments + model.referenceImages).distinctBy(EtaAttachment::name)
     val goReview = { panel = EtaHandoffPanel.Review }
     val add = { file: EtaAttachment ->
@@ -232,19 +248,19 @@ private fun EtaHandoffFlow(
             ) {
                 items(consoles, key = EtaConsoleAgent::bin) { console ->
                     EtaActionRow(stringResource(console.title), EtaIcon.Terminal, prominent = console == choice?.console) {
-                        selected = EtaHandoffChoice(console = console)
+                        selected = console.bin
                         error = null
                         goReview()
                     }
                 }
                 items(profiles, key = EtaConfig::profileKey) { profile ->
                     EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = profile.profileKey == choice?.profileKey) {
-                        selected = EtaHandoffChoice(profileKey = profile.profileKey)
+                        selected = profile.profileKey
                         error = null
                         goReview()
                     }
                 }
-                if (default == null) item { EtaWorkHint(R.string.eta_handoff_no_target) }
+                if (noTargets) item { EtaWorkHint(R.string.eta_handoff_no_target) }
             }
         }
         EtaHandoffPanel.ChatFiles -> EtaMobileSheet(stringResource(R.string.eta_handoff_chat_files), onClose = onClose, onBack = goReview) {
@@ -277,8 +293,11 @@ private fun EtaHandoffFlow(
             ) {
                 item { EtaWorkHint(R.string.eta_handoff_explain) }
                 if (model.running) item { EtaWorkHint(R.string.eta_handoff_source_running) }
+                if (noTargets) item { EtaWorkHint(R.string.eta_handoff_no_target) }
+                else if (choice == null) item { EtaWorkProblem(R.string.eta_handoff_unavailable) }
                 item {
-                    EtaActionRow(label, EtaIcon.Terminal, detail = model.projectWorkspace) { panel = EtaHandoffPanel.Agent }
+                    EtaActionRow(label, if (choice?.console != null) EtaIcon.Terminal else EtaIcon.Chat,
+                        detail = model.projectWorkspace) { panel = EtaHandoffPanel.Agent }
                 }
                 item {
                     EtaField(text, { value ->

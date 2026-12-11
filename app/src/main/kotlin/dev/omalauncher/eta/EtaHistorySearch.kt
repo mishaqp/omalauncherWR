@@ -68,6 +68,14 @@ internal fun etaHistoryQuery(raw: String): String = etaSearchText(raw.etaTextPre
 internal fun etaHistorySummaryMatches(summary: EtaConversationSummary, label: String, query: String): Boolean =
     query.isNotEmpty() && listOf(label, summary.title, summary.preview).any { etaSearchText(it).contains(query, ignoreCase = true) }
 
+internal fun etaHistorySummaryCandidates(
+    conversations: List<EtaConversationSummary>, scopeName: String, hits: List<EtaHistoryHit>?,
+): List<EtaConversationSummary> {
+    if (hits.isNullOrEmpty()) return conversations
+    val matched = hits.filter { it.scopeName == scopeName }.mapTo(hashSetOf(), EtaHistoryHit::conversationId)
+    return conversations.filterNot { it.id in matched }
+}
+
 private fun etaSearchText(raw: String): String = buildString {
     var pendingSpace = false
     for (char in raw) {

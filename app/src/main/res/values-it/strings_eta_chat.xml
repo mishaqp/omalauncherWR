@@ -358,4 +358,5 @@
     <string name="eta_codex_request_retry">Nuovo tentativo · %1$d</string>
     <string name="eta_codex_network_interrupted">Connessione a Codex interrotta. I progressi sono stati salvati.</string>
     <string name="eta_console_sign_in_required">Accedi all’agente nel terminale di Arch e riprova.</string>
+    <string name="eta_console_speed_fast">Veloce</string>
 </resources>

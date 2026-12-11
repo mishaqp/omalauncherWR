@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -62,9 +63,11 @@ internal fun EtaConsoleSettingsSheet(
     var modelId by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.model) }
     var reasoning by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.reasoning) }
     var speed by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.speed) }
-    var showModels by rememberSaveable { mutableStateOf(false) }
-    var showAdvanced by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var showModels by rememberSaveable(agent) { mutableStateOf(false) }
+    var showAdvanced by rememberSaveable(agent) { mutableStateOf(false) }
+    var query by rememberSaveable(agent) { mutableStateOf("") }
+    val settingsList = rememberLazyListState()
+    val modelList = rememberLazyListState()
     val catalogue = model.consoleCatalogue
     val offer = catalogue?.model(modelId)
     val activeModel = modelId ?: catalogue?.current?.model
@@ -77,11 +80,14 @@ internal fun EtaConsoleSettingsSheet(
     val favorite = catalogue?.favoriteSettings(requested)?.takeIf { ready }?.let { EtaConsoleFavorite(agent, it) }
     val title = stringResource(if (showModels) R.string.eta_chat_models else R.string.eta_chat_main_model)
     val close: () -> Unit = {
-        if (!model.saving) {
+        if (!model.saving || model.cancelFavoriteLookup()) {
             if (showModels) showModels = false else onClose()
         }
     }
 
+    LaunchedEffect(showModels, query) {
+        if (showModels) modelList.scrollToItem(0)
+    }
     LaunchedEffect(agent, model.activeConversationId) {
         model.refreshConsoleOptions(modelId)
     }
@@ -110,6 +116,7 @@ internal fun EtaConsoleSettingsSheet(
                 }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f, fill = false),
+                    state = if (showModels) modelList else settingsList,
                     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -119,7 +126,7 @@ internal fun EtaConsoleSettingsSheet(
                             it.name.contains(needle, ignoreCase = true) || it.id.contains(needle, ignoreCase = true)
                         }
                         if (catalogue?.models.orEmpty().size > 5 || needle.isNotEmpty()) item {
-                            EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
+                            EtaField(query, { query = it.etaTextPrefix(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
                         }
                         if (loading) item {
                             EtaText(stringResource(R.string.settings_checking), color = colors.secondary, size = 13)
@@ -265,18 +272,23 @@ private fun EtaConsoleAgentRadio(label: String, selected: Boolean, enabled: Bool
 }
 
 @Composable
-internal fun EtaConsoleFavorites(model: EtaChatModel, onNew: (EtaChatSeed) -> Unit, onApplied: () -> Unit) {
+internal fun EtaConsoleFavorites(
+    model: EtaChatModel, onNew: (EtaChatSeed) -> Unit, onApplied: () -> Unit,
+    favorites: List<EtaConsoleFavorite> = model.consoleFavorites,
+) {
     val colors = etaUi
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EtaText(stringResource(R.string.eta_console_favorites), Modifier.semantics { heading() }, size = 14, strong = true)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            items(model.consoleFavorites) { favorite ->
+            items(favorites) { favorite ->
                 val options = favorite.settings
                 val shape = RoundedCornerShape(14.dp)
                 val active = favorite.agent == model.consoleAgent && favorite.settings == model.consoleSettings
                 val description = listOfNotNull(
                     options.reasoning?.let { etaConsoleOptionLabel(it, it, isSpeed = false) },
-                    options.speed?.let { etaConsoleOptionLabel(it, it, isSpeed = true) },
+                    options.speed?.let {
+                        if (favorite.isFast) stringResource(R.string.eta_console_speed_fast) else etaConsoleOptionLabel(it, it, isSpeed = true)
+                    },
                     stringResource(R.string.eta_chat_new).takeIf { favorite.agent != model.consoleAgent },
                 ).joinToString(" · ")
                 Row(

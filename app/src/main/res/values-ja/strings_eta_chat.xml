@@ -358,4 +358,5 @@
     <string name="eta_codex_request_retry">再試行 · %1$d</string>
     <string name="eta_codex_network_interrupted">Codex との接続が切れました。進捗は保存されています。</string>
     <string name="eta_console_sign_in_required">Arch のターミナルでエージェントにログインしてから、もう一度お試しください。</string>
+    <string name="eta_console_speed_fast">高速</string>
 </resources>

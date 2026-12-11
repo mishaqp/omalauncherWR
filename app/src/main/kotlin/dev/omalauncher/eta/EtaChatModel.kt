@@ -92,6 +92,7 @@ internal class EtaChatModel(
     private var loginJob: Job? = null
     private var importJob: Job? = null
     private var consoleOptionsJob: Job? = null
+    private val favoriteLookup = EtaFavoriteLookup()
     private var consoleOptionsGeneration = 0
     private data class ConsoleOptionsKey(val agent: EtaConsoleAgent, val cwd: String?, val preview: String?)
     private var consoleOptionsKey: ConsoleOptionsKey? = null
@@ -115,6 +116,9 @@ internal class EtaChatModel(
 
     var localApproval by mutableStateOf<EtaLocalCodexEvent.Approval?>(null)
         private set
+    var questionForm by mutableStateOf(EtaQuestionForm())
+        private set
+    val handoffFiles = mutableStateOf<List<EtaAttachment>>(emptyList())
     var steerNotice by mutableStateOf<Int?>(null)
         private set
     var hasInterruptedRun by mutableStateOf(false)
@@ -218,6 +222,8 @@ internal class EtaChatModel(
     val queuedWaitingForNetwork get() = queuedMessage?.delivery == EtaQueueDelivery.OnReconnect &&
         consoleAgent == EtaConsoleAgent.Codex && networkStatus == EtaNetworkStatus.Offline
     val resumeWaitingForNetwork get() = consoleAgent == EtaConsoleAgent.Codex && networkStatus == EtaNetworkStatus.Offline
+    val waitingForNetwork get() = resumeWaitingForNetwork ||
+        (consoleAgent == null && config != null && networkStatus == EtaNetworkStatus.Offline)
     val canRemoveQueuedMessage get() = canEditAttachments && !queuedSending
     val canEditQueuedMessage get() = canRemoveQueuedMessage && !steerPending && draft.isEmpty() && attachments.isEmpty() && quote == null
     val canSendQueuedMessage get() = canChooseOptions && configured && queuedMessage?.let {
@@ -324,6 +330,11 @@ internal class EtaChatModel(
         entry = value
         consoleFavorites = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
         directory.acknowledge(sessionId)
+        revealLatestMessage()
+    }
+
+    private fun revealLatestMessage() {
+        historyJump = null
         revealLatest++
     }
 
@@ -532,7 +543,9 @@ internal class EtaChatModel(
 
     fun closeSurface() {
         setSurfaceVisible(false)
+        handoffFiles.value = emptyList()
         cancelSignIn()
+        cancelFavoriteLookup()
         resetConsoleOptions()
     }
 
@@ -773,6 +786,8 @@ internal class EtaChatModel(
         consoleFavoriteError = null
     }
 
+    fun cancelFavoriteLookup() = favoriteLookup.cancel()
+
     fun toggleConsoleFavorite(favorite: EtaConsoleFavorite) {
         if (!canChooseOptions || favorite.settings.model == null) return
         val latest = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
@@ -796,8 +811,10 @@ internal class EtaChatModel(
         saving = true
         viewModelScope.launch {
             try {
-                previousLookup?.join()
-                val catalogue = console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
+                val catalogue = favoriteLookup.read {
+                    previousLookup?.join()
+                    console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
+                }
                 if (!catalogue.contains(settings)) throw EtaLocalCodexFailure("options_unavailable")
                 val codexCatalogue = catalogue.takeIf { agent == EtaConsoleAgent.Codex }
                 if (local != null && local.agent == agent) {
@@ -1332,7 +1349,7 @@ internal class EtaChatModel(
     }
 
     fun sendQueuedMessage() {
-        if (canSendQueuedMessage) queuedMessage?.let { send(resumeSaved = false, queued = it) }
+        if (canSendQueuedMessage) queuedMessage?.let { send(resumeSaved = false, queued = it, reveal = true) }
     }
 
     private fun changeQueue(change: () -> Unit) {
@@ -1504,7 +1521,8 @@ internal class EtaChatModel(
         return attachmentNotice(files.items, config?.provider.takeIf { consoleAgent == null }, credentials)
     }
 
-    private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null, queued: EtaQueuedMessage? = null, reconnect: Boolean = false) {
+    private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null, queued: EtaQueuedMessage? = null,
+        reconnect: Boolean = false, reveal: Boolean = queued == null) {
         val originalLocal = localChat
         val current = config
         if (originalLocal == null && current == null) return
@@ -1640,6 +1658,7 @@ internal class EtaChatModel(
         codexNetworkInterrupted = false
         activeConversationId = id
         showTranscript(withPrompt)
+        if (reveal) revealLatestMessage()
         publishDraft()
         runJob = viewModelScope.launch {
             var liveReply: EtaLocalReplyStream? = null
@@ -1828,6 +1847,7 @@ internal class EtaChatModel(
                         replyStream.clear()
                         streamed = ""
                         showLocalTranscript()
+                        revealLatestMessage()
                     }
                     var continuation: String? = null
                     val catalogue = codexTurnCatalogue.takeIf { localCodex }
@@ -1976,6 +1996,7 @@ internal class EtaChatModel(
                                 if (questionDecision === decision) {
                                     questionDecision = null
                                     localApproval = null
+                                    questionForm = EtaQuestionForm()
                                 }
                                 waitingForUser(false)
                             }
@@ -2248,7 +2269,7 @@ internal class EtaChatModel(
                         }
                     }
                     if (nextQueue != null && visible && telemetry?.began == submittedAt &&
-                        queuedMessage == nextQueue && savedDraft?.queued == nextQueue) sendQueuedMessage()
+                        queuedMessage == nextQueue && savedDraft?.queued == nextQueue) send(resumeSaved = false, queued = nextQueue)
                 }
             }
         }

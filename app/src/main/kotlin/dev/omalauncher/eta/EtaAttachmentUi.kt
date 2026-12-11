@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,7 +87,7 @@ internal fun EtaAttachmentPicker(
     val colors = etaUi
     val initial = EtaAttachPage.Menu
     var page by rememberSaveable(sessionId) { mutableStateOf(initial) }
-    var directory by remember(archDirectory) { mutableStateOf(archDirectory) }
+    var directory by remember(sessionId, archDirectory) { mutableStateOf(archDirectory) }
     if (page == EtaAttachPage.Archive && archiveDocuments != null && onArchivePage != null) {
         EtaArchiveReader(sessionId, archiveDocuments, onArchivePage, onBack = { page = EtaAttachPage.Menu },
             onClose = { page = EtaAttachPage.Menu; onDismiss() })
@@ -103,11 +104,14 @@ internal fun EtaAttachmentPicker(
         EtaAttachPage.Archive -> R.string.eta_archive_title
     })
     EtaMobileSheet(title, onClose = onDismiss, onBack = back) {
-        val files by produceState<List<GuestEntry>?>(null, page, directory) {
-            value = if (page == EtaAttachPage.Arch) listArch(directory) else null
+        val files by key(sessionId, page, directory) {
+            produceState<List<GuestEntry>?>(null) {
+                if (page == EtaAttachPage.Arch) value = listArch(directory)
+            }
         }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
+            state = key(sessionId, page, directory) { rememberLazyListState() },
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {

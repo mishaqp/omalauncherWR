@@ -303,6 +303,9 @@ internal fun EtaMark(icon: EtaIcon, color: Color, modifier: Modifier) {
 internal enum class EtaArchConnection(val label: Int) {
     Ready(R.string.eta_chat_arch_connected),
     Connecting(R.string.eta_chat_arch_connecting),
+    Starting(R.string.eta_codex_starting),
+    Reconnecting(R.string.eta_queue_waiting_network),
+    Offline(R.string.eta_codex_wait_to_continue),
     Disconnected(R.string.eta_chat_arch_disconnected),
 }
 
@@ -328,8 +331,8 @@ internal fun EtaTopBarChatHeader(
         .border(1.dp, colors.outline.copy(alpha = .8f), shape)
     val dot = when (connection) {
         EtaArchConnection.Ready -> Color(0xff42c977)
-        EtaArchConnection.Connecting -> Color(0xffe9a43c)
-        EtaArchConnection.Disconnected -> Color(0xffef6a69)
+        EtaArchConnection.Connecting, EtaArchConnection.Starting, EtaArchConnection.Reconnecting -> Color(0xffe9a43c)
+        EtaArchConnection.Disconnected, EtaArchConnection.Offline -> Color(0xffef6a69)
     }
     val connectionLabel = stringResource(connection.label)
     val focusAction = stringResource(R.string.eta_chat_focus_title)
@@ -348,7 +351,7 @@ internal fun EtaTopBarChatHeader(
                 }.padding(horizontal = 15.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            EtaText(stringResource(R.string.eta_chat_wordmark), size = 17, strong = true, maxLines = 1)
+            EtaText(stringResource(R.string.eta_chat_wordmark), Modifier.weight(1f, fill = false), size = 17, strong = true, maxLines = 1)
             Box(Modifier.size(9.dp).background(dot, CircleShape))
         }
         Box(Modifier.align(Alignment.CenterEnd)) {
@@ -426,8 +429,6 @@ private fun EtaProviderMark(provider: EtaProviderId, size: Dp) {
     }
 }
 
-private enum class EtaModelFilter { All, Arch, Api }
-
 @Composable
 internal fun EtaModelPickerSheetContent(
     model: EtaChatModel,
@@ -446,30 +447,20 @@ internal fun EtaModelPickerSheetContent(
     val profiles = model.profiles
     val selected = model.config
     val selectedConsole = model.consoleAgent
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val close: () -> Unit = { if (!model.saving || model.cancelFavoriteLookup()) onDismiss() }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            Box(Modifier.fillMaxSize().semantics { contentDescription = back }.clickable(role = Role.Button, onClick = onDismiss))
+            Box(Modifier.fillMaxSize().semantics { contentDescription = back }.clickable(role = Role.Button, onClick = close))
             var query by rememberSaveable { mutableStateOf("") }
             var providerFilter by rememberSaveable { mutableStateOf<EtaProviderId?>(null) }
             var filter by rememberSaveable { mutableStateOf(EtaModelFilter.All) }
-            val groups = profiles.groupBy(EtaConfig::provider)
-            val entries = remember(profiles, query, providerFilter, filter) {
-                if (filter == EtaModelFilter.Arch) return@remember emptyMap()
-                val search = query.trim()
-                groups.filterKeys { providerFilter == null || it == providerFilter }.mapValues { (provider, configs) ->
-                    configs.filter { profile ->
-                        profile.modelLabel.contains(search, ignoreCase = true) || profile.model.contains(search, ignoreCase = true) ||
-                            provider.label.contains(search, ignoreCase = true)
-                    }
-                }.filterValues { it.isNotEmpty() }
-            }
-            val search = query.trim()
-            val localAgents = if (filter == EtaModelFilter.Api || providerFilter != null) emptyList() else consoleLabels.filter { (agent, name) ->
-                name.contains(search, ignoreCase = true) || agent.bin.contains(search, ignoreCase = true) ||
-                    consoleTitle.contains(search, ignoreCase = true)
+            val providers = remember(profiles) { profiles.map(EtaConfig::provider).distinct() }
+            val provider = providerFilter?.takeIf { it in providers }
+            val matches = remember(profiles, query, provider, filter, consoleLabels, consoleTitle, model.consoleFavorites) {
+                etaModelMatches(query, filter, provider, profiles, consoleLabels, consoleTitle, model.consoleFavorites)
             }
             val listState = rememberLazyListState()
-            LaunchedEffect(query, providerFilter, filter) { listState.scrollToItem(0) }
+            LaunchedEffect(query, provider, filter) { listState.scrollToItem(0) }
             val shape = RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp)
             Column(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight * .9f)
@@ -479,7 +470,7 @@ internal fun EtaModelPickerSheetContent(
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 22, strong = true)
-                    EtaIconButton(EtaIcon.Close, back, onClick = onDismiss)
+                    EtaIconButton(EtaIcon.Close, back, onClick = close)
                 }
                 EtaRule()
                 LazyColumn(
@@ -487,11 +478,9 @@ internal fun EtaModelPickerSheetContent(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (model.consoleFavorites.isNotEmpty()) item {
-                        EtaConsoleFavorites(model, onNew, onDismiss)
-                    }
-                    item {
-                        EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
+                    item(key = "model-search") {
+                        EtaField(query, { query = it.etaTextPrefix(128) }, stringResource(R.string.eta_chat_search_models),
+                            enabled = !model.saving, icon = EtaIcon.Search)
                     }
                     item {
                         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -499,31 +488,34 @@ internal fun EtaModelPickerSheetContent(
                                 EtaModelFilter.All to R.string.eta_chat_filter_all, EtaModelFilter.Arch to R.string.eta_workspace_arch,
                                 EtaModelFilter.Api to R.string.eta_chat_filter_api,
                             )) {
-                                EtaPill(stringResource(label), selected = filter == option, modifier = Modifier.weight(1f)) {
+                                EtaPill(stringResource(label), enabled = !model.saving, selected = filter == option, modifier = Modifier.weight(1f)) {
                                     filter = option
                                     providerFilter = null
                                 }
                             }
                         }
                     }
-                    if (groups.size > 1 && filter == EtaModelFilter.Api) item {
+                    if (providers.size > 1 && filter == EtaModelFilter.Api) item {
                         LazyRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            item { EtaPill(stringResource(R.string.eta_chat_filter_all), selected = providerFilter == null) { providerFilter = null } }
-                            items(groups.keys.toList()) { provider ->
-                                EtaPill(provider.label, selected = providerFilter == provider) { providerFilter = provider.takeUnless { it == providerFilter } }
+                            item { EtaPill(stringResource(R.string.eta_chat_filter_all), selected = provider == null) { providerFilter = null } }
+                            items(providers) { option ->
+                                EtaPill(option.label, selected = provider == option) { providerFilter = option.takeUnless { it == provider } }
                             }
                         }
                     }
-                    if (localAgents.isNotEmpty()) {
+                    if (matches.favorites.isNotEmpty()) item(key = "console-favorites") {
+                        EtaConsoleFavorites(model, onNew, onDismiss, matches.favorites)
+                    }
+                    if (matches.agents.isNotEmpty()) {
                         item { EtaText(consoleTitle, Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
                             size = 13, color = colors.secondary, strong = true) }
-                        items(localAgents, key = { (agent, _) -> agent.bin }) { (agent, name) ->
+                        items(matches.agents, key = { (agent, _) -> agent.bin }) { (agent, name) ->
                             val shape = RoundedCornerShape(14.dp)
                             val current = selectedConsole == agent
                             Row(
                                 Modifier.fillMaxWidth().clip(shape).background(if (current) colors.accentSoft else colors.raised)
                                     .border(1.dp, if (current) colors.accent else colors.outline, shape)
-                                    .clickable(role = Role.Button, onClick = { onSelectConsole(agent) }).heightIn(min = 52.dp)
+                                    .clickable(enabled = model.canChooseOptions, role = Role.Button, onClick = { onSelectConsole(agent) }).heightIn(min = 52.dp)
                                     .padding(horizontal = 11.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
@@ -539,9 +531,9 @@ internal fun EtaModelPickerSheetContent(
                         }
                     }
                     if (filter != EtaModelFilter.Arch) item {
-                        EtaPill(stringResource(R.string.eta_chat_settings), icon = EtaIcon.Settings, onClick = onAdd)
+                        EtaPill(stringResource(R.string.eta_chat_settings), enabled = model.canChooseOptions, icon = EtaIcon.Settings, onClick = onAdd)
                     }
-                    if (search.isEmpty()) item {
+                    if (query.isBlank()) item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             EtaPill(stringResource(R.string.eta_workspace_title), enabled = model.canChangeWorkspace,
@@ -549,16 +541,16 @@ internal fun EtaModelPickerSheetContent(
                             EtaReasoningControl(model, compact = false)
                         }
                     }
-                    if (entries.isEmpty() && localAgents.isEmpty()) item {
-                        EtaText(stringResource(if (profiles.isEmpty()) R.string.eta_chat_setup else R.string.eta_chat_no_matches),
+                    if (matches.isEmpty) item {
+                        EtaText(stringResource(if (profiles.isEmpty() && filter == EtaModelFilter.Api) R.string.eta_chat_setup else R.string.eta_chat_no_matches),
                             Modifier.padding(horizontal = 3.dp, vertical = 12.dp), color = colors.secondary)
                     }
-                    entries.forEach { (provider, models) ->
-                        item { EtaText(provider.label, Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() }, size = 13, color = colors.secondary, strong = true) }
+                    matches.profiles.forEach { (source, models) ->
+                        item { EtaText(source.label, Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() }, size = 13, color = colors.secondary, strong = true) }
                         items(models, key = EtaConfig::profileKey) { config ->
                             val label = config.modelLabel
                             EtaChoice(label, config.model.takeUnless { it.equals(label, ignoreCase = true) },
-                                selectedConsole == null && config.profileKey == selected?.profileKey, enabled = true) { onSelect(config) }
+                                selectedConsole == null && config.profileKey == selected?.profileKey, enabled = model.canChooseOptions) { onSelect(config) }
                         }
                     }
                 }
@@ -598,13 +590,13 @@ internal fun EtaConversationPanePanel(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scopeName = remember(scopeTarget) { etaHistoryName(scopeTarget) }
-    var query by remember { mutableStateOf("") }
-    var archiveHit by remember { mutableStateOf<EtaHistoryHit?>(null) }
+    var query by remember(scopeName) { mutableStateOf("") }
+    var archiveHit by remember(scopeName) { mutableStateOf<EtaHistoryHit?>(null) }
     val needle = etaHistoryQuery(query)
     val search by rememberUpdatedState(searchHistory)
-    var results by remember(visible, needle) { mutableStateOf<List<EtaHistoryHit>?>(null) }
-    var searchFailed by remember(visible, needle) { mutableStateOf(false) }
-    LaunchedEffect(visible, needle) {
+    var results by remember(visible, scopeName, needle) { mutableStateOf<List<EtaHistoryHit>?>(null) }
+    var searchFailed by remember(visible, scopeName, needle) { mutableStateOf(false) }
+    LaunchedEffect(visible, scopeName, needle) {
         if (!visible) {
             query = ""
             archiveHit = null
@@ -660,10 +652,8 @@ internal fun EtaConversationPanePanel(
                     Modifier.padding(start = 12.dp, end = 12.dp, bottom = 5.dp), icon = EtaIcon.Search)
                 if (needle.isNotEmpty()) {
                     val found = results
-                    val summaries = if (found == null) emptyList() else buildList {
-                        val matched = found.filter { it.scopeName == scopeName }.mapTo(hashSetOf(), EtaHistoryHit::conversationId)
-                        for (row in conversations) {
-                            if (row.id in matched) continue
+                    val summaries = buildList {
+                        for (row in etaHistorySummaryCandidates(conversations, scopeName, found)) {
                             val label = etaConversationTitle(row.title, captureDisplayName)
                             if (etaHistorySummaryMatches(row, label, needle)) add(EtaHistorySummaryMatch(row, label))
                             if (size >= 12) break
@@ -673,7 +663,11 @@ internal fun EtaConversationPanePanel(
                         EtaHistorySearchResults(found, searchFailed, canNavigate, captureDisplayName, summaries,
                             summaryRow = { (row, label) ->
                                 EtaConversationRow(row, label, selected == row.id, canNavigate, canPin(row.id),
-                                    historyStatus(row.id), { onSelect(row.id) }, { onPin(row.id, !row.pinned) })
+                                    historyStatus(row.id), {
+                                        focus.clearFocus(force = true)
+                                        keyboard?.hide()
+                                        onSelect(row.id)
+                                    }, { onPin(row.id, !row.pinned) })
                             },
                             onSelect = { hit ->
                                 focus.clearFocus(force = true)

@@ -82,7 +82,11 @@ class EtaChatActivity : InstantActivity() {
                             showChat(entry, hit.conversationId, hit = hit)
                         }
                     },
-                    onNewConversation = { seed -> showChat(current.entry, UUID.randomUUID().toString(), seed) },
+                    onNewConversation = { seed ->
+                        if (surface === current && workshopProject == null && !isFinishing && !isDestroyed) {
+                            showChat(current.entry, UUID.randomUUID().toString(), seed)
+                        }
+                    },
                     onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } },
                     onWorkshop = {
                         focus.clearFocus(force = true)

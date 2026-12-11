@@ -61,6 +61,17 @@ class EtaHistorySearchTest {
         assertFalse(etaHistorySummaryMatches(saved, "Captura del relój", etaHistoryQuery("  ")))
     }
 
+    @Test fun summariesAreImmediatelyAvailableAndOnlyReplacedByHitsInTheSameScope() {
+        val files = Files()
+        val widget = etaHistoryName("calendar.owl")
+        files.archive(widget).save(id, null, listOf(EtaMessage("user", "Meeting")))
+        val summaries = listOf(EtaConversationSummary(id, "Meeting", ""), EtaConversationSummary(other, "", "Meeting draft"))
+        assertEquals(summaries, etaHistorySummaryCandidates(summaries, ETA_GENERAL_HISTORY_NAME, null))
+        val hits = files.search("meeting", listOf("calendar.owl"))
+        assertEquals(summaries, etaHistorySummaryCandidates(summaries, ETA_GENERAL_HISTORY_NAME, hits))
+        assertEquals(listOf(summaries.last()), etaHistorySummaryCandidates(summaries, widget, hits))
+    }
+
     @Test fun findsAnAttachmentOnlyMessageAndTheExactSavedToolCard() {
         val files = Files()
         files.archive().save(id, null, listOf(

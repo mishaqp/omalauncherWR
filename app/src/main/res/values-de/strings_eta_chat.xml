@@ -358,4 +358,5 @@
     <string name="eta_codex_request_retry">Neuer Versuch · %1$d</string>
     <string name="eta_codex_network_interrupted">Die Verbindung zu Codex wurde unterbrochen. Der Fortschritt ist gespeichert.</string>
     <string name="eta_console_sign_in_required">Melde dich im Arch-Terminal beim Agenten an und versuche es erneut.</string>
+    <string name="eta_console_speed_fast">Schnell</string>
 </resources>
