@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.linux.GuestFs
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.widgets.lang.hex
 import dev.omalauncher.widgets.lang.sha256Hex
@@ -121,11 +122,32 @@ internal fun etaRecoveryGuestPath(path: String, workspace: String): String? {
 
 internal fun etaRecoverySha256(bytes: ByteArray): String = sha256Hex(bytes)
 
-internal fun etaReadRecoveryDigest(path: String, workspace: String, resolve: (String) -> File?): String? =
-    (probeEtaRecoveryFile(path, workspace, resolve, hash = true) as? EtaRecoveryProbe.Digest)?.value
+internal class EtaRecoveryStorage(
+    private val resolve: (String) -> File?,
+    private val mappedHost: ((String) -> File)? = null,
+) {
+    constructor(guest: GuestFs, mappedHost: (String) -> File) :
+        this({ path -> guest.host(path).takeIf { it == mappedHost(path) } }, mappedHost)
+
+    fun host(path: String): Path? = resolve(path)?.toPath()?.toAbsolutePath()?.normalize()
+
+    fun anchor(workspace: String, path: String): String {
+        val mapped = mappedHost ?: return workspace
+        var dir = path.substringBeforeLast('/')
+        while (dir.length > workspace.length) {
+            val parent = dir.substringBeforeLast('/')
+            if (mapped(dir) != File(mapped(parent), dir.substringAfterLast('/'))) return dir
+            dir = parent
+        }
+        return workspace
+    }
+}
+
+internal fun etaReadRecoveryDigest(path: String, workspace: String, storage: EtaRecoveryStorage): String? =
+    (probeEtaRecoveryFile(path, workspace, storage, hash = true) as? EtaRecoveryProbe.Digest)?.value
 
 internal fun etaVerifyRecovery(
-    steps: List<EtaRecoveryStep>, workspace: String?, resolve: (String) -> File?,
+    steps: List<EtaRecoveryStep>, workspace: String?, storage: EtaRecoveryStorage,
 ): List<EtaRecoveryCheck> {
     val probes = mutableMapOf<String, EtaRecoveryProbe>()
     val bounded = boundEtaRecoverySteps(steps)
@@ -137,11 +159,11 @@ internal fun etaVerifyRecovery(
     return bounded.map { step ->
         EtaRecoveryCheck(step, step.files.map { file ->
             val probe = if (workspace == null || file.path !in serviceable) EtaRecoveryProbe.Unverified else {
-                probes.getOrPut(file.path) { probeEtaRecoveryFile(file.path, workspace, resolve, hash = file.path in hashPaths) }
+                probes.getOrPut(file.path) { probeEtaRecoveryFile(file.path, workspace, storage, hash = file.path in hashPaths) }
             }
             val state = when (probe) {
                 EtaRecoveryProbe.Missing -> EtaRecoveryFileState.Missing
-                EtaRecoveryProbe.Present -> EtaRecoveryFileState.Present
+                EtaRecoveryProbe.Present -> if (file.expectedSha256 == null) EtaRecoveryFileState.Present else EtaRecoveryFileState.Unverified
                 EtaRecoveryProbe.Unverified -> EtaRecoveryFileState.Unverified
                 is EtaRecoveryProbe.Digest -> when (file.expectedSha256) {
                     null -> EtaRecoveryFileState.Present
@@ -162,13 +184,14 @@ private sealed interface EtaRecoveryProbe {
 }
 
 private fun probeEtaRecoveryFile(
-    path: String, workspace: String, resolve: (String) -> File?, hash: Boolean,
+    path: String, workspace: String, storage: EtaRecoveryStorage, hash: Boolean,
 ): EtaRecoveryProbe = runCatching {
-    val root = etaRecoveryAbsolutePath(workspace) ?: return EtaRecoveryProbe.Unverified
-    if (path != etaRecoveryGuestPath(path, root)) return EtaRecoveryProbe.Unverified
-    val hostRoot = resolve(root)?.toPath()?.toAbsolutePath()?.normalize() ?: return EtaRecoveryProbe.Unverified
+    val project = etaRecoveryAbsolutePath(workspace) ?: return EtaRecoveryProbe.Unverified
+    if (path != etaRecoveryGuestPath(path, project)) return EtaRecoveryProbe.Unverified
+    val root = storage.anchor(project, path)
+    val hostRoot = storage.host(root) ?: return EtaRecoveryProbe.Unverified
     val expected = hostRoot.resolve(path.removePrefix("$root/"))
-    val host = resolve(path)?.toPath()?.toAbsolutePath()?.normalize() ?: return EtaRecoveryProbe.Unverified
+    val host = storage.host(path) ?: return EtaRecoveryProbe.Unverified
     if (host != expected || !host.startsWith(hostRoot) || !Files.isDirectory(hostRoot, NOFOLLOW_LINKS)) {
         return EtaRecoveryProbe.Unverified
     }
@@ -197,8 +220,7 @@ private fun probeEtaRecoveryFile(directory: SecureDirectoryStream<Path>, path: P
         }
     }
     if (!before.isRegularFile) return EtaRecoveryProbe.Unverified
-    if (!hash) return EtaRecoveryProbe.Present
-    if (before.size() > ETA_RECOVERY_DIGEST_BYTES) return EtaRecoveryProbe.Unverified
+    if (!hash || before.size() > ETA_RECOVERY_DIGEST_BYTES) return EtaRecoveryProbe.Present
     val digest = MessageDigest.getInstance("SHA-256")
     directory.newByteChannel(first, setOf(READ, NOFOLLOW_LINKS)).use { channel ->
         if (channel.size() != before.size() || !before.sameRecoveryFile(view.readAttributes())) return EtaRecoveryProbe.Unverified

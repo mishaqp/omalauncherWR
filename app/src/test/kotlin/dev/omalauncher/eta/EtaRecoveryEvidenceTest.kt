@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.linux.GuestFs
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -39,7 +40,7 @@ class EtaRecoveryEvidenceTest {
         File(root, "matches").writeBytes(expected)
         File(root, "different").writeText("changed after tool finished")
         File(root, "unknown").writeBytes(expected)
-        val resolver = resolver(root)
+        val resolver = EtaRecoveryStorage(resolver(root))
         val steps = listOf(
             step("a:1", EtaToolStatus.Stopped, "matches"),
             step("a:2", EtaToolStatus.Done, "different"),
@@ -68,7 +69,7 @@ class EtaRecoveryEvidenceTest {
             step("a:2", EtaToolStatus.Running, "repeat.txt", sha = null),
             step("a:3", EtaToolStatus.Stopped, "not-created.txt", sha = null),
         )
-        val checks = etaVerifyRecovery(steps, workspace, resolver(root))
+        val checks = etaVerifyRecovery(steps, workspace, EtaRecoveryStorage(resolver(root)))
         assertEquals(EtaRecoveryFileState.Matches, checks.first().files.single().state)
         assertEquals(listOf("not-created.txt" to EtaRecoveryFileState.Missing, "repeat.txt" to EtaRecoveryFileState.Present),
             etaRecoveryLatestFiles(checks).map { it.file.path.substringAfterLast('/') to it.state })
@@ -82,7 +83,7 @@ class EtaRecoveryEvidenceTest {
         assertTrue(expected.contentEquals(changed.readBytes()))
 
         changed.delete()
-        val refreshed = etaVerifyRecovery(steps, workspace, resolver(root))
+        val refreshed = etaVerifyRecovery(steps, workspace, EtaRecoveryStorage(resolver(root)))
         assertTrue(etaRecoveryLatestFiles(refreshed).all { it.state == EtaRecoveryFileState.Missing })
     }
 
@@ -115,16 +116,46 @@ class EtaRecoveryEvidenceTest {
         val resolver = resolver(root)
         for (path in listOf("link", "dangling", "folder", "subfolder/same", "large")) {
             assertEquals(path, EtaRecoveryFileState.Unverified, verify(step("a:1", EtaToolStatus.Done, path), workspace, resolver))
-            assertNull(path, etaReadRecoveryDigest("$workspace/$path", workspace, resolver))
+            assertNull(path, etaReadRecoveryDigest("$workspace/$path", workspace, EtaRecoveryStorage(resolver)))
         }
         assertEquals(EtaRecoveryFileState.Unverified, verify(step("a:1", EtaToolStatus.Done, "link"), workspace) {
             if (it == workspace) root else unrelatedFile
         })
+        val largeFileEdits = listOf(step("b:1", EtaToolStatus.Done, "large"), step("b:2", EtaToolStatus.Running, "large", sha = null))
+        assertEquals(listOf(EtaRecoveryFileState.Unverified, EtaRecoveryFileState.Present),
+            etaVerifyRecovery(largeFileEdits, workspace, EtaRecoveryStorage(resolver)).map { it.files.single().state })
         val foreign = EtaRecoveryStep("a:2", "arch_write_file", EtaToolStatus.Done,
             listOf(EtaRecoveryFile("/root/other/same", digest)))
         val attempted = mutableListOf<String>()
         assertEquals(EtaRecoveryFileState.Unverified, verify(foreign, workspace) { attempted += it; root })
         assertTrue(attempted.isEmpty())
+    }
+
+    @Test fun verifiesLauncherFilesBoundOutsideTheGuestHomeWithoutFollowingLinks() {
+        val guest = temporary.newFolder("guest")
+        val widgets = temporary.newFolder("widgets")
+        val mount = "/root/.config/omalauncher/widgets"
+        fun mapped(path: String) = if (path == mount || path.startsWith("$mount/"))
+            File(widgets, path.removePrefix(mount).trimStart('/'))
+        else File(guest, path.trimStart('/'))
+        val fs = GuestFs(::mapped) { real -> real.startsWith(guest) || real.startsWith(widgets) }
+        val storage = EtaRecoveryStorage(fs, ::mapped)
+        val file = "$mount/screen.owl"
+        mapped(file).writeBytes(expected)
+        val link = "$mount/link"
+        Files.createSymbolicLink(mapped(link).toPath(), mapped(file).toPath())
+        val steps = listOf(EtaRecoveryStep("c:1", "fileChange", EtaToolStatus.Done,
+            listOf(EtaRecoveryFile(file, digest), EtaRecoveryFile("$mount/missing"), EtaRecoveryFile(link))))
+        for (project in listOf("/root", "/root/.config/omalauncher", mount)) {
+            val checks = etaVerifyRecovery(steps, project, storage).single().files
+            assertEquals(listOf(EtaRecoveryFileState.Matches, EtaRecoveryFileState.Missing, EtaRecoveryFileState.Unverified),
+                checks.map { it.state })
+            assertEquals(digest, etaReadRecoveryDigest(file, project, storage))
+        }
+        assertNull(etaReadRecoveryDigest(file, "/root/other-project", storage))
+        mapped("/root").mkdirs()
+        Files.createSymbolicLink(mapped("/root/.config").toPath(), File("/elsewhere").toPath())
+        assertNull(etaReadRecoveryDigest(file, "/root", storage))
     }
 
     @Test fun journalPersistsTheBoundedTypedTailWithNoFreeformDetail() {
@@ -182,7 +213,7 @@ class EtaRecoveryEvidenceTest {
     }
 
     private fun verify(step: EtaRecoveryStep, workspace: String?, resolve: (String) -> File?): EtaRecoveryFileState =
-        etaVerifyRecovery(listOf(step), workspace, resolve).single().files.single().state
+        etaVerifyRecovery(listOf(step), workspace, EtaRecoveryStorage(resolve)).single().files.single().state
 
     private class MemoryFiles : EtaPrivateFiles {
         val bytes = linkedMapOf<String, ByteArray>()

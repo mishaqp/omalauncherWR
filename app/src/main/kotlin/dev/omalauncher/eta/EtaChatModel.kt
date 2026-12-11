@@ -18,7 +18,6 @@ import dev.omalauncher.eta.vendor.EtaRunLimitException
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.widgets.BuildLimits
 import dev.omalauncher.widgets.WidgetItem
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -929,8 +928,10 @@ internal class EtaChatModel(
         if (hasInterruptedRun && canChooseOptions && configured) send(resumeSaved = true)
     }
 
-    private fun recoveryResolve(path: String): File? =
-        runCatching { runtime.proot.guestFs.host(path, followLast = false) }.getOrNull()
+    private val recoveryStorage by lazy {
+        val proot = runtime.proot
+        EtaRecoveryStorage(proot.guestFs, proot::hostFile)
+    }
 
     private fun loadRecoverySteps(requestId: String?, step: EtaSavedStep?): List<EtaRecoveryStep> =
         etaRecoveryForRequest(recoveryJournal.load(sessionId), requestId).ifEmpty {
@@ -944,7 +945,7 @@ internal class EtaChatModel(
         val project = projectWorkspace
         val last = lastStep
         return withinStore {
-            etaVerifyRecovery(loadRecoverySteps(requestId, last), project, ::recoveryResolve)
+            etaVerifyRecovery(loadRecoverySteps(requestId, last), project, recoveryStorage)
         }.getOrThrow()
     }
 
@@ -1601,7 +1602,7 @@ internal class EtaChatModel(
                     withinStore {
                         candidates.map { file ->
                             if (file.expectedSha256 != null) file else file.copy(
-                                expectedSha256 = etaReadRecoveryDigest(file.path, project, ::recoveryResolve))
+                                expectedSha256 = etaReadRecoveryDigest(file.path, project, recoveryStorage))
                         }
                     }.getOrDefault(candidates)
                 } else candidates
@@ -1629,7 +1630,7 @@ internal class EtaChatModel(
                 }.getOrNull()?.let(::redactContext)
                 val recovery = if (resuming) withinStore {
                     val steps = loadRecoverySteps(priorRequestId, oldStep)
-                    val checks = etaVerifyRecovery(steps, project, ::recoveryResolve)
+                    val checks = etaVerifyRecovery(steps, project, recoveryStorage)
                     steps to etaRecoveryReport(checks)
                 }.getOrNull() else null
                 if (priorRequestId != null) evidence = recovery?.first.orEmpty().filter { it.id.startsWith("$recoveryId:") }
