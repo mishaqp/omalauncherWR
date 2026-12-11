@@ -90,7 +90,7 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 retryIssue = event.issue
                 codex = (codex ?: EtaCodexProgress()).copy(retrying = true, lastRetryConnection = event.connection)
             }
-            EtaLocalCodexEvent.ModelActivity -> return recordModelActivity(now)
+            EtaLocalCodexEvent.ModelActivity, is EtaLocalCodexEvent.Approval -> return recordModelActivity(now)
             is EtaLocalCodexEvent.PlanUpdated -> return event.steps.isNotEmpty() && recordModelActivity(now)
             is EtaLocalCodexEvent.Text -> {
                 if (event.delta.isBlank()) return false

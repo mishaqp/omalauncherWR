@@ -1858,7 +1858,10 @@ internal class EtaChatModel(
                                     activeLocalTurn = true
                                     imageReceived()
                                 }
-                                is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted,
+                                EtaLocalCodexEvent.TurnAccepted -> if (resuming && oldNetworkInterrupted) {
+                                    archiveOperation { store.archive.confirmCodexResume(id, runRevision) }
+                                }
+                                is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent,
                                 EtaLocalCodexEvent.ModelActivity -> Unit
                                 is EtaLocalCodexEvent.TurnRetry -> telemetry = telemetry?.copy(phase = EtaPhase.Requesting)
                                 is EtaLocalCodexEvent.SteerResult -> {

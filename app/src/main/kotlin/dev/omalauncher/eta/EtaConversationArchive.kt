@@ -291,14 +291,20 @@ internal class EtaConversationArchive(
         true
     }
 
-    fun setRunStep(id: String, expectedRevision: String?, step: EtaSavedStep?) = synchronized(lock) {
+    fun setRunStep(id: String, expectedRevision: String?, step: EtaSavedStep?) =
+        updateRun(id, expectedRevision) { it.copy(lastStep = step?.bounded()) }
+
+    fun confirmCodexResume(id: String, expectedRevision: String?) =
+        updateRun(id, expectedRevision) { it.copy(codexNetworkInterrupted = false) }
+
+    private fun updateRun(id: String, expectedRevision: String?, update: (Entry) -> Entry) = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expectedRevision || !entry.inFlight) throw EtaHistoryConflict()
-        val saved = step?.bounded()
-        if (entry.lastStep != saved) {
-            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(lastStep = saved) else it }))
+        val updated = update(entry)
+        if (updated != entry) {
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) updated else it }))
         }
     }
 

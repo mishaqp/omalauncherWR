@@ -125,6 +125,7 @@ class EtaLocalRunTimingTest {
         assertEquals(false, codexInterruption(EtaLocalCodexEvent.TurnSent, network, accepted = false))
         assertEquals(false, codexInterruption(generic))
         assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.ModelActivity, generic))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Approval("permission", "fileChange", "Update the widget"), generic))
         assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.RateLimit)))
         assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.Authentication)))
         assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.ProviderUnavailable), generic))

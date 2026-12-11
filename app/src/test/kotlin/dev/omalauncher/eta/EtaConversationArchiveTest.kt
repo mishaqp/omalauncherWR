@@ -295,6 +295,26 @@ class EtaConversationArchiveTest {
     }
 
     @Test
+    fun acceptingAResumeClearsTheOldNetworkPauseBeforeAnyNewReplyArrives() {
+        val files = Files()
+        val archive = files.open()
+        val chat = EtaLocalChat("05050505-2222-4333-8444-555555555555")
+        val start = archive.save(id, null, firstTurn, inFlight = true, localCodex = chat, codexNetworkInterrupted = true)
+        val step = EtaSavedStep("Write widget", true)
+        archive.setRunStep(id, start.revision, step)
+        val pending = archive.save(id, start.revision, firstTurn + EtaMessage("user", "Continue", recoveryContinuation = true),
+            inFlight = true, codexNetworkInterrupted = true)
+        val before = files.open().history(id)
+        assertTrue(before.codexNetworkInterrupted)
+        assertThrows(EtaHistoryConflict::class.java) { archive.confirmCodexResume(id, start.revision) }
+        files.writes.clear()
+        archive.confirmCodexResume(id, pending.revision)
+        archive.confirmCodexResume(id, pending.revision)
+        assertEquals(listOf("index-history.bin"), files.writes)
+        assertEquals(before.copy(codexNetworkInterrupted = false), files.open().history(id))
+    }
+
+    @Test
     fun reopeningKeepsPartialProgressAndFinishingOnlyWritesTheIndex() {
         val files = Files()
         val writer = files.open()
