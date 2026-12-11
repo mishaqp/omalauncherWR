@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">Dihentikan</string>
     <string name="eta_chat_progress_paused">Dijeda</string>
     <string name="eta_chat_code_wrap">Bungkus baris</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">Apa yang sudah dilakukan?</string>
+    <string name="eta_chat_arch_connected">Arch terhubung</string>
+    <string name="eta_chat_arch_connecting">Menghubungkan ke Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch terputus</string>
+    <string name="eta_chat_main_model">Model utama untuk percakapan ini</string>
+    <string name="eta_chat_main_model_note">Berlaku untuk tugas berikutnya di chat ini. Tugas yang sedang berjalan tetap memakai modelnya.</string>
+    <string name="eta_chat_other_models">Model lainnya</string>
 </resources>

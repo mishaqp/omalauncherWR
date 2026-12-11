@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">Interrotto</string>
     <string name="eta_chat_progress_paused">In pausa</string>
     <string name="eta_chat_code_wrap">A capo</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">Che cosa è stato fatto?</string>
+    <string name="eta_chat_arch_connected">Arch connesso</string>
+    <string name="eta_chat_arch_connecting">Connessione ad Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch disconnesso</string>
+    <string name="eta_chat_main_model">Modello principale di questa chat</string>
+    <string name="eta_chat_main_model_note">Si applica alla prossima attività in questa chat. L’attività in corso mantiene il suo modello.</string>
+    <string name="eta_chat_other_models">Altri modelli</string>
 </resources>

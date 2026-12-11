@@ -47,7 +47,7 @@ class EtaChatActivity : InstantActivity() {
         attach(savedInstanceState?.takeIf { it.containsKey(EXTRA_ORIGIN) } ?: intent.extras)
         if (isTaskRoot) describeTask(getString(R.string.eta_chat_title), null)
         val savedTheme = appearancePrefs.getString("theme", null)
-        appearance = EtaChatAppearance(EtaChatTheme.entries.firstOrNull { it.name == savedTheme } ?: EtaChatTheme.Launcher,
+        appearance = EtaChatAppearance(EtaChatTheme.entries.firstOrNull { it.name == savedTheme } ?: EtaChatTheme.Owl,
             appearancePrefs.getBoolean("monochrome", false))
         val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         setInstantContent(lightBars = !appearance.dark(systemDark), lightOverride = { !appearance.dark(isSystemInDarkTheme()) }) {

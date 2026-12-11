@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -50,6 +52,7 @@ internal fun EtaConsoleSettingsSheet(
     model: EtaChatModel,
     agent: EtaConsoleAgent,
     onChangeAgent: () -> Unit,
+    onSelectConsole: (EtaConsoleAgent) -> Unit,
     onWorkspace: () -> Unit,
     onNew: (EtaChatSeed) -> Unit,
     onClose: () -> Unit,
@@ -59,9 +62,8 @@ internal fun EtaConsoleSettingsSheet(
     var modelId by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.model) }
     var reasoning by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.reasoning) }
     var speed by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.speed) }
-    var showModels by rememberSaveable { mutableStateOf(true) }
-    var quick by rememberSaveable { mutableStateOf(true) }
-    var applySelection by rememberSaveable(agent, model.activeConversationId) { mutableStateOf<String?>(null) }
+    var showModels by rememberSaveable { mutableStateOf(false) }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val catalogue = model.consoleCatalogue
     val offer = catalogue?.model(modelId)
@@ -73,25 +75,15 @@ internal fun EtaConsoleSettingsSheet(
     val activeOptions = catalogue?.current?.takeIf { it.model == activeModel }
     val requested = EtaConsoleSettings(modelId ?: activeModel.takeIf { reasoning != null || speed != null }, reasoning, speed)
     val favorite = catalogue?.favoriteSettings(requested)?.takeIf { ready }?.let { EtaConsoleFavorite(agent, it) }
-    val title = stringResource(if (showModels) R.string.eta_chat_models else R.string.eta_console_options_title)
+    val title = stringResource(if (showModels) R.string.eta_chat_models else R.string.eta_chat_main_model)
     val close: () -> Unit = {
         if (!model.saving) {
-            if (showModels && !quick) showModels = false else onClose()
+            if (showModels) showModels = false else onClose()
         }
     }
 
     LaunchedEffect(agent, model.activeConversationId) {
         model.refreshConsoleOptions(modelId)
-    }
-    LaunchedEffect(applySelection, catalogue, loading, error) {
-        val selected = applySelection ?: return@LaunchedEffect
-        if (loading) return@LaunchedEffect
-        val settings = EtaConsoleSettings(selected)
-        if (error == null && catalogue?.contains(settings) == true &&
-            (agent != EtaConsoleAgent.Qwen || catalogue.current.model == selected)) {
-            model.setConsoleSettings(settings, onClose)
-        }
-        applySelection = null
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
@@ -104,16 +96,17 @@ internal fun EtaConsoleSettingsSheet(
                     .border(1.dp, colors.outline, shape).semantics { paneTitle = title }
                     .pointerInput(Unit) { detectTapGestures {} },
             ) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(28.dp, 3.dp).background(colors.outline, CircleShape))
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 7.dp, top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        EtaText(title, Modifier.semantics { heading() }, size = 21, strong = true)
-                        EtaText(stringResource(agent.title), size = 13, color = colors.secondary)
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 18.dp, bottom = 17.dp)
+                    .size(32.dp, 4.dp).background(colors.secondary, CircleShape))
+                if (showModels) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 16, strong = true)
+                        EtaIconButton(EtaIcon.Close, dismiss, enabled = !model.saving, onClick = close)
                     }
-                    EtaIconButton(EtaIcon.Close, dismiss, enabled = !model.saving, onClick = close)
+                } else {
+                    EtaText(title, Modifier.padding(horizontal = 16.dp).semantics { heading() }, size = 16, strong = true)
+                    EtaText(stringResource(R.string.eta_chat_main_model_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        size = 13, color = colors.secondary)
                 }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -124,9 +117,6 @@ internal fun EtaConsoleSettingsSheet(
                         val needle = query.trim()
                         val offers = catalogue?.models.orEmpty().filter {
                             it.name.contains(needle, ignoreCase = true) || it.id.contains(needle, ignoreCase = true)
-                        }
-                        if (quick && model.consoleFavorites.isNotEmpty() && needle.isEmpty()) item {
-                            EtaConsoleFavorites(model, onNew, onClose)
                         }
                         if (catalogue?.models.orEmpty().size > 5 || needle.isNotEmpty()) item {
                             EtaField(query, { query = it.take(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
@@ -141,41 +131,40 @@ internal fun EtaConsoleSettingsSheet(
                         items(offers, key = EtaConsoleModelOptions::id) { choice ->
                             EtaConsoleModelRow(choice.name, choice.id.takeUnless { it.equals(choice.name, true) },
                                 selected = choice.id == activeModel,
-                                enabled = canChange && !loading && applySelection == null &&
+                                enabled = canChange && !loading &&
                                     (catalogue?.allowModelSelection == true || choice.id == activeModel)) {
-                                if (quick && choice.id == activeModel && ready) {
-                                    onClose()
-                                    return@EtaConsoleModelRow
-                                }
                                 if (choice.id != activeModel || !ready) {
                                     modelId = choice.id
                                     reasoning = null
                                     speed = null
                                     if (agent == EtaConsoleAgent.Qwen) model.refreshConsoleOptions(choice.id)
                                 }
-                                if (quick) applySelection = choice.id else showModels = false
-                            }
-                        }
-                        if (quick) item {
-                            EtaActionRow(stringResource(R.string.eta_console_options_title), EtaIcon.Settings,
-                                enabled = canChange && !loading && applySelection == null) {
-                                quick = false
                                 showModels = false
                             }
                         }
                     } else {
-                        if (model.consoleFavorites.isNotEmpty()) item {
-                            EtaConsoleFavorites(model, onNew, onClose)
+                        item {
+                            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                                for (choice in EtaConsoleAgent.entries) {
+                                    val label = "${choice.label} · ${stringResource(R.string.app_name)}"
+                                    EtaConsoleAgentRadio(label, choice == agent, canChange && model.archAvailable) {
+                                        if (choice != agent) onSelectConsole(choice)
+                                    }
+                                    if (choice != EtaConsoleAgent.entries.last()) {
+                                        Box(Modifier.fillMaxWidth().padding(start = 36.dp).height(1.dp).background(colors.outline))
+                                    }
+                                }
+                            }
                         }
                         item {
-                            EtaConsoleModelRow(
-                                stringResource(R.string.eta_console_model_label),
-                                offer?.name ?: activeModel ?: stringResource(R.string.eta_console_cli_defaults),
-                                enabled = canChange && catalogue?.allowModelSelection == true && catalogue.models.isNotEmpty(),
-                                expand = true,
-                            ) {
-                                query = ""
-                                showModels = true
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                EtaText(stringResource(R.string.eta_console_model_label), Modifier.semantics { heading() }, size = 14, strong = true)
+                                EtaPill(offer?.name ?: activeModel ?: stringResource(R.string.eta_console_cli_defaults),
+                                    enabled = canChange && catalogue?.allowModelSelection == true && catalogue.models.isNotEmpty(),
+                                    selected = activeModel != null) {
+                                    query = ""
+                                    showModels = true
+                                }
                             }
                         }
                         if (loading) item {
@@ -193,7 +182,7 @@ internal fun EtaConsoleSettingsSheet(
                                     R.string.eta_reasoning_unsupported, canChange, isSpeed = false,
                                 ) { reasoning = it }
                             }
-                            if (offer.speed.isNotEmpty()) item {
+                            if (showAdvanced && offer.speed.isNotEmpty()) item {
                                 EtaConsoleChoiceGroup(
                                     R.string.eta_console_speed_title, offer.speed,
                                     speed ?: activeOptions?.speed ?: offer.defaultSpeed ?: offer.speed.firstOrNull { it.id == "default" }?.id,
@@ -203,7 +192,10 @@ internal fun EtaConsoleSettingsSheet(
                         } else if (ready && catalogue?.models?.isEmpty() == true) {
                             item { EtaText(stringResource(R.string.eta_console_options_unavailable), size = 14, color = colors.secondary) }
                         }
-                        if (favorite != null) item {
+                        if (model.consoleFavorites.isNotEmpty()) item {
+                            EtaConsoleFavorites(model, onNew, onClose)
+                        }
+                        if (showAdvanced && favorite != null) item {
                             val savedFavorite = favorite in model.consoleFavorites
                             EtaPill(
                                 stringResource(if (savedFavorite) R.string.eta_console_favorite_remove else R.string.eta_console_favorite_add),
@@ -211,23 +203,29 @@ internal fun EtaConsoleSettingsSheet(
                             ) { model.toggleConsoleFavorite(favorite) }
                         }
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                EtaPill(stringResource(R.string.eta_console_choose_agent), canChange,
-                                    modifier = Modifier.weight(1f), onClick = onChangeAgent)
-                                EtaPill(stringResource(R.string.eta_reasoning_refresh), canChange && !loading,
-                                    modifier = Modifier.weight(1f)) { model.refreshConsoleOptions(modelId, force = true) }
+                            EtaConsoleAgentRadio(stringResource(R.string.eta_chat_other_models), false, canChange, onChangeAgent)
+                        }
+                        item {
+                            EtaActionRow(stringResource(R.string.eta_console_options_title), EtaIcon.Settings,
+                                enabled = !model.saving) { showAdvanced = !showAdvanced }
+                        }
+                        if (showAdvanced) {
+                            item {
+                                EtaPill(stringResource(R.string.eta_reasoning_refresh), enabled = canChange && !loading) {
+                                    model.refreshConsoleOptions(modelId, force = true)
+                                }
                             }
-                        }
-                        item {
-                            EtaActionRow(stringResource(R.string.eta_workspace_title), EtaIcon.File,
-                                enabled = model.canChangeWorkspace, onClick = onWorkspace)
-                        }
-                        item { EtaArchAccessControl(model, showLabel = true) }
-                        item {
-                            EtaActionRow(stringResource(R.string.eta_console_open_terminal), EtaIcon.Terminal,
-                                enabled = model.canOpenConsoleTerminal) {
-                                onClose()
-                                model.openConsoleTerminal()
+                            item {
+                                EtaActionRow(stringResource(R.string.eta_workspace_title), EtaIcon.File,
+                                    enabled = model.canChangeWorkspace, onClick = onWorkspace)
+                            }
+                            item { EtaArchAccessControl(model, showLabel = true) }
+                            item {
+                                EtaActionRow(stringResource(R.string.eta_console_open_terminal), EtaIcon.Terminal,
+                                    enabled = model.canOpenConsoleTerminal) {
+                                    onClose()
+                                    model.openConsoleTerminal()
+                                }
                             }
                         }
                     }
@@ -250,6 +248,19 @@ internal fun EtaConsoleSettingsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EtaConsoleAgentRadio(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = etaUi
+    val ink = if (enabled) colors.text else colors.secondary
+    Row(Modifier.fillMaxWidth().heightIn(min = 51.dp)
+        .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .padding(horizontal = 3.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(22.dp).border(if (selected) 6.dp else 2.dp, if (selected) ink else colors.outline, CircleShape))
+        EtaText(label, Modifier.weight(1f), size = 15, color = ink)
     }
 }
 
@@ -309,8 +320,9 @@ private fun EtaConsoleChoiceGroup(
         if (choices.isEmpty()) {
             EtaText(stringResource(unsupported), size = 13, color = colors.secondary)
         } else {
-            LazyRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                items(choices, key = EtaConsoleChoice::id) { choice ->
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                choices.forEach { choice ->
                     val label = etaConsoleOptionLabel(choice.id, choice.name, isSpeed)
                     EtaPill(label, enabled, selected = choice.id == selected) { onSelect(choice.id) }
                 }
@@ -335,7 +347,7 @@ private fun etaConsoleOptionLabel(id: String, name: String, isSpeed: Boolean): S
 
 @Composable
 private fun EtaConsoleModelRow(
-    title: String, subtitle: String?, enabled: Boolean, selected: Boolean = false, expand: Boolean = false, onPick: () -> Unit,
+    title: String, subtitle: String?, enabled: Boolean, selected: Boolean, onPick: () -> Unit,
 ) {
     val colors = etaUi
     val shape = RoundedCornerShape(14.dp)
@@ -343,8 +355,7 @@ private fun EtaConsoleModelRow(
         Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(shape)
             .background(if (selected) colors.accentSoft else colors.input)
             .border(1.dp, if (selected) colors.accent else colors.outline, shape)
-            .then(if (expand) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onPick)
-                else Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick))
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -353,8 +364,8 @@ private fun EtaConsoleModelRow(
             EtaText(title, size = 15, strong = true, maxLines = 1)
             subtitle?.let { EtaText(it, size = 13, color = colors.secondary, maxLines = 2) }
         }
-        if (selected || (expand && enabled)) {
-            EtaMark(if (selected) EtaIcon.Check else EtaIcon.Chevron, colors.secondary, Modifier.size(15.dp))
+        if (selected) {
+            EtaMark(EtaIcon.Check, colors.secondary, Modifier.size(15.dp))
         }
     }
 }

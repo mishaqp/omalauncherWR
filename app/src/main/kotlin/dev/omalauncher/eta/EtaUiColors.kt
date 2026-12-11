@@ -12,12 +12,12 @@ import androidx.compose.ui.graphics.toArgb
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.ThemePalette
 
-internal enum class EtaChatTheme { Light, Dark, System, Launcher }
+internal enum class EtaChatTheme { Light, Dark, System, Launcher, Owl }
 
 internal data class EtaChatAppearance(val theme: EtaChatTheme = EtaChatTheme.Launcher, val monochrome: Boolean = false) {
     fun dark(systemDark: Boolean, launcherLight: Boolean = Palette.isLight) = when (theme) {
         EtaChatTheme.Light -> false
-        EtaChatTheme.Dark -> true
+        EtaChatTheme.Dark, EtaChatTheme.Owl -> true
         EtaChatTheme.System -> systemDark
         EtaChatTheme.Launcher -> !launcherLight
     }
@@ -72,8 +72,29 @@ private val etaDarkColors = EtaColorPalette(
     success = 0xff93dfb8.toInt(),
 )
 
-internal fun etaChatPalette(dark: Boolean, monochrome: Boolean, launcher: ThemePalette? = null): EtaColorPalette {
-    val p = launcher?.let(::etaLauncherPalette) ?: if (dark) etaDarkColors else etaLightColors
+private val etaOwlColors = EtaColorPalette(
+    background = 0xff101011.toInt(),
+    surface = 0xff1a1a1b.toInt(),
+    raised = 0xff2a2a2b.toInt(),
+    input = 0xff1c1c1d.toInt(),
+    bubble = 0xff3d3d40.toInt(),
+    text = 0xffeeeeef.toInt(),
+    secondary = 0xffb5b5bb.toInt(),
+    outline = 0xff333336.toInt(),
+    accent = 0xffeeeeef.toInt(),
+    onAccent = 0xff171718.toInt(),
+    accentSoft = 0xff343238.toInt(),
+    danger = 0xfff99096.toInt(),
+    success = 0xff43c974.toInt(),
+)
+
+internal fun etaChatPalette(dark: Boolean, monochrome: Boolean, launcher: ThemePalette? = null, owl: Boolean = false): EtaColorPalette {
+    val p = when {
+        owl -> etaOwlColors
+        launcher != null -> etaLauncherPalette(launcher)
+        dark -> etaDarkColors
+        else -> etaLightColors
+    }
     if (!monochrome) return p
     fun grey(value: Int): Int {
         val n = ((value ushr 16 and 255) * 213 + (value ushr 8 and 255) * 715 + (value and 255) * 72 + 500) / 1000
@@ -108,8 +129,9 @@ internal val etaUi: EtaUiColors
 internal fun EtaChatColors(appearance: EtaChatAppearance, systemDark: Boolean, content: @Composable () -> Unit) {
     val dark = appearance.dark(systemDark)
     val launcher = Palette.current.takeIf { appearance.theme == EtaChatTheme.Launcher }
-    val palette = remember(dark, appearance.monochrome, launcher) {
-        EtaUiColors(etaChatPalette(dark, appearance.monochrome, launcher), appearance.monochrome)
+    val owl = appearance.theme == EtaChatTheme.Owl
+    val palette = remember(dark, appearance.monochrome, launcher, owl) {
+        EtaUiColors(etaChatPalette(dark, appearance.monochrome, launcher, owl), appearance.monochrome)
     }
     CompositionLocalProvider(LocalEtaColors provides palette, content = content)
 }

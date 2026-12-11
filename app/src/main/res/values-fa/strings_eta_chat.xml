@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">متوقف شد</string>
     <string name="eta_chat_progress_paused">مکث شد</string>
     <string name="eta_chat_code_wrap">شکستن خطوط</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">چه کاری انجام شد؟</string>
+    <string name="eta_chat_arch_connected">Arch متصل است</string>
+    <string name="eta_chat_arch_connecting">در حال اتصال به Arch</string>
+    <string name="eta_chat_arch_disconnected">اتصال Arch قطع است</string>
+    <string name="eta_chat_main_model">مدل اصلی این گفتگو</string>
+    <string name="eta_chat_main_model_note">برای کار بعدی در این گفتگو اعمال می‌شود. کار در حال اجرا مدل خود را نگه می‌دارد.</string>
+    <string name="eta_chat_other_models">مدل‌های بیشتر</string>
 </resources>

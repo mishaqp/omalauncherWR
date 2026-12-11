@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,7 +43,6 @@ internal fun EtaAgentChatInputBar(
     model: EtaChatModel,
     viewportDp: Float,
     onConfigure: () -> Unit,
-    onPreview: () -> Unit,
     onAttach: () -> Unit,
     onCapture: () -> Unit,
 ) {
@@ -80,17 +78,6 @@ internal fun EtaAgentChatInputBar(
         val gutter = if (maxWidth < 360.dp) 8.dp else 12.dp
         val compact = etaCompactChatControls(maxWidth.value, density.fontScale)
         Column(Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 2.dp, bottom = 8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                EtaModelControl(model, Modifier.weight(1f), onConfigure)
-                EtaArchAccessControl(model, showLabel = !compact || model.fullArchAccess)
-                if (model.workspace != null && model.workspace != EtaWorkspace.HOME) {
-                    EtaWorkspaceControl(model, compact = compact)
-                }
-                EtaIconButton(EtaIcon.Info, stringResource(R.string.eta_request_preview), !model.loading, onClick = onPreview)
-            }
             Column(
                 Modifier.fillMaxWidth().clip(shape).background(colors.input).border(1.dp, colors.outline, shape)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -145,64 +132,44 @@ internal fun EtaAgentChatInputBar(
                     },
                     textStyle = TextStyle(color = if (canInput) colors.text else colors.secondary, fontSize = 14.sp, lineHeight = 23.sp),
                     cursorBrush = SolidColor(colors.accent),
-                    minLines = if (editing) minOf(lines, if (expanded) 5 else 2) else 1,
+                    minLines = if (expanded) minOf(lines, 5) else 1,
                     maxLines = lines,
                     decorationBox = { input ->
-                        Column {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = if (editing) 0.dp else 52.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (!editing) {
-                                    EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
-                                }
-                                Box(Modifier.weight(1f).padding(
-                                    start = if (editing) 10.dp else 1.dp,
-                                    end = if (editing) 10.dp else 2.dp,
-                                    top = if (editing) 8.dp else 3.dp,
-                                    bottom = 3.dp,
-                                )) {
-                                    if (model.draft.isEmpty()) {
-                                        val placeholder = if (clarify) R.string.eta_console_steer else R.string.eta_chat_prompt
-                                        EtaText(stringResource(placeholder), size = 14, color = colors.secondary, maxLines = 1)
-                                    }
-                                    input()
-                                }
-                                if (!editing) EtaComposerSend(model, canInput, clarify, compact)
+                        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 11.dp, end = 11.dp, top = 9.dp, bottom = 5.dp)) {
+                            if (model.draft.isEmpty()) {
+                                val placeholder = if (clarify) R.string.eta_console_steer else R.string.eta_chat_prompt
+                                EtaText(stringResource(placeholder), size = 14, color = colors.secondary, maxLines = 1)
                             }
-                            if (editing) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
-                                    if (model.supportsImages && !model.running) {
-                                        EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    if (expanded || etaComposerLineLimit(viewportDp, density.fontScale, true, draftExtrasDp) > lines) {
-                                        EtaIconButton(
-                                            if (expanded) EtaIcon.Chevron else EtaIcon.Expand,
-                                            stringResource(if (expanded) R.string.eta_chat_input_collapse else R.string.eta_chat_input_expand),
-                                            canInput,
-                                        ) { expanded = !expanded }
-                                    }
-                                    EtaComposerSend(model, canInput, clarify, compact)
-                                }
-                            }
+                            input()
                         }
                     },
                 )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
+                    EtaModelControl(model, Modifier.weight(1f), onConfigure)
+                    if (editing && !compact && model.supportsImages && !model.running) {
+                        EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
+                    }
+                    if (editing && (expanded || etaComposerLineLimit(viewportDp, density.fontScale, true, draftExtrasDp) > lines)) {
+                        EtaIconButton(
+                            if (expanded) EtaIcon.Chevron else EtaIcon.Expand,
+                            stringResource(if (expanded) R.string.eta_chat_input_collapse else R.string.eta_chat_input_expand),
+                            canInput,
+                        ) { expanded = !expanded }
+                    }
+                    EtaComposerSend(model, canInput, clarify)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean, compact: Boolean) {
+private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean) {
     if (model.running) {
         EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = !clarify, onClick = model::cancel)
         if (clarify && model.draft.isNotBlank()) {
-            val label = stringResource(R.string.eta_console_steer)
-            if (compact) EtaIconButton(EtaIcon.Send, label, model.canSteer, primary = true, onClick = model::steer)
-            else EtaPill(label, model.canSteer, primary = true, onClick = model::steer)
+            EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_console_steer), model.canSteer, primary = true, onClick = model::steer)
         }
     } else {
         EtaIconButton(

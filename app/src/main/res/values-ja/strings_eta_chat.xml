@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">停止済み</string>
     <string name="eta_chat_progress_paused">一時停止中</string>
     <string name="eta_chat_code_wrap">行を折り返す</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">実行した内容</string>
+    <string name="eta_chat_arch_connected">Arch に接続済み</string>
+    <string name="eta_chat_arch_connecting">Arch に接続しています</string>
+    <string name="eta_chat_arch_disconnected">Arch に未接続</string>
+    <string name="eta_chat_main_model">このチャットのメインモデル</string>
+    <string name="eta_chat_main_model_note">このチャットの次のタスクに適用されます。実行中のタスクはモデルを変えません。</string>
+    <string name="eta_chat_other_models">その他のモデル</string>
 </resources>

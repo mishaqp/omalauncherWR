@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -73,6 +72,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val activeRequest = visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification }
     val run = model.telemetry
     val approval = model.localApproval
+    val pendingRequest = activeRequest.takeIf { model.running || approval != null || onReviewRecovery != null }
+    val reportRows = remember(rows, visibleMessages, pendingRequest) { etaAnswerReportRows(rows, visibleMessages, pendingRequest) }
+    val relocatedRequests = remember(reportRows) { reportRows.values.mapTo(HashSet()) { it.messageIndex } }
     val canEditImages = model.canEditAttachments && model.supportsImages
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -101,7 +103,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         if (model.loading) return@LaunchedEffect
         val index = etaHistoryMessageIndex(hit, visibleMessages)
         if (index != null) {
-            val row = rows.indexOfFirst { it.owns(index) }
+            val answer = reportRows.entries.firstOrNull { index in it.value.journalIndices }?.key
+            val row = rows.indexOfFirst { if (answer != null) it.messageIndex == answer else it.owns(index) }
             if (row >= 0) {
                 followBottom = false
                 searchHighlight = index to hit
@@ -114,17 +117,19 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         val gutter = if (maxWidth < 360.dp) 12.dp else 16.dp
         LazyColumn(
             Modifier.fillMaxSize(), state = state,
-            contentPadding = PaddingValues(start = gutter, end = gutter, top = 14.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(15.dp),
+            contentPadding = PaddingValues(start = gutter, end = gutter, top = etaChatHeaderHeight + 4.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             items(rows, key = { "message-${it.messageIndex}" }) { row ->
                 val index = row.messageIndex
                 val message = visibleMessages[index]
-                val found = searchHighlight?.takeIf { row.owns(it.first) }
-                val archivedCards = row.journalIndices.flatMap { visibleMessages[it].journal }
+                val detailsRow = reportRows[index] ?: row.takeUnless { index in relocatedRequests }
+                val journals = detailsRow?.journalIndices.orEmpty()
+                val found = searchHighlight?.takeIf { it.first == index || it.first in journals }
+                val archivedCards = journals.flatMap { visibleMessages[it].journal }
                 val focusedTool = found?.let { (hitIndex, hit) ->
                     hit.toolIndex?.let { tool ->
-                        row.journalIndices.takeWhile { it != hitIndex }.sumOf { visibleMessages[it].journal.size } + tool
+                        journals.takeWhile { it != hitIndex }.sumOf { visibleMessages[it].journal.size } + tool
                     }
                 }
                 if (message.role == "activity") {
@@ -143,9 +148,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         message.imageAttachmentNames == model.referenceImages.map(EtaAttachment.Image::name)) {
                         model.referenceImages
                     } else emptyList()
-                    val latest = index == activeRequest
+                    val latest = detailsRow?.messageIndex == activeRequest
                     val requestRun = run.takeIf { latest }
-                    val plan = message.turnPlan
+                    val plan = detailsRow?.messageIndex?.let { visibleMessages[it].turnPlan }
                     val cards = archivedCards.ifEmpty { if (latest) model.cards else emptyList() }
                     val review = onReviewRecovery.takeIf { latest }
                     val showPending = !model.running && review != null && plan?.outcome == null && requestRun == null
@@ -163,9 +168,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         EtaTimelineMessage(message, images,
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
-                            onMark = (model::addImageMarkup).takeIf { canEditImages },
-                            onDetails = toggle.takeIf { hasDetails && status == null })
+                            onMark = (model::addImageMarkup).takeIf { canEditImages })
                         if (status != null) EtaTurnProgressLine(status, expanded, toggle)
+                        else if (hasDetails) EtaAnswerReportControl(expanded, toggle)
                         if (expanded && hasDetails) {
                             Column(Modifier.fillMaxWidth().padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 plan?.let { EtaTurnPlanSteps(it) }
@@ -207,6 +212,38 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     }
 }
 
+internal fun etaAnswerReportRows(
+    rows: List<EtaTimelineRow>,
+    messages: List<EtaMessage>,
+    pendingRequest: Int?,
+): Map<Int, EtaTimelineRow> {
+    val reports = mutableMapOf<Int, EtaTimelineRow>()
+    var answer: Int? = null
+    for (row in rows.asReversed()) {
+        val message = messages[row.messageIndex]
+        if (message.role == "assistant" && answer == null) {
+            answer = row.messageIndex
+        } else if (message.role == "user" && !message.liveClarification) {
+            if (row.messageIndex != pendingRequest) answer?.let { reports[it] = row }
+            answer = null
+        }
+    }
+    return reports
+}
+
+@Composable
+private fun EtaAnswerReportControl(expanded: Boolean, toggle: () -> Unit) {
+    val label = stringResource(R.string.eta_chat_completed_details)
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+            .semantics { if (expanded) collapse { toggle(); true } else expand { toggle(); true } }
+            .clickable(role = Role.Button, onClickLabel = label, onClick = toggle).padding(horizontal = 11.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        EtaText(label, size = 14, strong = true)
+    }
+}
+
 @Composable
 private fun EtaPermissionCard(detail: String, onDecision: (Boolean) -> Unit) {
     val colors = etaUi
@@ -242,7 +279,7 @@ private fun EtaPermissionCard(detail: String, onDecision: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifier = Modifier) {
+internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifier = Modifier, onPick: () -> Unit) {
     val colors = etaUi
     if (model.saving || model.importingAttachment || model.draft.isNotBlank() || model.attachments.isNotEmpty()) return
     val suggestions = if (target == null) listOf(
@@ -251,13 +288,11 @@ internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifi
         R.string.eta_chat_prompt_linux_apps to EtaIcon.Search,
     ) else listOf(R.string.eta_chat_prompt_widget_review to EtaIcon.Search)
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        EtaText(stringResource(R.string.eta_chat_suggestions), Modifier.padding(vertical = 5.dp).semantics { heading() },
-            size = 13, color = colors.secondary)
         for ((id, icon) in suggestions) {
             val prompt = stringResource(id)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { model.draft = prompt }
+                    .clickable(role = Role.Button) { model.draft = prompt; onPick() }
                     .heightIn(min = 48.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -269,36 +304,34 @@ internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifi
     }
 }
 
+private val owlAnswerText = TextStyle(fontSize = 15.sp, lineHeight = 23.5.sp, letterSpacing = 0.2.sp)
+
 @Composable
 private fun EtaTimelineMessage(
     message: EtaMessage, images: List<EtaAttachment.Image> = emptyList(),
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
-    onDetails: (() -> Unit)? = null,
 ) {
     val colors = etaUi
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 5.dp)
-            val bubbleWidth = minOf(maxWidth * .86f, 520.dp,
-                if (onDetails == null) maxWidth else (maxWidth - 48.dp).coerceAtLeast(0.dp))
+            val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 5.dp)
             Column(
-                Modifier.widthIn(max = bubbleWidth).background(colors.bubble, shape)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.widthIn(max = minOf(maxWidth * .80f, 520.dp)).background(colors.bubble, shape)
+                    .padding(horizontal = 13.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
+                if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 15) }
                 if (message.attachmentNames.isNotEmpty()) {
                     EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
                 }
-                if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = ETA_MESSAGE_TEXT_SP) }
-            }
-            if (onDetails != null) Box(Modifier.align(Alignment.CenterStart)) {
-                EtaIconButton(EtaIcon.More, stringResource(R.string.eta_run_details), onClick = onDetails)
             }
         }
     } else {
-        EtaMarkdown(message.text, Modifier.fillMaxWidth())
+        val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 5.dp, bottomEnd = 16.dp)
+        EtaMarkdown(message.text, Modifier.background(colors.surface, shape).padding(horizontal = 13.dp, vertical = 9.dp),
+            bodyStyle = owlAnswerText)
     }
 }
 

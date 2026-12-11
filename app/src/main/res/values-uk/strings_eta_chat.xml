@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">Зупинено</string>
     <string name="eta_chat_progress_paused">Призупинено</string>
     <string name="eta_chat_code_wrap">Перенесення рядків</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">Що зроблено?</string>
+    <string name="eta_chat_arch_connected">Arch підключено</string>
+    <string name="eta_chat_arch_connecting">Підключення до Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch відключено</string>
+    <string name="eta_chat_main_model">Основна модель цього чату</string>
+    <string name="eta_chat_main_model_note">Застосовується до наступного завдання в цьому чаті. Поточне завдання зберігає свою модель.</string>
+    <string name="eta_chat_other_models">Інші моделі</string>
 </resources>

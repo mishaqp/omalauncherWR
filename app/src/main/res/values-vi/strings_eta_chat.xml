@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">Đã dừng</string>
     <string name="eta_chat_progress_paused">Đã tạm dừng</string>
     <string name="eta_chat_code_wrap">Ngắt dòng</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">Đã làm gì?</string>
+    <string name="eta_chat_arch_connected">Đã kết nối với Arch</string>
+    <string name="eta_chat_arch_connecting">Đang kết nối với Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch đã ngắt kết nối</string>
+    <string name="eta_chat_main_model">Mô hình chính của cuộc trò chuyện này</string>
+    <string name="eta_chat_main_model_note">Áp dụng cho tác vụ tiếp theo trong cuộc trò chuyện này. Tác vụ đang chạy vẫn giữ nguyên mô hình.</string>
+    <string name="eta_chat_other_models">Thêm mô hình</string>
 </resources>

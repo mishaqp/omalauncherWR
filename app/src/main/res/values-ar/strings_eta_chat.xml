@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">تم الإيقاف</string>
     <string name="eta_chat_progress_paused">متوقف مؤقتًا</string>
     <string name="eta_chat_code_wrap">التفاف الأسطر</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">ماذا تم؟</string>
+    <string name="eta_chat_arch_connected">Arch متصل</string>
+    <string name="eta_chat_arch_connecting">جارٍ الاتصال بـ Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch غير متصل</string>
+    <string name="eta_chat_main_model">النموذج الأساسي لهذه المحادثة</string>
+    <string name="eta_chat_main_model_note">يُطبَّق على المهمة التالية في هذه المحادثة. المهمة الجارية تحتفظ بنموذجها.</string>
+    <string name="eta_chat_other_models">المزيد من النماذج</string>
 </resources>

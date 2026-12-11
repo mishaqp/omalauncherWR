@@ -62,6 +62,8 @@ internal fun EtaChatAppearanceSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     EtaText(stringResource(R.string.eta_chat_theme), Modifier.semantics { heading() }, size = 14, strong = true)
+                    EtaPill(stringResource(R.string.eta_chat_wordmark), selected = appearance.theme == EtaChatTheme.Owl,
+                        modifier = Modifier.fillMaxWidth()) { onChange(appearance.copy(theme = EtaChatTheme.Owl)) }
                     EtaPill(stringResource(R.string.eta_chat_theme_launcher), selected = appearance.theme == EtaChatTheme.Launcher,
                         modifier = Modifier.fillMaxWidth()) { onChange(appearance.copy(theme = EtaChatTheme.Launcher)) }
                     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

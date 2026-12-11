@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">Durduruldu</string>
     <string name="eta_chat_progress_paused">Duraklatıldı</string>
     <string name="eta_chat_code_wrap">Satırları kaydır</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">Ne yapıldı?</string>
+    <string name="eta_chat_arch_connected">Arch bağlı</string>
+    <string name="eta_chat_arch_connecting">Arch bağlanıyor</string>
+    <string name="eta_chat_arch_disconnected">Arch bağlantısı kesildi</string>
+    <string name="eta_chat_main_model">Bu sohbetin ana modeli</string>
+    <string name="eta_chat_main_model_note">Bu sohbetteki sonraki görev için geçerlidir. Çalışan görev modelini korur.</string>
+    <string name="eta_chat_other_models">Daha fazla model</string>
 </resources>

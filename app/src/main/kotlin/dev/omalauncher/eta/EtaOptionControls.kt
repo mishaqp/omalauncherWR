@@ -105,19 +105,27 @@ internal fun EtaArchAccessControl(model: EtaChatModel, showLabel: Boolean) {
         }
     }
 
-    if (open && enabled) {
-        val select: (Boolean) -> Unit = { next ->
-            if (model.canChangeArchAccess) {
-                if (model.fullArchAccess != next) model.setFullArchAccess(next)
-                open = false
-            }
+    if (open && enabled) EtaArchAccessSheet(model) { open = false }
+}
+
+@Composable
+internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
+    val title = stringResource(R.string.eta_console_permission_title)
+    val inherit = stringResource(R.string.eta_console_permission_inherit)
+    val full = stringResource(R.string.eta_console_permission_full)
+    val enabled = model.canChangeArchAccess
+    val hasFull = model.fullArchAccess
+    val select: (Boolean) -> Unit = { next ->
+        if (model.canChangeArchAccess) {
+            if (model.fullArchAccess != next) model.setFullArchAccess(next)
+            onClose()
         }
-        EtaOptionSheet(title, { open = false }) {
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                EtaOptionRow(inherit, null, !hasFull, enabled) { select(false) }
-                EtaOptionRow(full, stringResource(R.string.eta_console_permission_full_detail), hasFull, enabled,
-                    hintMaxLines = Int.MAX_VALUE) { select(true) }
-            }
+    }
+    EtaOptionSheet(title, onClose) {
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            EtaOptionRow(inherit, null, !hasFull, enabled) { select(false) }
+            EtaOptionRow(full, stringResource(R.string.eta_console_permission_full_detail), hasFull, enabled,
+                hintMaxLines = Int.MAX_VALUE) { select(true) }
         }
     }
 }

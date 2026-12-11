@@ -330,4 +330,12 @@
     <string name="eta_chat_progress_stopped">已停止</string>
     <string name="eta_chat_progress_paused">已暂停</string>
     <string name="eta_chat_code_wrap">自动换行</string>
+    <string name="eta_chat_wordmark">owl</string>
+    <string name="eta_chat_completed_details">完成了什么？</string>
+    <string name="eta_chat_arch_connected">Arch 已连接</string>
+    <string name="eta_chat_arch_connecting">正在连接 Arch</string>
+    <string name="eta_chat_arch_disconnected">Arch 未连接</string>
+    <string name="eta_chat_main_model">此对话的主模型</string>
+    <string name="eta_chat_main_model_note">只影响这个对话的下一次任务；正在跑的任务保持原来的模型。</string>
+    <string name="eta_chat_other_models">更多模型</string>
 </resources>

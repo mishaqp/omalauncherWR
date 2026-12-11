@@ -69,6 +69,36 @@ class EtaMobileChatTest {
         assertTrue(etaContrast(colors.text, colors.bubble) > 4.5)
     }
 
+    @Test fun owlPaletteHasTheChatSurfacesAndReadableTextRegardlessOfSystemTheme() {
+        assertTrue(EtaChatAppearance(EtaChatTheme.Owl).dark(systemDark = false, launcherLight = true))
+        val palette = etaChatPalette(dark = false, monochrome = false, owl = true)
+        assertEquals(0xff101011.toInt(), palette.background)
+        assertEquals(0xff3d3d40.toInt(), palette.bubble)
+        assertTrue(etaContrast(palette.text, palette.bubble) > 4.5)
+        assertTrue(etaContrast(palette.secondary, palette.input) > 4.5)
+        assertNotEquals(palette, etaChatPalette(dark = true, monochrome = false))
+    }
+
+    @Test fun completedDetailsFollowTheLastAnswerButRunningDetailsStayWithTheRequest() {
+        val activity = EtaMessage("activity", "", journal = listOf(EtaToolCard("read", EtaToolStatus.Done)))
+        val messages = listOf(
+            EtaMessage("user", "First"),
+            EtaMessage("assistant", "Checking"),
+            EtaMessage("user", "Use the same file", liveClarification = true),
+            activity,
+            EtaMessage("assistant", "Done"),
+            EtaMessage("user", "Second"),
+            activity,
+            EtaMessage("assistant", "Draft response"),
+        )
+        val rows = etaTimelineRows(messages)
+        val reports = etaAnswerReportRows(rows, messages, pendingRequest = 5)
+        assertEquals(setOf(4), reports.keys)
+        assertEquals(0, reports.getValue(4).messageIndex)
+        assertTrue(reports.getValue(4).owns(3))
+        assertEquals(setOf(4, 7), etaAnswerReportRows(rows, messages, pendingRequest = null).keys)
+    }
+
     @Test fun progressVanishesOnSuccessButTerminalFailuresAndStopsStayDistinct() {
         assertNull(etaTurnStatusResource(EtaRunOutcome.Completed))
         assertEquals(R.string.eta_chat_progress_failed, etaTurnStatusResource(EtaRunOutcome.Failed))

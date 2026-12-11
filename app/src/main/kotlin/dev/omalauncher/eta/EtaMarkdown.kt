@@ -64,9 +64,10 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
 internal const val ETA_MESSAGE_TEXT_SP = 13
+private val etaDefaultMarkdownStyle = TextStyle(fontSize = ETA_MESSAGE_TEXT_SP.sp, lineHeight = (ETA_MESSAGE_TEXT_SP + 6).sp)
 
 @Composable
-internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier) {
+internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier, bodyStyle: TextStyle = etaDefaultMarkdownStyle) {
     val latest by rememberUpdatedState(text)
     val parsed by produceState("" to emptyList<EtaMd>()) {
         snapshotFlow { latest }.conflate().collect { source ->
@@ -78,32 +79,35 @@ internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier) {
     }
     SelectionContainer(modifier) {
         if (parsed.first.isNotEmpty() && text.startsWith(parsed.first)) {
-            MdBlocks(parsed.second)
+            MdBlocks(parsed.second, bodyStyle)
         } else {
-            EtaText(text, color = etaUi.text, size = ETA_MESSAGE_TEXT_SP)
+            BasicText(text, style = bodyStyle.copy(color = etaUi.text))
         }
     }
 }
 
 @Composable
-private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
+private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
         for (block in blocks) {
             when (block) {
-                is EtaMd.Paragraph -> MdText(block.body)
-                is EtaMd.Heading -> MdText(block.body, Modifier.padding(top = 2.dp).semantics { heading() },
-                    size = when (block.level) { 1 -> 19; 2 -> 17; 3 -> 15; else -> 14 }, bold = true)
+                is EtaMd.Paragraph -> MdText(block.body, style = bodyStyle)
+                is EtaMd.Heading -> {
+                    val size = when (block.level) { 1 -> 19; 2 -> 17; 3 -> 15; else -> 14 }
+                    MdText(block.body, Modifier.padding(top = 2.dp).semantics { heading() },
+                        style = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp), bold = true)
+                }
                 is EtaMd.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     block.items.forEach { item ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EtaText(item.marker, size = ETA_MESSAGE_TEXT_SP, color = etaUi.secondary)
-                            MdBlocks(item.blocks, Modifier.weight(1f, fill = false))
+                            BasicText(item.marker, style = bodyStyle.copy(color = etaUi.secondary))
+                            MdBlocks(item.blocks, bodyStyle, Modifier.weight(1f, fill = false))
                         }
                     }
                 }
                 is EtaMd.Quote -> {
                     val accent = etaUi.accent
-                    MdBlocks(block.blocks, Modifier.fillMaxWidth().drawBehind {
+                    MdBlocks(block.blocks, bodyStyle, Modifier.fillMaxWidth().drawBehind {
                         val rail = 3.dp.toPx()
                         val x = if (layoutDirection == LayoutDirection.Rtl) size.width - rail else 0f
                         drawRect(accent, topLeft = Offset(x, 0f), size = Size(rail, size.height))
@@ -118,7 +122,7 @@ private fun MdBlocks(blocks: List<EtaMd>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = ETA_MESSAGE_TEXT_SP, bold: Boolean = false) {
+private fun MdText(body: EtaRich, modifier: Modifier = Modifier, style: TextStyle = etaDefaultMarkdownStyle, bold: Boolean = false) {
     val colors = etaUi
     val annotated = remember(body, colors) {
         buildAnnotatedString {
@@ -139,8 +143,8 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, size: Int = ETA
             }
         }
     }
-    BasicText(annotated, modifier, style = TextStyle(color = colors.text, fontSize = size.sp,
-        lineHeight = (size + 6).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
+    BasicText(annotated, modifier, style = style.copy(color = colors.text,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
 }
 
 @Composable
