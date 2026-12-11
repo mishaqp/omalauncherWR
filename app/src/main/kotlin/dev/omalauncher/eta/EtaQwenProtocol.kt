@@ -126,7 +126,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 else -> emptyList()
             }
         }
-        val call = pending.remove((id as? Number)?.toInt() ?: return emptyList()) ?: return emptyList()
+        val call = pending.remove(id as? Int ?: return emptyList()) ?: return emptyList()
         if (message.has("error")) {
             val code = message.optJSONObject("error")?.opt("code")
             if (call == Request.Resume && canLoadSession &&

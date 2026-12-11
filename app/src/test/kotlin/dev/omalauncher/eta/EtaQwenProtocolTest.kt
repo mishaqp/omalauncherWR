@@ -250,6 +250,18 @@ class EtaQwenProtocolTest {
         assertEquals(3, calls.size)
     }
 
+    @Test fun aReplyForAnotherNumericIdCannotTriggerTheLoadFallback() {
+        openWithResumeCapability()
+        val request = calls.last().getInt("id")
+        for (foreignId in listOf(request + 0.5, (1L shl 32) + request)) {
+            val error = JSONObject().put("code", -32601).put("message", "Unknown method")
+            val reply = JSONObject().put("jsonrpc", "2.0").put("id", foreignId).put("error", error)
+            assertTrue(protocol.read(reply.toString()).isEmpty())
+            assertEquals(listOf("initialize", "session/resume"), calls.map { it.getString("method") })
+        }
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Resume)), reply("{}"))
+    }
+
     @Test fun rejectedResumeDoesNotReplayOrSilentlyOpenAnotherSession() {
         openWithResumeCapability()
         assertEquals("session/resume", calls.last().getString("method"))
