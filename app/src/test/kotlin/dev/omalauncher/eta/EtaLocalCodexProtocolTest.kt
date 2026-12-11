@@ -120,6 +120,31 @@ class EtaLocalCodexProtocolTest {
         assertTrue(runCatching { link.reopen(thread) }.isFailure)
     }
 
+    @Test fun delayedOutputAndApprovalsFromACompletedTurnCannotStopTheNextReply() {
+        running()
+        delta("First")
+        finished("completed")
+        link.reopen(thread)
+        link.turn("Next", emptyList())
+        val next = wire.last().getInt("id")
+        repeat(300) { assertTrue(delta("Late old text").isEmpty()) }
+        assertTrue(read("item/commandExecution/requestApproval", scoped("itemId" to "old-command", "command" to "pwd"), 79).isEmpty())
+        assertEquals(79, wire.last().getInt("id"))
+        assertEquals("decline", wire.last().getJSONObject("result").getString("decision"))
+        assertTrue(read("item/agentMessage/delta", scoped("turnId" to "new-turn", "itemId" to "reply", "delta" to "New reply")).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.Text("New reply")),
+            reply(next, obj("turn" to obj("id" to "new-turn"))))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("New reply")),
+            read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to "new-turn", "status" to "completed"))))
+    }
+
+    @Test fun earlyOutputFromAnUnconfirmedNewTurnRemainsBounded() {
+        ready()
+        link.turn("First", emptyList())
+        repeat(256) { assertTrue(delta("Early text").isEmpty()) }
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("protocol_limit")), delta("Too many frames"))
+    }
+
     @Test fun failedOrMismatchedResumeNeverCreatesAnotherThread() {
         open(thread)
         assertEquals(listOf("initialize", "initialized", "thread/resume"), wire.map { it.getString("method") })

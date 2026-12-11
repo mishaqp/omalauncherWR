@@ -51,6 +51,7 @@ internal class EtaLocalCodexProtocol(
     private var instructions = ""
     private var thread = ""
     private var turnId = ""
+    private val completedTurnIds = linkedSetOf<String>()
     private var turnActive = false
     private var reusable = false
     private var unflushedTurn: Int? = null
@@ -351,7 +352,8 @@ internal class EtaLocalCodexProtocol(
             if (message.has("id") || params.opt("threadId") != thread || method !in COMPACTION_EVENTS) return emptyList()
             return if (state == State.CompactStarting) bufferEarly(message, line.length) else compactionEvent(method, params)
         }
-        if (state == State.Starting && params.opt("threadId") == thread && method in TURN_EVENTS && !(stopping && rpc != null)) {
+        if (state == State.Starting && params.opt("threadId") == thread && method in TURN_EVENTS &&
+            notificationTurnId(method, params) !in completedTurnIds && !(stopping && rpc != null)) {
             return bufferEarly(message, line.length)
         }
         return event(method, params, rpc)
@@ -537,10 +539,14 @@ internal class EtaLocalCodexProtocol(
         }
     }
 
+    private fun notificationTurnId(method: String, params: JSONObject): String? = when (method) {
+        "turn/started", "turn/completed" -> params.optJSONObject("turn")?.opt("id") as? String
+        else -> params.opt("turnId") as? String
+    }
+
     private fun event(method: String, params: JSONObject, rpc: Any?): List<EtaLocalCodexEvent> {
         val turn = params.optJSONObject("turn")
-        val matches = state == State.Running && params.opt("threadId") == thread &&
-            (if (method == "turn/completed" || method == "turn/started") turn?.opt("id") else params.opt("turnId")) == turnId
+        val matches = state == State.Running && params.opt("threadId") == thread && notificationTurnId(method, params) == turnId
         if (rpc != null) {
             if (method !in APPROVALS) return emptyList()
             if (!matches || stopping) {
@@ -828,11 +834,15 @@ internal class EtaLocalCodexProtocol(
         if (state == State.Ended) return emptyList()
         reusable = event is EtaLocalCodexEvent.Done && !stopping && !workshopOnly &&
             (!inheritedApprovalOnResume || fullAccess)
-        if (reusable) options = EtaConsoleSettings(
-            submittedSettings.model ?: options.model,
-            submittedSettings.reasoning ?: options.reasoning,
-            submittedSettings.speed ?: options.speed,
-        )
+        if (reusable) {
+            if (completedTurnIds.size >= 64) completedTurnIds.remove(completedTurnIds.first())
+            completedTurnIds.add(turnId)
+            options = EtaConsoleSettings(
+                submittedSettings.model ?: options.model,
+                submittedSettings.reasoning ?: options.reasoning,
+                submittedSettings.speed ?: options.speed,
+            )
+        }
         state = State.Ended
         pending.clear()
         early.clear()
