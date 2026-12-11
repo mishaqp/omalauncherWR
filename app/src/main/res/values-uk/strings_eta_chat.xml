@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Основна модель цього чату</string>
     <string name="eta_chat_main_model_note">Застосовується до наступного завдання в цьому чаті. Поточне завдання зберігає свою модель.</string>
     <string name="eta_chat_other_models">Інші моделі</string>
+    <string name="eta_run_agent_ready">Агент готовий через %1$s</string>
+    <string name="eta_run_tool_activity">Зафіксована активність інструментів: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f с</string>
 </resources>

@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">مدل اصلی این گفتگو</string>
     <string name="eta_chat_main_model_note">برای کار بعدی در این گفتگو اعمال می‌شود. کار در حال اجرا مدل خود را نگه می‌دارد.</string>
     <string name="eta_chat_other_models">مدل‌های بیشتر</string>
+    <string name="eta_run_agent_ready">عامل پس از %1$s آماده شد</string>
+    <string name="eta_run_tool_activity">فعالیت ثبت‌شدهٔ ابزارها: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f ث</string>
 </resources>

@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Mô hình chính của cuộc trò chuyện này</string>
     <string name="eta_chat_main_model_note">Áp dụng cho tác vụ tiếp theo trong cuộc trò chuyện này. Tác vụ đang chạy vẫn giữ nguyên mô hình.</string>
     <string name="eta_chat_other_models">Thêm mô hình</string>
+    <string name="eta_run_agent_ready">Tác nhân sẵn sàng sau %1$s</string>
+    <string name="eta_run_tool_activity">Thời gian hoạt động công cụ ghi nhận: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f giây</string>
 </resources>

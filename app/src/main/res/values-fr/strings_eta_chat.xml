@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Modèle principal de cette conversation</string>
     <string name="eta_chat_main_model_note">S’applique à la prochaine tâche de ce chat. La tâche en cours conserve son modèle.</string>
     <string name="eta_chat_other_models">Autres modèles</string>
+    <string name="eta_run_agent_ready">Agent prêt après %1$s</string>
+    <string name="eta_run_tool_activity">Activité des outils observée : %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f s</string>
 </resources>

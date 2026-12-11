@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -1233,6 +1234,7 @@ internal class EtaChatModel(
             else -> originalDraft.text.trim()
         }
         if (!canChooseOptions || (prompt.isEmpty() && attachments.isEmpty())) return
+        val submittedAt = SystemClock.elapsedRealtime()
         val previousReference = referenceImages
         val resuming = !visualOnly && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
         val files = if (resumeSaved) {
@@ -1307,7 +1309,7 @@ internal class EtaChatModel(
         running = true
         directory.updateStatus(id, EtaHistoryStatus.Running)
         outgoingImageSet = imageSetId?.let { it to sentImages }
-        telemetry = EtaRunTelemetry(SystemClock.elapsedRealtime(), image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
+        telemetry = EtaRunTelemetry(submittedAt, image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
         httpStatus = null
         notice = null
         cards = emptyList()
@@ -1329,8 +1331,14 @@ internal class EtaChatModel(
             var toolSerial = 0
             var conflict = false
             var acceptedConfig = current
+            val localTiming = originalLocal?.let { EtaLocalRunTiming() }
             val requestIndex = withPrompt.lastIndex
             fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
+            fun publishTiming(now: Long) {
+                val timing = localTiming ?: return
+                telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
+                    toolActivityMillis = timing.toolMillis(now))
+            }
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
             }
@@ -1375,6 +1383,11 @@ internal class EtaChatModel(
                 }
             }
             fun waitingForUser(waiting: Boolean) {
+                if (localTiming != null) {
+                    val now = SystemClock.elapsedRealtime()
+                    localTiming.waitingForUser(waiting, now)
+                    publishTiming(now)
+                }
                 lease.setWaitingForUser(waiting)
                 directory.updateStatus(id, if (waiting) EtaHistoryStatus.Waiting else EtaHistoryStatus.Running)
             }
@@ -1450,6 +1463,8 @@ internal class EtaChatModel(
                         scrub(consoleContext), prompt, outgoing,
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
                         fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly, onEvent = { event ->
+                            val receivedAt = SystemClock.elapsedRealtime()
+                            if (localTiming?.record(event, receivedAt) == true) publishTiming(receivedAt)
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> {
                                     val thread = event.threadId
@@ -1493,8 +1508,7 @@ internal class EtaChatModel(
                                         imageReceived()
                                         fragments.append(event.delta.etaTextPrefix((ETA_CONSOLE_ANSWER_LIMIT - fragments.length).coerceAtLeast(0)))
                                         streamed = scrub(fragments.toString())
-                                        telemetry = telemetry?.let { it.copy(phase = EtaPhase.FirstText,
-                                            firstReply = it.firstReply ?: SystemClock.elapsedRealtime()) }
+                                        telemetry = telemetry?.copy(phase = EtaPhase.FirstText)
                                     }
                                 }
                                 is EtaLocalCodexEvent.PlanUpdated -> if (!visualOnly) {
@@ -1702,6 +1716,11 @@ internal class EtaChatModel(
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (localTiming != null) {
+                        val now = SystemClock.elapsedRealtime()
+                        localTiming.finish(now)
+                        publishTiming(now)
+                    }
                     activeLocalTurn = false
                     steering?.close()
                     steeringChannel = null
@@ -1745,7 +1764,14 @@ internal class EtaChatModel(
                     } else if (!conflict) showTranscript(persisted)
                     unsavedSteer?.let { steerNotice = R.string.eta_console_steer_unsaved }
                     streamed = ""
-                    telemetry = telemetry?.copy(ended = SystemClock.elapsedRealtime(), outcome = outcome)
+                    val endedAt = SystemClock.elapsedRealtime()
+                    telemetry = telemetry?.copy(ended = endedAt, outcome = outcome)
+                    if (originalLocal != null) telemetry?.let { timing ->
+                        val readyMs = timing.agentReady?.minus(timing.began)
+                        val firstMs = timing.firstReply?.minus(timing.began)
+                        Log.i("EtaLocalTiming", "agent=${originalLocal.agent.bin} outcome=${outcome.name} total_ms=${endedAt - timing.began} " +
+                            "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivityMillis}")
+                    }
                     outgoingImageSet = null
                     running = false
                     runJob = null

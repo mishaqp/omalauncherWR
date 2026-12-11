@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">此对话的主模型</string>
     <string name="eta_chat_main_model_note">只影响这个对话的下一次任务；正在跑的任务保持原来的模型。</string>
     <string name="eta_chat_other_models">更多模型</string>
+    <string name="eta_run_agent_ready">智能体就绪用时：%1$s</string>
+    <string name="eta_run_tool_activity">观测到的工具活动：%1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
 </resources>

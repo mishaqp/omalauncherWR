@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">このチャットのメインモデル</string>
     <string name="eta_chat_main_model_note">このチャットの次のタスクに適用されます。実行中のタスクはモデルを変えません。</string>
     <string name="eta_chat_other_models">その他のモデル</string>
+    <string name="eta_run_agent_ready">エージェントの準備時間: %1$s</string>
+    <string name="eta_run_tool_activity">観測したツールの稼働時間: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
 </resources>

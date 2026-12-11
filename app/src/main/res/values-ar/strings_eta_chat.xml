@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">النموذج الأساسي لهذه المحادثة</string>
     <string name="eta_chat_main_model_note">يُطبَّق على المهمة التالية في هذه المحادثة. المهمة الجارية تحتفظ بنموذجها.</string>
     <string name="eta_chat_other_models">المزيد من النماذج</string>
+    <string name="eta_run_agent_ready">الوكيل جاهز بعد %1$s</string>
+    <string name="eta_run_tool_activity">نشاط الأدوات المرصود: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f ث</string>
 </resources>

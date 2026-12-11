@@ -61,8 +61,15 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (run.image == EtaImageDelivery.Sent) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
         EtaText(stringResource(R.string.eta_run_elapsed, runTime((ended ?: now) - run.began)), color = colors.secondary, size = 12)
+        run.agentReady?.let { ready ->
+            EtaText(stringResource(R.string.eta_run_agent_ready, runTimePrecise(ready - run.began)), color = colors.secondary, size = 12)
+        }
         run.firstReply?.let { first ->
-            EtaText(stringResource(R.string.eta_run_first_reply, runTime(first - run.began)), color = colors.secondary, size = 12)
+            val time = if (run.agentReady == null) runTime(first - run.began) else runTimePrecise(first - run.began)
+            EtaText(stringResource(R.string.eta_run_first_reply, time), color = colors.secondary, size = 12)
+        }
+        run.toolActivityMillis?.let { elapsed ->
+            EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(elapsed)), color = colors.secondary, size = 12)
         }
         if (run.summary.isNotBlank()) {
             EtaText(stringResource(R.string.eta_run_summary), color = colors.secondary, size = 12)
@@ -70,6 +77,10 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
         }
     }
 }
+
+@Composable
+private fun runTimePrecise(milliseconds: Long): String = if (milliseconds >= 60_000L) runTime(milliseconds)
+    else stringResource(R.string.eta_run_precise_seconds_format, milliseconds.coerceAtLeast(0) / 1000.0)
 
 @Composable
 private fun runTime(milliseconds: Long): String {

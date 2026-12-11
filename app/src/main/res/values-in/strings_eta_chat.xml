@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Model utama untuk percakapan ini</string>
     <string name="eta_chat_main_model_note">Berlaku untuk tugas berikutnya di chat ini. Tugas yang sedang berjalan tetap memakai modelnya.</string>
     <string name="eta_chat_other_models">Model lainnya</string>
+    <string name="eta_run_agent_ready">Agen siap setelah %1$s</string>
+    <string name="eta_run_tool_activity">Aktivitas alat yang teramati: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f d</string>
 </resources>

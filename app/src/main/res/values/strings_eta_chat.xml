@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Main model for this chat</string>
     <string name="eta_chat_main_model_note">Applies to the next task in this chat. A running task keeps its model.</string>
     <string name="eta_chat_other_models">More models</string>
+    <string name="eta_run_agent_ready">Agent ready after %1$s</string>
+    <string name="eta_run_tool_activity">Observed tool activity: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f s</string>
 </resources>

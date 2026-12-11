@@ -338,4 +338,7 @@
     <string name="eta_chat_main_model">Bu sohbetin ana modeli</string>
     <string name="eta_chat_main_model_note">Bu sohbetteki sonraki görev için geçerlidir. Çalışan görev modelini korur.</string>
     <string name="eta_chat_other_models">Daha fazla model</string>
+    <string name="eta_run_agent_ready">Aracı %1$s sonra hazır</string>
+    <string name="eta_run_tool_activity">Gözlemlenen araç etkinliği: %1$s</string>
+    <string name="eta_run_precise_seconds_format">%1$.1f sn</string>
 </resources>
