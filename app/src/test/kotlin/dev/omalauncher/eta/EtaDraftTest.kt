@@ -121,6 +121,17 @@ class EtaDraftTest {
     }
 
     @Test
+    fun onlyTheRunThatReceivedTheQueueMayAutomaticallySendItAfterVisibleSuccess() {
+        val queued = EtaQueuedMessage(second, "My next task", emptyList())
+        assertTrue(queued.shouldFollowRun(null, EtaRunOutcome.Completed, visible = true))
+        assertTrue(!queued.shouldFollowRun(null, EtaRunOutcome.Completed, visible = false))
+        assertTrue(!queued.shouldFollowRun(null, EtaRunOutcome.Stopped, visible = true))
+        assertTrue(!queued.shouldFollowRun(null, EtaRunOutcome.Failed, visible = true))
+        assertTrue(!queued.shouldFollowRun(second, EtaRunOutcome.Completed, visible = true))
+        assertTrue(queued.shouldFollowRun(id, EtaRunOutcome.Completed, visible = true))
+    }
+
+    @Test
     fun failedIndexUpdateKeepsPreviousDraftAndLeavesNoStagedBody() {
         val files = Files()
         val writer = files.open()

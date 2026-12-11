@@ -1402,6 +1402,7 @@ internal class EtaChatModel(
         if (!canChooseOptions || (prompt.isEmpty() && originalDraft.attachments.isEmpty()) ||
             (queued != null && (queuedMessage != queued || !queued.stillPending(transcript)))) return
         val sentQuote = originalDraft.quote.takeIf { consumeComposer || queued != null }
+        val queueIdAtStart = queuedMessage?.id
         val wirePrompt = sentQuote?.promptWith(prompt) ?: prompt
         val submittedAt = SystemClock.elapsedRealtime()
         val previousReference = referenceImages
@@ -2015,6 +2016,7 @@ internal class EtaChatModel(
                             "qwen_open=${timing.qwenOpen?.method}")
                     }
                     if (outcome == EtaRunOutcome.Completed) confirmQueuedDelivery()
+                    val nextQueue = queuedMessage?.takeIf { it.shouldFollowRun(queueIdAtStart, outcome, visible) }
                     dispatchingQueueId = null
                     outgoingImageSet = null
                     runSaved = false
@@ -2036,8 +2038,8 @@ internal class EtaChatModel(
                                 runtime.proot.guestFs.takeIf { runtime.linuxRunning && artifactWorkspace != null }, outputPaths, scope = sourceScope)
                         }
                     }
-                    if (outcome == EtaRunOutcome.Completed && visible && telemetry?.began == submittedAt &&
-                        queuedMessage != null && savedDraft?.queued == queuedMessage) sendQueuedMessage()
+                    if (nextQueue != null && visible && telemetry?.began == submittedAt &&
+                        queuedMessage == nextQueue && savedDraft?.queued == nextQueue) sendQueuedMessage()
                 }
             }
         }

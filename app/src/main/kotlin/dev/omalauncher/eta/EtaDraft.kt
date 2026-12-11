@@ -32,6 +32,9 @@ internal data class EtaQueuedMessage(
     fun stillPending(history: List<EtaMessage>): Boolean = history.any { it.role == "user" } &&
         history.none { it.role == "user" && it.requestId == id }
 
+    fun shouldFollowRun(queueIdAtStart: String?, outcome: EtaRunOutcome, visible: Boolean): Boolean =
+        visible && outcome == EtaRunOutcome.Completed && id != queueIdAtStart
+
     fun asDraft() = EtaDraft(text, attachments, referenceOverride = false, quote = quote)
 }
 
