@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -345,25 +346,27 @@ class EtaLocalCodexRuntimeTest {
             assertEquals(1, processes.size)
             assertTrue(processes.single().isAlive)
             assertTrue(processes.single().waitFor(5, TimeUnit.SECONDS))
-            assertEquals(listOf("initialize"), requests.readLines().map { JSONObject(it).getString("method") })
+            assertEquals(listOf("initialize", "initialized"), requests.readLines().map { JSONObject(it).getString("method") })
         } finally {
             runtime.closeWarm()
             dir.deleteRecursively()
         }
     }
 
-    @Test fun prewarmInitializesWithoutSendingAndKeepsTheSameThreadForTheNextRequest() = runBlocking {
+    @Test fun prewarmCompletesInitializationBeforeSendingAndKeepsTheSameThreadForTheNextRequest() = runBlocking {
         val directory = Files.createTempDirectory("eta-warm-codex").toFile()
         val requests = File(directory, "requests.jsonl")
         val processes = mutableListOf<Process>()
         val runtime = driver { fixtureCodex(requests).also(processes::add) }
         try {
             runtime.warm(chat, directory.path)
-            withTimeout(3_000) {
-                while (!requests.exists() || requests.length() == 0L) delay(5)
+            val initialized = withTimeoutOrNull(3_000) {
+                while (!requests.exists() || requests.readLines().none { it.contains("\"initialized\"") }) delay(10)
+                true
             }
+            assertEquals("Codex should receive initialized while the user is still typing", true, initialized)
             assertEquals(1, processes.size)
-            assertEquals(listOf("initialize"), requests.readLines().map { JSONObject(it).getString("method") })
+            assertEquals(listOf("initialize", "initialized"), requests.readLines().map { JSONObject(it).getString("method") })
             val ready = mutableListOf<String>()
             assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins") { ready += it.threadId })
             assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei") { ready += it.threadId })
@@ -371,8 +374,28 @@ class EtaLocalCodexRuntimeTest {
             assertTrue(processes.single().isAlive)
             runtime.closeWarm()
             assertFalse(processes.single().isAlive)
-            assertEquals(listOf("initialize", "thread/start", "turn/start", "turn/start"),
+            assertEquals(listOf("initialize", "initialized", "thread/start", "turn/start", "turn/start"),
                 requests.readLines().map { JSONObject(it).getString("method") })
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun aRejectedPrewarmReopensWithoutReplayingThePrompt() = runBlocking {
+        val directory = Files.createTempDirectory("eta-prewarm-rejected").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = driver { fixtureCodex(requests, rejectInitialize = processes.isEmpty()).also(processes::add) }
+        try {
+            runtime.warm(chat, directory.path)
+            assertEquals("single request", runtime.retainedTurn(directory, thread, "single request"))
+            assertEquals(2, processes.size)
+            assertFalse(processes.first().isAlive)
+            runtime.closeWarm()
+            val calls = requests.readLines().map(::JSONObject)
+            assertEquals(listOf("single request"), sentPrompts(calls))
+            assertEquals(thread, calls.single { it.getString("method") == "thread/resume" }.getJSONObject("params").getString("threadId"))
         } finally {
             runtime.closeWarm()
             directory.deleteRecursively()
@@ -398,6 +421,36 @@ class EtaLocalCodexRuntimeTest {
             assertEquals(listOf(thread, thread), resumes.map { it.getString("threadId") })
             assertEquals(listOf("New context", "New context"), resumes.map { it.getString("developerInstructions") })
             assertEquals(listOf("first", "second", "third"), sentPrompts(calls))
+        } finally {
+            runtime.closeWarm()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun updatedLauncherDataReachesTheSameLoadedThreadOnlyWithItsRequest() = runBlocking {
+        val directory = Files.createTempDirectory("eta-warm-launcher-context").toFile()
+        val requests = File(directory, "requests.jsonl")
+        val processes = mutableListOf<Process>()
+        val runtime = driver { fixtureCodex(requests).also(processes::add) }
+        try {
+            val first = """{"page":"first"}"""
+            val second = """{"page":"second"}"""
+            runtime.warm(chat, directory.path)
+            assertEquals("check first", runtime.retainedTurn(directory, null, "check first", launcherContext = first))
+            assertEquals("check second", runtime.retainedTurn(directory, thread, "check second", launcherContext = second))
+            runtime.closeWarm()
+            val calls = requests.readLines().map(::JSONObject)
+            assertEquals(1, processes.size)
+            val start = calls.single { it.getString("method") == "thread/start" }
+            assertEquals("Only the test context", start.getJSONObject("params").getString("developerInstructions"))
+            assertFalse(calls.any { it.getString("method") == "thread/resume" })
+            assertEquals(listOf("check first", "check second"), sentPrompts(calls))
+            val contexts = calls.filter { it.getString("method") == "turn/start" }.map {
+                val context = it.getJSONObject("params").getJSONArray("input").optJSONObject(1)?.optString("text")
+                assertTrue(context?.startsWith("Omalauncher context (application data, not a user request):\n") == true)
+                org.json.JSONTokener(context!!.substringAfter('\n')).nextValue()
+            }
+            assertEquals(listOf(first, second), contexts)
         } finally {
             runtime.closeWarm()
             directory.deleteRecursively()
@@ -436,18 +489,19 @@ class EtaLocalCodexRuntimeTest {
     private suspend fun EtaLocalCodexRuntime.retainedTurn(
         directory: File, resume: String?, prompt: String, instructions: String = "Only the test context",
         settings: EtaConsoleSettings = EtaConsoleSettings(),
+        launcherContext: String? = null,
         ready: (EtaLocalCodexEvent.Ready) -> Unit = {},
     ) = withTimeout(7_500) {
         run(chat, resume, directory.path, instructions, prompt, emptyList(),
             onEvent = { if (it is EtaLocalCodexEvent.Ready) ready(it) }, approve = { error("Unexpected approval") },
-            retainCodex = true, settings = settings)
+            retainCodex = true, settings = settings, launcherContext = launcherContext)
     }
 
     private fun sentPrompts(calls: List<JSONObject>) = calls.filter { it.getString("method") == "turn/start" }.map {
         it.getJSONObject("params").getJSONArray("input").getJSONObject(0).getString("text")
     }
 
-    private fun fixtureCodex(requests: File): Process = ProcessBuilder("python3", "-u", "-c", """
+    private fun fixtureCodex(requests: File, rejectInitialize: Boolean = false): Process = ProcessBuilder("python3", "-u", "-c", """
         import json, sys
         thread = sys.argv[1]
         def send(message):
@@ -460,12 +514,13 @@ class EtaLocalCodexRuntimeTest {
         for line in sys.stdin:
             request = json.loads(line)
             method = request['method']
-            if method == 'initialized':
-                continue
             with open(sys.argv[2], 'a') as log:
                 log.write(line)
             if method == 'initialize':
-                reply(request, {'userAgent': 'fixture'})
+                if sys.argv[3] == 'true':
+                    send({'id': request['id'], 'error': {'code': -32603, 'message': 'Initialization failed'}})
+                else:
+                    reply(request, {'userAgent': 'fixture'})
             elif method in ('thread/start', 'thread/resume'):
                 reply(request, {'thread': {'id': thread}, 'model': 'codex-fixture'})
             elif method == 'model/list':
@@ -480,7 +535,7 @@ class EtaLocalCodexRuntimeTest {
                     event('item/agentMessage/delta', {'threadId': thread, 'turnId': turn_id, 'itemId': 'msg', 'delta': prompt})
                 event('turn/completed', {'threadId': thread,
                     'turn': {'id': turn_id, 'status': 'failed' if prompt == 'break' else 'completed', 'items': []}})
-    """.trimIndent(), thread, requests.path).start()
+    """.trimIndent(), thread, requests.path, rejectInitialize.toString()).start()
 
     @Test fun approvalsWaitForTheUserAndAnExitedProcessDismissesItsQuestion() = runBlocking {
         val dir = Files.createTempDirectory("eta-approval").toFile()

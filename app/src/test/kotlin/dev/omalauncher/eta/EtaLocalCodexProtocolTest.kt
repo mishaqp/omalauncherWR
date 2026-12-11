@@ -70,6 +70,19 @@ class EtaLocalCodexProtocolTest {
         assertEquals("initialize", wire.single().getString("method"))
     }
 
+    @Test fun prewarmingWithPermissionProbeSupportStillProbesOnResume() {
+        link.prepare(probeGuestPermissions = true)
+        val initialize = wire.single()
+        assertTrue(initialize.getJSONObject("params").getJSONObject("capabilities").getBoolean("experimentalApi"))
+        reply(initialize.get("id"), JSONObject())
+        assertEquals(listOf("initialize", "initialized"), wire.map { it.getString("method") })
+        link.open(thread, "/root/guest folder", "Use the launcher's tools", inheritApprovalOnResume = true, fullAccess = false)
+        assertEquals("thread/start", wire.last().getString("method"))
+        val probe = wire.last().getJSONObject("params")
+        assertTrue(probe.getBoolean("ephemeral"))
+        assertFalse(probe.has("approvalPolicy") || probe.has("sandbox"))
+    }
+
     @Test fun aSuccessfulTurnCanReuseOnlyTheSameThreadAndContextWithoutLeakingOldState() {
         ready()
         link.turn("First", emptyList())

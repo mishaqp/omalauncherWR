@@ -10,11 +10,14 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
@@ -51,8 +54,9 @@ internal class EtaLocalCodexRuntime(
 
     private data class AgentProcess(val pipes: ConsolePipes, val protocol: EtaConsoleProtocol)
     private data class WarmScope(val conversationId: String, val folder: String)
-    private class WarmCodex(val scope: WarmScope, val agent: AgentProcess, val generation: Long, val prepared: Boolean) {
+    private class WarmCodex(val scope: WarmScope, val agent: AgentProcess, val generation: Long, val probeGuestPermissions: Boolean) {
         val protocol = agent.protocol as EtaLocalCodexProtocol
+        var initialization: Deferred<Unit>? = null
         var thread: String? = null
         var settings: EtaConsoleSettings? = null
         var expiry: Job? = null
@@ -64,31 +68,42 @@ internal class EtaLocalCodexRuntime(
     private var idleCodex: WarmCodex? = null
     private var borrowedCodex = false
 
-    suspend fun warm(conversationId: String, cwd: String?, prepare: Boolean = true) {
+    suspend fun warm(conversationId: String, cwd: String?, probeGuestPermissions: Boolean = false) {
         val scope = WarmScope(conversationId, cwd ?: EtaWorkspace.HOME)
         val generation = warmGeneration.get()
         withContext(Dispatchers.IO) {
             warmLock.withLock {
                 if (!running() || borrowedCodex || generation != warmGeneration.get()) return@withLock
                 val idle = idleCodex
-                if (idle?.scope == scope && idle.generation == generation && idle.agent.pipes.canReuse) {
+                if (idle?.scope == scope && idle.generation == generation && idle.agent.pipes.canReuse &&
+                    idle.initialization?.isCancelled != true && (idle.thread != null || idle.probeGuestPermissions == probeGuestPermissions)) {
                     keepIdle(idle)
                     return@withLock
                 }
-                removeIdle()?.agent?.let { closeAgent(it, interrupt = false) }
+                removeIdle()?.let { closeWarmAgent(it) }
                 ensureActive()
                 if (generation != warmGeneration.get()) return@withLock
-                val codex = newWarmCodex(scope, generation, prepared = prepare)
-                try {
-                    if (prepare) safeProtocol { codex.protocol.prepare() }
-                    ensureActive()
-                    keepIdle(codex)
-                } catch (failure: Exception) {
-                    closeAgent(codex.agent, interrupt = false)
-                    throw failure
-                }
+                val codex = newWarmCodex(scope, generation, probeGuestPermissions)
+                codex.initialization = warmWorker.async { initializeWarmAgent(codex) }
+                keepIdle(codex)
             }
         }
+    }
+
+    private suspend fun initializeWarmAgent(codex: WarmCodex) {
+        safeProtocol { codex.protocol.prepare(codex.probeGuestPermissions) }
+        withTimeoutOrNull(startupTimeoutMs) {
+            while (!codex.protocol.prepared) {
+                when (val input = codex.agent.pipes.incoming.receive()) {
+                    is ConsoleInput.Line -> safeProtocol { codex.protocol.read(input.text) }.forEach { event ->
+                        if (event is EtaLocalCodexEvent.Failed) throw EtaLocalCodexFailure(event.reason, event.issue)
+                    }
+                    is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
+                    is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(EtaConsoleAgent.Codex, ready = false))
+                    else -> throw EtaLocalCodexFailure("protocol_error")
+                }
+            }
+        } ?: throw EtaLocalCodexFailure("startup_timeout")
     }
 
     fun discardWarm() {
@@ -107,7 +122,7 @@ internal class EtaLocalCodexRuntime(
     private suspend fun closeWarmBefore(generation: Long): Unit = withContext(Dispatchers.IO + NonCancellable) {
         warmLock.withLock {
             if (idleCodex?.generation?.let { it < generation } == true) {
-                removeIdle()?.agent?.let { closeAgent(it, interrupt = false) }
+                removeIdle()?.let { closeWarmAgent(it) }
             }
         }
     }
@@ -130,7 +145,7 @@ internal class EtaLocalCodexRuntime(
                 idleCodex = null
                 codex.expiry = null
                 try {
-                    closeAgent(codex.agent, interrupt = false)
+                    closeWarmAgent(codex)
                 } catch (_: EtaLocalCodexFailure) {
                     return@withLock
                 }
@@ -138,8 +153,13 @@ internal class EtaLocalCodexRuntime(
         }
     }
 
-    private fun newWarmCodex(scope: WarmScope, generation: Long, prepared: Boolean = false) =
-        WarmCodex(scope, startAgent(scope.conversationId, scope.folder, EtaConsoleAgent.Codex), generation, prepared)
+    private fun newWarmCodex(scope: WarmScope, generation: Long, probeGuestPermissions: Boolean = false) =
+        WarmCodex(scope, startAgent(scope.conversationId, scope.folder, EtaConsoleAgent.Codex), generation, probeGuestPermissions)
+
+    private suspend fun closeWarmAgent(codex: WarmCodex, interrupt: Boolean = false) = withContext(NonCancellable) {
+        codex.initialization?.cancelAndJoin()
+        closeAgent(codex.agent, interrupt)
+    }
 
     suspend fun run(
         conversationId: String,
@@ -162,6 +182,7 @@ internal class EtaLocalCodexRuntime(
         workshopOnly: Boolean = false,
         retainCodex: Boolean = false,
         catalogue: EtaConsoleCatalogue? = null,
+        launcherContext: String? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -174,7 +195,7 @@ internal class EtaLocalCodexRuntime(
                     if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                     onEvent(event)
                 }, approve, ask, agent, steering, false, initialReady) {
-                    safeProtocol { configureTurn(codex.protocol, prompt, attachments, settings, catalogue) }
+                    safeProtocol { codex.protocol.configuredTurn(prompt, attachments, settings, catalogue, launcherContext) }
                 }
             }
         }
@@ -186,7 +207,7 @@ internal class EtaLocalCodexRuntime(
                     inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
             }
             pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools) {
-                safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue) }
+                safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext) }
             }
         }
     }
@@ -206,15 +227,22 @@ internal class EtaLocalCodexRuntime(
             ensureActive()
             if (!running()) throw EtaLocalCodexFailure("linux_stopped")
             if (borrowedCodex) throw EtaLocalCodexFailure("thread_busy")
-            val previous = removeIdle()
-            val usable = previous?.takeIf {
+            val previous = idleCodex
+            val compatible = previous?.takeIf {
                 it.scope == scope && it.generation == generation && it.agent.pipes.canReuse &&
-                    (if (it.thread == null) !it.prepared || !restoreFromGuest
+                    (if (it.thread == null) it.probeGuestPermissions == restoreFromGuest
                      else it.settings == settings && resume != null &&
                          it.protocol.canReuse(resume, scope.folder, instructions, inheritApprovalOnResume, fullAccess))
             }
+            val usable = try {
+                compatible?.initialization?.await()
+                compatible?.takeIf { it.agent.pipes.canReuse && generation == warmGeneration.get() }
+            } catch (_: EtaLocalCodexFailure) {
+                null
+            }
+            removeIdle()
             val selected = usable ?: run {
-                previous?.agent?.let { closeAgent(it, interrupt = false) }
+                previous?.let { closeWarmAgent(it) }
                 ensureActive()
                 newWarmCodex(scope, generation)
             }
@@ -242,7 +270,7 @@ internal class EtaLocalCodexRuntime(
                 warmLock.withLock {
                     borrowedCodex = false
                     if (reusable && generation == warmGeneration.get() && running() && codex.agent.pipes.canReuse) keepIdle(codex)
-                    else closeAgent(codex.agent, interrupt = !reusable)
+                    else closeWarmAgent(codex, interrupt = !reusable)
                 }
             }
         }
@@ -250,9 +278,9 @@ internal class EtaLocalCodexRuntime(
 
     private fun configureTurn(
         protocol: EtaConsoleProtocol, prompt: String, attachments: List<EtaAttachment>,
-        settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?,
+        settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?, launcherContext: String?,
     ) {
-        if (protocol is EtaLocalCodexProtocol) protocol.configuredTurn(prompt, attachments, settings, catalogue)
+        if (protocol is EtaLocalCodexProtocol) protocol.configuredTurn(prompt, attachments, settings, catalogue, launcherContext)
         else protocol.configuredTurn(prompt, attachments, settings)
     }
 

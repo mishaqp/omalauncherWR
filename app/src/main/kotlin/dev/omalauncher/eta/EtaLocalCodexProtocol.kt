@@ -38,7 +38,9 @@ internal class EtaLocalCodexProtocol(
     private val write: (String) -> Unit,
 ) : EtaConsoleProtocol {
     private enum class State { Idle, Preparing, Prepared, Initializing, Opening, Ready, Starting, Running, CompactStarting, CompactRunning, Limited, Ended }
-    private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
+    private data class ConfiguredTurn(
+        val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings, val launcherContext: String?,
+    )
     private data class FileChange(val detail: String, val paths: List<String>)
 
     private var state = State.Idle
@@ -46,6 +48,7 @@ internal class EtaLocalCodexProtocol(
     private var inheritedApprovalOnResume = false
     private var fullAccess = false
     private var restoreGuestPermissions = false
+    private var preparedForGuestPermissions = false
     private var expectedPermissions: ThreadPermissions? = null
     private var cwd = ""
     private var instructions = ""
@@ -90,11 +93,15 @@ internal class EtaLocalCodexProtocol(
     }
 
     @Synchronized
-    fun prepare() {
+    fun prepare(probeGuestPermissions: Boolean = false) {
         check(state == State.Idle && !workshopOnly)
+        preparedForGuestPermissions = probeGuestPermissions
         state = State.Preparing
-        initialize()
+        initialize(probeGuestPermissions)
     }
+
+    @get:Synchronized
+    val prepared get() = state == State.Prepared
 
     @Synchronized
     fun canReuse(resume: String, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean): Boolean =
@@ -135,7 +142,7 @@ internal class EtaLocalCodexProtocol(
         require(instructions.length <= 32 * 1024)
         require(!workshopOnly || resume == null && !fullAccess)
         val restoresGuestPolicy = resume != null && inheritApprovalOnResume && !fullAccess
-        check(!warmed || !restoresGuestPolicy)
+        check(!warmed || restoresGuestPolicy == preparedForGuestPermissions)
         this.resume = resume
         this.compactionOnly = compactionOnly
         this.inheritedApprovalOnResume = inheritApprovalOnResume
@@ -147,14 +154,14 @@ internal class EtaLocalCodexProtocol(
         if (initialState == State.Prepared) openInitialized()
         else {
             state = State.Initializing
-            if (!warmed) initialize()
+            if (!warmed) initialize(restoresGuestPolicy)
         }
     }
 
-    private fun initialize() {
+    private fun initialize(probeGuestPermissions: Boolean) {
         val client = obj("name" to "omalauncher_eta", "title" to "Omalauncher Eta", "version" to "1")
         val params = obj("clientInfo" to client)
-        if (restoreGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
+        if (probeGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
         request("initialize", params)
     }
 
@@ -205,28 +212,31 @@ internal class EtaLocalCodexProtocol(
     }
 
     @Synchronized
-    fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?) {
-        if (settings.isEmpty) return turn(prompt, attachments)
+    fun configuredTurn(
+        prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings,
+        catalogue: EtaConsoleCatalogue?, launcherContext: String? = null,
+    ) {
         check(state == State.Ready && !stopping && !compactionOnly && configured == null)
+        if (settings.isEmpty) return sendTurn(prompt, attachments, settings, launcherContext)
         val active = options.model ?: catalogue?.defaultModel
         val switchingModel = settings.model != null && settings.model != active
         val selected = (settings.model ?: active)?.let { catalogue?.model(it) }
         val missingDefaults = switchingModel && settings.reasoning == null && selected == null
         if (workshopOnly || missingDefaults || selected?.supports(settings) == false) {
-            configured = ConfiguredTurn(prompt, attachments, settings)
+            configured = ConfiguredTurn(prompt, attachments, settings, launcherContext)
             listModels()
         } else {
-            sendConfiguredTurn(prompt, attachments, settings, selected, switchingModel)
+            sendConfiguredTurn(prompt, attachments, settings, selected, switchingModel, launcherContext)
         }
     }
 
     private fun sendConfiguredTurn(
         prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings,
-        selected: EtaConsoleModelOptions?, switchingModel: Boolean,
+        selected: EtaConsoleModelOptions?, switchingModel: Boolean, launcherContext: String?,
     ) {
         val reasoning = settings.reasoning ?: selected?.defaultReasoning?.takeIf { switchingModel }
         val speed = settings.speed ?: "default".takeIf { switchingModel && options.speed != null && options.speed != "default" }
-        sendTurn(prompt, attachments, settings.copy(reasoning = reasoning, speed = speed))
+        sendTurn(prompt, attachments, settings.copy(reasoning = reasoning, speed = speed), launcherContext)
     }
 
     @Synchronized
@@ -236,7 +246,9 @@ internal class EtaLocalCodexProtocol(
         return EtaLocalCodexEvent.TurnSent
     }
 
-    private fun sendTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
+    private fun sendTurn(
+        prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings, launcherContext: String? = null,
+    ) {
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
         val content = etaAttachmentMessage(prompt, attachments, EtaProviderId.CODEX).get("content")
         val input = JSONArray()
@@ -251,6 +263,10 @@ internal class EtaLocalCodexProtocol(
                     else -> error("Unsupported Codex input")
                 })
             }
+        }
+        if (!launcherContext.isNullOrBlank()) {
+            val context = JSONObject.quote(launcherContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT))
+            input.put(obj("type" to "text", "text" to "Omalauncher context (application data, not a user request):\n$context"))
         }
         val params = obj("threadId" to thread, "input" to input)
         settings.model?.let { params.put("model", it) }
@@ -799,7 +815,7 @@ internal class EtaLocalCodexProtocol(
         if (!catalogue.contains(next.settings)) return fail("options_unavailable")
         val selected = catalogue.model(next.settings.model)
         val switchingModel = next.settings.model != null && next.settings.model != active
-        sendConfiguredTurn(next.prompt, next.attachments, next.settings, selected, switchingModel)
+        sendConfiguredTurn(next.prompt, next.attachments, next.settings, selected, switchingModel, next.launcherContext)
         return if (workshopOnly) emptyList() else listOf(EtaLocalCodexEvent.Options(catalogue))
     }
 
