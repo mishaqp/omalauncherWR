@@ -101,6 +101,7 @@ internal fun EtaChatWorkPanels(
 private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = false)) }
     var problem by remember { mutableStateOf<Int?>(null) }
+    var compactResult by remember { mutableStateOf<Int?>(null) }
     val editable = model.canCompactContext
     EtaMobileSheet(stringResource(R.string.eta_context_compact), onClose = onClose, onBack = onBack, secure = true) {
         LazyColumn(
@@ -108,6 +109,25 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (model.hasCodexContext) item {
+                EtaActionRow(stringResource(R.string.eta_context_codex_compact), EtaIcon.Collapse,
+                    detail = stringResource(R.string.eta_context_codex_compact_explain), enabled = model.canCompactInCodex) {
+                    problem = null
+                    compactResult = null
+                    model.compactInCodex { error ->
+                        if (error == null) compactResult = R.string.eta_context_codex_compact_done else problem = error
+                    }
+                }
+            }
+            if (model.compactingInCodex) item {
+                EtaWorkHint(R.string.eta_context_codex_compact_running)
+                EtaPill(stringResource(R.string.files_cancel)) {
+                    model.cancelCodexCompaction()
+                    compactResult = R.string.eta_chat_cancelled
+                }
+            }
+            compactResult?.let { result -> item { EtaWorkHint(result) } }
+            if (problem != null) item { EtaWorkProblem(problem) }
             item { EtaWorkHint(R.string.eta_context_explain) }
             item {
                 EtaField(text, { changed ->
@@ -118,7 +138,6 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
                 }, stringResource(R.string.eta_context_brief), modifier = Modifier.heightIn(min = 124.dp),
                     enabled = editable, multiline = true)
             }
-            if (problem != null) item { EtaWorkProblem(problem) }
         }
         EtaPill(stringResource(R.string.eta_context_apply), editable && etaContextBriefValid(text), primary = true,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {

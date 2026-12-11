@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Observed tool activity: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
     <string name="eta_run_qwen_open">Qwen session opened via %1$s</string>
+    <string name="eta_context_codex_compact">Compact in Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex shortens the context of this session. The chat history stays here.</string>
+    <string name="eta_context_codex_compact_running">Codex is compacting the context…</string>
+    <string name="eta_context_codex_compact_done">Context compacted in the same Codex session.</string>
+    <string name="eta_context_codex_compact_unsupported">This version of Codex does not support in-session compaction.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex did not confirm compaction. The chat history is unchanged.</string>
 </resources>

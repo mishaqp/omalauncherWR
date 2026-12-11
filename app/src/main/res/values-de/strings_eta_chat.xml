@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Beobachtete Werkzeugaktivität: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
     <string name="eta_run_qwen_open">Qwen-Sitzung über %1$s geöffnet</string>
+    <string name="eta_context_codex_compact">In Codex kürzen</string>
+    <string name="eta_context_codex_compact_explain">Codex kürzt den Kontext dieser Sitzung. Der Chatverlauf bleibt hier.</string>
+    <string name="eta_context_codex_compact_running">Codex kürzt den Kontext…</string>
+    <string name="eta_context_codex_compact_done">Kontext in derselben Codex-Sitzung gekürzt.</string>
+    <string name="eta_context_codex_compact_unsupported">Diese Codex-Version unterstützt das Kürzen im laufenden Chat nicht.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex hat das Kürzen nicht bestätigt. Der Chatverlauf bleibt unverändert.</string>
 </resources>

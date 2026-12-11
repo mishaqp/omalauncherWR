@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Atividade observada das ferramentas: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
     <string name="eta_run_qwen_open">Sessão do Qwen aberta via %1$s</string>
+    <string name="eta_context_codex_compact">Compactar no Codex</string>
+    <string name="eta_context_codex_compact_explain">O Codex reduz o contexto desta sessão. O histórico da conversa fica aqui.</string>
+    <string name="eta_context_codex_compact_running">O Codex está compactando o contexto…</string>
+    <string name="eta_context_codex_compact_done">Contexto compactado na mesma sessão do Codex.</string>
+    <string name="eta_context_codex_compact_unsupported">Esta versão do Codex não permite compactar o contexto na sessão atual.</string>
+    <string name="eta_context_codex_compact_unconfirmed">O Codex não confirmou a compactação. O histórico da conversa não mudou.</string>
 </resources>

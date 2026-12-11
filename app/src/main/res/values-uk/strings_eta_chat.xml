@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Зафіксована активність інструментів: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f с</string>
     <string name="eta_run_qwen_open">Спосіб відкриття сесії Qwen: %1$s</string>
+    <string name="eta_context_codex_compact">Стиснути контекст у Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex скоротить контекст поточної сесії. Історія розмови залишиться тут.</string>
+    <string name="eta_context_codex_compact_running">Codex стискає контекст…</string>
+    <string name="eta_context_codex_compact_done">Контекст стиснуто в тій самій сесії Codex.</string>
+    <string name="eta_context_codex_compact_unsupported">Ця версія Codex не підтримує стиснення контексту поточної сесії.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex не підтвердив стиснення. Історія розмови не змінилася.</string>
 </resources>

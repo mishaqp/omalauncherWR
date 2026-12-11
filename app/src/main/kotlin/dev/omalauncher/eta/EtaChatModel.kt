@@ -81,6 +81,7 @@ internal class EtaChatModel(
     private val visualAgent = EtaAgent(EtaVisualTools, ETA_VISUAL_INSTRUCTIONS, codex = codex)
     private val console = EtaLocalCodexRuntime(runtime)
     private var runJob: Job? = null
+    private var codexCompactionJob: Job? = null
     private var loginJob: Job? = null
     private var importJob: Job? = null
     private var consoleOptionsJob: Job? = null
@@ -142,6 +143,8 @@ internal class EtaChatModel(
     val historyTarget get() = entry.target
     val hasChatContext get() = activeConversationId != null && messages.any { it.role == "user" }
     val canCompactContext get() = canChooseOptions && hasChatContext && !hasInterruptedRun
+    val hasCodexContext get() = hasChatContext && localChat?.let { it.agent == EtaConsoleAgent.Codex && it.threadId != null } == true
+    val canCompactInCodex get() = canCompactContext && hasCodexContext && archAvailable
     val contextBrief get() = etaContextWindow(transcript).brief
     val projectWorkspace get() = workspace ?: EtaWorkspace.HOME
     var activeConversationId by mutableStateOf<String?>(null)
@@ -149,6 +152,8 @@ internal class EtaChatModel(
     var loading by mutableStateOf(true)
         private set
     var saving by mutableStateOf(false)
+        private set
+    var compactingInCodex by mutableStateOf(false)
         private set
     var signingIn by mutableStateOf(false)
         private set
@@ -372,6 +377,54 @@ internal class EtaChatModel(
             }
             completed(issue)
         }
+    }
+
+    fun compactInCodex(completed: (Int?) -> Unit) {
+        val local = localChat
+        val thread = local?.threadId
+        if (!canCompactInCodex || local == null || thread == null) {
+            completed(if (archAvailable) R.string.eta_chat_history_changed else R.string.eta_console_linux_stopped)
+            return
+        }
+        val expected = revision
+        val folder = workspace
+        saving = true
+        compactingInCodex = true
+        codexCompactionJob = viewModelScope.launch {
+            suspend fun verifyHistory() {
+                val snapshot = archiveOperation { store.archive.history(sessionId) }
+                if (snapshot.revision != expected || snapshot.localCodex != local || snapshot.inFlight ||
+                    snapshot.workspace != folder) throw EtaHistoryConflict()
+            }
+            var issue: Int? = null
+            try {
+                verifyHistory()
+                console.compactCodex(sessionId, thread, folder, local.restoreCliPermissions, local.fullArchAccess)
+                verifyHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: EtaHistoryConflict) {
+                refreshAfterConflict(sessionId)
+                issue = R.string.eta_chat_history_changed
+            } catch (failure: EtaLocalCodexFailure) {
+                issue = when (failure.reason) {
+                    "compact_unsupported" -> R.string.eta_context_codex_compact_unsupported
+                    "compact_failed", "compact_unconfirmed", "process_exited" -> R.string.eta_context_codex_compact_unconfirmed
+                    else -> consoleError(failure.reason)
+                }
+            } catch (_: Exception) {
+                issue = R.string.eta_chat_storage_error
+            } finally {
+                codexCompactionJob = null
+                compactingInCodex = false
+                saving = false
+            }
+            completed(issue)
+        }
+    }
+
+    fun cancelCodexCompaction() {
+        codexCompactionJob?.cancel()
     }
 
     suspend fun loadProjectNotes(path: String): String =
@@ -1545,7 +1598,8 @@ internal class EtaChatModel(
                                     if (event.text.isNotBlank()) streamed = scrub(event.text)
                                 }
                                 is EtaLocalCodexEvent.Done, is EtaLocalCodexEvent.Failed, EtaLocalCodexEvent.Interrupted -> activeLocalTurn = false
-                                is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models, is EtaLocalCodexEvent.Options -> Unit
+                                is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models, is EtaLocalCodexEvent.Options,
+                                EtaLocalCodexEvent.Compacted -> Unit
                             }
                         }, approve = { question ->
                             val decision = CompletableDeferred<Boolean>()

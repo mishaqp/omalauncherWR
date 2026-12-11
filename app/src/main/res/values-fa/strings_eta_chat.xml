@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">فعالیت ثبت‌شدهٔ ابزارها: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f ث</string>
     <string name="eta_run_qwen_open">نشست Qwen با %1$s باز شد</string>
+    <string name="eta_context_codex_compact">فشرده‌سازی در Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex زمینهٔ همین نشست را کوتاه می‌کند. تاریخچهٔ گفت‌وگو اینجا می‌ماند.</string>
+    <string name="eta_context_codex_compact_running">Codex در حال فشرده‌سازی زمینه است…</string>
+    <string name="eta_context_codex_compact_done">زمینه در همان نشست Codex فشرده شد.</string>
+    <string name="eta_context_codex_compact_unsupported">این نسخهٔ Codex از فشرده‌سازی در نشست فعلی پشتیبانی نمی‌کند.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex فشرده‌سازی را تأیید نکرد. تاریخچهٔ گفت‌وگو تغییر نکرده است.</string>
 </resources>

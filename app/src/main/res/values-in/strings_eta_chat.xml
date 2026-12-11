@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Aktivitas alat yang teramati: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f d</string>
     <string name="eta_run_qwen_open">Sesi Qwen dibuka melalui %1$s</string>
+    <string name="eta_context_codex_compact">Ringkas konteks di Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex meringkas konteks sesi ini. Riwayat chat tetap di sini.</string>
+    <string name="eta_context_codex_compact_running">Codex sedang meringkas konteks…</string>
+    <string name="eta_context_codex_compact_done">Konteks diringkas dalam sesi Codex yang sama.</string>
+    <string name="eta_context_codex_compact_unsupported">Versi Codex ini tidak mendukung peringkasan dalam sesi yang sama.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex belum mengonfirmasi peringkasan. Riwayat chat tidak berubah.</string>
 </resources>

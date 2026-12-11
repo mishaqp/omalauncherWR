@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Наблюдаемая активность инструментов: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f с</string>
     <string name="eta_run_qwen_open">Способ открытия сессии Qwen: %1$s</string>
+    <string name="eta_context_codex_compact">Сжать контекст в Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex сократит контекст текущей сессии. Переписка останется здесь.</string>
+    <string name="eta_context_codex_compact_running">Codex сжимает контекст…</string>
+    <string name="eta_context_codex_compact_done">Контекст сжат в той же сессии Codex.</string>
+    <string name="eta_context_codex_compact_unsupported">Эта версия Codex не умеет сжимать контекст текущей сессии.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex не подтвердил сжатие. Переписка не изменилась.</string>
 </resources>

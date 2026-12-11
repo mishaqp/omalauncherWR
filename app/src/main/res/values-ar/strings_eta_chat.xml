@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">نشاط الأدوات المرصود: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f ث</string>
     <string name="eta_run_qwen_open">فُتحت جلسة Qwen عبر %1$s</string>
+    <string name="eta_context_codex_compact">ضغط السياق في Codex</string>
+    <string name="eta_context_codex_compact_explain">يختصر Codex سياق هذه الجلسة. يبقى سجل المحادثة هنا.</string>
+    <string name="eta_context_codex_compact_running">يضغط Codex السياق…</string>
+    <string name="eta_context_codex_compact_done">تم ضغط السياق في جلسة Codex نفسها.</string>
+    <string name="eta_context_codex_compact_unsupported">لا يدعم هذا الإصدار من Codex ضغط السياق داخل الجلسة.</string>
+    <string name="eta_context_codex_compact_unconfirmed">لم يؤكد Codex عملية الضغط. لم يتغير سجل المحادثة.</string>
 </resources>

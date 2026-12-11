@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Activité des outils observée : %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
     <string name="eta_run_qwen_open">Session Qwen ouverte via %1$s</string>
+    <string name="eta_context_codex_compact">Réduire le contexte dans Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex réduit le contexte de cette session. L’historique du chat reste ici.</string>
+    <string name="eta_context_codex_compact_running">Codex réduit le contexte…</string>
+    <string name="eta_context_codex_compact_done">Contexte réduit dans la même session Codex.</string>
+    <string name="eta_context_codex_compact_unsupported">Cette version de Codex ne permet pas de réduire le contexte de la session en cours.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex n’a pas confirmé la réduction. L’historique du chat est inchangé.</string>
 </resources>

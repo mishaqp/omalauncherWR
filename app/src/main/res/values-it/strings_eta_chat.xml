@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">Attività degli strumenti rilevata: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
     <string name="eta_run_qwen_open">Sessione Qwen aperta tramite %1$s</string>
+    <string name="eta_context_codex_compact">Compatta in Codex</string>
+    <string name="eta_context_codex_compact_explain">Codex riduce il contesto di questa sessione. La cronologia della chat resta qui.</string>
+    <string name="eta_context_codex_compact_running">Codex sta compattando il contesto…</string>
+    <string name="eta_context_codex_compact_done">Contesto compattato nella stessa sessione Codex.</string>
+    <string name="eta_context_codex_compact_unsupported">Questa versione di Codex non supporta la compattazione nella sessione attuale.</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex non ha confermato la compattazione. La cronologia della chat non è cambiata.</string>
 </resources>

@@ -342,4 +342,10 @@
     <string name="eta_run_tool_activity">観測したツールの稼働時間: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
     <string name="eta_run_qwen_open">Qwen のセッションを %1$s で開きました</string>
+    <string name="eta_context_codex_compact">Codex でコンテキストを圧縮</string>
+    <string name="eta_context_codex_compact_explain">Codex が現在のセッションのコンテキストを短くします。チャット履歴はここに残ります。</string>
+    <string name="eta_context_codex_compact_running">Codex がコンテキストを圧縮しています…</string>
+    <string name="eta_context_codex_compact_done">同じ Codex セッション内でコンテキストを圧縮しました。</string>
+    <string name="eta_context_codex_compact_unsupported">このバージョンの Codex は現在のセッション内での圧縮に対応していません。</string>
+    <string name="eta_context_codex_compact_unconfirmed">Codex から圧縮完了の確認がありません。チャット履歴は変更されていません。</string>
 </resources>

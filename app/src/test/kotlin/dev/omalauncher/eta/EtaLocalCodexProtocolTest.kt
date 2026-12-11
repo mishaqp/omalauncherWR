@@ -49,6 +49,125 @@ class EtaLocalCodexProtocolTest {
         assertTrue(runCatching { link.turn("hello", emptyList()) }.isFailure)
     }
 
+    @Test fun compactionUsesOnlyTheSavedThreadWithoutRewritingItsInstructions() {
+        readyToCompact()
+        val resume = wire.last()
+        assertEquals("thread/resume", resume.getString("method"))
+        assertEquals(thread, resume.getJSONObject("params").getString("threadId"))
+        assertFalse(resume.getJSONObject("params").has("developerInstructions"))
+        beginCompaction()
+        val params = wire.last().getJSONObject("params")
+        assertEquals(thread, params.getString("threadId"))
+        assertEquals(1, params.length())
+        assertEquals(listOf("initialize", "initialized", "thread/resume", "thread/compact/start"), wire.map { it.getString("method") })
+    }
+
+    @Test fun compactionWaitsForItsOwnAckEvenWhenTheWholeScopedLifecycleArrivesEarly() {
+        readyToCompact()
+        val ack = beginCompaction()
+        assertTrue(reply(999, JSONObject()).isEmpty())
+        assertTrue(started().isEmpty())
+        assertTrue(compactionItem("started").isEmpty())
+        assertTrue(compactionItem("completed").isEmpty())
+        assertTrue(finished("completed").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Compacted), reply(ack, JSONObject()))
+        assertTrue(finished("completed").isEmpty())
+    }
+
+    @Test fun successfulAckAndUnrelatedOrDeprecatedNotificationsDoNotConfirmCompaction() {
+        readyToCompact()
+        val ack = beginCompaction()
+        assertTrue(reply(ack, JSONObject()).isEmpty())
+        assertTrue(started(owner = "other-thread").isEmpty())
+        assertTrue(compactionItem("started", owner = "other-thread").isEmpty())
+        assertTrue(compactionItem("completed", owner = "other-thread").isEmpty())
+        assertTrue(read("thread/compacted", scoped()).isEmpty())
+        assertTrue(started().isEmpty())
+        assertTrue(compactionItem("started").isEmpty())
+        assertTrue(compactionItem("completed", turnId = "other-turn").isEmpty())
+        assertTrue(compactionItem("completed").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Compacted), finished("completed"))
+    }
+
+    @Test fun aCompletedTurnWithoutACompletedCompactionItemIsNotSuccess() {
+        readyToCompact()
+        assertTrue(reply(beginCompaction(), JSONObject()).isEmpty())
+        assertTrue(started().isEmpty())
+        assertTrue(compactionItem("started").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_unconfirmed")), finished("completed"))
+    }
+
+    @Test fun aSecondSameThreadTurnMakesAnUnqualifiedAcknowledgementAmbiguous() {
+        readyToCompact()
+        val ack = beginCompaction()
+        assertTrue(started().isEmpty())
+        assertTrue(started(id = "different-turn").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_unconfirmed")), reply(ack, JSONObject()))
+    }
+
+    @Test fun aDifferentCompactionItemDoesNotConfirmTheStartedOne() {
+        readyToCompact()
+        assertTrue(reply(beginCompaction(), JSONObject()).isEmpty())
+        assertTrue(started().isEmpty())
+        assertTrue(compactionItem("started").isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_unconfirmed")), compactionItem("completed", id = "unrelated"))
+    }
+
+    @Test fun rejectingTheRpcDiscardsEarlyEvidenceAndNeverFallsBackToAUserTurn() {
+        readyToCompact()
+        val ack = beginCompaction()
+        assertTrue(started().isEmpty())
+        assertTrue(compactionItem("started").isEmpty())
+        assertTrue(compactionItem("completed").isEmpty())
+        assertTrue(finished("completed").isEmpty())
+        val rejected = link.read(obj("id" to ack, "error" to obj("code" to -32601, "message" to "Method not found")).toString())
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_unsupported")), rejected)
+        assertTrue(wire.none { it.optString("method") in setOf("turn/start", "thread/start") })
+    }
+
+    @Test fun aNonEmptyAcknowledgementIsNotTheCodexCompactionReceipt() {
+        readyToCompact()
+        val ack = beginCompaction()
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_unconfirmed")), reply(ack, obj("threadId" to "other-thread")))
+    }
+
+    @Test fun compactionTurnFailureIsReportedWithoutItsProviderText() {
+        readyToCompact()
+        assertTrue(reply(beginCompaction(), JSONObject()).isEmpty())
+        assertTrue(started().isEmpty())
+        val failure = obj("id" to turn, "status" to "failed", "error" to obj("message" to "private reason"))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("compact_failed")), read("turn/completed", obj("threadId" to thread, "turn" to failure)))
+    }
+
+    @Test fun stoppingCompactionInterruptsOnlyItsAcknowledgedTurn() {
+        readyToCompact()
+        val ack = beginCompaction()
+        link.interrupt()
+        assertEquals("thread/compact/start", wire.last().getString("method"))
+        assertTrue(started().isEmpty())
+        assertEquals("thread/compact/start", wire.last().getString("method"))
+        assertTrue(reply(ack, JSONObject()).isEmpty())
+        assertEquals("turn/interrupt", wire.last().getString("method"))
+        assertEquals(thread, wire.last().getJSONObject("params").getString("threadId"))
+        assertEquals(turn, wire.last().getJSONObject("params").getString("turnId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Interrupted), finished("interrupted"))
+    }
+
+    private fun readyToCompact() {
+        link.openForCompaction(thread, "/root/guest folder")
+        reply(wire.last().get("id"), JSONObject())
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), reply(wire.last().get("id"), obj("thread" to obj("id" to thread))))
+    }
+
+    private fun beginCompaction(): Any {
+        link.compact()
+        assertEquals("thread/compact/start", wire.last().getString("method"))
+        return wire.last().get("id")
+    }
+
+    private fun compactionItem(method: String, id: String = "compact-item", owner: String = thread, turnId: String = turn) =
+        read("item/$method", obj("threadId" to owner, "turnId" to turnId, "item" to obj("id" to id, "type" to "contextCompaction")))
+
     @Test fun imageAndTextGoThroughTheSameGuestTurnWithoutRemoteIdOrShellInterpolation() {
         ready()
         val request = etaArchRequest(thread, "codex", "Посмотри", "a.jpg", byteArrayOf(-1, -40, -1, -39), "note", "hello")!!

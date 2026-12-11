@@ -30,6 +30,51 @@ class EtaLocalCodexRuntimeTest {
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
     ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(), onEvent = onEvent, approve = approve, agent = agent, steering = steering)
 
+    @Test fun compactsTheSavedThreadWithoutSendingAChatPrompt() = runBlocking {
+        val directory = Files.createTempDirectory("eta-thread-compaction").toFile()
+        try {
+            val calls = File(directory, "calls.txt")
+            val runtime = driver { command ->
+                assertTrue(command.contains("'codex' 'app-server'"))
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, sys
+                    thread = sys.argv[1]
+                    turn = 'compact-turn'
+                    item = {'id': 'compact-item', 'type': 'contextCompaction'}
+                    def event(method, params):
+                        print(json.dumps({'method': method, 'params': params}), flush=True)
+                    def ack(msg, result):
+                        print(json.dumps({'id': msg['id'], 'result': result}), flush=True)
+                    for line in sys.stdin:
+                        msg = json.loads(line)
+                        method = msg['method']
+                        if method == 'initialized':
+                            continue
+                        with open(sys.argv[2], 'a') as calls:
+                            calls.write(method + '\n')
+                        if method == 'initialize':
+                            ack(msg, {'userAgent': 'codex-test'})
+                        elif method == 'thread/resume':
+                            assert msg['params']['threadId'] == thread
+                            assert 'developerInstructions' not in msg['params']
+                            ack(msg, {'thread': {'id': thread}})
+                        elif method == 'thread/compact/start':
+                            assert msg['params'] == {'threadId': thread}
+                            event('turn/started', {'threadId': thread, 'turn': {'id': turn, 'status': 'inProgress'}})
+                            event('item/started', {'threadId': thread, 'turnId': turn, 'item': item})
+                            ack(msg, {})
+                            event('item/completed', {'threadId': thread, 'turnId': turn, 'item': item})
+                            event('turn/completed', {'threadId': thread, 'turn': {'id': turn, 'status': 'completed'}})
+                        else:
+                            raise AssertionError(method)
+                """.trimIndent(), thread, calls.path).start()
+            }
+            withTimeout(7_500) { runtime.compactCodex(chat, thread, directory.path) }
+            assertEquals(listOf("initialize", "thread/resume", "thread/compact/start"),
+                if (calls.exists()) calls.readLines() else emptyList<String>())
+        } finally { directory.deleteRecursively() }
+    }
+
     @Test fun optionsUseTheArchAgentAndSettingsReachItsNextTurn() = runBlocking {
         val directory = Files.createTempDirectory("eta-arch-options").toFile()
         try {

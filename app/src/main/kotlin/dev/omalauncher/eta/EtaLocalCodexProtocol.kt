@@ -19,6 +19,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
     data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
     data class Done(val text: String) : EtaLocalCodexEvent
+    data object Compacted : EtaLocalCodexEvent
     data class Limited(val reason: String, val text: String) : EtaLocalCodexEvent
     data class Failed(val reason: String) : EtaLocalCodexEvent
     data object Interrupted : EtaLocalCodexEvent
@@ -28,7 +29,7 @@ private val threadIdPattern = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}
 internal fun etaLocalCodexThreadIdValid(id: String): Boolean = threadIdPattern.matches(id)
 
 internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, private val write: (String) -> Unit) : EtaConsoleProtocol {
-    private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, Limited, Ended }
+    private enum class State { Idle, Initializing, Opening, Ready, Starting, Running, CompactStarting, CompactRunning, Limited, Ended }
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class FileChange(val detail: String, val paths: List<String>)
 
@@ -63,15 +64,32 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     private var finalItem: String? = null
     private var lastItem: String? = null
     private var textSize = 0
+    private var compactionOnly = false
+    private var compactionItemId: String? = null
+    private var compactionItemDone = false
 
     @Synchronized
     override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
+        openProtocol(resume, cwd, instructions, inheritApprovalOnResume, fullAccess, compactionOnly = false)
+    }
+
+    @Synchronized
+    fun openForCompaction(resume: String, cwd: String, inheritApprovalOnResume: Boolean = false, fullAccess: Boolean = false) {
+        check(!workshopOnly)
+        openProtocol(resume, cwd, "", inheritApprovalOnResume, fullAccess, compactionOnly = true)
+    }
+
+    private fun openProtocol(
+        resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean,
+        compactionOnly: Boolean,
+    ) {
         check(state == State.Idle)
         require(resume == null || etaLocalCodexThreadIdValid(resume))
         require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
         require(instructions.length <= 32 * 1024)
         require(!workshopOnly || resume == null && !fullAccess)
         this.resume = resume
+        this.compactionOnly = compactionOnly
         restoreGuestPermissions = resume != null && inheritApprovalOnResume && !fullAccess
         if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
         this.cwd = cwd
@@ -81,6 +99,13 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         val params = obj("clientInfo" to client)
         if (restoreGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
         request("initialize", params)
+    }
+
+    @Synchronized
+    fun compact() {
+        check(state == State.Ready && compactionOnly && !stopping && thread == resume && pending.isEmpty())
+        state = State.CompactStarting
+        request(COMPACT_START, obj("threadId" to thread))
     }
 
     @Synchronized
@@ -102,7 +127,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
 
     @Synchronized
     override fun turn(prompt: String, attachments: List<EtaAttachment>, model: String?, effort: EtaReasoningEffort?) {
-        check(state == State.Ready && !stopping)
+        check(state == State.Ready && !stopping && !compactionOnly)
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
         require(model == null || model in models)
         require(effort == null || effort in models[model]?.reasoning?.levels.orEmpty())
@@ -112,7 +137,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     @Synchronized
     override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
         if (settings.isEmpty) return turn(prompt, attachments)
-        check(state == State.Ready && !stopping && configured == null)
+        check(state == State.Ready && !stopping && !compactionOnly && configured == null)
         configured = ConfiguredTurn(prompt, attachments, settings)
         listModels()
     }
@@ -161,7 +186,8 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         approvals.clear()
         when (state) {
             State.Running, State.Limited -> request("turn/interrupt", obj("threadId" to thread, "turnId" to turnId))
-            State.Starting -> Unit
+            State.CompactRunning -> if (turnId.isNotEmpty()) request("turn/interrupt", obj("threadId" to thread, "turnId" to turnId)) else Unit
+            State.Starting, State.CompactStarting -> Unit
             else -> state = State.Ended
         }
     }
@@ -204,6 +230,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                 message.optJSONObject("error")?.optString("message")?.contains("no rollout found", ignoreCase = true) == true) {
                 return fail("resume_failed")
             }
+            if (call == COMPACT_START) return compactAcknowledgement(result, message.optJSONObject("error"))
             return response(call, result)
         }
         val params = message.optJSONObject("params") ?: JSONObject()
@@ -217,13 +244,80 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
             write(obj("id" to rpc, "error" to obj("code" to -32601, "message" to "This client does not support this request")).toString())
             return emptyList()
         }
+        if (rpc == null && (state == State.CompactStarting || state == State.CompactRunning)) {
+            if (message.has("id") || params.opt("threadId") != thread || method !in COMPACTION_EVENTS) return emptyList()
+            return if (state == State.CompactStarting) bufferEarly(message, line.length) else compactionEvent(method, params)
+        }
         if (state == State.Starting && params.opt("threadId") == thread && method in TURN_EVENTS && !(stopping && rpc != null)) {
-            if (early.size >= 256 || earlyBytes + line.length > 512 * 1024) return fail("protocol_limit")
-            early.add(message)
-            earlyBytes += line.length
-            return emptyList()
+            return bufferEarly(message, line.length)
         }
         return event(method, params, rpc)
+    }
+
+    private fun bufferEarly(message: JSONObject, size: Int): List<EtaLocalCodexEvent> {
+        if (early.size >= 256 || earlyBytes + size > 512 * 1024) return fail("protocol_limit")
+        early.add(message)
+        earlyBytes += size
+        return emptyList()
+    }
+
+    private fun compactAcknowledgement(result: JSONObject?, error: JSONObject?): List<EtaLocalCodexEvent> {
+        if (state != State.CompactStarting) return fail("compact_unconfirmed")
+        if (error != null) {
+            val code = error.opt("code")
+            return fail(if (code == -32601 || code == -32601L) "compact_unsupported" else "compact_failed")
+        }
+        if (result == null || result.length() != 0) return fail("compact_unconfirmed")
+        state = State.CompactRunning
+        val saved = early.toList()
+        early.clear()
+        earlyBytes = 0
+        var completed = false
+        for (notice in saved) {
+            val events = compactionEvent(notice.getString("method"), notice.getJSONObject("params"), deferSuccess = true)
+            if (events.singleOrNull() == EtaLocalCodexEvent.Compacted) completed = true
+            else if (events.isNotEmpty()) return events
+        }
+        return if (completed) end(EtaLocalCodexEvent.Compacted) else emptyList()
+    }
+
+    private fun compactionEvent(method: String, params: JSONObject, deferSuccess: Boolean = false): List<EtaLocalCodexEvent> {
+        val turn = params.optJSONObject("turn")
+        if (method == "turn/started") {
+            val started = turn ?: return fail("compact_unconfirmed")
+            val id = identifier(started, "id") ?: return fail("compact_unconfirmed")
+            if (started.opt("status") != "inProgress" || turnId.isNotEmpty() && turnId != id) {
+                return fail("compact_unconfirmed")
+            }
+            if (turnId.isEmpty()) {
+                turnId = id
+                if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
+            }
+            return emptyList()
+        }
+        if (turnId.isEmpty() || (if (method == "turn/completed") turn?.opt("id") else params.opt("turnId")) != turnId) {
+            return emptyList()
+        }
+        return when (method) {
+            "item/started", "item/completed" -> {
+                val item = params.optJSONObject("item") ?: return emptyList()
+                if (item.opt("type") != "contextCompaction") return emptyList()
+                val id = identifier(item, "id") ?: return fail("compact_unconfirmed")
+                if (method == "item/started" && compactionItemId == null) compactionItemId = id
+                if (id != compactionItemId) return fail("compact_unconfirmed")
+                if (method == "item/completed") compactionItemDone = true
+                emptyList()
+            }
+            "error" -> if (params.opt("willRetry") == false) fail("compact_failed") else emptyList()
+            "turn/completed" -> when {
+                stopping || turn?.opt("status") == "interrupted" -> end(EtaLocalCodexEvent.Interrupted)
+                turn?.opt("status") == "failed" || turn?.isNull("error") == false -> fail("compact_failed")
+                turn?.opt("status") != "completed" || !compactionItemDone -> fail("compact_unconfirmed")
+                deferSuccess -> listOf(EtaLocalCodexEvent.Compacted)
+                else -> end(EtaLocalCodexEvent.Compacted)
+            }
+            else -> emptyList()
+        }
     }
 
     private fun response(call: String, result: JSONObject?): List<EtaLocalCodexEvent> = when (call) {
@@ -288,7 +382,8 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     }
 
     private fun openTarget() {
-        val params = obj("cwd" to cwd, "developerInstructions" to instructions)
+        val params = obj("cwd" to cwd)
+        if (!compactionOnly) params.put("developerInstructions", instructions)
         expectedPermissions?.let { params.put("approvalPolicy", it.approval).put("sandbox", it.mode) }
         if (workshopOnly) params.put("approvalPolicy", "never").put("sandbox", "read-only").put("ephemeral", true)
         if (resume == null) request("thread/start", params)
@@ -642,6 +737,8 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
+        const val COMPACT_START = "thread/compact/start"
+        val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
         val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")

@@ -37,6 +37,7 @@ internal class EtaLocalCodexRuntime(
     private val stop: (Process) -> Unit,
     private val startupTimeoutMs: Long = 75_000,
     private val turnIdleTimeoutMs: Long = 5 * 60_000L,
+    private val compactionTimeoutMs: Long = 120_000L,
 ) {
     constructor(runtime: Runtime) : this(
         { runtime.linuxRunning },
@@ -77,6 +78,45 @@ internal class EtaLocalCodexRuntime(
             pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools) {
                 safeProtocol { protocol.configuredTurn(prompt, attachments, settings) }
             }
+        }
+    }
+
+    suspend fun compactCodex(
+        conversationId: String, threadId: String, cwd: String?,
+        inheritApprovalOnResume: Boolean = false, fullAccess: Boolean = false,
+    ) {
+        if (!etaLocalCodexThreadIdValid(threadId)) throw EtaLocalCodexFailure("resume_failed")
+        val folder = cwd ?: EtaWorkspace.HOME
+        withAgent(conversationId, folder, EtaConsoleAgent.Codex) { pipes, protocol ->
+            val codex = protocol as EtaLocalCodexProtocol
+            safeProtocol { codex.openForCompaction(threadId, folder, inheritApprovalOnResume, fullAccess) }
+            withTimeoutOrNull(startupTimeoutMs) { awaitCompaction(pipes, codex, threadId, ready = false) }
+                ?: throw EtaLocalCodexFailure("startup_timeout")
+            safeProtocol { codex.compact() }
+            withTimeoutOrNull(compactionTimeoutMs) { awaitCompaction(pipes, codex, threadId, ready = true) }
+                ?: throw EtaLocalCodexFailure("compact_unconfirmed")
+        }
+    }
+
+    private suspend fun awaitCompaction(pipes: ConsolePipes, protocol: EtaLocalCodexProtocol, thread: String, ready: Boolean) {
+        while (true) when (val input = pipes.incoming.receive()) {
+            is ConsoleInput.Closed -> throw EtaLocalCodexFailure(input.reason(EtaConsoleAgent.Codex, ready))
+            is ConsoleInput.Fault -> throw EtaLocalCodexFailure(input.reason)
+            is ConsoleInput.Line -> for (event in safeProtocol { protocol.read(input.text) }) {
+                when (event) {
+                    is EtaLocalCodexEvent.Ready -> {
+                        if (!ready && event.threadId == thread) return
+                        throw EtaLocalCodexFailure("resume_failed")
+                    }
+                    EtaLocalCodexEvent.Compacted -> {
+                        if (ready) return
+                        throw EtaLocalCodexFailure("compact_unconfirmed")
+                    }
+                    is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
+                    else -> throw EtaLocalCodexFailure("compact_unconfirmed")
+                }
+            }
+            else -> throw EtaLocalCodexFailure("protocol_error")
         }
     }
 
