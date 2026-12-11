@@ -38,8 +38,15 @@ internal data class EtaConfig(
         codexReasoning?.takeIf { provider == EtaProviderId.CODEX && it.model == model }?.levels.orEmpty().distinct()
     val effectiveReasoning: EtaReasoningEffort? get() = reasoningEffort?.takeIf { it in availableReasoning }
     val profileKey get() = "${provider.name}:$model"
-    fun redact(text: String): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
-        .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret -> result.replace(secret, "[redacted]") }
+    fun redact(text: String, precedingText: String = ""): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
+        .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret ->
+            val overlap = secret.length - 1
+            val before = precedingText.takeLast(overlap)
+            val match = if (before.isEmpty() || result.isEmpty()) -1 else
+                (before + result.take(overlap)).lastIndexOf(secret)
+            val remaining = if (match < 0) result else "[redacted]" + result.drop(match + secret.length - before.length)
+            remaining.replace(secret, "[redacted]")
+        }
     fun hasSecretIn(text: String): Boolean = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
         .filterNotNull().any { it.isNotEmpty() && it in text }
     override fun toString() = "EtaConfig(provider=$provider, model=$model)"

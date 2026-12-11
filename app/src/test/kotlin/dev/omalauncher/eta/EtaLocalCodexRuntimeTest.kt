@@ -400,7 +400,7 @@ class EtaLocalCodexRuntimeTest {
         try {
             for (disconnect in listOf(false, true)) {
                 val requests = Channel<EtaLocalSteerRequest>(1)
-                val results = mutableListOf<EtaLocalCodexEvent.SteerResult>()
+                val results = mutableListOf<EtaLocalCodexEvent>()
                 val preTurn = File(dir, "early-$disconnect")
                 val sent = File(dir, "steer-$disconnect")
                 var processes = 0
@@ -424,6 +424,7 @@ class EtaLocalCodexRuntimeTest {
                             elif method == 'turn/start':
                                 send({'id':msg['id'],'result':{'turn':{'id':turn}}})
                                 notify('turn/started', {'turn':{'id':turn,'status':'inProgress','items':[]}})
+                                notify('item/agentMessage/delta', {'turnId':turn,'itemId':'msg','delta':'Checking. '})
                             elif method == 'turn/steer':
                                 assert params['threadId'] == t and params['expectedTurnId'] == turn
                                 assert len(params['input']) == 1 and params['input'][0]['type'] == 'text'
@@ -443,7 +444,11 @@ class EtaLocalCodexRuntimeTest {
                     withTimeout(10_000) {
                         runtime.ask(steering = requests, onEvent = { event ->
                             when (event) {
-                                EtaLocalCodexEvent.TurnActive -> check(requests.trySend(first).isSuccess)
+                                is EtaLocalCodexEvent.Text -> {
+                                    results += event
+                                    if (event.delta == "Checking. ") check(requests.trySend(first).isSuccess)
+                                }
+                                is EtaLocalCodexEvent.Done -> results += event
                                 is EtaLocalCodexEvent.SteerResult -> {
                                     results += event
                                     when (event.receiptId) {
@@ -464,12 +469,14 @@ class EtaLocalCodexRuntimeTest {
                     requests.close()
                 }
                 assertEquals(1, processes)
-                assertEquals(if (disconnect) null else "Done.", answer)
+                assertEquals(if (disconnect) null else "Checking. Done.", answer)
                 assertEquals(if (disconnect) listOf(first.text) else listOf(first.text, second.text), sent.readLines())
-                val expected = listOf(EtaLocalCodexEvent.SteerResult(early.receiptId, false)) + if (disconnect) {
+                val expected = listOf(EtaLocalCodexEvent.SteerResult(early.receiptId, false),
+                    EtaLocalCodexEvent.Text("Checking. ")) + if (disconnect) {
                     listOf(EtaLocalCodexEvent.SteerResult(first.receiptId, null))
                 } else {
-                    listOf(EtaLocalCodexEvent.SteerResult(first.receiptId, true), EtaLocalCodexEvent.SteerResult(second.receiptId, false))
+                    listOf(EtaLocalCodexEvent.SteerResult(first.receiptId, true), EtaLocalCodexEvent.SteerResult(second.receiptId, false),
+                        EtaLocalCodexEvent.Text("Done."), EtaLocalCodexEvent.Done("Checking. Done.", continuation = "Done."))
                 }
                 assertEquals(expected, results)
             }

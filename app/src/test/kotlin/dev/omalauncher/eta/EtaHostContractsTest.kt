@@ -6,6 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaHostContractsTest {
+    @Test fun aCredentialSpanningAClarificationCannotBeReconstructedFromTheNextBubble() {
+        val config = EtaConfig("alphaOMEGA", "test")
+        assertEquals("[redacted] / [redacted]", config.redact("OMEGA / alphaOMEGA", "Token alpha"))
+        assertEquals("a different reply", config.redact("a different reply", "Token alpha"))
+        assertEquals("", config.redact("", "Token alpha"))
+    }
     @Test
     fun codexChatGptIsNotAnApiKeyProviderAndDeepSeekIsDirect() {
         assertEquals("https://api.deepseek.com/chat/completions", EtaProviderId.DEEPSEEK.completionsUrl)

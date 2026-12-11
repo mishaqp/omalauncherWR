@@ -154,9 +154,13 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     val cards = archivedCards.ifEmpty { if (latest) model.cards else emptyList() }
                     val review = onReviewRecovery.takeIf { latest }
                     val showPending = !model.running && review != null && plan?.outcome == null && requestRun == null
-                    val status = if (showPending) stringResource(R.string.eta_chat_progress_paused) else
-                        etaTurnStatusText(plan, requestRun, cards, latest && approval != null)
-                    val hasDetails = plan != null || requestRun != null || cards.isNotEmpty() || review != null
+                    val liveInComposer = latest && model.running
+                    val status = when {
+                        liveInComposer -> null
+                        showPending -> stringResource(R.string.eta_chat_progress_paused)
+                        else -> etaTurnStatusText(plan, requestRun, cards, latest && approval != null)
+                    }
+                    val hasDetails = !liveInComposer && (plan != null || requestRun != null || cards.isNotEmpty() || review != null)
                     var expanded by rememberSaveable { mutableStateOf(false) }
                     LaunchedEffect(focusedTool) { if (focusedTool != null) expanded = true }
                     val toggle = {
@@ -368,7 +372,7 @@ private fun EtaActivityJournal(cards: List<EtaToolCard>, focusedTool: Int? = nul
 }
 
 @Composable
-private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean = false) {
+internal fun EtaToolActivity(tool: EtaToolCard, focused: Boolean = false) {
     val colors = etaUi
     val color = when (tool.status) {
         EtaToolStatus.Running -> colors.accent

@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,28 +24,51 @@ internal fun etaTurnStatusResource(outcome: EtaRunOutcome?): Int? = when (outcom
     EtaRunOutcome.Completed, EtaRunOutcome.NeedsInput, null -> null
 }
 
+internal sealed interface EtaLiveWorkStatus {
+    data class Label(@StringRes val resource: Int) : EtaLiveWorkStatus
+    data class Step(val text: String) : EtaLiveWorkStatus
+    data class Tool(val card: EtaToolCard) : EtaLiveWorkStatus
+}
+
+internal fun etaLiveWorkStatus(
+    plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards: List<EtaToolCard>, waitingForUser: Boolean, hasVisibleText: Boolean,
+): EtaLiveWorkStatus {
+    if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
+    cards.lastOrNull { it.status == EtaToolStatus.Running }?.let { return EtaLiveWorkStatus.Tool(it) }
+    if (run?.phase == EtaPhase.FirstText && (hasVisibleText || run.firstReply != null)) {
+        return EtaLiveWorkStatus.Label(R.string.eta_chat_model_replying)
+    }
+    plan?.takeIf { it.outcome == null }?.steps?.firstOrNull { it.status == EtaPlanStatus.Active }
+        ?.let { return EtaLiveWorkStatus.Step(it.text) }
+    return EtaLiveWorkStatus.Label(when {
+        hasVisibleText && run == null -> R.string.eta_chat_model_replying
+        hasVisibleText || run?.firstReply != null -> R.string.eta_chat_status_running
+        run?.image == EtaImageDelivery.Sending -> R.string.eta_chat_image_sending
+        run?.image == EtaImageDelivery.Sent -> R.string.eta_chat_image_sent_wait
+        else -> R.string.eta_chat_status_running
+    })
+}
+
 @Composable
 internal fun etaTurnStatusText(plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards: List<EtaToolCard>, waitingForUser: Boolean): String? {
     val outcome = plan?.outcome ?: run?.outcome
     if (outcome != null) return etaTurnStatusResource(outcome)?.let { stringResource(it) }
-    if (waitingForUser) return stringResource(R.string.eta_chat_status_wait)
-    plan?.steps?.firstOrNull { it.status == EtaPlanStatus.Active }?.let { return it.text }
-    val activeTool = cards.lastOrNull { it.status == EtaToolStatus.Running }
-    if (activeTool != null) return when (activeTool.name) {
+    if (run == null && plan == null && cards.none { it.status == EtaToolStatus.Running } && !waitingForUser) return null
+    return etaLiveWorkStatus(plan, run, cards, waitingForUser, hasVisibleText = false).text()
+}
+
+@Composable
+internal fun EtaLiveWorkStatus.text(): String = when (this) {
+    is EtaLiveWorkStatus.Label -> stringResource(resource)
+    is EtaLiveWorkStatus.Step -> text
+    is EtaLiveWorkStatus.Tool -> when (card.name) {
         "arch_read_file", "owl_read" -> stringResource(R.string.eta_run_reading_file)
         "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
         "fileChange" -> stringResource(R.string.eta_chat_tool_files)
         "webSearch" -> stringResource(R.string.eta_chat_tool_search)
         else -> stringResource(R.string.eta_chat_active_tool,
-            activeTool.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf(String::isNotBlank)?.etaTextPrefix(120) ?: activeTool.name)
+            card.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf(String::isNotBlank)?.etaTextPrefix(120) ?: card.name)
     }
-    if (plan != null) return stringResource(R.string.eta_chat_plan)
-    return if (run == null) null else stringResource(when {
-        run.phase == EtaPhase.FirstText && run.firstReply != null -> R.string.eta_chat_model_replying
-        run.image == EtaImageDelivery.Sending -> R.string.eta_chat_image_sending
-        run.image == EtaImageDelivery.Sent -> R.string.eta_chat_image_sent_wait
-        else -> R.string.eta_run_active
-    })
 }
 
 @Composable

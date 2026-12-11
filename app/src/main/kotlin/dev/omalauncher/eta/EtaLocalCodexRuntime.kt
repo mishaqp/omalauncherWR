@@ -29,7 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal data class EtaLocalSteerRequest(val receiptId: String, val text: String)
 
 internal class EtaLocalCodexFailure(val reason: String) : IOException(reason)
-internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String) : IOException(reason)
+internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String, val continuation: String? = null) : IOException(reason)
 
 internal class EtaLocalCodexRuntime(
     private val running: () -> Boolean,
@@ -280,7 +280,7 @@ internal class EtaLocalCodexRuntime(
                                 awaitingApproval.add(event.id)
                             }
                             is EtaLocalCodexEvent.Done -> result = event.text
-                            is EtaLocalCodexEvent.Limited -> throw EtaLocalCodexLimit(event.reason, event.text)
+                            is EtaLocalCodexEvent.Limited -> throw EtaLocalCodexLimit(event.reason, event.text, event.continuation)
                             is EtaLocalCodexEvent.Failed -> throw EtaLocalCodexFailure(event.reason)
                             EtaLocalCodexEvent.Interrupted -> throw CancellationException("Local console turn interrupted")
                             else -> Unit

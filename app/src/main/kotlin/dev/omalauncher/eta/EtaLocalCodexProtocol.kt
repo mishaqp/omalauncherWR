@@ -18,9 +18,9 @@ internal sealed interface EtaLocalCodexEvent {
     data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
     data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
-    data class Done(val text: String) : EtaLocalCodexEvent
+    data class Done(val text: String, val continuation: String? = null) : EtaLocalCodexEvent
     data object Compacted : EtaLocalCodexEvent
-    data class Limited(val reason: String, val text: String) : EtaLocalCodexEvent
+    data class Limited(val reason: String, val text: String, val continuation: String? = null) : EtaLocalCodexEvent
     data class Failed(val reason: String) : EtaLocalCodexEvent
     data object Interrupted : EtaLocalCodexEvent
 }
@@ -61,6 +61,8 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
     private val commands = mutableMapOf<String, String>()
     private val changes = mutableMapOf<String, FileChange>()
     private val texts = linkedMapOf<String, StringBuilder>()
+    private val rewrittenItems = mutableSetOf<String>()
+    private var textBeforeClarification = emptyMap<String, String>()
     private var finalItem: String? = null
     private var lastItem: String? = null
     private var textSize = 0
@@ -223,6 +225,10 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                     message.optJSONObject("error") != null -> false
                     acknowledged != null -> acknowledged == turnId
                     else -> null
+                }
+                if (accepted == true) {
+                    textBeforeClarification = texts.filterKeys { it !in rewrittenItems }.mapValues { it.value.toString() }
+                    lastItem = null
                 }
                 return listOf(EtaLocalCodexEvent.SteerResult(receipt, accepted))
             }
@@ -529,7 +535,10 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         if (accepted.isEmpty()) return limit()
         val buffer = previous ?: StringBuilder().also { texts[id] = it }
         val visible = if (complete) {
-            val suffix = if (accepted.startsWith(buffer)) accepted.substring(prior) else ""
+            val suffix = if (accepted.startsWith(buffer)) accepted.substring(prior) else {
+                rewrittenItems.add(id)
+                ""
+            }
             buffer.setLength(0)
             textSize -= prior
             suffix
@@ -562,7 +571,7 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
                     }
                 }
                 val result = finalItem?.let(texts::get)?.toString() ?: bufferedText()
-                events + end(EtaLocalCodexEvent.Done(result))
+                events + end(EtaLocalCodexEvent.Done(result, continuation(finalItem)))
             }
             else -> fail("turn_failed")
         }
@@ -705,9 +714,16 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
 
     private fun bufferedText(): String = texts.values.joinToString("\n\n")
 
+    private fun continuation(finalId: String? = null): String? {
+        if (textBeforeClarification.isEmpty()) return null
+        fun remaining(id: String): String = texts[id]?.toString().orEmpty().removePrefix(textBeforeClarification[id].orEmpty())
+        return finalId?.let(::remaining)?.takeIf(String::isNotBlank)
+            ?: texts.keys.map(::remaining).filter(String::isNotBlank).joinToString("\n\n")
+    }
+
     private fun limit(): List<EtaLocalCodexEvent> {
         state = State.Limited
-        return withSteerResult(EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, bufferedText()))
+        return withSteerResult(EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, bufferedText(), continuation()))
     }
 
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
@@ -719,6 +735,8 @@ internal class EtaLocalCodexProtocol(private val workshopOnly: Boolean = false, 
         commands.clear()
         changes.clear()
         texts.clear()
+        rewrittenItems.clear()
+        textBeforeClarification = emptyMap()
         return withSteerResult(event)
     }
 

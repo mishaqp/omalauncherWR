@@ -1382,6 +1382,7 @@ internal class EtaChatModel(
         publishDraft()
         runJob = viewModelScope.launch {
             val fragments = StringBuilder()
+            var precedingLocalText = ""
             var persisted = prior
             var runRevision: String? = null
             var outcome = EtaRunOutcome.Failed
@@ -1513,13 +1514,15 @@ internal class EtaChatModel(
                         return@launch
                     }
                     val localProfiles = profiles
-                    fun scrub(text: String): String = localProfiles.fold(text) { result, profile -> profile.redact(result) }
+                    fun scrub(text: String, preceding: String = ""): String =
+                        localProfiles.fold(text) { result, profile -> profile.redact(result, preceding) }
                     checkpoint(withPrompt, images = freshReference, initial = true)
                     val launcherSources = if (visualOnly || route.target != null) null else withContext(Dispatchers.IO) {
                         JSONArray(EtaOwlFiles(runtime.widgets.dir, null).launcherSources().map { it.json() })
                     }
                     val consoleContext = if (visualOnly) ETA_VISUAL_INSTRUCTIONS else
                         localHomeInstructions(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
+                    var continuation: String? = null
                     val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
                         scrub(consoleContext), prompt, outgoing,
                         agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
@@ -1547,8 +1550,12 @@ internal class EtaChatModel(
                                     if (sent != null) {
                                         if (event.accepted == true) {
                                             val row = EtaMessage("user", sent.text, liveClarification = true)
+                                            val preceding = streamed.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
                                             try {
-                                                checkpoint(persisted + row)
+                                                checkpoint(persisted + listOfNotNull(preceding, row))
+                                                precedingLocalText = (precedingLocalText + fragments).takeLast(ETA_CONSOLE_ANSWER_LIMIT)
+                                                fragments.clear()
+                                                streamed = ""
                                                 if (draft.trim() == sent.text) draft = ""
                                                 steerNotice = null
                                                 showLocalTranscript()
@@ -1568,7 +1575,7 @@ internal class EtaChatModel(
                                     if (event.delta.isNotEmpty()) {
                                         imageReceived()
                                         fragments.append(event.delta.etaTextPrefix((ETA_CONSOLE_ANSWER_LIMIT - fragments.length).coerceAtLeast(0)))
-                                        streamed = scrub(fragments.toString())
+                                        streamed = scrub(fragments.toString(), precedingLocalText)
                                         telemetry = telemetry?.copy(phase = EtaPhase.FirstText)
                                     }
                                 }
@@ -1603,9 +1610,16 @@ internal class EtaChatModel(
                                 }
                                 is EtaLocalCodexEvent.Limited -> {
                                     activeLocalTurn = false
-                                    if (event.text.isNotBlank()) streamed = scrub(event.text)
+                                    val partial = event.continuation ?: event.text
+                                    if (event.continuation != null || partial.isNotBlank()) {
+                                        streamed = scrub(partial, precedingLocalText)
+                                    }
                                 }
-                                is EtaLocalCodexEvent.Done, is EtaLocalCodexEvent.Failed, EtaLocalCodexEvent.Interrupted -> activeLocalTurn = false
+                                is EtaLocalCodexEvent.Done -> {
+                                    continuation = event.continuation
+                                    activeLocalTurn = false
+                                }
+                                is EtaLocalCodexEvent.Failed, EtaLocalCodexEvent.Interrupted -> activeLocalTurn = false
                                 is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models, is EtaLocalCodexEvent.Options,
                                 EtaLocalCodexEvent.Compacted -> Unit
                             }
@@ -1648,7 +1662,8 @@ internal class EtaChatModel(
                     if (answer.isBlank()) throw EtaLocalCodexFailure("empty_reply")
                     imageReceived()
                     if (visualOnly) latestVisualReview = id to answer.etaTextPrefix(1800)
-                    checkpoint(persisted + EtaMessage("assistant", answer))
+                    val reply = continuation?.let { scrub(it, precedingLocalText).etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT) } ?: answer
+                    if (reply.isNotBlank()) checkpoint(persisted + EtaMessage("assistant", reply))
                     turnResponse = answer
                     showLocalTranscript()
                     streamed = ""
@@ -1758,8 +1773,10 @@ internal class EtaChatModel(
                 when (failure) {
                     is EtaLocalCodexLimit -> {
                         outcome = EtaRunOutcome.Paused
-                        val partial = profiles.fold(failure.partialAnswer) { text, profile -> profile.redact(text) }
-                        if (partial.isNotBlank()) streamed = partial.etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
+                        val partial = profiles.fold(failure.continuation ?: failure.partialAnswer) { text, profile ->
+                            profile.redact(text, precedingLocalText)
+                        }
+                        if (failure.continuation != null || partial.isNotBlank()) streamed = partial.etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                         notice = when (failure.reason) {
                             "max_tokens" -> R.string.eta_qwen_token_limit
                             "max_turn_requests" -> R.string.eta_qwen_turn_limit

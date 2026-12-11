@@ -396,6 +396,76 @@ class EtaLocalCodexProtocolTest {
         assertEquals(3, wire.count { it.optString("method") == "turn/steer" })
     }
 
+    @Test fun onlyTheContinuationRemainsAfterEachConfirmedClarification() {
+        running()
+        started()
+        delta("Before. ")
+        acceptClarification("first")
+        assertEquals(listOf(EtaLocalCodexEvent.Text("Between. ")), delta("Between. "))
+        acceptClarification("second")
+        assertEquals(listOf(EtaLocalCodexEvent.Text("After.")), delta("After."))
+        item("completed", "type" to "agentMessage", "id" to "reply", "phase" to "final_answer",
+            "text" to "Before. Between. After.")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Before. Between. After.", continuation = "After.")), finished("completed"))
+    }
+
+    @Test fun aSeparateFinalAnswerCanRepeatWordsFromBeforeTheClarification() {
+        running()
+        started()
+        delta("Starting now.")
+        acceptClarification("first")
+        assertEquals(listOf(EtaLocalCodexEvent.Text("Starting now. Done.")), delta("Starting now. Done.", id = "final"))
+        item("completed", "type" to "agentMessage", "id" to "final", "phase" to "final_answer",
+            "text" to "Starting now. Done.")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Starting now. Done.", continuation = "Starting now. Done.")), finished("completed"))
+    }
+
+    @Test fun finishingWithOnlyTextAlreadyShownDoesNotRepeatItBelowTheClarification() {
+        running()
+        started()
+        delta("Already shown.")
+        acceptClarification("first")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Already shown.", continuation = "")), finished("completed"))
+    }
+
+    @Test fun aCorrectedItemThatWasNeverStreamedIsStillIncludedInTheFinalReply() {
+        running()
+        started()
+        delta("A draft.")
+        assertTrue(item("completed", "type" to "agentMessage", "id" to "reply", "phase" to "final_answer",
+            "text" to "The corrected answer.").isEmpty())
+        delta("Notes.", id = "other")
+        acceptClarification("first")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("The corrected answer.", continuation = "The corrected answer.")),
+            finished("completed"))
+    }
+
+    @Test fun aRejectedClarificationDoesNotCutTheReply() {
+        running()
+        started()
+        delta("First. ")
+        assertTrue(link.steer("declined", "Keep going"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult("declined", false)),
+            reply(wire.last().get("id"), obj("turnId" to "wrong")))
+        delta("Last.")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("First. Last.")), finished("completed"))
+    }
+
+    @Test fun outputLimitKeepsOnlyTheUnsavedContinuationForTheChat() {
+        running()
+        started()
+        val before = "a".repeat(ETA_CONSOLE_ANSWER_LIMIT - 2)
+        delta(before)
+        acceptClarification("first")
+        assertEquals(listOf(EtaLocalCodexEvent.Text("bb"),
+            EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, before + "bb", continuation = "bb")), delta("bbb"))
+    }
+
+    private fun acceptClarification(id: String) {
+        assertTrue(link.steer(id, "Add this"))
+        assertEquals(listOf(EtaLocalCodexEvent.SteerResult(id, true)), reply(wire.last().get("id"), obj("turnId" to turn)))
+    }
+
     private val probe = "e20477e3-48d0-4636-94bd-7a8a8dcf73f5"
     private val readOnly = obj("type" to "readOnly", "networkAccess" to false)
     private val fullSandbox = obj("type" to "dangerFullAccess")
