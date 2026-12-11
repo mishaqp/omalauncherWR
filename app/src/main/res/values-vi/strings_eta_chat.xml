@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">Trả lời kèm trích dẫn</string>
     <string name="eta_quote_jump">Chuyển đến tin nhắn được trích dẫn</string>
     <string name="eta_quote_remove">Bỏ trích dẫn</string>
+    <string name="eta_codex_starting">Đang khởi động Codex…</string>
+    <string name="eta_codex_sending">Đang gửi yêu cầu…</string>
+    <string name="eta_codex_waiting_for_model">Đang chờ mô hình phản hồi…</string>
+    <string name="eta_codex_network_retry">Đang kết nối lại · %1$d</string>
+    <string name="eta_codex_request_retry">Thử lại · %1$d</string>
 </resources>

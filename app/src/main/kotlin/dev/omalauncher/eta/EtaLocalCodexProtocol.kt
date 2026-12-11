@@ -6,10 +6,12 @@ import org.json.JSONObject
 internal const val ETA_LOCAL_STEER_LIMIT = 16_000
 
 internal sealed interface EtaLocalCodexEvent {
+    data class CodexOpening(val route: EtaCodexSessionOpen) : EtaLocalCodexEvent
     data object TurnSent : EtaLocalCodexEvent
     data object TurnAccepted : EtaLocalCodexEvent
-    data class TurnRetry(val issue: EtaDiagnosticsIssue?) : EtaLocalCodexEvent
+    data class TurnRetry(val issue: EtaDiagnosticsIssue?, val connection: EtaCodexConnectionError? = null) : EtaLocalCodexEvent
     data object TurnActive : EtaLocalCodexEvent
+    data object ModelActivity : EtaLocalCodexEvent
     data class QuestionAnswered(val question: EtaQuestionnaire, val answers: Map<Int, String>) : EtaLocalCodexEvent
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
     data class Ready(val threadId: String, val modelId: String? = null, val qwenOpen: EtaQwenSessionOpen? = null) : EtaLocalCodexEvent
@@ -25,7 +27,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class Done(val text: String, val continuation: String? = null) : EtaLocalCodexEvent
     data object Compacted : EtaLocalCodexEvent
     data class Limited(val reason: String, val text: String, val continuation: String? = null) : EtaLocalCodexEvent
-    data class Failed(val reason: String, val issue: EtaDiagnosticsIssue? = null) : EtaLocalCodexEvent
+    data class Failed(val reason: String, val issue: EtaDiagnosticsIssue? = null, val connection: EtaCodexConnectionError? = null) : EtaLocalCodexEvent
     data object Interrupted : EtaLocalCodexEvent
 }
 
@@ -56,6 +58,7 @@ internal class EtaLocalCodexProtocol(
     private var turnId = ""
     private val completedTurnIds = linkedSetOf<String>()
     private var turnActive = false
+    private var modelActivitySeen = false
     private var reusable = false
     private var unflushedTurn: Int? = null
     private var submittedSettings = EtaConsoleSettings()
@@ -114,6 +117,7 @@ internal class EtaLocalCodexProtocol(
         reusable = false
         turnId = ""
         turnActive = false
+        modelActivitySeen = false
         unflushedTurn = null
         submittedSteers.clear()
         earlyBytes = 0
@@ -347,10 +351,10 @@ internal class EtaLocalCodexProtocol(
             }
             val error = message.optJSONObject("error")
             if (call == COMPACT_START) return compactAcknowledgement(result, error)
-            val issue = EtaDiagnosticsIssue.fromCodexRpcError(error)
-                ?: EtaDiagnosticsIssue.TurnRejected.takeIf { call == "turn/start" && error != null }
+            val failure = EtaDiagnosticsIssue.codexRpcError(error)
+                ?: EtaCodexError(EtaDiagnosticsIssue.TurnRejected).takeIf { call == "turn/start" && error != null }
             val sent = turnWritten(id)
-            val events = response(call, result, issue)
+            val events = response(call, result, failure)
             return if (sent == null) events else listOf(sent) + events
         }
         val params = message.optJSONObject("params") ?: JSONObject()
@@ -441,23 +445,23 @@ internal class EtaLocalCodexProtocol(
         }
     }
 
-    private fun response(call: String, result: JSONObject?, issue: EtaDiagnosticsIssue?): List<EtaLocalCodexEvent> = when (call) {
+    private fun response(call: String, result: JSONObject?, failure: EtaCodexError?): List<EtaLocalCodexEvent> = when (call) {
         "initialize" -> {
-            if (result == null) fail("initialize_failed", issue) else {
+            if (result == null) fail("initialize_failed", failure) else {
                 write(obj("method" to "initialized").toString())
                 if (state == State.Preparing) state = State.Prepared else openInitialized()
                 emptyList()
             }
         }
-        "config/read" -> if (issue != null) fail("options_unavailable", issue) else {
+        "config/read" -> if (failure != null) fail("options_unavailable", failure) else {
             val config = result?.optJSONObject("config")
             options = EtaConsoleSettings(config?.optionId("model"), config?.optionId("model_reasoning_effort"), config?.optionId("service_tier"))
             listModels()
             emptyList()
         }
-        "probePermissions" -> if (issue != null) fail("permission_unavailable", issue) else probePermissions(result)
+        "probePermissions" -> if (failure != null) fail("permission_unavailable", failure) else probePermissions(result)
         "releasePermissionProbe" -> {
-            if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable", issue)
+            if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable", failure)
             else {
                 openTarget()
                 emptyList()
@@ -467,9 +471,9 @@ internal class EtaLocalCodexProtocol(
             val info = result?.optJSONObject("thread")
             val id = info?.opt("id") as? String
             if (result == null && expectedPermissions != null) {
-                fail("permission_unavailable", issue)
+                fail("permission_unavailable", failure)
             } else if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
-                fail(if (resume == null) "thread_failed" else "resume_failed", issue)
+                fail(if (resume == null) "thread_failed" else "resume_failed", failure)
             } else if (expectedPermissions?.matches(result) == false || workshopOnly &&
                 (result?.optJSONObject("sandbox")?.optString("type") != "readOnly" || result.opt("approvalPolicy") != "never")) {
                 fail("permission_unavailable")
@@ -486,7 +490,7 @@ internal class EtaLocalCodexProtocol(
             val turn = result?.optJSONObject("turn")
             val id = turn?.let { identifier(it, "id") }
             if (id == null) {
-                fail("turn_failed", issue ?: EtaDiagnosticsIssue.Protocol)
+                fail("turn_failed", failure ?: EtaCodexError(EtaDiagnosticsIssue.Protocol))
             } else {
                 turnId = id
                 state = State.Running
@@ -497,7 +501,7 @@ internal class EtaLocalCodexProtocol(
                     saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
             }
         }
-        "model/list" -> if (issue != null && (optionsOnly || configured != null)) fail("options_unavailable", issue) else catalogue(result)
+        "model/list" -> if (failure != null && (optionsOnly || configured != null)) fail("options_unavailable", failure) else catalogue(result)
         else -> emptyList()
     }
 
@@ -586,15 +590,20 @@ internal class EtaLocalCodexProtocol(
                 val delta = params.opt("delta") as? String ?: return emptyList()
                 agentText(item, delta, complete = false)
             }
+            "item/reasoning/summaryTextDelta" -> if (identifier(params, "itemId") != null &&
+                (params.opt("delta") as? String)?.isNotBlank() == true) modelActivity() else emptyList()
             "item/started", "item/completed" -> {
                 val item = params.optJSONObject("item") ?: return emptyList()
                 itemUpdate(item, method == "item/completed")
             }
             "error" -> {
-                val issue = EtaDiagnosticsIssue.fromCodexError(params.optJSONObject("error"))
+                val failure = EtaDiagnosticsIssue.codexError(params.optJSONObject("error"))
                 when (params.opt("willRetry")) {
-                    true -> listOf(EtaLocalCodexEvent.TurnRetry(issue))
-                    false -> fail("turn_failed", issue)
+                    true -> {
+                        modelActivitySeen = false
+                        listOf(EtaLocalCodexEvent.TurnRetry(failure?.issue, failure?.connection))
+                    }
+                    false -> fail("turn_failed", failure)
                     else -> emptyList()
                 }
             }
@@ -603,9 +612,16 @@ internal class EtaLocalCodexProtocol(
         }
     }
 
+    private fun modelActivity(): List<EtaLocalCodexEvent> {
+        if (stopping || modelActivitySeen) return emptyList()
+        modelActivitySeen = true
+        return listOf(EtaLocalCodexEvent.ModelActivity)
+    }
+
     private fun itemUpdate(item: JSONObject, done: Boolean): List<EtaLocalCodexEvent> {
         val id = identifier(item, "id") ?: return emptyList()
         val kind = item.optString("type")
+        if (kind == "reasoning") return if (done) emptyList() else modelActivity()
         if (kind == "agentMessage") {
             if (item.optString("phase") == "final_answer") finalItem = id
             val full = item.opt("text") as? String ?: return emptyList()
@@ -694,7 +710,7 @@ internal class EtaLocalCodexProtocol(
                 val result = finalItem?.let(texts::get)?.toString() ?: bufferedText()
                 events + end(EtaLocalCodexEvent.Done(result, continuation(finalItem)))
             }
-            else -> fail("turn_failed", EtaDiagnosticsIssue.fromCodexError(turn.optJSONObject("error")))
+            else -> fail("turn_failed", EtaDiagnosticsIssue.codexError(turn.optJSONObject("error")))
         }
     }
 
@@ -830,7 +846,8 @@ internal class EtaLocalCodexProtocol(
         return id
     }
 
-    private fun fail(reason: String, issue: EtaDiagnosticsIssue? = null) = end(EtaLocalCodexEvent.Failed(reason, issue))
+    private fun fail(reason: String, failure: EtaCodexError? = null) =
+        end(EtaLocalCodexEvent.Failed(reason, failure?.issue, failure?.connection))
 
     private fun bufferedText(): String = texts.values.joinToString("\n\n")
 
@@ -889,7 +906,8 @@ internal class EtaLocalCodexProtocol(
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
-        val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta", "item/started", "item/completed", "turn/completed", "error")
+        val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta",
+            "item/reasoning/summaryTextDelta", "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
     }
 }

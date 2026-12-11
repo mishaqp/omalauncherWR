@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">پاسخ با نقل‌قول</string>
     <string name="eta_quote_jump">رفتن به پیام نقل‌شده</string>
     <string name="eta_quote_remove">حذف نقل‌قول</string>
+    <string name="eta_codex_starting">در حال راه‌اندازی Codex…</string>
+    <string name="eta_codex_sending">در حال ارسال درخواست…</string>
+    <string name="eta_codex_waiting_for_model">در انتظار پاسخ مدل…</string>
+    <string name="eta_codex_network_retry">اتصال دوباره · %1$d</string>
+    <string name="eta_codex_request_retry">تلاش دوباره · %1$d</string>
 </resources>

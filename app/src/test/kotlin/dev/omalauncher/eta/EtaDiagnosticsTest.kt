@@ -109,7 +109,9 @@ class EtaDiagnosticsTest {
 
     @Test fun codexProgressAndAllowlistedFailuresSurviveJournalAndZipExport() {
         val run = request.copy(ended = 2_000, turnSent = 1_120, turnAccepted = 1_250, firstReply = 1_500,
-            retryCount = 2, retryIssue = EtaDiagnosticsIssue.Network, outcome = EtaRunOutcome.Failed)
+            retryCount = 2, retryIssue = EtaDiagnosticsIssue.Network, outcome = EtaRunOutcome.Failed,
+            codex = EtaCodexProgress(open = EtaCodexSessionOpen.ReusedThread, firstModelActivity = 1_400,
+                lastRetryConnection = EtaCodexConnectionError(EtaCodexConnectionCode.StreamConnectionFailed, null)))
         val secret = "untrusted diagnostic text or path"
         val failures = listOf(
             "contextWindowExceeded" to EtaDiagnosticsIssue.ContextLimit,
@@ -123,7 +125,7 @@ class EtaDiagnosticsTest {
         journal.setRecording(true)
         for ((index, sample) in failures.withIndex()) {
             val error = JSONObject().put("message", secret).put("codexErrorInfo", sample.first)
-            val issue = EtaDiagnosticsIssue.fromCodexError(error)
+            val issue = EtaDiagnosticsIssue.codexError(error)?.issue
             assertEquals(sample.second, issue)
             journal.record(UUID(0, index.toLong()), EtaDiagnosticRun.capture("1.19.0-oml.27", 155, 37,
                 EtaConsoleAgent.Codex, null, run, issue))
@@ -138,19 +140,46 @@ class EtaDiagnosticsTest {
         assertEquals(500L, last.getLong("first_reply_ms"))
         assertEquals(2, last.getInt("retry_count"))
         assertEquals("Network", last.getString("last_retry_issue"))
+        assertEquals("reused_thread", last.getString("codex_open"))
+        assertEquals(400L, last.getLong("first_model_activity_ms"))
+        assertEquals("responseStreamConnectionFailed", last.getString("last_retry_code"))
         assertFalse(archive.values.any { secret in it })
-        assertNull(EtaDiagnosticsIssue.fromCodexError(JSONObject().put("codexErrorInfo", secret)))
+        assertNull(EtaDiagnosticsIssue.codexError(JSONObject().put("codexErrorInfo", secret)))
     }
 
     @Test fun appServerErrorsUseStableCodesAndNeverUseTheErrorMessageAsEvidence() {
         fun error(code: Int, data: JSONObject = JSONObject()) = JSONObject().put("code", code)
             .put("message", "serverShuttingDown input_too_large").put("data", data)
-        assertEquals(EtaDiagnosticsIssue.Busy, EtaDiagnosticsIssue.fromCodexRpcError(error(-32001)))
+        assertEquals(EtaDiagnosticsIssue.Busy, EtaDiagnosticsIssue.codexRpcError(error(-32001))?.issue)
         assertEquals(EtaDiagnosticsIssue.CliUnavailable,
-            EtaDiagnosticsIssue.fromCodexRpcError(error(-32600, JSONObject().put("reason", "serverShuttingDown"))))
+            EtaDiagnosticsIssue.codexRpcError(error(-32600, JSONObject().put("reason", "serverShuttingDown")))?.issue)
         assertEquals(EtaDiagnosticsIssue.InputLimit,
-            EtaDiagnosticsIssue.fromCodexRpcError(error(-32602, JSONObject().put("input_error_code", "input_too_large"))))
-        assertNull(EtaDiagnosticsIssue.fromCodexRpcError(error(-32603)))
+            EtaDiagnosticsIssue.codexRpcError(error(-32602, JSONObject().put("input_error_code", "input_too_large")))?.issue)
+        assertNull(EtaDiagnosticsIssue.codexRpcError(error(-32603)))
+    }
+
+    @Test fun codexConnectionDetailsSurviveExportWithoutCopyingUntrustedFields() {
+        val saved = report(request.copy(ended = 2_000, outcome = EtaRunOutcome.Failed), EtaDiagnosticsIssue.Network).json()
+            .put("agent_cli", "codex")
+            .put("codex_open", "prewarmed")
+            .put("first_model_activity_ms", 300)
+            .put("retry_count", 1)
+            .put("last_retry_code", "responseStreamDisconnected")
+            .put("last_retry_http_status", 503)
+            .put("failure_code", "responseTooManyFailedAttempts")
+            .put("failure_http_status", "untrusted error text")
+        val row = checkNotNull(EtaDiagnosticRun.decode(saved))
+        val exported = JSONObject(unpack(EtaDiagnosticExport(row, emptyList())).getValue("last-run.json"))
+        assertEquals("prewarmed", exported.optString("codex_open"))
+        assertEquals(300L, exported.optLong("first_model_activity_ms", -1))
+        assertEquals("responseStreamDisconnected", exported.optString("last_retry_code"))
+        assertEquals(503, exported.optInt("last_retry_http_status"))
+        assertEquals("responseTooManyFailedAttempts", exported.optString("failure_code"))
+        assertFalse(exported.has("failure_http_status"))
+        saved.put("last_retry_code", "secret in unsupported error code")
+        val untrusted = checkNotNull(EtaDiagnosticRun.decode(saved)).json()
+        assertFalse(untrusted.has("last_retry_code"))
+        assertFalse(untrusted.has("last_retry_http_status"))
     }
 
     private fun report(run: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) =

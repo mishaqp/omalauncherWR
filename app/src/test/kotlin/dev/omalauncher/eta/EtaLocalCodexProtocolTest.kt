@@ -682,10 +682,24 @@ class EtaLocalCodexProtocolTest {
         assertFalse(link.answer(ask.id, true))
         val retry = read("error", scoped("willRetry" to true, "error" to obj("message" to "provider details",
             "codexErrorInfo" to obj("responseStreamDisconnected" to obj("httpStatusCode" to JSONObject.NULL)))))
-        assertEquals(listOf(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network)), retry)
+        assertEquals(listOf(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network,
+            EtaCodexConnectionError(EtaCodexConnectionCode.StreamDisconnected, null))), retry)
         assertTrue(read("error", scoped("turnId" to "foreign", "willRetry" to false)).isEmpty())
         assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed")), read("error", scoped("willRetry" to false)))
         assertTrue(finished("failed").isEmpty())
+    }
+
+    @Test fun aReasoningSummarySignalsActivityWithoutExposingTheSummaryOrAcceptingAnotherTurn() {
+        ready()
+        link.turn("hello", emptyList())
+        val request = wire.last().getInt("id")
+        val method = "item/reasoning/summaryTextDelta"
+        assertTrue(read(method, scoped("turnId" to "earlier", "itemId" to "old", "delta" to "irrelevant")).isEmpty())
+        assertTrue(read(method, scoped("itemId" to "summary", "delta" to "provider summary")).isEmpty())
+        val events = reply(request, obj("turn" to obj("id" to turn)))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.ModelActivity), events)
+        assertFalse(events.any { it is EtaLocalCodexEvent.Text || "provider summary" in it.toString() })
+        assertTrue(read(method, scoped("turnId" to "earlier", "itemId" to "old", "delta" to "irrelevant")).isEmpty())
     }
 
     @Test fun codexReportsARejectedStartWithNoAcceptanceOrSecondSend() {
@@ -703,6 +717,16 @@ class EtaLocalCodexProtocolTest {
         val failure = obj("id" to turn, "status" to "failed", "error" to obj("codexErrorInfo" to "contextWindowExceeded"))
         assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.ContextLimit)),
             read("turn/completed", obj("threadId" to thread, "turn" to failure)))
+    }
+
+    @Test fun aTerminalModelErrorKeepsItsHttpStatusAndOnlyTheKnownConnectionCode() {
+        running()
+        val error = obj("message" to "private provider data", "codexErrorInfo" to
+            obj("responseTooManyFailedAttempts" to obj("httpStatusCode" to 503)))
+        val events = read("error", scoped("willRetry" to false, "error" to error))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.ProviderUnavailable,
+            EtaCodexConnectionError(EtaCodexConnectionCode.RetryLimit, 503))), events)
+        assertTrue(finished("failed").isEmpty())
     }
 
     @Test fun openingAThreadReportsTheAppServerOverloadBeforeAnyTurnIsSent() {

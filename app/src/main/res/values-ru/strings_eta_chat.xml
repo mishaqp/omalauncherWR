@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">Ответить с цитатой</string>
     <string name="eta_quote_jump">Перейти к цитируемому сообщению</string>
     <string name="eta_quote_remove">Убрать цитату</string>
+    <string name="eta_codex_starting">Запускаю Codex…</string>
+    <string name="eta_codex_sending">Передаю запрос…</string>
+    <string name="eta_codex_waiting_for_model">Жду ответа модели…</string>
+    <string name="eta_codex_network_retry">Переподключение · %1$d</string>
+    <string name="eta_codex_request_retry">Повтор · %1$d</string>
 </resources>

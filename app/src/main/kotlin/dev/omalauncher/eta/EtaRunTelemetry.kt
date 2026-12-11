@@ -4,6 +4,18 @@ internal enum class EtaImageDelivery { Sending, Sent }
 
 internal const val ETA_CODEX_RETRY_COUNT_LIMIT = 255
 
+internal enum class EtaCodexSessionOpen(val wire: String) {
+    ColdStart("cold_start"), ColdResume("cold_resume"), Prewarmed("prewarmed"), ReusedThread("reused_thread"),
+}
+
+internal data class EtaCodexProgress(
+    val open: EtaCodexSessionOpen? = null,
+    val firstModelActivity: Long? = null,
+    val retrying: Boolean = false,
+    val lastRetryConnection: EtaCodexConnectionError? = null,
+    val failureConnection: EtaCodexConnectionError? = null,
+)
+
 internal data class EtaRunTelemetry(
     val began: Long,
     val ended: Long? = null,
@@ -21,13 +33,14 @@ internal data class EtaRunTelemetry(
     val turnAccepted: Long? = null,
     val retryCount: Int = 0,
     val retryIssue: EtaDiagnosticsIssue? = null,
+    val codex: EtaCodexProgress? = null,
 )
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
     fun millisAt(now: Long): Long = elapsedMillis + (activeSince?.let { (now - it).coerceAtLeast(0) } ?: 0L)
 }
 
-internal class EtaLocalRunTiming {
+internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
     var readyAt: Long? = null
         private set
     var turnSent: Long? = null
@@ -44,6 +57,8 @@ internal class EtaLocalRunTiming {
         private set
     var toolActivity: EtaToolActivityTime? = null
         private set
+    var codex: EtaCodexProgress? = initialCodex
+        private set
     private val activeTools = mutableSetOf<String>()
     private var waiting = false
     private var ended = false
@@ -51,6 +66,10 @@ internal class EtaLocalRunTiming {
     fun record(event: EtaLocalCodexEvent, now: Long): Boolean {
         if (ended) return false
         when (event) {
+            is EtaLocalCodexEvent.CodexOpening -> {
+                if (codex?.open != null) return false
+                codex = (codex ?: EtaCodexProgress()).copy(open = event.route)
+            }
             is EtaLocalCodexEvent.Ready -> {
                 if (readyAt != null) return false
                 readyAt = now
@@ -67,18 +86,28 @@ internal class EtaLocalRunTiming {
             is EtaLocalCodexEvent.TurnRetry -> {
                 retryCount = (retryCount + 1).coerceAtMost(ETA_CODEX_RETRY_COUNT_LIMIT)
                 retryIssue = event.issue
+                codex = (codex ?: EtaCodexProgress()).copy(retrying = true, lastRetryConnection = event.connection)
             }
+            EtaLocalCodexEvent.ModelActivity -> return recordModelActivity(now)
+            is EtaLocalCodexEvent.PlanUpdated -> return event.steps.isNotEmpty() && recordModelActivity(now)
             is EtaLocalCodexEvent.Text -> {
-                if (firstReply != null || event.delta.isBlank()) return false
+                if (event.delta.isBlank()) return false
+                val activityChanged = recordModelActivity(now)
+                if (firstReply != null) return activityChanged
                 firstReply = now
             }
             is EtaLocalCodexEvent.Activity -> {
-                val id = event.toolId ?: return false
+                val activityChanged = recordModelActivity(now)
+                val id = event.toolId ?: return activityChanged
                 val changed = if (event.completed) activeTools.remove(id) else activeTools.size < 256 && activeTools.add(id)
-                if (!changed) return false
+                if (!changed) return activityChanged
                 updateToolWindow(now)
             }
-            is EtaLocalCodexEvent.Done, is EtaLocalCodexEvent.Failed, is EtaLocalCodexEvent.Limited,
+            is EtaLocalCodexEvent.Failed -> {
+                codex = codex?.copy(failureConnection = event.connection)
+                finish(now)
+            }
+            is EtaLocalCodexEvent.Done, is EtaLocalCodexEvent.Limited,
             EtaLocalCodexEvent.Interrupted -> finish(now)
             else -> return false
         }
@@ -92,8 +121,16 @@ internal class EtaLocalRunTiming {
 
     fun finish(now: Long) {
         ended = true
+        if (codex?.retrying == true) codex = codex?.copy(retrying = false)
         activeTools.clear()
         updateToolWindow(now)
+    }
+
+    private fun recordModelActivity(now: Long): Boolean {
+        val state = codex ?: return false
+        if (state.firstModelActivity != null && !state.retrying) return false
+        codex = state.copy(firstModelActivity = state.firstModelActivity ?: now, retrying = false)
+        return true
     }
 
     private fun updateToolWindow(now: Long) {

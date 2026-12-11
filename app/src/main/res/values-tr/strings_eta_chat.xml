@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">Alıntıyla yanıtla</string>
     <string name="eta_quote_jump">Alıntılanan mesaja git</string>
     <string name="eta_quote_remove">Alıntıyı kaldır</string>
+    <string name="eta_codex_starting">Codex başlatılıyor…</string>
+    <string name="eta_codex_sending">İstek gönderiliyor…</string>
+    <string name="eta_codex_waiting_for_model">Modelin yanıtı bekleniyor…</string>
+    <string name="eta_codex_network_retry">Yeniden bağlanılıyor · %1$d</string>
+    <string name="eta_codex_request_retry">Yeniden deneniyor · %1$d</string>
 </resources>

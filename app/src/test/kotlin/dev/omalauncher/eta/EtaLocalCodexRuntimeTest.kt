@@ -300,7 +300,7 @@ class EtaLocalCodexRuntimeTest {
             assertEquals("Done.", answer)
             assertEquals(thread, ready.readText())
             assertTrue(exited.isFile)
-            assertEquals(listOf("Ready", "TurnSent", "TurnAccepted", "Text", "Done"), events)
+            assertEquals(listOf("CodexOpening", "Ready", "TurnSent", "TurnAccepted", "Text", "Done"), events)
         } finally { dir.deleteRecursively() }
     }
 
@@ -328,7 +328,7 @@ class EtaLocalCodexRuntimeTest {
             error("Expected the closed stdin to reject the write")
         } catch (failure: EtaLocalCodexFailure) { failure }
         assertEquals("write_failed", failure.reason)
-        assertEquals(listOf(EtaLocalCodexEvent.Ready(thread)), events)
+        assertEquals(listOf(EtaLocalCodexEvent.CodexOpening(EtaCodexSessionOpen.ColdStart), EtaLocalCodexEvent.Ready(thread)), events)
     }
 
     @Test fun typingKeepsTheSameIdleProcessAliveUntilTypingStops() = runBlocking {
@@ -368,9 +368,11 @@ class EtaLocalCodexRuntimeTest {
             assertEquals(1, processes.size)
             assertEquals(listOf("initialize", "initialized"), requests.readLines().map { JSONObject(it).getString("method") })
             val ready = mutableListOf<String>()
-            assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins") { ready += it.threadId })
-            assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei") { ready += it.threadId })
+            val routes = mutableListOf<EtaCodexSessionOpen>()
+            assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins", opened = { routes += it }) { ready += it.threadId })
+            assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei", opened = { routes += it }) { ready += it.threadId })
             assertEquals(listOf(thread, thread), ready)
+            assertEquals(listOf(EtaCodexSessionOpen.Prewarmed, EtaCodexSessionOpen.ReusedThread), routes)
             assertTrue(processes.single().isAlive)
             runtime.closeWarm()
             assertFalse(processes.single().isAlive)
@@ -490,10 +492,14 @@ class EtaLocalCodexRuntimeTest {
         directory: File, resume: String?, prompt: String, instructions: String = "Only the test context",
         settings: EtaConsoleSettings = EtaConsoleSettings(),
         launcherContext: String? = null,
+        opened: (EtaCodexSessionOpen) -> Unit = {},
         ready: (EtaLocalCodexEvent.Ready) -> Unit = {},
     ) = withTimeout(7_500) {
         run(chat, resume, directory.path, instructions, prompt, emptyList(),
-            onEvent = { if (it is EtaLocalCodexEvent.Ready) ready(it) }, approve = { error("Unexpected approval") },
+            onEvent = {
+                if (it is EtaLocalCodexEvent.Ready) ready(it)
+                if (it is EtaLocalCodexEvent.CodexOpening) opened(it.route)
+            }, approve = { error("Unexpected approval") },
             retainCodex = true, settings = settings, launcherContext = launcherContext)
     }
 

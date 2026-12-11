@@ -1526,8 +1526,10 @@ internal class EtaChatModel(
                 (it.attachmentNames - it.imageAttachmentNames.toSet()).isNotEmpty()
             } == true && outgoing.none { it is EtaAttachment.Text })
             .put("checkpointImagesNotRestored", resuming && etaCheckpointImageRequest(contextWindow.rows) != null && sentImages.isEmpty())
+        val localCodex = originalLocal?.agent == EtaConsoleAgent.Codex && !visualOnly
         val initialTelemetry = EtaRunTelemetry(submittedAt,
-            image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() })
+            image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() },
+            codex = EtaCodexProgress().takeIf { localCodex })
         val diagnostic = EtaDiagnostics.start(attachmentContext, originalLocal?.agent, current?.provider, initialTelemetry)
         var stopCause: EtaRunStopCause? = null
         val lease = EtaRunService.start(attachmentContext, entry, id) { cause ->
@@ -1573,6 +1575,7 @@ internal class EtaChatModel(
         publishDraft()
         runJob = viewModelScope.launch {
             val fragments = StringBuilder()
+            var localReply: EtaLocalReplyStream? = null
             var precedingLocalText = ""
             var persisted = prior
             var runRevision: String? = null
@@ -1585,14 +1588,14 @@ internal class EtaChatModel(
             var toolSerial = 0
             var conflict = false
             var acceptedConfig = current
-            val localTiming = originalLocal?.let { EtaLocalRunTiming() }
+            val localTiming = originalLocal?.let { EtaLocalRunTiming(initialTelemetry.codex) }
             val requestIndex = withPrompt.lastIndex
             fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
             fun publishTiming() {
                 val timing = localTiming ?: return
                 telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
                     toolActivity = timing.toolActivity, qwenOpen = timing.qwenOpen, turnSent = timing.turnSent,
-                    turnAccepted = timing.turnAccepted, retryCount = timing.retryCount, retryIssue = timing.retryIssue)
+                    turnAccepted = timing.turnAccepted, retryCount = timing.retryCount, retryIssue = timing.retryIssue, codex = timing.codex)
             }
             fun imageReceived() {
                 telemetry = telemetry?.let { if (it.image == EtaImageDelivery.Sending) it.copy(image = EtaImageDelivery.Sent) else it }
@@ -1724,17 +1727,19 @@ internal class EtaChatModel(
                     }
                     val homeContext = if (visualOnly) "" else
                         localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
-                    val localCodex = originalLocal.agent == EtaConsoleAgent.Codex && !visualOnly
                     val instructions = when {
                         visualOnly -> ETA_VISUAL_INSTRUCTIONS
                         localCodex -> ETA_CODEX_INSTRUCTIONS
                         else -> (ETA_CLI_BRIDGE + homeContext).etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)
                     }
+                    val replyStream = EtaLocalReplyStream(this) { text -> streamed = scrub(text, precedingLocalText) }
+                    localReply = replyStream
                     suspend fun appendDialogue(rows: List<EtaMessage>) {
+                        replyStream.flush()
                         val preceding = streamed.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
                         checkpoint(persisted + listOfNotNull(preceding) + rows)
-                        precedingLocalText = (precedingLocalText + fragments).takeLast(ETA_CONSOLE_ANSWER_LIMIT)
-                        fragments.clear()
+                        precedingLocalText = (precedingLocalText + replyStream.text).takeLast(ETA_CONSOLE_ANSWER_LIMIT)
+                        replyStream.clear()
                         streamed = ""
                         showLocalTranscript()
                     }
@@ -1768,7 +1773,8 @@ internal class EtaChatModel(
                                     activeLocalTurn = true
                                     imageReceived()
                                 }
-                                EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted -> Unit
+                                is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted,
+                                EtaLocalCodexEvent.ModelActivity -> Unit
                                 is EtaLocalCodexEvent.TurnRetry -> telemetry = telemetry?.copy(phase = EtaPhase.Requesting)
                                 is EtaLocalCodexEvent.SteerResult -> {
                                     val sent = pendingSteer?.takeIf { it.receiptId == event.receiptId }
@@ -1805,8 +1811,7 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Text -> {
                                     if (event.delta.isNotEmpty()) {
                                         imageReceived()
-                                        fragments.append(event.delta.etaTextPrefix((ETA_CONSOLE_ANSWER_LIMIT - fragments.length).coerceAtLeast(0)))
-                                        streamed = scrub(fragments.toString(), precedingLocalText)
+                                        replyStream.append(event.delta)
                                         telemetry = telemetry?.copy(phase = EtaPhase.FirstText)
                                     }
                                 }
@@ -1837,6 +1842,7 @@ internal class EtaChatModel(
                                 }
                                 is EtaLocalCodexEvent.Limited -> {
                                     activeLocalTurn = false
+                                    replyStream.flush()
                                     val partial = event.continuation ?: event.text
                                     if (event.continuation != null || partial.isNotBlank()) {
                                         streamed = scrub(partial, precedingLocalText)
@@ -1845,13 +1851,14 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Done -> {
                                     continuation = event.continuation
                                     activeLocalTurn = false
+                                    replyStream.flush()
                                 }
                                 is EtaLocalCodexEvent.Failed, EtaLocalCodexEvent.Interrupted -> activeLocalTurn = false
                                 is EtaLocalCodexEvent.Options -> if (visible && workspace == folder && originalLocal.agent == EtaConsoleAgent.Codex) {
                                     codexTurnCatalogue = event.catalogue
                                 }
-                                is EtaLocalCodexEvent.Approval, is EtaLocalCodexEvent.Models,
-                                EtaLocalCodexEvent.Compacted -> Unit
+                                is EtaLocalCodexEvent.Approval -> replyStream.flush()
+                                is EtaLocalCodexEvent.Models, EtaLocalCodexEvent.Compacted -> Unit
                             }
                             telemetry?.let { diagnostic.update(it) }
                         }, approve = { question ->
@@ -2019,6 +2026,7 @@ internal class EtaChatModel(
                 when (failure) {
                     is EtaLocalCodexLimit -> {
                         outcome = EtaRunOutcome.Paused
+                        localReply?.flush()
                         val partial = profiles.fold(failure.continuation ?: failure.partialAnswer) { text, profile ->
                             profile.redact(text, precedingLocalText)
                         }
@@ -2041,6 +2049,8 @@ internal class EtaChatModel(
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (!conflict) localReply?.flush()
+                    localReply?.clear()
                     if (localTiming != null) {
                         val now = SystemClock.elapsedRealtime()
                         localTiming.finish(now)
@@ -2102,7 +2112,9 @@ internal class EtaChatModel(
                             "ready_ms=$readyMs first_text_ms=$firstMs tool_activity_ms=${timing.toolActivity?.millisAt(endedAt)} " +
                             "turn_sent_ms=${timing.turnSent?.minus(timing.began)} turn_accepted_ms=${timing.turnAccepted?.minus(timing.began)} " +
                             "retry_count=${timing.retryCount} last_retry_issue=${timing.retryIssue?.name} issue=${issue?.name} " +
-                            "qwen_open=${timing.qwenOpen?.method}")
+                            "codex_open=${timing.codex?.open?.wire} first_model_activity_ms=${timing.codex?.firstModelActivity?.minus(timing.began)} " +
+                            "last_retry_code=${timing.codex?.lastRetryConnection?.code?.wire} " +
+                            "failure_code=${timing.codex?.failureConnection?.code?.wire} qwen_open=${timing.qwenOpen?.method}")
                     }
                     if (outcome == EtaRunOutcome.Completed) confirmQueuedDelivery()
                     val nextQueue = queuedMessage?.takeIf { it.shouldFollowRun(queueIdAtStart, outcome, visible) }

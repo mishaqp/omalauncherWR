@@ -19,6 +19,24 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal enum class EtaCodexConnectionCode(val wire: String) {
+    HttpConnectionFailed("httpConnectionFailed"),
+    StreamConnectionFailed("responseStreamConnectionFailed"),
+    StreamDisconnected("responseStreamDisconnected"),
+    RetryLimit("responseTooManyFailedAttempts"),
+}
+
+internal data class EtaCodexConnectionError(val code: EtaCodexConnectionCode, val httpStatus: Int?) {
+    companion object {
+        fun decode(code: Any?, status: Any?): EtaCodexConnectionError? {
+            val known = EtaCodexConnectionCode.entries.firstOrNull { it.wire == code } ?: return null
+            return EtaCodexConnectionError(known, (status as? Int)?.takeIf { it in 400..599 })
+        }
+    }
+}
+
+internal data class EtaCodexError(val issue: EtaDiagnosticsIssue, val connection: EtaCodexConnectionError? = null)
+
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
     Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
@@ -35,14 +53,17 @@ internal enum class EtaDiagnosticsIssue {
             else -> Other
         }
 
-        fun fromCodexError(error: JSONObject?): EtaDiagnosticsIssue? {
-            val info = error?.opt("codexErrorInfo") ?: error?.optJSONObject("data")?.opt("codexErrorInfo")
+        fun codexError(error: JSONObject?): EtaCodexError? {
+            val info = error?.opt("codexErrorInfo")?.takeUnless { it == JSONObject.NULL }
+                ?: error?.optJSONObject("data")?.opt("codexErrorInfo")
             val kind = when (info) {
                 is String -> info
                 is JSONObject -> info.keys().asSequence().singleOrNull()
                 else -> null
             } ?: return null
-            return when (kind) {
+            val connection = EtaCodexConnectionError.decode(kind, (info as? JSONObject)?.optJSONObject(kind)?.opt("httpStatusCode"))
+            if (connection != null) return EtaCodexError(connection.httpStatus?.let(::fromHttpStatus) ?: Network, connection)
+            val issue = when (kind) {
                 "contextWindowExceeded" -> ContextLimit
                 "sessionBudgetExceeded", "usageLimitExceeded", "apiKeySpendLimitExceeded", "projectSpendLimitExceeded",
                 "organizationSpendLimitExceeded", "rateLimitExceeded" -> RateLimit
@@ -54,23 +75,22 @@ internal enum class EtaDiagnosticsIssue {
                 "badRequest" -> ProviderRejected
                 "threadRollbackFailed" -> Resume
                 "activeTurnNotSteerable" -> Busy
-                "httpConnectionFailed", "responseStreamConnectionFailed", "responseStreamDisconnected", "responseTooManyFailedAttempts" ->
-                    ((info as? JSONObject)?.optJSONObject(kind)?.opt("httpStatusCode") as? Int)
-                        ?.takeIf { it in 400..599 }?.let(::fromHttpStatus) ?: Network
-                else -> null
+                else -> return null
             }
+            return EtaCodexError(issue)
         }
 
-        fun fromCodexRpcError(error: JSONObject?): EtaDiagnosticsIssue? {
+        fun codexRpcError(error: JSONObject?): EtaCodexError? {
             if (error == null) return null
-            fromCodexError(error)?.let { return it }
+            codexError(error)?.let { return it }
             val data = error.optJSONObject("data")
-            return when {
+            val issue = when {
                 error.opt("code") == -32001 -> Busy
                 data?.opt("reason") == "serverShuttingDown" -> CliUnavailable
                 data?.opt("input_error_code") == "input_too_large" -> InputLimit
-                else -> null
+                else -> return null
             }
+            return EtaCodexError(issue)
         }
 
         fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
@@ -114,6 +134,10 @@ internal data class EtaDiagnosticRun(
     val turnAcceptedMs: Long? = null,
     val retryCount: Int = 0,
     val retryIssue: EtaDiagnosticsIssue? = null,
+    val codexOpen: EtaCodexSessionOpen? = null,
+    val firstModelActivityMs: Long? = null,
+    val lastRetryConnection: EtaCodexConnectionError? = null,
+    val failureConnection: EtaCodexConnectionError? = null,
 ) {
     fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
         .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
@@ -122,6 +146,9 @@ internal data class EtaDiagnosticRun(
         .putOpt("tool_activity_ms", toolMs).putOpt("qwen_open", qwenRoute?.method)
         .putOpt("turn_sent_ms", turnSentMs).putOpt("turn_accepted_ms", turnAcceptedMs)
         .putOpt("retry_count", retryCount.takeIf { it > 0 }).putOpt("last_retry_issue", retryIssue?.name)
+        .putOpt("codex_open", codexOpen?.wire).putOpt("first_model_activity_ms", firstModelActivityMs)
+        .putOpt("last_retry_code", lastRetryConnection?.code?.wire).putOpt("last_retry_http_status", lastRetryConnection?.httpStatus)
+        .putOpt("failure_code", failureConnection?.code?.wire).putOpt("failure_http_status", failureConnection?.httpStatus)
 
     companion object {
         private val versionPattern = Regex("[a-zA-Z0-9._+\\-]{1,48}")
@@ -132,11 +159,12 @@ internal data class EtaDiagnosticRun(
         ): EtaDiagnosticRun {
             fun stamp(time: Long?): Long? = time?.minus(telemetry.began)?.coerceAtLeast(0)
             val now = telemetry.ended ?: observedAt
+            val codex = telemetry.codex.takeIf { cli == EtaConsoleAgent.Codex }
             return EtaDiagnosticRun(version.takeIf(versionPattern::matches) ?: "unknown", versionCode, androidSdk,
                 cli, api.takeIf { cli == null }, telemetry.phase, telemetry.outcome, issue, stamp(now) ?: 0L,
                 stamp(telemetry.agentReady), stamp(telemetry.firstReply), telemetry.toolActivity?.millisAt(now), telemetry.qwenOpen,
                 stamp(telemetry.turnSent), stamp(telemetry.turnAccepted), telemetry.retryCount.coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT),
-                telemetry.retryIssue)
+                telemetry.retryIssue, codex?.open, stamp(codex?.firstModelActivity), codex?.lastRetryConnection, codex?.failureConnection)
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -147,14 +175,20 @@ internal data class EtaDiagnosticRun(
             val phase = EtaPhase.entries.firstOrNull { it.name == json.opt("phase") } ?: return null
             fun millis(key: String) = json.optLong(key, -1).takeIf { it >= 0 }
             val retries = json.optInt("retry_count", 0).coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT)
-            return EtaDiagnosticRun(version, code, sdk, EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") },
+            val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") }
+            val codex = cli == EtaConsoleAgent.Codex
+            return EtaDiagnosticRun(version, code, sdk, cli,
                 EtaProviderId.entries.firstOrNull { it.name == json.opt("api_provider") }, phase,
                 EtaRunOutcome.entries.firstOrNull { it.name == json.opt("outcome") },
                 EtaDiagnosticsIssue.entries.firstOrNull { it.name == json.opt("issue") }, millis("elapsed_ms") ?: return null,
                 millis("agent_ready_ms"), millis("first_reply_ms"), millis("tool_activity_ms"),
                 EtaQwenSessionOpen.entries.firstOrNull { it.method == json.opt("qwen_open") },
                 millis("turn_sent_ms"), millis("turn_accepted_ms"), retries,
-                EtaDiagnosticsIssue.entries.firstOrNull { retries > 0 && it.name == json.opt("last_retry_issue") })
+                EtaDiagnosticsIssue.entries.firstOrNull { retries > 0 && it.name == json.opt("last_retry_issue") },
+                EtaCodexSessionOpen.entries.firstOrNull { codex && it.wire == json.opt("codex_open") },
+                millis("first_model_activity_ms").takeIf { codex },
+                EtaCodexConnectionError.decode(json.opt("last_retry_code"), json.opt("last_retry_http_status")).takeIf { codex && retries > 0 },
+                EtaCodexConnectionError.decode(json.opt("failure_code"), json.opt("failure_http_status")).takeIf { codex })
         }
     }
 }

@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">Balas dengan kutipan</string>
     <string name="eta_quote_jump">Lompat ke pesan yang dikutip</string>
     <string name="eta_quote_remove">Hapus kutipan</string>
+    <string name="eta_codex_starting">Memulai Codex…</string>
+    <string name="eta_codex_sending">Mengirim permintaan…</string>
+    <string name="eta_codex_waiting_for_model">Menunggu jawaban model…</string>
+    <string name="eta_codex_network_retry">Menyambung kembali · %1$d</string>
+    <string name="eta_codex_request_retry">Percobaan ulang · %1$d</string>
 </resources>

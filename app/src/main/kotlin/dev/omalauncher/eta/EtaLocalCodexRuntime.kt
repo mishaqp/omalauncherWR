@@ -188,9 +188,14 @@ internal class EtaLocalCodexRuntime(
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
         val caller = currentCoroutineContext().minusKey(Job)
         val noTools = visualOnly || workshopOnly
+        val coldRoute = if (resume == null) EtaCodexSessionOpen.ColdStart else EtaCodexSessionOpen.ColdResume
+        suspend fun onOpening(route: EtaCodexSessionOpen) {
+            withContext(caller) { onEvent(EtaLocalCodexEvent.CodexOpening(route)) }
+        }
         if (retainCodex && agent == EtaConsoleAgent.Codex && !noTools) {
             val scope = WarmScope(conversationId, folder)
-            return withWarmCodex(scope, warmGeneration.get(), resume, instructions, inheritApprovalOnResume, fullAccess, settings) { codex, initialReady ->
+            return withWarmCodex(scope, warmGeneration.get(), resume, instructions, inheritApprovalOnResume, fullAccess, settings,
+                ::onOpening) { codex, initialReady ->
                 pump(codex.agent.pipes, codex.protocol, caller, { event ->
                     if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                     onEvent(event)
@@ -202,6 +207,7 @@ internal class EtaLocalCodexRuntime(
         closeWarm()
         return withAgent(conversationId, folder, agent, visualOnly = visualOnly || workshopOnly && agent == EtaConsoleAgent.Qwen,
             workshopOnly = workshopOnly) { pipes, protocol ->
+            if (agent == EtaConsoleAgent.Codex && !noTools) onOpening(coldRoute)
             safeProtocol {
                 protocol.open(if (noTools) null else resume, folder, instructions,
                     inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
@@ -220,6 +226,7 @@ internal class EtaLocalCodexRuntime(
         inheritApprovalOnResume: Boolean,
         fullAccess: Boolean,
         settings: EtaConsoleSettings,
+        onOpening: suspend (EtaCodexSessionOpen) -> Unit,
         operation: suspend (WarmCodex, EtaLocalCodexEvent.Ready?) -> String,
     ): String = withContext(Dispatchers.IO) {
         val restoreFromGuest = resume != null && inheritApprovalOnResume && !fullAccess
@@ -251,6 +258,12 @@ internal class EtaLocalCodexRuntime(
         }
         var reusable = false
         try {
+            onOpening(when {
+                codex.thread != null -> EtaCodexSessionOpen.ReusedThread
+                codex.initialization != null -> EtaCodexSessionOpen.Prewarmed
+                resume != null -> EtaCodexSessionOpen.ColdResume
+                else -> EtaCodexSessionOpen.ColdStart
+            })
             val initialReady = safeProtocol {
                 if (codex.thread != null) codex.protocol.reopen(checkNotNull(resume))
                 else {

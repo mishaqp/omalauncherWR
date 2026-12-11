@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">引用して返信</string>
     <string name="eta_quote_jump">引用元のメッセージへ移動</string>
     <string name="eta_quote_remove">引用を削除</string>
+    <string name="eta_codex_starting">Codex を起動中…</string>
+    <string name="eta_codex_sending">リクエストを送信中…</string>
+    <string name="eta_codex_waiting_for_model">モデルの応答を待機中…</string>
+    <string name="eta_codex_network_retry">再接続中 · %1$d</string>
+    <string name="eta_codex_request_retry">再試行 · %1$d</string>
 </resources>

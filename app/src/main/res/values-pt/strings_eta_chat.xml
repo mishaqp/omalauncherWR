@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">Responder com citação</string>
     <string name="eta_quote_jump">Ir para a mensagem citada</string>
     <string name="eta_quote_remove">Remover a citação</string>
+    <string name="eta_codex_starting">Iniciando o Codex…</string>
+    <string name="eta_codex_sending">Enviando a solicitação…</string>
+    <string name="eta_codex_waiting_for_model">Aguardando o modelo…</string>
+    <string name="eta_codex_network_retry">Reconectando · %1$d</string>
+    <string name="eta_codex_request_retry">Nova tentativa · %1$d</string>
 </resources>

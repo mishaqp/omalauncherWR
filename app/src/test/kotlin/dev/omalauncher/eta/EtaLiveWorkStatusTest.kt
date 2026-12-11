@@ -43,4 +43,26 @@ class EtaLiveWorkStatusTest {
             assertEquals(working, etaLiveWorkStatus(null, run, listOf(completed), waitingForUser = false, hasVisibleText = false))
         }
     }
+
+    @Test fun codexShowsItsActualStartupDeliveryAndModelWaitStages() {
+        val starting = EtaRunTelemetry(began = 1, codex = EtaCodexProgress())
+        val sending = starting.copy(agentReady = 2)
+        val accepted = sending.copy(turnAccepted = 3)
+        val thinking = accepted.copy(codex = EtaCodexProgress(firstModelActivity = 4))
+        fun status(run: EtaRunTelemetry) = etaLiveWorkStatus(null, run, emptyList(), waitingForUser = false, hasVisibleText = false)
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_starting), status(starting))
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_sending), status(sending))
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_waiting_for_model), status(accepted))
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_chat_status_running), status(thinking))
+    }
+
+    @Test fun codexNetworkRetryOverridesOldTextWithTheObservedAttemptCount() {
+        val run = EtaRunTelemetry(began = 1, agentReady = 2, turnAccepted = 3, firstReply = 4,
+            retryCount = 3, retryIssue = EtaDiagnosticsIssue.Network, codex = EtaCodexProgress(retrying = true))
+        val retry = etaLiveWorkStatus(plan, run, emptyList(), waitingForUser = false, hasVisibleText = true)
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_network_retry, 3), retry)
+        val overloaded = etaLiveWorkStatus(plan, run.copy(retryIssue = EtaDiagnosticsIssue.ProviderUnavailable), emptyList(),
+            waitingForUser = false, hasVisibleText = true)
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_request_retry, 3), overloaded)
+    }
 }

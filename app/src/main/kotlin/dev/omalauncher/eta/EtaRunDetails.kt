@@ -25,7 +25,7 @@ internal fun etaTurnStatusResource(outcome: EtaRunOutcome?): Int? = when (outcom
 }
 
 internal sealed interface EtaLiveWorkStatus {
-    data class Label(@StringRes val resource: Int) : EtaLiveWorkStatus
+    data class Label(@StringRes val resource: Int, val attempt: Int? = null) : EtaLiveWorkStatus
     data class Step(val text: String) : EtaLiveWorkStatus
     data class Tool(val card: EtaToolCard) : EtaLiveWorkStatus
 }
@@ -34,6 +34,11 @@ internal fun etaLiveWorkStatus(
     plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards: List<EtaToolCard>, waitingForUser: Boolean, hasVisibleText: Boolean,
 ): EtaLiveWorkStatus {
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
+    val codex = run?.codex
+    if (run != null && codex?.retrying == true) {
+        val label = if (run.retryIssue == EtaDiagnosticsIssue.Network) R.string.eta_codex_network_retry else R.string.eta_codex_request_retry
+        return EtaLiveWorkStatus.Label(label, run.retryCount)
+    }
     cards.lastOrNull { it.status == EtaToolStatus.Running }?.let { return EtaLiveWorkStatus.Tool(it) }
     if (run?.phase == EtaPhase.FirstText && (hasVisibleText || run.firstReply != null)) {
         return EtaLiveWorkStatus.Label(R.string.eta_chat_model_replying)
@@ -43,6 +48,12 @@ internal fun etaLiveWorkStatus(
     return EtaLiveWorkStatus.Label(when {
         hasVisibleText && run == null -> R.string.eta_chat_model_replying
         hasVisibleText || run?.firstReply != null -> R.string.eta_chat_status_running
+        run != null && codex != null -> when {
+            run.agentReady == null -> R.string.eta_codex_starting
+            run.turnAccepted == null -> R.string.eta_codex_sending
+            codex.firstModelActivity == null -> R.string.eta_codex_waiting_for_model
+            else -> R.string.eta_chat_status_running
+        }
         run?.image == EtaImageDelivery.Sending -> R.string.eta_chat_image_sending
         run?.image == EtaImageDelivery.Sent -> R.string.eta_chat_image_sent_wait
         else -> R.string.eta_chat_status_running
@@ -59,7 +70,7 @@ internal fun etaTurnStatusText(plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards:
 
 @Composable
 internal fun EtaLiveWorkStatus.text(): String = when (this) {
-    is EtaLiveWorkStatus.Label -> stringResource(resource)
+    is EtaLiveWorkStatus.Label -> if (attempt == null) stringResource(resource) else stringResource(resource, attempt)
     is EtaLiveWorkStatus.Step -> text
     is EtaLiveWorkStatus.Tool -> when (card.name) {
         "arch_read_file", "owl_read" -> stringResource(R.string.eta_run_reading_file)

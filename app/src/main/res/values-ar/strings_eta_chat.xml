@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">الرد باقتباس</string>
     <string name="eta_quote_jump">الانتقال إلى الرسالة المقتبسة</string>
     <string name="eta_quote_remove">إزالة الاقتباس</string>
+    <string name="eta_codex_starting">جارٍ تشغيل Codex…</string>
+    <string name="eta_codex_sending">جارٍ إرسال الطلب…</string>
+    <string name="eta_codex_waiting_for_model">في انتظار ردّ النموذج…</string>
+    <string name="eta_codex_network_retry">إعادة الاتصال · %1$d</string>
+    <string name="eta_codex_request_retry">إعادة المحاولة · %1$d</string>
 </resources>

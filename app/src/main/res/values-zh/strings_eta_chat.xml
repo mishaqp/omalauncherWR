@@ -351,4 +351,9 @@
     <string name="eta_quote_reply">引用回复</string>
     <string name="eta_quote_jump">跳转到引用的消息</string>
     <string name="eta_quote_remove">移除引用</string>
+    <string name="eta_codex_starting">正在启动 Codex…</string>
+    <string name="eta_codex_sending">正在发送请求…</string>
+    <string name="eta_codex_waiting_for_model">正在等待模型回复…</string>
+    <string name="eta_codex_network_retry">正在重新连接 · %1$d</string>
+    <string name="eta_codex_request_retry">正在重试 · %1$d</string>
 </resources>

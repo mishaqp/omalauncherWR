@@ -93,6 +93,29 @@ class EtaLocalRunTimingTest {
         assertEquals(EtaDiagnosticsIssue.Network, run.retryIssue)
     }
 
+    @Test fun codexRetryClearsOnModelActivityAndFirstTextKeepsItsOwnTime() {
+        val run = EtaLocalRunTiming(EtaCodexProgress())
+        val reason = EtaCodexConnectionError(EtaCodexConnectionCode.StreamConnectionFailed, null)
+        run.record(EtaLocalCodexEvent.CodexOpening(EtaCodexSessionOpen.ReusedThread), 10)
+        run.record(EtaLocalCodexEvent.TurnAccepted, 20)
+        assertNull(run.codex?.firstModelActivity)
+        run.record(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network, reason), 30)
+        assertEquals(true, run.codex?.retrying)
+        run.record(EtaLocalCodexEvent.ModelActivity, 40)
+        assertEquals(40L, run.codex?.firstModelActivity)
+        assertEquals(false, run.codex?.retrying)
+        assertNull(run.firstReply)
+        run.record(EtaLocalCodexEvent.Text("First visible reply"), 50)
+        run.record(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network, reason), 60)
+        run.record(EtaLocalCodexEvent.Text("More text"), 70)
+        assertEquals(false, run.codex?.retrying)
+        assertEquals(40L, run.codex?.firstModelActivity)
+        assertEquals(50L, run.firstReply)
+        assertEquals(2, run.retryCount)
+        assertEquals(reason, run.codex?.lastRetryConnection)
+        assertEquals(EtaCodexSessionOpen.ReusedThread, run.codex?.open)
+    }
+
     private fun tool(id: String, completed: Boolean = false) =
         EtaLocalCodexEvent.Activity("commandExecution", "", completed, toolId = id)
 }
