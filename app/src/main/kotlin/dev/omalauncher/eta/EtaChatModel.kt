@@ -325,7 +325,7 @@ internal class EtaChatModel(
                 savedDraft = composer
                 val key = etaLegacyComposerKey(entry.target, activeConversationId)
                 val legacyText = if (composer == null && (activeConversationId != null || seed.restoreLegacyDraft)) {
-                    drafts.getString(key, null)?.etaTextPrefix(ETA_PROMPT_LIMIT).orEmpty()
+                    drafts.getString(key, null)?.etaPromptPrefix().orEmpty()
                 } else ""
                 legacyDraftKey = key.takeIf { legacyText.isNotEmpty() }
                 val initial = seed.initialDraft.takeIf { revision == null && composer == null }
@@ -1108,7 +1108,7 @@ internal class EtaChatModel(
     fun steer() {
         if (!canSteer) return
         val text = draft.trim()
-        if (text.isEmpty() || text.length > ETA_PROMPT_LIMIT) return
+        if (text.isEmpty() || !text.etaPromptFits()) return
         if (credentials.any { it.hasSecretIn(text) || it.hasSecretIn(quote?.excerpt.orEmpty()) }) {
             steerNotice = R.string.eta_chat_key_in_message
             return
@@ -1424,7 +1424,7 @@ internal class EtaChatModel(
     }
 
     fun updateDraft(value: String, fromTyping: Boolean = false) {
-        if ((!canEditAttachments && !compactingInCodex) || value.length > ETA_PROMPT_LIMIT) return
+        if ((!canEditAttachments && !compactingInCodex) || !value.etaPromptFits()) return
         draft = value
         if (!fromTyping || !visible || !canChooseOptions || !archAvailable || value.isBlank()) return
         localChat?.let(::prepareConsole)
@@ -1464,7 +1464,7 @@ internal class EtaChatModel(
     fun appendTemplate(prompt: String) {
         if (!canChooseOptions) return
         val next = if (draft.isBlank()) prompt else draft.trimEnd() + "\n\n" + prompt
-        if (next.length <= ETA_PROMPT_LIMIT) draft = next
+        if (next.etaPromptFits()) draft = next
     }
 
     fun saveDraft() {

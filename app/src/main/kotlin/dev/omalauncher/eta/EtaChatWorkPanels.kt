@@ -178,7 +178,7 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
             item { EtaWorkHint(R.string.eta_context_explain) }
             item {
                 EtaField(text, { changed ->
-                    if (changed.length <= ETA_CONTEXT_BRIEF_LIMIT) {
+                    if (changed.etaPromptFits()) {
                         text = changed
                         problem = null
                     } else problem = R.string.eta_chat_input_limit
@@ -326,7 +326,7 @@ private fun EtaHandoffFlow(
                 }
                 item {
                     EtaField(text, { value ->
-                        if (value.length <= ETA_CONTEXT_BRIEF_LIMIT) {
+                        if (value.etaPromptFits()) {
                             text = value
                             error = null
                         } else error = R.string.eta_chat_input_limit

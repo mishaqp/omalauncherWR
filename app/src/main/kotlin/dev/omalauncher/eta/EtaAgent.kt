@@ -96,12 +96,12 @@ internal class EtaAgent(
             require(config.apiKey.isNotBlank() && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
         }
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
-        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024) { "Message is empty or too long" }
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT) { "Message is empty or too long" }
 
         val messages = withContext(Dispatchers.Default) {
             val rows = JSONArray().put(message("system", systemPrompt))
             if (systemContext.isNotBlank()) rows.put(message("system", systemContext.take(16 * 1024)))
-            if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(24 * 1024)))
+            if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)))
             AgentConversationCodec.restore(history, config.provider).forEach(rows::put)
             val wirePrompt = quote?.promptWith(prompt) ?: prompt
             rows.put(if (attachments.isEmpty()) message("user", wirePrompt) else etaAttachmentMessage(wirePrompt, attachments, config.provider))

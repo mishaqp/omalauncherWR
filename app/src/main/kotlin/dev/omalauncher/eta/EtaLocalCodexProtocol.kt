@@ -3,7 +3,7 @@ package dev.omalauncher.eta
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val ETA_LOCAL_STEER_LIMIT = 16_000
+internal const val ETA_LOCAL_STEER_LIMIT = ETA_PROMPT_UTF16_LIMIT + 5 * 1024
 internal const val ETA_CODEX_PENDING_APPROVAL_LIMIT = 16
 
 internal sealed interface EtaLocalCodexEvent {
@@ -241,7 +241,7 @@ internal class EtaLocalCodexProtocol(
     @Synchronized
     override fun turn(prompt: String, attachments: List<EtaAttachment>, model: String?, effort: EtaReasoningEffort?) {
         check(state == State.Ready && !stopping && !compactionOnly)
-        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT)
         require(model == null || model in models)
         require(effort == null || effort in models[model]?.reasoning?.levels.orEmpty())
         sendTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
@@ -289,7 +289,7 @@ internal class EtaLocalCodexProtocol(
     private fun sendTurn(
         prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings, launcherContext: String? = null,
     ) {
-        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= 64 * 1024)
+        require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT)
         val content = etaAttachmentMessage(prompt, attachments, EtaProviderId.CODEX).get("content")
         val input = JSONArray()
         if (content is String) input.put(obj("type" to "text", "text" to content))
