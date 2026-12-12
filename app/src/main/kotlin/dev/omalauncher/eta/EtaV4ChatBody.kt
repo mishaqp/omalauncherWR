@@ -226,12 +226,12 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         if (expanded && hasDetails) {
                             Column(Modifier.fillMaxWidth().padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 plan?.let { EtaTurnPlanSteps(it) }
-                                for ((toolIndex, tool) in cards.withIndex()) EtaToolActivity(tool, focused = toolIndex == focusedTool)
+                                EtaActivityPanel(cards, focusedTool)
                                 requestRun?.let { EtaRunMetrics(it) }
                                 if (review != null) {
                                     val detail = model.lastStep?.let { step ->
                                         val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
-                                        stringResource(label, step.label)
+                                        stringResource(label, etaCheckpointLabel(step.label))
                                     }
                                     EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search, detail = detail, onClick = review)
                                 }
@@ -416,51 +416,7 @@ private fun EtaActivityJournal(cards: List<EtaToolCard>, focusedTool: Int? = nul
         }
         if (expanded) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                for ((index, tool) in cards.withIndex()) EtaToolActivity(tool, focused = index == focusedTool)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun EtaToolActivity(tool: EtaToolCard, focused: Boolean = false) {
-    val colors = etaUi
-    val color = when (tool.status) {
-        EtaToolStatus.Running -> colors.accent
-        EtaToolStatus.Done -> colors.success
-        EtaToolStatus.Failed -> colors.danger
-        else -> colors.secondary
-    }
-    val output = remember(tool.text) { tool.text?.takeIf(String::isNotBlank)?.let(::formatEtaToolOutput) }
-    var expanded by rememberSaveable(tool.name) { mutableStateOf(false) }
-    LaunchedEffect(focused) { if (focused) expanded = true }
-    val action = if (output == null) Modifier else {
-        val label = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
-        Modifier.clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
-    }
-    val highlight = if (focused) Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp)) else Modifier
-    Column(Modifier.fillMaxWidth().then(highlight)) {
-        Row(
-            Modifier.fillMaxWidth().then(action).heightIn(min = if (output == null) 28.dp else 48.dp)
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val icon = when (tool.status) {
-                EtaToolStatus.Running -> null
-                EtaToolStatus.Done -> EtaIcon.Check
-                EtaToolStatus.Failed -> EtaIcon.Alert
-                EtaToolStatus.Stopped -> EtaIcon.Stop
-                EtaToolStatus.PackageMayContinue -> EtaIcon.Clock
-            }
-            if (icon == null) EtaTypingIndicator() else EtaMark(icon, color, Modifier.size(14.dp))
-            val label = if (tool.status == EtaToolStatus.PackageMayContinue) stringResource(tool.status.label()) else stringResource(tool.status.label(), tool.name)
-            EtaText(label, Modifier.weight(1f), size = 13, color = if (tool.status == EtaToolStatus.Failed) color else colors.secondary)
-            if (output != null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (expanded) 180f else 0f))
-        }
-        if (expanded && output != null) {
-            SelectionContainer(Modifier.fillMaxWidth().padding(start = 13.dp, end = 2.dp, bottom = 8.dp)) {
-                BasicText(output, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
+                EtaActivityPanel(cards, focusedTool)
             }
         }
     }
