@@ -14,6 +14,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         MeshKernels.kernel = NativeMeshKernel
+        dev.omalauncher.system.SystemIntegration.install(this)
     }
 
     override fun attachBaseContext(base: Context) {

@@ -53,6 +53,7 @@ enum class SettingsPage {
     HallOfFame,
 
     PanelStore,
+    SystemIntegration,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -117,6 +118,7 @@ private fun SettingsPage(
                 onLinux = { stack.push(SettingsPage.Linux) },
                 onLicenses = { stack.push(SettingsPage.Licenses) },
                 onGestures = { stack.push(SettingsPage.Gestures) },
+                onSystemIntegration = { stack.push(SettingsPage.SystemIntegration) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
@@ -148,6 +150,7 @@ private fun SettingsPage(
         SettingsPage.Packages -> PackagesScreen(runtime, onDismiss = close)
         SettingsPage.Linux -> LinuxScreen(runtime, onDismiss = close)
         SettingsPage.Licenses -> LicensesScreen(onDismiss = close)
+        SettingsPage.SystemIntegration -> dev.omalauncher.system.SystemIntegration.Panel(close) { stack.push(SettingsPage.Gestures) }
         SettingsPage.Gestures -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
             GesturesScreen(runtime, onDismiss = close, onAgent = ::agent, onStore = { stack.push(SettingsPage.PanelStore) }, onShare = { sharing = it })

@@ -26,8 +26,8 @@ android {
         applicationId = "dev.omalauncher.oml"
         minSdk = 29
         targetSdk = 37
-        versionCode = 160
-        versionName = "1.20.0-oml.32.1"
+        versionCode = 161
+        versionName = "1.20.0-oml.33"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -44,6 +44,7 @@ android {
         create("foss") {
             dimension = "store"
             isDefault = true
+            proguardFiles("xposed.pro", "shizuku.pro")
         }
         create("play") { dimension = "store" }
     }
@@ -208,6 +209,10 @@ dependencies {
     implementation(project(":owl"))
     implementation(files(sherpaAar))
     "playImplementation"(libs.play.app.update)
+    "fossCompileOnly"("io.github.libxposed:api:102.0.0")
+    "fossImplementation"("io.github.libxposed:service:102.0.0")
+    "fossImplementation"("dev.rikka.shizuku:api:13.1.5")
+    "fossImplementation"("dev.rikka.shizuku:provider:13.1.5")
     // Play's library brings fragment 1.0.0, too old for registerForActivityResult.
     "playImplementation"(libs.androidx.fragment)
     testImplementation(libs.junit)

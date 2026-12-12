@@ -88,6 +88,7 @@ fun SettingsScreen(
     onLinux: () -> Unit,
     onLicenses: () -> Unit,
     onGestures: () -> Unit,
+    onSystemIntegration: () -> Unit,
     onPermissions: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
@@ -136,6 +137,9 @@ fun SettingsScreen(
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),
                     onGestures,
                 ),
+                if (dev.omalauncher.system.SystemIntegration.available) {
+                    SettingsRow(R.string.integration_title, stringResource(R.string.integration_description), onSystemIntegration)
+                } else null,
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 SettingsRow(R.string.eta_chat_title, stringResource(R.string.settings_agents)) { runtime.openAiChat() },

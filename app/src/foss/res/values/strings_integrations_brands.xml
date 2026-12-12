@@ -1,0 +1,8 @@
+<resources>
+    <string name="integration_root" translatable="false">Root</string>
+    <string name="integration_shizuku" translatable="false">Shizuku</string>
+    <string name="integration_xposed" translatable="false">LSPosed</string>
+    <string name="integration_wifi" translatable="false">Wi-Fi</string>
+    <string name="integration_bluetooth" translatable="false">Bluetooth</string>
+    <string name="integration_device" translatable="false">%1$s · Android %2$s · API %3$d</string>
+</resources>

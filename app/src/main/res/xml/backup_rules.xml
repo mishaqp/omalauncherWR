@@ -9,6 +9,7 @@
 -->
 <full-backup-content>
     <exclude domain="file" path="arch" />
+    <exclude domain="sharedpref" path="oml_integration.xml" />
     <exclude domain="file" path="tmp" />
     <exclude domain="file" path="xdg" />
     <exclude domain="file" path="sys" />
