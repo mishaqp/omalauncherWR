@@ -77,7 +77,9 @@ internal class EtaChatModel(
     private val recoveryJournal = EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true))
     private val restart = EtaRestart(store.privateFiles("codex-restart-v1", perTarget = true))
     private var restartRequest by mutableStateOf<EtaRestartRequest?>(null)
-    private val undo = EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir)
+    val screenGallery = EtaScreenGallery(store.privateFiles("screen-gallery-v1", perTarget = true), sessionId)
+    private val undo = EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir,
+        onSavedWidget = screenGallery::capture)
     val designer = EtaScreenDesigner(attachmentContext, runtime, viewModelScope, this, entry,
         EtaScreenProjects(store.privateFiles("screen-drafts-v1", perTarget = true), runtime.widgets.dir),
         saveComposer = { persistComposer() }, onInstalled = ::recordScreen)
@@ -1205,6 +1207,7 @@ internal class EtaChatModel(
             draft = ""
             referenceOverride = null
         }
+        withinStore { artifactLibrary.collectScreen(sessionId, entry.target, requestId, name, record.source) }
         if (tracked.isFailure) notice = R.string.eta_chat_storage_error
         revealLatestMessage()
         publishDraft()
@@ -1258,6 +1261,8 @@ internal class EtaChatModel(
                 withinStore { archiveDocuments.forget(sessionId) }
                 designer.clear()
                 withinStore { undo.clear(sessionId) }
+                withinStore { screenGallery.clear() }
+                withinStore { artifactLibrary.forgetSentTexts(sessionId, entry.target) }
                 withinStore { restart.clear(sessionId) }
                 withinStore { recoveryJournal.save(sessionId, emptyList()) }
                 refreshDirectory()
@@ -2547,7 +2552,8 @@ internal class EtaChatModel(
                             val artifactWorkspace = (folder ?: EtaWorkspace.HOME.takeIf { originalLocal != null }).takeUnless { visualOnly }
                             val report = turnResponse.orEmpty().takeIf { outcome == EtaRunOutcome.Completed }.orEmpty()
                             artifactLibrary.collectCompleted(id, title, runRevision, artifactWorkspace, report, sentImages,
-                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && artifactWorkspace != null }, outputPaths, scope = sourceScope)
+                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && !visualOnly }, outputPaths, scope = sourceScope,
+                                requestId = recoveryId, attachments = outgoing)
                         }
                     }
                     if (nextQueue != null && visible && telemetry?.began == submittedAt &&

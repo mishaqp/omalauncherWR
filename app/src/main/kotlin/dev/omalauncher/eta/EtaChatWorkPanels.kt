@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 
-internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Undo, Diagnostics }
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics }
 
 internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
     key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.profileKey
@@ -75,8 +75,13 @@ internal fun EtaChatWorkPanels(
                 item {
                     EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
                 }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_screen_gallery), EtaIcon.Frame, enabled = model.canChooseOptions) {
+                        onPanel(EtaWorkPanel.Gallery)
+                    }
+                }
                 if (model.activeConversationId != null) item {
-                    EtaActionRow(stringResource(R.string.eta_undo_title), EtaIcon.File, enabled = model.canChooseOptions) {
+                    EtaActionRow(stringResource(R.string.eta_project_history_title), EtaIcon.File, enabled = model.canChooseOptions) {
                         onPanel(EtaWorkPanel.Undo)
                     }
                 }
@@ -105,6 +110,7 @@ internal fun EtaChatWorkPanels(
         EtaWorkPanel.Materials -> EtaArtifactShelf(
             model.artifactLibrary, onClose = close, onBack = back, onAttach = model::attachArtifact, backfill = model::backfillArtifacts,
         )
+        EtaWorkPanel.Gallery -> EtaScreenGallerySheet(model, close, back)
         EtaWorkPanel.Undo -> EtaUndoSheet(model, close, back)
         EtaWorkPanel.Handoff, EtaWorkPanel.LimitHandoff -> EtaHandoffFlow(
             model, fromCodexLimit = panel == EtaWorkPanel.LimitHandoff, onClose = close, onBack = back,
