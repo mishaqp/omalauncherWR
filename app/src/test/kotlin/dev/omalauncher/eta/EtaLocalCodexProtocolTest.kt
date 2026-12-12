@@ -39,6 +39,23 @@ class EtaLocalCodexProtocolTest {
     private fun item(method: String, vararg fields: Pair<String, Any>) = read("item/$method", scoped("item" to obj(*fields)))
     private fun finished(status: String) = read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to turn, "status" to status)))
 
+    @Test fun unknownCommandActionsStillYieldDocumentReadsInAnonymousDiagnostics() {
+        running()
+        val trace = EtaRunTrace(100)
+        repeat(2) { index ->
+            val start = item("started", "type" to "commandExecution", "id" to "private-$index",
+                "command" to "cat /root/private.md", "commandActions" to JSONArray().put(obj("type" to "unknown")))
+            val finish = item("completed", "type" to "commandExecution", "id" to "private-$index", "exitCode" to 0)
+            start.forEach { trace.record(it, 110L + 20 * index) }
+            finish.forEach { trace.record(it, 120L + 20 * index) }
+        }
+        val snap = trace.finish(160)
+        assertEquals(20L, snap.toolsMs)
+        assertEquals(listOf(EtaToolCategory.Docs, EtaToolCategory.Docs), snap.calls.map { it.category })
+        assertEquals(1, snap.repeatedReads)
+        assertFalse(snap.json().toString().contains("private"))
+    }
+
     @Test fun onlyDistinctConsecutiveFailedCommandsWithTheSameOutputPauseCodex() {
         running()
         delta("Checking")

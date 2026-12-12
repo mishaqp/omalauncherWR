@@ -13,6 +13,24 @@ class EtaQwenProtocolTest {
     private val calls = mutableListOf<JSONObject>()
     private val protocol = EtaQwenProtocol { calls += JSONObject(it) }
 
+    @Test fun sparseAcpCompletionsPreserveTheReadRangeAndNeverExportPaths() {
+        open()
+        opened()
+        protocol.turn("Check the draft", emptyList())
+        val trace = EtaRunTrace(100)
+        for ((i, offset) in listOf(0, 100, 0).withIndex()) {
+            val call = JSONObject().put("sessionUpdate", "tool_call").put("toolCallId", "private-$i")
+                .put("status", "in_progress").put("kind", "read")
+                .put("rawInput", JSONObject().put("path", "/root/private.owl").put("offset", offset))
+            update(id, call).forEach { trace.record(it, 110L + 20 * i) }
+            tool("tool_call_update", "private-$i", "completed").forEach { trace.record(it, 120L + 20 * i) }
+        }
+        val snap = trace.finish(180)
+        assertEquals(listOf(0, 0, 1), snap.calls.map { it.repeats })
+        assertEquals(30L, snap.toolsMs)
+        assertFalse(snap.json().toString().contains("private"))
+    }
+
     @Test fun archLinkImageAndTextUseAcpPromptBlocks() {
         val request = etaArchRequest(id, "qwen", "Describe", "screen.jpg", byteArrayOf(-1, -40, -1, -39), "a.txt", "file data")!!
         open()
