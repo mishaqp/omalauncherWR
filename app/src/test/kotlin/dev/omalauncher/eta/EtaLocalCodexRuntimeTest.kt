@@ -32,8 +32,10 @@ class EtaLocalCodexRuntimeTest {
         agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
         steering: ReceiveChannel<EtaLocalSteerRequest>? = null,
         onEvent: suspend (EtaLocalCodexEvent) -> Unit = {},
+        onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
-    ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(), onEvent = onEvent, approve = approve, agent = agent, steering = steering)
+    ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(),
+        onEvent = onEvent, approve = approve, agent = agent, steering = steering, onAccepted = onAccepted)
 
     @Test fun flushingARequestWakesAnIdleReaderAndRestartsFastPolling() = runBlocking {
         val writes = Channel<Unit>(Channel.CONFLATED)
@@ -51,7 +53,7 @@ class EtaLocalCodexRuntimeTest {
         try {
             for (scenario in listOf("completed", "other", "failed", "inProgress", "commentary", "unsupported")) {
                 val calls = File(dir, "$scenario.jsonl")
-                val runtime = driver {
+                fun session() = driver {
                     ProcessBuilder("python3", "-u", "-c", """
                         import json, sys
                         scenario, thread, path = sys.argv[1:]
@@ -81,12 +83,14 @@ class EtaLocalCodexRuntimeTest {
                     """.trimIndent(), scenario, thread, calls.path).start()
                 }
                 val events = mutableListOf<EtaLocalCodexEvent>()
+                val accepted = mutableListOf<EtaCodexReadback>()
                 val result = runCatching {
                     withTimeout(7000) {
-                        runtime.run(chat, thread, dir.path, "Help", "Do it once", emptyList(),
-                            onEvent = { events.add(it) }, approve = { false }, retainCodex = true)
+                        session().run(chat, thread, dir.path, "Help", "Do it once", emptyList(),
+                            onEvent = { events.add(it) }, approve = { false }, retainCodex = true, onAccepted = { accepted += it })
                     }
                 }
+                assertEquals(listOf(EtaCodexReadback(thread, "current")), accepted)
                 assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
                 assertTrue(events.none { it is EtaLocalCodexEvent.TurnRetry })
                 if (scenario == "completed") {
@@ -99,8 +103,26 @@ class EtaLocalCodexRuntimeTest {
                 val requests = calls.readLines().map(::JSONObject)
                 assertEquals(listOf("Do it once"), sentPrompts(requests))
                 assertEquals(1, requests.count { it.optString("method") == "thread/turns/list" })
+                if (scenario == "completed") {
+                    val restored = session().readSavedReply(chat, dir.path, accepted.single())
+                    assertEquals(EtaLocalCodexEvent.Done("saved"), restored)
+                    val wrongTurn = accepted.single().copy(turn = "different")
+                    assertNull(session().readSavedReply(chat, dir.path, wrongTurn))
+                    assertEquals(List(2) { listOf("initialize", "initialized", "thread/turns/list") }.flatten(),
+                        calls.readLines().drop(requests.size).map { JSONObject(it).getString("method") })
+                }
             }
         } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun readbackRejectsInvalidCheckpointsAndStopsAnUnresponsiveReader() = runBlocking {
+        var reader: Process? = null
+        val runtime = driver(100) { ProcessBuilder("sleep", "20").start().also { reader = it } }
+        assertNull(runtime.readSavedReply(chat, "/root", EtaCodexReadback("invalid", "turn")))
+        assertNull(runtime.readSavedReply(chat, "/root", EtaCodexReadback(thread, "bad\nturn")))
+        assertNull(reader)
+        assertNull(withTimeout(7_500) { runtime.readSavedReply(chat, "/root", EtaCodexReadback(thread, "turn")) })
+        assertFalse(requireNotNull(reader).isAlive)
     }
 
     @Test fun compactsTheSavedThreadWithoutSendingAChatPrompt() = runBlocking {
@@ -243,7 +265,7 @@ class EtaLocalCodexRuntimeTest {
             val result = withTimeout(7_500) {
                 runtime.run(chat, null, directory.path, "", request.prompt, request.attachments,
                     onEvent = {}, approve = { error("Unexpected approval") }, agent = request.agent,
-                    settings = request.settings, workshopOnly = true)
+                    settings = request.settings, workshopOnly = true, onAccepted = { fail("Unexpected Codex checkpoint") })
             }
             assertEquals("Confirmed", result)
             assertEquals("high", recorded.readText())
@@ -363,14 +385,20 @@ class EtaLocalCodexRuntimeTest {
                 pathlib.Path(sys.argv[2]).touch()
             """.trimIndent(), ready.path, exited.path).start() }
             val events = mutableListOf<String>()
+            val caller = Thread.currentThread()
             val answer = runtime.ask(dir.path, onEvent = {
                 if (it is EtaLocalCodexEvent.Ready) ready.writeText(it.threadId)
                 events += it.javaClass.simpleName
+            }, onAccepted = {
+                assertSame(caller, Thread.currentThread())
+                assertEquals(EtaCodexReadback(thread, "turn-1"), it)
+                delay(1)
+                events += "Checkpoint"
             })
             assertEquals("Done.", answer)
             assertEquals(thread, ready.readText())
             assertTrue(exited.isFile)
-            assertEquals(listOf("CodexOpening", "Ready", "TurnSent", "TurnAccepted", "Text", "Done"), events)
+            assertEquals(listOf("CodexOpening", "Ready", "TurnSent", "TurnAccepted", "Checkpoint", "Text", "Done"), events)
         } finally { dir.deleteRecursively() }
     }
 
@@ -475,8 +503,12 @@ class EtaLocalCodexRuntimeTest {
             assertEquals(listOf("initialize", "initialized"), requests.readLines().map { JSONObject(it).getString("method") })
             val ready = mutableListOf<String>()
             val routes = mutableListOf<EtaCodexSessionOpen>()
-            assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins", opened = { routes += it }) { ready += it.threadId })
-            assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei", opened = { routes += it }) { ready += it.threadId })
+            val accepted = mutableListOf<EtaCodexReadback>()
+            assertEquals("Eins", runtime.retainedTurn(directory, null, "Eins", opened = { routes += it },
+                onAccepted = { accepted += it }) { ready += it.threadId })
+            assertEquals("Zwei", runtime.retainedTurn(directory, thread, "Zwei", opened = { routes += it },
+                onAccepted = { accepted += it }) { ready += it.threadId })
+            assertEquals(listOf(EtaCodexReadback(thread, "turn-1"), EtaCodexReadback(thread, "turn-2")), accepted)
             assertEquals(listOf(thread, thread), ready)
             assertEquals(listOf(EtaCodexSessionOpen.Prewarmed, EtaCodexSessionOpen.ReusedThread), routes)
             assertTrue(processes.single().isAlive)
@@ -634,6 +666,7 @@ class EtaLocalCodexRuntimeTest {
         settings: EtaConsoleSettings = EtaConsoleSettings(),
         launcherContext: String? = null,
         opened: (EtaCodexSessionOpen) -> Unit = {},
+        onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
         ready: (EtaLocalCodexEvent.Ready) -> Unit = {},
     ) = withTimeout(7_500) {
         run(chat, resume, directory.path, instructions, prompt, emptyList(),
@@ -641,7 +674,7 @@ class EtaLocalCodexRuntimeTest {
                 if (it is EtaLocalCodexEvent.Ready) ready(it)
                 if (it is EtaLocalCodexEvent.CodexOpening) opened(it.route)
             }, approve = { error("Unexpected approval") },
-            retainCodex = true, settings = settings, launcherContext = launcherContext)
+            retainCodex = true, settings = settings, launcherContext = launcherContext, onAccepted = onAccepted)
     }
 
     private fun sentPrompts(calls: List<JSONObject>) = calls.filter { it.getString("method") == "turn/start" }.map {

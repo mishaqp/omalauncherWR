@@ -1,0 +1,58 @@
+package dev.omalauncher.eta
+
+import java.util.UUID
+import org.junit.Assert.*
+import org.junit.Test
+
+class EtaRestartTest {
+    private val id = UUID.randomUUID().toString()
+    private val request = UUID.randomUUID().toString()
+    private val token = EtaCodexReadback(UUID.randomUUID().toString(), "turn-1")
+    private val revision = UUID.randomUUID().toString()
+    private val history = EtaHistorySnapshot(revision, listOf(EtaMessage("user", "Make a new face", requestId = request)),
+        inFlight = true, localCodex = EtaLocalChat(token.thread))
+    private val data = mutableMapOf<String, ByteArray>()
+    private val vault = object : EtaPrivateFiles {
+        override fun read(name: String, maxBytes: Int) = data[name]?.also { check(it.size <= maxBytes) }
+        override fun write(name: String, bytes: ByteArray) { data[name] = bytes }
+        override fun delete(name: String) { data.remove(name) }
+        override fun names() = data.keys.toList()
+        override fun <T> locked(action: () -> T) = synchronized(this, action)
+    }
+    private var time = 100L
+    private val restart get() = EtaRestart(vault) { time }
+
+    @Test fun onlyTheSameInterruptedTurnCanRecoverOnce() {
+        restart.save(id, revision, request, EtaWorkspace.HOME, token)
+        assertEquals(token, restart.pending(id, history))
+        assertNull(restart.pending(id, history.copy(revision = "changed")))
+        assertNull(restart.pending(id, history.copy(workspace = "/root/other")))
+        assertNull(restart.pending(id, history.copy(localCodex = EtaLocalChat(UUID.randomUUID().toString()))))
+        assertNull(restart.pending(id, history.copy(localCodex = EtaLocalChat(token.thread, EtaConsoleAgent.Qwen))))
+        assertNull(restart.pending(id, history.copy(inFlight = false)))
+        assertNull(restart.pending(id, history.copy(messages = listOf(EtaMessage("user", "Another", requestId = id)))))
+        assertNull(restart.pending(id, history.copy(messages = history.messages + EtaMessage("assistant", "Done"))))
+        assertNull(restart.pending(id, history.copy(messages = history.messages + EtaMessage("user", "Wait", liveClarification = true))))
+        restart.clear(id)
+        assertNull(restart.pending(id, history))
+    }
+
+    @Test fun ignoresStaleOrMisplacedKeys() {
+        restart.save(id, revision, request, EtaWorkspace.HOME, token)
+        val other = UUID.randomUUID().toString()
+        data["$other.json"] = data.values.single()
+        assertNull(restart.pending(other, history))
+        time += 25 * 60 * 60 * 1000L
+        assertNull(restart.pending(id, history))
+    }
+
+    @Test fun readbackMustNotCompleteTheTaskWithMissingOrChangedOutputs() {
+        fun checks(state: EtaRecoveryFileState) = EtaRecoveryCheck(
+            EtaRecoveryStep("id", "fileChange", EtaToolStatus.Done), listOf(EtaRecoveryFileCheck(EtaRecoveryFile("/root/a"), state)))
+        assertTrue(etaRestartOutputsMatch(emptyList()))
+        assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Missing))))
+        assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Matches), checks(EtaRecoveryFileState.Different))))
+        assertTrue(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Different), checks(EtaRecoveryFileState.Matches))))
+        assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Unverified))))
+    }
+}

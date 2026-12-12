@@ -217,6 +217,7 @@ internal class EtaLocalCodexRuntime(
         retainCodex: Boolean = false,
         catalogue: EtaConsoleCatalogue? = null,
         launcherContext: String? = null,
+        onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -234,7 +235,7 @@ internal class EtaLocalCodexRuntime(
                     pump(codex.agent.pipes, codex.protocol, caller, { event ->
                         if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                         onEvent(event)
-                    }, approve, ask, agent, steering, false, initialReady) {
+                    }, approve, ask, agent, steering, false, initialReady, onAccepted) {
                         safeProtocol { codex.protocol.configuredTurn(prompt, attachments, settings, catalogue, launcherContext) }
                     }
                 }
@@ -247,7 +248,7 @@ internal class EtaLocalCodexRuntime(
                     protocol.open(if (noTools) null else resume, folder, instructions,
                         inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
                 }
-                pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools) {
+                pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools, onAccepted = onAccepted) {
                     safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext) }
                 }
             }
@@ -256,21 +257,29 @@ internal class EtaLocalCodexRuntime(
             request()
         } catch (failure: EtaLocalCodexFailure) {
             val key = failure.readback ?: throw failure
-            currentCoroutineContext().ensureActive()
-            val saved = try {
-                withTimeoutOrNull(minOf(12_000L, startupTimeoutMs)) {
-                    withAgent(conversationId, folder, EtaConsoleAgent.Codex) { pipes, protocol ->
-                        val codex = protocol as EtaLocalCodexProtocol
-                        codex.openForReadback(key)
-                        readLastReply(pipes, codex)
-                    }
-                }
-            } catch (lookup: EtaLocalCodexFailure) {
-                if (lookup.reason == "stop_unconfirmed") throw lookup
-                null
-            } ?: throw failure
+            val saved = readSavedReply(conversationId, folder, key) ?: throw failure
             onEvent(saved)
             saved.text
+        }
+    }
+
+    internal suspend fun readSavedReply(
+        conversationId: String, folder: String, key: EtaCodexReadback,
+    ): EtaLocalCodexEvent.Done? {
+        currentCoroutineContext().ensureActive()
+        if (!etaLocalCodexThreadIdValid(key.thread) || key.turn.length !in 1..256 || key.turn.any(Char::isISOControl)) return null
+        return try {
+            withTimeoutOrNull(minOf(12_000L, startupTimeoutMs)) {
+                closeWarm()
+                withAgent(conversationId, folder, EtaConsoleAgent.Codex) { pipes, protocol ->
+                    val codex = protocol as EtaLocalCodexProtocol
+                    safeProtocol { codex.openForReadback(key) }
+                    readLastReply(pipes, codex)
+                }
+            }
+        } catch (lookup: EtaLocalCodexFailure) {
+            if (lookup.reason == "stop_unconfirmed") throw lookup
+            null
         }
     }
 
@@ -491,6 +500,7 @@ internal class EtaLocalCodexRuntime(
         steering: ReceiveChannel<EtaLocalSteerRequest>?,
         visualOnly: Boolean,
         initialReady: EtaLocalCodexEvent.Ready? = null,
+        onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
         startTurn: () -> Unit,
     ): String = coroutineScope {
         val awaitingApproval = linkedMapOf<String, EtaLocalCodexEvent.Approval>()
@@ -598,7 +608,12 @@ internal class EtaLocalCodexRuntime(
                             if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
                                 throw EtaLocalCodexFailure("visual_tool_requested")
                             }
-                            withContext(caller) { onEvent(event) }
+                            withContext(caller) {
+                                onEvent(event)
+                                if (event == EtaLocalCodexEvent.TurnAccepted && !visualOnly && onAccepted != null) {
+                                    (protocol as? EtaLocalCodexProtocol)?.interruptedTurn()?.let { onAccepted(it) }
+                                }
+                            }
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> startReady()
                                 is EtaLocalCodexEvent.Approval -> {
