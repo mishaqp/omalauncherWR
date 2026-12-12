@@ -47,10 +47,18 @@ internal class EtaScreenProjects(private val files: EtaPrivateFiles, private val
     }
 
     fun save(id: String, request: String, image: EtaAttachment.Image, candidate: EtaReviewedScreen): EtaScreenRecord = files.locked {
-        require(request.length <= ETA_PROMPT_LIMIT && !candidate.preview.likelyEmpty &&
+        require(request.etaPromptFits() && !candidate.preview.likelyEmpty &&
             candidate.preview.sha == etaRecoverySha256(candidate.source.toByteArray()))
         val record = EtaScreenRecord(candidate.source, request, etaRecoverySha256(image.jpeg),
             etaRecoverySha256(candidate.preview.image.jpeg), candidate.checked)
+        write(id, record)
+        record
+    }
+
+    fun saveCopy(id: String, request: String, candidate: EtaReviewedScreen): EtaScreenRecord = files.locked {
+        require(load(id) == null && request.etaPromptFits() && !candidate.preview.likelyEmpty &&
+            candidate.preview.sha == etaRecoverySha256(candidate.source.toByteArray()))
+        val record = EtaScreenRecord(candidate.source, request, "", etaRecoverySha256(candidate.preview.image.jpeg), false)
         write(id, record)
         record
     }
@@ -61,7 +69,7 @@ internal class EtaScreenProjects(private val files: EtaPrivateFiles, private val
         require(etaConversationIdValid(id))
         val bytes = files.read("$id.json", MAX_BYTES) ?: return@locked null
         val row = Versioned.read(bytes.decodeToString(throwOnInvalidSequence = true), 1) as JSONObject
-        require(row.opt("chat") == id && row.getString("request").length <= ETA_PROMPT_LIMIT)
+        require(row.opt("chat") == id && row.getString("request").etaPromptFits())
         val publishing = (row.opt("publishing") as? String)?.also {
             etaScreenRequestId(it)
         }
@@ -93,6 +101,6 @@ internal class EtaScreenProjects(private val files: EtaPrivateFiles, private val
     }
 
     private companion object {
-        const val MAX_BYTES = 384 * 1024
+        const val MAX_BYTES = 640 * 1024
     }
 }

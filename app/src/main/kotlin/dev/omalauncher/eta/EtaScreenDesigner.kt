@@ -18,7 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal class EtaScreenDesigner(
     private val context: Context,
-    runtime: Runtime,
+    private val runtime: Runtime,
     private val scope: CoroutineScope,
     private val chat: EtaChatModel,
     private val entry: EtaLaunchContext,
@@ -52,6 +52,20 @@ internal class EtaScreenDesigner(
     val canGenerate get() = available && draft == null && singleImage != null && chat.configured && chat.supportsImages &&
         chat.requestImageSupport != false && (chat.consoleAgent == null || chat.archAvailable) && chat.quote == null
     val canInstall get() = available && draft != null && record != null
+
+    val canAddCopy get() = available && draft == null && record == null && chat.quote == null && !busy
+    val canImportScreen get() = chat.canChooseOptions && chat.activeConversationId != null && chat.historyTarget == null
+    val isCopy get() = record?.referenceSha == ""
+
+    fun installedScreens() = runtime.widgets.specs.filter { it.isFace && it.program != null }
+        .map { it.file.name to it.name }.sortedBy { it.second }
+
+    suspend fun importScreen(name: String): String {
+        require(canImportScreen && installedScreens().any { it.first == name })
+        return withContext(Dispatchers.IO) { chat.screenGallery.importScreen(runtime.widgets.dir, name) }
+    }
+
+    suspend fun preview(version: EtaScreenVersion) = sandbox.render(version.source)
 
     suspend fun reopen() {
         if (chat.historyTarget != null) return
@@ -199,17 +213,39 @@ internal class EtaScreenDesigner(
         if (!canInstall) return
         val saved = record ?: return
         val selected = draft ?: return
+        publish(selected) { saved }
+    }
+
+    fun installCopy(version: EtaScreenVersion, preview: EtaWidgetPreview) {
+        if (!canAddCopy || preview.likelyEmpty || version.sha != preview.sha) return
+        val copy = EtaReviewedScreen(version.source, preview, false)
+        val request = context.getString(R.string.eta_screen_gallery) + " · " + version.name
+        publish(copy) {
+            check(chat.screenGallery.contains(version))
+            projects.saveCopy(session, request, copy)
+        }
+    }
+
+    private fun publish(selected: EtaReviewedScreen, prepare: () -> EtaScreenRecord) {
         busy = true
         failed = false
+        problem = null
         scope.launch {
             try {
+                val saved = withContext(Dispatchers.IO) { prepare() }
+                if (saved.referenceSha.isEmpty()) original = null
+                record = saved
+                draft = selected
                 val name = withContext(Dispatchers.IO) { projects.install(session, saved, selected) }
                 confirmInstallation(name, saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 failed = true
-                record = withContext(Dispatchers.IO) { etaReadChatPart { projects.load(session) }.getOrNull() }
+                if (draft != null) {
+                    record = withContext(Dispatchers.IO) { etaReadChatPart { projects.load(session) }.getOrNull() }
+                        ?.takeIf { it.source == selected.source }
+                }
             } finally {
                 finish()
             }

@@ -95,15 +95,16 @@ class EtaScreenReviewTest {
         val large = "x".repeat(44 * 1024)
         val answers = listOf(code(large), code("fixed"), "OK").iterator()
         val result = runBlocking {
-            etaReviewScreen(reference, "r".repeat(100_000), "g".repeat(100_000), { prompt, _ ->
+            etaReviewScreen(reference, "🌐".repeat(100_000), "g".repeat(100_000), { prompt, _ ->
                 prompts += prompt
                 answers.next()
             }, { require(it != large) { "unknown node " + "y".repeat(100_000) }; preview(it) }, {}, {})
         }
         assertTrue(result.checked)
-        assertTrue(prompts.all { it.length <= 64 * 1024 })
+        assertTrue(prompts.all { it.length <= ETA_WIRE_PROMPT_LIMIT })
         assertTrue(prompts[1].contains("unknown node"))
         assertTrue(prompts[1].contains(large))
+        assertTrue(prompts[1].contains("🌐".repeat(ETA_PROMPT_LIMIT)))
     }
 
     @Test fun cancellingTheVisualCheckNeverReturnsAnUncheckedSuccess() {

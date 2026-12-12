@@ -77,6 +77,41 @@ class EtaScreenProjectsTest {
         assertEquals("edited elsewhere", File(folder.root, name).readText())
     }
 
+    @Test fun separateCopyCannotReplaceTheOriginalPageOrAnExistingDraft() {
+        val old = File(folder.root, "original.owl").apply { writeText(source) }
+        val saved = projects.saveCopy(id, "Gallery", candidate)
+        assertEquals(saved, projects.load(id))
+        assertFalse(saved.checked)
+        assertFalse(saved.matches(reference))
+        assertThrows(IllegalArgumentException::class.java) { projects.saveCopy(id, "Again", candidate) }
+        val added = projects.install(id, saved, candidate)
+        assertEquals(added, projects.installed(checkNotNull(projects.load(id))))
+        assertNotEquals(old.name, added)
+        assertEquals(source, old.readText())
+        assertEquals(source, File(folder.root, added).readText())
+        projects.clear(id)
+        val photo = projects.save(id, "🌐".repeat(ETA_PROMPT_LIMIT), reference, candidate)
+        assertThrows(IllegalArgumentException::class.java) { projects.saveCopy(id, "Gallery", candidate) }
+        assertEquals(photo, projects.load(id))
+    }
+
+    @Test fun copyingFilesFromChatCannotBypassTheVisualSandboxEvenWithAMatchingDigest() {
+        val unsafe = source.replace("""Text { text: "Hello" }""", """Image { src: "/root/file.png" }""")
+        val fake = candidate.copy(source = unsafe, preview = preview.copy(sha = etaRecoverySha256(unsafe.toByteArray())))
+        val record = projects.saveCopy(id, "Gallery", fake)
+        assertThrows(IllegalArgumentException::class.java) { projects.install(id, record, fake) }
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun aCopyMustUseTheExactNonemptyPreview() {
+        assertThrows(IllegalArgumentException::class.java) { projects.saveCopy(id, "", candidate.copy(source = source + " ")) }
+        assertThrows(IllegalArgumentException::class.java) {
+            projects.saveCopy(id, "", candidate.copy(preview = preview.copy(likelyEmpty = true)))
+        }
+        assertNull(projects.load(id))
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
     @Test fun aStalePreviewOrStorageFailureCannotPublish() {
         val record = projects.save(id, "sample", reference, candidate)
         assertThrows(IllegalArgumentException::class.java) { projects.install(id, record, candidate.copy(source = source + " ")) }

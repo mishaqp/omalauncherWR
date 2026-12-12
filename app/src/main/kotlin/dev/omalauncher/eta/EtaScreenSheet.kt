@@ -58,14 +58,15 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
     val stage = model.designer.stage
     val installed = model.designer.installed
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    EtaMobileSheet(stringResource(R.string.eta_screen_title), onClose = onClose, secure = true) {
+    val gallery = model.designer.isCopy
+    EtaMobileSheet(stringResource(if (gallery) R.string.eta_screen_gallery else R.string.eta_screen_title), onClose = onClose, secure = true) {
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (installed == null) {
-                EtaText(stringResource(R.string.eta_screen_explain), size = 14, color = etaUi.secondary)
+                EtaText(stringResource(if (gallery) R.string.eta_screen_gallery_info else R.string.eta_screen_explain), size = 14, color = etaUi.secondary)
                 if (draft == null && stage == null && model.draft.isNotBlank()) {
                     EtaText(model.draft, size = 14, maxLines = 4)
                 }
@@ -96,8 +97,10 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
                     }
                 }
                 draft != null -> {
-                    val check = if (draft.checked) R.string.eta_screen_checked else R.string.eta_screen_unconfirmed
-                    EtaText(stringResource(check), live, size = 14, color = if (draft.checked) etaUi.success else etaUi.text)
+                    if (!gallery) {
+                        val check = if (draft.checked) R.string.eta_screen_checked else R.string.eta_screen_unconfirmed
+                        EtaText(stringResource(check), live, size = 14, color = if (draft.checked) etaUi.success else etaUi.text)
+                    }
                     EtaPill(stringResource(R.string.eta_screen_add), enabled = model.designer.canInstall, primary = true,
                         modifier = Modifier.fillMaxWidth(), icon = EtaIcon.Plus, onClick = model.designer::install)
                     EtaPill(stringResource(R.string.eta_screen_discard), enabled = model.canChooseOptions,
@@ -122,7 +125,7 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun EtaScreenPhoto(photo: EtaAttachment.Image, label: String, modifier: Modifier) {
+internal fun EtaScreenPhoto(photo: EtaAttachment.Image, label: String, modifier: Modifier) {
     var open by remember(photo.jpeg) { mutableStateOf(false) }
     val image by key(photo.jpeg) { produceState<ImageBitmap?>(null) { value = decodeEtaImage(photo, 640) } }
     val action = stringResource(R.string.eta_chat_view_image, photo.name)

@@ -10,7 +10,7 @@ internal data class EtaReviewedScreen(val source: String, val preview: EtaWidget
 internal enum class EtaReviewStage { Generate, Render, Compare, Repair }
 
 internal const val ETA_REVIEW_CALLS = 4
-private const val REVIEW_PROMPT_LIMIT = 64 * 1024
+private const val REVIEW_PROMPT_LIMIT = ETA_WIRE_PROMPT_LIMIT
 private const val REVIEW_SOURCE_BYTES = 44 * 1024
 
 internal suspend fun etaReviewScreen(
@@ -117,8 +117,8 @@ private fun screenPrompt(
         appendLine("If the draft matches the brief with no material visual issues, reply only OK instead of code. Otherwise return the corrected source.")
     }
     appendLine("Design brief")
-    appendLine(request.etaTextPrefix(ETA_PROMPT_LIMIT))
+    appendLine(request.etaPromptPrefix())
     if (source != null) appendLine("Previous draft\n```owl\n$source\n```")
     appendLine("Bundled OWL reference")
-    append(guide.etaTextPrefix(minOf(12 * 1024, REVIEW_PROMPT_LIMIT - length)))
+    append(guide.etaTextPrefix((REVIEW_PROMPT_LIMIT - length).coerceIn(0, 12 * 1024)))
 }
