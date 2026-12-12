@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.delay
@@ -64,7 +65,7 @@ internal fun etaLiveWorkStatus(
             else -> R.string.eta_codex_waiting_for_model
         }
         run?.image == EtaImageDelivery.Sending -> R.string.eta_chat_image_sending
-        run?.image == EtaImageDelivery.Sent -> R.string.eta_chat_image_sent_wait
+        run?.showImageDelivery() == true -> R.string.eta_chat_image_sent_wait
         run?.phase == EtaPhase.Requesting && run.round > 0 -> R.string.eta_codex_waiting_for_model
         else -> R.string.eta_chat_status_running
     })
@@ -88,9 +89,11 @@ internal fun EtaLiveWorkStatus.text(): String = when (this) {
     }
 }
 
+internal fun EtaRunTelemetry.showImageDelivery() = image == EtaImageDelivery.Sent &&
+    ended == null && firstReply == null && (trace?.toolCount ?: 0) == 0 && toolActivity == null
+
 @Composable
-internal fun EtaRunMetrics(run: EtaRunTelemetry) {
-    val colors = etaUi
+private fun etaRunClock(run: EtaRunTelemetry): Long {
     var now by remember(run.began) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val ended = run.ended
     LaunchedEffect(run.began, ended) {
@@ -99,9 +102,22 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
             delay(1000L - ((now - run.began).coerceAtLeast(0) % 1000L))
         }
     }
+    return ended ?: now
+}
+
+@Composable
+internal fun EtaRunClock(run: EtaRunTelemetry) {
+    EtaText(runTime(etaRunClock(run) - run.began), Modifier.clearAndSetSemantics {},
+        size = 12, color = etaUi.secondary, maxLines = 1)
+}
+
+@Composable
+internal fun EtaRunMetrics(run: EtaRunTelemetry) {
+    val colors = etaUi
+    val now = etaRunClock(run)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (run.image == EtaImageDelivery.Sent) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
-        EtaText(stringResource(R.string.eta_run_elapsed, runTime((ended ?: now) - run.began)), color = colors.secondary, size = 12)
+        if (run.showImageDelivery()) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
+        EtaText(stringResource(R.string.eta_run_elapsed, runTime(now - run.began)), color = colors.secondary, size = 12)
         run.agentReady?.let { ready ->
             EtaText(stringResource(R.string.eta_run_agent_ready, runTimePrecise(ready - run.began)), color = colors.secondary, size = 12)
         }
@@ -118,7 +134,7 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
             EtaText(stringResource(R.string.eta_run_first_reply, time), color = colors.secondary, size = 12)
         }
         run.toolActivity?.let { activity ->
-            EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(activity.millisAt(ended ?: now))), color = colors.secondary, size = 12)
+            EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(activity.millisAt(now))), color = colors.secondary, size = 12)
         }
         run.trace?.let { trace ->
             if (trace.toolCount > 0) EtaText(stringResource(R.string.eta_activity_calls, trace.toolCount), color = colors.secondary, size = 12)

@@ -41,8 +41,8 @@ internal fun EtaActivityPanel(cards: List<EtaToolCard>, focusedTool: Int? = null
     if (cards.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(focusedTool) { if (focusedTool != null) expanded = true }
-    val groups = remember(cards) { if (cards.size > 3) etaActivityGroups(cards) else emptyList() }
-    val grouped = groups.isNotEmpty() && groups.size < cards.size
+    val groups = remember(cards) { etaCompactActivity(cards) }
+    val grouped = groups.isNotEmpty()
     if (grouped) {
         val colors = etaUi
         val label = stringResource(R.string.eta_chat_activity_log)

@@ -237,7 +237,7 @@ internal fun EtaAgentChatInputBar(
                     ) { expanded = !expanded }
                 }
                 if (status != null) {
-                    EtaComposerWorkStatus(status, waiting, detailsExpanded, compact, Modifier.weight(1f)) {
+                    EtaComposerWorkStatus(status, waiting, detailsExpanded, compact, run, Modifier.weight(1f)) {
                         if (!detailsExpanded && imeVisible && detailsHeight < 48f) {
                             focusManager.clearFocus()
                             keyboard?.hide()
@@ -268,7 +268,7 @@ internal fun EtaAgentChatInputBar(
 
 @Composable
 private fun EtaComposerWorkStatus(
-    status: String, waiting: Boolean, expanded: Boolean, compact: Boolean, modifier: Modifier, toggle: () -> Unit,
+    status: String, waiting: Boolean, expanded: Boolean, compact: Boolean, run: EtaRunTelemetry?, modifier: Modifier, toggle: () -> Unit,
 ) {
     val colors = etaUi
     val details = stringResource(R.string.eta_run_details)
@@ -288,6 +288,7 @@ private fun EtaComposerWorkStatus(
         }
         val lines = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
         EtaText(status, Modifier.weight(1f), size = 12, color = ink, maxLines = lines)
+        if (!compact && !expanded && !waiting && run != null && LocalDensity.current.fontScale <= 1.15f) EtaRunClock(run)
         EtaMark(EtaIcon.Chevron, ink, Modifier.size(11.dp).rotate(if (expanded) 180f else 0f))
     }
 }

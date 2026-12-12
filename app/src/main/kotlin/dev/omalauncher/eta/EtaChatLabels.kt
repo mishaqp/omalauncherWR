@@ -51,6 +51,9 @@ internal fun EtaToolCard.activityLabel(): Int {
 
 internal data class EtaActivityGroup(@StringRes val label: Int, val status: EtaToolStatus, val count: Int)
 
+internal fun etaCompactActivity(cards: List<EtaToolCard>): List<EtaActivityGroup> =
+    if (cards.size <= 3) emptyList() else etaActivityGroups(cards.asReversed()).take(3)
+
 internal fun etaActivityGroups(cards: List<EtaToolCard>): List<EtaActivityGroup> =
     cards.groupingBy { it.activityLabel() to it.status }.eachCount().map { (key, count) ->
         EtaActivityGroup(key.first, key.second, count)

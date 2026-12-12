@@ -9,6 +9,24 @@ class EtaActivityPanelTest {
     private fun command(detail: String?, status: EtaToolStatus = EtaToolStatus.Done) =
         EtaToolCard("commandExecution", status, detail)
 
+    @Test fun theCompactListKeepsRunningFailedAndRecentActionsAheadOfEarlierWork() {
+        val cards = listOf(command("read"), command("search"), command("preview", EtaToolStatus.Failed),
+            command("docs"), command("listFiles"), command("verify", EtaToolStatus.Running))
+        assertEquals(listOf(R.string.eta_activity_verify, R.string.eta_activity_preview, R.string.eta_activity_list),
+            etaCompactActivity(cards).map { it.label })
+        assertEquals(emptyList<EtaActivityGroup>(), etaCompactActivity(cards.take(3)))
+    }
+
+    @Test fun deliveryHintEndsOnceAReplyOrToolArrives() {
+        val sent = EtaRunTelemetry(began = 1, image = EtaImageDelivery.Sent)
+        assertEquals(true, sent.showImageDelivery())
+        assertEquals(false, sent.copy(firstReply = 2).showImageDelivery())
+        assertEquals(false, sent.copy(ended = 4).showImageDelivery())
+        val trace = EtaRunTrace(1)
+        trace.tool("read", EtaToolClassification(EtaToolCategory.Read), false, false, 2)
+        assertEquals(false, sent.copy(trace = trace.snapshot()).showImageDelivery())
+    }
+
     @Test fun cliActivityUsesLocalizedActionsWithoutExposingTokensOrOldCommands() {
         val actions = mapOf(
             "read" to R.string.eta_activity_read,
