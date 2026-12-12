@@ -109,6 +109,7 @@ internal enum class EtaDiagnosticsIssue {
             "options_unavailable" -> Options
             "turn_failed" -> TurnFailed
             "empty_reply" -> EmptyReply
+            ETA_TOOL_LOOP -> ToolLimit
             ETA_CONSOLE_OUTPUT_LIMIT, "max_tokens", "max_turn_requests" -> OutputLimit
             "authentication_required" -> Authentication
             else -> Other

@@ -11,10 +11,12 @@ import dev.omalauncher.eta.EtaPageNotCreated
 import dev.omalauncher.eta.EtaPhase
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
+import dev.omalauncher.eta.EtaToolLoopGuard
 import dev.omalauncher.eta.EtaToolResult
 import dev.omalauncher.eta.EtaTools
 import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
+import dev.omalauncher.eta.etaToolFingerprint
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,7 +26,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
-internal class EtaRunLimitException : IOException("The work limit for this request was reached")
+internal class EtaRunLimitException(val toolLoop: Boolean = false) : IOException("The work limit for this request was reached")
 
 private const val MAX_PROVIDER_ROUNDS = 16
 private const val MAX_REQUESTED_CALLS = 24
@@ -44,6 +46,7 @@ internal class AgentLoop(
     private var finalOnly = false
     private val transcript = mutableListOf<EtaMessage>()
     private val seenIds = mutableSetOf<String>()
+    private val loopGuard = EtaToolLoopGuard()
     private val availableToolNames = tools.specs.mapTo(mutableSetOf()) { it.name }
     private val definitions = JSONArray().also { array ->
         tools.specs.forEach { spec ->
@@ -125,6 +128,7 @@ internal class AgentLoop(
 
     private suspend fun executeToolBatch(calls: List<ToolCall>, stopReason: String) {
         val file = correctionFile
+        var skipped = 0
         for (call in calls) {
             currentCoroutineContext().ensureActive()
             val outcome = when {
@@ -137,11 +141,22 @@ internal class AgentLoop(
                 call.name !in availableToolNames -> rejectedToolOutcome("TOOL_NOT_AVAILABLE", "Unknown tool")
                 else -> null
             }
-            onEvent(EtaEvent.ToolStarted(call.name,
-                if (outcome == null && call.name == "arch_write_file") (jsonValue(call.argumentsJson) as? JSONObject)?.let(::etaExpectedWrite)
-                else if (outcome == null && call.name == "owl_write") (jsonValue(call.argumentsJson) as? JSONObject)?.let(::etaExpectedOwlWrite)
-                else null))
-            val (result, code) = outcome ?: executeTool(call)
+            val arguments = if (outcome == null) jsonValue(call.argumentsJson) as? JSONObject else null
+            val key = arguments?.let { call.name + ":" + etaToolFingerprint(it) }
+            if (key != null && loopGuard.blocked(key)) {
+                val body = JSONObject().put("ok", false).put("code", "TOOL_LOOP")
+                    .put("result", "This identical failed call was skipped. $LOOP_REDIRECT")
+                appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
+                skipped++
+                continue
+            }
+            val expectedWrite = when (call.name) {
+                "arch_write_file" -> arguments?.let(::etaExpectedWrite)
+                "owl_write" -> arguments?.let(::etaExpectedOwlWrite)
+                else -> null
+            }
+            onEvent(EtaEvent.ToolStarted(call.name, expectedWrite))
+            val (result, code) = outcome ?: executeTool(call.name, arguments)
             currentCoroutineContext().ensureActive()
             val payload = jsonValue(result.text)
             if (observingHome) observeHomeRead(call.name, result, payload as? JSONObject)
@@ -153,9 +168,11 @@ internal class AgentLoop(
             }
             val body = JSONObject().put("ok", !result.isError).put("result", payload ?: result.text)
             if (code != null) body.put("code", code)
+            if (key != null && loopGuard.record(key, call.name, result)) body.put("hint", LOOP_REDIRECT)
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
             onEvent(EtaEvent.ToolFinished(call.name, result))
         }
+        if (loopGuard.stopAfterBatch(skipped == calls.size)) throw EtaRunLimitException(toolLoop = true)
     }
 
     private fun observeHomeRead(name: String, result: EtaToolResult, data: JSONObject?) {
@@ -179,12 +196,11 @@ internal class AgentLoop(
         return args.length() == 2 && args.opt("file") == file && !(args.opt("source") as? String).isNullOrBlank()
     }
 
-    private suspend fun executeTool(call: ToolCall): Pair<EtaToolResult, String?> {
-        val arguments = jsonValue(call.argumentsJson) as? JSONObject
-            ?: return rejectedToolOutcome("INVALID_ARGUMENTS", "Tool arguments must be a JSON object")
+    private suspend fun executeTool(name: String, arguments: JSONObject?): Pair<EtaToolResult, String?> {
+        if (arguments == null) return rejectedToolOutcome("INVALID_ARGUMENTS", "Tool arguments must be a JSON object")
         val result = try {
             currentCoroutineContext().ensureActive()
-            tools.execute(call.name, arguments)
+            tools.execute(name, arguments)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -207,6 +223,10 @@ internal class AgentLoop(
         }
     }
 }
+
+private const val LOOP_REDIRECT =
+    "Do not repeat this call unchanged. Inspect the current state with a read-only tool, correct the inputs, " +
+    "or explain the specific blocker. Verify any effects before retrying a change."
 
 private const val PAGE_FOLLOW_THROUGH =
     "The current user asked to create a new Home page. Only successful inspection was performed. " +

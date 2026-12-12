@@ -39,6 +39,40 @@ class EtaLocalCodexProtocolTest {
     private fun item(method: String, vararg fields: Pair<String, Any>) = read("item/$method", scoped("item" to obj(*fields)))
     private fun finished(status: String) = read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to turn, "status" to status)))
 
+    @Test fun onlyDistinctConsecutiveFailedCommandsWithTheSameOutputPauseCodex() {
+        running()
+        delta("Checking")
+        fun command(id: String, output: String = "missing", exit: Int = 1, cwd: String = "/root") =
+            item("completed", "id" to id, "type" to "commandExecution", "command" to "cat file", "cwd" to cwd,
+                "exitCode" to exit, "aggregatedOutput" to output, "status" to if (exit == 0) "completed" else "failed")
+        repeat(5) { assertTrue(command("duplicate").single() is EtaLocalCodexEvent.Activity) }
+        repeat(3) { assertEquals(1, command("elsewhere-$it", cwd = "/root/project").size) }
+        repeat(3) { assertEquals(1, command("changed-$it", output = "permission denied", cwd = "/root/project").size) }
+        repeat(3) { assertEquals(1, command("before-$it", cwd = "/root/project").size) }
+        assertEquals(1, command("success", exit = 0).size)
+        repeat(3) { assertEquals(1, command("after-$it", cwd = "/root/project").size) }
+        val stopped = command("last", cwd = "/root/project")
+        assertTrue((stopped.first() as EtaLocalCodexEvent.Activity).failed)
+        assertEquals(EtaLocalCodexEvent.Limited("tool_loop", "Checking"), stopped.last())
+        assertTrue(delta("late").isEmpty())
+        link.interrupt()
+        assertEquals("turn/interrupt", wire.last().getString("method"))
+    }
+
+    @Test fun emptyErrorsAndDeclinedCommandsDoNotTriggerTheLoopLimit() {
+        running()
+        repeat(6) {
+            assertEquals(1, item("completed", "id" to "blank-$it", "type" to "commandExecution", "command" to "test -e file",
+                "exitCode" to 1, "aggregatedOutput" to "", "status" to "failed").size)
+        }
+        repeat(6) {
+            assertEquals(1, item("completed", "id" to "denied-$it", "type" to "commandExecution", "command" to "cat file",
+                "exitCode" to 1, "aggregatedOutput" to "declined", "status" to "declined").size)
+        }
+        delta("Done")
+        assertEquals(EtaLocalCodexEvent.Done("Done"), finished("completed").last())
+    }
+
     private fun usage(used: Any, window: Any, id: String = turn, owner: String = thread) =
         read("thread/tokenUsage/updated", obj("threadId" to owner, "turnId" to id, "tokenUsage" to
             obj("modelContextWindow" to window, "last" to obj("totalTokens" to used), "total" to obj("totalTokens" to 900_000))))

@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">Only the selected file will be restored.</string>
     <string name="eta_codex_limit_reached">Codex reached its usage limit.</string>
     <string name="eta_handoff_qwen_draft">Prepare a Qwen draft</string>
+    <string name="eta_tool_loop">Owl paused because the same action kept failing. Check the last step before continuing.</string>
 </resources>

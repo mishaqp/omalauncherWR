@@ -210,6 +210,32 @@ class EtaQwenProtocolTest {
         assertTrue(command.paths.isEmpty())
     }
 
+    @Test fun identicalQwenFailuresUseTheInputFromTheStartAndOnlyCountEachCompletionOnce() {
+        open()
+        opened()
+        protocol.turn("Check the draft", emptyList())
+        chunk(id, "Checking")
+        fun fail(toolId: String, command: String) : List<EtaLocalCodexEvent> {
+            update(id, JSONObject().put("sessionUpdate", "tool_call").put("toolCallId", toolId)
+                .put("status", "in_progress").put("kind", "execute").put("title", "Read")
+                .put("rawInput", JSONObject().put("command", command)))
+            val completion = JSONObject().put("sessionUpdate", "tool_call_update").put("toolCallId", toolId)
+                .put("status", "failed").put("rawOutput", JSONObject().put("stderr", "not found"))
+            return update(id, completion).also { assertTrue(update(id, completion).isEmpty()) }
+        }
+        repeat(5) { assertEquals(1, tool("tool_call", "no-input-$it", "failed", "execute", "Read").size) }
+        repeat(3) { assertEquals(1, fail("alpha-$it", "cat alpha").size) }
+        repeat(3) { assertEquals(1, fail("beta-$it", "cat beta").size) }
+        tool("tool_call", "progress", "completed", "execute", "Read")
+        repeat(3) { assertEquals(1, fail("retry-$it", "cat beta").size) }
+        val stopped = fail("last", "cat beta")
+        assertTrue((stopped.first() as EtaLocalCodexEvent.Activity).failed)
+        assertEquals(EtaLocalCodexEvent.Limited("tool_loop", "Checking"), stopped.last())
+        assertTrue(chunk(id, "late").isEmpty())
+        protocol.interrupt()
+        assertEquals("session/cancel", calls.last().getString("method"))
+    }
+
     @Test fun clientAnswerLimitPreservesTheFullUnicodePrefixAndCanCancelTheTurn() {
         open()
         opened()

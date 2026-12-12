@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">فقط فایل انتخابی بازیابی می‌شود.</string>
     <string name="eta_codex_limit_reached">به سقف استفاده از Codex رسیدید.</string>
     <string name="eta_handoff_qwen_draft">آماده‌سازی پیش‌نویس برای Qwen</string>
+    <string name="eta_tool_loop">Owl به دلیل تکرار خطا متوقف شد. پیش از ادامه آخرین مرحله را بررسی کنید.</string>
 </resources>

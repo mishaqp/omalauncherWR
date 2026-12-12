@@ -83,6 +83,7 @@ internal class EtaLocalCodexProtocol(
     private val approvals = mutableMapOf<String, Any>()
     private var nextApproval = 0
     private val commands = mutableMapOf<String, String>()
+    private val commandLoop = EtaCommandLoopGuard()
     private val changes = mutableMapOf<String, FileChange>()
     private val texts = linkedMapOf<String, StringBuilder>()
     private val rewrittenItems = mutableSetOf<String>()
@@ -125,6 +126,7 @@ internal class EtaLocalCodexProtocol(
         modelActivitySeen = false
         unflushedTurn = null
         submittedSteers.clear()
+        commandLoop.reset()
         earlyBytes = 0
         finalItem = null
         lastItem = null
@@ -307,6 +309,7 @@ internal class EtaLocalCodexProtocol(
         if (receiptId.length !in 1..96 || receiptId.isBlank() || receiptId.any(Char::isISOControl)) return false
         if (text.isBlank() || text.length > ETA_LOCAL_STEER_LIMIT || '\u0000' in text) return false
         if (!submittedSteers.add(receiptId)) return false
+        commandLoop.reset()
         pendingSteer = receiptId
         val input = JSONArray().put(obj("type" to "text", "text" to text))
         request("turn/steer", obj("threadId" to thread, "expectedTurnId" to turnId, "input" to input))
@@ -334,6 +337,7 @@ internal class EtaLocalCodexProtocol(
     override fun answer(id: String, allow: Boolean): Boolean {
         if (stopping || state != State.Running) return false
         val rpc = approvals.remove(id) ?: return false
+        commandLoop.reset()
         decision(rpc, allow)
         return true
     }
@@ -696,13 +700,27 @@ internal class EtaLocalCodexProtocol(
             "webSearch" -> (item.opt("query") as? String).orEmpty().etaTextPrefix(240)
             else -> return emptyList()
         }
-        val failed = item.optString("status") in setOf("failed", "declined", "cancelled") ||
-            (item.opt("exitCode") as? Number)?.toInt()?.let { it != 0 } == true
-        if (done) {
-            commands.remove(id)
-            changes.remove(id)
+        val status = item.optString("status")
+        val exit = (item.opt("exitCode") as? Number)?.toInt()
+        val failed = status in setOf("failed", "declined", "cancelled") || exit != null && exit != 0
+        val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths)
+        if (!done) return listOf(activity)
+        val startedCommand = commands.remove(id)
+        changes.remove(id)
+        if (!workshopOnly && !stopping && pendingSteer == null && approvals.isEmpty() && commands.isEmpty() &&
+            changes.isEmpty() && kind == "commandExecution" && status !in setOf("declined", "cancelled") &&
+            exit != null && exit != 0) {
+            val command = item.opt("command") as? String ?: startedCommand
+            val request = command?.takeIf(String::isNotBlank)?.let {
+                etaToolFingerprint(obj("command" to it, "cwd" to (item.opt("cwd") as? String ?: cwd), "exit" to exit))
+            }
+            if (commandLoop.stopAfterCompletion(id, request, item.opt("aggregatedOutput") as? String)) {
+                return listOf(activity) + limit(ETA_TOOL_LOOP)
+            }
+        } else {
+            commandLoop.reset()
         }
-        return listOf(EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths))
+        return listOf(activity)
     }
 
     private fun agentText(id: String, text: String, complete: Boolean): List<EtaLocalCodexEvent> {
@@ -904,9 +922,9 @@ internal class EtaLocalCodexProtocol(
             ?: texts.keys.map(::remaining).filter(String::isNotBlank).joinToString("\n\n")
     }
 
-    private fun limit(): List<EtaLocalCodexEvent> {
+    private fun limit(reason: String = ETA_CONSOLE_OUTPUT_LIMIT): List<EtaLocalCodexEvent> {
         state = State.Limited
-        return withSteerResult(EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, bufferedText(), continuation()))
+        return withSteerResult(EtaLocalCodexEvent.Limited(reason, bufferedText(), continuation()))
     }
 
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {

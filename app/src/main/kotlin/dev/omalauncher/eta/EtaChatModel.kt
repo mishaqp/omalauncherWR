@@ -2251,6 +2251,7 @@ internal class EtaChatModel(
                         }
                         if (failure.continuation != null || partial.isNotBlank()) streamed = partial.etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                         notice = when (failure.reason) {
+                            ETA_TOOL_LOOP -> R.string.eta_tool_loop
                             "max_tokens" -> R.string.eta_qwen_token_limit
                             "max_turn_requests" -> R.string.eta_qwen_turn_limit
                             else -> R.string.eta_chat_answer_limit
@@ -2258,7 +2259,7 @@ internal class EtaChatModel(
                     }
                     is EtaRunLimitException -> {
                         outcome = EtaRunOutcome.Paused
-                        notice = R.string.eta_chat_tool_limit
+                        notice = if (failure.toolLoop) R.string.eta_tool_loop else R.string.eta_chat_tool_limit
                     }
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error

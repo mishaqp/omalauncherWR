@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">Hanya file yang dipilih yang akan dipulihkan.</string>
     <string name="eta_codex_limit_reached">Batas penggunaan Codex tercapai.</string>
     <string name="eta_handoff_qwen_draft">Siapkan draf untuk Qwen</string>
+    <string name="eta_tool_loop">Owl menjeda tugas karena kesalahan berulang. Periksa langkah terakhir sebelum melanjutkan.</string>
 </resources>

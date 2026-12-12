@@ -19,7 +19,9 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private data class Permission(val rpc: Any, val allow: String?, val reject: String?, val question: EtaQuestionnaire?)
     private data class ConfiguredTurn(val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings)
     private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
-    private data class ToolNote(val kind: String?, val title: String?, val status: ToolStatus, val paths: List<String>) {
+    private data class ToolNote(
+        val kind: String?, val title: String?, val status: ToolStatus, val paths: List<String>, val commandFingerprint: String?,
+    ) {
         fun activity(id: String) = EtaLocalCodexEvent.Activity(kind ?: "mcpToolCall", title ?: id,
             status.finished, failed = status == ToolStatus.Failed, toolId = id, paths = paths)
     }
@@ -29,6 +31,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private val pending = mutableMapOf<Int, Request>()
     private val permissions = mutableMapOf<String, Permission>()
     private val tools = linkedMapOf<String, ToolNote>()
+    private val commandLoop = EtaCommandLoopGuard()
     private val received = StringBuilder()
     private var answeredAt: Int? = null
     private var resume: String? = null
@@ -382,13 +385,36 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             } else emptyList()
             (previousPaths + incomingPaths).distinct().take(ETA_RECOVERY_FILE_LIMIT)
         } else emptyList()
-        val note = ToolNote(nextKind, nextTitle, status, paths)
+        val request = update.optJSONObject("rawInput")?.takeIf { (it.opt("command") as? String)?.isNotBlank() == true }
+            ?.let(::etaToolFingerprint) ?: old?.commandFingerprint
+        val note = ToolNote(nextKind, nextTitle, status, paths, request)
         if (old == null && tools.size >= 256) {
             tools.entries.firstOrNull { it.value.status.finished }?.let { tools.remove(it.key) }
         }
         if (old != null || tools.size < 256) tools[id] = note
         val event = note.activity(id)
+        if (status.finished && old?.status?.finished != true) {
+            if (nextKind == "commandExecution" && status == ToolStatus.Failed && permissions.isEmpty() &&
+                tools.values.all { it.status.finished }) {
+                if (commandLoop.stopAfterCompletion(id, request, commandFailureOutput(update))) {
+                    phase = Phase.Limited
+                    return listOf(event, EtaLocalCodexEvent.Limited(ETA_TOOL_LOOP, received.toString(), continuation()))
+                }
+            } else {
+                commandLoop.reset()
+            }
+        }
         return if (event == old?.activity(id)) emptyList() else listOf(event)
+    }
+
+    private fun commandFailureOutput(update: JSONObject): String? {
+        val raw = when (val value = update.opt("rawOutput")) {
+            is String -> value.takeIf(String::isNotBlank)
+            is JSONObject -> value.takeIf { it.length() > 0 }?.toString()
+            is JSONArray -> value.takeIf { it.length() > 0 }?.toString()
+            else -> null
+        }
+        return raw ?: update.optJSONArray("content")?.takeIf { it.length() > 0 }?.toString()
     }
 
     private fun editPaths(update: JSONObject): List<String> {
@@ -433,6 +459,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     override fun answer(id: String, allow: Boolean): Boolean {
         if (permissions[id]?.question != null) return false
         val choice = permissions.remove(id) ?: return false
+        commandLoop.reset()
         decision(choice.rpc, if (allow) choice.allow else choice.reject)
         return true
     }
@@ -442,6 +469,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         val question = choice.question ?: return false
         val payload = if (answers == null) null else question.answers(answers) ?: return false
         permissions.remove(id)
+        commandLoop.reset()
         decision(choice.rpc, if (payload == null) choice.reject else choice.allow, payload)
         if (payload != null) answeredAt = received.length
         return true

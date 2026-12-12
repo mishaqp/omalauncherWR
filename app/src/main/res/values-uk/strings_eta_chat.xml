@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">Буде відновлено лише вибраний файл.</string>
     <string name="eta_codex_limit_reached">Досягнуто ліміту використання Codex.</string>
     <string name="eta_handoff_qwen_draft">Підготувати чернетку для Qwen</string>
+    <string name="eta_tool_loop">Owl призупинив завдання через повторення помилки. Перевір останній крок, перш ніж продовжити.</string>
 </resources>

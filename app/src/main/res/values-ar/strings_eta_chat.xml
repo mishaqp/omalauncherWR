@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">ستتم استعادة الملف المحدد فقط.</string>
     <string name="eta_codex_limit_reached">بلغ Codex حد الاستخدام.</string>
     <string name="eta_handoff_qwen_draft">إعداد مسودة لـ Qwen</string>
+    <string name="eta_tool_loop">أوقف Owl المهمة مؤقتًا بسبب تكرار الخطأ. راجع الخطوة الأخيرة قبل المتابعة.</string>
 </resources>

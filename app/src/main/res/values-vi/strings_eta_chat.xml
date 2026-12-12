@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">Chỉ tệp đã chọn sẽ được khôi phục.</string>
     <string name="eta_codex_limit_reached">Đã đạt giới hạn sử dụng Codex.</string>
     <string name="eta_handoff_qwen_draft">Soạn bản nháp cho Qwen</string>
+    <string name="eta_tool_loop">Owl đã tạm dừng do lỗi lặp lại. Hãy kiểm tra bước cuối trước khi tiếp tục.</string>
 </resources>

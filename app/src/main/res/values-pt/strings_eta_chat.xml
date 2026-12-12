@@ -375,4 +375,5 @@
     <string name="eta_undo_replace_warning">Somente o arquivo selecionado será restaurado.</string>
     <string name="eta_codex_limit_reached">O limite de uso do Codex foi atingido.</string>
     <string name="eta_handoff_qwen_draft">Preparar rascunho para o Qwen</string>
+    <string name="eta_tool_loop">Owl pausou a tarefa devido a um erro repetido. Confira a última etapa antes de continuar.</string>
 </resources>
