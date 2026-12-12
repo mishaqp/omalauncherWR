@@ -9,6 +9,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
@@ -20,6 +21,7 @@ private const val MAX_SOURCE_BYTES = 60 * 1024
 private const val MAX_TOTAL_BYTES = 1024 * 1024
 private const val MAX_ROWS = 12
 private const val MAX_WIDGETS = 128
+private const val STABLE_AGE_MS = 2_000L
 
 private fun editableWidget(name: String) = EtaOwlFiles.validName(name) &&
     name !in EtaOwlFiles.LAUNCHER_SOURCES && etaRecoveryPathCandidate(name) != null
@@ -44,13 +46,19 @@ internal data class EtaFileUndoEntry(
 )
 
 internal class EtaFileUndoBaseline {
-    private val sources = mutableMapOf<String, String?>()
+    class Source(val text: String) {
+        val bytes = text.toByteArray().size
+    }
+
+    private val sources = mutableMapOf<String, Source?>()
     private val earlyResults = mutableMapOf<String, String>()
     private var remaining = MAX_TOTAL_BYTES
 
     fun canTrack(name: String) = if (name in sources) sources[name] != null || name in earlyResults else sources.size < MAX_WIDGETS
 
-    operator fun get(name: String): String? = sources[name]
+    fun fits(bytes: Long) = bytes in 0L..minOf(MAX_SOURCE_BYTES, remaining).toLong()
+
+    operator fun get(name: String): String? = sources[name]?.text
 
     fun observeEarlyResult(name: String, sha: String) {
         if (name !in sources) remember(name, null)
@@ -59,32 +67,69 @@ internal class EtaFileUndoBaseline {
 
     fun earlyResult(name: String): String? = earlyResults[name]
 
-    fun remember(name: String, source: String?) {
+    fun remember(name: String, source: String?) = retain(name, source?.let(::Source))
+
+    fun retain(name: String, source: Source?) {
         check(name in sources || sources.size < MAX_WIDGETS)
         earlyResults.remove(name)
-        remaining += sources[name]?.toByteArray()?.size ?: 0
-        val size = source?.toByteArray()?.size ?: 0
-        sources[name] = if (size <= remaining) {
-            remaining -= size
-            source
-        } else null
+        remaining += sources[name]?.bytes ?: 0
+        sources[name] = source?.takeIf { fits(it.bytes.toLong()) }?.also { remaining -= it.bytes }
     }
 }
 
-internal class EtaFileUndo(private val files: EtaPrivateFiles, private val directory: File) {
+internal class EtaFileUndo(
+    private val files: EtaPrivateFiles,
+    private val directory: File,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private val dir = directory.toPath()
+    private val unix = "unix" in dir.fileSystem.supportedFileAttributeViews()
+    private var cached = emptyMap<String, Cached>()
 
+    private data class Stamp(val device: Long, val inode: Long, val changed: FileTime, val modified: FileTime, val bytes: Long)
+    private data class Cached(val stamp: Stamp, val source: EtaFileUndoBaseline.Source)
+
+    private fun stamp(path: Path): Stamp? {
+        if (!unix) return null
+        return runCatching {
+            val attributes = Files.readAttributes(path, "unix:dev,ino,ctime,lastModifiedTime,size,isRegularFile", NOFOLLOW_LINKS)
+            if (attributes["isRegularFile"] != true) return null
+            Stamp(attributes["dev"] as Long, attributes["ino"] as Long, attributes["ctime"] as FileTime,
+                attributes["lastModifiedTime"] as FileTime, attributes["size"] as Long)
+        }.getOrNull()
+    }
+
+    @Synchronized
     fun capture(): EtaFileUndoBaseline {
+        val previous = cached
+        cached = emptyMap()
         if (!Files.isDirectory(dir, NOFOLLOW_LINKS)) throw IOException("Widget directory unavailable")
         val baseline = EtaFileUndoBaseline()
+        val next = mutableMapOf<String, Cached>()
+        val stableBefore = now() - STABLE_AGE_MS
         Files.newDirectoryStream(dir).use { paths ->
             for (path in paths) {
                 val name = path.fileName.toString()
                 if (!editableWidget(name)) continue
                 if (!baseline.canTrack(name)) throw IOException("Too many widgets to snapshot")
-                baseline.remember(name, read(name)?.text)
+                val before = stamp(path)
+                if (before != null && !baseline.fits(before.bytes)) {
+                    baseline.remember(name, null)
+                    continue
+                }
+                val stable = before?.takeIf { it.changed.toMillis() < stableBefore }
+                val hit = previous[name]?.takeIf { it.stamp == stable }
+                val source = hit?.source ?: read(name)?.text?.let { EtaFileUndoBaseline.Source(it) }
+                if (hit == null && before != null && (source?.bytes?.toLong() != before.bytes || stamp(path) != before)) {
+                    baseline.remember(name, null)
+                    continue
+                }
+                baseline.retain(name, source)
+                if (stable != null && source != null) next[name] = hit ?: Cached(stable, source)
             }
         }
+        if (!Files.isDirectory(dir, NOFOLLOW_LINKS)) throw IOException("Widget directory unavailable")
+        cached = next
         return baseline
     }
 
@@ -132,7 +177,11 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
     fun entries(sessionId: String): List<EtaFileUndoEntry> =
         files.locked { load(sessionId) }.map { it.entry(matches(it.name, it.expected)) }
 
-    fun clear(sessionId: String) = files.locked { files.delete(key(sessionId)) }
+    @Synchronized
+    fun clear(sessionId: String) {
+        cached = emptyMap()
+        files.locked { files.delete(key(sessionId)) }
+    }
 
     fun restore(sessionId: String, entry: EtaFileUndoEntry): Boolean = synchronized(EtaOwlFiles.publishLock) {
         files.locked {

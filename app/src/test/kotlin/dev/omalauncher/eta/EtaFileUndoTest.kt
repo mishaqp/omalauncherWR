@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
@@ -34,6 +35,92 @@ class EtaFileUndoTest {
     private fun change(baseline: EtaFileUndoBaseline, text: String, requestId: String = "turn") {
         widget.writeText(text)
         history.recordWidget("chat", requestId, baseline, widget.name, etaRecoverySha256(text.toByteArray()))
+    }
+
+    private fun stableHistory() = EtaFileUndo(vault, dir) { System.currentTimeMillis() + 5_000 }
+
+    @Test fun consecutiveCapturesShareOnlyUnchangedSourcesAndIsolateTurnState() {
+        val history = stableHistory()
+        widget.writeText("a stable source")
+        val sibling = folder.newFile("second.owl").apply { writeText("old") }
+        val first = history.capture()
+        val original = first[widget.name]
+        assertEquals("a stable source", original)
+        first.remember(widget.name, "this turn only")
+        sibling.writeText("new version")
+        val second = history.capture()
+        assertSame(original, second[widget.name])
+        assertEquals("this turn only", first[widget.name])
+        assertEquals("old", first[sibling.name])
+        assertEquals("new version", second[sibling.name])
+        assertTrue(vault.records.isEmpty())
+        history.clear("chat")
+        assertNotSame(original, history.capture()[widget.name])
+    }
+
+    @Test fun editsAndReplacementsWithTheSameSizeAndMtimeInvalidateTheSnapshot() {
+        val history = stableHistory()
+        widget.writeText("first")
+        val modified = Files.getLastModifiedTime(widget.toPath())
+        val first = history.capture()
+        assertEquals("first", first[widget.name])
+        widget.writeText("other")
+        Files.setLastModifiedTime(widget.toPath(), modified)
+        assertEquals("other", history.capture()[widget.name])
+        val replacement = folder.newFile("new").apply { writeText("third") }
+        Files.setLastModifiedTime(replacement.toPath(), modified)
+        Files.move(replacement.toPath(), widget.toPath(), REPLACE_EXISTING)
+        val third = history.capture()
+        assertEquals("third", third[widget.name])
+        change(third, "agent")
+        assertTrue(history.restore("chat", history.entries("chat").single()))
+        assertEquals("third", widget.readText())
+    }
+
+    @Test fun newlyChangedFilesAreReadUntilTheFilesystemTimestampHasSettled() {
+        val history = EtaFileUndo(vault, dir) { 0L }
+        widget.writeText("very recent change")
+        val first = history.capture()
+        val second = history.capture()
+        assertEquals("very recent change", second[widget.name])
+        assertNotSame(first[widget.name], second[widget.name])
+    }
+
+    @Test fun deletedWidgetsAndLinksNeverInheritAnEarlierUndoSource() {
+        val history = stableHistory()
+        widget.writeText("safe")
+        assertEquals("safe", history.capture()[widget.name])
+        assertTrue(widget.delete())
+        val outside = folder.newFile("outside").apply { writeText("private") }
+        Files.createSymbolicLink(widget.toPath(), outside.toPath())
+        val linked = history.capture()
+        assertNull(linked[widget.name])
+        assertFalse(linked.canTrack(widget.name))
+        assertTrue(widget.delete())
+        val deleted = history.capture()
+        assertNull(deleted[widget.name])
+        assertTrue(deleted.canTrack(widget.name))
+        change(deleted, "created")
+        assertTrue(history.entries("chat").single().created)
+    }
+
+    @Test fun warmAndColdSnapshotsUseTheSameByteAndCountLimits() {
+        val history = stableHistory()
+        val names = List(18) { "$it.owl" }
+        val text = "é".repeat(30 * 1024)
+        names.forEach { folder.newFile(it).writeText(text) }
+        val first = history.capture()
+        val second = history.capture()
+        assertEquals(17, names.count(first::canTrack))
+        for (name in names) {
+            assertEquals(first.canTrack(name), second.canTrack(name))
+            assertSame(first[name], second[name])
+        }
+        val omitted = names.single { !second.canTrack(it) }
+        assertTrue(File(dir, names.first(second::canTrack)).delete())
+        assertEquals(text, history.capture()[omitted])
+        repeat(112) { folder.newFile("extra-$it.owl") }
+        assertThrows(IOException::class.java) { history.capture() }
     }
 
     @Test fun toolEvidenceTracksOnlyNamedWidgetsAndUndoIsScopedToTheChat() {
