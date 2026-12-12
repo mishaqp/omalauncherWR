@@ -69,7 +69,7 @@ internal fun EtaAgentChatInputBar(
     var reviewQueue by remember(model.sessionId, queued?.id) { mutableStateOf(false) }
     val editing = focused || expanded
     val importing = model.importingAttachment
-    val canInput = !model.loading && !model.saving && !importing
+    val canInput = model.canEditAttachments
     val canAttach = model.canEditAttachments
     val canEditImages = canAttach && model.supportsImages
     val hasAttachments = model.attachments.isNotEmpty()

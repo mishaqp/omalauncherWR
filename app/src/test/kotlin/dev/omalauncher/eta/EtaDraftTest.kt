@@ -200,6 +200,37 @@ class EtaDraftTest {
     }
 
     @Test
+    fun damagedDraftCannotBeMistakenForAnEmptyComposerDuringRecovery() {
+        val files = Files()
+        val storage = files.open()
+        val value = EtaDraft("Keep me", queued = EtaQueuedMessage(second, "Next step", emptyList()))
+        storage.save(id, value)
+        val filename = files.contents.keys.single { it.startsWith("body-") }
+        val bytes = files.contents.remove(filename)!!
+        val damaged = etaReadChatPart { storage.load(id) }
+        assertTrue(damaged.isFailure)
+        assertEquals(id, storage.conversations().single().id)
+        files.contents[filename] = bytes
+        assertEquals(value, etaReadChatPart { storage.load(id) }.getOrThrow())
+        assertNull(etaReadChatPart { storage.load(second) }.getOrThrow())
+    }
+
+    @Test
+    fun clearingAnUnusedConsoleDraftFreesOneSlotWithoutEvictingOtherChats() {
+        val storage = Files().open()
+        val ids = List(ETA_DRAFT_LIMIT) { UUID(0, it.toLong()).toString() }
+        val emptyChat = EtaDraft(localChat = EtaLocalChat(agent = EtaConsoleAgent.Codex))
+        ids.forEach { storage.save(it, emptyChat) }
+        val next = EtaDraft("Unsent text")
+        val failure = assertThrows(EtaHistoryFull::class.java) { storage.save(id, next) }
+        assertTrue(failure.draftLimit)
+        storage.save(ids.first(), null)
+        storage.save(id, next)
+        assertEquals(next, storage.load(id))
+        ids.drop(1).forEach { assertEquals(emptyChat, storage.load(it)) }
+    }
+
+    @Test
     fun draftLimitDoesNotEvictDraftsAndUpdatesAtCapacityStillWork() {
         val files = Files()
         val ids = List(ETA_DRAFT_LIMIT) { UUID(0, it.toLong()).toString() }

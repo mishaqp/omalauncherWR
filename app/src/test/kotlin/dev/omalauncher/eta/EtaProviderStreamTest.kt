@@ -11,6 +11,68 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaProviderStreamTest {
+    @Test fun aChatRefusalWithNoContentIsShownOnceAndKeptInHistory() = runBlocking {
+        val stream = """
+            data: {"choices":[{"delta":{"content":null,"refusal":"Sorry, "}}]}
+
+            data: {"choices":[{"delta":{"refusal":"I can't."},"finish_reason":"stop"}]}
+        """.trimIndent()
+        val shown = StringBuilder()
+        val answer = readEtaTurn(stream.byteInputStream()) { shown.append(it) }
+        assertTrue(answer.getBoolean("refusal"))
+        assertEquals("Sorry, I can't.", shown.toString())
+        val saved = AgentConversationCodec.assistantHistoryMessage(answer, emptyList())
+        assertEquals(shown.toString(), saved.getString("content"))
+    }
+
+    @Test fun aChatRefusalDoesNotDuplicateTextOrTurnAnInterruptedStreamIntoASuccess() = runBlocking {
+        val delta = """data: {"choices":[{"delta":{"refusal":"Sorry"}}]}"""
+        val stop = """data: {"choices":[{"delta":{"content":"Sorry"},"finish_reason":"stop"}]}"""
+        assertTrue(runCatching { readEtaTurn(delta.byteInputStream()) {} }.isFailure)
+        val shown = StringBuilder()
+        val answer = readEtaTurn("$delta\n\n$stop".byteInputStream()) { shown.append(it) }
+        assertTrue(answer.getBoolean("refusal"))
+        assertEquals("Sorry", shown.toString())
+        assertEquals(shown.toString(), answer.getString("content"))
+    }
+
+    @Test fun aCodexItemSuppliesMissingAssistantTextWhenTheTerminalOnlyCarriesMetadata() = runBlocking {
+        val stream = """
+            data: {"type":"response.output_text.delta","output_index":1,"content_index":0,"delta":"Hel"}
+
+            data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Hello!"}]}}
+
+            data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_1","encrypted_content":"signed"}]}}
+        """.trimIndent()
+        val shown = StringBuilder()
+        val answer = readEtaCodexResponse(stream.byteInputStream()) { shown.append(it) }
+        assertEquals("Hello!", shown.toString())
+        assertEquals("Hello!", answer.getString("content"))
+        val input = etaCodexRequest("codex", JSONArray().put(answer), JSONArray()).getJSONArray("input")
+        assertEquals(2, input.length())
+        assertEquals("signed", input.getJSONObject(0).getString("encrypted_content"))
+        assertEquals("assistant", input.getJSONObject(1).getString("role"))
+        assertTrue(input.getJSONObject(1).toString().contains("Hello!"))
+    }
+
+    @Test fun aCodexItemCannotReplaceAFullerStreamOrAddAnUnconfirmedCall() = runBlocking {
+        val stream = """
+            data: {"type":"response.output_text.done","output_index":1,"content_index":0,"text":"Hello!"}
+
+            data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Hel"}]}}
+
+            data: {"type":"response.output_item.done","output_index":2,"item":{"type":"function_call","call_id":"c1","name":"list_apps","arguments":"{}"}}
+
+            data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_1","encrypted_content":"signed"}]}}
+        """.trimIndent()
+        val shown = StringBuilder()
+        val answer = readEtaCodexResponse(stream.byteInputStream()) { shown.append(it) }
+        assertEquals("Hello!", shown.toString())
+        assertEquals("Hello!", answer.getString("content"))
+        assertEquals("stop", answer.getString("finish_reason"))
+        assertTrue(answer.isNull("tool_calls"))
+    }
+
     @Test fun leadingUtf8MarkerDoesNotDropTheFirstTokenOrBreakMultilineEvents() = runBlocking {
         val stream = "\uFEFFdata: {\"choices\":[{\"delta\":{\"content\":\"При\"}}]}\r\n\r\n" +
             "data: {\"choices\":[\ndata: {\"delta\":{\"content\":\"вет\"},\"finish_reason\":\"stop\"}]}\n\n"

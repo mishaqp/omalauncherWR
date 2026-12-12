@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Codex との接続が切れました。進捗は保存されています。</string>
     <string name="eta_console_sign_in_required">Arch のターミナルでエージェントにログインしてから、もう一度お試しください。</string>
     <string name="eta_console_speed_fast">高速</string>
+    <string name="eta_chat_draft_limit">下書きの件数が上限に達しました。不要な下書きを削除してから、この下書きをもう一度保存してください。</string>
+    <string name="eta_chat_discard_draft_question">送信待ちのメッセージや添付ファイルも含めて、この下書きを削除しますか？</string>
+    <string name="eta_chat_read_retry">チャットのデータをすべて読み込めませんでした。編集できるようにするには、もう一度お試しください。</string>
 </resources>

@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Connessione a Codex interrotta. I progressi sono stati salvati.</string>
     <string name="eta_console_sign_in_required">Accedi all’agente nel terminale di Arch e riprova.</string>
     <string name="eta_console_speed_fast">Veloce</string>
+    <string name="eta_chat_draft_limit">Hai raggiunto il limite di bozze. Elimina una bozza che non usi più e salva di nuovo questa.</string>
+    <string name="eta_chat_discard_draft_question">Eliminare questa bozza insieme ai messaggi in coda e agli allegati?</string>
+    <string name="eta_chat_read_retry">Impossibile caricare tutti i dati della chat. Riprova per abilitare la modifica.</string>
 </resources>

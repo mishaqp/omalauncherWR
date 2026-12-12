@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Связь с Codex прервалась. Прогресс сохранён.</string>
     <string name="eta_console_sign_in_required">Войдите в аккаунт агента через терминал Arch и повторите запрос.</string>
     <string name="eta_console_speed_fast">Быстрая</string>
+    <string name="eta_chat_draft_limit">Достигнут лимит черновиков. Очистите ненужный черновик и снова сохраните этот.</string>
+    <string name="eta_chat_discard_draft_question">Очистить этот черновик вместе с сообщениями в очереди и вложениями?</string>
+    <string name="eta_chat_read_retry">Не удалось загрузить все данные чата. Повторите попытку, чтобы включить редактирование.</string>
 </resources>

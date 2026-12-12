@@ -278,7 +278,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         val legacy = response.optJSONObject("models")
         currentModel = modelSetting?.current ?: legacy?.optionId("currentModelId") ?: currentModel
         modelChoices = modelSetting?.choices?.takeIf(List<EtaConsoleChoice>::isNotEmpty)
-            ?: legacy?.optJSONArray("availableModels")?.objects()?.mapNotNull { item ->
+            ?: legacy?.optJSONArray("availableModels")?.objects(ACP_CHOICE_LIMIT)?.mapNotNull { item ->
                 val id = item.optionId("modelId") ?: return@mapNotNull null
                 EtaConsoleChoice(id, item.optionLabel("name") ?: id, item.optionLabel("description", 256))
             }?.distinctBy(EtaConsoleChoice::id) ?: modelChoices
@@ -292,12 +292,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             return Setting(id, current?.toString(), listOf(EtaConsoleChoice("false", "default"), EtaConsoleChoice("true", "Fast")), boolean = true)
         }
         if (type != "select") return null
-        val values = optJSONArray("options").objects().flatMap { item ->
-            if (item.has("value")) listOf(item) else item.optJSONArray("options").objects()
-        }.asSequence().mapNotNull { choice ->
+        val values = optJSONArray("options").objects(ACP_CHOICE_LIMIT).asSequence().flatMap { item ->
+            if (item.has("value")) listOf(item) else item.optJSONArray("options").objects(ACP_CHOICE_LIMIT)
+        }.mapNotNull { choice ->
             val value = choice.optionId("value") ?: return@mapNotNull null
             EtaConsoleChoice(value, choice.optionLabel("name") ?: value, choice.optionLabel("description", 256))
-        }.distinctBy(EtaConsoleChoice::id).take(800).toList()
+        }.distinctBy(EtaConsoleChoice::id).take(ACP_CHOICE_LIMIT).toList()
         return Setting(id, optionId("currentValue"), values)
     }
 
@@ -483,9 +483,10 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     }
 
     private fun obj(vararg values: Pair<String, Any>) = JSONObject(values.toMap())
-    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else
-        (0 until minOf(length(), 128)).mapNotNull { optJSONObject(it) }
+    private fun JSONArray?.objects(limit: Int = 128): List<JSONObject> = if (this == null) emptyList() else
+        (0 until minOf(length(), limit)).mapNotNull { optJSONObject(it) }
 }
 
+private const val ACP_CHOICE_LIMIT = 800
 private const val ACP_AUTH_REQUIRED = -32000
 private const val ACP_METHOD_NOT_FOUND = -32601

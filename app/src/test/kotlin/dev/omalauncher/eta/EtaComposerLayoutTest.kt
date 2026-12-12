@@ -27,6 +27,12 @@ class EtaComposerLayoutTest {
         assertEquals(1, etaComposerLineLimit(115f, 1f, expanded = true))
     }
 
+    @Test fun aSmallLandscapeKeyboardLeavesRoomForBothScrollableStrips() {
+        val notice = etaChatNoticeLimit(160f, 2f)
+        assertTrue(notice >= 18f)
+        assertTrue(etaComposerDetailsHeight(160f - notice, 2f) >= 18f)
+    }
+
     @Test fun textOnlyClarificationsWarnAboutFilesEvenWhenTheQueueIsAvailable() {
         assertTrue(etaShowNextDraftNotice(running = true, hasFiles = true, clarify = true, canQueue = true))
         assertTrue(etaShowNextDraftNotice(running = true, hasFiles = true, clarify = false, canQueue = false))

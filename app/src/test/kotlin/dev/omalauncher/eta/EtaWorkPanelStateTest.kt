@@ -10,6 +10,20 @@ class EtaWorkPanelStateTest {
     private val qwen = EtaConsoleAgent.Qwen
     private val profile = EtaConfig("key", "api-model")
 
+    @Test fun handoffKeepsTheFirstOfferedAgentEvenWhenArchStopsAndProfilesChange() {
+        val profiles = listOf(profile)
+        assertNull(etaHandoffSelection(null, emptyList(), emptyList()))
+        val original = etaHandoffSelection(null, listOf(qwen), profiles)
+        assertEquals(qwen.bin, original)
+        val offline = etaHandoffSelection(original, emptyList(), profiles)
+        assertEquals(qwen.bin, offline)
+        assertNull(etaHandoffTarget(offline, emptyList(), profiles))
+        assertEquals(EtaHandoffChoice(console = qwen), etaHandoffTarget(offline, listOf(codex, qwen), profiles))
+        val firstApi = etaHandoffSelection(null, emptyList(), profiles)
+        assertEquals(profile.profileKey, firstApi)
+        assertEquals(firstApi, etaHandoffSelection(firstApi, listOf(codex), emptyList()))
+    }
+
     @Test fun anExplicitHandoffTargetSurvivesReorderingAndNeverFallsBackToAnotherAgent() {
         val consoles = listOf(codex, qwen)
         val profiles = listOf(profile)

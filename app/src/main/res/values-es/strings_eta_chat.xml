@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Se perdió la conexión con Codex. El progreso está guardado.</string>
     <string name="eta_console_sign_in_required">Inicia sesión en el agente desde la terminal de Arch y vuelve a intentarlo.</string>
     <string name="eta_console_speed_fast">Rápida</string>
+    <string name="eta_chat_draft_limit">Has alcanzado el límite de borradores. Borra uno que ya no uses y vuelve a guardar este.</string>
+    <string name="eta_chat_discard_draft_question">¿Quieres borrar este borrador junto con los mensajes en cola y los archivos adjuntos?</string>
+    <string name="eta_chat_read_retry">No se han podido cargar todos los datos del chat. Vuelve a intentarlo para poder editar.</string>
 </resources>

@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Koneksi ke Codex terputus. Progres tersimpan.</string>
     <string name="eta_console_sign_in_required">Masuk ke akun agen di terminal Arch, lalu coba lagi.</string>
     <string name="eta_console_speed_fast">Cepat</string>
+    <string name="eta_chat_draft_limit">Batas jumlah draf tercapai. Hapus draf yang tidak terpakai, lalu simpan kembali draf ini.</string>
+    <string name="eta_chat_discard_draft_question">Hapus draf ini beserta pesan dalam antrean dan lampirannya?</string>
+    <string name="eta_chat_read_retry">Sebagian data obrolan gagal dimuat. Coba lagi agar bisa mengedit.</string>
 </resources>

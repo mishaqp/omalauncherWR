@@ -78,7 +78,7 @@ internal fun EtaChatScreen(
     var settingsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var appearanceOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var configuration by remember(sessionId) { mutableStateOf(false) }
-    var confirmClear by remember(sessionId) { mutableStateOf(false) }
+    var confirmClear by remember(model, model.activeConversationId) { mutableStateOf(false) }
     var attachmentOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var focusOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var workspaceOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
@@ -88,7 +88,8 @@ internal fun EtaChatScreen(
     val canEditSettings = model.canChooseOptions
     val title = model.conversations.firstOrNull { it.id == sessionId }
         ?.let { etaConversationTitle(it.title, model::captureDisplayName) }
-    val visibleNotice = model.notice?.takeUnless { it == R.string.eta_run_interrupted && model.hasInterruptedRun }
+    val visibleNotice = if (model.readFailed) R.string.eta_chat_read_retry else model.notice
+        ?.takeUnless { it == R.string.eta_run_interrupted && model.hasInterruptedRun }
         ?.takeUnless { it == R.string.eta_chat_cancelled && model.telemetry?.outcome == EtaRunOutcome.Stopped && model.messages.any { row -> row.role == "user" } }
         ?: R.string.eta_chat_profile_missing.takeIf { model.profileMissing }
     val reviewRecovery: (() -> Unit)? = if (model.hasInterruptedRun && !model.running) {
@@ -177,6 +178,10 @@ internal fun EtaChatScreen(
                             EtaText(text, size = 13, color = if (info) colors.secondary else colors.danger)
                             if (notice == R.string.eta_chat_codex_reconnect_notice) {
                                 EtaPill(stringResource(R.string.eta_chat_codex_reconnect), canEditSettings, primary = true, onClick = onCodexLogin)
+                            } else if (model.readFailed) {
+                                EtaPill(stringResource(R.string.settings_retry), primary = true, onClick = model::retryOpen)
+                            } else if (notice == R.string.eta_chat_draft_limit) {
+                                EtaPill(stringResource(R.string.eta_chat_draft_save), model.canEditAttachments, onClick = model::saveDraft)
                             }
                         }
                     }
@@ -237,8 +242,8 @@ internal fun EtaChatScreen(
             selected = sessionId,
             canNavigate = canNavigate,
             canEditSettings = canEditSettings,
-            showClear = model.messages.isNotEmpty(),
-            canClear = canEditSettings && model.activeConversationId != null,
+            showClear = model.messages.isNotEmpty() || model.hasUnsentChat,
+            canClear = canEditSettings && (model.activeConversationId != null || model.hasUnsentChat),
             canPin = model::canPinConversation,
             captureDisplayName = model::captureDisplayName,
             historyStatus = model::historyStatus,
@@ -262,7 +267,7 @@ internal fun EtaChatScreen(
     }
 
     if (permissionsOpen) EtaArchAccessSheet(model) { permissionsOpen = false }
-    if (suggestionsOpen) {
+    if (suggestionsOpen && canEditSettings) {
         EtaMobileSheet(stringResource(R.string.eta_chat_suggestions), onClose = { suggestionsOpen = false }) {
             EtaEmptyChat(model, model.focusTarget, Modifier.padding(bottom = 12.dp), onPick = { suggestionsOpen = false })
         }
@@ -346,7 +351,8 @@ internal fun EtaChatScreen(
                 Modifier.fillMaxWidth().background(colors.raised, shape).border(1.dp, colors.outline.copy(alpha = .68f), shape).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                EtaText(stringResource(R.string.eta_chat_clear_question), size = 17, strong = true)
+                val question = if (model.hasUnsentChat) R.string.eta_chat_discard_draft_question else R.string.eta_chat_clear_question
+                EtaText(stringResource(question), size = 17, strong = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     EtaPill(stringResource(R.string.files_cancel)) { confirmClear = false }
                     EtaPill(stringResource(R.string.eta_chat_clear_confirm), canEditSettings, primary = true) {
@@ -388,7 +394,7 @@ private fun EtaChatMoreMenu(
                 EtaChatMoreRow(R.string.eta_workspace_title, EtaIcon.Terminal, model.canChangeWorkspace) { onDismiss(); onWorkspace() }
             }
             EtaChatMoreRow(R.string.eta_request_preview, EtaIcon.Info, canNavigate) { onDismiss(); onRequest() }
-            if (startScreen && canNavigate) {
+            if (startScreen && model.canChooseOptions) {
                 EtaChatMoreRow(R.string.eta_chat_suggestions, EtaIcon.Search) { onDismiss(); onSuggestions() }
             }
             EtaChatMoreRow(R.string.eta_chat_back, EtaIcon.Close) { onDismiss(); onClose() }

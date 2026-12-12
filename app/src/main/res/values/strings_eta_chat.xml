@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Connection to Codex was lost. Progress is saved.</string>
     <string name="eta_console_sign_in_required">Sign in to the agent in the Arch terminal, then try again.</string>
     <string name="eta_console_speed_fast">Fast</string>
+    <string name="eta_chat_draft_limit">Draft limit reached. Clear an unused draft and save this one again.</string>
+    <string name="eta_chat_discard_draft_question">Clear this draft, including queued messages and attachments?</string>
+    <string name="eta_chat_read_retry">Could not load all chat data. Retry to enable editing.</string>
 </resources>

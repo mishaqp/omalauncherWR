@@ -49,6 +49,41 @@ class EtaQwenProtocolTest {
         assertEquals("session/prompt", calls.last().getString("method"))
     }
 
+    @Test fun aLargeQwenCatalogueKeepsTheActiveModelAndBoundsTheNumberOfChoices() {
+        protocol.openOptions("/root", null)
+        reply("""{"protocolVersion":1}""")
+        val models = JSONArray((1..810).map { JSONObject().put("value", "model-$it") })
+        val event = reply("""{"sessionId":"$id","configOptions":[
+            {"id":"model","type":"select","currentValue":"model-160","options":$models}
+        ]}""").single() as EtaLocalCodexEvent.Options
+        assertTrue(event.catalogue.contains(EtaConsoleSettings("model-160")))
+        assertEquals(800, event.catalogue.models.size)
+    }
+
+    @Test fun aLargeLegacyQwenCatalogueFindsTheActiveModelWithoutEnablingSwitching() {
+        protocol.openOptions("/root", null)
+        reply("""{"protocolVersion":1}""")
+        val models = JSONArray((1..160).map { JSONObject().put("modelId", "model-$it") })
+        val event = reply("""{"sessionId":"$id","models":{"currentModelId":"model-160","availableModels":$models}}""")
+            .single() as EtaLocalCodexEvent.Options
+        assertTrue(event.catalogue.contains(EtaConsoleSettings("model-160")))
+        assertFalse(event.catalogue.allowModelSelection)
+    }
+
+    @Test fun aGroupedQwenModelAfterTheFirst128ChoicesCanBeSelectedBeforeSending() {
+        open()
+        val models = JSONArray((1..160).map { JSONObject().put("value", "model-$it") })
+        fun options(current: String) = """{"sessionId":"$id","configOptions":[
+            {"id":"model","type":"select","currentValue":"$current","options":[{"group":"cloud","options":$models}]}
+        ]}"""
+        reply(options("model-1"))
+        protocol.configuredTurn("Hello", emptyList(), EtaConsoleSettings("model-160"))
+        assertEquals("session/set_config_option", calls.last().getString("method"))
+        assertEquals("model-160", calls.last().getJSONObject("params").getString("value"))
+        assertTrue(reply(options("model-160")).isEmpty())
+        assertEquals("session/prompt", calls.last().getString("method"))
+    }
+
     @Test fun reasoningReceiptCannotRestartTheModelSelectionLoop() {
         open()
         reply(options("alpha", "medium"))

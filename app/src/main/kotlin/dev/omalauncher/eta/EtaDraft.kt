@@ -130,7 +130,7 @@ internal class EtaDraftStorage(
             }
             return@synchronized
         }
-        if (old == null && entries.size >= ETA_DRAFT_LIMIT) throw EtaHistoryFull()
+        if (old == null && entries.size >= ETA_DRAFT_LIMIT) throw EtaHistoryFull(draftLimit = true)
         val contents = encodeEtaDraft(draft)
         val preview = draft.text.trim().ifBlank { draft.attachments.joinToString(", ") { it.name } }.ifBlank {
             draft.queued?.let { it.text.trim().ifBlank { it.attachments.joinToString(", ") { file -> file.name } } }.orEmpty()

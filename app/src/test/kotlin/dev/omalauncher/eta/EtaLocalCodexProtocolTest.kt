@@ -416,6 +416,20 @@ class EtaLocalCodexProtocolTest {
         assertTrue(wire.none { it.opt("id") == 17 })
     }
 
+    @Test fun exceedingTheCodexQueueDeclinesOnlyTheExcessAndLeavesAllOtherDecisionsPending() {
+        running()
+        fun ask(rpc: Int) = read("item/commandExecution/requestApproval", scoped("itemId" to "sh-$rpc", "command" to "pwd"), rpc)
+        val requests = (100..115).map { ask(it).single() as EtaLocalCodexEvent.Approval }
+        assertTrue(ask(116).isEmpty())
+        assertEquals(116, wire.last().getInt("id"))
+        assertEquals("decline", wire.last().getJSONObject("result").getString("decision"))
+        requests.forEachIndexed { index, request ->
+            assertTrue(link.answer(request.id, false))
+            assertEquals(100 + index, wire.last().getInt("id"))
+        }
+        assertTrue(ask(117).single() is EtaLocalCodexEvent.Approval)
+    }
+
     @Test fun approvalsAreOneShotScopedAndUnsupportedRequestsNeverGrantAnything() {
         running()
         val command = scoped("itemId" to "sh", "command" to "pwd", "cwd" to "/root")

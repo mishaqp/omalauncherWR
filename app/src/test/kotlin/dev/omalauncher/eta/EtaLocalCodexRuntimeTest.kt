@@ -689,6 +689,45 @@ class EtaLocalCodexRuntimeTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun concurrentCodexCommandsWaitForIndividualAnswersWithoutAbortingTheTurn() = runBlocking {
+        val runtime = driver { ProcessBuilder("python3", "-u", "-c", """
+            import json, sys
+            t = '$thread'
+            def send(o): print(json.dumps(o), flush=True)
+            expected = 1
+            for line in sys.stdin:
+                o = json.loads(line)
+                method = o.get('method')
+                if method == 'initialize': send({'id':o['id'],'result':{}})
+                if method == 'thread/start': send({'id':o['id'],'result':{'thread':{'id':t}}})
+                if method == 'turn/start':
+                    send({'id':o['id'],'result':{'turn':{'id':'turn-1'}}})
+                    for n in range(1, 7):
+                        send({'id':100+n,'method':'item/commandExecution/requestApproval',
+                            'params':{'threadId':t,'turnId':'turn-1','itemId':str(n),'command':'echo '+str(n)}})
+                if method is None:
+                    assert o['id'] == 100+expected
+                    assert o['result']['decision'] == ('accept' if expected % 2 else 'decline')
+                    expected += 1
+                    if expected == 7:
+                        send({'method':'turn/completed','params':{'threadId':t,'turn':{'id':'turn-1','status':'completed',
+                            'items':[{'type':'agentMessage','id':'reply','text':'done'}]}}})
+        """.trimIndent()).start() }
+        val allRequested = CompletableDeferred<Unit>()
+        val shown = mutableListOf<String>()
+        val result = withTimeout(7_500) {
+            runtime.ask(onEvent = {
+                if (it is EtaLocalCodexEvent.Approval && it.detail == "echo 6") allRequested.complete(Unit)
+            }, approve = {
+                allRequested.await()
+                shown += it.detail
+                shown.size % 2 == 1
+            })
+        }
+        assertEquals("done", result)
+        assertEquals((1..6).map { "echo $it" }, shown)
+    }
+
     @Test fun turnSilenceTimesOutAndAnApprovalGetsAFullUserWaitBeforeTheTimerRestarts() = runBlocking {
         val dir = Files.createTempDirectory("eta-idle").toFile()
         try {

@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal const val ETA_LOCAL_STEER_LIMIT = 16_000
+internal const val ETA_CODEX_PENDING_APPROVAL_LIMIT = 16
 
 internal sealed interface EtaLocalCodexEvent {
     data class CodexOpening(val route: EtaCodexSessionOpen) : EtaLocalCodexEvent
@@ -745,7 +746,7 @@ internal class EtaLocalCodexProtocol(
         val body = if (id == null) null else if (cmd) commandApproval(params, id) else {
             if (params.isNull("grantRoot")) changes[id]?.detail else null
         }
-        if (body == null || approvals.size >= 16 || (reason != null && !displayable(reason))) {
+        if (body == null || approvals.size >= ETA_CODEX_PENDING_APPROVAL_LIMIT || (reason != null && !displayable(reason))) {
             decision(rpc, false)
             return emptyList()
         }

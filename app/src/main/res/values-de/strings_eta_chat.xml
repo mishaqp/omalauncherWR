@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">Die Verbindung zu Codex wurde unterbrochen. Der Fortschritt ist gespeichert.</string>
     <string name="eta_console_sign_in_required">Melde dich im Arch-Terminal beim Agenten an und versuche es erneut.</string>
     <string name="eta_console_speed_fast">Schnell</string>
+    <string name="eta_chat_draft_limit">Du hast die maximale Anzahl an Entwürfen erreicht. Lösche einen nicht mehr benötigten Entwurf und speichere diesen erneut.</string>
+    <string name="eta_chat_discard_draft_question">Diesen Entwurf samt Nachrichten in der Warteschlange und Anhängen löschen?</string>
+    <string name="eta_chat_read_retry">Die Chatdaten konnten nicht vollständig geladen werden. Versuche es erneut, um sie bearbeiten zu können.</string>
 </resources>

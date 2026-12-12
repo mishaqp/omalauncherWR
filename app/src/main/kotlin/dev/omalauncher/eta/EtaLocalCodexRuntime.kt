@@ -529,7 +529,7 @@ internal class EtaLocalCodexRuntime(
                             when (event) {
                                 is EtaLocalCodexEvent.Ready -> startReady()
                                 is EtaLocalCodexEvent.Approval -> {
-                                    if (awaitingApproval.size >= 5) throw EtaLocalCodexFailure("approval_overflow")
+                                    if (awaitingApproval.size >= ETA_CODEX_PENDING_APPROVAL_LIMIT) throw EtaLocalCodexFailure("approval_overflow")
                                     awaitingApproval[event.id] = event
                                 }
                                 is EtaLocalCodexEvent.Done -> result = event.text
@@ -603,7 +603,7 @@ internal suspend fun etaWaitForConsoleOutput(writes: ReceiveChannel<Unit>, idleD
 private class ConsolePipes(private val process: Process) {
     private data class Frame(val line: String, val turnRequestId: Int?)
     val incoming = Channel<ConsoleInput>(12)
-    private val outgoing = Channel<Frame>(12)
+    private val outgoing = Channel<Frame>(ETA_CODEX_PENDING_APPROVAL_LIMIT + 1)
     private val writes = Channel<Unit>(Channel.CONFLATED)
     private val workers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var unhealthy = false

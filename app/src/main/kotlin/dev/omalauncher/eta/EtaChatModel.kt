@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -76,6 +77,7 @@ internal class EtaChatModel(
     private var savedDraft by mutableStateOf<EtaDraft?>(null)
     private var legacyDraftKey: String? = null
     private var composerReady by mutableStateOf(false)
+    private var pendingOpen: EtaChatSeed? = seed
     private var boundProfileKey by mutableStateOf<String?>(null)
     private var archivedProfileKey by mutableStateOf<String?>(null)
     private val codexAuth = EtaCodexAuth()
@@ -213,7 +215,9 @@ internal class EtaChatModel(
 
     val canEvict get() = !visible && !loading && !running && !saving && !importingAttachment &&
         !draftLock.isLocked && (!composerReady || composerSnapshot() == savedDraft)
-    val canEditAttachments get() = !loading && !saving && !importingAttachment
+    val readFailed get() = !loading && !composerReady
+    val canEditAttachments get() = composerReady && !loading && !saving && !importingAttachment
+    val hasUnsentChat by derivedStateOf { activeConversationId == null && composerSnapshot() != null }
     val canChooseOptions get() = canEditAttachments && !running
     val canQueueMessage get() = running && runSaved && configured && canEditAttachments && !steerPending && queuedMessage == null &&
         (draft.isNotBlank() || attachments.isNotEmpty())
@@ -262,25 +266,47 @@ internal class EtaChatModel(
         referenceImages, referenceOverride)
 
     private data class Opened(
-        val settings: EtaProfiles,
+        val settings: Result<EtaProfiles>,
         val history: EtaHistorySnapshot,
         val reference: List<EtaAttachment.Image>,
         val checkpointImages: List<EtaAttachment.Image>,
-        val composer: EtaDraft?,
+        val composer: Result<EtaDraft?>,
     )
 
     init {
+        openChat(seed)
+        viewModelScope.launch {
+            snapshotFlow { composerSnapshot() }.conflate().collect {
+                if (composerReady) {
+                    publishDraft()
+                    delay(200L)
+                    persistComposer()
+                }
+            }
+        }
+    }
+
+    fun retryOpen() {
+        if (readFailed) pendingOpen?.let(::openChat)
+    }
+
+    private fun openChat(seed: EtaChatSeed) {
+        loading = true
+        notice = null
         viewModelScope.launch {
             val currentProfiles = EtaChatSessions.savedProfiles
             val saved = withinStore {
-                val settings = store.profiles()
+                val settings = etaReadChatPart(store::profiles)
                 val history = store.archive.history(sessionId)
                 val references = readReference(sessionId)
-                Opened(settings, history, references, readCheckpointImages(sessionId, history, references), store.draft(sessionId))
+                Opened(settings, history, references, readCheckpointImages(sessionId, history, references),
+                    etaReadChatPart { store.draft(sessionId) })
             }
-            saved.getOrNull()?.let { (settings, history, reference, checkpoint, composer) ->
-                if (EtaChatSessions.savedProfiles === currentProfiles) updateProfiles(settings)
+            saved.getOrNull()?.let { (settings, history, reference, checkpoint, draftRead) ->
+                if (EtaChatSessions.savedProfiles === currentProfiles) settings.onSuccess(::updateProfiles)
                 showSnapshot(sessionId, history, reference, checkpoint)
+                if (draftRead.isFailure || settings.isFailure) return@let
+                val composer = draftRead.getOrThrow()
                 savedDraft = composer
                 val key = etaLegacyComposerKey(entry.target, activeConversationId)
                 val legacyText = if (composer == null && (activeConversationId != null || seed.restoreLegacyDraft)) {
@@ -304,30 +330,24 @@ internal class EtaChatModel(
                     seed.initialFocus?.let { focusPrefs.edit().putString(sessionId, it.encode()).apply() }
                 }
                 composerReady = true
+                pendingOpen = null
                 if (initial != null) {
                     publishDraft()
                     persistComposer()
                 }
                 if (history.inFlight) notice = R.string.eta_run_interrupted
-            } ?: run { notice = R.string.eta_chat_storage_error }
-            loading = false
-            pendingAttachmentUris.also { pendingAttachmentUris = emptyList() }.let(::addAttachments)
-            refreshDirectory()
-        }
-        viewModelScope.launch {
-            snapshotFlow { composerSnapshot() }.conflate().collect {
-                if (composerReady) {
-                    publishDraft()
-                    delay(200L)
-                    persistComposer()
-                }
             }
+            loading = false
+            if (composerReady) pendingAttachmentUris.also { pendingAttachmentUris = emptyList() }.let(::addAttachments)
+            else notice = R.string.eta_chat_read_retry
+            refreshDirectory()
         }
     }
 
     fun reopen(value: EtaLaunchContext) {
         require(value.target == entry.target)
         entry = value
+        retryOpen()
         consoleFavorites = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
         directory.acknowledge(sessionId)
         revealLatestMessage()
@@ -1067,29 +1087,39 @@ internal class EtaChatModel(
     }
 
     fun clearHistory() {
-        if (loading || saving || running || importingAttachment) return
-        val id = activeConversationId ?: return
+        if (!canChooseOptions) return
+        val id = activeConversationId
+        if (id == null && !hasUnsentChat) return
         saving = true
         notice = null
         viewModelScope.launch {
             try {
-                withinStore { store.archive.save(id, revision, emptyList()) }.getOrThrow()
-                directory.updateStatus(id, null)
-                focusPrefs.edit().remove(id).apply()
-                showSnapshot(null, EtaHistorySnapshot())
-                cards = emptyList()
-                latestRunJournal = null
-                streamed = ""
-                telemetry = null
-                draft = ""
-                attachments = emptyList()
-                quote = null
-                queuedMessage = null
+                draftLock.withLock {
+                    if (id != null) {
+                        withinStore { store.archive.save(id, revision, emptyList()) }.getOrThrow()
+                    } else {
+                        withinStore { store.saveDraft(sessionId, null) }.getOrThrow()
+                        savedDraft = null
+                    }
+                    directory.updateStatus(sessionId, null)
+                    focusPrefs.edit().remove(sessionId).apply()
+                    showSnapshot(null, EtaHistorySnapshot())
+                    cards = emptyList()
+                    latestRunJournal = null
+                    streamed = ""
+                    telemetry = null
+                    draft = ""
+                    attachments = emptyList()
+                    quote = null
+                    queuedMessage = null
+                    steerNotice = null
+                    publishDraft()
+                }
                 persistComposer()
-                withinStore { archiveDocuments.forget(id) }
+                withinStore { archiveDocuments.forget(sessionId) }
                 refreshDirectory()
             } catch (_: EtaHistoryConflict) {
-                refreshAfterConflict(id)
+                refreshAfterConflict(sessionId)
             } catch (_: Exception) {
                 notice = R.string.eta_chat_storage_error
             } finally {
@@ -1100,7 +1130,7 @@ internal class EtaChatModel(
 
     fun addAttachments(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (loading) {
+        if (loading || readFailed) {
             pendingAttachmentUris = (pendingAttachmentUris + uris).distinct().take(ETA_ATTACHMENT_COUNT)
             return
         }
@@ -1251,7 +1281,7 @@ internal class EtaChatModel(
     }
 
     fun updateDraft(value: String, fromTyping: Boolean = false) {
-        if (value.length > ETA_PROMPT_LIMIT) return
+        if (!canEditAttachments || value.length > ETA_PROMPT_LIMIT) return
         draft = value
         if (!fromTyping || !visible || !canChooseOptions || !archAvailable || value.isBlank()) return
         val local = localChat?.takeIf { it.agent == EtaConsoleAgent.Codex } ?: return
@@ -1383,7 +1413,7 @@ internal class EtaChatModel(
         val preview = upcoming?.text?.trim()?.takeIf(String::isNotEmpty)
             ?: upcoming?.attachments?.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name }
             ?: upcoming?.queued?.let { it.text.ifBlank { it.attachments.joinToString(", ") { file -> file.name } } }
-        directory.showDraft(sessionId, preview ?: if (running || upcoming != null) "" else null)
+        directory.showDraft(sessionId, preview ?: if (running || upcoming != null) "" else null, credentials)
     }
 
     private suspend fun persistComposer(refresh: Boolean = true): Boolean = draftLock.withLock {
@@ -1397,13 +1427,15 @@ internal class EtaChatModel(
         withContext(NonCancellable) {
             withinStore { store.saveDraft(sessionId, snapshot) }.fold(onSuccess = {
                 savedDraft = snapshot
+                if (notice == R.string.eta_chat_draft_limit) notice = null
                 legacyDraftKey?.also { drafts.edit().remove(it).apply() }
                 legacyDraftKey = null
                 publishDraft()
                 if (refresh) refreshDirectory()
                 true
             }, onFailure = {
-                if (notice == null) notice = if (it is EtaHistoryFull) R.string.eta_chat_history_full else R.string.eta_chat_storage_error
+                if (it is EtaHistoryFull && it.draftLimit) notice = R.string.eta_chat_draft_limit
+                else if (notice == null) notice = if (it is EtaHistoryFull) R.string.eta_chat_history_full else R.string.eta_chat_storage_error
                 false
             })
         }
@@ -2447,15 +2479,8 @@ internal class EtaChatModel(
         }
     }
 
-    private suspend fun <T> withinStore(operation: () -> T): Result<T> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(operation())
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Result.failure(failure)
-        }
-    }
+    private suspend fun <T> withinStore(operation: () -> T): Result<T> =
+        withContext(Dispatchers.IO) { etaReadChatPart(operation) }
 }
 
 @StringRes

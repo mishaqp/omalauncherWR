@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">La connexion à Codex a été interrompue. La progression a été enregistrée.</string>
     <string name="eta_console_sign_in_required">Connectez-vous à l’agent dans le terminal Arch, puis réessayez.</string>
     <string name="eta_console_speed_fast">Rapide</string>
+    <string name="eta_chat_draft_limit">Limite de brouillons atteinte. Efface un brouillon dont tu n’as plus besoin, puis enregistre à nouveau celui-ci.</string>
+    <string name="eta_chat_discard_draft_question">Effacer ce brouillon, les messages en attente et les pièces jointes ?</string>
+    <string name="eta_chat_read_retry">Impossible de charger toutes les données de la discussion. Réessaie pour pouvoir les modifier.</string>
 </resources>

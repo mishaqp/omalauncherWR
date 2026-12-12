@@ -201,11 +201,28 @@ internal suspend fun readEtaCodexResponse(
         true
     }
     if (!terminalCompletion) throw IOException("Codex stream ended before completion")
-    val raw = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 } ?: JSONArray(typedItems.values)
+    val terminalItems = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 }
+    val raw = terminalItems ?: JSONArray(typedItems.values)
     if (raw.length() > 128) throw IOException("Codex returned too many output items")
     val output = JSONArray()
     val calls = JSONArray()
     val text = StringBuilder()
+    fun appendAssistant(item: JSONObject): Boolean {
+        if (item.optString("role") != "assistant") throw IOException("Invalid Codex assistant message")
+        val parts = item.optJSONArray("content") ?: return false
+        for (i in 0 until parts.length()) {
+            val part = parts.getJSONObject(i)
+            when (part.optString("type")) {
+                "output_text" -> text.append(part.getString("text"))
+                "refusal" -> {
+                    refused = true
+                    text.append(part.getString("refusal"))
+                }
+            }
+            if (text.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
+        }
+        return true
+    }
     for (index in 0 until raw.length()) {
         val item = raw.getJSONObject(index)
         when (item.optString("type")) {
@@ -219,22 +236,7 @@ internal suspend fun readEtaCodexResponse(
                     }
                 }
             }
-            "message" -> {
-                if (item.optString("role") != "assistant") throw IOException("Invalid Codex assistant message")
-                val parts = item.optJSONArray("content") ?: continue
-                for (i in 0 until parts.length()) {
-                    val part = parts.getJSONObject(i)
-                    when (part.optString("type")) {
-                        "output_text" -> text.append(part.getString("text"))
-                        "refusal" -> {
-                            refused = true
-                            text.append(part.getString("refusal"))
-                        }
-                    }
-                    if (text.length > 64 * 1024) throw IOException("Codex text exceeded 64 KiB")
-                }
-                output.put(item)
-            }
+            "message" -> if (appendAssistant(item)) output.put(item)
             "function_call" -> {
                 val id = item.getString("call_id")
                 val name = item.getString("name")
@@ -249,6 +251,12 @@ internal suspend fun readEtaCodexResponse(
                 output.put(item)
             }
         }
+    }
+    if (terminalItems != null && text.isEmpty()) {
+        for (item in typedItems.values) {
+            if (item.optString("type") == "message" && item.optString("status", "completed") == "completed") appendAssistant(item)
+        }
+        if (!text.startsWith(emitted)) text.clear()
     }
     val completeText = text.toString().ifEmpty { emitted.toString() }
     if (completeText.isEmpty() && calls.length() == 0) throw IOException("Codex returned an empty answer")

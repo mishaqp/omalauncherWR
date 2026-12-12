@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">A conexão com o Codex foi interrompida. O progresso foi salvo.</string>
     <string name="eta_console_sign_in_required">Entre na conta do agente pelo terminal do Arch e tente novamente.</string>
     <string name="eta_console_speed_fast">Rápida</string>
+    <string name="eta_chat_draft_limit">Você atingiu o limite de rascunhos. Apague um rascunho que não usa mais e salve este novamente.</string>
+    <string name="eta_chat_discard_draft_question">Limpar este rascunho, incluindo as mensagens na fila e os anexos?</string>
+    <string name="eta_chat_read_retry">Não foi possível carregar todos os dados da conversa. Tente novamente para habilitar a edição.</string>
 </resources>

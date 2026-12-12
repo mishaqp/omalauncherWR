@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal class EtaHistoryConflict : IOException("The conversation changed")
-internal class EtaHistoryFull : IOException("The conversation storage limit was reached")
+internal class EtaHistoryFull(val draftLimit: Boolean = false) : IOException("The conversation storage limit was reached")
 
 private val etaConversationUuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversationUuid.matches(id)

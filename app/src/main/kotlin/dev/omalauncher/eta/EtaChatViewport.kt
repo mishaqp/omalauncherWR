@@ -1,5 +1,22 @@
 package dev.omalauncher.eta
 
+internal class EtaChatViewportEvents(initialReveal: Int) {
+    private var lastReveal = initialReveal
+    private var wasScrolling = false
+
+    fun reveal(value: Int, jumping: Boolean): Boolean {
+        if (value == lastReveal) return false
+        lastReveal = value
+        return !jumping
+    }
+
+    fun followAfterScroll(following: Boolean, scrolling: Boolean, canScrollForward: Boolean): Boolean {
+        val moved = scrolling || wasScrolling
+        wasScrolling = scrolling
+        return if (moved) !canScrollForward else following
+    }
+}
+
 internal data class EtaBottomTarget(val index: Int, val viewportHeight: Int, val rowHeight: Int)
 
 internal fun etaBottomTarget(
@@ -12,7 +29,7 @@ internal fun etaBottomTarget(
 internal fun etaChatNoticeLimit(viewportDp: Float, fontScale: Float): Float {
     val available = (viewportDp - etaComposerBaseHeight(fontScale)).coerceAtLeast(0f)
     val reserve = (available - etaChatHeaderHeight.value).coerceAtLeast(0f)
-    return minOf(220f, viewportDp * .32f, available, maxOf(48f, reserve))
+    return minOf(220f, viewportDp * .32f, available / 2f, maxOf(48f, reserve))
 }
 
 internal fun etaHeaderConnection(

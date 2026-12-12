@@ -81,7 +81,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val dragging by state.interactionSource.collectIsDraggedAsState()
-    var followBottom by remember { mutableStateOf(true) }
+    val viewport = remember(model) { EtaChatViewportEvents(model.revealLatest) }
+    var followBottom by rememberSaveable { mutableStateOf(true) }
     var searchHighlight by remember { mutableStateOf<Pair<Int, EtaHistoryHit>?>(null) }
     var quoteHighlight by remember { mutableStateOf<Int?>(null) }
     val scrolling = dragging || state.isScrollInProgress
@@ -93,9 +94,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             searchHighlight = null
             quoteHighlight = null
         }
-        if (scrolling || !state.canScrollForward) {
-            followBottom = searchHighlight == null && quoteHighlight == null && !state.canScrollForward
-        }
+        followBottom = viewport.followAfterScroll(followBottom, scrolling, state.canScrollForward) &&
+            searchHighlight == null && quoteHighlight == null
     }
     val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
     val conversationId = model.activeConversationId
@@ -112,7 +112,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         bottomTarget?.let { state.scrollToItem(it.index) }
     }
     LaunchedEffect(model.revealLatest) {
-        if (model.revealLatest > 0 && model.historyJump == null) {
+        if (viewport.reveal(model.revealLatest, jumping = model.historyJump != null)) {
             searchHighlight = null
             quoteHighlight = null
             followBottom = true

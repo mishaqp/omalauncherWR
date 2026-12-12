@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,9 +28,14 @@ import kotlinx.coroutines.CancellationException
 
 internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery, Diagnostics }
 
-internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): EtaHandoffChoice? =
-    consoles.firstOrNull { key == null || it.bin == key }?.let { EtaHandoffChoice(console = it) }
-        ?: profiles.firstOrNull { key == null || it.profileKey == key }?.let { EtaHandoffChoice(profileKey = it.profileKey) }
+internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
+    key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.profileKey
+
+internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): EtaHandoffChoice? {
+    val target = etaHandoffSelection(key, consoles, profiles) ?: return null
+    return consoles.firstOrNull { it.bin == target }?.let { EtaHandoffChoice(console = it) }
+        ?: profiles.firstOrNull { it.profileKey == target }?.let { EtaHandoffChoice(profileKey = it.profileKey) }
+}
 
 internal fun etaRecoveryBlock(console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean): Int? = when {
     console != null && !archAvailable -> R.string.eta_console_linux_stopped
@@ -225,7 +231,9 @@ private fun EtaHandoffFlow(
     var error by remember { mutableStateOf<Int?>(null) }
     val consoles = EtaConsoleAgent.entries.filter { model.archAvailable && it != model.consoleAgent }
     val profiles = model.profiles.filter { model.consoleAgent != null || it.profileKey != model.config?.profileKey }
-    val choice = etaHandoffTarget(selected, consoles, profiles)
+    val target = etaHandoffSelection(selected, consoles, profiles)
+    if (target != selected) SideEffect { selected = target }
+    val choice = etaHandoffTarget(target, consoles, profiles)
     val noTargets = consoles.isEmpty() && profiles.isEmpty()
     val currentFiles = (model.attachments + model.referenceImages).distinctBy(EtaAttachment::name)
     val goReview = { panel = EtaHandoffPanel.Review }

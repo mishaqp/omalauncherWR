@@ -359,4 +359,7 @@
     <string name="eta_codex_network_interrupted">اتصال به Codex قطع شد. پیشرفت ذخیره شده است.</string>
     <string name="eta_console_sign_in_required">در ترمینال Arch وارد حساب کاربری عامل شوید و دوباره تلاش کنید.</string>
     <string name="eta_console_speed_fast">سریع</string>
+    <string name="eta_chat_draft_limit">تعداد پیش‌نویس‌ها به حد مجاز رسیده است. یک پیش‌نویس غیرضروری را پاک کنید و این پیش‌نویس را دوباره ذخیره کنید.</string>
+    <string name="eta_chat_discard_draft_question">این پیش‌نویس همراه با پیام‌های در صف و پیوست‌ها پاک شود؟</string>
+    <string name="eta_chat_read_retry">همهٔ داده‌های گفت‌وگو بارگیری نشدند. برای فعال شدن ویرایش دوباره تلاش کنید.</string>
 </resources>

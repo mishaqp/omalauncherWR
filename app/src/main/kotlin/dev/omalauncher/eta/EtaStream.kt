@@ -86,6 +86,7 @@ private class StreamingToolCall {
 
 internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -> Unit): JSONObject {
     val content = StringBuilder()
+    val refusalText = StringBuilder()
     val toolCalls = sortedMapOf<Int, StreamingToolCall>()
     val reasoning = StringBuilder()
     var reasoningKey = "reasoning"
@@ -107,7 +108,14 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
             throw IOException("The provider stopped this response")
         }
         val delta = choice.optJSONObject("delta") ?: return@readProviderSse finishReason == null
-        if (!delta.isNull("refusal")) refused = true
+        if (!delta.isNull("refusal")) {
+            refused = true
+            (delta.opt("refusal") as? String)?.takeIf(String::isNotEmpty)?.let {
+                refusalText.append(it)
+                require(refusalText.length <= 64 * 1024) { "Provider refusal exceeded 64 KiB" }
+                etaProviderProgress()
+            }
+        }
         (delta.opt("content") as? String)?.takeIf(String::isNotEmpty)?.let {
             content.append(it)
             require(content.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
@@ -148,6 +156,11 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
     }
     require(sawDone || finishReason != null) { "Provider stream ended before completion" }
     require(finishReason != "tool_calls" || toolCalls.isNotEmpty()) { "Provider returned an incomplete tool-call batch" }
+    if (content.isBlank() && refusalText.isNotBlank()) {
+        require(content.length + refusalText.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
+        content.append(refusalText)
+        onText(refusalText.toString())
+    }
     require(toolCalls.isNotEmpty() || content.isNotBlank()) { "Provider returned an empty answer" }
     return JSONObject().put("role", "assistant").put("content", content.toString())
         .put("finish_reason", finishReason ?: if (toolCalls.isEmpty()) "stop" else "unknown").also { message ->

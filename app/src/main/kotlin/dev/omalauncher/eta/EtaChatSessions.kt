@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import android.content.Context
 import androidx.annotation.MainThread
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import dev.omalauncher.Runtime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
@@ -30,22 +32,45 @@ internal fun etaLegacyComposerKey(target: String?, conversationId: String?): Str
     JSONObject().put("target", target ?: JSONObject.NULL)
         .put("conversation", conversationId ?: JSONObject.NULL).toString()
 
+internal fun <T> etaReadChatPart(read: () -> T): Result<T> = try {
+    Result.success(read())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
+}
+
 @MainThread
-internal class EtaChatDirectory(private val store: EtaChatStore) {
+internal class EtaChatDirectory(
+    private val readHistory: () -> List<EtaConversationSummary>,
+    private val readDrafts: () -> List<EtaConversationSummary>,
+) {
     private var archived by mutableStateOf<List<EtaConversationSummary>>(emptyList())
     private var savedDrafts by mutableStateOf<List<EtaConversationSummary>>(emptyList())
     private val live = mutableStateMapOf<String, EtaConversationSummary>()
     private val status = mutableStateMapOf<String, EtaHistoryStatus>()
     private var generation = 0
 
-    val conversations: List<EtaConversationSummary>
-        get() = (archived + live.values + savedDrafts).distinctBy(EtaConversationSummary::id)
+    val conversations: List<EtaConversationSummary> by derivedStateOf {
+        val drafts = LinkedHashMap(live)
+        for (row in savedDrafts) drafts.putIfAbsent(row.id, row)
+        buildList {
+            for (row in archived) {
+                val preview = drafts.remove(row.id)?.preview
+                add(if (preview.isNullOrBlank()) row else row.copy(preview = preview))
+            }
+            addAll(drafts.values)
+        }
+    }
 
     fun canPin(id: String): Boolean = archived.any { it.id == id }
 
-    fun showDraft(id: String, preview: String?) {
+    fun showDraft(id: String, preview: String?, credentials: List<EtaConfig> = emptyList()) {
         if (preview == null) live.remove(id)
-        else live[id] = EtaConversationSummary(id, "", preview.take(120))
+        else {
+            val safe = credentials.fold(preview) { text, profile -> profile.redact(text) }
+            live[id] = EtaConversationSummary(id, "", safe.etaTextPrefix(140))
+        }
     }
 
     fun historyStatus(id: String): EtaHistoryStatus? = status[id]
@@ -62,11 +87,13 @@ internal class EtaChatDirectory(private val store: EtaChatStore) {
     suspend fun refresh() {
         val expected = ++generation
         val rows = withContext(Dispatchers.IO) {
-            store.archive.conversations() to store.draftConversations()
+            etaReadChatPart(readHistory) to etaReadChatPart(readDrafts)
         }
         if (generation == expected) {
-            archived = rows.first
-            savedDrafts = rows.second
+            rows.first.onSuccess { archived = it }
+            rows.second.onSuccess { savedDrafts = it }
+            val failure = rows.first.exceptionOrNull() ?: rows.second.exceptionOrNull()
+            if (failure != null) throw failure
         }
     }
 }
@@ -90,7 +117,7 @@ internal object EtaChatSessions {
 
     suspend fun recentId(context: Context, target: String?): String? = withContext(Dispatchers.IO) {
         val store = EtaChatStore(context.applicationContext, target)
-        store.draftConversations().firstOrNull()?.id?.let { return@withContext it }
+        etaReadChatPart(store::draftConversations).getOrNull()?.firstOrNull()?.id?.let { return@withContext it }
         val prefs = context.getSharedPreferences("eta-composer-drafts", Context.MODE_PRIVATE)
         if (!prefs.getString(etaLegacyComposerKey(target, null), null).isNullOrEmpty()) null
         else store.archive.conversations().firstOrNull()?.id
@@ -102,7 +129,7 @@ internal object EtaChatSessions {
             val app = context.applicationContext
             val store = EtaChatStore(app, entry.target)
             val directory = directories[entry.target]?.get()
-                ?: EtaChatDirectory(store).also { directories[entry.target] = WeakReference(it) }
+                ?: EtaChatDirectory(store.archive::conversations, store::draftConversations).also { directories[entry.target] = WeakReference(it) }
             val owner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
