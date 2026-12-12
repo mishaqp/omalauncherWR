@@ -31,7 +31,7 @@ internal class EtaScreenDesigner(
     private val console = EtaLocalCodexRuntime(runtime)
     private val singleImage get() = chat.attachments.singleOrNull() as? EtaAttachment.Image
     private var original by mutableStateOf<EtaAttachment.Image?>(null)
-    private var record: EtaScreenRecord? = null
+    private var record by mutableStateOf<EtaScreenRecord?>(null)
     private var job: Job? = null
     var busy by mutableStateOf(false)
         private set

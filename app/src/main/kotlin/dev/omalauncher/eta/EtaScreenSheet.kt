@@ -59,7 +59,12 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
     val installed = model.designer.installed
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     val gallery = model.designer.isCopy
-    EtaMobileSheet(stringResource(if (gallery) R.string.eta_screen_gallery else R.string.eta_screen_title), onClose = onClose, secure = true) {
+    fun dismiss() {
+        if (model.designer.busy && model.designer.stage == null) return
+        if (model.designer.installed != null) model.designer.discard()
+        onClose()
+    }
+    EtaMobileSheet(stringResource(if (gallery) R.string.eta_screen_gallery else R.string.eta_screen_title), onClose = ::dismiss, secure = true) {
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -91,10 +96,7 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
                 installed != null -> {
                     EtaText(stringResource(R.string.eta_screen_added, installed), live, size = 14, color = etaUi.success)
                     EtaPill(stringResource(R.string.eta_chat_status_ready), enabled = !model.designer.busy,
-                        primary = true, modifier = Modifier.fillMaxWidth()) {
-                        model.designer.discard()
-                        onClose()
-                    }
+                        primary = true, modifier = Modifier.fillMaxWidth(), onClick = ::dismiss)
                 }
                 draft != null -> {
                     if (!gallery) {

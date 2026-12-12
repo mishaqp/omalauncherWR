@@ -38,7 +38,7 @@ internal fun EtaScreenGallerySheet(model: EtaChatModel, onClose: () -> Unit, onB
     var requested by remember { mutableStateOf(false) }
     val adding = requested && designer.busy
     val busy = adding || importing
-    if (designer.isCopy && (designer.draft != null || designer.installed != null)) {
+    if (designer.installed != null || designer.isCopy && designer.draft != null) {
         EtaScreenSheet(model, onClose)
         return@key
     }
