@@ -32,6 +32,7 @@ internal class LauncherEtaTools(
         require(value.target == target)
         entry = value
         workspace = selectedWorkspace
+        arch.beginRequest()
         owl.usePrompt(prompt)
     }
 

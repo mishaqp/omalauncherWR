@@ -112,6 +112,59 @@ class EtaArchToolsTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun unchangedPagesKeepTheirDigestAndOffsetButDoNotRepeatContentAcrossToolCalls() = runBlocking {
+        val dir = Files.createTempDirectory("eta-cache").toFile()
+        try {
+            val file = dir.resolve("page")
+            val text = "波".repeat(6500)
+            file.writeText(text)
+            val arch = tools()
+            arch.beginRequest()
+            val args = JSONObject().put("cwd", dir.path).put("path", file.name)
+            suspend fun read() = JSONObject(arch.execute("arch_read_file", args).text)
+            val first = read()
+            val next = first.getInt("nextOffsetBytes")
+            val repeat = read()
+            assertTrue(repeat.getBoolean("unchanged"))
+            assertFalse(repeat.has("stdout"))
+            assertEquals(first.getString("sha256"), repeat.getString("sha256"))
+            assertEquals(next, repeat.getInt("nextOffsetBytes"))
+            args.put("offsetBytes", next)
+            assertEquals(first.getString("stdout"), read().getString("stdout"))
+            assertEquals(next, read().getInt("offsetBytes"))
+            args.put("offsetBytes", 0).put("forceRead", true)
+            assertEquals(first.getString("stdout"), read().getString("stdout"))
+            args.remove("forceRead")
+            arch.beginRequest()
+            assertEquals(first.getString("stdout"), read().getString("stdout"))
+            val timestamp = file.lastModified()
+            file.writeText(text.dropLast(1) + "雨")
+            file.setLastModified(timestamp)
+            val updated = read()
+            assertEquals(first.getString("stdout"), updated.getString("stdout"))
+            assertNotEquals(first.getString("sha256"), updated.getString("sha256"))
+            assertTrue(file.delete())
+            assertTrue(arch.execute("arch_read_file", args).isError)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun identicalRelativePathsInDifferentFoldersNeverShareReadReceipts() = runBlocking {
+        val dir = Files.createTempDirectory("eta-folders").toFile()
+        try {
+            val arch = tools()
+            arch.beginRequest()
+            for (name in listOf("one", "two")) {
+                val cwd = dir.resolve(name).also { it.mkdir() }
+                val content = "x".repeat(2048)
+                cwd.resolve("page").writeText(content)
+                val args = JSONObject().put("cwd", cwd.path).put("path", "page")
+                val read = arch.execute("arch_read_file", args)
+                assertEquals(content, JSONObject(read.text).getString("stdout"))
+                assertTrue(JSONObject(arch.execute("arch_read_file", args).text).getBoolean("unchanged"))
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun simultaneousWritesWithTheSameBaseCannotBothReplaceTheFile() = runBlocking {
         val dir = Files.createTempDirectory("eta-race").toFile()
         try {

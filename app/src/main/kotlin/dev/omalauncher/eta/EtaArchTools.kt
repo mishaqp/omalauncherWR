@@ -37,15 +37,24 @@ internal class EtaArchTools(
         workspace,
     )
 
+    private data class FilePage(val cwd: String?, val path: String, val offset: Int)
+    @Volatile private var reads = EtaFileReadCache<FilePage>()
+
+    fun beginRequest() {
+        reads = EtaFileReadCache()
+    }
+
     override val specs = listOf(
         spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
-        spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes"),
+        spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Unchanged pages may omit stdout unless forceRead=true. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes", "forceRead"),
         spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
         spec("arch_search_files", "Search for literal text in the selected Arch folder. Supply cwd when no folder is selected, or to search a different directory. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("query"), "cwd", "query"),
     )
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
         return try {
+            val cache = reads
+            val forceRead = name == "arch_read_file" && arguments.forceRead()
             val command = command(name, arguments)
             val requested = if (arguments.has("cwd")) arguments.string("cwd", EtaWorkspace.MAX_BYTES) else null
             val absoluteFile = name in setOf("arch_read_file", "arch_write_file") && arguments.getString("path").startsWith('/')
@@ -66,9 +75,14 @@ internal class EtaArchTools(
                 require(hash.matches(digest)) { "Arch returned an invalid file digest." }
                 val count = answer.getInt("stdoutBytes") - (hash.length + 1)
                 answer.put("sha256", hash).put("stdout", out.substringAfter('\n')).put("stdoutBytes", count)
-                if (answer.getBoolean("stdoutTruncated")) {
-                    answer.put("nextOffsetBytes", arguments.optInt("offsetBytes") + count)
-                }
+                val offset = arguments.optInt("offsetBytes")
+                if (answer.getBoolean("stdoutTruncated")) answer.put("nextOffsetBytes", offset + count)
+                val page = FilePage(cwd, arguments.getString("path"), offset)
+                val full = answer.toString()
+                if (!cache.unchanged(page, full, forceRead)) return EtaToolResult(full)
+                answer.remove("stdout")
+                answer.put("stdoutBytes", 0).put("offsetBytes", offset)
+                    .put("unchanged", true).put("note", EtaFileReadCache.REUSE)
             }
             EtaToolResult(answer.toString(), isError = !ok)
         } catch (e: CancellationException) {
@@ -112,7 +126,7 @@ internal class EtaArchTools(
         require(path.none(Char::isISOControl)) { "Supply a project file path without control characters." }
         val file = "file=${shellQuote(path)}\n"
         if (name == "arch_read_file") {
-            require(args.only("path", "cwd", "offsetBytes")) { "Unexpected arch_read_file argument." }
+            require(args.only("path", "cwd", "offsetBytes", "forceRead")) { "Unexpected arch_read_file argument." }
             val offset = args.integer("offsetBytes", 0, 0..MAX_FILE)
             return file + """
                 [ -f "${'$'}file" ] && [ ! -L "${'$'}file" ] || { echo 'Expected a regular project file' >&2; exit 1; }
@@ -223,6 +237,7 @@ internal class EtaArchTools(
         fields.forEach { key ->
             val field = when (key) {
                 "timeoutSeconds" -> JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 120)
+                "forceRead" -> JSONObject().put("type", "boolean")
                 "offsetBytes" -> JSONObject().put("type", "integer").put("minimum", 0).put("maximum", MAX_FILE)
                 else -> JSONObject().put("type", "string")
             }
