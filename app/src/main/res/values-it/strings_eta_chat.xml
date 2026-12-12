@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Hai raggiunto il limite di utilizzo di Codex.</string>
     <string name="eta_handoff_qwen_draft">Prepara una bozza per Qwen</string>
     <string name="eta_tool_loop">Owl ha sospeso il lavoro per un errore ripetuto. Controlla l’ultimo passaggio prima di continuare.</string>
+    <string name="eta_screen_title">Schermata da foto</string>
+    <string name="eta_screen_explain">Il modello usa la foto e la bozza del messaggio per creare un’anteprima separata. Aggiungendo una pagina, quelle esistenti vengono conservate.</string>
+    <string name="eta_screen_original">Riferimento</string>
+    <string name="eta_screen_generating">Creazione della bozza…</string>
+    <string name="eta_screen_rendering">Creazione dell’anteprima…</string>
+    <string name="eta_screen_comparing">Confronto con la foto…</string>
+    <string name="eta_screen_repairing">Modifica della bozza…</string>
+    <string name="eta_screen_checked">Il modello ha confermato la somiglianza con la foto.</string>
+    <string name="eta_screen_unconfirmed">Il modello non ha confermato la somiglianza. Controlla l’anteprima prima di aggiungere la pagina.</string>
+    <string name="eta_screen_add">Aggiungi nuova pagina</string>
+    <string name="eta_screen_added">Pagina aggiunta · %1$s</string>
+    <string name="eta_screen_discard">Scarta bozza della schermata</string>
+    <string name="eta_screen_failed">Impossibile creare l’anteprima. Riprova.</string>
+    <string name="eta_screen_install_failed">Impossibile confermare la nuova pagina. Controlla la schermata iniziale prima di riprovare.</string>
+    <string name="eta_screen_blocked">Completa le attività in sospeso e rimuovi i messaggi in coda e le citazioni.</string>
 </resources>

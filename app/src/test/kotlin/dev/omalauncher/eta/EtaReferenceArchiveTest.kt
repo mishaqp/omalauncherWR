@@ -26,6 +26,31 @@ class EtaReferenceArchiveTest {
     private fun image(n: Int) = EtaAttachment.Image("photo-$n.jpg", byteArrayOf(-1, -40, n.toByte(), -1, -39))
     private fun blobs() = files.keys.filter { it.startsWith("image-") }
 
+    @Test fun aPublishedScreenAndItsPhotoCommitTogetherAndCannotReuseAnOlderSet() {
+        val chat = id()
+        val setId = id()
+        val photo = image(1)
+        val user = EtaMessage("user", "Make a new screen", attachmentNames = listOf(photo.name),
+            imageAttachmentNames = listOf(photo.name), imageSetId = setId, requestId = id())
+        val pair = listOf(user, EtaMessage("assistant", "Page added"))
+        val images = listOf(photo)
+        failIndex = true
+        assertThrows(IOException::class.java) {
+            archive().save(chat, null, pair, sentImages = images, references = images, completedImageSet = setId)
+        }
+        assertTrue(archive().sentImages(chat, setId).isEmpty())
+        failIndex = false
+        assertThrows(IllegalArgumentException::class.java) {
+            archive().save(chat, null, pair, sentImages = images, completedImageSet = id())
+        }
+        val saved = archive().save(chat, null, pair, sentImages = images, references = images, completedImageSet = setId)
+        assertEquals(pair, archive().history(chat).messages)
+        assertArrayEquals(photo.jpeg, archive().sentImages(chat, setId).single().jpeg)
+        assertThrows(IllegalArgumentException::class.java) {
+            archive().save(chat, saved.revision, pair + pair, sentImages = images, completedImageSet = setId)
+        }
+    }
+
     @Test fun sentImagesFollowTheirMessageAcrossReloadsEvenWhenTheNamesMatch() {
         val chat = id()
         val firstSet = id()

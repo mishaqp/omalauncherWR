@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Codex kullanım sınırına ulaşıldı.</string>
     <string name="eta_handoff_qwen_draft">Qwen için taslak hazırla</string>
     <string name="eta_tool_loop">Aynı işlem tekrar başarısız olduğu için Owl duraklatıldı. Devam etmeden önce son adımı kontrol et.</string>
+    <string name="eta_screen_title">Fotoğraftan ekran</string>
+    <string name="eta_screen_explain">Model, fotoğrafınızı ve mesaj taslağınızı kullanarak ayrı bir önizleme oluşturur. Yeni bir sayfa eklediğinizde mevcut sayfalar korunur.</string>
+    <string name="eta_screen_original">Örnek</string>
+    <string name="eta_screen_generating">Taslak oluşturuluyor…</string>
+    <string name="eta_screen_rendering">Önizleme hazırlanıyor…</string>
+    <string name="eta_screen_comparing">Fotoğrafla karşılaştırılıyor…</string>
+    <string name="eta_screen_repairing">Taslak iyileştiriliyor…</string>
+    <string name="eta_screen_checked">Model fotoğrafla benzerliği doğruladı.</string>
+    <string name="eta_screen_unconfirmed">Model benzerliği doğrulamadı. Sayfayı eklemeden önce önizlemeyi kontrol edin.</string>
+    <string name="eta_screen_add">Yeni sayfa ekle</string>
+    <string name="eta_screen_added">Sayfa eklendi · %1$s</string>
+    <string name="eta_screen_discard">Ekran taslağını sil</string>
+    <string name="eta_screen_failed">Önizleme oluşturulamadı. Tekrar deneyin.</string>
+    <string name="eta_screen_install_failed">Yeni sayfa doğrulanamadı. Tekrar denemeden önce ana ekranı kontrol edin.</string>
+    <string name="eta_screen_blocked">Önce bekleyen görevleri tamamlayın, sıradaki mesajları ve alıntıları kaldırın.</string>
 </resources>

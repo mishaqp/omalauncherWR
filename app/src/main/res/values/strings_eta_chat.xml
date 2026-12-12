@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Codex reached its usage limit.</string>
     <string name="eta_handoff_qwen_draft">Prepare a Qwen draft</string>
     <string name="eta_tool_loop">Owl paused because the same action kept failing. Check the last step before continuing.</string>
+    <string name="eta_screen_title">Screen from photo</string>
+    <string name="eta_screen_explain">The model uses your photo and message draft to make a separate preview. Adding a new page keeps your existing pages.</string>
+    <string name="eta_screen_original">Reference</string>
+    <string name="eta_screen_generating">Creating draft…</string>
+    <string name="eta_screen_rendering">Rendering preview…</string>
+    <string name="eta_screen_comparing">Comparing with photo…</string>
+    <string name="eta_screen_repairing">Refining draft…</string>
+    <string name="eta_screen_checked">The model confirmed the resemblance to the photo.</string>
+    <string name="eta_screen_unconfirmed">The model did not confirm a match. Review the preview before adding the page.</string>
+    <string name="eta_screen_add">Add new page</string>
+    <string name="eta_screen_added">Page added · %1$s</string>
+    <string name="eta_screen_discard">Discard screen draft</string>
+    <string name="eta_screen_failed">Could not create a preview. Try again.</string>
+    <string name="eta_screen_install_failed">Could not confirm the new page. Check your home screen before retrying.</string>
+    <string name="eta_screen_blocked">Finish any pending task and clear queued messages and quotes first.</string>
 </resources>

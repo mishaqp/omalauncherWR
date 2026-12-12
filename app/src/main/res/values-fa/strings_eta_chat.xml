@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">به سقف استفاده از Codex رسیدید.</string>
     <string name="eta_handoff_qwen_draft">آماده‌سازی پیش‌نویس برای Qwen</string>
     <string name="eta_tool_loop">Owl به دلیل تکرار خطا متوقف شد. پیش از ادامه آخرین مرحله را بررسی کنید.</string>
+    <string name="eta_screen_title">صفحه از عکس</string>
+    <string name="eta_screen_explain">مدل با عکس و پیش‌نویس پیام شما پیش‌نمایشی جداگانه می‌سازد. با افزودن صفحهٔ جدید، صفحه‌های قبلی حفظ می‌شوند.</string>
+    <string name="eta_screen_original">نمونه</string>
+    <string name="eta_screen_generating">در حال ساخت پیش‌نویس…</string>
+    <string name="eta_screen_rendering">در حال ساخت پیش‌نمایش…</string>
+    <string name="eta_screen_comparing">در حال مقایسه با عکس…</string>
+    <string name="eta_screen_repairing">در حال اصلاح پیش‌نویس…</string>
+    <string name="eta_screen_checked">مدل شباهت به عکس را تأیید کرد.</string>
+    <string name="eta_screen_unconfirmed">مدل شباهت را تأیید نکرد. پیش از افزودن صفحه، پیش‌نمایش را بررسی کنید.</string>
+    <string name="eta_screen_add">افزودن صفحهٔ جدید</string>
+    <string name="eta_screen_added">صفحه اضافه شد · %1$s</string>
+    <string name="eta_screen_discard">حذف پیش‌نویس صفحه</string>
+    <string name="eta_screen_failed">پیش‌نمایش ساخته نشد. دوباره تلاش کنید.</string>
+    <string name="eta_screen_install_failed">افزودن صفحه تأیید نشد. پیش از تلاش دوباره، صفحهٔ اصلی را بررسی کنید.</string>
+    <string name="eta_screen_blocked">ابتدا کارهای ناتمام را تمام کنید و پیام‌های در صف و نقل‌قول‌ها را بردارید.</string>
 </resources>

@@ -379,7 +379,8 @@ internal class EtaConversationArchive(
         initialWorkspace: String? = null, references: List<EtaAttachment.Image>? = null,
         localCodex: EtaLocalChat? = null, sentImages: List<EtaAttachment.Image> = emptyList(),
         discardImageSet: String? = null, profileKey: String? = null, retireLocalThread: Boolean = false,
-        resetStep: Boolean = false, codexNetworkInterrupted: Boolean = false): EtaHistoryCommit = synchronized(lock) {
+        resetStep: Boolean = false, codexNetworkInterrupted: Boolean = false,
+        completedImageSet: String? = null): EtaHistoryCommit = synchronized(lock) {
         require(etaConversationIdValid(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         require(profileKey == null || etaProfileKeyValid(profileKey))
@@ -424,8 +425,11 @@ internal class EtaConversationArchive(
                     }
             }).toString().also { ensureFits(it, BODY_LIMIT) }
         }
+        require(completedImageSet == null || !inFlight && sentImages.isNotEmpty() &&
+            messages.lastOrNull()?.role == "assistant" && messages.getOrNull(messages.lastIndex - 1)?.imageSetId == completedImageSet &&
+            messages.count { it.imageSetId == completedImageSet } == 1)
         val sent = if (sentImages.isEmpty()) null else {
-            val message = messages.last()
+            val message = if (completedImageSet == null) messages.last() else messages[messages.lastIndex - 1]
             val setId = checkNotNull(message.imageSetId)
             require(message.role == "user" && etaConversationUuid.matches(setId) && message.imageAttachmentNames == sentImages.map(EtaAttachment.Image::name))
             sentImageName(id, setId)

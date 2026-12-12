@@ -67,6 +67,9 @@ internal fun EtaAgentChatInputBar(
     val queued = model.queuedMessage
     val queueTitle = etaQueueTitle(model.queuedSending, model.queuedNeedsReview, model.queuedWaitingForNetwork)
     var reviewQueue by remember(model.sessionId, queued?.id) { mutableStateOf(false) }
+    val showScreen = model.designer.draft != null || model.designer.stage != null || model.designer.installed != null || model.designer.failed ||
+        (model.historyTarget == null && model.focusTarget == null && model.attachments.singleOrNull() is EtaAttachment.Image)
+    var reviewScreen by remember(model.sessionId, showScreen) { mutableStateOf(false) }
     val editing = focused || expanded
     val importing = model.importingAttachment
     val canInput = model.canEditAttachments
@@ -87,6 +90,7 @@ internal fun EtaAgentChatInputBar(
     val compacting = model.compactingInCodex
     val detailsScroll = rememberScrollState()
     val draftExtrasDp = (if (reuseReference) 74f else 0f) + (if (hasAttachments) 52f else 0f) +
+        (if (showScreen) maxOf(48f, 14f + 20f * density.fontScale) else 0f) +
         (if (showAttachmentNotice) 22f * density.fontScale else 0f) + (if (model.steerNotice != null) 23f * density.fontScale else 0f) +
         (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
         (if (usage != null) 22f * density.fontScale else 0f) +
@@ -153,6 +157,14 @@ internal fun EtaAgentChatInputBar(
                         onAnalyze = (model::analyzeFrame).takeIf { model.canAnalyzeFrame },
                         onCrop = (model::addImageCrop).takeIf { canEditImages },
                         onMark = (model::addImageMarkup).takeIf { canEditImages })
+                }
+                if (showScreen) {
+                    EtaPill(stringResource(model.designer.stage?.screenLabel() ?: R.string.eta_screen_title), icon = EtaIcon.Frame,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                        reviewScreen = true
+                    }
                 }
                 if (hasAttachments) {
                     EtaAttachmentTray(model.attachments, canAttach, model::removeAttachment,
@@ -237,6 +249,7 @@ internal fun EtaAgentChatInputBar(
             }
         }
     }
+    if (showScreen && reviewScreen) EtaScreenSheet(model) { reviewScreen = false }
     if (queued != null && reviewQueue) {
         fun applyToQueue(action: () -> Unit) {
             reviewQueue = false

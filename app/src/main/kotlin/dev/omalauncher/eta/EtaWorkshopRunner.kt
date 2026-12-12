@@ -49,7 +49,7 @@ internal fun etaOpenRouterImageModels(catalogue: JSONObject): Set<String> = buil
     }
 }
 
-private object EtaWorkshopNoTools : EtaTools {
+internal object EtaWorkshopNoTools : EtaTools {
     override val specs = emptyList<EtaToolSpec>()
     override suspend fun execute(name: String, arguments: JSONObject) = etaError("OWL Workshop compiles and publishes outside the model.")
 }

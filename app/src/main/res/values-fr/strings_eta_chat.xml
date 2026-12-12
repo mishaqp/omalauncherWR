@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">La limite d’utilisation de Codex est atteinte.</string>
     <string name="eta_handoff_qwen_draft">Préparer un brouillon pour Qwen</string>
     <string name="eta_tool_loop">Owl a suspendu la tâche après plusieurs échecs identiques. Vérifie la dernière étape avant de continuer.</string>
+    <string name="eta_screen_title">Écran à partir d’une photo</string>
+    <string name="eta_screen_explain">Le modèle utilise la photo et le brouillon du message pour créer un aperçu séparé. L’ajout d’une page conserve les pages existantes.</string>
+    <string name="eta_screen_original">Référence</string>
+    <string name="eta_screen_generating">Création du brouillon…</string>
+    <string name="eta_screen_rendering">Création de l’aperçu…</string>
+    <string name="eta_screen_comparing">Comparaison avec la photo…</string>
+    <string name="eta_screen_repairing">Ajustement du brouillon…</string>
+    <string name="eta_screen_checked">Le modèle a confirmé la ressemblance avec la photo.</string>
+    <string name="eta_screen_unconfirmed">Le modèle n’a pas confirmé la ressemblance. Vérifiez l’aperçu avant d’ajouter la page.</string>
+    <string name="eta_screen_add">Ajouter une page</string>
+    <string name="eta_screen_added">Page ajoutée · %1$s</string>
+    <string name="eta_screen_discard">Supprimer le brouillon de l’écran</string>
+    <string name="eta_screen_failed">Impossible de créer l’aperçu. Réessayez.</string>
+    <string name="eta_screen_install_failed">Impossible de confirmer l’ajout de la page. Vérifiez l’écran d’accueil avant de réessayer.</string>
+    <string name="eta_screen_blocked">Terminez les tâches en attente et retirez les messages en file d’attente et les citations.</string>
 </resources>

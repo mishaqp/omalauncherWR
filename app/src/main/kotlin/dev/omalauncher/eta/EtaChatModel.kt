@@ -77,6 +77,9 @@ internal class EtaChatModel(
     private val restart = EtaRestart(store.privateFiles("codex-restart-v1", perTarget = true))
     private var restartRevision by mutableStateOf<String?>(null)
     private val undo = EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir)
+    val designer = EtaScreenDesigner(attachmentContext, runtime, viewModelScope, this, entry,
+        EtaScreenProjects(store.privateFiles("screen-drafts-v1", perTarget = true), runtime.widgets.dir),
+        saveComposer = { persistComposer() }, onInstalled = ::recordScreen)
     private var savedDraft by mutableStateOf<EtaDraft?>(null)
     private var legacyDraftKey: String? = null
     private var composerReady by mutableStateOf(false)
@@ -224,10 +227,10 @@ internal class EtaChatModel(
     var httpStatus by mutableStateOf<Int?>(null)
         private set
 
-    val canEvict get() = !visible && !loading && !running && !saving && !importingAttachment &&
+    val canEvict get() = !visible && !designer.busy && !loading && !running && !saving && !importingAttachment &&
         !draftLock.isLocked && (!composerReady || composerSnapshot() == savedDraft)
     val readFailed get() = !loading && !composerReady
-    val canEditAttachments get() = composerReady && !loading && !saving && !importingAttachment
+    val canEditAttachments get() = composerReady && !designer.busy && !loading && !saving && !importingAttachment
     val hasUnsentChat by derivedStateOf { activeConversationId == null && composerSnapshot() != null }
     val canChooseOptions get() = canEditAttachments && !running
     val canQueueMessage get() = running && runSaved && configured && canEditAttachments && !steerPending && queuedMessage == null &&
@@ -341,6 +344,7 @@ internal class EtaChatModel(
                     seed.initialFocus?.let { focusPrefs.edit().putString(sessionId, it.encode()).apply() }
                 }
                 composerReady = true
+                designer.reopen()
                 pendingOpen = null
                 if (initial != null) {
                     publishDraft()
@@ -1154,6 +1158,45 @@ internal class EtaChatModel(
         }
     }
 
+    private suspend fun recordScreen(name: String, record: EtaScreenRecord, image: EtaAttachment.Image?): Boolean {
+        val requestId = etaScreenRequestId(name)
+        if (transcript.any { it.requestId == requestId }) return true
+        if (hasInterruptedRun) return false
+        val photos = listOfNotNull(image?.copy(editSource = null))
+        val names = photos.map(EtaAttachment.Image::name)
+        val user = EtaMessage("user", record.request.ifBlank { attachmentContext.getString(R.string.eta_screen_title) },
+            requestId = requestId, attachmentNames = names, imageAttachmentNames = names,
+            imageSetId = if (photos.isEmpty()) null else UUID.randomUUID().toString())
+        val rows = transcript + user + EtaMessage("assistant", attachmentContext.getString(R.string.eta_screen_added, name))
+        val tracked = withinStore {
+            undo.recordWidget(sessionId, requestId, EtaFileUndoBaseline(), name, etaRecoverySha256(record.source.toByteArray()))
+        }
+        val committed = withinStore {
+            store.archive.save(sessionId, revision, rows, localCodex = localChat, initialWorkspace = workspace,
+                profileKey = boundProfileKey.takeIf { localChat == null }, sentImages = photos,
+                references = photos.takeIf { it.isNotEmpty() }, resetStep = true, completedImageSet = user.imageSetId)
+        }.getOrElse {
+            notice = R.string.eta_chat_storage_error
+            return false
+        }
+        revision = committed.revision
+        if (localChat == null) archivedProfileKey = boundProfileKey
+        activeConversationId = sessionId
+        if (photos.isNotEmpty()) referenceImages = photos
+        showTranscript(rows)
+        if (image != null && attachments.singleOrNull() === image && draft == record.request) {
+            attachments = emptyList()
+            draft = ""
+            referenceOverride = null
+        }
+        if (tracked.isFailure) notice = R.string.eta_chat_storage_error
+        revealLatestMessage()
+        publishDraft()
+        persistComposer(refresh = false)
+        refreshDirectory()
+        return true
+    }
+
     suspend fun undoEntries(): List<EtaFileUndoEntry> = withinStore { undo.entries(sessionId) }.getOrThrow()
 
     suspend fun restoreWidget(entry: EtaFileUndoEntry): Boolean {
@@ -1197,6 +1240,7 @@ internal class EtaChatModel(
                 }
                 persistComposer()
                 withinStore { archiveDocuments.forget(sessionId) }
+                designer.clear()
                 withinStore { undo.clear(sessionId) }
                 withinStore { restart.clear(sessionId) }
                 withinStore { recoveryJournal.save(sessionId, emptyList()) }

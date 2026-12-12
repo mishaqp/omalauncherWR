@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">已达到 Codex 使用上限。</string>
     <string name="eta_handoff_qwen_draft">准备 Qwen 草稿</string>
     <string name="eta_tool_loop">相同操作多次失败，Owl 已暂停。继续之前请检查最后一步。</string>
+    <string name="eta_screen_title">用照片生成屏幕</string>
+    <string name="eta_screen_explain">模型会根据照片和消息草稿单独生成预览。添加新页面时会保留现有页面。</string>
+    <string name="eta_screen_original">参考图</string>
+    <string name="eta_screen_generating">正在生成草稿…</string>
+    <string name="eta_screen_rendering">正在渲染预览…</string>
+    <string name="eta_screen_comparing">正在与照片比较…</string>
+    <string name="eta_screen_repairing">正在调整草稿…</string>
+    <string name="eta_screen_checked">模型已确认预览与照片相似。</string>
+    <string name="eta_screen_unconfirmed">模型未确认预览与照片相似。请在添加页面前检查预览。</string>
+    <string name="eta_screen_add">添加新页面</string>
+    <string name="eta_screen_added">页面已添加 · %1$s</string>
+    <string name="eta_screen_discard">舍弃屏幕草稿</string>
+    <string name="eta_screen_failed">无法创建预览。请重试。</string>
+    <string name="eta_screen_install_failed">无法确认页面是否已添加。请先检查主屏幕再重试。</string>
+    <string name="eta_screen_blocked">请先完成待处理的任务，清空消息队列并移除引用。</string>
 </resources>

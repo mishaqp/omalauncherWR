@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Se alcanzó el límite de uso de Codex.</string>
     <string name="eta_handoff_qwen_draft">Preparar un borrador para Qwen</string>
     <string name="eta_tool_loop">Owl se detuvo porque la misma acción seguía fallando. Revisa el último paso antes de continuar.</string>
+    <string name="eta_screen_title">Pantalla desde una foto</string>
+    <string name="eta_screen_explain">El modelo usa tu foto y el borrador del mensaje para crear una vista previa aparte. Al añadir una página se conservan las anteriores.</string>
+    <string name="eta_screen_original">Referencia</string>
+    <string name="eta_screen_generating">Creando borrador…</string>
+    <string name="eta_screen_rendering">Generando vista previa…</string>
+    <string name="eta_screen_comparing">Comparando con la foto…</string>
+    <string name="eta_screen_repairing">Ajustando borrador…</string>
+    <string name="eta_screen_checked">El modelo confirmó el parecido con la foto.</string>
+    <string name="eta_screen_unconfirmed">El modelo no confirmó el parecido. Revisa la vista previa antes de añadir la página.</string>
+    <string name="eta_screen_add">Añadir página nueva</string>
+    <string name="eta_screen_added">Página añadida · %1$s</string>
+    <string name="eta_screen_discard">Descartar borrador de pantalla</string>
+    <string name="eta_screen_failed">No se pudo crear la vista previa. Inténtalo de nuevo.</string>
+    <string name="eta_screen_install_failed">No se pudo confirmar la página nueva. Revisa tu pantalla de inicio antes de volver a intentarlo.</string>
+    <string name="eta_screen_blocked">Termina las tareas pendientes y quita los mensajes en cola y las citas.</string>
 </resources>

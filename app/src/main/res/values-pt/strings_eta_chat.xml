@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">O limite de uso do Codex foi atingido.</string>
     <string name="eta_handoff_qwen_draft">Preparar rascunho para o Qwen</string>
     <string name="eta_tool_loop">Owl pausou a tarefa devido a um erro repetido. Confira a última etapa antes de continuar.</string>
+    <string name="eta_screen_title">Tela a partir de foto</string>
+    <string name="eta_screen_explain">O modelo usa sua foto e o rascunho da mensagem para criar uma prévia separada. Ao adicionar uma nova página, as existentes são mantidas.</string>
+    <string name="eta_screen_original">Referência</string>
+    <string name="eta_screen_generating">Criando rascunho…</string>
+    <string name="eta_screen_rendering">Gerando prévia…</string>
+    <string name="eta_screen_comparing">Comparando com a foto…</string>
+    <string name="eta_screen_repairing">Ajustando rascunho…</string>
+    <string name="eta_screen_checked">O modelo confirmou a semelhança com a foto.</string>
+    <string name="eta_screen_unconfirmed">O modelo não confirmou a semelhança. Confira a prévia antes de adicionar a página.</string>
+    <string name="eta_screen_add">Adicionar nova página</string>
+    <string name="eta_screen_added">Página adicionada · %1$s</string>
+    <string name="eta_screen_discard">Descartar rascunho da tela</string>
+    <string name="eta_screen_failed">Não foi possível gerar a prévia. Tente novamente.</string>
+    <string name="eta_screen_install_failed">Não foi possível confirmar a nova página. Confira a tela inicial antes de tentar novamente.</string>
+    <string name="eta_screen_blocked">Conclua as tarefas pendentes e remova as mensagens na fila e as citações.</string>
 </resources>

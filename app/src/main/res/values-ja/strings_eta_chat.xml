@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Codex の利用上限に達しました。</string>
     <string name="eta_handoff_qwen_draft">Qwen 用の下書きを作成</string>
     <string name="eta_tool_loop">同じ操作が繰り返し失敗したため、Owl は一時停止しました。続行前に最後の手順を確認してください。</string>
+    <string name="eta_screen_title">写真から画面を作成</string>
+    <string name="eta_screen_explain">モデルが写真とメッセージの下書きから個別のプレビューを作成します。新しいページを追加しても既存のページは保持されます。</string>
+    <string name="eta_screen_original">見本</string>
+    <string name="eta_screen_generating">下書きを作成中…</string>
+    <string name="eta_screen_rendering">プレビューを作成中…</string>
+    <string name="eta_screen_comparing">写真と比較中…</string>
+    <string name="eta_screen_repairing">下書きを調整中…</string>
+    <string name="eta_screen_checked">モデルが写真との類似を確認しました。</string>
+    <string name="eta_screen_unconfirmed">モデルは類似を確認できませんでした。ページを追加する前にプレビューを確認してください。</string>
+    <string name="eta_screen_add">新しいページを追加</string>
+    <string name="eta_screen_added">ページを追加しました · %1$s</string>
+    <string name="eta_screen_discard">画面の下書きを破棄</string>
+    <string name="eta_screen_failed">プレビューを作成できませんでした。もう一度お試しください。</string>
+    <string name="eta_screen_install_failed">ページの追加を確認できませんでした。再試行の前にホーム画面を確認してください。</string>
+    <string name="eta_screen_blocked">先に未完了のタスクを終え、送信待ちのメッセージや引用を外してください。</string>
 </resources>

@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Đã đạt giới hạn sử dụng Codex.</string>
     <string name="eta_handoff_qwen_draft">Soạn bản nháp cho Qwen</string>
     <string name="eta_tool_loop">Owl đã tạm dừng do lỗi lặp lại. Hãy kiểm tra bước cuối trước khi tiếp tục.</string>
+    <string name="eta_screen_title">Tạo màn hình từ ảnh</string>
+    <string name="eta_screen_explain">Mô hình dùng ảnh và tin nhắn nháp để tạo bản xem trước riêng. Khi thêm trang mới, các trang hiện có sẽ được giữ lại.</string>
+    <string name="eta_screen_original">Ảnh mẫu</string>
+    <string name="eta_screen_generating">Đang tạo bản nháp…</string>
+    <string name="eta_screen_rendering">Đang tạo bản xem trước…</string>
+    <string name="eta_screen_comparing">Đang so sánh với ảnh…</string>
+    <string name="eta_screen_repairing">Đang chỉnh bản nháp…</string>
+    <string name="eta_screen_checked">Mô hình đã xác nhận độ tương đồng với ảnh.</string>
+    <string name="eta_screen_unconfirmed">Mô hình chưa xác nhận độ tương đồng. Kiểm tra bản xem trước khi thêm trang.</string>
+    <string name="eta_screen_add">Thêm trang mới</string>
+    <string name="eta_screen_added">Đã thêm trang · %1$s</string>
+    <string name="eta_screen_discard">Bỏ bản nháp màn hình</string>
+    <string name="eta_screen_failed">Không thể tạo bản xem trước. Hãy thử lại.</string>
+    <string name="eta_screen_install_failed">Chưa thể xác nhận trang mới. Hãy kiểm tra màn hình chính trước khi thử lại.</string>
+    <string name="eta_screen_blocked">Hoàn tất tác vụ dang dở và bỏ tin nhắn trong hàng đợi cũng như trích dẫn trước.</string>
 </resources>

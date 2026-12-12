@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Досягнуто ліміту використання Codex.</string>
     <string name="eta_handoff_qwen_draft">Підготувати чернетку для Qwen</string>
     <string name="eta_tool_loop">Owl призупинив завдання через повторення помилки. Перевір останній крок, перш ніж продовжити.</string>
+    <string name="eta_screen_title">Екран із фото</string>
+    <string name="eta_screen_explain">Модель створить окремий ескіз за фото й текстом повідомлення. Коли ви додасте нову сторінку, усі попередні збережуться.</string>
+    <string name="eta_screen_original">Зразок</string>
+    <string name="eta_screen_generating">Створюю ескіз…</string>
+    <string name="eta_screen_rendering">Готую попередній перегляд…</string>
+    <string name="eta_screen_comparing">Порівнюю з фото…</string>
+    <string name="eta_screen_repairing">Уточнюю ескіз…</string>
+    <string name="eta_screen_checked">Модель підтвердила схожість із фото.</string>
+    <string name="eta_screen_unconfirmed">Модель не підтвердила схожість із фото. Перевірте ескіз перед додаванням сторінки.</string>
+    <string name="eta_screen_add">Додати нову сторінку</string>
+    <string name="eta_screen_added">Сторінку додано · %1$s</string>
+    <string name="eta_screen_discard">Видалити ескіз екрана</string>
+    <string name="eta_screen_failed">Не вдалося створити ескіз. Спробуйте ще раз.</string>
+    <string name="eta_screen_install_failed">Не вдалося підтвердити додавання сторінки. Перевірте головний екран перед повторною спробою.</string>
+    <string name="eta_screen_blocked">Спершу завершіть поточне завдання, опрацюйте чергу повідомлень і приберіть цитату, якщо вона є.</string>
 </resources>

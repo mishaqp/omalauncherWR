@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">بلغ Codex حد الاستخدام.</string>
     <string name="eta_handoff_qwen_draft">إعداد مسودة لـ Qwen</string>
     <string name="eta_tool_loop">أوقف Owl المهمة مؤقتًا بسبب تكرار الخطأ. راجع الخطوة الأخيرة قبل المتابعة.</string>
+    <string name="eta_screen_title">شاشة من صورة</string>
+    <string name="eta_screen_explain">يستخدم النموذج صورتك ومسودة رسالتك لإنشاء معاينة منفصلة. عند إضافة صفحة جديدة ستبقى صفحاتك الحالية.</string>
+    <string name="eta_screen_original">الصورة المرجعية</string>
+    <string name="eta_screen_generating">جارٍ إنشاء المسودة…</string>
+    <string name="eta_screen_rendering">جارٍ إعداد المعاينة…</string>
+    <string name="eta_screen_comparing">جارٍ المقارنة بالصورة…</string>
+    <string name="eta_screen_repairing">جارٍ تحسين المسودة…</string>
+    <string name="eta_screen_checked">أكّد النموذج التشابه مع الصورة.</string>
+    <string name="eta_screen_unconfirmed">لم يؤكد النموذج التطابق. راجع المعاينة قبل إضافة الصفحة.</string>
+    <string name="eta_screen_add">إضافة صفحة جديدة</string>
+    <string name="eta_screen_added">تمت إضافة الصفحة · %1$s</string>
+    <string name="eta_screen_discard">تجاهل مسودة الشاشة</string>
+    <string name="eta_screen_failed">تعذر إنشاء المعاينة. حاول مجددًا.</string>
+    <string name="eta_screen_install_failed">تعذر تأكيد إضافة الصفحة. تحقق من الشاشة الرئيسية قبل المحاولة مجددًا.</string>
+    <string name="eta_screen_blocked">أكمل أي مهام معلقة وأزل الرسائل المنتظرة والاقتباسات أولًا.</string>
 </resources>

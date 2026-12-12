@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Достигнут лимит использования Codex.</string>
     <string name="eta_handoff_qwen_draft">Подготовить черновик для Qwen</string>
     <string name="eta_tool_loop">Owl приостановил задачу из-за повторяющейся ошибки. Проверь последний шаг перед продолжением.</string>
+    <string name="eta_screen_title">Экран по фото</string>
+    <string name="eta_screen_explain">Модель создаст отдельный эскиз по фото и тексту сообщения. Когда вы добавите новую страницу, все прежние сохранятся.</string>
+    <string name="eta_screen_original">Образец</string>
+    <string name="eta_screen_generating">Создаю эскиз…</string>
+    <string name="eta_screen_rendering">Готовлю предпросмотр…</string>
+    <string name="eta_screen_comparing">Сравниваю с фото…</string>
+    <string name="eta_screen_repairing">Уточняю эскиз…</string>
+    <string name="eta_screen_checked">Модель подтвердила сходство с фото.</string>
+    <string name="eta_screen_unconfirmed">Модель не подтвердила сходство с фото. Проверьте эскиз перед добавлением страницы.</string>
+    <string name="eta_screen_add">Добавить новую страницу</string>
+    <string name="eta_screen_added">Страница добавлена · %1$s</string>
+    <string name="eta_screen_discard">Удалить эскиз экрана</string>
+    <string name="eta_screen_failed">Не удалось создать эскиз. Попробуйте ещё раз.</string>
+    <string name="eta_screen_install_failed">Не удалось подтвердить добавление страницы. Проверьте рабочий стол перед повторной попыткой.</string>
+    <string name="eta_screen_blocked">Сначала завершите текущую задачу, разберите очередь сообщений и уберите цитату, если она есть.</string>
 </resources>

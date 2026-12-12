@@ -376,4 +376,19 @@
     <string name="eta_codex_limit_reached">Das Nutzungslimit für Codex ist erreicht.</string>
     <string name="eta_handoff_qwen_draft">Entwurf für Qwen vorbereiten</string>
     <string name="eta_tool_loop">Owl hat wegen eines wiederholten Fehlers pausiert. Prüfe vor dem Fortfahren den letzten Schritt.</string>
+    <string name="eta_screen_title">Bildschirm aus Foto</string>
+    <string name="eta_screen_explain">Das Modell erstellt aus deinem Foto und dem Nachrichtenentwurf eine separate Vorschau. Beim Hinzufügen einer Seite bleiben deine bisherigen Seiten erhalten.</string>
+    <string name="eta_screen_original">Vorlage</string>
+    <string name="eta_screen_generating">Entwurf wird erstellt…</string>
+    <string name="eta_screen_rendering">Vorschau wird erstellt…</string>
+    <string name="eta_screen_comparing">Vergleich mit dem Foto…</string>
+    <string name="eta_screen_repairing">Entwurf wird überarbeitet…</string>
+    <string name="eta_screen_checked">Das Modell hat die Ähnlichkeit mit dem Foto bestätigt.</string>
+    <string name="eta_screen_unconfirmed">Das Modell hat keine Übereinstimmung bestätigt. Prüfe die Vorschau, bevor du die Seite hinzufügst.</string>
+    <string name="eta_screen_add">Neue Seite hinzufügen</string>
+    <string name="eta_screen_added">Seite hinzugefügt · %1$s</string>
+    <string name="eta_screen_discard">Bildschirmentwurf verwerfen</string>
+    <string name="eta_screen_failed">Vorschau konnte nicht erstellt werden. Versuche es erneut.</string>
+    <string name="eta_screen_install_failed">Die neue Seite konnte nicht bestätigt werden. Prüfe vor dem nächsten Versuch deinen Startbildschirm.</string>
+    <string name="eta_screen_blocked">Schließe zuerst offene Aufgaben ab und entferne Nachrichten aus der Warteschlange und Zitate.</string>
 </resources>
