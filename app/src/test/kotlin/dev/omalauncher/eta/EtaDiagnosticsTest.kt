@@ -16,6 +16,46 @@ class EtaDiagnosticsTest {
     private val request = EtaRunTelemetry(began = 1_000, image = EtaImageDelivery.Sending,
         summary = "private prompt at /home/person/incoming/file")
 
+    @Test fun qwenKeepsLaunchAndPreparationMeasurementsWithoutCopyingUntrustedMetadata() {
+        val raw = report(request.copy(ended = 2_500)).json()
+            .put("qwen_open", "session/reuse").put("first_model_activity_ms", 401)
+            .put("cli_process_start_ms", 27).put("cli_acquire_ms", 31)
+            .put("cli_warm", true).put("cli_fallback", false)
+            .put("files_ready_ms", 60).put("cli_stderr", "private console output")
+        val run = checkNotNull(EtaDiagnosticRun.decode(raw))
+        val data = run.json()
+        assertEquals(401L, data.optLong("first_model_activity_ms", -1))
+        assertEquals(27L, data.optLong("cli_process_start_ms", -1))
+        assertEquals(31L, data.optLong("cli_acquire_ms", -1))
+        assertEquals(60L, data.optLong("files_ready_ms", -1))
+        assertEquals(true, data.opt("cli_warm"))
+        assertEquals(false, data.opt("cli_fallback"))
+        assertEquals("session/reuse", data.optString("qwen_open"))
+        assertFalse(data.toString().contains("private"))
+        val bad = checkNotNull(EtaDiagnosticRun.decode(raw.put("cli_warm", "private").put("files_ready_ms", -1))).json()
+        assertFalse(bad.has("cli_warm"))
+        assertFalse(bad.has("files_ready_ms"))
+        assertEquals(report(request), EtaDiagnosticRun.decode(report(request).json()))
+    }
+
+    @Test fun capturingParallelPreparationSeparatesDurationsFromTimeSinceSend() {
+        val timing = EtaLocalRunTiming()
+        timing.record(EtaLocalCodexEvent.Ready("session", qwenOpen = EtaQwenSessionOpen.Reused), 1_120)
+        timing.record(EtaLocalCodexEvent.TurnSent, 1_140)
+        timing.record(EtaLocalCodexEvent.ModelActivity, 1_400)
+        timing.record(EtaLocalCodexEvent.Text("first text"), 1_600)
+        val run = report(request.copy(ended = 2_500, filesReady = 1_100, firstCliActivity = timing.firstActivity,
+            firstReply = timing.firstReply, turnSent = timing.turnSent, qwenOpen = timing.qwenOpen,
+            cliLaunch = EtaConsoleLaunch(20, 1, warm = true, fallback = false)))
+        assertEquals(100L, run.filesReadyMs)
+        assertEquals(400L, run.firstModelActivityMs)
+        assertEquals(600L, run.firstReplyMs)
+        assertEquals(140L, run.turnSentMs)
+        assertEquals(20L, run.launch?.processMs)
+        assertEquals(1L, run.launch?.acquireMs)
+        assertEquals(run, EtaDiagnosticRun.decode(run.json()))
+    }
+
     @Test fun photoReviewRecordsOnlyTheKnownStageAndBoundedNumberOfCalls() {
         val run = report(request.copy(phase = EtaPhase.Tools, screenStage = EtaReviewStage.Compare, round = 2))
         val data = run.json()

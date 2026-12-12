@@ -141,6 +141,8 @@ internal data class EtaDiagnosticRun(
     val failureConnection: EtaCodexConnectionError? = null,
     val screenStage: EtaReviewStage? = null,
     val screenCalls: Int? = null,
+    val launch: EtaConsoleLaunch? = null,
+    val filesReadyMs: Long? = null,
 ) {
     fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
         .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
@@ -148,6 +150,9 @@ internal data class EtaDiagnosticRun(
         .putOpt("screen_stage", screenStage?.name).putOpt("screen_calls", screenCalls)
         .put("elapsed_ms", elapsedMs).putOpt("agent_ready_ms", readyMs).putOpt("first_reply_ms", firstReplyMs)
         .putOpt("tool_activity_ms", toolMs).putOpt("qwen_open", qwenRoute?.method)
+        .putOpt("cli_process_start_ms", launch?.processMs).putOpt("cli_acquire_ms", launch?.acquireMs)
+        .putOpt("cli_warm", launch?.warm).putOpt("cli_fallback", launch?.fallback)
+        .putOpt("files_ready_ms", filesReadyMs)
         .putOpt("turn_sent_ms", turnSentMs).putOpt("turn_accepted_ms", turnAcceptedMs)
         .putOpt("retry_count", retryCount.takeIf { it > 0 }).putOpt("last_retry_issue", retryIssue?.name)
         .putOpt("codex_open", codexOpen?.wire).putOpt("first_model_activity_ms", firstModelActivityMs)
@@ -168,8 +173,10 @@ internal data class EtaDiagnosticRun(
                 cli, api.takeIf { cli == null }, telemetry.phase, telemetry.outcome, issue, stamp(now) ?: 0L,
                 stamp(telemetry.agentReady), stamp(telemetry.firstReply), telemetry.toolActivity?.millisAt(now), telemetry.qwenOpen,
                 stamp(telemetry.turnSent), stamp(telemetry.turnAccepted), telemetry.retryCount.coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT),
-                telemetry.retryIssue, codex?.open, stamp(codex?.firstModelActivity), codex?.lastRetryConnection, codex?.failureConnection,
-                telemetry.screenStage, telemetry.round.coerceIn(0, ETA_REVIEW_CALLS).takeIf { telemetry.screenStage != null })
+                telemetry.retryIssue, codex?.open, stamp((telemetry.firstCliActivity ?: codex?.firstModelActivity).takeIf { cli != null }),
+                codex?.lastRetryConnection, codex?.failureConnection,
+                telemetry.screenStage, telemetry.round.coerceIn(0, ETA_REVIEW_CALLS).takeIf { telemetry.screenStage != null },
+                telemetry.cliLaunch.takeIf { cli != null }, stamp(telemetry.filesReady).takeIf { cli != null })
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -182,6 +189,11 @@ internal data class EtaDiagnosticRun(
             val retries = json.optInt("retry_count", 0).coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT)
             val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") }
             val codex = cli == EtaConsoleAgent.Codex
+            fun launch(): EtaConsoleLaunch? {
+                if (cli == null) return null
+                return EtaConsoleLaunch(millis("cli_process_start_ms") ?: return null, millis("cli_acquire_ms") ?: return null,
+                    json.opt("cli_warm") as? Boolean ?: return null, json.opt("cli_fallback") as? Boolean ?: return null)
+            }
             val stage = EtaReviewStage.entries.firstOrNull { it.name == json.opt("screen_stage") }
             return EtaDiagnosticRun(version, code, sdk, cli,
                 EtaProviderId.entries.firstOrNull { it.name == json.opt("api_provider") }, phase,
@@ -192,10 +204,11 @@ internal data class EtaDiagnosticRun(
                 millis("turn_sent_ms"), millis("turn_accepted_ms"), retries,
                 EtaDiagnosticsIssue.entries.firstOrNull { retries > 0 && it.name == json.opt("last_retry_issue") },
                 EtaCodexSessionOpen.entries.firstOrNull { codex && it.wire == json.opt("codex_open") },
-                millis("first_model_activity_ms").takeIf { codex },
+                millis("first_model_activity_ms").takeIf { cli != null },
                 EtaCodexConnectionError.decode(json.opt("last_retry_code"), json.opt("last_retry_http_status")).takeIf { codex && retries > 0 },
                 EtaCodexConnectionError.decode(json.opt("failure_code"), json.opt("failure_http_status")).takeIf { codex },
-                stage, json.optInt("screen_calls", 0).coerceIn(0, ETA_REVIEW_CALLS).takeIf { stage != null })
+                stage, json.optInt("screen_calls", 0).coerceIn(0, ETA_REVIEW_CALLS).takeIf { stage != null },
+                launch(), millis("files_ready_ms").takeIf { cli != null })
         }
     }
 }

@@ -36,6 +36,9 @@ internal data class EtaRunTelemetry(
     val retryIssue: EtaDiagnosticsIssue? = null,
     val codex: EtaCodexProgress? = null,
     val screenStage: EtaReviewStage? = null,
+    val cliLaunch: EtaConsoleLaunch? = null,
+    val filesReady: Long? = null,
+    val firstCliActivity: Long? = null,
 )
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
@@ -43,6 +46,8 @@ internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince
 }
 
 internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
+    var firstActivity: Long? = null
+        private set
     var readyAt: Long? = null
         private set
     var turnSent: Long? = null
@@ -148,7 +153,9 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
     }
 
     private fun recordModelActivity(now: Long): Boolean {
-        val state = codex ?: return false
+        val first = firstActivity == null
+        if (first) firstActivity = now
+        val state = codex ?: return first
         if (state.firstModelActivity != null && !state.retrying) return false
         codex = state.copy(firstModelActivity = state.firstModelActivity ?: now, retrying = false)
         return true

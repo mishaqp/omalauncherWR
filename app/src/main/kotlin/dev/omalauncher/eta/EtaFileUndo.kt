@@ -100,6 +100,11 @@ internal class EtaFileUndo(
     }
 
     @Synchronized
+    fun dropCache() {
+        cached = emptyMap()
+    }
+
+    @Synchronized
     fun capture(): EtaFileUndoBaseline {
         val previous = cached
         cached = emptyMap()

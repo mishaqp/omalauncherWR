@@ -142,6 +142,10 @@ internal class EtaLocalCodexRuntime(
         } ?: throw EtaLocalCodexFailure("startup_timeout")
     }
 
+    suspend fun canRemainWarm(): Boolean = withContext(Dispatchers.IO) {
+        running() && warmIdleTimeoutMs() > 0L
+    }
+
     fun discardWarm() {
         val generation = warmGeneration.incrementAndGet()
         warmWorker.launch {

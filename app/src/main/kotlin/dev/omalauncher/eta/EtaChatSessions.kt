@@ -100,6 +100,7 @@ internal class EtaChatDirectory(
 
 @MainThread
 internal object EtaChatSessions {
+    val standby = EtaConsoleStandby()
     private data class Key(val target: String?, val conversationId: String)
     private class Slot(override val viewModelStore: ViewModelStore, val model: EtaChatModel) : ViewModelStoreOwner
 

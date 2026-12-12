@@ -77,6 +77,18 @@ class EtaFileUndoTest {
         assertEquals("third", widget.readText())
     }
 
+    @Test fun droppingTheMemoryCacheLeavesActiveTurnSourcesAndSavedUndoIntact() {
+        val history = stableHistory()
+        widget.writeText("a stable source")
+        val first = history.capture()
+        history.dropCache()
+        assertNotSame(first[widget.name], history.capture()[widget.name])
+        change(first, "agent edit")
+        history.dropCache()
+        assertTrue(history.restore("chat", history.entries("chat").single()))
+        assertEquals("a stable source", widget.readText())
+    }
+
     @Test fun newlyChangedFilesAreReadUntilTheFilesystemTimestampHasSettled() {
         val history = EtaFileUndo(vault, dir) { 0L }
         widget.writeText("very recent change")
