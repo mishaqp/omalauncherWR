@@ -797,6 +797,86 @@ class EtaLocalCodexProtocolTest {
         assertTrue(finished("failed").isEmpty())
     }
 
+    @Test fun onlyScopedProgressAdvancesTheWatchdogEvenWhenTheUiCoalescesActivity() {
+        running()
+        val accepted = link.progressSequence
+        val command = "item/commandExecution/outputDelta"
+        val reasoning = "item/reasoning/summaryTextDelta"
+        val output = scoped("itemId" to "cmd", "delta" to "private output")
+        val thought = scoped("itemId" to "think", "delta" to "private summary")
+        assertTrue(read(command, scoped("turnId" to "old", "itemId" to "cmd", "delta" to "old")).isEmpty())
+        assertTrue(read(command, scoped("threadId" to "other", "itemId" to "cmd", "delta" to "old")).isEmpty())
+        assertTrue(read(command, scoped("itemId" to "cmd", "delta" to "   ")).isEmpty())
+        assertTrue(read(command, scoped("delta" to "unscoped")).isEmpty())
+        assertTrue(read(command, scoped("itemId" to " ", "delta" to "invalid")).isEmpty())
+        assertTrue(read(reasoning, scoped("itemId" to "think", "delta" to 123)).isEmpty())
+        assertTrue(read("unknown", output).isEmpty())
+        assertTrue(reply(999, obj("turn" to obj("id" to turn))).isEmpty())
+        usage(100, 1000)
+        read("error", scoped("willRetry" to true))
+        assertEquals(accepted, link.progressSequence)
+        assertEquals(listOf(EtaLocalCodexEvent.ModelActivity), read(reasoning, thought))
+        assertTrue(read(reasoning, thought).isEmpty())
+        assertTrue(read("item/reasoning/textDelta", thought).isEmpty())
+        assertEquals(accepted + 3, link.progressSequence)
+        item("started", "type" to "commandExecution", "id" to "cmd", "command" to "pwd")
+        assertTrue(read(command, output).isEmpty())
+        assertTrue(read(command, output).isEmpty())
+        assertEquals(accepted + 6, link.progressSequence)
+        delta("visible")
+        assertEquals(accepted + 7, link.progressSequence)
+        assertEquals(EtaCodexReadback(thread, turn), link.interruptedTurn())
+        link.interrupt()
+        assertTrue(read(command, output).isEmpty())
+        assertNull(link.interruptedTurn())
+        assertEquals(accepted + 7, link.progressSequence)
+        assertEquals(1, wire.count { it.optString("method") == "turn/start" })
+    }
+
+    @Test fun aRepeatedPlanOrAnUnrelatedApprovalDoesNotKeepAStalledTurnAlive() {
+        running()
+        val plan = scoped("plan" to JSONArray().put(obj("step" to "Check", "status" to "inProgress")))
+        val initial = link.progressSequence
+        read("turn/plan/updated", plan)
+        read("turn/plan/updated", plan)
+        assertEquals(initial + 1, link.progressSequence)
+        read("item/commandExecution/requestApproval", scoped("itemId" to "sh", "command" to "pwd"), 17)
+        assertNull(link.interruptedTurn())
+        read("serverRequest/resolved", obj("threadId" to thread, "requestId" to 18))
+        assertEquals(initial + 2, link.progressSequence)
+        read("serverRequest/resolved", obj("threadId" to thread, "requestId" to 17))
+        assertEquals(initial + 3, link.progressSequence)
+        assertEquals(EtaCodexReadback(thread, turn), link.interruptedTurn())
+    }
+
+    @Test fun catalogueTrafficIsNotPromptDispatchAndReusingAThreadResetsOnlyTheDispatchFlag() {
+        ready()
+        link.configuredTurn("hello", emptyList(), EtaConsoleSettings("chosen"))
+        assertEquals("model/list", wire.last().getString("method"))
+        assertFalse(link.promptSent)
+        reply(wire.last().get("id"), obj("data" to JSONArray(), "nextCursor" to "page-2"))
+        assertFalse(link.promptSent)
+        assertEquals(0L, link.progressSequence)
+        reply(wire.last().get("id"), obj("data" to JSONArray().put(obj("model" to "chosen"))))
+        assertEquals("turn/start", wire.last().getString("method"))
+        assertTrue(link.promptSent)
+        assertNull(link.interruptedTurn())
+        assertEquals(0L, link.progressSequence)
+        reply(wire.last().get("id"), obj("turn" to obj("id" to turn)))
+        delta("Done")
+        finished("completed")
+        val previous = link.progressSequence
+        assertTrue(previous > 0L)
+        link.reopen(thread)
+        assertFalse(link.promptSent)
+        link.turn("again", emptyList())
+        assertTrue(link.promptSent)
+        assertTrue(delta("late").isEmpty())
+        assertEquals(previous, link.progressSequence)
+        reply(wire.last().get("id"), obj("turn" to obj("id" to "next")))
+        assertEquals(previous + 1, link.progressSequence)
+    }
+
     @Test fun aReasoningSummarySignalsActivityWithoutExposingTheSummaryOrAcceptingAnotherTurn() {
         ready()
         link.turn("hello", emptyList())

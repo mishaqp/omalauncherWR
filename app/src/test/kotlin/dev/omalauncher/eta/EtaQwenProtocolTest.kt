@@ -350,6 +350,154 @@ class EtaQwenProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Resume)), reply("{}"))
     }
 
+    @Test fun preparingOnlyInitializesAndConsumesTheAdvertisedCapabilitiesWhenOpened() {
+        protocol.prepare()
+        assertFalse(protocol.prepared)
+        assertTrue(reply("""{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"sessionCapabilities":{"resume":{}}}}""").isEmpty())
+        assertTrue(protocol.prepared)
+        assertEquals(listOf("initialize"), calls.map { it.getString("method") })
+        protocol.open(id, "/root", "current widget 157", false, false)
+        assertFalse(protocol.prepared)
+        assertEquals(listOf("initialize", "session/resume"), calls.map { it.getString("method") })
+        assertEquals(id, calls.last().getJSONObject("params").getString("sessionId"))
+        assertEquals(listOf(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Resume)), reply("{}"))
+        val failure = runCatching { protocol.turn("Photo", listOf(EtaAttachment.Image("test.jpg", byteArrayOf(1)))) }.exceptionOrNull()
+        assertEquals("images_not_supported", (failure as EtaLocalCodexFailure).reason)
+        assertFalse(protocol.promptSent)
+    }
+
+    @Test fun openDuringPreparationSharesInitializationAndNeverCreatesAReplacementSession() {
+        protocol.prepare()
+        protocol.open(id, "/root", "context")
+        assertEquals(1, calls.size)
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed")), reply("""{"protocolVersion":1}"""))
+        assertEquals(1, calls.size)
+        assertFalse(protocol.prepared)
+    }
+
+    @Test fun reusingACompletedSessionKeepsRpcIdsAndResetsAllTurnState() {
+        open()
+        opened()
+        protocol.turn("First", emptyList())
+        val firstRequest = calls.last().getInt("id")
+        chunk(id, "First answer")
+        tool("tool_call", "same", "completed", "execute", "First tool")
+        assertFalse(protocol.canReuse(id, "/root", false))
+        reply("""{"stopReason":"end_turn"}""")
+        assertFalse(protocol.canReuse("other", "/root", false))
+        assertFalse(protocol.canReuse(id, "/root/other", false))
+        assertFalse(protocol.canReuse(id, "/root", true))
+        assertTrue(protocol.canReuse(id, "/root", false))
+        assertEquals(EtaLocalCodexEvent.Ready(id, qwenOpen = EtaQwenSessionOpen.Reused), protocol.reuse("updated widget"))
+        assertFalse(protocol.promptSent)
+        assertFalse(protocol.canReuse(id, "/root", false))
+        protocol.turn("Second", emptyList())
+        assertTrue(protocol.promptSent)
+        assertTrue(calls.last().getInt("id") > firstRequest)
+        val text = calls.last().getJSONObject("params").getJSONArray("prompt").getJSONObject(0).getString("text")
+        assertTrue(text.contains("updated widget"))
+        assertFalse(text.contains("current widget 157"))
+        assertTrue(protocol.read("""{"jsonrpc":"2.0","id":$firstRequest,"result":{"stopReason":"end_turn"}}""").isEmpty())
+        val fresh = tool("tool_call", "same", "pending", "execute", "New tool").single() as EtaLocalCodexEvent.Activity
+        assertEquals("New tool", fresh.detail)
+        assertFalse(fresh.completed)
+        chunk(id, "New answer")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("New answer")), reply("""{"stopReason":"end_turn"}"""))
+        assertEquals(listOf("initialize", "session/new", "session/prompt", "session/prompt"), calls.map { it.getString("method") })
+        assertFalse(protocol.canReuse(id, "/root", false))
+    }
+
+    @Test fun onlyTheActualPromptUsesTheTimedWrite() {
+        val timed = mutableListOf<Int>()
+        val client = EtaQwenProtocol({ rpc, line ->
+            timed += rpc
+            calls += JSONObject(line)
+        }) { calls += JSONObject(it) }
+        client.open(null, "/root", "")
+        client.read("""{"jsonrpc":"2.0","id":${calls.last().getInt("id")},"result":{"protocolVersion":1}}""")
+        client.read("""{"jsonrpc":"2.0","id":${calls.last().getInt("id")},"result":{"sessionId":"$id"}}""")
+        client.turn("Task", emptyList())
+        assertEquals(listOf(calls.last().getInt("id")), timed)
+        assertEquals("session/prompt", calls.last().getString("method"))
+    }
+
+    @Test fun onlyScopedProgressCountsAndThoughtTextIsNeverExposed() {
+        open()
+        reply(options("alpha", "medium"))
+        protocol.configuredTurn("Task", emptyList(), EtaConsoleSettings("beta"))
+        assertFalse(protocol.promptSent)
+        reply(options("beta", "medium"))
+        assertTrue(protocol.promptSent)
+        val before = protocol.progressSequence
+        val thought = JSONObject("""{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"private"}}""")
+        assertTrue(update("other", thought).isEmpty())
+        assertTrue(protocol.read("qwen: connecting").isEmpty())
+        assertTrue(update(id, JSONObject("""{"sessionUpdate":"unrecognized"}""")).isEmpty())
+        assertEquals(before, protocol.progressSequence)
+        assertTrue(update(id, thought).isEmpty())
+        assertEquals(before + 1, protocol.progressSequence)
+        chunk(id, "OK")
+        assertEquals(before + 2, protocol.progressSequence)
+        assertEquals(listOf(EtaLocalCodexEvent.Done("OK")), reply("""{"stopReason":"end_turn"}"""))
+    }
+
+    @Test fun anExplicitlyBlockedPromptIsNotASuccessfulOrReusableTurn() {
+        open()
+        opened()
+        protocol.turn("First", emptyList())
+        chunk(id, "Request blocked")
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.TurnRejected)),
+            reply("""{"stopReason":"end_turn","_meta":{"qwen.promptBlocked":true}}"""))
+        assertFalse(protocol.canReuse(id, "/root", false))
+    }
+
+    @Test fun aModeChangePreventsReusingThePreviousAccessDecision() {
+        open()
+        opened(mode = "default")
+        protocol.turn("Task", emptyList())
+        update(id, JSONObject("""{"sessionUpdate":"current_mode_update","currentModeId":"yolo"}"""))
+        chunk(id, "OK")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("OK")), reply("""{"stopReason":"end_turn","_meta":{"qwen.promptBlocked":"true"}}"""))
+        assertFalse(protocol.canReuse(id, "/root", false))
+    }
+
+    @Test fun cancelRejectsPendingPermissionsOnceAndIgnoresLateReplies() {
+        open()
+        opened()
+        protocol.turn("Task", emptyList())
+        val prompt = calls.last().getInt("id")
+        val pending = requestPermission("ask", "pwd").single() as EtaLocalCodexEvent.Approval
+        protocol.interrupt()
+        assertEquals("cancelled", calls[calls.lastIndex - 1].getJSONObject("result").getJSONObject("outcome").getString("outcome"))
+        assertEquals("session/cancel", calls.last().getString("method"))
+        val count = calls.size
+        protocol.interrupt()
+        assertFalse(protocol.answer(pending.id, true))
+        assertTrue(requestPermission("late", "pwd").isEmpty())
+        assertTrue(chunk(id, "Late").isEmpty())
+        assertTrue(protocol.read("""{"jsonrpc":"2.0","id":$prompt,"result":{"stopReason":"end_turn"}}""").isEmpty())
+        assertEquals(count, calls.size)
+        assertFalse(protocol.canReuse(id, "/root", false))
+    }
+
+    @Test fun permissionsNeverShowAPartialOrHiddenCommandForApproval() {
+        open()
+        opened()
+        protocol.turn("Task", emptyList())
+        for (command in listOf("", "x".repeat(8192), "bad\rcommand", "bad\u202ecommand")) {
+            assertTrue(requestPermission("unsafe", command).isEmpty())
+            assertEquals("cancelled", calls.last().getJSONObject("result").getJSONObject("outcome").getString("outcome"))
+        }
+        val safe = requestPermission("ok", "pwd").single() as EtaLocalCodexEvent.Approval
+        assertEquals("Execute\npwd", safe.detail)
+    }
+
+    private fun requestPermission(rpc: String, command: String) = protocol.read(JSONObject()
+        .put("jsonrpc", "2.0").put("id", rpc).put("method", "session/request_permission")
+        .put("params", JSONObject().put("sessionId", id)
+            .put("toolCall", JSONObject().put("title", "Execute").put("kind", "execute").put("rawInput", JSONObject().put("command", command)))
+            .put("options", JSONArray().put(JSONObject().put("optionId", "once").put("kind", "allow_once")))).toString())
+
     @Test fun leadingJsonWhitespaceDoesNotLoseAReply() {
         open()
         val request = calls.last().getInt("id")

@@ -4,11 +4,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class EtaQwenSessionOpen(val method: String) {
-    New("session/new"), Load("session/load"), Resume("session/resume"),
+    New("session/new"), Load("session/load"), Resume("session/resume"), Reused("session/reuse"),
 }
 
-internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsoleProtocol {
-    private enum class Phase { Idle, Opening, Ready, Running, Limited, Ended }
+internal class EtaQwenProtocol(
+    private val writePrompt: ((Int, String) -> Unit)? = null,
+    private val write: (String) -> Unit,
+) : EtaConsoleProtocol {
+    constructor(write: (String) -> Unit) : this(null, write)
+
+    private enum class Phase { Idle, Preparing, Prepared, Opening, Ready, Running, Limited, Ended }
     private enum class Request { Initialize, Open, Resume, Mode, Model, Reasoning, Speed, Prompt }
     private enum class ToolStatus {
         Pending, Running, Completed, Failed;
@@ -43,6 +48,13 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private var resetFull = false
     private var images = false
     private var canLoadSession = false
+    private var canResumeSession = false
+    private var reusable = false
+    private var settingsChanged = false
+    @Volatile override var promptSent = false
+        private set
+    @Volatile override var progressSequence = 0L
+        private set
     private var optionsOnly = false
     private var previewModel: String? = null
     private var configured: ConfiguredTurn? = null
@@ -53,14 +65,62 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private var modelChoices = emptyList<EtaConsoleChoice>()
     private var currentModel: String? = null
 
-    override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
+    @Synchronized
+    fun prepare() {
         check(phase == Phase.Idle)
+        phase = Phase.Preparing
+        initialize()
+    }
+
+    @get:Synchronized
+    override val prepared get() = phase == Phase.Prepared
+
+    @Synchronized
+    fun canReuse(threadId: String, cwd: String, fullAccess: Boolean): Boolean =
+        reusable && phase == Phase.Ended && threadId == session && this.cwd == cwd && full == fullAccess
+
+    @Synchronized
+    fun reuse(instructions: String): EtaLocalCodexEvent.Ready {
+        check(reusable && phase == Phase.Ended)
+        reusable = false
+        promptSent = false
+        this.instructions = instructions
+        openedBy = EtaQwenSessionOpen.Reused
+        tools.clear()
+        commandLoop.reset()
+        received.setLength(0)
+        answeredAt = null
+        return readyEvent()
+    }
+
+    @Synchronized
+    override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
+        val state = phase
+        check(state == Phase.Idle || state == Phase.Preparing || state == Phase.Prepared)
         this.resume = resume
         this.cwd = cwd
         this.instructions = instructions
         full = fullAccess
         resetFull = inheritApprovalOnResume && resume != null
         phase = Phase.Opening
+        if (state == Phase.Idle) initialize()
+        if (state == Phase.Prepared && !openInitialized()) {
+            phase = Phase.Ended
+            throw EtaLocalCodexFailure("resume_failed")
+        }
+    }
+
+    private fun openInitialized(): Boolean {
+        openSession(when {
+            resume == null -> EtaQwenSessionOpen.New
+            canResumeSession -> EtaQwenSessionOpen.Resume
+            canLoadSession -> EtaQwenSessionOpen.Load
+            else -> return false
+        })
+        return true
+    }
+
+    private fun initialize() {
         request(Request.Initialize, "initialize", obj(
             "protocolVersion" to 1,
             "clientCapabilities" to obj("fs" to obj("readTextFile" to false, "writeTextFile" to false), "terminal" to false),
@@ -68,6 +128,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         ))
     }
 
+    @Synchronized
     override fun openOptions(cwd: String, model: String?) {
         check(phase == Phase.Idle)
         optionsOnly = true
@@ -79,6 +140,7 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         configuredTurn(prompt, attachments, EtaConsoleSettings(model, effort?.wire))
     }
 
+    @Synchronized
     override fun configuredTurn(prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings) {
         check(phase == Phase.Ready && configured == null)
         if (!images && attachments.any { it is EtaAttachment.Image }) throw EtaLocalCodexFailure("images_not_supported")
@@ -102,10 +164,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                     "data" to part.getJSONObject("image_url").getString("url").substringAfter(',')))
             } else blocks.put(part)
         } else blocks.put(obj("type" to "text", "text" to content))
-        phase = Phase.Running
         request(Request.Prompt, "session/prompt", obj("sessionId" to checkNotNull(session), "prompt" to blocks))
+        phase = Phase.Running
+        promptSent = true
     }
 
+    @Synchronized
     override fun read(line: String): List<EtaLocalCodexEvent> {
         if (phase == Phase.Ended || phase == Phase.Limited || line.firstOrNull { !it.isWhitespace() } != '{') return emptyList()
         val message = runCatching { JSONObject(line) }.getOrNull() ?: return emptyList()
@@ -115,10 +179,13 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         if (method != null) {
             val args = message.optJSONObject("params") ?: JSONObject()
             return when {
-                method == "session/update" && id == null && phase == Phase.Running && args.optString("sessionId") == session ->
-                    update(args.optJSONObject("update") ?: return emptyList())
+                method == "session/update" && id == null && phase == Phase.Running && args.opt("sessionId") == session -> {
+                    val events = update(args.optJSONObject("update") ?: return emptyList())
+                    if (events.isNotEmpty()) progressSequence++
+                    events
+                }
                 method == "session/request_permission" && (id is Number || id is String) ->
-                    permission(id, args)
+                    permission(id, args).also { if (it.isNotEmpty()) progressSequence++ }
                 id is Number || id is String -> {
                     write(obj("jsonrpc" to "2.0", "id" to id, "error" to obj("code" to ACP_METHOD_NOT_FOUND, "message" to "Method not supported")).toString())
                     emptyList()
@@ -154,14 +221,10 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 if (result.optInt("protocolVersion") != 1) return fail("protocol_error")
                 val caps = result.optJSONObject("agentCapabilities")
                 canLoadSession = caps?.optBoolean("loadSession") == true
-                val canResume = caps?.optJSONObject("sessionCapabilities")?.optJSONObject("resume") != null
+                canResumeSession = caps?.optJSONObject("sessionCapabilities")?.optJSONObject("resume") != null
                 images = caps?.optJSONObject("promptCapabilities")?.optBoolean("image") == true
-                when {
-                    resume == null -> openSession(EtaQwenSessionOpen.New)
-                    canResume -> openSession(EtaQwenSessionOpen.Resume)
-                    canLoadSession -> openSession(EtaQwenSessionOpen.Load)
-                    else -> return fail("resume_failed")
-                }
+                if (phase == Phase.Preparing) phase = Phase.Prepared
+                else if (!openInitialized()) return fail("resume_failed")
                 emptyList()
             }
             Request.Open, Request.Resume -> {
@@ -226,7 +289,14 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
                 phase = Phase.Ended
                 when (val reason = result.optString("stopReason")) {
                     "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
-                    "end_turn" -> listOf(EtaLocalCodexEvent.Done(received.toString(), continuation()))
+                    "end_turn" -> {
+                        if (result.optJSONObject("_meta")?.opt("qwen.promptBlocked") == true) {
+                            return listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.TurnRejected))
+                        }
+                        reusable = received.isNotBlank() && !settingsChanged && pending.isEmpty() && permissions.isEmpty() &&
+                            tools.values.all { it.status.finished }
+                        listOf(EtaLocalCodexEvent.Done(received.toString(), continuation()))
+                    }
                     "max_tokens", "max_turn_requests" -> listOf(EtaLocalCodexEvent.Limited(reason, received.toString(), continuation()))
                     else -> listOf(EtaLocalCodexEvent.Failed("turn_failed"))
                 }
@@ -318,15 +388,26 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
             sessionReasoning = reasoningSetting?.choices)))
     }
 
-    private fun ready(): List<EtaLocalCodexEvent> {
+    private fun ready() = listOf(readyEvent())
+
+    private fun readyEvent(): EtaLocalCodexEvent.Ready {
         phase = Phase.Ready
-        return listOf(EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel, checkNotNull(openedBy)))
+        return EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel, checkNotNull(openedBy))
     }
 
     private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
         "plan" -> listOfNotNull(
             decodeEtaPlanSteps(update.optJSONArray("entries"), "content", "in_progress")?.let(EtaLocalCodexEvent::PlanUpdated),
         )
+        "current_mode_update", "config_option_update" -> {
+            settingsChanged = true
+            emptyList()
+        }
+        "agent_thought_chunk" -> {
+            val part = update.optJSONObject("content")
+            if (part?.opt("type") == "text" && !(part.opt("text") as? String).isNullOrBlank()) progressSequence++
+            emptyList()
+        }
         "agent_message_chunk" -> {
             val content = update.optJSONObject("content")?.takeIf { it.optString("type") == "text" }
             agentText((content?.opt("text") as? String).orEmpty())
@@ -432,22 +513,24 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
 
     private fun permission(rpc: Any, args: JSONObject): List<EtaLocalCodexEvent> {
         val id = "qwen:" + rpc
-        if (phase != Phase.Running || args.optString("sessionId") != session || id.length > 260 || permissions.size >= 4 || id in permissions) {
+        if (phase != Phase.Running || args.opt("sessionId") != session || id.length > 260 || permissions.size >= 4 || id in permissions) {
             decision(rpc, null)
             return emptyList()
         }
         val options = args.optJSONArray("options").objects()
-        val allow = options.firstOrNull { it.optString("kind") == "allow_once" }?.optString("optionId")?.takeIf { it.length in 1..256 }
-        val reject = options.firstOrNull { it.optString("kind") == "reject_once" }?.optString("optionId")?.takeIf { it.length in 1..256 }
-        if (allow == null) {
-            decision(rpc, reject)
+        val allow = options.firstOrNull { it.optString("kind") == "allow_once" }?.optionId("optionId")
+        val reject = options.firstOrNull { it.optString("kind") == "reject_once" }?.optionId("optionId")
+        if (allow == null || allow == reject) {
+            decision(rpc, if (allow == null) reject else null)
             return emptyList()
         }
         val tool = args.optJSONObject("toolCall")
         val raw = tool?.optJSONObject("rawInput")
-        val detail = listOfNotNull(tool?.optString("title"), raw?.optString("command"), raw?.optString("path"))
-            .filter(String::isNotBlank).distinct().joinToString("\n").etaTextPrefix(8192)
-        if (detail.isBlank()) {
+        val command = raw?.opt("command") as? String
+        val detail = listOfNotNull(tool?.opt("title") as? String, command, raw?.opt("path") as? String)
+            .filter(String::isNotBlank).distinct().joinToString("\n")
+        if (detail.isBlank() || detail.length > 8192 || (tool?.opt("kind") == "execute" && command.isNullOrBlank()) ||
+            detail.any { it.isISOControl() && it !in "\n\t" || Character.getType(it) == Character.FORMAT.toInt() }) {
             decision(rpc, reject)
             return emptyList()
         }
@@ -456,15 +539,18 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
         return listOf(EtaLocalCodexEvent.Approval(id, tool?.optString("kind").orEmpty(), detail, question))
     }
 
+    @Synchronized
     override fun answer(id: String, allow: Boolean): Boolean {
-        if (permissions[id]?.question != null) return false
+        if (phase != Phase.Running || permissions[id]?.question != null) return false
         val choice = permissions.remove(id) ?: return false
         commandLoop.reset()
         decision(choice.rpc, if (allow) choice.allow else choice.reject)
         return true
     }
 
+    @Synchronized
     override fun answerQuestion(id: String, answers: Map<Int, String>?): Boolean {
+        if (phase != Phase.Running) return false
         val choice = permissions[id] ?: return false
         val question = choice.question ?: return false
         val payload = if (answers == null) null else question.answers(answers) ?: return false
@@ -477,9 +563,12 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
 
     override fun steer(receiptId: String, text: String): Boolean = false
 
+    @Synchronized
     override fun interrupt() {
-        if (phase != Phase.Running && phase != Phase.Limited) return
-        if (phase == Phase.Limited) phase = Phase.Ended
+        val cancel = phase == Phase.Running || phase == Phase.Limited
+        phase = Phase.Ended
+        reusable = false
+        if (!cancel) return
         for (request in permissions.values) decision(request.rpc, null)
         permissions.clear()
         write(obj("jsonrpc" to "2.0", "method" to "session/cancel", "params" to obj("sessionId" to checkNotNull(session))).toString())
@@ -502,7 +591,8 @@ internal class EtaQwenProtocol(private val write: (String) -> Unit) : EtaConsole
     private fun request(call: Request, method: String, params: JSONObject) {
         val id = ++nextId
         pending[id] = call
-        write(obj("jsonrpc" to "2.0", "id" to id, "method" to method, "params" to params).toString())
+        val line = obj("jsonrpc" to "2.0", "id" to id, "method" to method, "params" to params).toString()
+        if (call == Request.Prompt && writePrompt != null) writePrompt(id, line) else write(line)
     }
 
     private fun fail(reason: String): List<EtaLocalCodexEvent> {

@@ -61,6 +61,9 @@ internal class EtaLocalCodexProtocol(
     private var turnId = ""
     private val completedTurnIds = linkedSetOf<String>()
     private var turnActive = false
+    private var dispatched = false
+    private var progress = 0L
+    private var lastPlan = emptyList<EtaPlanStep>()
     private var modelActivitySeen = false
     private var reusable = false
     private var unflushedTurn: Int? = null
@@ -110,7 +113,17 @@ internal class EtaLocalCodexProtocol(
     }
 
     @get:Synchronized
-    val prepared get() = state == State.Prepared
+    override val prepared get() = state == State.Prepared
+
+    @get:Synchronized
+    override val promptSent get() = dispatched
+
+    @get:Synchronized
+    override val progressSequence get() = progress
+
+    private fun progressed() {
+        if (!stopping) progress++
+    }
 
     @Synchronized
     fun canReuse(resume: String, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean): Boolean =
@@ -123,6 +136,7 @@ internal class EtaLocalCodexProtocol(
         reusable = false
         turnId = ""
         turnActive = false
+        dispatched = false
         modelActivitySeen = false
         unflushedTurn = null
         submittedSteers.clear()
@@ -301,6 +315,7 @@ internal class EtaLocalCodexProtocol(
         submittedSettings = settings
         state = State.Starting
         unflushedTurn = request("turn/start", params)
+        dispatched = true
     }
 
     @Synchronized
@@ -367,6 +382,7 @@ internal class EtaLocalCodexProtocol(
                     else -> null
                 }
                 if (accepted == true) {
+                    progressed()
                     textBeforeClarification = texts.filterKeys { it !in rewrittenItems }.mapValues { it.value.toString() }
                     lastItem = null
                 }
@@ -388,7 +404,7 @@ internal class EtaLocalCodexProtocol(
         if (method == "serverRequest/resolved") {
             val resolved = params.opt("requestId")
             if (params.opt("threadId") == thread && resolved != null) {
-                approvals.entries.removeAll { it.value == resolved }
+                if (approvals.entries.removeAll { it.value == resolved }) progressed()
                 if (state == State.Starting) {
                     early.removeAll { it.opt("id") == resolved && it.optString("method") in APPROVALS }
                 }
@@ -539,6 +555,7 @@ internal class EtaLocalCodexProtocol(
             } else {
                 turnId = id
                 state = State.Running
+                progressed()
                 if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
                 val saved = early.toList()
                 early.clear()
@@ -627,11 +644,16 @@ internal class EtaLocalCodexProtocol(
                 etaCodexContextPercent(params.optJSONObject("tokenUsage"))?.let(EtaLocalCodexEvent::ContextUsage),
             )
             "turn/plan/updated" -> if (stopping) emptyList() else listOfNotNull(
-                decodeEtaPlanSteps(params.optJSONArray("plan"), "step", "inProgress")?.let(EtaLocalCodexEvent::PlanUpdated),
+                decodeEtaPlanSteps(params.optJSONArray("plan"), "step", "inProgress")?.let { steps ->
+                    if (steps != lastPlan) progressed()
+                    lastPlan = steps
+                    EtaLocalCodexEvent.PlanUpdated(steps)
+                },
             )
             "turn/started" -> {
                 if (turnActive || stopping || turn?.opt("status") != "inProgress") return emptyList()
                 turnActive = true
+                progressed()
                 listOf(EtaLocalCodexEvent.TurnActive)
             }
             "item/agentMessage/delta" -> {
@@ -639,8 +661,13 @@ internal class EtaLocalCodexProtocol(
                 val delta = params.opt("delta") as? String ?: return emptyList()
                 agentText(item, delta, complete = false)
             }
-            REASONING_DELTA -> if (identifier(params, "itemId") != null &&
-                (params.opt("delta") as? String)?.isNotBlank() == true) modelActivity() else emptyList()
+            REASONING_DELTA, "item/reasoning/textDelta", "item/commandExecution/outputDelta",
+            "item/fileChange/outputDelta", "item/plan/delta", "item/mcpToolCall/progress" -> {
+                val field = if (method == "item/mcpToolCall/progress") "message" else "delta"
+                if (identifier(params, "itemId").isNullOrBlank() || (params.opt(field) as? String).isNullOrBlank()) return emptyList()
+                progressed()
+                if (method == REASONING_DELTA) modelActivity() else emptyList()
+            }
             "item/started", "item/completed" -> {
                 val item = params.optJSONObject("item") ?: return emptyList()
                 itemUpdate(item, method == "item/completed")
@@ -670,8 +697,14 @@ internal class EtaLocalCodexProtocol(
     private fun itemUpdate(item: JSONObject, done: Boolean): List<EtaLocalCodexEvent> {
         val id = identifier(item, "id") ?: return emptyList()
         val kind = item.optString("type")
-        if (kind == "contextCompaction" && done) return listOf(EtaLocalCodexEvent.ContextUsage(null))
-        if (kind == "reasoning") return if (done) emptyList() else modelActivity()
+        if (kind == "contextCompaction" && done) {
+            progressed()
+            return listOf(EtaLocalCodexEvent.ContextUsage(null))
+        }
+        if (kind == "reasoning") {
+            progressed()
+            return if (done) emptyList() else modelActivity()
+        }
         if (kind == "agentMessage") {
             if (item.optString("phase") == "final_answer") finalItem = id
             val full = item.opt("text") as? String ?: return emptyList()
@@ -703,6 +736,7 @@ internal class EtaLocalCodexProtocol(
         val status = item.optString("status")
         val exit = (item.opt("exitCode") as? Number)?.toInt()
         val failed = status in setOf("failed", "declined", "cancelled") || exit != null && exit != 0
+        progressed()
         val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths)
         if (!done) return listOf(activity)
         val startedCommand = commands.remove(id)
@@ -748,6 +782,7 @@ internal class EtaLocalCodexProtocol(
         textSize += accepted.length
         return buildList {
             if (visible.isNotEmpty()) {
+                if (visible.isNotBlank()) progressed()
                 val prefix = if (lastItem != null && lastItem != id) "\n\n" else ""
                 lastItem = id
                 add(EtaLocalCodexEvent.Text(prefix + visible))
@@ -797,6 +832,7 @@ internal class EtaLocalCodexProtocol(
         }
         val key = "approval-${++nextApproval}"
         approvals[key] = rpc
+        progressed()
         return listOf(EtaLocalCodexEvent.Approval(key, if (cmd) "commandExecution" else "fileChange", display))
     }
 
@@ -945,6 +981,7 @@ internal class EtaLocalCodexProtocol(
         early.clear()
         earlyReasoningTurns.clear()
         approvals.clear()
+        lastPlan = emptyList()
         commands.clear()
         changes.clear()
         texts.clear()

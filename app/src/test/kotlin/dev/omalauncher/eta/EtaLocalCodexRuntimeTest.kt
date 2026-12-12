@@ -75,7 +75,7 @@ class EtaLocalCodexRuntimeTest {
                 val result = runCatching {
                     withTimeout(7000) {
                         session().run(chat, thread, dir.path, "Help", "Do it once", emptyList(),
-                            onEvent = { events.add(it) }, approve = { false }, retainCodex = true, onAccepted = { accepted += it })
+                            onEvent = { events.add(it) }, approve = { false }, retainSession = true, onAccepted = { accepted += it })
                     }
                 }
                 assertEquals(listOf(EtaCodexReadback(thread, "current")), accepted)
@@ -627,7 +627,7 @@ class EtaLocalCodexRuntimeTest {
                         onEvent = { event ->
                             if (event is EtaLocalCodexEvent.Ready) savedThread = event.threadId
                             timing.record(event, TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
-                        }, approve = { error("Unexpected approval") }, retainCodex = true)
+                        }, approve = { error("Unexpected approval") }, retainSession = true)
                 }
                 error("Expected the connection to fail")
             } catch (failure: EtaLocalCodexFailure) {
@@ -662,7 +662,7 @@ class EtaLocalCodexRuntimeTest {
                 if (it is EtaLocalCodexEvent.Ready) ready(it)
                 if (it is EtaLocalCodexEvent.CodexOpening) opened(it.route)
             }, approve = { error("Unexpected approval") },
-            retainCodex = true, settings = settings, launcherContext = launcherContext, onAccepted = onAccepted)
+            retainSession = true, settings = settings, launcherContext = launcherContext, onAccepted = onAccepted)
     }
 
     private fun sentPrompts(calls: List<JSONObject>) = calls.filter { it.getString("method") == "turn/start" }.map {
@@ -1080,7 +1080,7 @@ class EtaLocalCodexRuntimeTest {
         val question = events.filterIsInstance<EtaLocalCodexEvent.Approval>().single()
         assertEquals("Before. Still before. After.", response)
         assertEquals(listOf(EtaLocalCodexEvent.Ready(thread, qwenOpen = EtaQwenSessionOpen.New),
-            EtaLocalCodexEvent.Text("Before. "), question, EtaLocalCodexEvent.Text("Still before. "),
+            EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.Text("Before. "), question, EtaLocalCodexEvent.Text("Still before. "),
             EtaLocalCodexEvent.QuestionAnswered(checkNotNull(question.question), answers), EtaLocalCodexEvent.Text("After."),
             EtaLocalCodexEvent.Done(response, "After.")), events)
     }
@@ -1122,7 +1122,8 @@ class EtaLocalCodexRuntimeTest {
             val partial = if (reason != "output_limit") "Partial answer." else "A".repeat(ETA_CONSOLE_ANSWER_LIMIT)
             assertEquals(reason, limit.reason)
             assertEquals(partial, limit.partialAnswer)
-            assertEquals(listOf(EtaLocalCodexEvent.Ready(thread, qwenOpen = EtaQwenSessionOpen.New), EtaLocalCodexEvent.Text(partial),
+            assertEquals(listOf(EtaLocalCodexEvent.Ready(thread, qwenOpen = EtaQwenSessionOpen.New),
+                EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.Text(partial),
                 EtaLocalCodexEvent.Limited(reason, partial)), events)
             assertFalse(process.isAlive)
             assertEquals(if (reason == "output_limit") 17 else 0, process.exitValue())

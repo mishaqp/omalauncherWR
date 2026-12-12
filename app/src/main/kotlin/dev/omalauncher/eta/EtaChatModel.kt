@@ -2196,7 +2196,7 @@ internal class EtaChatModel(
                             scrub(instructions), wirePrompt, outgoing,
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
                             fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly,
-                            retainCodex = visible, catalogue = catalogue, launcherContext = requestContext,
+                            retainSession = visible, catalogue = catalogue, launcherContext = requestContext,
                             onAccepted = { key ->
                                 val acceptedRevision = runRevision
                                 if (localCodex && acceptedRevision != null && key.thread == localChat?.threadId) {
