@@ -54,7 +54,7 @@ private const val DRAFT_METADATA_VERSION = 3
 private const val DRAFT_QUEUE_LIMIT = 2 * 1024 * 1024
 private const val DRAFT_BODY_LIMIT = 7 * 1024 * 1024 + DRAFT_QUEUE_LIMIT
 private const val DRAFT_INDEX_LIMIT = 64 * 1024
-private const val DRAFT_METADATA_LIMIT = 48 * 1024
+private const val DRAFT_METADATA_LIMIT = 48 * 1024 + 6 * ETA_PROMPT_LIMIT
 private const val DRAFT_ATTACHMENT_TEXT_LIMIT = 64 * 1024
 private const val DRAFT_JPEG_LIMIT = 350 * 1024
 private const val GCM_OVERHEAD = 28
@@ -154,7 +154,7 @@ internal class EtaDraftStorage(
 }
 
 private fun validateEtaDraft(value: EtaDraft) {
-    require(value.text.length <= ETA_PROMPT_LIMIT && Charsets.UTF_8.newEncoder().canEncode(value.text))
+    require(value.text.etaPromptFits() && Charsets.UTF_8.newEncoder().canEncode(value.text))
     require(value.profileKey == null || etaProfileKeyValid(value.profileKey))
     require(value.workspace == null || EtaWorkspace.valid(value.workspace))
     value.localChat?.settings?.let { require(it == EtaConsoleSettings.decode(it.encode())) }

@@ -50,6 +50,7 @@ internal fun etaCodexLimitDraft(
         section(R.string.eta_context_brief, window.brief.orEmpty(), 330)
     }
     val prefix = label(R.string.eta_console_continue_prompt) + "\n\n" + label(R.string.eta_context_goal) + "\n"
-    val room = (ETA_CONTEXT_BRIEF_LIMIT - prefix.length - progress.length).coerceAtLeast(600)
-    return (prefix + etaBriefExcerpt(redact(request.savedRequestText()), room) + progress).etaTextPrefix(ETA_CONTEXT_BRIEF_LIMIT).trim()
+    val used = prefix.codePointCount(0, prefix.length) + progress.codePointCount(0, progress.length)
+    val room = (ETA_CONTEXT_BRIEF_LIMIT - used).coerceAtLeast(600)
+    return (prefix + etaBriefExcerpt(redact(request.savedRequestText()), room) + progress).etaPromptPrefix().trim()
 }

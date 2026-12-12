@@ -72,7 +72,7 @@ internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = his
     .firstOrNull { it.role == "user" && !it.recoveryContinuation && !it.liveClarification }
 
 internal fun EtaMessage.savedRequestText(): String {
-    val request = text.etaTextPrefix(ETA_PROMPT_LIMIT)
+    val request = text.etaPromptPrefix()
     return quote?.promptWith(request) ?: request
 }
 
@@ -100,6 +100,12 @@ internal sealed interface EtaAttachment {
         override fun toString() = "EtaAttachment.Text(${content.length} characters)"
     }
 }
+
+internal fun String.etaPromptFits(): Boolean =
+    length <= ETA_PROMPT_LIMIT || length <= ETA_PROMPT_UTF16_LIMIT && codePointCount(0, length) <= ETA_PROMPT_LIMIT
+
+internal fun String.etaPromptPrefix(): String =
+    etaTextPrefix(if (etaPromptFits()) length else offsetByCodePoints(0, ETA_PROMPT_LIMIT))
 
 internal fun String.etaTextPrefix(limit: Int): String {
     val end = length.coerceAtMost(limit)

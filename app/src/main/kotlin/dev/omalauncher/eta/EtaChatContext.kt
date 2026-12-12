@@ -37,7 +37,7 @@ internal fun etaContextWindow(rows: List<EtaMessage>): EtaContextWindow {
 }
 
 internal fun etaContextBriefValid(text: String): Boolean =
-    text.isNotBlank() && text.length <= ETA_CONTEXT_BRIEF_LIMIT && Charsets.UTF_8.newEncoder().canEncode(text)
+    text.isNotBlank() && text.etaPromptFits() && Charsets.UTF_8.newEncoder().canEncode(text)
 
 internal fun etaApplyContextBrief(rows: List<EtaMessage>, brief: String): List<EtaMessage> =
     (if (rows.lastOrNull()?.role == ETA_CONTEXT_BRIEF_ROLE) rows.dropLast(1) else rows) + EtaMessage(ETA_CONTEXT_BRIEF_ROLE, brief)
@@ -48,10 +48,10 @@ internal data class EtaBriefLabels(
 
 internal fun etaBriefExcerpt(text: String, max: Int): String {
     val value = text.trim()
-    if (value.length <= max) return value
-    val split = value.length - max / 3
-    val tail = value.substring(if (value[split].isLowSurrogate()) split + 1 else split)
-    return value.etaTextPrefix(max - tail.length - 3).trimEnd() + "\n…\n" + tail
+    if (value.length <= max || value.codePointCount(0, value.length) <= max) return value
+    val tail = max / 3
+    val start = value.substring(0, value.offsetByCodePoints(0, max - tail - 3)).trimEnd()
+    return start + "\n…\n" + value.substring(value.offsetByCodePoints(value.length, -tail))
 }
 
 internal fun etaPrepareChatBrief(
@@ -77,7 +77,7 @@ internal fun etaPrepareChatBrief(
         tools.takeIf { labels.steps.isNotBlank() && it.isNotBlank() }?.let { labels.steps to it },
         recent.takeIf(String::isNotBlank)?.let { labels.recent to it },
     )
-    return redact(parts.joinToString("\n\n") { (label, text) -> "${label}\n$text" }).etaTextPrefix(ETA_CONTEXT_BRIEF_LIMIT).trim()
+    return redact(parts.joinToString("\n\n") { (label, text) -> "${label}\n$text" }).etaPromptPrefix().trim()
 }
 
 internal fun etaExtraTurnContext(brief: String?, memory: String?, recovery: String?): String = buildString {

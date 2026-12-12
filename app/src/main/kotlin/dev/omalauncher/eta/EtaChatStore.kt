@@ -19,7 +19,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal const val ETA_PROMPT_LIMIT = 4_000
+internal const val ETA_PROMPT_LIMIT = 32_000
+internal const val ETA_PROMPT_UTF16_LIMIT = 2 * ETA_PROMPT_LIMIT
+internal const val ETA_WIRE_PROMPT_LIMIT = 128 * 1024
 internal const val ETA_REPLY_LIMIT = 16_000
 internal const val ETA_CLI_REPLY_LIMIT = 256 * 1024
 internal const val ETA_MODEL_ID_LIMIT = 180
@@ -85,7 +87,7 @@ private fun EtaMessage.transcriptLength(): Long = text.length.toLong() + (provid
     (quote?.excerpt?.length ?: 0)
 
 private fun trimEtaLargeTurn(turn: List<EtaMessage>, limit: Long): List<EtaMessage> {
-    val prompt = turn.first().copy(text = turn.first().text.etaTextPrefix(ETA_REPLY_LIMIT), providerMessage = null)
+    val prompt = turn.first().copy(text = turn.first().text.etaPromptPrefix(), providerMessage = null)
     val result = ArrayDeque<EtaMessage>()
     var length = prompt.transcriptLength()
     for (index in turn.lastIndex downTo 1) {
@@ -125,7 +127,8 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.role) {
     "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
         EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames,
-            liveClarification = it.liveClarification, imageSetId = it.imageSetId, turnPlan = it.turnPlan, quote = it.quote)
+            liveClarification = it.liveClarification, imageSetId = it.imageSetId, requestId = it.requestId,
+            turnPlan = it.turnPlan, quote = it.quote)
     }
     "assistant" -> message.text.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }
     "activity" -> boundEtaRunJournal(message.journal).takeIf(List<EtaToolCard>::isNotEmpty)?.let { EtaMessage("activity", "", journal = it) }
