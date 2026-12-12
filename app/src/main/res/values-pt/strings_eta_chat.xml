@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Captura enviada</string>
     <string name="eta_chat_image_sent_wait">Captura enviada · aguardando resposta</string>
     <string name="eta_chat_model_replying">O modelo está respondendo</string>
-    <string name="eta_chat_active_tool">Ferramenta · %1$s</string>
     <string name="eta_chat_tool_command">Comando do Arch</string>
     <string name="eta_chat_tool_files">Alterações em arquivos</string>
     <string name="eta_chat_tool_search">Pesquisa na web</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Agente pronto após %1$s</string>
     <string name="eta_run_tool_activity">Atividade observada das ferramentas: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
-    <string name="eta_run_qwen_open">Sessão do Qwen aberta via %1$s</string>
     <string name="eta_context_codex_compact">Compactar no Codex</string>
     <string name="eta_context_codex_compact_explain">O Codex reduz o contexto desta sessão. O histórico da conversa fica aqui.</string>
     <string name="eta_context_codex_compact_running">O Codex está compactando o contexto…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Não foi possível carregar todos os dados da conversa. Tente novamente para habilitar a edição.</string>
     <string name="eta_codex_context_used">Contexto do Codex · %1$d%% usado</string>
     <string name="eta_codex_checking_reply">Verificando a resposta salva…</string>
-    <string name="eta_undo_title">Desfazer alterações de widgets</string>
     <string name="eta_undo_empty">Não há alterações de widgets para desfazer nesta conversa.</string>
     <string name="eta_undo_remove">Remover novo widget</string>
-    <string name="eta_undo_restore">Restaurar versão anterior</string>
     <string name="eta_undo_redo">Reaplicar alteração</string>
     <string name="eta_undo_conflict">Arquivo alterado ou indisponível</string>
     <string name="eta_undo_error">Não foi possível restaurar o widget. Verifique os arquivos novamente.</string>

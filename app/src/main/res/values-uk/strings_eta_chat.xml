@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Кадр надіслано</string>
     <string name="eta_chat_image_sent_wait">Кадр надіслано · чекаємо відповіді</string>
     <string name="eta_chat_model_replying">Модель відповідає</string>
-    <string name="eta_chat_active_tool">Інструмент · %1$s</string>
     <string name="eta_chat_tool_command">Команда Arch</string>
     <string name="eta_chat_tool_files">Зміни файлів</string>
     <string name="eta_chat_tool_search">Пошук в інтернеті</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Агент готовий через %1$s</string>
     <string name="eta_run_tool_activity">Зафіксована активність інструментів: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f с</string>
-    <string name="eta_run_qwen_open">Спосіб відкриття сесії Qwen: %1$s</string>
     <string name="eta_context_codex_compact">Стиснути контекст у Codex</string>
     <string name="eta_context_codex_compact_explain">Codex скоротить контекст поточної сесії. Історія розмови залишиться тут.</string>
     <string name="eta_context_codex_compact_running">Codex стискає контекст…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Не вдалося завантажити всі дані чату. Повторіть спробу, щоб увімкнути редагування.</string>
     <string name="eta_codex_context_used">Контекст Codex · використано %1$d%%</string>
     <string name="eta_codex_checking_reply">Перевіряю збережену відповідь…</string>
-    <string name="eta_undo_title">Скасування змін віджетів</string>
     <string name="eta_undo_empty">У цьому чаті немає змін віджетів, які можна скасувати.</string>
     <string name="eta_undo_remove">Прибрати новий віджет</string>
-    <string name="eta_undo_restore">Відновити попередню версію</string>
     <string name="eta_undo_redo">Повторити зміну</string>
     <string name="eta_undo_conflict">Файл змінився або недоступний</string>
     <string name="eta_undo_error">Не вдалося відновити віджет. Ще раз перевір файли.</string>

@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Capture envoyée</string>
     <string name="eta_chat_image_sent_wait">Capture envoyée · en attente d’une réponse</string>
     <string name="eta_chat_model_replying">Le modèle répond</string>
-    <string name="eta_chat_active_tool">Outil · %1$s</string>
     <string name="eta_chat_tool_command">Commande Arch</string>
     <string name="eta_chat_tool_files">Modifications de fichiers</string>
     <string name="eta_chat_tool_search">Recherche web</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Agent prêt après %1$s</string>
     <string name="eta_run_tool_activity">Activité des outils observée : %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
-    <string name="eta_run_qwen_open">Session Qwen ouverte via %1$s</string>
     <string name="eta_context_codex_compact">Réduire le contexte dans Codex</string>
     <string name="eta_context_codex_compact_explain">Codex réduit le contexte de cette session. L’historique du chat reste ici.</string>
     <string name="eta_context_codex_compact_running">Codex réduit le contexte…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Impossible de charger toutes les données de la discussion. Réessaie pour pouvoir les modifier.</string>
     <string name="eta_codex_context_used">Contexte Codex · %1$d %% utilisés</string>
     <string name="eta_codex_checking_reply">Recherche d’une réponse enregistrée…</string>
-    <string name="eta_undo_title">Annuler les modifications des widgets</string>
     <string name="eta_undo_empty">Aucune modification de widget à annuler dans cette conversation.</string>
     <string name="eta_undo_remove">Retirer le nouveau widget</string>
-    <string name="eta_undo_restore">Rétablir la version précédente</string>
     <string name="eta_undo_redo">Rétablir la modification</string>
     <string name="eta_undo_conflict">Fichier modifié ou indisponible</string>
     <string name="eta_undo_error">Impossible de restaurer le widget. Vérifiez à nouveau les fichiers.</string>

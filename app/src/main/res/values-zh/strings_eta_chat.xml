@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">截图已发送</string>
     <string name="eta_chat_image_sent_wait">截图已发送 · 等待回复</string>
     <string name="eta_chat_model_replying">模型正在回复</string>
-    <string name="eta_chat_active_tool">工具 · %1$s</string>
     <string name="eta_chat_tool_command">Arch 命令</string>
     <string name="eta_chat_tool_files">文件修改</string>
     <string name="eta_chat_tool_search">网络搜索</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">智能体就绪用时：%1$s</string>
     <string name="eta_run_tool_activity">观测到的工具活动：%1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
-    <string name="eta_run_qwen_open">Qwen 会话打开方式：%1$s</string>
     <string name="eta_context_codex_compact">在 Codex 中压缩上下文</string>
     <string name="eta_context_codex_compact_explain">Codex 会缩短当前会话的上下文。聊天记录仍保留在这里。</string>
     <string name="eta_context_codex_compact_running">Codex 正在压缩上下文…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">未能加载全部聊天数据。请重试以启用编辑功能。</string>
     <string name="eta_codex_context_used">Codex 上下文 · 已使用 %1$d%%</string>
     <string name="eta_codex_checking_reply">正在检查已保存的回复…</string>
-    <string name="eta_undo_title">撤销小部件更改</string>
     <string name="eta_undo_empty">此对话中暂无可撤销的小部件更改。</string>
     <string name="eta_undo_remove">移除新小部件</string>
-    <string name="eta_undo_restore">恢复上一版本</string>
     <string name="eta_undo_redo">重新应用更改</string>
     <string name="eta_undo_conflict">文件已更改或不可用</string>
     <string name="eta_undo_error">无法恢复小部件。请再次检查文件。</string>

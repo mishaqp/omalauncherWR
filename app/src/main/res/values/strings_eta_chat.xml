@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Frame sent</string>
     <string name="eta_chat_image_sent_wait">Frame sent · waiting for a reply</string>
     <string name="eta_chat_model_replying">Model replying</string>
-    <string name="eta_chat_active_tool">Tool · %1$s</string>
     <string name="eta_chat_tool_command">Arch command</string>
     <string name="eta_chat_tool_files">File changes</string>
     <string name="eta_chat_tool_search">Web search</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Agent ready after %1$s</string>
     <string name="eta_run_tool_activity">Observed tool activity: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f s</string>
-    <string name="eta_run_qwen_open">Qwen session opened via %1$s</string>
     <string name="eta_context_codex_compact">Compact in Codex</string>
     <string name="eta_context_codex_compact_explain">Codex shortens the context of this session. The chat history stays here.</string>
     <string name="eta_context_codex_compact_running">Codex is compacting the context…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Could not load all chat data. Retry to enable editing.</string>
     <string name="eta_codex_context_used">Codex context · %1$d%% used</string>
     <string name="eta_codex_checking_reply">Checking for a saved reply…</string>
-    <string name="eta_undo_title">Undo widget edits</string>
     <string name="eta_undo_empty">No widget edits to undo in this chat.</string>
     <string name="eta_undo_remove">Remove new widget</string>
-    <string name="eta_undo_restore">Restore previous version</string>
     <string name="eta_undo_redo">Reapply edit</string>
     <string name="eta_undo_conflict">File changed or unavailable</string>
     <string name="eta_undo_error">Could not restore the widget. Check the files again.</string>

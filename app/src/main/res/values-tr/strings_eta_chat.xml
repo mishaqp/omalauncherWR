@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Görüntü gönderildi</string>
     <string name="eta_chat_image_sent_wait">Görüntü gönderildi · yanıt bekleniyor</string>
     <string name="eta_chat_model_replying">Model yanıtlıyor</string>
-    <string name="eta_chat_active_tool">Araç · %1$s</string>
     <string name="eta_chat_tool_command">Arch komutu</string>
     <string name="eta_chat_tool_files">Dosya değişiklikleri</string>
     <string name="eta_chat_tool_search">Web araması</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Aracı %1$s sonra hazır</string>
     <string name="eta_run_tool_activity">Gözlemlenen araç etkinliği: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f sn</string>
-    <string name="eta_run_qwen_open">Qwen oturumu %1$s ile açıldı</string>
     <string name="eta_context_codex_compact">Codex’te bağlamı sıkıştır</string>
     <string name="eta_context_codex_compact_explain">Codex bu oturumun bağlamını kısaltır. Sohbet geçmişi burada kalır.</string>
     <string name="eta_context_codex_compact_running">Codex bağlamı sıkıştırıyor…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Sohbet verilerinin tamamı yüklenemedi. Düzenleme yapabilmek için tekrar dene.</string>
     <string name="eta_codex_context_used">Codex bağlamı · %%%1$d kullanıldı</string>
     <string name="eta_codex_checking_reply">Kayıtlı yanıt kontrol ediliyor…</string>
-    <string name="eta_undo_title">Widget düzenlemelerini geri al</string>
     <string name="eta_undo_empty">Bu sohbette geri alınacak widget düzenlemesi yok.</string>
     <string name="eta_undo_remove">Yeni widget’ı kaldır</string>
-    <string name="eta_undo_restore">Önceki sürümü geri yükle</string>
     <string name="eta_undo_redo">Düzenlemeyi yeniden uygula</string>
     <string name="eta_undo_conflict">Dosya değişti veya kullanılamıyor</string>
     <string name="eta_undo_error">Widget geri yüklenemedi. Dosyaları tekrar kontrol et.</string>

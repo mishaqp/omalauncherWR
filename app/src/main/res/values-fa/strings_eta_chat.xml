@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">تصویر ارسال شد</string>
     <string name="eta_chat_image_sent_wait">تصویر ارسال شد · در انتظار پاسخ</string>
     <string name="eta_chat_model_replying">مدل در حال پاسخ دادن است</string>
-    <string name="eta_chat_active_tool">ابزار · %1$s</string>
     <string name="eta_chat_tool_command">فرمان Arch</string>
     <string name="eta_chat_tool_files">تغییر فایل‌ها</string>
     <string name="eta_chat_tool_search">جست‌وجوی وب</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">عامل پس از %1$s آماده شد</string>
     <string name="eta_run_tool_activity">فعالیت ثبت‌شدهٔ ابزارها: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f ث</string>
-    <string name="eta_run_qwen_open">نشست Qwen با %1$s باز شد</string>
     <string name="eta_context_codex_compact">فشرده‌سازی در Codex</string>
     <string name="eta_context_codex_compact_explain">Codex زمینهٔ همین نشست را کوتاه می‌کند. تاریخچهٔ گفت‌وگو اینجا می‌ماند.</string>
     <string name="eta_context_codex_compact_running">Codex در حال فشرده‌سازی زمینه است…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">همهٔ داده‌های گفت‌وگو بارگیری نشدند. برای فعال شدن ویرایش دوباره تلاش کنید.</string>
     <string name="eta_codex_context_used">زمینهٔ Codex · %1$d%% استفاده شده</string>
     <string name="eta_codex_checking_reply">در حال بررسی پاسخ ذخیره‌شده…</string>
-    <string name="eta_undo_title">لغو ویرایش ابزارک‌ها</string>
     <string name="eta_undo_empty">در این گفتگو ویرایشی برای لغو در ابزارک‌ها وجود ندارد.</string>
     <string name="eta_undo_remove">حذف ابزارک جدید</string>
-    <string name="eta_undo_restore">بازیابی نسخهٔ قبلی</string>
     <string name="eta_undo_redo">اعمال دوبارهٔ ویرایش</string>
     <string name="eta_undo_conflict">فایل تغییر کرده یا در دسترس نیست</string>
     <string name="eta_undo_error">بازیابی ابزارک ممکن نشد. فایل‌ها را دوباره بررسی کنید.</string>

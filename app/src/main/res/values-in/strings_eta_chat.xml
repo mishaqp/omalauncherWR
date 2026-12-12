@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">Tangkapan terkirim</string>
     <string name="eta_chat_image_sent_wait">Tangkapan terkirim · menunggu balasan</string>
     <string name="eta_chat_model_replying">Model sedang menjawab</string>
-    <string name="eta_chat_active_tool">Alat · %1$s</string>
     <string name="eta_chat_tool_command">Perintah Arch</string>
     <string name="eta_chat_tool_files">Perubahan berkas</string>
     <string name="eta_chat_tool_search">Penelusuran web</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">Agen siap setelah %1$s</string>
     <string name="eta_run_tool_activity">Aktivitas alat yang teramati: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f d</string>
-    <string name="eta_run_qwen_open">Sesi Qwen dibuka melalui %1$s</string>
     <string name="eta_context_codex_compact">Ringkas konteks di Codex</string>
     <string name="eta_context_codex_compact_explain">Codex meringkas konteks sesi ini. Riwayat chat tetap di sini.</string>
     <string name="eta_context_codex_compact_running">Codex sedang meringkas konteks…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">Sebagian data obrolan gagal dimuat. Coba lagi agar bisa mengedit.</string>
     <string name="eta_codex_context_used">Konteks Codex · %1$d%% terpakai</string>
     <string name="eta_codex_checking_reply">Memeriksa jawaban tersimpan…</string>
-    <string name="eta_undo_title">Urungkan perubahan widget</string>
     <string name="eta_undo_empty">Tidak ada perubahan widget yang bisa diurungkan di obrolan ini.</string>
     <string name="eta_undo_remove">Hapus widget baru</string>
-    <string name="eta_undo_restore">Pulihkan versi sebelumnya</string>
     <string name="eta_undo_redo">Terapkan kembali perubahan</string>
     <string name="eta_undo_conflict">File berubah atau tidak tersedia</string>
     <string name="eta_undo_error">Widget tidak dapat dipulihkan. Periksa file lagi.</string>

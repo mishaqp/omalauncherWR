@@ -214,7 +214,6 @@
     <string name="eta_chat_image_sent">画像を送信済み</string>
     <string name="eta_chat_image_sent_wait">画像を送信済み · 返信待ち</string>
     <string name="eta_chat_model_replying">モデルが応答中</string>
-    <string name="eta_chat_active_tool">ツール · %1$s</string>
     <string name="eta_chat_tool_command">Arch コマンド</string>
     <string name="eta_chat_tool_files">ファイルの変更</string>
     <string name="eta_chat_tool_search">ウェブ検索</string>
@@ -341,7 +340,6 @@
     <string name="eta_run_agent_ready">エージェントの準備時間: %1$s</string>
     <string name="eta_run_tool_activity">観測したツールの稼働時間: %1$s</string>
     <string name="eta_run_precise_seconds_format">%1$.1f秒</string>
-    <string name="eta_run_qwen_open">Qwen のセッションを %1$s で開きました</string>
     <string name="eta_context_codex_compact">Codex でコンテキストを圧縮</string>
     <string name="eta_context_codex_compact_explain">Codex が現在のセッションのコンテキストを短くします。チャット履歴はここに残ります。</string>
     <string name="eta_context_codex_compact_running">Codex がコンテキストを圧縮しています…</string>
@@ -364,10 +362,8 @@
     <string name="eta_chat_read_retry">チャットのデータをすべて読み込めませんでした。編集できるようにするには、もう一度お試しください。</string>
     <string name="eta_codex_context_used">Codex のコンテキスト · %1$d%% 使用中</string>
     <string name="eta_codex_checking_reply">保存済みの回答を確認中…</string>
-    <string name="eta_undo_title">ウィジェットの編集を元に戻す</string>
     <string name="eta_undo_empty">このチャットには元に戻せるウィジェットの編集がありません。</string>
     <string name="eta_undo_remove">新しいウィジェットを削除</string>
-    <string name="eta_undo_restore">前のバージョンに戻す</string>
     <string name="eta_undo_redo">編集をやり直す</string>
     <string name="eta_undo_conflict">ファイルが変更されたか利用できません</string>
     <string name="eta_undo_error">ウィジェットを復元できませんでした。ファイルを再確認してください。</string>
