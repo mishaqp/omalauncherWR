@@ -529,6 +529,21 @@ class EtaQwenProtocolTest {
         assertFalse(protocol.canReuse(id, "/root", false))
     }
 
+    @Test fun ambiguousPermissionOptionsCannotTurnADenialIntoAnApproval() {
+        open()
+        opened()
+        protocol.turn("Check", emptyList())
+        val result = protocol.read("""{
+            "jsonrpc":"2.0","id":"p1","method":"session/request_permission","params":{
+                "sessionId":"$id","toolCall":{"title":"List files","kind":"execute","rawInput":{"command":"ls"}},
+                "options":[{"optionId":"dup","kind":"allow_always"},{"optionId":"once","kind":"allow_once"},
+                    {"optionId":"dup","kind":"reject_once"}]
+            }
+        }""")
+        assertTrue(result.isEmpty())
+        assertEquals("cancelled", calls.last().getJSONObject("result").getJSONObject("outcome").getString("outcome"))
+    }
+
     @Test fun permissionsNeverShowAPartialOrHiddenCommandForApproval() {
         open()
         opened()

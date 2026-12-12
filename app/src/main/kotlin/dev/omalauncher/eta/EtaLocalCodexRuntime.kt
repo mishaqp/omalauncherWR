@@ -540,8 +540,13 @@ internal class EtaLocalCodexRuntime(
     }
 
     private suspend fun closeAgent(process: AgentProcess, interrupt: Boolean) = withContext(NonCancellable) {
-        if (interrupt) runCatching { process.protocol.interrupt() }.getOrNull()
-        process.pipes.close(stop)
+        try {
+            if (interrupt) process.protocol.interrupt()
+        } catch (_: IOException) {
+            Unit
+        } finally {
+            process.pipes.close(stop)
+        }
     }
 
     private suspend fun pump(

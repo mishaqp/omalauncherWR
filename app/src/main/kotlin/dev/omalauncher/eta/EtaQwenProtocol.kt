@@ -270,7 +270,6 @@ internal class EtaQwenProtocol(
                     Request.Model -> currentModel
                     Request.Reasoning -> reasoningSetting?.current
                     Request.Speed -> speedSetting?.current
-                    else -> null
                 }
                 val resetReasoning = call == Request.Reasoning && wanted == "default"
                 if (applied == null || (!resetReasoning && applied != wanted)) {
@@ -550,11 +549,17 @@ internal class EtaQwenProtocol(
             decision(rpc, null)
             return emptyList()
         }
-        val options = args.optJSONArray("options").objects()
+        val choices = args.optJSONArray("options")
+        val options = choices.objects()
+        val ids = options.mapNotNull { it.optionId("optionId") }
+        if (choices == null || ids.toSet().size != choices.length()) {
+            decision(rpc, null)
+            return emptyList()
+        }
         val allow = options.firstOrNull { it.optString("kind") == "allow_once" }?.optionId("optionId")
         val reject = options.firstOrNull { it.optString("kind") == "reject_once" }?.optionId("optionId")
-        if (allow == null || allow == reject) {
-            decision(rpc, if (allow == null) reject else null)
+        if (allow == null) {
+            decision(rpc, reject)
             return emptyList()
         }
         val tool = args.optJSONObject("toolCall")
