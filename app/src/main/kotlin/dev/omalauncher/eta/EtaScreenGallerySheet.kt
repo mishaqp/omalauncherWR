@@ -28,7 +28,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun EtaScreenGallerySheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) = key(model) {
+internal fun EtaScreenGallerySheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+    key(model) { EtaScreenGalleryContent(model, onClose, onBack) }
+}
+
+@Composable
+private fun EtaScreenGalleryContent(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     val designer = model.designer
     val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf<List<EtaScreenVersion>?>(null) }
@@ -40,7 +45,7 @@ internal fun EtaScreenGallerySheet(model: EtaChatModel, onClose: () -> Unit, onB
     val busy = adding || importing
     if (designer.installed != null || designer.isCopy && designer.draft != null) {
         EtaScreenSheet(model, onClose)
-        return@key
+        return
     }
 
     LaunchedEffect(model.running) {
