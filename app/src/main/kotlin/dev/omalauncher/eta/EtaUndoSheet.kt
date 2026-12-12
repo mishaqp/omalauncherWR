@@ -4,9 +4,12 @@ import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,16 +25,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @StringRes
 private fun EtaFileUndoEntry.actionLabel() = when {
-    undone -> R.string.eta_undo_redo
-    created -> R.string.eta_undo_remove
-    else -> R.string.eta_undo_restore
+    selectedSource == null -> R.string.eta_undo_remove
+    selectAfter && undone -> R.string.eta_undo_redo
+    else -> R.string.eta_project_history_restore
 }
 
 @Composable
@@ -42,7 +48,9 @@ private fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContext
 internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) = key(model) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<EtaFileUndoEntry>?>(null) }
+    var file by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<EtaFileUndoEntry?>(null) }
+    var confirming by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Int?>(null) }
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -50,11 +58,14 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
 
     LaunchedEffect(model.running, reload) {
         selected = null
+        confirming = false
         entries = null
         failed = false
         if (model.running) return@LaunchedEffect
         try {
-            entries = model.undoEntries()
+            val rows = model.undoEntries()
+            if (rows.none { it.name == file }) file = null
+            entries = rows
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -62,18 +73,30 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
         }
     }
 
+    fun back() {
+        if (busy) return
+        result = null
+        when {
+            confirming -> confirming = false
+            selected != null -> selected = null
+            file != null -> file = null
+            else -> onBack()
+        }
+    }
+
     fun apply(entry: EtaFileUndoEntry) {
-        if (busy || entry != selected || !entry.available || !model.canChooseOptions) return
+        if (busy || !confirming || entry != selected || !entry.available || !model.canChooseOptions) return
         busy = true
         scope.launch {
             try {
-                result = if (model.restoreWidget(entry)) R.string.eta_chat_status_ready else R.string.eta_undo_conflict
+                result = if (model.restoreWidget(entry)) R.string.eta_project_history_applied else R.string.eta_undo_conflict
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 result = R.string.eta_undo_error
             } finally {
                 selected = null
+                confirming = false
                 entries = null
                 busy = false
                 reload++
@@ -81,65 +104,110 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
         }
     }
 
-    EtaMobileSheet(stringResource(R.string.eta_undo_title), secure = true,
-        onClose = { if (!busy) onClose() },
-        onBack = { if (!busy) { if (selected == null) onBack() else selected = null } },
+    val byFile = remember(entries) { entries?.groupBy { it.name } }
+    val choice = selected
+    val versions = file?.let { byFile?.get(it) }
+    val request = choice?.let { edit ->
+        model.messages.firstOrNull {
+            it.role == "user" && it.requestId == edit.requestId && !it.recoveryContinuation && !it.liveClarification
+        }?.text?.takeIf(String::isNotBlank)
+    }
+    val chunks = remember(choice, confirming) {
+        if (confirming) emptyList() else choice?.selectedSource?.lineSequence()?.chunked(12)
+            ?.map { it.joinToString("\n") }?.toList().orEmpty()
+    }
+    EtaMobileSheet(stringResource(R.string.eta_project_history_title), secure = true,
+        onClose = { if (!busy) onClose() }, onBack = ::back,
     ) {
-        val choice = selected
-        val rows = entries
-        key(choice) {
+        key(file, choice?.token, choice?.selectAfter, confirming) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (choice != null) {
-                    item {
-                        EtaText(choice.name, strong = true)
-                        EtaText(choice.timestamp(), size = 13, color = etaUi.secondary)
-                    }
-                    val request = model.messages.firstOrNull {
-                        it.role == "user" && it.requestId == choice.requestId && !it.recoveryContinuation && !it.liveClarification
-                    }
-                    if (request != null && request.text.isNotBlank()) item {
-                        EtaText(request.text, size = 14, color = etaUi.secondary, maxLines = 4)
-                    }
-                    item {
-                        val remove = choice.created && !choice.undone
-                        EtaText(stringResource(if (remove) R.string.eta_undo_remove_warning else R.string.eta_undo_replace_warning),
-                            size = 14, color = if (remove) etaUi.danger else etaUi.text)
-                    }
-                    item {
-                        EtaPill(stringResource(choice.actionLabel()), enabled = !busy && model.canChooseOptions, primary = true,
-                            modifier = Modifier.fillMaxWidth()) { apply(choice) }
-                    }
-                    item {
-                        EtaPill(stringResource(R.string.files_cancel), enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            selected = null
+                item { EtaText(stringResource(R.string.eta_project_history_scope), size = 13, color = etaUi.secondary) }
+                file?.let { name -> item { EtaText(name, strong = true) } }
+                result?.let { label -> item {
+                    EtaText(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 14,
+                        color = if (label == R.string.eta_project_history_applied) etaUi.success else etaUi.danger)
+                } }
+                when {
+                    failed -> item { EtaText(stringResource(R.string.eta_recovery_read_failed), color = etaUi.danger) }
+                    model.running -> item { EtaText(stringResource(R.string.eta_chat_status_running), color = etaUi.secondary) }
+                    byFile == null -> item { EtaText(stringResource(R.string.settings_checking), color = etaUi.secondary) }
+                    byFile.isEmpty() -> item { EtaText(stringResource(R.string.eta_undo_empty), color = etaUi.secondary) }
+                    versions == null -> items(byFile.values.toList(), key = { it.first().name }) { group ->
+                        val latest = group.first()
+                        val status = if (latest.mismatch == EtaHistoryMismatch.Modified) stringResource(R.string.eta_undo_conflict)
+                            else stringResource(R.string.eta_project_history_version, group.size)
+                        EtaActionRow(latest.name, EtaIcon.File, detail = "${latest.timestamp()} · $status") {
+                            result = null
+                            file = latest.name
                         }
                     }
-                } else {
-                    result?.let { label -> item {
-                        EtaText(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 14,
-                            color = if (label == R.string.eta_chat_status_ready) etaUi.success else etaUi.danger)
-                    } }
-                    when {
-                        failed -> item { EtaText(stringResource(R.string.eta_recovery_read_failed), color = etaUi.danger) }
-                        model.running -> item { EtaText(stringResource(R.string.eta_chat_status_running), color = etaUi.secondary) }
-                        rows == null -> item { EtaText(stringResource(R.string.settings_checking), color = etaUi.secondary) }
-                        rows.isEmpty() -> item { EtaText(stringResource(R.string.eta_undo_empty), color = etaUi.secondary) }
-                        else -> items(rows, key = { "${it.requestId}:${it.name}" }) { entry ->
-                            val detail = stringResource(if (entry.available) entry.actionLabel() else R.string.eta_undo_conflict)
-                            EtaActionRow(entry.name, if (entry.available) EtaIcon.File else EtaIcon.Alert,
-                                detail = "${entry.timestamp()} · $detail", enabled = entry.available && model.canChooseOptions) {
-                                result = null
-                                selected = entry
+                    choice == null -> itemsIndexed(versions, key = { _, entry -> entry.token }) { index, entry ->
+                        val current = entry.currentToken == entry.token && entry.mismatch == null
+                        val label = when (entry.mismatch) {
+                            EtaHistoryMismatch.Modified -> stringResource(R.string.eta_undo_conflict)
+                            EtaHistoryMismatch.Disconnected -> stringResource(R.string.eta_project_history_gap)
+                            null -> if (current) stringResource(R.string.eta_project_history_current) else null
+                        }
+                        EtaActionRow(stringResource(R.string.eta_project_history_version, versions.size - index),
+                            if (entry.mismatch != null) EtaIcon.Alert else EtaIcon.Clock,
+                            detail = listOfNotNull(entry.timestamp(), label).joinToString(" · "), prominent = current) {
+                            result = null
+                            selected = entry.copy(selectAfter = !entry.undone)
+                        }
+                    }
+                    else -> {
+                        item {
+                            val number = versions.size - versions.indexOfFirst { it.token == choice.token }
+                            val label = stringResource(R.string.eta_project_history_version, number)
+                            val side = stringResource(if (choice.selectAfter) R.string.eta_chat_capture_after else R.string.eta_chat_capture_before)
+                            EtaText("$label · ${choice.timestamp()} · $side", size = 13, color = etaUi.secondary)
+                        }
+                        if (request != null) item { EtaText(request, size = 14, color = etaUi.secondary, maxLines = 4) }
+                        if (confirming) {
+                            item {
+                                val remove = choice.selectedSource == null
+                                EtaText(stringResource(if (remove) R.string.eta_undo_remove_warning else R.string.eta_undo_replace_warning),
+                                    size = 14, color = if (remove) etaUi.danger else etaUi.text)
+                            }
+                            item {
+                                EtaPill(stringResource(choice.actionLabel()), enabled = !busy && model.canChooseOptions,
+                                    primary = true, modifier = Modifier.fillMaxWidth()) { apply(choice) }
+                            }
+                            item {
+                                EtaPill(stringResource(R.string.files_cancel), enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = ::back)
+                            }
+                        } else {
+                            item {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    EtaPill(stringResource(R.string.eta_chat_capture_before), selected = !choice.selectAfter,
+                                        modifier = Modifier.weight(1f)) { selected = choice.copy(selectAfter = false) }
+                                    EtaPill(stringResource(R.string.eta_chat_capture_after), selected = choice.selectAfter,
+                                        modifier = Modifier.weight(1f)) { selected = choice.copy(selectAfter = true) }
+                                }
+                            }
+                            item {
+                                when {
+                                    choice.available -> EtaPill(stringResource(choice.actionLabel()), primary = true,
+                                        enabled = model.canChooseOptions, modifier = Modifier.fillMaxWidth()) { confirming = true }
+                                    choice.current -> EtaText(stringResource(R.string.eta_project_history_current), color = etaUi.success)
+                                    else -> EtaText(stringResource(if (choice.mismatch == EtaHistoryMismatch.Disconnected)
+                                        R.string.eta_project_history_gap else R.string.eta_undo_conflict), color = etaUi.danger)
+                                }
+                            }
+                            if (choice.selectedSource == null) item { EtaText(stringResource(R.string.eta_project_history_missing)) }
+                            items(chunks) { text ->
+                                BasicText(text, style = TextStyle(fontFamily = FontFamily.Monospace, color = etaUi.text,
+                                    fontSize = 13.sp, lineHeight = 18.sp))
                             }
                         }
                     }
-                    if (failed || !rows.isNullOrEmpty()) item {
-                        EtaPill(stringResource(R.string.eta_recovery_recheck), enabled = !model.running) {
-                            result = null
-                            reload++
-                        }
+                }
+                if (failed || !byFile.isNullOrEmpty() && choice == null) item {
+                    EtaPill(stringResource(R.string.eta_recovery_recheck), enabled = !model.running) {
+                        result = null
+                        reload++
                     }
                 }
             }

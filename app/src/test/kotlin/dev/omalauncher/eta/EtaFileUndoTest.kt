@@ -181,7 +181,7 @@ class EtaFileUndoTest {
         assertEquals("final", widget.readText())
     }
 
-    @Test fun repeatedWritesCoalesceAndPriorTurnsBecomeAvailableInOrder() {
+    @Test fun repeatedWritesCoalesceAndEarlierChangesRemainBrowsable() {
         widget.writeText("original")
         val baseline = history.capture()
         change(baseline, "intermediate")
@@ -189,10 +189,104 @@ class EtaFileUndoTest {
         change(history.capture(), "second change", "other")
         val rows = history.entries("chat")
         assertEquals(listOf("other", "turn"), rows.map { it.requestId })
-        assertFalse(rows.last().available)
+        assertTrue(rows.last().available)
+        assertEquals("original", rows.last().before)
+        assertEquals("first change", rows.last().after)
         assertTrue(history.restore("chat", rows.first()))
         assertEquals("first change", widget.readText())
         assertTrue(history.restore("chat", history.entries("chat").last()))
+        assertEquals("original", widget.readText())
+    }
+
+    @Test fun directRollbackAndRedoSurviveReopeningAndRejectStaleSelections() {
+        widget.writeText("a")
+        change(history.capture(), "b", "one")
+        change(history.capture(), "c", "two")
+        change(history.capture(), "d", "three")
+        val versions = history.entries("chat")
+        assertTrue(history.restore("chat", versions.last()))
+        assertEquals("a", widget.readText())
+        assertFalse(history.restore("chat", versions.first()))
+        val redo = history.entries("chat").first().copy(selectAfter = true)
+        assertTrue(redo.available)
+        assertTrue(history.restore("chat", redo))
+        assertEquals("d", widget.readText())
+        assertFalse(history.restore("chat", versions.last()))
+        val earlier = history.entries("chat").last().copy(selectAfter = true)
+        assertTrue(history.restore("chat", earlier))
+        assertEquals("b", widget.readText())
+        val current = history.entries("chat").last().copy(selectAfter = true)
+        assertTrue(current.current)
+        assertFalse(history.restore("chat", current))
+        assertFalse(history.restore("chat", current.copy(after = "forged")))
+    }
+
+    @Test fun preHistoryRowsWithoutCurrentMarkersCanResumeMultipleUndos() {
+        widget.writeText("old")
+        change(history.capture(), "b", "one")
+        change(history.capture(), "c", "two")
+        val key = vault.names().single()
+        val payload = JSONObject(vault.records.getValue(key).decodeToString())
+        val rows = payload.getJSONObject("data").getJSONArray("rows")
+        for (i in 0 until rows.length()) {
+            rows.getJSONObject(i).also { it.remove("active"); it.put("undone", true) }
+        }
+        vault.records[key] = payload.toString().toByteArray()
+        widget.writeText("old")
+        val redo = history.entries("chat").first().copy(selectAfter = true)
+        assertTrue(history.restore("chat", redo))
+        assertEquals("c", widget.readText())
+        assertTrue(history.restore("chat", history.entries("chat").last()))
+        assertEquals("old", widget.readText())
+    }
+
+    @Test fun manualChangesBlockHistoryEvenWhenTheDiskMatchesAnOldVersion() {
+        widget.writeText("old")
+        change(history.capture(), "first", "one")
+        change(history.capture(), "second", "two")
+        val old = history.entries("chat").last()
+        widget.writeText("first")
+        assertFalse(history.restore("chat", old))
+        assertTrue(history.entries("chat").all { it.mismatch == EtaHistoryMismatch.Modified && !it.available })
+        widget.writeText("edited outside Owl")
+        change(history.capture(), "third", "three")
+        val rows = history.entries("chat")
+        assertTrue(rows.first().available)
+        assertEquals(EtaHistoryMismatch.Disconnected, rows.last().mismatch)
+        assertFalse(history.restore("chat", rows.last()))
+        assertTrue(history.restore("chat", rows.first()))
+        assertEquals("edited outside Owl", widget.readText())
+    }
+
+    @Test fun earlierBranchesAndRecreatingAnUndoneWidgetUseOnlyOneFile() {
+        val other = folder.newFile("other.owl").apply { writeText("unchanged") }
+        change(history.capture(), "first", "one")
+        change(history.capture(), "second", "two")
+        assertTrue(history.restore("chat", history.entries("chat").first()))
+        change(history.capture(), "third", "three")
+        val versions = history.entries("chat")
+        assertTrue(history.restore("chat", versions.last()))
+        assertFalse(widget.exists())
+        val branch = history.entries("chat")[1].copy(selectAfter = true)
+        assertTrue(history.restore("chat", branch))
+        assertEquals("second", widget.readText())
+        assertEquals("unchanged", other.readText())
+    }
+
+    @Test fun galleryReceivesOnlyVerifiedSourcesOutsideLocksAndFailuresDoNotBlockUndo() {
+        val events = mutableListOf<String>()
+        val observer = EtaFileUndo(vault, dir, onSavedWidget = { name, source ->
+            events += "$name|$source|${Thread.holdsLock(vault)}|${Thread.holdsLock(EtaOwlFiles.publishLock)}"
+            throw IOException("Gallery unavailable")
+        })
+        widget.writeText("original")
+        val baseline = observer.capture()
+        widget.writeText("change")
+        observer.recordWidget("chat", "one", baseline, widget.name, "wrong")
+        assertTrue(events.isEmpty())
+        observer.recordWidget("chat", "one", baseline, widget.name, etaRecoverySha256(widget.readBytes()))
+        assertTrue(observer.restore("chat", observer.entries("chat").single()))
+        assertEquals(listOf("${widget.name}|change|false|false", "${widget.name}|original|false|false"), events)
         assertEquals("original", widget.readText())
     }
 
