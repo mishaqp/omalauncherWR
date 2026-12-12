@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import android.app.ActivityManager
+import android.content.Context
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.killOwnedGuest
 import java.io.ByteArrayOutputStream
@@ -37,6 +39,22 @@ internal data class EtaLocalSteerRequest(val receiptId: String, val text: String
 internal class EtaLocalCodexFailure(val reason: String, val issue: EtaDiagnosticsIssue? = null) : IOException(reason)
 internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String, val continuation: String? = null) : IOException(reason)
 
+private const val CODEX_IDLE_MS = 5 * 60_000L
+
+internal fun etaCodexIdleBudgetMs(available: Long, threshold: Long, lowMemory: Boolean): Long = when {
+    lowMemory || available <= threshold -> 0L
+    available - threshold >= 2L * 1024 * 1024 * 1024 -> 10 * 60_000L
+    else -> CODEX_IDLE_MS
+}
+
+private fun codexIdleBudgetMs(context: Context): Long = try {
+    val memory = ActivityManager.MemoryInfo()
+    context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+    etaCodexIdleBudgetMs(memory.availMem, memory.threshold, memory.lowMemory)
+} catch (_: RuntimeException) {
+    60_000L
+}
+
 internal class EtaLocalCodexRuntime(
     private val running: () -> Boolean,
     private val start: (String) -> Process,
@@ -44,12 +62,14 @@ internal class EtaLocalCodexRuntime(
     private val startupTimeoutMs: Long = 75_000,
     private val turnIdleTimeoutMs: Long = 5 * 60_000L,
     private val compactionTimeoutMs: Long = 120_000L,
-    private val warmIdleTimeoutMs: Long = 60_000L,
+    private val warmIdleTimeoutMs: () -> Long = { CODEX_IDLE_MS },
+    private val warmMemoryCheckMs: Long = 30_000L,
 ) {
-    constructor(runtime: Runtime) : this(
+    constructor(runtime: Runtime, context: Context? = null) : this(
         { runtime.linuxRunning },
         { runtime.proot.process(it).redirectErrorStream(false).start() },
         ::killOwnedGuest,
+        warmIdleTimeoutMs = { context?.let(::codexIdleBudgetMs) ?: CODEX_IDLE_MS },
     )
 
     private data class AgentProcess(val pipes: ConsolePipes, val protocol: EtaConsoleProtocol)
@@ -74,10 +94,15 @@ internal class EtaLocalCodexRuntime(
         withContext(Dispatchers.IO) {
             warmLock.withLock {
                 if (!running() || borrowedCodex || generation != warmGeneration.get()) return@withLock
+                val budget = warmIdleTimeoutMs()
+                if (budget <= 0L) {
+                    removeIdle()?.let { closeWarmAgent(it) }
+                    return@withLock
+                }
                 val idle = idleCodex
                 if (idle?.scope == scope && idle.generation == generation && idle.agent.pipes.canReuse &&
                     idle.initialization?.isCancelled != true && (idle.thread != null || idle.probeGuestPermissions == probeGuestPermissions)) {
-                    keepIdle(idle)
+                    keepIdle(idle, budget)
                     return@withLock
                 }
                 removeIdle()?.let { closeWarmAgent(it) }
@@ -85,7 +110,7 @@ internal class EtaLocalCodexRuntime(
                 if (generation != warmGeneration.get()) return@withLock
                 val codex = newWarmCodex(scope, generation, probeGuestPermissions)
                 codex.initialization = warmWorker.async { initializeWarmAgent(codex) }
-                keepIdle(codex)
+                keepIdle(codex, budget)
             }
         }
     }
@@ -135,11 +160,18 @@ internal class EtaLocalCodexRuntime(
         return previous
     }
 
-    private fun keepIdle(codex: WarmCodex) {
+    private fun keepIdle(codex: WarmCodex, budget: Long = warmIdleTimeoutMs()) {
         codex.expiry?.cancel()
         idleCodex = codex
         codex.expiry = warmWorker.launch {
-            delay(warmIdleTimeoutMs)
+            var elapsed = 0L
+            var limit = budget
+            while (elapsed < limit && codex.agent.pipes.canReuse && codex.initialization?.isCancelled != true) {
+                val interval = minOf(warmMemoryCheckMs, limit - elapsed)
+                delay(interval)
+                elapsed += interval
+                if (elapsed < limit) limit = minOf(limit, warmIdleTimeoutMs())
+            }
             warmLock.withLock {
                 if (idleCodex !== codex || codex.expiry !== coroutineContext[Job]) return@withLock
                 idleCodex = null

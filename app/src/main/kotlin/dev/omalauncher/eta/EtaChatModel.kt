@@ -86,7 +86,7 @@ internal class EtaChatModel(
     private val systemPrompt = etaApiSystemPrompt(BuildLimits.of(attachmentContext))
     private val agent = EtaAgent(tools, systemPrompt, codex = codex)
     private val visualAgent = EtaAgent(EtaVisualTools, ETA_VISUAL_INSTRUCTIONS, codex = codex)
-    private val console = EtaLocalCodexRuntime(runtime)
+    private val console = EtaLocalCodexRuntime(runtime, attachmentContext)
     private var runJob: Job? = null
     private var codexCompactionJob: Job? = null
     private var codexWarmJob: Job? = null

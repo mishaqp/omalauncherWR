@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -343,12 +344,48 @@ class EtaLocalCodexRuntimeTest {
         assertEquals(listOf(EtaLocalCodexEvent.CodexOpening(EtaCodexSessionOpen.ColdStart), EtaLocalCodexEvent.Ready(thread)), events)
     }
 
+    @Test fun codexIdleBudgetReservesAndroidsMemoryThreshold() {
+        val gib = 1024L * 1024 * 1024
+        assertEquals(0L, etaCodexIdleBudgetMs(4 * gib, gib, lowMemory = true))
+        assertEquals(0L, etaCodexIdleBudgetMs(gib, gib, lowMemory = false))
+        assertEquals(300_000L, etaCodexIdleBudgetMs(2 * gib, gib, lowMemory = false))
+        assertEquals(600_000L, etaCodexIdleBudgetMs(3 * gib, gib, lowMemory = false))
+    }
+
+    @Test fun memoryPressureReleasesIdleCodexAndSkipsPrewarmingWithoutInterruptingRequests() = runBlocking {
+        val dir = Files.createTempDirectory("eta-codex-memory").toFile()
+        val requests = File(dir, "calls.jsonl")
+        val processes = mutableListOf<Process>()
+        val budget = AtomicLong(300_000)
+        val runtime = EtaLocalCodexRuntime({ true }, { fixtureCodex(requests).also(processes::add) },
+            { it.destroyForcibly() }, warmIdleTimeoutMs = budget::get, warmMemoryCheckMs = 50)
+        try {
+            assertEquals("first", runtime.retainedTurn(dir, null, "first"))
+            assertTrue(processes.single().isAlive)
+            budget.set(0)
+            assertTrue(processes.single().waitFor(5, TimeUnit.SECONDS))
+            runtime.warm(chat, dir.path)
+            assertEquals(1, processes.size)
+            assertEquals("second", runtime.retainedTurn(dir, thread, "second"))
+            assertTrue(processes.last().waitFor(5, TimeUnit.SECONDS))
+            budget.set(300_000)
+            runtime.warm(chat, dir.path)
+            assertEquals("third", runtime.retainedTurn(dir, thread, "third") { budget.set(0) })
+            assertTrue(processes.last().waitFor(5, TimeUnit.SECONDS))
+            assertEquals(3, processes.size)
+            assertEquals(listOf("first", "second", "third"), sentPrompts(requests.readLines().map(::JSONObject)))
+        } finally {
+            runtime.closeWarm()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun typingKeepsTheSameIdleProcessAliveUntilTypingStops() = runBlocking {
         val dir = Files.createTempDirectory("eta-typing-idle").toFile()
         val requests = File(dir, "calls.jsonl")
         val processes = mutableListOf<Process>()
         val runtime = EtaLocalCodexRuntime({ true }, { fixtureCodex(requests).also(processes::add) },
-            { it.destroyForcibly() }, warmIdleTimeoutMs = 1_500)
+            { it.destroyForcibly() }, warmIdleTimeoutMs = { 1_500 })
         try {
             runtime.warm(chat, dir.path)
             repeat(4) {
@@ -476,7 +513,7 @@ class EtaLocalCodexRuntimeTest {
         val requests = File(directory, "requests.jsonl")
         val processes = mutableListOf<Process>()
         val runtime = EtaLocalCodexRuntime({ true }, { fixtureCodex(requests).also(processes::add) },
-            { it.destroyForcibly() }, warmIdleTimeoutMs = 100)
+            { it.destroyForcibly() }, warmIdleTimeoutMs = { 100 })
         try {
             runtime.warm(chat, directory.path)
             assertTrue(processes.single().waitFor(3, TimeUnit.SECONDS))
