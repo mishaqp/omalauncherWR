@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">abrir en una ventana</string>
+    <string name="system_app_window_failed">Android no pudo abrir esta aplicación en una ventana.</string>
+    <string name="system_app_stop">detener</string>
+    <string name="system_app_stop_title">¿Detener %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nSe pueden perder los cambios sin guardar.</string>
+    <string name="system_app_stop_failed">No se pudo detener la aplicación. Revisa los permisos en los ajustes.</string>
+</resources>

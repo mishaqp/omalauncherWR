@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">Открыть в окне</string>
+    <string name="system_app_window_failed">Android не удалось открыть приложение в окне.</string>
+    <string name="system_app_stop">Остановить</string>
+    <string name="system_app_stop_title">Остановить «%1$s»?</string>
+    <string name="system_app_stop_warning">%1$s\n\nНесохранённые изменения могут пропасть.</string>
+    <string name="system_app_stop_failed">Не удалось остановить приложение. Проверьте права в настройках.</string>
+</resources>

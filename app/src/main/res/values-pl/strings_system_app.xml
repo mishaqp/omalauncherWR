@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">otwórz w oknie</string>
+    <string name="system_app_window_failed">Android nie mógł otworzyć tej aplikacji w oknie.</string>
+    <string name="system_app_stop">zatrzymaj</string>
+    <string name="system_app_stop_title">Zatrzymać %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nNiezapisane zmiany mogą zostać utracone.</string>
+    <string name="system_app_stop_failed">Nie udało się zatrzymać aplikacji. Sprawdź uprawnienia w ustawieniach.</string>
+</resources>

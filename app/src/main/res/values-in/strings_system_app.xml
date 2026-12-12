@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">buka di jendela</string>
+    <string name="system_app_window_failed">Android tidak dapat membuka aplikasi ini di jendela.</string>
+    <string name="system_app_stop">hentikan</string>
+    <string name="system_app_stop_title">Hentikan %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nPerubahan yang belum disimpan mungkin hilang.</string>
+    <string name="system_app_stop_failed">Aplikasi tidak dapat dihentikan. Periksa izin di setelan.</string>
+</resources>

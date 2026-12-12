@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">abrir em uma janela</string>
+    <string name="system_app_window_failed">O Android não conseguiu abrir o app em uma janela.</string>
+    <string name="system_app_stop">parar</string>
+    <string name="system_app_stop_title">Parar %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nVocê pode perder as alterações não salvas.</string>
+    <string name="system_app_stop_failed">Não foi possível parar o app. Confira as permissões nas configurações.</string>
+</resources>

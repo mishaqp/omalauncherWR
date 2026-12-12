@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">فتح في نافذة</string>
+    <string name="system_app_window_failed">تعذّر على Android فتح هذا التطبيق في نافذة.</string>
+    <string name="system_app_stop">إيقاف</string>
+    <string name="system_app_stop_title">هل تريد إيقاف %1$s؟</string>
+    <string name="system_app_stop_warning">%1$s\n\nقد تفقد التغييرات غير المحفوظة.</string>
+    <string name="system_app_stop_failed">تعذّر إيقاف التطبيق. تحقّق من الأذونات في الإعدادات.</string>
+</resources>

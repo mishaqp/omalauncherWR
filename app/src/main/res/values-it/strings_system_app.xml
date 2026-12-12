@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">apri in una finestra</string>
+    <string name="system_app_window_failed">Android non ha potuto aprire questa app in una finestra.</string>
+    <string name="system_app_stop">arresta</string>
+    <string name="system_app_stop_title">Arrestare %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nLe modifiche non salvate potrebbero andare perse.</string>
+    <string name="system_app_stop_failed">Impossibile arrestare l’app. Controlla le autorizzazioni nelle impostazioni.</string>
+</resources>

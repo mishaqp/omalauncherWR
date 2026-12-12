@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">ouvrir dans une fenêtre</string>
+    <string name="system_app_window_failed">Android n’a pas pu ouvrir cette application dans une fenêtre.</string>
+    <string name="system_app_stop">arrêter</string>
+    <string name="system_app_stop_title">Arrêter %1$s ?</string>
+    <string name="system_app_stop_warning">%1$s\n\nLes modifications non enregistrées risquent d’être perdues.</string>
+    <string name="system_app_stop_failed">Impossible d’arrêter l’application. Vérifiez les autorisations dans les paramètres.</string>
+</resources>

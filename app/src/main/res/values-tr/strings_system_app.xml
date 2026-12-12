@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">pencerede aç</string>
+    <string name="system_app_window_failed">Android bu uygulamayı pencerede açamadı.</string>
+    <string name="system_app_stop">durdur</string>
+    <string name="system_app_stop_title">%1$s durdurulsun mu?</string>
+    <string name="system_app_stop_warning">%1$s\n\nKaydedilmemiş değişiklikler kaybolabilir.</string>
+    <string name="system_app_stop_failed">Uygulama durdurulamadı. Ayarlardan izinleri kontrol edin.</string>
+</resources>

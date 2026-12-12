@@ -421,11 +421,14 @@ fun HomeScreen(
                         app?.let { shortcutMenu(runtime, it, page = { item.page }, onOpen = { arrange.folder = null }) }
                     }
                 if (offered != null) LauncherDirection { Column {
-                    if (menu != null && offered.isNotEmpty()) {
-                        MenuItems(emptyList(), { state.editing = null }, minWidth = 160.dp, itemPadding = 12.dp) {
-                            ShortcutRows(offered, menu, { state.editing = null }, TextSize.Item, rule = false)
+                    if (menu != null && app != null) {
+                        val actions = pinnedAppActions(runtime, app, dismiss = { state.editing = null }, opened = { arrange.folder = null })
+                        if (offered.isNotEmpty() || actions.isNotEmpty()) {
+                            MenuItems(actions, {}, minWidth = 160.dp, itemPadding = 12.dp) {
+                                ShortcutRows(offered, menu, { state.editing = null }, TextSize.Item, rule = actions.isNotEmpty())
+                            }
+                            Spacer(Modifier.height(6.dp))
                         }
-                        Spacer(Modifier.height(6.dp))
                     }
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)

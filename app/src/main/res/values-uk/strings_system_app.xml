@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">Відкрити у вікні</string>
+    <string name="system_app_window_failed">Android не вдалося відкрити програму у вікні.</string>
+    <string name="system_app_stop">Зупинити</string>
+    <string name="system_app_stop_title">Зупинити «%1$s»?</string>
+    <string name="system_app_stop_warning">%1$s\n\nНезбережені зміни може бути втрачено.</string>
+    <string name="system_app_stop_failed">Не вдалося зупинити програму. Перевірте дозволи в налаштуваннях.</string>
+</resources>

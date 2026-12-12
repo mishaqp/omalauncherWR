@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">باز کردن در پنجره</string>
+    <string name="system_app_window_failed">اندروید نتوانست این برنامه را در یک پنجره باز کند.</string>
+    <string name="system_app_stop">توقف</string>
+    <string name="system_app_stop_title">%1$s متوقف شود؟</string>
+    <string name="system_app_stop_warning">%1$s\n\nممکن است تغییرات ذخیره‌نشده از دست بروند.</string>
+    <string name="system_app_stop_failed">توقف برنامه ممکن نشد. مجوزها را در تنظیمات بررسی کنید.</string>
+</resources>

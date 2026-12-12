@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">mở trong cửa sổ</string>
+    <string name="system_app_window_failed">Android không thể mở ứng dụng này trong cửa sổ.</string>
+    <string name="system_app_stop">dừng</string>
+    <string name="system_app_stop_title">Dừng %1$s?</string>
+    <string name="system_app_stop_warning">%1$s\n\nCác thay đổi chưa lưu có thể bị mất.</string>
+    <string name="system_app_stop_failed">Không thể dừng ứng dụng. Hãy kiểm tra quyền trong phần cài đặt.</string>
+</resources>

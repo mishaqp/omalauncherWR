@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">ウィンドウで開く</string>
+    <string name="system_app_window_failed">Android でこのアプリをウィンドウで開けませんでした。</string>
+    <string name="system_app_stop">停止</string>
+    <string name="system_app_stop_title">%1$s を停止しますか？</string>
+    <string name="system_app_stop_warning">%1$s\n\n保存していない変更が失われる可能性があります。</string>
+    <string name="system_app_stop_failed">アプリを停止できませんでした。設定で権限を確認してください。</string>
+</resources>

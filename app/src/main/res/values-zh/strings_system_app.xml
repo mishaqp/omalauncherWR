@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_app_window">在窗口中打开</string>
+    <string name="system_app_window_failed">Android 无法在窗口中打开此应用。</string>
+    <string name="system_app_stop">停止</string>
+    <string name="system_app_stop_title">要停止 %1$s 吗？</string>
+    <string name="system_app_stop_warning">%1$s\n\n未保存的更改可能会丢失。</string>
+    <string name="system_app_stop_failed">无法停止应用。请在设置中检查权限。</string>
+</resources>
