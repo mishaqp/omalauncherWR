@@ -16,6 +16,19 @@ class EtaDiagnosticsTest {
     private val request = EtaRunTelemetry(began = 1_000, image = EtaImageDelivery.Sending,
         summary = "private prompt at /home/person/incoming/file")
 
+    @Test fun photoReviewRecordsOnlyTheKnownStageAndBoundedNumberOfCalls() {
+        val run = report(request.copy(phase = EtaPhase.Tools, screenStage = EtaReviewStage.Compare, round = 2))
+        val data = run.json()
+        assertEquals("Compare", data.getString("screen_stage"))
+        assertEquals(2, data.getInt("screen_calls"))
+        assertEquals(run, EtaDiagnosticRun.decode(data))
+        assertFalse(data.toString().contains("private prompt"))
+        val bad = checkNotNull(EtaDiagnosticRun.decode(data.put("screen_stage", "/private/photo").put("screen_calls", 900)))
+        assertFalse(bad.json().has("screen_stage"))
+        assertFalse(bad.json().has("screen_calls"))
+        assertFalse(report(request).json().has("screen_calls"))
+    }
+
     @Test fun continuousRecordingSurvivesReopeningAndStopsWhenTurnedOff() {
         val files = MemoryFiles()
         val journal = EtaDiagnosticJournal(files)

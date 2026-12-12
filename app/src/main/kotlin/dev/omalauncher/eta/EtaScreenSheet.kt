@@ -75,7 +75,7 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
                 if (draft != null) EtaScreenPhoto(draft.preview.image, stringResource(R.string.style_preview), Modifier.weight(1f))
             }
             if (model.designer.failed) {
-                val error = if (draft == null) R.string.eta_screen_failed else R.string.eta_screen_install_failed
+                val error = if (draft == null) model.designer.problem ?: R.string.eta_screen_failed else R.string.eta_screen_install_failed
                 EtaText(stringResource(error), live, size = 14, color = etaUi.danger)
             }
             when {

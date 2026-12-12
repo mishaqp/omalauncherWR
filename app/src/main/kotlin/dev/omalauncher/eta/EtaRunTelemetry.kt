@@ -35,6 +35,7 @@ internal data class EtaRunTelemetry(
     val retryCount: Int = 0,
     val retryIssue: EtaDiagnosticsIssue? = null,
     val codex: EtaCodexProgress? = null,
+    val screenStage: EtaReviewStage? = null,
 )
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {

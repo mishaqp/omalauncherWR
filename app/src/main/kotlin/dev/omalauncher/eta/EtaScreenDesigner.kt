@@ -1,10 +1,12 @@
 package dev.omalauncher.eta
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.Runtime
+import dev.omalauncher.R
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,8 @@ internal class EtaScreenDesigner(
     var stage by mutableStateOf<EtaReviewStage?>(null)
         private set
     var installed by mutableStateOf<String?>(null)
+        private set
+    var problem by mutableStateOf<Int?>(null)
         private set
     var failed by mutableStateOf(false)
         private set
@@ -89,7 +93,9 @@ internal class EtaScreenDesigner(
         val image = singleImage ?: return
         val request = chat.draft
         val profiles = chat.credentials
+        problem = null
         if (profiles.any { it.hasSecretIn(request) }) {
+            problem = R.string.eta_chat_key_in_message
             failed = true
             return
         }
@@ -99,6 +105,7 @@ internal class EtaScreenDesigner(
         val config = chat.config
         val lease = EtaRunService.start(context, entry, session) { stop() }
         if (lease == null) {
+            problem = R.string.eta_run_start_failed
             failed = true
             return
         }
@@ -108,8 +115,17 @@ internal class EtaScreenDesigner(
         stage = EtaReviewStage.Generate
         job = scope.launch {
             var outcome = EtaRunOutcome.Failed
+            var timing = EtaRunTelemetry(SystemClock.elapsedRealtime(), screenStage = stage)
+            val diagnostic = EtaDiagnostics.start(context, agent, config?.provider, timing)
+            var issue: EtaDiagnosticsIssue? = null
             try {
-                check(withTimeoutOrNull(7_500L) { lease.awaitStarted() } == true && saveComposer())
+                if (withTimeoutOrNull(7_500L) { lease.awaitStarted() } != true) {
+                    issue = EtaDiagnosticsIssue.ServiceStart
+                    problem = R.string.eta_run_start_failed
+                    failed = true
+                    return@launch
+                }
+                check(saveComposer())
                 val guide = withContext(Dispatchers.IO) {
                     val nodes = context.assets.open("widgets/docs/nodes.md").bufferedReader().use { it.readText() }
                     etaScreenGuide(nodes)
@@ -119,26 +135,56 @@ internal class EtaScreenDesigner(
                 val api = EtaAgent(EtaWorkshopNoTools, system, codex = chat.workshopCodexProvider())
                 etaReviewScreen(image, request, guide, ask = { prompt, images ->
                     check(profiles.none { it.hasSecretIn(prompt) })
-                    val result = if (agent != null) {
-                        console.run(generation, null, null, system, prompt, images, onEvent = {}, approve = { false },
-                            agent = agent, settings = settings, workshopOnly = true)
-                    } else {
-                        api.run(checkNotNull(config), emptyList(), prompt, systemContext = "", attachments = images,
-                            onTranscript = {}, onEvent = {})
+                    val result = try {
+                        if (agent != null) {
+                            console.run(generation, null, null, system, prompt, images, onEvent = {}, approve = { false },
+                                agent = agent, settings = settings, workshopOnly = true)
+                        } else {
+                            api.run(checkNotNull(config), emptyList(), prompt, systemContext = "", attachments = images,
+                                onTranscript = {}, onEvent = {})
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        issue = when (failure) {
+                            is EtaHttpException -> EtaDiagnosticsIssue.fromHttpStatus(failure.status)
+                            is EtaLocalCodexFailure -> failure.issue ?: EtaDiagnosticsIssue.fromReason(failure.reason)
+                            is EtaLocalCodexLimit -> EtaDiagnosticsIssue.fromReason(failure.reason)
+                            is EtaProviderTimeout -> EtaDiagnosticsIssue.TurnTimeout
+                            is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
+                            is java.net.UnknownHostException, is java.net.SocketException -> EtaDiagnosticsIssue.Network
+                            else -> EtaDiagnosticsIssue.Other
+                        }
+                        problem = when (issue) {
+                            EtaDiagnosticsIssue.RateLimit if agent == EtaConsoleAgent.Codex ||
+                                agent == null && config?.provider == EtaProviderId.CODEX -> R.string.eta_codex_limit_reached
+                            EtaDiagnosticsIssue.Busy -> R.string.eta_console_busy
+                            EtaDiagnosticsIssue.TurnTimeout -> R.string.eta_chat_provider_timeout
+                            else -> null
+                        }
+                        throw failure
                     }
                     check(profiles.none { it.hasSecretIn(result) })
                     result
                 }, render = { sandbox.render(it, image) }, onCandidate = { candidate ->
                     record = withContext(Dispatchers.IO) { projects.save(session, request, image, candidate) }
                     draft = candidate
-                }, onStage = { stage = it })
+                }, onStage = { next ->
+                    stage = next
+                    timing = if (next == EtaReviewStage.Render) timing.copy(screenStage = next, phase = EtaPhase.Tools)
+                        else timing.copy(screenStage = next, phase = EtaPhase.Requesting, round = timing.round + 1)
+                    diagnostic.update(timing)
+                })
                 outcome = EtaRunOutcome.Completed
             } catch (cancelled: CancellationException) {
                 outcome = EtaRunOutcome.Stopped
                 throw cancelled
             } catch (_: Exception) {
                 failed = draft == null
+                if (issue == null) issue = EtaDiagnosticsIssue.Other
             } finally {
+                val phase = if (outcome == EtaRunOutcome.Completed) EtaPhase.Finished else timing.phase
+                diagnostic.update(timing.copy(ended = SystemClock.elapsedRealtime(), outcome = outcome, phase = phase), issue)
                 finish()
                 lease.finish(outcome)
             }
@@ -198,6 +244,7 @@ internal class EtaScreenDesigner(
         original = null
         installed = null
         failed = false
+        problem = null
     }
 
     private fun finish() {

@@ -9,7 +9,7 @@ internal data class EtaReviewedScreen(val source: String, val preview: EtaWidget
 
 internal enum class EtaReviewStage { Generate, Render, Compare, Repair }
 
-private const val REVIEW_CALLS = 4
+internal const val ETA_REVIEW_CALLS = 4
 private const val REVIEW_PROMPT_LIMIT = 64 * 1024
 private const val REVIEW_SOURCE_BYTES = 44 * 1024
 
@@ -29,7 +29,7 @@ internal suspend fun etaReviewScreen(
     var preview: EtaWidgetPreview? = null
     var diagnostic: String? = null
     val tried = mutableSetOf<String>()
-    for (attempt in 1..REVIEW_CALLS) {
+    for (attempt in 1..ETA_REVIEW_CALLS) {
         currentCoroutineContext().ensureActive()
         val stage = when {
             diagnostic != null -> EtaReviewStage.Repair
