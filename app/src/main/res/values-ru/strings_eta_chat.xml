@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">Достигнут лимит черновиков. Очистите ненужный черновик и снова сохраните этот.</string>
     <string name="eta_chat_discard_draft_question">Очистить этот черновик вместе с сообщениями в очереди и вложениями?</string>
     <string name="eta_chat_read_retry">Не удалось загрузить все данные чата. Повторите попытку, чтобы включить редактирование.</string>
+    <string name="eta_codex_context_used">Контекст Codex · занято %1$d%%</string>
 </resources>

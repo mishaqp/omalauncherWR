@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">Taslak sınırına ulaştın. Kullanmadığın bir taslağı sil ve bu taslağı tekrar kaydet.</string>
     <string name="eta_chat_discard_draft_question">Bu taslak, kuyruktaki mesajlar ve eklerle birlikte silinsin mi?</string>
     <string name="eta_chat_read_retry">Sohbet verilerinin tamamı yüklenemedi. Düzenleme yapabilmek için tekrar dene.</string>
+    <string name="eta_codex_context_used">Codex bağlamı · %%%1$d kullanıldı</string>
 </resources>

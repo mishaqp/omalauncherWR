@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">Đã đạt giới hạn số bản nháp. Hãy xóa một bản nháp không dùng đến rồi lưu lại bản nháp này.</string>
     <string name="eta_chat_discard_draft_question">Xóa bản nháp này cùng với các tin nhắn trong hàng đợi và tệp đính kèm?</string>
     <string name="eta_chat_read_retry">Không thể tải hết dữ liệu trò chuyện. Hãy thử lại để có thể chỉnh sửa.</string>
+    <string name="eta_codex_context_used">Ngữ cảnh Codex · đã dùng %1$d%%</string>
 </resources>

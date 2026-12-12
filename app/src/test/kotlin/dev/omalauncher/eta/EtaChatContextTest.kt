@@ -13,6 +13,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaChatContextTest {
+    @Test fun automaticCompactionNeedsFreshHighUsageAndAnIdleCompletedChat() {
+        fun EtaCodexContext.shouldStart(fresh: Boolean = true, idle: Boolean = true, visible: Boolean = true,
+            pending: Boolean = false, outcome: EtaRunOutcome = EtaRunOutcome.Completed) =
+            shouldCompact(fresh, idle, visible, pending, outcome)
+        val high = EtaCodexContext().observe(85)
+        assertTrue(high.shouldStart())
+        assertFalse(high.shouldStart(fresh = false))
+        assertFalse(high.shouldStart(idle = false))
+        assertFalse(high.shouldStart(visible = false))
+        assertFalse(high.shouldStart(pending = true))
+        assertFalse(high.shouldStart(outcome = EtaRunOutcome.Failed))
+        assertFalse(high.shouldStart(outcome = EtaRunOutcome.Paused))
+        assertFalse(high.observe(84).shouldStart())
+        assertFalse(high.observe(null).shouldStart())
+        val attempted = high.copy(attempted = true)
+        assertFalse(attempted.observe(97).shouldStart())
+        assertTrue(attempted.observe(52).observe(90).shouldStart())
+    }
+
     private val id = "39b30ee1-5efe-4814-9a9d-cdba37b59009"
     private val thread = "0fbd558d-6716-4182-9669-d1b1fb2c2dfe"
     private val initial = listOf(EtaMessage("user", "Original task"),

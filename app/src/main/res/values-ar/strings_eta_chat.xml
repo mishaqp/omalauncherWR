@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">بلغت الحد الأقصى لعدد المسودات. امسح مسودة لم تعد بحاجة إليها، ثم احفظ هذه المسودة مرة أخرى.</string>
     <string name="eta_chat_discard_draft_question">هل تريد مسح هذه المسودة بما فيها الرسائل قيد الانتظار والمرفقات؟</string>
     <string name="eta_chat_read_retry">تعذّر تحميل جميع بيانات المحادثة. أعد المحاولة لتتمكن من التعديل.</string>
+    <string name="eta_codex_context_used">سياق Codex · تم استخدام %1$d%%</string>
 </resources>

@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">Du hast die maximale Anzahl an Entwürfen erreicht. Lösche einen nicht mehr benötigten Entwurf und speichere diesen erneut.</string>
     <string name="eta_chat_discard_draft_question">Diesen Entwurf samt Nachrichten in der Warteschlange und Anhängen löschen?</string>
     <string name="eta_chat_read_retry">Die Chatdaten konnten nicht vollständig geladen werden. Versuche es erneut, um sie bearbeiten zu können.</string>
+    <string name="eta_codex_context_used">Codex-Kontext · %1$d%% belegt</string>
 </resources>

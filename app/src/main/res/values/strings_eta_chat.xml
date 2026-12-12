@@ -362,4 +362,5 @@
     <string name="eta_chat_draft_limit">Draft limit reached. Clear an unused draft and save this one again.</string>
     <string name="eta_chat_discard_draft_question">Clear this draft, including queued messages and attachments?</string>
     <string name="eta_chat_read_retry">Could not load all chat data. Retry to enable editing.</string>
+    <string name="eta_codex_context_used">Codex context · %1$d%% used</string>
 </resources>

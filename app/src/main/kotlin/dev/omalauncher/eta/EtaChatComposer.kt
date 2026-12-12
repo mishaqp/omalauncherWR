@@ -83,10 +83,13 @@ internal fun EtaAgentChatInputBar(
     val waiting = model.localApproval != null
     val status = if (model.running) etaLiveWorkStatus(plan, run, model.cards, waiting, model.streamed.isNotBlank()).text() else null
     val showReport = status != null && detailsExpanded
+    val usage = model.codexContext.percent?.takeIf { showReport || it >= 70 }
+    val compacting = model.compactingInCodex
     val detailsScroll = rememberScrollState()
     val draftExtrasDp = (if (reuseReference) 74f else 0f) + (if (hasAttachments) 52f else 0f) +
         (if (showAttachmentNotice) 22f * density.fontScale else 0f) + (if (model.steerNotice != null) 23f * density.fontScale else 0f) +
         (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
+        (if (usage != null) 22f * density.fontScale else 0f) +
         (if (importing || overLimit && editing) 24f * density.fontScale else 0f)
     val shape = RoundedCornerShape(22.dp)
 
@@ -113,6 +116,11 @@ internal fun EtaAgentChatInputBar(
                 .padding(horizontal = 4.dp, vertical = 2.dp),
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = detailsHeight.dp).verticalScroll(detailsScroll)) {
+                if (usage != null) {
+                    EtaText(stringResource(R.string.eta_codex_context_used, usage),
+                        Modifier.padding(start = 9.dp, top = 4.dp), size = 12,
+                        color = if (model.codexContext.high) colors.danger else colors.secondary)
+                }
                 if (status != null && detailsExpanded) {
                     Column(
                         Modifier.fillMaxWidth().padding(bottom = 5.dp).clip(RoundedCornerShape(14.dp))
@@ -179,12 +187,12 @@ internal fun EtaAgentChatInputBar(
                     overLimit = value.length > ETA_PROMPT_LIMIT
                     if (!overLimit) model.updateDraft(value, fromTyping = true)
                 },
-                enabled = canInput,
+                enabled = canInput || compacting,
                 modifier = Modifier.weight(1f, fill = false).fillMaxWidth().onFocusChanged {
                     focused = it.isFocused
                     if (!focused) expanded = false
                 },
-                textStyle = TextStyle(color = if (canInput) colors.text else colors.secondary, fontSize = 14.sp, lineHeight = 23.sp),
+                textStyle = TextStyle(color = if (canInput || compacting) colors.text else colors.secondary, fontSize = 14.sp, lineHeight = 23.sp),
                 cursorBrush = SolidColor(colors.accent),
                 minLines = if (expanded) minOf(lines, 5) else 1,
                 maxLines = lines,
@@ -200,8 +208,11 @@ internal fun EtaAgentChatInputBar(
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
-                if (!model.running) EtaModelControl(model, Modifier.weight(1f), onConfigure)
-                if (editing && !compact && model.supportsImages && !model.running) {
+                if (compacting) {
+                    EtaText(stringResource(R.string.eta_context_codex_compact_running),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
+                } else if (!model.running) EtaModelControl(model, Modifier.weight(1f), onConfigure)
+                if (editing && !compact && model.supportsImages && !model.running && !compacting) {
                     EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
                 }
                 if (editing && (expanded || etaComposerLineLimit(available, density.fontScale, true, extras) > lines)) {
@@ -220,7 +231,9 @@ internal fun EtaAgentChatInputBar(
                         detailsExpanded = !detailsExpanded
                     }
                 }
-                EtaComposerSend(model, canInput, clarify)
+                if (compacting) {
+                    EtaIconButton(EtaIcon.Stop, stringResource(R.string.files_cancel), onClick = model::cancelCodexCompaction)
+                } else EtaComposerSend(model, canInput, clarify)
             }
         }
     }

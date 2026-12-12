@@ -170,6 +170,8 @@ internal class EtaChatModel(
         private set
     var saving by mutableStateOf(false)
         private set
+    var codexContext by mutableStateOf(EtaCodexContext())
+        private set
     var compactingInCodex by mutableStateOf(false)
         private set
     @get:StringRes
@@ -426,6 +428,7 @@ internal class EtaChatModel(
                 revision = committed.revision
                 if (localChat?.threadId != null) discardWarmCodex()
                 localChat = localChat?.copy(threadId = null)
+                codexContext = EtaCodexContext()
                 codexCompactionResult = null
                 referenceOverride = false
                 checkpointImages = emptyList()
@@ -463,6 +466,7 @@ internal class EtaChatModel(
         val folder = workspace
         saving = true
         codexCompactionResult = null
+        codexContext = codexContext.copy(attempted = true)
         compactingInCodex = true
         codexCompactionJob = viewModelScope.launch {
             suspend fun verifyHistory() {
@@ -475,6 +479,7 @@ internal class EtaChatModel(
                 verifyHistory()
                 console.compactCodex(sessionId, thread, folder, local.restoreCliPermissions, local.fullArchAccess)
                 verifyHistory()
+                codexContext = codexContext.copy(percent = null)
                 result = R.string.eta_context_codex_compact_done
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -797,6 +802,7 @@ internal class EtaChatModel(
     private fun replaceConsole(selected: EtaConsoleAgent?, settings: EtaConsoleSettings = EtaConsoleSettings()) {
         discardWarmCodex()
         localChat = selected?.let { EtaLocalChat(agent = it, settings = settings) }
+        codexContext = EtaCodexContext()
         notice = null
         steerNotice = null
         resetConsoleOptions()
@@ -842,6 +848,7 @@ internal class EtaChatModel(
                     localChat = if (id == null) local.copy(settings = settings) else {
                         withinStore { store.archive.setLocalOptions(id, expected, settings) }.getOrThrow()
                     }
+                    if (local.settings.model != settings.model) codexContext = EtaCodexContext()
                 } else if (id == null) {
                     replaceConsole(agent, settings)
                 } else {
@@ -954,6 +961,7 @@ internal class EtaChatModel(
         viewModelScope.launch {
             try {
                 localChat = withinStore { store.archive.setLocalOptions(id, expected, settings) }.getOrThrow()
+                if (local.settings.model != settings.model) codexContext = EtaCodexContext()
                 onSaved()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -1281,7 +1289,7 @@ internal class EtaChatModel(
     }
 
     fun updateDraft(value: String, fromTyping: Boolean = false) {
-        if (!canEditAttachments || value.length > ETA_PROMPT_LIMIT) return
+        if ((!canEditAttachments && !compactingInCodex) || value.length > ETA_PROMPT_LIMIT) return
         draft = value
         if (!fromTyping || !visible || !canChooseOptions || !archAvailable || value.isBlank()) return
         val local = localChat?.takeIf { it.agent == EtaConsoleAgent.Codex } ?: return
@@ -1695,6 +1703,7 @@ internal class EtaChatModel(
         runJob = viewModelScope.launch {
             var liveReply: EtaLocalReplyStream? = null
             var precedingLocalText = ""
+            var contextReported = false
             var persisted = prior
             var runRevision: String? = null
             var outcome = EtaRunOutcome.Failed
@@ -1909,6 +1918,7 @@ internal class EtaChatModel(
                                                     store.archive.replaceMissingCodexThread(id, runRevision, originalLocal, folder, thread)
                                                 }
                                             }
+                                            codexContext = EtaCodexContext()
                                             localChat = originalLocal.copy(threadId = thread)
                                         }
                                     }
@@ -1918,8 +1928,11 @@ internal class EtaChatModel(
                                     activeLocalTurn = true
                                     imageReceived()
                                 }
-                                EtaLocalCodexEvent.TurnAccepted -> if (resuming && oldNetworkInterrupted) {
-                                    archiveOperation { store.archive.confirmCodexResume(id, runRevision) }
+                                EtaLocalCodexEvent.TurnAccepted -> {
+                                    if (localCodex) codexContext = codexContext.copy(percent = null)
+                                    if (resuming && oldNetworkInterrupted) {
+                                        archiveOperation { store.archive.confirmCodexResume(id, runRevision) }
+                                    }
                                 }
                                 is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent,
                                 EtaLocalCodexEvent.ModelActivity -> Unit
@@ -1962,6 +1975,10 @@ internal class EtaChatModel(
                                         replyStream.append(event.delta)
                                         if (telemetry?.phase != EtaPhase.FirstText) telemetry = telemetry?.copy(phase = EtaPhase.FirstText)
                                     }
+                                }
+                                is EtaLocalCodexEvent.ContextUsage -> if (localCodex) {
+                                    codexContext = codexContext.observe(event.percent)
+                                    contextReported = true
                                 }
                                 is EtaLocalCodexEvent.PlanUpdated -> if (!visualOnly) {
                                     val next = event.steps.takeIf { it.isNotEmpty() }?.let { steps ->
@@ -2312,7 +2329,15 @@ internal class EtaChatModel(
                         }
                     }
                     if (nextQueue != null && visible && telemetry?.began == submittedAt &&
-                        queuedMessage == nextQueue && savedDraft?.queued == nextQueue) send(resumeSaved = false, queued = nextQueue)
+                        queuedMessage == nextQueue && savedDraft?.queued == nextQueue) {
+                        send(resumeSaved = false, queued = nextQueue)
+                    } else if (localCodex && codexContext.shouldCompact(
+                            fresh = contextReported && telemetry?.began == submittedAt && revision == runRevision,
+                            idle = canCompactInCodex && networkStatus != EtaNetworkStatus.Offline,
+                            visible = visible,
+                            pending = queuedMessage != null || draft.isNotBlank() || attachments.isNotEmpty() || quote != null,
+                            outcome = outcome,
+                        )) compactInCodex()
                 }
             }
         }
@@ -2385,6 +2410,7 @@ internal class EtaChatModel(
         boundProfileKey = snapshot.profileKey
         workspace = snapshot.workspace
         localChat = snapshot.localCodex
+        codexContext = EtaCodexContext()
         resetConsoleOptions()
         hasInterruptedRun = snapshot.inFlight
         codexNetworkInterrupted = snapshot.codexNetworkInterrupted

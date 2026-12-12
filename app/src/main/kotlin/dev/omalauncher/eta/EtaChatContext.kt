@@ -5,6 +5,28 @@ import org.json.JSONObject
 internal const val ETA_CONTEXT_BRIEF_ROLE = "context_brief"
 internal const val ETA_CONTEXT_BRIEF_LIMIT = ETA_PROMPT_LIMIT
 
+private const val ETA_CODEX_AUTO_COMPACT_PERCENT = 85
+
+internal fun etaCodexContextPercent(usage: JSONObject?): Int? {
+    fun count(value: Any?): Long? = when (value) {
+        is Int -> value.toLong()
+        is Long -> value
+        else -> null
+    }
+    val window = count(usage?.opt("modelContextWindow"))?.takeIf { it > 0 } ?: return null
+    val used = count(usage?.optJSONObject("last")?.opt("totalTokens"))?.takeIf { it >= 0 } ?: return null
+    return (used * 100.0 / window).toInt().coerceAtMost(100)
+}
+
+internal data class EtaCodexContext(val percent: Int? = null, val attempted: Boolean = false) {
+    val high get() = percent != null && percent >= ETA_CODEX_AUTO_COMPACT_PERCENT
+
+    fun observe(next: Int?) = EtaCodexContext(next, attempted && next != null && next >= ETA_CODEX_AUTO_COMPACT_PERCENT)
+
+    fun shouldCompact(fresh: Boolean, idle: Boolean, visible: Boolean, pending: Boolean, outcome: EtaRunOutcome) =
+        fresh && idle && visible && !pending && outcome == EtaRunOutcome.Completed && high && !attempted
+}
+
 internal data class EtaContextWindow(val brief: String?, val rows: List<EtaMessage>)
 
 internal fun etaContextWindow(rows: List<EtaMessage>): EtaContextWindow {

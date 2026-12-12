@@ -39,6 +39,35 @@ class EtaLocalCodexProtocolTest {
     private fun item(method: String, vararg fields: Pair<String, Any>) = read("item/$method", scoped("item" to obj(*fields)))
     private fun finished(status: String) = read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to turn, "status" to status)))
 
+    private fun usage(used: Any, window: Any, id: String = turn, owner: String = thread) =
+        read("thread/tokenUsage/updated", obj("threadId" to owner, "turnId" to id, "tokenUsage" to
+            obj("modelContextWindow" to window, "last" to obj("totalTokens" to used), "total" to obj("totalTokens" to 900_000))))
+
+    @Test fun contextMeterUsesOnlyTheActiveTurnAndLastRequest() {
+        running()
+        assertTrue(usage(850, 1000, owner = "other").isEmpty())
+        assertTrue(usage(850, 1000, id = "other").isEmpty())
+        assertTrue(usage(850, JSONObject.NULL).isEmpty())
+        assertTrue(usage(-1, 1000).isEmpty())
+        assertTrue(usage("850", 1000).isEmpty())
+        assertTrue(usage(1, 0).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.ContextUsage(84)), usage(849, 1000))
+        assertEquals(listOf(EtaLocalCodexEvent.ContextUsage(100)), usage(1050, 1000))
+        assertEquals(listOf(EtaLocalCodexEvent.ContextUsage(null)),
+            item("completed", "id" to "compact", "type" to "contextCompaction"))
+        finished("completed")
+        assertTrue(usage(890, 1000).isEmpty())
+    }
+
+    @Test fun earlyUsageWaitsForTheTurnAcknowledgement() {
+        ready()
+        link.turn("hello", emptyList())
+        assertTrue(usage(990, 1000, "old").isEmpty())
+        assertTrue(usage(850, 1000).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.ContextUsage(85)),
+            reply(wire.last().get("id"), obj("turn" to obj("id" to turn))))
+    }
+
     @Test fun onlyAnExplicitMissingRolloutCanReplaceTheThread() {
         open(thread)
         val error = obj("code" to -32600, "message" to "no rollout found for thread id $thread")

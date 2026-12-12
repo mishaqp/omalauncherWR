@@ -149,6 +149,10 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (model.hasCodexContext) item {
+                model.codexContext.percent?.let { percent ->
+                    EtaText(stringResource(R.string.eta_codex_context_used, percent), size = 13,
+                        color = if (model.codexContext.high) etaUi.danger else etaUi.secondary)
+                }
                 EtaActionRow(stringResource(R.string.eta_context_codex_compact), EtaIcon.Collapse,
                     detail = stringResource(R.string.eta_context_codex_compact_explain), enabled = model.canCompactInCodex) {
                     problem = null

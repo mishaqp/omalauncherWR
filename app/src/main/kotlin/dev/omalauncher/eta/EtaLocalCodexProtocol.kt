@@ -17,6 +17,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class SteerResult(val receiptId: String, val accepted: Boolean?) : EtaLocalCodexEvent
     data class Ready(val threadId: String, val modelId: String? = null, val qwenOpen: EtaQwenSessionOpen? = null) : EtaLocalCodexEvent
     data class Text(val delta: String) : EtaLocalCodexEvent
+    data class ContextUsage(val percent: Int?) : EtaLocalCodexEvent
     data class PlanUpdated(val steps: List<EtaPlanStep>) : EtaLocalCodexEvent
     data class Activity(
         val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val toolId: String? = null,
@@ -600,6 +601,9 @@ internal class EtaLocalCodexProtocol(
         }
         if (!matches) return emptyList()
         return when (method) {
+            TOKEN_USAGE -> if (stopping) emptyList() else listOfNotNull(
+                etaCodexContextPercent(params.optJSONObject("tokenUsage"))?.let(EtaLocalCodexEvent::ContextUsage),
+            )
             "turn/plan/updated" -> if (stopping) emptyList() else listOfNotNull(
                 decodeEtaPlanSteps(params.optJSONArray("plan"), "step", "inProgress")?.let(EtaLocalCodexEvent::PlanUpdated),
             )
@@ -644,6 +648,7 @@ internal class EtaLocalCodexProtocol(
     private fun itemUpdate(item: JSONObject, done: Boolean): List<EtaLocalCodexEvent> {
         val id = identifier(item, "id") ?: return emptyList()
         val kind = item.optString("type")
+        if (kind == "contextCompaction" && done) return listOf(EtaLocalCodexEvent.ContextUsage(null))
         if (kind == "reasoning") return if (done) emptyList() else modelActivity()
         if (kind == "agentMessage") {
             if (item.optString("phase") == "final_answer") finalItem = id
@@ -928,10 +933,11 @@ internal class EtaLocalCodexProtocol(
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
         const val REASONING_DELTA = "item/reasoning/summaryTextDelta"
+        const val TOKEN_USAGE = "thread/tokenUsage/updated"
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")
         val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
-        val TURN_EVENTS = APPROVALS + setOf("turn/started", "turn/plan/updated", "item/agentMessage/delta",
+        val TURN_EVENTS = APPROVALS + setOf(TOKEN_USAGE, "turn/started", "turn/plan/updated", "item/agentMessage/delta",
             REASONING_DELTA, "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")
     }
