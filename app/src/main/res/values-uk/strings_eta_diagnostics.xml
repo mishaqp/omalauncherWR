@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Постійні журнали завдань</string>
     <string name="eta_diagnostics_logs_detail">На пристрої зберігаються останні %1$d завдань. Вимкнення журналу зупиняє нові записи, зберігаючи наявні.</string>
     <string name="eta_diagnostics_include_logs">Додати збережені журнали (%1$d)</string>
-    <string name="eta_diagnostics_privacy">У ZIP лише версії, стани завдань, коди помилок і заміри часу.</string>
+    <string name="eta_diagnostics_privacy">ZIP містить версії, стани, коди помилок, виміри часу, типи дій і знеособлену позначку сеансу. Повідомлення, команди й шляхи до файлів виключено.</string>
     <string name="eta_diagnostics_preview">Переглянути вміст ZIP</string>
     <string name="eta_diagnostics_empty">Даних діагностики ще немає.</string>
     <string name="eta_diagnostics_share">Поділитися ZIP</string>

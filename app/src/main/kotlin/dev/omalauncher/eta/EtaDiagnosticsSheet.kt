@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,7 +69,12 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit) {
     }
     val current = snapshot
     val export = remember(current, includeLogs) { current?.selected(includeLogs) }
-    val contents = remember(export, preview) { if (preview) export?.files() else null }
+    var contents by remember(export, preview) { mutableStateOf<Map<String, List<String>>?>(null) }
+    LaunchedEffect(export, preview) {
+        if (preview && export != null) {
+            contents = withContext(Dispatchers.Default) { export.files().mapValues { it.value.chunked(4096) } }
+        }
+    }
 
     EtaMobileSheet(shareTitle, onClose = onClose, onBack = onBack, secure = true) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -118,12 +123,12 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit) {
                 }
             }
             error?.let { resource -> item { EtaText(stringResource(resource), size = 13, color = colors.danger) } }
-            contents?.forEach { (name, data) -> item(key = name) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    EtaText(name, size = 13, strong = true)
-                    SelectionContainer { EtaText(data, size = 12, color = colors.secondary) }
+            contents?.forEach { (name, chunks) ->
+                item(key = name) { EtaText(name, size = 13, strong = true) }
+                items(chunks) { chunk ->
+                    SelectionContainer { EtaText(chunk, size = 12, color = colors.secondary) }
                 }
-            } }
+            }
         }
         EtaPill(stringResource(R.string.eta_diagnostics_share), enabled = export?.hasContent == true && !busy, primary = true,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {

@@ -1865,6 +1865,11 @@ internal class EtaChatModel(
             var conflict = false
             var acceptedConfig = current
             val localTiming = originalLocal?.let { EtaLocalRunTiming(initialTelemetry.codex) }
+            val trace = EtaRunTrace(submittedAt)
+            suspend fun tagSession(agent: String, session: String) {
+                val tag = withinStore { etaSessionTag(store.privateFiles("diagnostics-v1"), agent, session) }.getOrNull()
+                telemetry = telemetry?.copy(sessionTag = tag)
+            }
             val submission = if (originalLocal != null && consumeComposer) EtaLocalSubmission(originalDraft) else null
             var readyForPrompt = false
             var localFailure: String? = null
@@ -1942,6 +1947,7 @@ internal class EtaChatModel(
             fun waitingForUser(waiting: Boolean) {
                 if (localTiming != null) {
                     val now = SystemClock.elapsedRealtime()
+                    trace.waiting(waiting, now)
                     localTiming.waitingForUser(waiting, now)
                     publishTiming()
                 }
@@ -2069,6 +2075,7 @@ internal class EtaChatModel(
                         onEvent = { event, replacedThread ->
                             val previousTelemetry = telemetry
                             val receivedAt = SystemClock.elapsedRealtime()
+                            trace.record(event, receivedAt)
                             if (localTiming?.record(event, receivedAt) == true) publishTiming()
                             if (readyForPrompt && submission?.pending == true) {
                                 submission.consume(event, composerSnapshot() ?: EtaDraft())?.let {
@@ -2100,6 +2107,7 @@ internal class EtaChatModel(
                                             localChat = originalLocal.copy(threadId = thread)
                                         }
                                     }
+                                    tagSession(originalLocal.agent.bin, thread)
                                     telemetry = telemetry?.copy(round = 1, phase = EtaPhase.Requesting)
                                     readyForPrompt = true
                                 }
@@ -2179,7 +2187,12 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Activity -> {
                                     imageReceived()
                                     val label = scrub(event.kind).etaTextPrefix(96).ifBlank { originalLocal.agent.bin }
-                                    val detail = scrub(event.detail).etaTextPrefix(900)
+                                    val detail = when {
+                                        event.kind == "commandExecution" -> event.classification.category.wire
+                                        event.kind == "mcpToolCall" && event.classification.category != EtaToolCategory.Other ->
+                                            event.classification.category.wire
+                                        else -> scrub(event.detail).etaTextPrefix(900)
+                                    }
                                     val toolId = event.toolId?.let(::scrub)
                                     recordStep(label, completed = event.completed && !event.failed)
                                     val status = when {
@@ -2189,7 +2202,7 @@ internal class EtaChatModel(
                                     }
                                     markTool(label, status, detail, toolId)
                                     recordEvidence(label, status, toolId, event.paths)
-                                    if (!event.completed) telemetry = telemetry?.copy(phase = EtaPhase.Tools,
+                                    telemetry = telemetry?.copy(phase = EtaPhase.Tools, trace = trace.snapshot(),
                                         toolCount = cards.count { it.status == EtaToolStatus.Running })
                                 }
                                 is EtaLocalCodexEvent.Limited -> {
@@ -2321,6 +2334,7 @@ internal class EtaChatModel(
                     streamed = ""
                 }
                 checkpoint(withPrompt, images = freshReference, initial = true)
+                tagSession(requestConfig.provider.name, id)
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
                     confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
@@ -2333,6 +2347,8 @@ internal class EtaChatModel(
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
                         val previousTelemetry = telemetry
+                        trace.record(event, SystemClock.elapsedRealtime())
+                        if (event is EtaEvent.ToolStarted || event is EtaEvent.ToolFinished) telemetry = telemetry?.copy(trace = trace.snapshot())
                         when (event) {
                             is EtaEvent.Progress -> telemetry = telemetry?.let { prior ->
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
@@ -2511,7 +2527,9 @@ internal class EtaChatModel(
                     unsavedSteer?.let { steerNotice = R.string.eta_console_steer_unsaved }
                     streamed = ""
                     val endedAt = SystemClock.elapsedRealtime()
-                    telemetry = telemetry?.copy(ended = endedAt, outcome = outcome)
+                    val timings = trace.finish(endedAt)
+                    telemetry = telemetry?.copy(ended = endedAt, outcome = outcome, trace = timings,
+                        toolActivity = EtaToolActivityTime(timings.toolsMs).takeIf { timings.toolCount > 0 } ?: telemetry?.toolActivity)
                     val issue = diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }
                     if (hasInterruptedRun && !conflict && !visualOnly &&
                         etaCodexLimitHandoff(originalLocal?.agent, current?.provider, issue, outcome)) {

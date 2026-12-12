@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Ghi nhật ký tác vụ liên tục</string>
     <string name="eta_diagnostics_logs_detail">Lưu %1$d tác vụ gần nhất trên thiết bị này. Tắt ghi nhật ký sẽ ngừng thêm mục mới và giữ các mục hiện có.</string>
     <string name="eta_diagnostics_include_logs">Bao gồm nhật ký đã lưu (%1$d)</string>
-    <string name="eta_diagnostics_privacy">Tệp ZIP chỉ chứa thông tin phiên bản, trạng thái, mã lỗi và thời gian.</string>
+    <string name="eta_diagnostics_privacy">ZIP gồm phiên bản, trạng thái, mã lỗi, thời gian, loại công cụ và mã phiên giả danh. Không chứa tin nhắn, lệnh hay đường dẫn.</string>
     <string name="eta_diagnostics_preview">Xem trước nội dung ZIP</string>
     <string name="eta_diagnostics_empty">Chưa có dữ liệu chẩn đoán tác vụ.</string>
     <string name="eta_diagnostics_share">Chia sẻ ZIP</string>

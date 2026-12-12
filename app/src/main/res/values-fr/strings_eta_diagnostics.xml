@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Journal continu des exécutions</string>
     <string name="eta_diagnostics_logs_detail">Conserve les %1$d dernières exécutions sur cet appareil. La désactivation arrête l’enregistrement et conserve les entrées existantes.</string>
     <string name="eta_diagnostics_include_logs">Inclure les journaux enregistrés (%1$d)</string>
-    <string name="eta_diagnostics_privacy">Le ZIP contient uniquement les versions, les états, les codes d’erreur et les durées.</string>
+    <string name="eta_diagnostics_privacy">Le ZIP contient les versions, états, codes d’erreur, durées, catégories d’outils et un identifiant de session pseudonyme. Les messages, commandes et chemins sont exclus.</string>
     <string name="eta_diagnostics_preview">Voir le contenu du ZIP</string>
     <string name="eta_diagnostics_empty">Aucun diagnostic disponible pour le moment.</string>
     <string name="eta_diagnostics_share">Partager le ZIP</string>

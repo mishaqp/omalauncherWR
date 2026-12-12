@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Постоянные логи задач</string>
     <string name="eta_diagnostics_logs_detail">На устройстве хранятся последние %1$d задач. После выключения журнала новые записи не добавляются, а старые сохраняются.</string>
     <string name="eta_diagnostics_include_logs">Включить сохранённые логи (%1$d)</string>
-    <string name="eta_diagnostics_privacy">В ZIP только сведения о версиях, состояния задач, коды ошибок и замеры времени.</string>
+    <string name="eta_diagnostics_privacy">В ZIP входят версии, состояния, коды ошибок, замеры времени, типы действий и обезличенная метка сессии. Сообщения, команды и пути к файлам исключены.</string>
     <string name="eta_diagnostics_preview">Показать содержимое ZIP</string>
     <string name="eta_diagnostics_empty">Диагностики задач пока нет.</string>
     <string name="eta_diagnostics_share">Поделиться ZIP</string>

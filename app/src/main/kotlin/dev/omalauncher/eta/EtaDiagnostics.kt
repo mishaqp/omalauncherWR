@@ -143,10 +143,13 @@ internal data class EtaDiagnosticRun(
     val screenCalls: Int? = null,
     val launch: EtaConsoleLaunch? = null,
     val filesReadyMs: Long? = null,
+    val sessionTag: String? = null,
+    val trace: EtaTraceSnapshot? = null,
 ) {
     fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
         .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
         .put("phase", phase.name).putOpt("outcome", outcome?.name).putOpt("issue", issue?.name)
+        .putOpt("session_tag", etaValidSessionTag(sessionTag)).putOpt("activity", trace?.json())
         .putOpt("screen_stage", screenStage?.name).putOpt("screen_calls", screenCalls)
         .put("elapsed_ms", elapsedMs).putOpt("agent_ready_ms", readyMs).putOpt("first_reply_ms", firstReplyMs)
         .putOpt("tool_activity_ms", toolMs).putOpt("qwen_open", qwenRoute?.method)
@@ -176,7 +179,8 @@ internal data class EtaDiagnosticRun(
                 telemetry.retryIssue, codex?.open, stamp((telemetry.firstCliActivity ?: codex?.firstModelActivity).takeIf { cli != null }),
                 codex?.lastRetryConnection, codex?.failureConnection,
                 telemetry.screenStage, telemetry.round.coerceIn(0, ETA_REVIEW_CALLS).takeIf { telemetry.screenStage != null },
-                telemetry.cliLaunch.takeIf { cli != null }, stamp(telemetry.filesReady).takeIf { cli != null })
+                telemetry.cliLaunch.takeIf { cli != null }, stamp(telemetry.filesReady).takeIf { cli != null },
+                etaValidSessionTag(telemetry.sessionTag), telemetry.trace)
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -208,7 +212,8 @@ internal data class EtaDiagnosticRun(
                 EtaCodexConnectionError.decode(json.opt("last_retry_code"), json.opt("last_retry_http_status")).takeIf { codex && retries > 0 },
                 EtaCodexConnectionError.decode(json.opt("failure_code"), json.opt("failure_http_status")).takeIf { codex },
                 stage, json.optInt("screen_calls", 0).coerceIn(0, ETA_REVIEW_CALLS).takeIf { stage != null },
-                launch(), millis("files_ready_ms").takeIf { cli != null })
+                launch(), millis("files_ready_ms").takeIf { cli != null },
+                etaValidSessionTag(json.opt("session_tag")), json.optJSONObject("activity")?.let(EtaTraceSnapshot::decode))
         }
     }
 }
@@ -221,7 +226,16 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
 
     fun read(): Pair<Boolean, List<EtaDiagnosticRun>> = files.locked {
         val state = readState()
-        state.recording to state.entries.map(Entry::run)
+        state.recording to state.entries.map { entry ->
+            val summary = entry.run.trace
+            if (summary == null || summary.toolCount == 0) entry.run else {
+                val trace = runCatching {
+                    val bytes = files.read("trace-${entry.key}.json", MAX_TRACE_BYTES) ?: return@runCatching null
+                    EtaTraceSnapshot.decode(JSONObject(bytes.decodeToString(throwOnInvalidSequence = true)))
+                }.getOrNull()
+                if (trace != null && trace.copy(calls = emptyList()) == summary) entry.run.copy(trace = trace) else entry.run
+            }
+        }
     }
 
     fun setRecording(recording: Boolean) = files.locked {
@@ -233,9 +247,20 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
         val current = readState()
         if (!current.recording) return@locked
         val index = current.entries.indexOfFirst { it.key == key }
-        val entry = Entry(key, run)
+        val trace = run.trace
+        if (trace != null && trace.calls.isNotEmpty()) {
+            val bytes = trace.json().toString().encodeToByteArray()
+            check(bytes.size <= MAX_TRACE_BYTES)
+            files.write("trace-$key.json", bytes)
+        }
+        val entry = Entry(key, run.copy(trace = trace?.copy(calls = emptyList())))
         val entries = if (index < 0) current.entries + entry else current.entries.toMutableList().apply { set(index, entry) }
-        save(current.copy(entries = entries.takeLast(ETA_DIAGNOSTIC_LOG_LIMIT)))
+        val kept = entries.takeLast(ETA_DIAGNOSTIC_LOG_LIMIT)
+        save(current.copy(entries = kept))
+        if (index < 0) {
+            val names = kept.mapTo(mutableSetOf()) { "trace-${it.key}.json" }
+            for (file in files.names()) if (file.startsWith("trace-") && file.endsWith(".json") && file !in names) files.delete(file)
+        }
     }
 
     private fun readState(): State {
@@ -260,7 +285,8 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
     }
 
     private companion object {
-        const val MAX_BYTES = 48 * 1024
+        const val MAX_BYTES = 160 * 1024
+        const val MAX_TRACE_BYTES = 64 * 1024
     }
 }
 
@@ -334,12 +360,16 @@ internal object EtaDiagnostics {
     }
 
     class Run internal constructor(private val journal: EtaDiagnosticJournal, private val key: UUID, private var previous: EtaDiagnosticRun) {
+        private var lastSaveMs = 0L
+
         fun update(telemetry: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) {
             val current = capture(previous.cli, previous.api, telemetry, issue)
             if (current == previous || current.outcome == null &&
                 current.copy(elapsedMs = previous.elapsedMs, toolMs = previous.toolMs) == previous) return
             previous = current
             synchronized(lock) { if (latest?.first == key) latest = key to current }
+            if (current.outcome == null && current.trace != null && current.elapsedMs - lastSaveMs < 2_000) return
+            lastSaveMs = current.elapsedMs
             save(journal, key, current)
         }
     }

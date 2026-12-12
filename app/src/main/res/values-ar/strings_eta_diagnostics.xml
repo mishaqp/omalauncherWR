@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">السجل المستمر للتشغيل</string>
     <string name="eta_diagnostics_logs_detail">يحتفظ الجهاز بآخر %1$d من عمليات التشغيل. يؤدي إيقاف التسجيل إلى وقف الإدخالات الجديدة مع الاحتفاظ بالسجلات الحالية.</string>
     <string name="eta_diagnostics_include_logs">تضمين السجلات المحفوظة (%1$d)</string>
-    <string name="eta_diagnostics_privacy">يحتوي ملف ZIP على معلومات الإصدار وحالات التشغيل ورموز الأخطاء والأزمنة فقط.</string>
+    <string name="eta_diagnostics_privacy">يتضمن ملف ZIP الإصدارات والحالات ورموز الأخطاء والتوقيتات وفئات الأدوات ومعرّفًا مستعارًا للجلسة. لا يشمل الرسائل أو الأوامر أو المسارات.</string>
     <string name="eta_diagnostics_preview">معاينة محتويات ZIP</string>
     <string name="eta_diagnostics_empty">لا تتوفر بيانات تشخيصية بعد.</string>
     <string name="eta_diagnostics_share">مشاركة ملف ZIP</string>

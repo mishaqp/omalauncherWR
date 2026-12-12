@@ -235,6 +235,71 @@ class EtaDiagnosticsTest {
         assertFalse(untrusted.has("last_retry_http_status"))
     }
 
+    @Test fun sessionTagsAreStableOnlyWithinTheSameAgentAndInstallation() {
+        val files = MemoryFiles()
+        val actual = "codex-original-secret-thread"
+        val tag = etaSessionTag(files, "codex", actual)
+        assertEquals(24, tag.length)
+        assertEquals(tag, etaSessionTag(files, "codex", actual))
+        assertFalse(tag == etaSessionTag(files, "qwen", actual))
+        assertFalse(tag == etaSessionTag(files, "codex", "next"))
+        assertFalse(tag == etaSessionTag(MemoryFiles(), "codex", actual))
+        val data = report(request.copy(sessionTag = tag)).json()
+        assertFalse(data.toString().contains(actual))
+        assertEquals(tag, EtaDiagnosticRun.decode(data)?.sessionTag)
+        assertNull(EtaDiagnosticRun.decode(data.put("session_tag", actual))?.sessionTag)
+        assertFalse(report(request.copy(sessionTag = actual)).json().has("session_tag"))
+    }
+
+    @Test fun timelineIsRedactedAndRoundTripsThroughContinuousRecordingAndZipExport() {
+        val files = MemoryFiles()
+        val journal = EtaDiagnosticJournal(files)
+        val trace = EtaRunTrace(1000)
+        val read = etaApiToolCategory("arch_read_file", JSONObject().put("path", "/root/private/file"))
+        trace.record(EtaEvent.Progress(1, EtaPhase.Requesting), 1030)
+        repeat(2) { index ->
+            trace.record(EtaEvent.ToolStarted("arch_read_file", classification = read), 1040L + 100 * index)
+            trace.record(EtaEvent.ToolFinished("arch_read_file", EtaToolResult("sensitive content")), 1060L + 100 * index)
+        }
+        val run = report(request.copy(ended = 1300, trace = trace.finish(1300), outcome = EtaRunOutcome.Completed))
+        val key = UUID(12, 31)
+        journal.record(key, run)
+        assertTrue(files.names().isEmpty())
+        journal.setRecording(true)
+        journal.record(key, run)
+        val saved = EtaDiagnosticJournal(files).read().second.single()
+        assertEquals(run, saved)
+        val exported = unpack(EtaDiagnosticExport(saved, listOf(saved)))
+        val data = JSONObject(exported.getValue("last-run.json")).getJSONObject("activity")
+        assertEquals(2, data.getInt("tool_count"))
+        assertEquals(1, data.getInt("repeated_reads"))
+        assertEquals(40L, data.getLong("tools_ms"))
+        assertEquals("read", data.getJSONArray("timeline").getJSONObject(0).getString("action"))
+        for (secret in listOf("private", "sensitive", key.toString(), read.readKeys.single())) {
+            assertFalse(exported.values.any { it.contains(secret) })
+        }
+        files.write("trace-$key.json", "not-json".toByteArray())
+        val summary = journal.read().second.single()
+        assertTrue(summary.trace!!.calls.isEmpty())
+        assertEquals(2, summary.trace!!.toolCount)
+    }
+
+    @Test fun maximumTracesRemainBoundedAndAreEvictedWithTheirOwnRun() {
+        val files = MemoryFiles()
+        val journal = EtaDiagnosticJournal(files)
+        val trace = EtaRunTrace(1)
+        repeat(ETA_TRACE_LIMIT) { i ->
+            trace.tool("call-$i", EtaToolClassification(EtaToolCategory.Verify), false, false, 10L + i)
+            trace.tool("call-$i", EtaToolClassification(EtaToolCategory.Verify), true, false, 11L + i)
+        }
+        val completed = report(request.copy(ended = 3400, trace = trace.finish(2401)))
+        journal.setRecording(true)
+        for (i in 0..ETA_DIAGNOSTIC_LOG_LIMIT) journal.record(UUID(1, i.toLong()), completed)
+        assertFalse("trace-${UUID(1, 0)}.json" in files.names())
+        assertEquals(ETA_DIAGNOSTIC_LOG_LIMIT, files.names().count { it.startsWith("trace-") })
+        assertEquals(List(ETA_DIAGNOSTIC_LOG_LIMIT) { completed }, journal.read().second)
+    }
+
     private fun report(run: EtaRunTelemetry, issue: EtaDiagnosticsIssue? = null) =
         EtaDiagnosticRun.capture("1.19.0-oml.26", 154, 36, EtaConsoleAgent.Qwen, EtaProviderId.CODEX, run, issue)
 

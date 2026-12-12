@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">持续记录运行日志</string>
     <string name="eta_diagnostics_logs_detail">在此设备上保留最近 %1$d 次运行记录。关闭日志后停止添加新记录，保留已有记录。</string>
     <string name="eta_diagnostics_include_logs">包含已保存的日志（%1$d 条）</string>
-    <string name="eta_diagnostics_privacy">ZIP 仅包含版本信息、运行状态、错误代码和耗时。</string>
+    <string name="eta_diagnostics_privacy">ZIP 包含版本、状态、错误代码、耗时、工具类别和化名会话标识，不含消息、命令或文件路径。</string>
     <string name="eta_diagnostics_preview">预览 ZIP 内容</string>
     <string name="eta_diagnostics_empty">还没有运行诊断数据。</string>
     <string name="eta_diagnostics_share">分享 ZIP</string>

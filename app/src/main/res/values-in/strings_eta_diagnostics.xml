@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Log proses berkelanjutan</string>
     <string name="eta_diagnostics_logs_detail">Simpan %1$d proses terakhir di perangkat ini. Menonaktifkan log menghentikan pencatatan baru dan mempertahankan entri yang sudah ada.</string>
     <string name="eta_diagnostics_include_logs">Sertakan log tersimpan (%1$d)</string>
-    <string name="eta_diagnostics_privacy">ZIP hanya berisi informasi versi, status proses, kode kesalahan, dan durasi.</string>
+    <string name="eta_diagnostics_privacy">ZIP memuat versi, status, kode kesalahan, waktu, kategori alat, dan penanda sesi samaran. Pesan, perintah, dan jalur berkas tidak disertakan.</string>
     <string name="eta_diagnostics_preview">Pratinjau isi ZIP</string>
     <string name="eta_diagnostics_empty">Belum ada diagnostik proses.</string>
     <string name="eta_diagnostics_share">Bagikan ZIP</string>

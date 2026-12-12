@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">ثبت پیوستهٔ اجراها</string>
     <string name="eta_diagnostics_logs_detail">%1$d اجرای آخر در این دستگاه نگه‌داری می‌شوند. خاموش کردن ثبت، ورودی‌های جدید را متوقف می‌کند و موارد موجود را نگه می‌دارد.</string>
     <string name="eta_diagnostics_include_logs">افزودن گزارش‌های ذخیره‌شده (%1$d)</string>
-    <string name="eta_diagnostics_privacy">ZIP فقط اطلاعات نسخه، وضعیت اجرا، کد خطا و زمان‌بندی را دارد.</string>
+    <string name="eta_diagnostics_privacy">فایل ZIP شامل نسخه‌ها، وضعیت‌ها، کدهای خطا، زمان‌ها، نوع ابزار و شناسهٔ مستعار نشست است. پیام‌ها، فرمان‌ها و مسیرها ذخیره نمی‌شوند.</string>
     <string name="eta_diagnostics_preview">پیش‌نمایش محتوای ZIP</string>
     <string name="eta_diagnostics_empty">هنوز دادهٔ عیب‌یابی در دسترس نیست.</string>
     <string name="eta_diagnostics_share">اشتراک‌گذاری ZIP</string>

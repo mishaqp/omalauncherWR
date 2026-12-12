@@ -4,7 +4,7 @@
     <string name="eta_diagnostics_logs">Registo contínuo de execuções</string>
     <string name="eta_diagnostics_logs_detail">Guarda as últimas %1$d execuções neste dispositivo. Ao desativar o registo, deixam de ser adicionadas entradas e as existentes são mantidas.</string>
     <string name="eta_diagnostics_include_logs">Incluir os registos guardados (%1$d)</string>
-    <string name="eta_diagnostics_privacy">O ZIP contém apenas versões, estados, códigos de erro e tempos.</string>
+    <string name="eta_diagnostics_privacy">O ZIP inclui versões, estados, códigos de erro, tempos, categorias de ferramentas e um identificador de sessão pseudonimizado. Mensagens, comandos e caminhos são excluídos.</string>
     <string name="eta_diagnostics_preview">Ver o conteúdo do ZIP</string>
     <string name="eta_diagnostics_empty">Ainda não há diagnósticos de execução.</string>
     <string name="eta_diagnostics_share">Partilhar ZIP</string>
