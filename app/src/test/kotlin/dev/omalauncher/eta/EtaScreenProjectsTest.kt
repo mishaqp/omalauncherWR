@@ -32,6 +32,16 @@ class EtaScreenProjectsTest {
     }
     private val projects get() = EtaScreenProjects(vault, folder.root)
 
+    @Test fun followUpUsesOnlyAnOwlReceiptFromThisChat() {
+        val user = EtaMessage("user", "Make a new screen", requestId = id)
+        val reply = EtaMessage("assistant", "Page added · eta-$id.owl")
+        assertNull(etaLatestScreen(listOf(user)))
+        assertNull(etaLatestScreen(listOf(user.copy(requestId = null), reply)))
+        assertNull(etaLatestScreen(listOf(user, reply.copy(text = "Old page.owl"))))
+        assertEquals("eta-$id.owl", etaLatestScreen(listOf(user, reply, EtaMessage("user", "Next"))))
+        assertNull(etaLatestScreen(listOf(user, reply) + List(16) { EtaMessage("user", "Other") }))
+    }
+
     @Test fun bundledExampleCompilesInTheSameSandboxAsGeneratedPages() {
         assertTrue(etaCompileWidgetDraft(ETA_SCREEN_EXAMPLE).isFace)
     }

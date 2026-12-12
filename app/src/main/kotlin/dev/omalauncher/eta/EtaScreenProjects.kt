@@ -6,6 +6,16 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import org.json.JSONObject
 
+internal fun etaLatestScreen(rows: List<EtaMessage>): String? {
+    for ((request, reply) in rows.takeLast(16).zipWithNext().asReversed()) {
+        val id = request.requestId ?: continue
+        if (request.role != "user" || id == "legacy" || !etaConversationIdValid(id)) continue
+        val name = "eta-$id.owl"
+        if (reply.role == "assistant" && name in reply.text) return name
+    }
+    return null
+}
+
 internal fun etaScreenRequestId(name: String): String {
     val id = name.removePrefix("eta-").removeSuffix(".owl")
     require("eta-$id.owl" == name && id != "legacy" && etaConversationIdValid(id))

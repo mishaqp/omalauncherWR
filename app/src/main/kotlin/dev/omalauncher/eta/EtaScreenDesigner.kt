@@ -180,7 +180,7 @@ internal class EtaScreenDesigner(
         busy = true
         scope.launch {
             try {
-                clear()
+                clear(keepReceipt = installed != null)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -191,8 +191,8 @@ internal class EtaScreenDesigner(
         }
     }
 
-    suspend fun clear() {
-        withContext(Dispatchers.IO) { projects.clear(session) }
+    suspend fun clear(keepReceipt: Boolean = false) {
+        if (!keepReceipt) withContext(Dispatchers.IO) { projects.clear(session) }
         draft = null
         record = null
         original = null
@@ -209,7 +209,7 @@ internal class EtaScreenDesigner(
 
 internal fun etaScreenGuide(nodes: String): String = buildString {
     appendLine("A face needs OWL 10 or later. Omit page and order. The launcher places a new face on a free page.")
-    appendLine("Use tileWidth and tileHeight in dp. Keep the bottom clear with screenInset. Minimal example:")
+    appendLine("Use (tileWidth ?? 380) and (tileHeight ?? 800) in dp. Keep the bottom clear with screenInset. Minimal example:")
     appendLine(ETA_SCREEN_EXAMPLE)
     appendLine(nodes.substringBefore("| `Image` |"))
     appendLine(nodes.substringAfter("Every node also takes:", "").etaTextPrefix(4500))

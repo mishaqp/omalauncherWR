@@ -89,7 +89,8 @@ internal fun EtaScreenSheet(model: EtaChatModel, onClose: () -> Unit) {
                 }
                 installed != null -> {
                     EtaText(stringResource(R.string.eta_screen_added, installed), live, size = 14, color = etaUi.success)
-                    EtaPill(stringResource(R.string.eta_chat_status_ready), primary = true, modifier = Modifier.fillMaxWidth()) {
+                    EtaPill(stringResource(R.string.eta_chat_status_ready), enabled = !model.designer.busy,
+                        primary = true, modifier = Modifier.fillMaxWidth()) {
                         model.designer.discard()
                         onClose()
                     }
