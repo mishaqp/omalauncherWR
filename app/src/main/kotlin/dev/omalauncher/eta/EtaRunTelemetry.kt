@@ -69,12 +69,13 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
         if (ended) return false
         when (event) {
             is EtaLocalCodexEvent.CodexOpening -> {
-                if (codex?.open != null) return false
+                if (readyAt != null || codex?.open != null && codex?.retrying != true) return false
                 codex = (codex ?: EtaCodexProgress()).copy(open = event.route)
             }
             is EtaLocalCodexEvent.Ready -> {
                 if (readyAt != null) return false
                 readyAt = now
+                if (codex?.retrying == true) codex = codex?.copy(retrying = false)
                 qwenOpen = event.qwenOpen
             }
             EtaLocalCodexEvent.TurnSent -> {

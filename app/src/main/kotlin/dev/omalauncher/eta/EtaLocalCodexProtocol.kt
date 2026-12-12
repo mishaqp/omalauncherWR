@@ -350,14 +350,13 @@ internal class EtaLocalCodexProtocol(
                 }
                 return listOf(EtaLocalCodexEvent.SteerResult(receipt, accepted))
             }
-            if (call == "thread/resume" && result == null &&
-                message.optJSONObject("error")?.optString("message")?.contains("no rollout found", ignoreCase = true) == true) {
-                return fail("resume_failed")
-            }
             val error = message.optJSONObject("error")
             if (call == COMPACT_START) return compactAcknowledgement(result, error)
             val failure = EtaDiagnosticsIssue.codexRpcError(error)
                 ?: EtaCodexError(EtaDiagnosticsIssue.TurnRejected).takeIf { call == "turn/start" && error != null }
+            if (call == "thread/resume" && !compactionOnly && failure == null && error != null &&
+                error.optString("message").trim().lowercase() in setOf("no rollout found", "no rollout found for thread id $resume",
+                    "no rollout found for thread id: $resume")) return fail("thread_missing")
             val sent = turnWritten(id)
             val events = response(call, result, failure)
             return if (sent == null) events else listOf(sent) + events

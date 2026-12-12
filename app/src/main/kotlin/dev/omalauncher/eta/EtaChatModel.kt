@@ -1883,12 +1883,9 @@ internal class EtaChatModel(
                     }
                     var continuation: String? = null
                     val catalogue = codexTurnCatalogue.takeIf { localCodex }
-                    val final = console.run(id, originalLocal.threadId, if (visualOnly) null else folder,
-                        scrub(instructions), wirePrompt, outgoing,
-                        agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
-                        fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly,
-                        retainCodex = visible, catalogue = catalogue, launcherContext = homeContext.takeIf { localCodex }?.let { scrub(it) },
-                        onEvent = { event ->
+                    val final = etaRunWithCodexRecovery(originalLocal, visualOnly, contextWindow,
+                        homeContext.takeIf { localCodex }?.let { scrub(it) }, { scrub(it) },
+                        onEvent = { event, replacedThread ->
                             val previousTelemetry = telemetry
                             val receivedAt = SystemClock.elapsedRealtime()
                             if (localTiming?.record(event, receivedAt) == true) publishTiming()
@@ -1901,10 +1898,17 @@ internal class EtaChatModel(
                                     val thread = event.threadId
                                     if (originalLocal.settings.model == null && event.modelId != null) consoleDefaultModel = event.modelId
                                     check(originalLocal.agent.validThreadId(thread) &&
-                                        (visualOnly || originalLocal.threadId == null || originalLocal.threadId == thread))
+                                        (visualOnly || originalLocal.threadId == null || originalLocal.threadId == thread ||
+                                            originalLocal.threadId == replacedThread))
                                     if (!visualOnly && localChat?.threadId != thread) {
                                         withContext(NonCancellable) {
-                                            archiveOperation { store.archive.bindLocalThread(id, runRevision, originalLocal.agent, thread) }
+                                            archiveOperation {
+                                                if (replacedThread == null) {
+                                                    store.archive.bindLocalThread(id, runRevision, originalLocal.agent, thread)
+                                                } else {
+                                                    store.archive.replaceMissingCodexThread(id, runRevision, originalLocal, folder, thread)
+                                                }
+                                            }
                                             localChat = originalLocal.copy(threadId = thread)
                                         }
                                     }
@@ -2005,34 +2009,41 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Models, EtaLocalCodexEvent.Compacted -> Unit
                             }
                             telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
-                        }, approve = { question ->
-                            val decision = CompletableDeferred<Boolean>()
-                            approvalDecision = decision
-                            localApproval = question
-                            waitingForUser(true)
-                            try { decision.await() } finally {
-                                if (approvalDecision === decision) {
-                                    approvalDecision = null
-                                    localApproval = null
+                        }) { resumeThread, requestContext, emit ->
+                        console.run(id, resumeThread, if (visualOnly) null else folder,
+                            scrub(instructions), wirePrompt, outgoing,
+                            agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
+                            fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly,
+                            retainCodex = visible, catalogue = catalogue, launcherContext = requestContext,
+                            onEvent = emit, approve = { question ->
+                                val decision = CompletableDeferred<Boolean>()
+                                approvalDecision = decision
+                                localApproval = question
+                                waitingForUser(true)
+                                try { decision.await() } finally {
+                                    if (approvalDecision === decision) {
+                                        approvalDecision = null
+                                        localApproval = null
+                                    }
+                                    waitingForUser(false)
                                 }
-                                waitingForUser(false)
-                            }
-                        }, ask = { approval ->
-                            val decision = CompletableDeferred<Map<Int, String>?>()
-                            questionDecision = decision
-                            localApproval = approval
-                            waitingForUser(true)
-                            try {
-                                decision.await()
-                            } finally {
-                                if (questionDecision === decision) {
-                                    questionDecision = null
-                                    localApproval = null
-                                    questionForm = EtaQuestionForm()
+                            }, ask = { approval ->
+                                val decision = CompletableDeferred<Map<Int, String>?>()
+                                questionDecision = decision
+                                localApproval = approval
+                                waitingForUser(true)
+                                try {
+                                    decision.await()
+                                } finally {
+                                    if (questionDecision === decision) {
+                                        questionDecision = null
+                                        localApproval = null
+                                        questionForm = EtaQuestionForm()
+                                    }
+                                    waitingForUser(false)
                                 }
-                                waitingForUser(false)
-                            }
-                        })
+                            })
+                    }
                     val answer = scrub(final).etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                     if (answer.isBlank()) throw EtaLocalCodexFailure("empty_reply")
                     imageReceived()
@@ -2429,7 +2440,7 @@ internal class EtaChatModel(
         "authentication_required" -> R.string.eta_console_sign_in_required
         "linux_stopped" -> R.string.eta_console_linux_stopped
         "codex_missing", "qwen_missing", "agent_missing", "command_missing" -> R.string.eta_console_missing
-        "resume_failed", "resume_mismatch", "invalid_thread" -> R.string.eta_console_resume_failed
+        "resume_failed", "resume_mismatch", "invalid_thread", "thread_missing" -> R.string.eta_console_resume_failed
         "thread_busy" -> R.string.eta_console_busy
         "workspace_missing" -> R.string.eta_console_cwd_missing
         "permission_unavailable" -> R.string.eta_console_permission_unavailable

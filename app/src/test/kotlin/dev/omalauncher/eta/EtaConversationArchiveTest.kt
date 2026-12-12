@@ -257,6 +257,29 @@ class EtaConversationArchiveTest {
         }
     }
 
+    @Test fun recoveryOnlyReplacesTheExpectedCodexThreadOfTheCurrentRun() {
+        val files = Files()
+        val archive = files.open()
+        val local = EtaLocalChat("05050505-2222-4333-8444-555555555555", restoreCliPermissions = true)
+        val newThread = "aaaaaaaa-2222-4333-8444-555555555555"
+        val revision = archive.save(id, null, firstTurn, inFlight = true, initialWorkspace = "/root/app", localCodex = local).revision
+        fun replace(chat: EtaLocalChat = local, folder: String? = "/root/app", rev: String? = revision) =
+            archive.replaceMissingCodexThread(id, rev, chat, folder, newThread)
+        assertThrows(EtaHistoryConflict::class.java) { replace(local.copy(fullArchAccess = true)) }
+        assertThrows(EtaHistoryConflict::class.java) { replace(folder = null) }
+        assertThrows(EtaHistoryConflict::class.java) { replace(rev = null) }
+        files.failNextIndexWrite = true
+        assertThrows(IOException::class.java) { replace() }
+        assertEquals(local, files.open().history(id).localCodex)
+        replace()
+        assertThrows(EtaHistoryConflict::class.java) { replace() }
+        val reopened = files.open().history(id)
+        assertEquals(local.copy(threadId = newThread), reopened.localCodex)
+        assertEquals(revision, reopened.revision)
+        assertEquals(firstTurn, reopened.messages)
+        assertTrue(reopened.inFlight)
+    }
+
     @Test
     fun lateOrFailedConsoleHandshakeDoesNotReplaceTheSavedChat() {
         val files = Files()

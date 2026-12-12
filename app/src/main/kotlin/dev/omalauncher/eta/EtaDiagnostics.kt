@@ -96,7 +96,7 @@ internal enum class EtaDiagnosticsIssue {
         fun fromReason(reason: String): EtaDiagnosticsIssue = when (reason) {
             "startup_timeout" -> StartupTimeout
             "turn_timeout" -> TurnTimeout
-            "resume_failed", "resume_mismatch", "invalid_thread" -> Resume
+            "resume_failed", "resume_mismatch", "invalid_thread", "thread_missing" -> Resume
             "linux_stopped" -> Arch
             "launch_failed" -> CliUnavailable
             "thread_failed" -> ThreadOpen

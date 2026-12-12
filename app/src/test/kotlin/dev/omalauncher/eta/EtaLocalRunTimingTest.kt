@@ -19,6 +19,20 @@ class EtaLocalRunTimingTest {
         assertEquals(1_500L, run.firstReply)
     }
 
+    @Test fun startupRetryDoesNotTurnLaterFailuresIntoNetworkInterruptions() {
+        val run = EtaLocalRunTiming(EtaCodexProgress())
+        run.record(EtaLocalCodexEvent.CodexOpening(EtaCodexSessionOpen.Prewarmed), 10)
+        run.record(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network), 20)
+        run.record(EtaLocalCodexEvent.CodexOpening(EtaCodexSessionOpen.ColdResume), 30)
+        run.record(EtaLocalCodexEvent.Ready("thread"), 40)
+        assertEquals(EtaCodexSessionOpen.ColdResume, run.codex?.open)
+        assertEquals(false, run.codex?.retrying)
+        run.record(EtaLocalCodexEvent.TurnAccepted, 50)
+        run.record(EtaLocalCodexEvent.Failed("turn_failed"), 60)
+        assertEquals(false, run.acceptedNetworkInterruption)
+        assertEquals(1, run.retryCount)
+    }
+
     @Test fun aTerminalReplyCountsWhenNoVisibleDeltaArrived() {
         val run = EtaLocalRunTiming(EtaCodexProgress())
         run.record(EtaLocalCodexEvent.Text(" "), 1_100)

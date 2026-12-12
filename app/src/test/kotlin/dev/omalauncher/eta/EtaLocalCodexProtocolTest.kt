@@ -39,6 +39,21 @@ class EtaLocalCodexProtocolTest {
     private fun item(method: String, vararg fields: Pair<String, Any>) = read("item/$method", scoped("item" to obj(*fields)))
     private fun finished(status: String) = read("turn/completed", obj("threadId" to thread, "turn" to obj("id" to turn, "status" to status)))
 
+    @Test fun onlyAnExplicitMissingRolloutCanReplaceTheThread() {
+        open(thread)
+        val error = obj("code" to -32600, "message" to "no rollout found for thread id $thread")
+        val response = obj("id" to wire.last().get("id"), "error" to error)
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("thread_missing")), link.read(response.toString()))
+        assertEquals("thread/resume", wire.last().getString("method"))
+    }
+
+    @Test fun missingHistoryTextCannotMaskAnAuthenticationFailure() {
+        open(thread)
+        val error = obj("code" to -32600, "message" to "no rollout found", "codexErrorInfo" to "unauthorized")
+        val response = obj("id" to wire.last().get("id"), "error" to error)
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("resume_failed", EtaDiagnosticsIssue.Authentication)), link.read(response.toString()))
+    }
+
     @Test fun preparationSendsNoChatDataAndDoesNotRepeatInitializeWhenTheChatClaimsIt() {
         link.prepare()
         val initialize = wire.single()
