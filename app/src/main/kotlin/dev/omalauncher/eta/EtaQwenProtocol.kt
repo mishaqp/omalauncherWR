@@ -26,10 +26,10 @@ internal class EtaQwenProtocol(
     private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
     private data class ToolNote(
         val kind: String?, val title: String?, val status: ToolStatus, val paths: List<String>, val commandFingerprint: String?,
-        val outputHash: Int?,
+        val outputHash: Int?, val classification: EtaToolClassification,
     ) {
         fun activity(id: String) = EtaLocalCodexEvent.Activity(kind ?: "mcpToolCall", title ?: id,
-            status.finished, failed = status == ToolStatus.Failed, toolId = id, paths = paths)
+            status.finished, failed = status == ToolStatus.Failed, toolId = id, paths = paths, classification = classification)
     }
 
     private var phase = Phase.Idle
@@ -474,7 +474,16 @@ internal class EtaQwenProtocol(
         val request = update.optJSONObject("rawInput")?.takeIf { (it.opt("command") as? String)?.isNotBlank() == true }
             ?.let(::etaToolFingerprint) ?: old?.commandFingerprint
         val output = if (status.finished) null else toolOutputHash(update) ?: old?.outputHash
-        val note = ToolNote(nextKind, nextTitle, status, paths, request, output)
+        val incomingCategory = etaQwenToolCategory(update, cwd)
+        val classification = when {
+            old == null -> incomingCategory
+            keepMetadata && old.kind != null -> old.classification
+            incomingCategory.category == EtaToolCategory.Other && kind == null -> old.classification
+            nextKind == old.kind && incomingCategory.readKeys.isEmpty() && old.classification.readKeys.isNotEmpty() -> old.classification
+            nextKind == old.kind && incomingCategory.category == EtaToolCategory.Command -> old.classification
+            else -> incomingCategory
+        }
+        val note = ToolNote(nextKind, nextTitle, status, paths, request, output, classification)
         if (old == null && tools.size >= 256) {
             tools.entries.firstOrNull { it.value.status.finished }?.let { tools.remove(it.key) }
         }

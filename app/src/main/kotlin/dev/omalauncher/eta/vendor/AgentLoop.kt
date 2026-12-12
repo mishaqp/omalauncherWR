@@ -14,6 +14,7 @@ import dev.omalauncher.eta.EtaProviderId
 import dev.omalauncher.eta.EtaToolLoopGuard
 import dev.omalauncher.eta.EtaToolResult
 import dev.omalauncher.eta.EtaTools
+import dev.omalauncher.eta.etaApiToolCategory
 import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
 import dev.omalauncher.eta.etaToolFingerprint
@@ -155,7 +156,7 @@ internal class AgentLoop(
                 "owl_write" -> arguments?.let(::etaExpectedOwlWrite)
                 else -> null
             }
-            onEvent(EtaEvent.ToolStarted(call.name, expectedWrite))
+            onEvent(EtaEvent.ToolStarted(call.name, expectedWrite, etaApiToolCategory(call.name, arguments)))
             val (result, code) = outcome ?: executeTool(call.name, arguments)
             currentCoroutineContext().ensureActive()
             val payload = jsonValue(result.text)

@@ -13,6 +13,13 @@ internal data class EtaToolClassification(val category: EtaToolCategory, val rea
     override fun toString() = "EtaToolClassification($category, reads=${readKeys.size})"
 }
 
+internal fun etaEventCategory(kind: String, detail: String): EtaToolClassification {
+    if (kind == "commandExecution" || kind == "mcpToolCall") {
+        EtaToolCategory.entries.firstOrNull { it.wire == detail }?.let { return EtaToolClassification(it) }
+    }
+    return etaApiToolCategory(kind)
+}
+
 private const val MAX_ACTIONS = 16
 private val readSalt = UUID.randomUUID().toString()
 private val rangeFields = listOf("offset", "limit", "line", "startLine", "endLine", "start_line", "end_line", "range", "pages")
@@ -61,6 +68,7 @@ internal fun etaApiToolCategory(name: String, arguments: JSONObject? = null, cwd
         "arch_write_file", "owl_write", "fileChange" -> EtaToolClassification(EtaToolCategory.Write)
         "arch_install_package" -> EtaToolClassification(EtaToolCategory.Install)
         "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
+        "imageView", "viewImage" -> EtaToolClassification(EtaToolCategory.Preview)
         "launcher_state" -> EtaToolClassification(EtaToolCategory.Read)
         else -> EtaToolClassification(EtaToolCategory.Other)
     }

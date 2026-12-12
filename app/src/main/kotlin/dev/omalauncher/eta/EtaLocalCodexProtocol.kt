@@ -23,6 +23,7 @@ internal sealed interface EtaLocalCodexEvent {
     data class Activity(
         val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val toolId: String? = null,
         val paths: List<String> = emptyList(),
+        val classification: EtaToolClassification = etaEventCategory(kind, detail),
     ) : EtaLocalCodexEvent
     data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
@@ -710,6 +711,7 @@ internal class EtaLocalCodexProtocol(
             val full = item.opt("text") as? String ?: return emptyList()
             return if (done) agentText(id, full, complete = true) else emptyList()
         }
+        val classification = etaCodexToolCategory(item, cwd, commands[id])
         var paths = emptyList<String>()
         val detail = when (kind) {
             "commandExecution" -> {
@@ -718,7 +720,7 @@ internal class EtaLocalCodexProtocol(
                     if (id !in commands && commands.size >= 256) return fail("protocol_limit")
                     commands[id] = command
                 }
-                (item.optJSONArray("commandActions")?.optJSONObject(0)?.opt("type") as? String).orEmpty().take(80)
+                classification.category.wire
             }
             "fileChange" -> {
                 val metadata = fileChanges(item)
@@ -730,6 +732,7 @@ internal class EtaLocalCodexProtocol(
                 metadata?.detail.orEmpty().etaTextPrefix(240)
             }
             "mcpToolCall" -> listOfNotNull(item.opt("server") as? String, item.opt("tool") as? String).joinToString(" / ").etaTextPrefix(240)
+            "imageView", "viewImage" -> ""
             "webSearch" -> (item.opt("query") as? String).orEmpty().etaTextPrefix(240)
             else -> return emptyList()
         }
@@ -737,7 +740,7 @@ internal class EtaLocalCodexProtocol(
         val exit = (item.opt("exitCode") as? Number)?.toInt()
         val failed = status in setOf("failed", "declined", "cancelled") || exit != null && exit != 0
         progressed()
-        val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths)
+        val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths, classification = classification)
         if (!done) return listOf(activity)
         val startedCommand = commands.remove(id)
         changes.remove(id)

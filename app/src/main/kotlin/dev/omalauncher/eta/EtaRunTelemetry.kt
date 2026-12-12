@@ -39,6 +39,8 @@ internal data class EtaRunTelemetry(
     val cliLaunch: EtaConsoleLaunch? = null,
     val filesReady: Long? = null,
     val firstCliActivity: Long? = null,
+    val trace: EtaTraceSnapshot? = null,
+    val sessionTag: String? = null,
 )
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
