@@ -42,7 +42,9 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
     }
     if (observed.diskSha != sha) return observed
     val pending = observed.copy(launcher = "pending", preview = "pending")
-    val check = artifactBytes(path.resolveSibling(".check").resolve("$name.txt"), 4096) ?: return pending
+    val receipt = path.resolveSibling(".check").resolve("$name.txt")
+    val request = receipt.resolveSibling("$name.want")
+    val check = artifactBytes(receipt, 4096) ?: return pending
     val lines = check.toString(Charsets.UTF_8).lines()
     if (lines.firstOrNull() != "sha256 $sha") return pending
     when (lines.getOrNull(1)) {
@@ -51,6 +53,7 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
         else -> return pending
     }
     val loaded = pending.copy(launcher = "loaded")
+    if (!Files.notExists(request, NOFOLLOW_LINKS)) return loaded
     val skip = "preview-skipped $sha "
     val preview = "preview $sha "
     val line = lines.drop(2).singleOrNull { it.startsWith(preview) || it.startsWith(skip) } ?: return loaded
@@ -62,6 +65,7 @@ internal fun etaObserveOwl(directory: File, name: String, sha: String): EtaOwlOb
     val header = artifactBytes(path.resolveSibling(".preview").resolve(file), 24, prefix = true) ?: return loaded
     val png = ByteBuffer.wrap(header)
     if (png.long != PNG_SIGNATURE || png.int != 13 || png.int != IHDR || png.int != width || png.int != height) return loaded
+    if (!check.contentEquals(artifactBytes(receipt, 4096)) || !Files.notExists(request, NOFOLLOW_LINKS)) return loaded
     return loaded.copy(preview = "available", pixels = width to height, previewName = file)
 }
 

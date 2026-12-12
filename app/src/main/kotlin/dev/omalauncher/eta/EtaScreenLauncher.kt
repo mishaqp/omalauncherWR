@@ -32,7 +32,9 @@ internal fun etaSavedScreenPng(directory: File, version: EtaScreenVersion): Byte
     require(EtaOwlFiles.validName(version.name) && version.sha == etaRecoverySha256(version.source.toByteArray()))
     val check = directory.toPath().resolve(".check").resolve("${version.name}.txt")
     val image = directory.toPath().resolve(".preview").resolve("${version.name}.png")
+    val request = check.resolveSibling("${version.name}.want")
     val report = screenFile(check, 8192)
+    require(Files.notExists(request, NOFOLLOW_LINKS))
     val lines = report.decodeToString(throwOnInvalidSequence = true).lines()
     require(lines.size >= 3 && lines[0] == "sha256 ${version.sha}" && lines[1] == "result ok")
     val preview = lines[2].split(' ')
@@ -45,7 +47,7 @@ internal fun etaSavedScreenPng(directory: File, version: EtaScreenVersion): Byte
     require(width in 1..8192 && height in 1..8192 && width.toLong() * height <= 8_500_000 &&
         preview[3] == "${width}x$height")
     require(Files.getLastModifiedTime(image, NOFOLLOW_LINKS) <= Files.getLastModifiedTime(check, NOFOLLOW_LINKS))
-    require(report.contentEquals(screenFile(check, 8192)))
+    require(report.contentEquals(screenFile(check, 8192)) && Files.notExists(request, NOFOLLOW_LINKS))
     return bytes
 }
 

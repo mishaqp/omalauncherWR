@@ -42,6 +42,25 @@ class EtaScreenLauncherTest {
         assertThrows(IllegalArgumentException::class.java) { etaSavedScreenPng(folder.root, version) }
     }
 
+    @Test fun aPendingRefreshHidesEvenAMatchingGalleryImage() {
+        val (image, check) = files()
+        val request = File(check.parentFile, "${version.name}.want").apply { writeText(version.sha) }
+        assertThrows(IllegalArgumentException::class.java) { etaSavedScreenPng(folder.root, version) }
+        assertTrue(request.delete())
+        assertArrayEquals(image.readBytes(), etaSavedScreenPng(folder.root, version))
+    }
+
+    @Test fun theBundledPhotoFaceKeepsItsPickerThroughReviewWithoutGrantingTheSandboxPhotoAccess() {
+        val source = File("src/main/assets/widgets/examples/photo-panels.owl").readText()
+        val face = version.copy(source = source, sha = etaRecoverySha256(source.toByteArray()))
+        assertTrue(etaScreenNeedsLauncher(face))
+        assertThrows(IllegalArgumentException::class.java) { etaCompileWidgetDraft(source) }
+        val reviewed = Shared(Share.decode(etaScreenReviewLink(folder.root, face)))
+        assertTrue(reviewed.program!!.commands.contains("show photos you pick on Android"))
+        assertTrue(reviewed.text.contains("pickImage()"))
+        assertTrue(folder.root.listFiles().orEmpty().isEmpty())
+    }
+
     @Test fun rejectsLinkedDirectoriesAndFiles() {
         val (image, check) = files()
         val alternate = File(folder.root, "actual")

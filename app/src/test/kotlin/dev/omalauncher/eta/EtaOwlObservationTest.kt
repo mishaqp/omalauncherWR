@@ -21,6 +21,22 @@ class EtaOwlObservationTest {
     private fun picture() = File(File(folder.root, ".preview").apply { mkdir() }, "$name.png").apply { writeBytes(png) }
     private fun observe() = etaObserveOwl(folder.root, name, sha)
 
+    @Test fun refreshingTheSameRevisionHidesAnOldPreviewUntilTheLauncherReplacesItsReceipt() {
+        save()
+        picture()
+        val report = "sha256 $sha\nresult ok\n"
+        val preview = "preview $sha 4x2 1x1\nhome $sha 0 0 4 2 6 12\n"
+        val check = receipt(report + preview)
+        val request = File(check.parentFile, "$name.want").apply { writeText(sha) }
+        assertEquals("pending", observe().preview)
+        assertNull(observe().previewName)
+        check.writeText(report)
+        assertTrue(request.delete())
+        assertEquals("pending", observe().preview)
+        check.writeText(report + preview)
+        assertEquals("available", observe().preview)
+    }
+
     @Test fun compilationAndImageEvidenceMustMatchThePublishedSource() {
         save()
         val actual = picture()
