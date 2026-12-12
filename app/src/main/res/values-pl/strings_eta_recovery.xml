@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Ostatnie wyniki sprawdzania plików</string>
+    <string name="eta_recovery_present">Plik istnieje · zawartość niesprawdzona</string>
+    <string name="eta_recovery_copy_path">Kopiuj ścieżkę</string>
+    <string name="eta_recovery_recheck">Sprawdź pliki ponownie</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">파일별 최근 확인 결과</string>
+    <string name="eta_recovery_present">파일 있음 · 내용 미확인</string>
+    <string name="eta_recovery_copy_path">경로 복사</string>
+    <string name="eta_recovery_recheck">파일 다시 확인</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">대기열에 추가</string>
+    <string name="eta_queue_pending">대기 중인 메시지</string>
+    <string name="eta_queue_edit">입력창에서 수정</string>
+    <string name="eta_queue_remove">대기열에서 삭제</string>
+    <string name="eta_queue_sending">대기 중인 메시지를 보내는 중…</string>
+    <string name="eta_queue_review">대기 중인 메시지 확인</string>
+    <string name="eta_queue_review_help">전송 여부를 확인할 수 없습니다. 메시지를 다시 보내기 전에 대화 내용을 확인하세요.</string>
+    <string name="eta_queue_waiting_network">네트워크 연결 대기 중</string>
+    <string name="eta_queue_reconnect_help">네트워크가 복구되고 이 Codex 채팅이 열려 있으면 Owl이 메시지를 보냅니다.</string>
+    <string name="eta_queue_offline_full">이미 대기 중인 메시지가 있습니다. 이 메시지는 입력창에 남아 있습니다.</string>
+    <string name="eta_codex_wait_to_continue">계속하려면 네트워크에 다시 연결하세요.</string>
+</resources>

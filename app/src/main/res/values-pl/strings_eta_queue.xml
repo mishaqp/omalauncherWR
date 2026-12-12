@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Dodaj do kolejki</string>
+    <string name="eta_queue_pending">Wiadomość w kolejce</string>
+    <string name="eta_queue_edit">Edytuj w polu wiadomości</string>
+    <string name="eta_queue_remove">Usuń z kolejki</string>
+    <string name="eta_queue_sending">Wysyłam wiadomość z kolejki…</string>
+    <string name="eta_queue_review">Sprawdź wiadomość w kolejce</string>
+    <string name="eta_queue_review_help">Nie udało się potwierdzić dostarczenia. Sprawdź rozmowę przed ponownym wysłaniem wiadomości.</string>
+    <string name="eta_queue_waiting_network">Czekam na połączenie z siecią</string>
+    <string name="eta_queue_reconnect_help">Owl wyśle tę wiadomość, gdy połączenie z siecią wróci i ten czat z Codex będzie otwarty.</string>
+    <string name="eta_queue_offline_full">Masz już wiadomość w kolejce. Ta wiadomość pozostanie w polu edycji.</string>
+    <string name="eta_codex_wait_to_continue">Połącz się ponownie z siecią, aby kontynuować.</string>
+</resources>

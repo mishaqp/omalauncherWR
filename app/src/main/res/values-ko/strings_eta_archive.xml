@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">압축 파일</string>
+    <string name="eta_archive_open">ZIP, TAR 또는 TAR.GZ 파일 선택</string>
+    <string name="eta_archive_attach">이 부분 첨부</string>
+    <string name="eta_archive_done">더 이상 항목이 없습니다</string>
+    <string name="eta_archive_changed">압축 파일이 변경되었습니다. 다시 선택해 처음부터 시작하세요.</string>
+    <string name="eta_archive_skipped">건너뜀 · 지원하지 않는 항목</string>
+    <string name="eta_archive_entry_large">건너뜀 · 텍스트 용량 초과</string>
+    <string name="eta_archive_attach_failed">이 부분을 초안에 저장할 수 없습니다.</string>
+</resources>

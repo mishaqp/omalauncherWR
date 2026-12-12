@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archiwa</string>
+    <string name="eta_archive_open">Wybierz plik ZIP, TAR lub TAR.GZ</string>
+    <string name="eta_archive_attach">Załącz tę część</string>
+    <string name="eta_archive_done">Koniec listy</string>
+    <string name="eta_archive_changed">Archiwum się zmieniło. Wybierz je ponownie, aby zacząć od początku.</string>
+    <string name="eta_archive_skipped">Pominięto · nieobsługiwany element</string>
+    <string name="eta_archive_entry_large">Pominięto · tekst przekracza limit rozmiaru</string>
+    <string name="eta_archive_attach_failed">Nie udało się zapisać tej części w szkicu.</string>
+</resources>

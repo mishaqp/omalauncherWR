@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Diagnostyka zadania</string>
+    <string name="eta_diagnostics_logs">Stałe rejestrowanie przebiegu zadań</string>
+    <string name="eta_diagnostics_logs_detail">Zapisuj na tym urządzeniu ostatnie %1$d uruchomień. Po wyłączeniu rejestrowania nowe wpisy nie będą dodawane, a dotychczasowe pozostaną zapisane.</string>
+    <string name="eta_diagnostics_include_logs">Dołącz zapisane dzienniki (%1$d)</string>
+    <string name="eta_diagnostics_privacy">Archiwum ZIP zawiera wersje, stany, kody błędów, pomiary czasu, kategorie narzędzi i pseudonimowy identyfikator sesji. Nie zawiera wiadomości, poleceń ani ścieżek do plików.</string>
+    <string name="eta_diagnostics_preview">Podgląd zawartości ZIP</string>
+    <string name="eta_diagnostics_empty">Nie ma jeszcze danych diagnostycznych zadań.</string>
+    <string name="eta_diagnostics_share">Udostępnij ZIP</string>
+    <string name="eta_diagnostics_read_failed">Nie udało się odczytać danych diagnostycznych.</string>
+    <string name="eta_diagnostics_write_failed">Nie udało się zaktualizować dziennika diagnostycznego.</string>
+    <string name="eta_diagnostics_share_failed">Nie udało się udostępnić archiwum ZIP z diagnostyką.</string>
+</resources>

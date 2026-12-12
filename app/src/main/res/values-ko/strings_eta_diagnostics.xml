@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">작업 진단</string>
+    <string name="eta_diagnostics_logs">실행 로그 계속 기록</string>
+    <string name="eta_diagnostics_logs_detail">이 기기에 최근 %1$d회의 실행 기록을 보관합니다. 기록을 끄면 새 로그는 추가되지 않으며 기존 로그는 유지됩니다.</string>
+    <string name="eta_diagnostics_include_logs">저장된 로그 포함(%1$d개)</string>
+    <string name="eta_diagnostics_privacy">ZIP에는 버전, 상태, 오류 코드, 소요 시간, 도구 유형, 가명 처리된 세션 태그가 포함됩니다. 메시지, 명령어, 파일 경로는 제외됩니다.</string>
+    <string name="eta_diagnostics_preview">ZIP 내용 미리보기</string>
+    <string name="eta_diagnostics_empty">아직 실행 진단 기록이 없습니다.</string>
+    <string name="eta_diagnostics_share">ZIP 공유</string>
+    <string name="eta_diagnostics_read_failed">진단 정보를 읽을 수 없습니다.</string>
+    <string name="eta_diagnostics_write_failed">진단 로그를 업데이트할 수 없습니다.</string>
+    <string name="eta_diagnostics_share_failed">진단 ZIP 파일을 공유할 수 없습니다.</string>
+</resources>

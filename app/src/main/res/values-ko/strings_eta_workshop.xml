@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL Workshop</string>
+    <string name="eta_workshop_program">프로그램</string>
+    <string name="eta_workshop_game">게임</string>
+    <string name="eta_workshop_new">새 프로젝트</string>
+    <string name="eta_workshop_prompt">만들거나 변경할 내용을 설명하세요…</string>
+    <string name="eta_workshop_generate">초안 만들기</string>
+    <string name="eta_workshop_preview">미리보기에서 사용해 보기</string>
+    <string name="eta_workshop_publish">앱 메뉴에 추가</string>
+    <string name="eta_workshop_update">앱 메뉴에서 업데이트</string>
+    <string name="eta_workshop_added">앱 메뉴에 저장됨</string>
+    <string name="eta_workshop_checked">OWL %1$d · 컴파일 검사 통과</string>
+    <string name="eta_workshop_repair">컴파일 검사 결과에 따라 수정 중…</string>
+    <string name="eta_workshop_preview_note">여기서 조작해 보세요. 미리보기 데이터는 저장되지 않습니다.</string>
+    <string name="eta_workshop_projects">프로젝트</string>
+    <string name="eta_workshop_attach_screenshot">채팅에 스크린샷 첨부</string>
+    <string name="eta_workshop_attach_asset">프로젝트용 이미지</string>
+    <string name="eta_workshop_restore">이전 초안 복원</string>
+    <string name="eta_workshop_restore_note">미리보기에서 업데이트를 확인하기 전까지 메뉴의 앱은 변경되지 않습니다.</string>
+    <string name="eta_workshop_restored">이전 초안 복원됨</string>
+    <string name="eta_workshop_edit_preview">미리보기에서 수정</string>
+    <string name="eta_workshop_edit_hint">수정할 영역을 표시하거나 미리보기 전체를 첨부하세요.</string>
+    <string name="eta_workshop_edit_attach">초안에 첨부</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL Workshop</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Gra</string>
+    <string name="eta_workshop_new">Nowy projekt</string>
+    <string name="eta_workshop_prompt">Opisz, co utworzyć lub zmienić…</string>
+    <string name="eta_workshop_generate">Utwórz szkic</string>
+    <string name="eta_workshop_preview">Wypróbuj podgląd</string>
+    <string name="eta_workshop_publish">Dodaj do menu aplikacji</string>
+    <string name="eta_workshop_update">Zaktualizuj w menu aplikacji</string>
+    <string name="eta_workshop_added">Zapisano w menu aplikacji</string>
+    <string name="eta_workshop_checked">OWL %1$d · kompilator nie wykrył błędów</string>
+    <string name="eta_workshop_repair">Naprawiam błędy wykryte przez kompilator…</string>
+    <string name="eta_workshop_preview_note">Wypróbuj tutaj elementy sterujące. Dane z podglądu nie zostaną zapisane.</string>
+    <string name="eta_workshop_projects">Projekty</string>
+    <string name="eta_workshop_attach_screenshot">Zrzut ekranu na czacie</string>
+    <string name="eta_workshop_attach_asset">Obraz do projektu</string>
+    <string name="eta_workshop_restore">Przywróć poprzedni szkic</string>
+    <string name="eta_workshop_restore_note">Aplikacja w menu pozostanie bez zmian, dopóki nie potwierdzisz aktualizacji w podglądzie.</string>
+    <string name="eta_workshop_restored">Przywrócono poprzedni szkic</string>
+    <string name="eta_workshop_edit_preview">Edytuj z poziomu podglądu</string>
+    <string name="eta_workshop_edit_hint">Zaznacz obszar do zmiany lub załącz cały podgląd.</string>
+    <string name="eta_workshop_edit_attach">Załącz do szkicu</string>
+</resources>
