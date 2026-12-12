@@ -122,6 +122,12 @@ internal class EtaChatModel(
     var questionForm by mutableStateOf(EtaQuestionForm())
         private set
     val handoffFiles = mutableStateOf<List<EtaAttachment>>(emptyList())
+    var codexLimitFiles by mutableStateOf<List<EtaAttachment>?>(null)
+        private set
+    private var codexLimitSteps = emptyList<EtaRecoveryStep>()
+
+    fun limitHandoffDraft(): String = etaCodexLimitDraft(attachmentContext, transcript, ::redactContext, codexLimitSteps)
+
     var steerNotice by mutableStateOf<Int?>(null)
         private set
     var hasInterruptedRun by mutableStateOf(false)
@@ -1697,6 +1703,8 @@ internal class EtaChatModel(
         pendingSteer = null
         if (!resumeSaved) steerNotice = null
         running = true
+        codexLimitFiles = null
+        codexLimitSteps = emptyList()
         runSaved = false
         dispatchingQueueId = queued?.id
         codexCompactionResult = null
@@ -2323,6 +2331,12 @@ internal class EtaChatModel(
                     val endedAt = SystemClock.elapsedRealtime()
                     telemetry = telemetry?.copy(ended = endedAt, outcome = outcome)
                     val issue = diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }
+                    if (hasInterruptedRun && !conflict && !visualOnly &&
+                        etaCodexLimitHandoff(originalLocal?.agent, current?.provider, issue, outcome)) {
+                        codexLimitFiles = outgoing
+                        codexLimitSteps = etaRecoveryForRequest(evidence, recoveryId)
+                        notice = R.string.eta_codex_limit_reached
+                    }
                     telemetry?.let { diagnostic.update(it, issue) }
                     if (originalLocal != null) telemetry?.let { timing ->
                         val readyMs = timing.agentReady?.minus(timing.began)
@@ -2442,6 +2456,8 @@ internal class EtaChatModel(
         localChat = snapshot.localCodex
         codexContext = EtaCodexContext()
         resetConsoleOptions()
+        codexLimitFiles = null
+        codexLimitSteps = emptyList()
         hasInterruptedRun = snapshot.inFlight
         codexNetworkInterrupted = snapshot.codexNetworkInterrupted
         lastStep = snapshot.lastStep

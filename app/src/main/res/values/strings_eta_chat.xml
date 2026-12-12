@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Could not restore the widget. Check the files again.</string>
     <string name="eta_undo_remove_warning">This removes the new widget file from the home screen.</string>
     <string name="eta_undo_replace_warning">Only the selected file will be restored.</string>
+    <string name="eta_codex_limit_reached">Codex reached its usage limit.</string>
+    <string name="eta_handoff_qwen_draft">Prepare a Qwen draft</string>
 </resources>

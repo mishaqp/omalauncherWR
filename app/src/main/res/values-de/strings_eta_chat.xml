@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Widget konnte nicht wiederhergestellt werden. Prüfe die Dateien erneut.</string>
     <string name="eta_undo_remove_warning">Die neue Widget-Datei wird vom Startbildschirm entfernt.</string>
     <string name="eta_undo_replace_warning">Nur die ausgewählte Datei wird wiederhergestellt.</string>
+    <string name="eta_codex_limit_reached">Das Nutzungslimit für Codex ist erreicht.</string>
+    <string name="eta_handoff_qwen_draft">Entwurf für Qwen vorbereiten</string>
 </resources>

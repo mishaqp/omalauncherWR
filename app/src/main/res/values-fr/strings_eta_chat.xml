@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Impossible de restaurer le widget. Vérifiez à nouveau les fichiers.</string>
     <string name="eta_undo_remove_warning">Le fichier du nouveau widget sera retiré de l’écran d’accueil.</string>
     <string name="eta_undo_replace_warning">Seul le fichier sélectionné sera restauré.</string>
+    <string name="eta_codex_limit_reached">La limite d’utilisation de Codex est atteinte.</string>
+    <string name="eta_handoff_qwen_draft">Préparer un brouillon pour Qwen</string>
 </resources>

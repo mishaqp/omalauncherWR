@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Не вдалося відновити віджет. Ще раз перевір файли.</string>
     <string name="eta_undo_remove_warning">Файл нового віджета буде видалено з головного екрана.</string>
     <string name="eta_undo_replace_warning">Буде відновлено лише вибраний файл.</string>
+    <string name="eta_codex_limit_reached">Досягнуто ліміту використання Codex.</string>
+    <string name="eta_handoff_qwen_draft">Підготувати чернетку для Qwen</string>
 </resources>

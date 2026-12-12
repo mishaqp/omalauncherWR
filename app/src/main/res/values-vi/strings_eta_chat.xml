@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Không thể khôi phục tiện ích. Hãy kiểm tra lại các tệp.</string>
     <string name="eta_undo_remove_warning">Tệp của tiện ích mới sẽ bị xóa khỏi màn hình chính.</string>
     <string name="eta_undo_replace_warning">Chỉ tệp đã chọn sẽ được khôi phục.</string>
+    <string name="eta_codex_limit_reached">Đã đạt giới hạn sử dụng Codex.</string>
+    <string name="eta_handoff_qwen_draft">Soạn bản nháp cho Qwen</string>
 </resources>

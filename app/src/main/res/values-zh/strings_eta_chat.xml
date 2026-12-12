@@ -373,4 +373,6 @@
     <string name="eta_undo_error">无法恢复小部件。请再次检查文件。</string>
     <string name="eta_undo_remove_warning">新小部件的文件将从主屏幕移除。</string>
     <string name="eta_undo_replace_warning">仅恢复所选文件。</string>
+    <string name="eta_codex_limit_reached">已达到 Codex 使用上限。</string>
+    <string name="eta_handoff_qwen_draft">准备 Qwen 草稿</string>
 </resources>

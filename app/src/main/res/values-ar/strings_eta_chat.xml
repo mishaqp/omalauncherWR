@@ -373,4 +373,6 @@
     <string name="eta_undo_error">تعذّرت استعادة الأداة. تحقّق من الملفات مجددًا.</string>
     <string name="eta_undo_remove_warning">سيؤدي هذا إلى إزالة ملف الأداة الجديدة من الشاشة الرئيسية.</string>
     <string name="eta_undo_replace_warning">ستتم استعادة الملف المحدد فقط.</string>
+    <string name="eta_codex_limit_reached">بلغ Codex حد الاستخدام.</string>
+    <string name="eta_handoff_qwen_draft">إعداد مسودة لـ Qwen</string>
 </resources>

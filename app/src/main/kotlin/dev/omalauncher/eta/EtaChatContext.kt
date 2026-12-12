@@ -46,7 +46,7 @@ internal data class EtaBriefLabels(
     val goal: String, val previous: String, val recent: String, val files: String, val steps: String = "",
 )
 
-private fun etaBriefExcerpt(text: String, max: Int): String {
+internal fun etaBriefExcerpt(text: String, max: Int): String {
     val value = text.trim()
     if (value.length <= max) return value
     val split = value.length - max / 3

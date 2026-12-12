@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Widget tidak dapat dipulihkan. Periksa file lagi.</string>
     <string name="eta_undo_remove_warning">File widget baru akan dihapus dari layar utama.</string>
     <string name="eta_undo_replace_warning">Hanya file yang dipilih yang akan dipulihkan.</string>
+    <string name="eta_codex_limit_reached">Batas penggunaan Codex tercapai.</string>
+    <string name="eta_handoff_qwen_draft">Siapkan draf untuk Qwen</string>
 </resources>

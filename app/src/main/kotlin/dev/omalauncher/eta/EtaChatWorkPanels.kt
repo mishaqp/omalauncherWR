@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 
-internal enum class EtaWorkPanel { Actions, Materials, Handoff, Compact, Memory, Recovery, Undo, Diagnostics }
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Undo, Diagnostics }
 
 internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
     key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.profileKey
@@ -57,7 +57,7 @@ internal fun EtaChatWorkPanels(
     onNewConversation: (EtaChatSeed) -> Unit,
 ) {
     fun leave(next: EtaWorkPanel?) {
-        if (panel == EtaWorkPanel.Handoff) model.handoffFiles.value = emptyList()
+        if (panel == EtaWorkPanel.Handoff || panel == EtaWorkPanel.LimitHandoff) model.handoffFiles.value = emptyList()
         onPanel(next)
     }
     val close = { leave(null) }
@@ -106,7 +106,9 @@ internal fun EtaChatWorkPanels(
             model.artifactLibrary, onClose = close, onBack = back, onAttach = model::attachArtifact, backfill = model::backfillArtifacts,
         )
         EtaWorkPanel.Undo -> EtaUndoSheet(model, close, back)
-        EtaWorkPanel.Handoff -> EtaHandoffFlow(model, onClose = close, onBack = back) { seed ->
+        EtaWorkPanel.Handoff, EtaWorkPanel.LimitHandoff -> EtaHandoffFlow(
+            model, fromCodexLimit = panel == EtaWorkPanel.LimitHandoff, onClose = close, onBack = back,
+        ) { seed ->
             close()
             onNewConversation(seed)
         }
@@ -230,13 +232,18 @@ private enum class EtaHandoffPanel { Review, Agent, ChatFiles, Shelf }
 @Composable
 private fun EtaHandoffFlow(
     model: EtaChatModel,
+    fromCodexLimit: Boolean,
     onClose: () -> Unit,
     onBack: () -> Unit,
     onConfirm: (EtaChatSeed) -> Unit,
 ) {
     var panel by rememberSaveable { mutableStateOf(EtaHandoffPanel.Review) }
-    var text by rememberSaveable { mutableStateOf(model.contextProposal(forHandoff = true)) }
-    var selected by rememberSaveable(model.sessionId) { mutableStateOf<String?>(null) }
+    var text by rememberSaveable(model.sessionId, fromCodexLimit) {
+        mutableStateOf(if (fromCodexLimit) model.limitHandoffDraft() else model.contextProposal(forHandoff = true))
+    }
+    var selected by rememberSaveable(model.sessionId, fromCodexLimit) {
+        mutableStateOf(EtaConsoleAgent.Qwen.bin.takeIf { fromCodexLimit })
+    }
     var files by model.handoffFiles
     var error by remember { mutableStateOf<Int?>(null) }
     val consoles = EtaConsoleAgent.entries.filter { model.archAvailable && it != model.consoleAgent }
@@ -245,7 +252,7 @@ private fun EtaHandoffFlow(
     if (target != selected) SideEffect { selected = target }
     val choice = etaHandoffTarget(target, consoles, profiles)
     val noTargets = consoles.isEmpty() && profiles.isEmpty()
-    val currentFiles = (model.attachments + model.referenceImages).distinctBy(EtaAttachment::name)
+    val currentFiles = (model.codexLimitFiles.orEmpty() + model.attachments + model.referenceImages).distinctBy(EtaAttachment::name)
     val goReview = { panel = EtaHandoffPanel.Review }
     val add = { file: EtaAttachment ->
         val next = files + file

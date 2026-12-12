@@ -373,4 +373,6 @@
     <string name="eta_undo_error">ウィジェットを復元できませんでした。ファイルを再確認してください。</string>
     <string name="eta_undo_remove_warning">新しいウィジェットのファイルがホーム画面から削除されます。</string>
     <string name="eta_undo_replace_warning">選択したファイルのみ復元されます。</string>
+    <string name="eta_codex_limit_reached">Codex の利用上限に達しました。</string>
+    <string name="eta_handoff_qwen_draft">Qwen 用の下書きを作成</string>
 </resources>

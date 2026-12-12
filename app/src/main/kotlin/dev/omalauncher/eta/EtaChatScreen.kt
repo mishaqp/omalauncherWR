@@ -190,6 +190,13 @@ internal fun EtaChatScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            val limitFiles = model.codexLimitFiles
+                            if (limitFiles != null && model.archAvailable) {
+                                EtaPill(stringResource(R.string.eta_handoff_qwen_draft), enabled = canEditSettings, primary = true) {
+                                    model.handoffFiles.value = limitFiles
+                                    workPanel = EtaWorkPanel.LimitHandoff
+                                }
+                            }
                             if (model.codexNetworkInterrupted) {
                                 EtaText(stringResource(R.string.eta_codex_network_interrupted), size = 13, color = colors.secondary)
                             }
@@ -198,7 +205,7 @@ internal fun EtaChatScreen(
                                 EtaText(stringResource(label, step.label), size = 12, color = colors.secondary, maxLines = 2)
                             }
                             EtaPill(stringResource(R.string.eta_console_continue), enabled = !model.loading && !model.saving,
-                                primary = true, onClick = reviewRecovery)
+                                primary = limitFiles == null || !model.archAvailable, onClick = reviewRecovery)
                         }
                     }
                     if (model.signingIn) {

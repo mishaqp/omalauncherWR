@@ -373,4 +373,6 @@
     <string name="eta_undo_error">Impossibile ripristinare il widget. Controlla di nuovo i file.</string>
     <string name="eta_undo_remove_warning">Il file del nuovo widget sarà rimosso dalla schermata Home.</string>
     <string name="eta_undo_replace_warning">Verrà ripristinato solo il file selezionato.</string>
+    <string name="eta_codex_limit_reached">Hai raggiunto il limite di utilizzo di Codex.</string>
+    <string name="eta_handoff_qwen_draft">Prepara una bozza per Qwen</string>
 </resources>
