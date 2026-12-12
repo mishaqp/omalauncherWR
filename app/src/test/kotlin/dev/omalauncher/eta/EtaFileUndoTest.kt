@@ -367,6 +367,83 @@ class EtaFileUndoTest {
         assertEquals("turn", history.entries("chat").single().requestId)
     }
 
+    private fun restoredVersion(after: Boolean) {
+        widget.writeText("a")
+        change(history.capture(), "b", "first")
+        change(history.capture(), "c", "second")
+        assertTrue(history.restore("chat", history.entries("chat").last().copy(selectAfter = after)))
+        assertEquals(if (after) "b" else "a", widget.readText())
+    }
+
+    private fun fillOtherWidget(count: Int, bytes: Int = 0) {
+        val other = folder.newFile("other.owl").apply { writeText("x".repeat(bytes)) }
+        repeat(count) { i ->
+            val baseline = history.capture()
+            other.writeText("x".repeat(bytes) + i)
+            history.recordWidget("chat", "other-$i", baseline, other.name, etaRecoverySha256(other.readBytes()))
+        }
+    }
+
+    @Test fun rowLimitRebasesTheRestoredVersionOnTheRemainingEdit() {
+        restoredVersion(after = true)
+        val stale = history.entries("chat").first()
+        fillOtherWidget(11)
+        val entries = history.entries("chat")
+        assertEquals(12, entries.size)
+        val retained = entries.single { it.name == widget.name }
+        assertEquals("second", retained.requestId)
+        assertTrue(retained.undone)
+        assertFalse(history.restore("chat", stale))
+        assertTrue(history.restore("chat", retained))
+        assertEquals("c", widget.readText())
+    }
+
+    @Test fun byteBudgetAlsoPreservesTheCurrentVersion() {
+        val source = "a".repeat(60_000)
+        widget.writeText(source)
+        change(history.capture(), source + "b", "first")
+        change(history.capture(), source + "c", "second")
+        assertTrue(history.restore("chat", history.entries("chat").last().copy(selectAfter = true)))
+        fillOtherWidget(7, bytes = 60_000)
+        assertTrue(vault.records.values.single().size <= 1024 * 1024)
+        val retained = history.entries("chat").single { it.name == widget.name }
+        assertTrue(retained.undone)
+        assertTrue(history.restore("chat", retained))
+        assertEquals(source + "c", widget.readText())
+    }
+
+    @Test fun pruningNeverTreatsAUserEditAsTheRestoredVersion() {
+        restoredVersion(after = true)
+        widget.writeText("c")
+        fillOtherWidget(11)
+        val retained = history.entries("chat").single { it.name == widget.name }
+        assertEquals(EtaHistoryMismatch.Modified, retained.mismatch)
+        assertFalse(history.restore("chat", retained))
+        assertEquals("c", widget.readText())
+    }
+
+    @Test fun rowLimitKeepsAnActiveSnapshotWhenNoOtherRowRepresentsItsSource() {
+        restoredVersion(after = false)
+        fillOtherWidget(11)
+        val retained = history.entries("chat").single { it.name == widget.name }
+        assertTrue(retained.undone)
+        assertEquals("first", retained.requestId)
+        assertTrue(history.restore("chat", retained))
+        assertEquals("b", widget.readText())
+    }
+
+    @Test fun aCoalescedNoOpPreservesTheRestoredVersion() {
+        restoredVersion(after = true)
+        val baseline = history.capture()
+        change(baseline, "temporary", "third")
+        change(baseline, "b", "third")
+        val versions = history.entries("chat")
+        assertEquals(2, versions.size)
+        assertTrue(versions.first().undone)
+        assertTrue(history.restore("chat", versions.first()))
+        assertEquals("c", widget.readText())
+    }
+
     @Test fun historyBoundsBytesAndRowsAndRejectsRecordsFromAnotherChat() {
         repeat(15) { change(history.capture(), "version $it", "turn-$it") }
         assertEquals(12, history.entries("chat").size)

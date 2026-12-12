@@ -187,6 +187,9 @@ internal class EtaFileUndo(
             val next = rows.filter { it !== prior }.map { if (it.name == name) it.copy(active = false) else it }.toMutableList()
             if (before != after.text) {
                 next.add(0, Snapshot(requestId, name, before, after.text, now(), active = true))
+            } else {
+                val index = next.indexOfFirst { it.name == name && it.contains(after.text) }
+                if (index >= 0) next[index] = next[index].activate(after.text)
             }
             save(sessionId, next)
             baseline.remember(name, after.text)
@@ -210,18 +213,22 @@ internal class EtaFileUndo(
         return rows.map { histories.getValue(it.name).entry(it) }
     }
 
+    private fun activeSnapshot(rows: List<Snapshot>): Snapshot {
+        rows.firstOrNull { it.active }?.let { return it }
+        var legacy = rows.first()
+        for (older in rows.drop(1)) {
+            if (!legacy.undone || legacy.before != older.after) break
+            legacy = older
+        }
+        return legacy
+    }
+
     private inner class History(rows: List<Snapshot>) {
-        val head: Snapshot
+        val head = activeSnapshot(rows)
         private val connected = mutableSetOf<String>()
         private val modified: Boolean
 
         init {
-            var legacy = rows.first()
-            for (older in rows.drop(1)) {
-                if (!legacy.undone || legacy.before != older.after) break
-                legacy = older
-            }
-            head = rows.firstOrNull { it.active } ?: legacy
             modified = !matches(head.name, head.expected)
             connected.add(head.after)
             head.before?.let(connected::add)
@@ -286,7 +293,7 @@ internal class EtaFileUndo(
                     }
                 }
             }
-            val updated = row.copy(undone = !entry.selectAfter, active = true, token = UUID.randomUUID().toString())
+            val updated = row.activate(source)
             save(sessionId, rows.map {
                 when {
                     it === row -> updated
@@ -330,6 +337,13 @@ internal class EtaFileUndo(
     ) {
         val expected get() = if (undone) before else after
 
+        fun contains(source: String?) = before == source || after == source
+
+        fun activate(source: String?): Snapshot {
+            require(contains(source))
+            return copy(undone = before == source, active = true, token = UUID.randomUUID().toString())
+        }
+
         fun json() = JSONObject().put("requestId", requestId).put("name", name).put("before", before ?: JSONObject.NULL)
             .put("after", after).put("at", at).put("undone", undone).put("token", token)
             .apply { if (active) put("active", true) }
@@ -369,19 +383,37 @@ internal class EtaFileUndo(
         }
     }
 
+    private class Encoded(val snapshot: Snapshot) {
+        val json = snapshot.json()
+        val bytes = json.toString().toByteArray().size + if (snapshot.undone) 2 else 1
+    }
+
     private fun save(sessionId: String, snapshots: List<Snapshot>, keepAll: Boolean = false) {
         val key = key(sessionId)
         if (snapshots.isEmpty()) return files.delete(key)
-        val rows = JSONArray()
-        var bytes = 256
-        for (snapshot in snapshots.take(MAX_ROWS)) {
-            val row = snapshot.json()
-            bytes += row.toString().toByteArray().size + if (snapshot.undone) 2 else 1
-            if (bytes > MAX_TOTAL_BYTES) break
-            rows.put(row)
+        val rows = snapshots.map(::Encoded).toMutableList()
+        var bytes = 256 + rows.sumOf { it.bytes }
+        while (rows.size > MAX_ROWS || bytes > MAX_TOTAL_BYTES) {
+            if (keepAll) throw IOException("Widget history size limit")
+            var drop = rows.lastIndex
+            val oldest = rows.last().snapshot
+            val versions = rows.map { it.snapshot }.filter { it.name == oldest.name }
+            if (versions.size > 1 && activeSnapshot(versions) === oldest) {
+                val index = rows.indexOfFirst {
+                    it.snapshot.name == oldest.name && it.snapshot.contains(oldest.expected)
+                }
+                if (oldest.expected != null && index != drop) {
+                    val updated = Encoded(rows[index].snapshot.activate(oldest.expected))
+                    bytes += updated.bytes - rows[index].bytes
+                    rows[index] = updated
+                } else {
+                    drop = rows.indexOfLast { it.snapshot.name == oldest.name && it.snapshot !== oldest }
+                }
+            }
+            bytes -= rows.removeAt(drop).bytes
         }
-        if (keepAll && rows.length() != snapshots.size) throw IOException("Widget history size limit")
-        require(rows.length() > 0)
-        files.write(key, Versioned.write(1, JSONObject().put("scope", key).put("rows", rows)).toByteArray())
+        require(rows.isNotEmpty())
+        val payload = JSONObject().put("scope", key).put("rows", JSONArray(rows.map { it.json }))
+        files.write(key, Versioned.write(1, payload).toByteArray())
     }
 }
