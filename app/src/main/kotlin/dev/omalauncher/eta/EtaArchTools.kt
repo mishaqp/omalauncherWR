@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.killOwnedGuest
 import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -47,13 +48,15 @@ internal class EtaArchTools(
     override val specs = listOf(
         spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
         spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Unchanged pages may omit stdout unless forceRead=true. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes", "forceRead"),
-        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
+        spec("arch_read_files", "Prefer this for 2–6 independent UTF-8 project files in Arch (up to 1 MiB each). One guest call shares 8 KiB across paths. Same cwd and forceRead as arch_read_file. Check files[] for ok, stdout, sha256 and nextOffsetBytes. Before editing, read remaining pages via arch_read_file with offsetBytes. Never request credentials.", listOf("paths"), "paths", "cwd", "forceRead"),
+        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file or arch_read_files. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
         spec("arch_search_files", "Search for literal text in the selected Arch folder. Supply cwd when no folder is selected, or to search a different directory. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("query"), "cwd", "query"),
     )
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
         return try {
             val cache = reads
+            if (name == "arch_read_files") return readFiles(arguments, cache)
             val forceRead = name == "arch_read_file" && arguments.forceRead()
             val command = command(name, arguments)
             val requested = if (arguments.has("cwd")) arguments.string("cwd", EtaWorkspace.MAX_BYTES) else null
@@ -75,14 +78,8 @@ internal class EtaArchTools(
                 require(hash.matches(digest)) { "Arch returned an invalid file digest." }
                 val count = answer.getInt("stdoutBytes") - (hash.length + 1)
                 answer.put("sha256", hash).put("stdout", out.substringAfter('\n')).put("stdoutBytes", count)
-                val offset = arguments.optInt("offsetBytes")
-                if (answer.getBoolean("stdoutTruncated")) answer.put("nextOffsetBytes", offset + count)
-                val page = FilePage(cwd, arguments.getString("path"), offset)
-                val full = answer.toString()
-                if (!cache.unchanged(page, full, forceRead)) return EtaToolResult(full)
-                answer.remove("stdout")
-                answer.put("stdoutBytes", 0).put("offsetBytes", offset)
-                    .put("unchanged", true).put("note", EtaFileReadCache.REUSE)
+                val page = FilePage(cwd, arguments.getString("path"), arguments.optInt("offsetBytes"))
+                readReceipt(page, answer, cache, forceRead)?.let { return EtaToolResult(it) }
             }
             EtaToolResult(answer.toString(), isError = !ok)
         } catch (e: CancellationException) {
@@ -92,6 +89,98 @@ internal class EtaArchTools(
         } catch (e: IOException) {
             etaError("Could not run the Arch command: ${e.message ?: "guest I/O failed"}")
         }
+    }
+
+    private fun readReceipt(page: FilePage, answer: JSONObject, cache: EtaFileReadCache<FilePage>, force: Boolean): String? {
+        if (answer.getBoolean("stdoutTruncated")) answer.put("nextOffsetBytes", page.offset + answer.getInt("stdoutBytes"))
+        val full = answer.toString()
+        if (!cache.unchanged(page, full, force)) return full
+        answer.remove("stdout")
+        answer.put("stdoutBytes", 0).put("offsetBytes", page.offset)
+            .put("unchanged", true).put("note", EtaFileReadCache.REUSE)
+        return null
+    }
+
+    private suspend fun readFiles(args: JSONObject, cache: EtaFileReadCache<FilePage>): EtaToolResult {
+        require(args.only("paths", "cwd", "forceRead")) { "Unexpected arch_read_files argument." }
+        val names = args.optJSONArray("paths")
+        require(names != null && names.length() in 2..MAX_READS) { "Supply 2 to $MAX_READS project file paths." }
+        val paths = (0 until names.length()).map { filePath(names.opt(it)) }
+        require(paths.distinct().size == paths.size) { "Supply each project path once." }
+        val force = args.forceRead()
+        val requested = if (args.has("cwd")) args.string("cwd", EtaWorkspace.MAX_BYTES) else null
+        val cwd = if (requested == null && paths.all { it.startsWith('/') }) null else EtaWorkspace.cwd(workspace(), requested)
+        val limit = STDOUT_LIMIT / paths.size
+        val command = """
+            for file do
+                [ "${'$'}file" != - ] || file=./-
+                [ -f "${'$'}file" ] && [ ! -L "${'$'}file" ] || { echo missing; continue; }
+                stamp=$(stat -c '%s %d:%i:%f:%y:%z' -- "${'$'}file") || { echo failed; continue; }
+                bytes=${'$'}{stamp%% *}
+                [ "${'$'}bytes" -le $MAX_FILE ] || { echo large; continue; }
+                sum=-
+                if [ "${'$'}bytes" -gt $limit ]; then
+                    iconv -f UTF-8 -t UTF-16LE < "${'$'}file" >/dev/null || { echo encoding; continue; }
+                    sum=$(sha256sum < "${'$'}file") || { echo failed; continue; }
+                fi
+                page=$(head -c $limit < "${'$'}file" | base64 -w0) || { echo failed; continue; }
+                after=$(stat -c '%s %d:%i:%f:%y:%z' -- "${'$'}file") || { echo failed; continue; }
+                [ "${'$'}stamp" = "${'$'}after" ] && [ ! -L "${'$'}file" ] || { echo changed; continue; }
+                printf '%s %s %s\n' "${'$'}bytes" "${'$'}{sum%% *}" "${'$'}page"
+            done
+        """.trimIndent()
+        val script = cwd?.let(::enter).orEmpty() + "exec /bin/bash -o pipefail -c ${shellQuote(command)} _ " +
+            paths.joinToString(" ", transform = ::shellQuote)
+        if (!running()) return etaError("The launcher's Arch session is not running.")
+        val batch = fileLock.withLock { invoke(script, 30, stdoutLimit = 2 * STDOUT_LIMIT) }
+        if (batch.optInt("exitCode", -1) != 0 || batch.getBoolean("timedOut") || batch.getBoolean("stdoutTruncated")) {
+            return EtaToolResult(batch.put("stdout", "").put("stdoutBytes", 0).toString(), isError = true)
+        }
+        val frames = batch.getString("stdout").removeSuffix("\n").split('\n')
+        require(frames.size == paths.size) { "Incomplete Arch file response." }
+        val rows = frames.map { decodePage(it, limit) }
+        for ((i, answer) in rows.withIndex()) {
+            if (answer.has("sha256")) {
+                val path = paths[i]
+                val folder = cwd.takeUnless { requested == null && path.startsWith('/') }
+                readReceipt(FilePage(folder, path, 0), answer, cache, force)
+            }
+            answer.put("path", paths[i]).put("ok", !answer.has("error"))
+        }
+        return EtaToolResult(JSONObject().put("files", JSONArray(rows)).toString(), isError = rows.any { it.has("error") })
+    }
+
+    private fun decodePage(frame: String, limit: Int): JSONObject {
+        fun failure(message: String) = JSONObject().put("error", message)
+        if (frame == "missing") return failure("Expected a regular project file.")
+        if (frame == "large") return failure("File exceeds 1 MiB.")
+        if (frame == "failed") return failure("Could not read the file.")
+        if (frame == "changed") return failure("File changed during the read.")
+        if (frame == "encoding") return failure("Expected a UTF-8 project file.")
+        val fields = frame.split(' ', limit = 3)
+        val size = fields[0].toIntOrNull()
+        require(fields.size == 3 && size != null && size in 0..MAX_FILE) { "Invalid Arch file response." }
+        val bytes = Base64.getDecoder().decode(fields[2])
+        if (bytes.size != minOf(size, limit)) return failure("File changed during the read.")
+        val truncated = size > limit
+        val hash = if (truncated) fields[1] else sha256Hex(bytes)
+        require(hash.matches(digest)) { "Arch returned an invalid file digest." }
+        val (text, count) = try {
+            decodeBytes(bytes, truncated, CodingErrorAction.REPORT)
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            return failure("Expected a UTF-8 project file.")
+        }
+        return JSONObject().put("exitCode", 0).put("timedOut", false)
+            .put("stdout", text).put("stdoutBytes", count).put("stdoutTruncated", truncated)
+            .put("stderr", "").put("stderrTruncated", false).put("sha256", hash)
+    }
+
+    private fun filePath(value: Any?): String {
+        require(value is String && value.length in 1..1024 && value.none(Char::isISOControl) &&
+            Charsets.UTF_8.newEncoder().canEncode(value) && value.toByteArray().size <= 1024) {
+            "Supply a UTF-8 project file path up to 1024 bytes without control characters."
+        }
+        return value
     }
 
     suspend fun checkWorkspace(path: String): EtaWorkspaceCheck {
@@ -122,8 +211,7 @@ internal class EtaArchTools(
             return """find . -mindepth 1 \( -name '.*' -o -name node_modules -o -name __pycache__ \) -prune -o -type f -size -1048577c -exec /bin/sh -c 'grep -IFnH -- "$@" ; result=$?; [ "${'$'}result" -le 1 ]' _ ${shellQuote(query)} {} +"""
         }
         require(name == "arch_read_file" || name == "arch_write_file") { "Unknown Arch tool." }
-        val path = args.string("path", 1024)
-        require(path.none(Char::isISOControl)) { "Supply a project file path without control characters." }
+        val path = filePath(args.opt("path"))
         val file = "file=${shellQuote(path)}\n"
         if (name == "arch_read_file") {
             require(args.only("path", "cwd", "offsetBytes", "forceRead")) { "Unexpected arch_read_file argument." }
@@ -160,10 +248,10 @@ internal class EtaArchTools(
         """.trimIndent() + "\n" + commit
     }
 
-    private suspend fun invoke(script: String, timeoutSeconds: Int): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun invoke(script: String, timeoutSeconds: Int, stdoutLimit: Int = STDOUT_LIMIT): JSONObject = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
         if (!running()) throw IOException("The Arch session stopped.")
-        val stdout = BoundedStream(STDOUT_LIMIT)
+        val stdout = BoundedStream(stdoutLimit)
         val stderr = BoundedStream(2048)
         val process = start(script)
         try {
@@ -209,14 +297,7 @@ internal class EtaArchTools(
             return true
         }
 
-        fun decode(): Pair<String, Int> {
-            val input = ByteBuffer.wrap(bytes.toByteArray())
-            val output = CharBuffer.allocate(input.remaining())
-            val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPLACE)
-            decoder.decode(input, output, !truncated)
-            output.flip()
-            return output.toString() to input.position()
-        }
+        fun decode() = decodeBytes(bytes.toByteArray(), truncated)
     }
 
     private fun JSONObject.string(key: String, max: Int, empty: Boolean = false): String {
@@ -236,6 +317,8 @@ internal class EtaArchTools(
         val props = JSONObject()
         fields.forEach { key ->
             val field = when (key) {
+                "paths" -> JSONObject().put("type", "array").put("minItems", 2).put("maxItems", MAX_READS)
+                    .put("uniqueItems", true).put("items", JSONObject().put("type", "string").put("minLength", 1).put("maxLength", 1024))
                 "timeoutSeconds" -> JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 120)
                 "forceRead" -> JSONObject().put("type", "boolean")
                 "offsetBytes" -> JSONObject().put("type", "integer").put("minimum", 0).put("maximum", MAX_FILE)
@@ -248,9 +331,20 @@ internal class EtaArchTools(
     }
 
     private companion object {
+        const val MAX_READS = 6
         const val STDOUT_LIMIT = 8192
         const val MAX_FILE = 1024 * 1024
         val fileLock = Mutex()
         val digest = Regex("[0-9a-f]{64}")
+
+        fun decodeBytes(bytes: ByteArray, truncated: Boolean, malformed: CodingErrorAction = CodingErrorAction.REPLACE): Pair<String, Int> {
+            val input = ByteBuffer.wrap(bytes)
+            val output = CharBuffer.allocate(input.remaining())
+            val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(malformed)
+            val result = decoder.decode(input, output, !truncated)
+            if (result.isError) result.throwException()
+            output.flip()
+            return output.toString() to input.position()
+        }
     }
 }

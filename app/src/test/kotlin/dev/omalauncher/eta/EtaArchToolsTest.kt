@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -162,6 +163,165 @@ class EtaArchToolsTest {
                 assertEquals(content, JSONObject(read.text).getString("stdout"))
                 assertTrue(JSONObject(arch.execute("arch_read_file", args).text).getBoolean("unchanged"))
             }
+        } finally { dir.deleteRecursively() }
+    }
+
+    private fun batch(vararg names: String) = JSONObject().put("paths", JSONArray(names.toList()))
+
+    @Test fun groupedReadsUseOneGuestAndReportEachFileInOrder() = runBlocking {
+        val dir = Files.createTempDirectory("eta-project").toFile()
+        try {
+            var starts = 0
+            val arch = tools { starts++ }
+            val file = dir.resolve("a' \$(touch injected)")
+            val content = "line\nnot_regular\n0 - \n'."
+            file.writeText(content)
+            dir.resolve("empty").writeText("")
+            dir.resolve("large").writeBytes(ByteArray(1024 * 1024 + 1))
+            Files.createSymbolicLink(dir.resolve("link").toPath(), file.toPath())
+            val result = arch.execute("arch_read_files",
+                batch("missing", file.name, "link", "large", "empty").put("cwd", dir.path))
+            assertEquals(1, starts)
+            assertTrue(result.isError)
+            assertFalse(dir.resolve("injected").exists())
+            val rows = JSONObject(result.text).getJSONArray("files")
+            assertEquals(5, rows.length())
+            for (index in listOf(0, 2, 3)) {
+                assertFalse(rows.getJSONObject(index).getBoolean("ok"))
+                assertFalse(rows.getJSONObject(index).has("stdout"))
+            }
+            assertEquals(file.name, rows.getJSONObject(1).getString("path"))
+            assertEquals(content, rows.getJSONObject(1).getString("stdout"))
+            assertEquals("", rows.getJSONObject(4).getString("stdout"))
+            val update = JSONObject().put("path", file.path).put("text", "updated")
+                .put("base_sha256", rows.getJSONObject(1).getString("sha256"))
+            assertFalse(arch.execute("arch_write_file", update).isError)
+            assertEquals("updated", file.readText())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun groupedPagesKeepUtf8OffsetsAndShareReadReceiptsWithSingleFileCalls() = runBlocking {
+        val dir = Files.createTempDirectory("eta-project").toFile()
+        try {
+            val text = "波".repeat(2200)
+            dir.resolve("long").writeText(text)
+            val short = dir.resolve("short")
+            short.writeText("a".repeat(2048))
+            val arch = EtaArchTools({ true }, { ProcessBuilder("/bin/sh", "-c", it).start() },
+                { it.destroyForcibly() }, workspace = { dir.path })
+            val args = batch("long", "short")
+            suspend fun read() = JSONObject(arch.execute("arch_read_files", args).text).getJSONArray("files")
+            val first = read().getJSONObject(0)
+            val offset = first.getInt("nextOffsetBytes")
+            assertEquals(offset, first.getString("stdout").toByteArray().size)
+            val rest = arch.execute("arch_read_file", JSONObject().put("path", "long").put("offsetBytes", offset))
+            assertEquals(text, first.getString("stdout") + JSONObject(rest.text).getString("stdout"))
+            assertEquals(first.getString("sha256"), JSONObject(rest.text).getString("sha256"))
+            val single = arch.execute("arch_read_file", JSONObject().put("path", "short"))
+            assertTrue(JSONObject(single.text).getBoolean("unchanged"))
+            assertTrue(read().getJSONObject(0).getBoolean("unchanged"))
+            short.writeText("b".repeat(2048))
+            assertEquals(short.readText(), read().getJSONObject(1).getString("stdout"))
+            args.put("forceRead", true)
+            assertEquals(short.readText(), read().getJSONObject(1).getString("stdout"))
+            args.remove("forceRead")
+            arch.beginRequest()
+            assertEquals(short.readText(), read().getJSONObject(1).getString("stdout"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun groupedReadsRejectUnsafeOrOversizedRequestsBeforeLaunching() = runBlocking {
+        val invalid = tools { fail("Unexpected launch") }
+        val cases = listOf(batch(), batch("one"), batch("a", "a"), batch("a", "b", "c", "d", "e", "f", "g"),
+            batch("a", "b\nx"), batch("a", "я".repeat(513)), batch("a", "\ud800"), batch("a", ""),
+            batch("a", "b").put("command", "true"), batch("a", "b").put("forceRead", 1),
+            JSONObject().put("paths", JSONArray().put("a").put(1)))
+        for (request in cases) assertTrue(invalid.execute("arch_read_files", request).isError)
+        assertTrue(tools(false) { fail("Unexpected launch") }.execute("arch_read_files", batch("a", "b")).isError)
+    }
+
+    @Test fun aBrokenBatchDoesNotMarkUnreturnedPagesAsSeen() = runBlocking {
+        val dir = Files.createTempDirectory("eta-project").toFile()
+        try {
+            val text = "a".repeat(1500)
+            dir.resolve("page").writeText(text)
+            val payload = java.util.Base64.getEncoder().encodeToString(text.toByteArray())
+            var first = true
+            val arch = EtaArchTools({ true }, { script ->
+                val command = if (first) "printf '1500 - $payload\\ninvalid\\n'" else script
+                first = false
+                ProcessBuilder("/bin/sh", "-c", command).directory(dir).start()
+            }, { it.destroyForcibly() })
+            assertTrue(arch.execute("arch_read_files", batch("page", "other")).isError)
+            val next = arch.execute("arch_read_file", JSONObject().put("path", "page"))
+            assertEquals(text, JSONObject(next.text).getString("stdout"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun groupedReadsRejectFilesReplacedDuringHashingAndFailedEmptyReads() = runBlocking {
+        val dir = Files.createTempDirectory("eta-race").toFile()
+        try {
+            dir.resolve("before").writeText("a".repeat(9000))
+            dir.resolve("replacement").writeText("b".repeat(9000))
+            dir.resolve("empty").writeText("")
+            dir.resolve("ok").writeText("remaining")
+            fun binary(name: String, script: String) {
+                val file = dir.resolve(name)
+                file.writeText("#!/bin/sh\n$script\n")
+                assertTrue(file.setExecutable(true))
+            }
+            binary("sha256sum", "/usr/bin/sha256sum || exit 1\nmv replacement before")
+            binary("head", "[ -s /dev/stdin ] || exit 1\nexec /usr/bin/head \"\$@\"")
+            val arch = EtaArchTools({ true }, { script ->
+                ProcessBuilder("/bin/sh", "-c", script).directory(dir).apply {
+                    environment()["PATH"] = dir.path + ":" + environment()["PATH"]
+                }.start()
+            }, { it.destroyForcibly() })
+            val result = arch.execute("arch_read_files", batch("before", "empty", "ok"))
+            assertTrue(result.isError)
+            val rows = JSONObject(result.text).getJSONArray("files")
+            for (index in 0..1) {
+                val row = rows.getJSONObject(index)
+                assertFalse(row.getBoolean("ok"))
+                assertFalse(row.has("sha256"))
+                assertFalse(row.has("stdout"))
+            }
+            assertEquals("remaining", rows.getJSONObject(2).getString("stdout"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun groupedReadsRejectMalformedUtf8IncludingAcrossThePageBoundary() = runBlocking {
+        val dir = Files.createTempDirectory("eta-utf8").toFile()
+        try {
+            dir.resolve("malformed").writeBytes(byteArrayOf(0xc3.toByte(), 0x28))
+            dir.resolve("partial").writeBytes(byteArrayOf(0xe2.toByte()))
+            dir.resolve("split").writeBytes(ByteArray(2047) + byteArrayOf(0xe2.toByte(), 0x28))
+            dir.resolve("valid").writeText("x".repeat(2047) + "🙂")
+            val result = tools().execute("arch_read_files", batch("malformed", "partial", "split", "valid").put("cwd", dir.path))
+            assertTrue(result.isError)
+            val rows = JSONObject(result.text).getJSONArray("files")
+            for (index in 0..2) assertFalse(rows.getJSONObject(index).getBoolean("ok"))
+            assertEquals(2047, rows.getJSONObject(3).getInt("nextOffsetBytes"))
+            assertEquals("x".repeat(2047), rows.getJSONObject(3).getString("stdout"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun groupedOutputBudgetIncludesAllFilesAndAlwaysFitsTheToolTransport() = runBlocking {
+        val dir = Files.createTempDirectory("eta-budget").toFile()
+        try {
+            val paths = (1..6).map { dir.resolve("file$it").apply { writeBytes(ByteArray(10_000)) }.path }
+            val result = tools().execute("arch_read_files", batch(*paths.toTypedArray()))
+            assertFalse(result.isError)
+            assertTrue(result.text.length <= 64 * 1024)
+            val files = JSONObject(result.text).getJSONArray("files")
+            assertEquals(6, files.length())
+            var bytes = 0
+            for (i in paths.indices) {
+                val entry = files.getJSONObject(i)
+                assertTrue(entry.getBoolean("stdoutTruncated"))
+                bytes += entry.getInt("stdoutBytes")
+            }
+            assertTrue(bytes in 1..8192)
         } finally { dir.deleteRecursively() }
     }
 

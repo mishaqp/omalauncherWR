@@ -74,7 +74,7 @@ internal fun EtaLiveWorkStatus.text(): String = when (this) {
     is EtaLiveWorkStatus.Label -> if (attempt == null) stringResource(resource) else stringResource(resource, attempt)
     is EtaLiveWorkStatus.Step -> text
     is EtaLiveWorkStatus.Tool -> when (card.name) {
-        "arch_read_file", "owl_read" -> stringResource(R.string.eta_run_reading_file)
+        "arch_read_file", "arch_read_files", "owl_read" -> stringResource(R.string.eta_run_reading_file)
         "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
         "fileChange" -> stringResource(R.string.eta_chat_tool_files)
         "webSearch" -> stringResource(R.string.eta_chat_tool_search)
