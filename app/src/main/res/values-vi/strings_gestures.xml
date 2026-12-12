@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">ứng dụng gần đây</string>
+    <string name="gestures_notifications">bảng thông báo</string>
+    <string name="gestures_quick_settings">cài đặt nhanh</string>
+    <string name="gestures_unavailable">Android không thể thực hiện thao tác này</string>
+</resources>

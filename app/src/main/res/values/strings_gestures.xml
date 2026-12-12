@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">recent apps</string>
+    <string name="gestures_notifications">notification shade</string>
+    <string name="gestures_quick_settings">quick settings</string>
+    <string name="gestures_unavailable">Android could not perform this action</string>
+</resources>

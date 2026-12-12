@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">最近使ったアプリ</string>
+    <string name="gestures_notifications">通知パネル</string>
+    <string name="gestures_quick_settings">クイック設定</string>
+    <string name="gestures_unavailable">Android でこの操作を実行できませんでした</string>
+</resources>

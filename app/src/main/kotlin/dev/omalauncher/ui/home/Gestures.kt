@@ -3,7 +3,10 @@ package dev.omalauncher.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import android.os.Build
@@ -19,20 +22,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.system.GestureResult
 import dev.omalauncher.system.ScreenLock
+import dev.omalauncher.system.SystemGesture
+import dev.omalauncher.system.SystemSafety
 import dev.omalauncher.ui.RestrictedSettings
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.WidgetEngine
@@ -55,25 +64,58 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.settings.SettingsPage
+import kotlin.math.abs
 
-/** Kept in style.toml, so agents can set them too. */
+/** Agents can write style.toml and the panels it names. */
 class Gestures(
     internal val context: Context,
     private val style: StyleStore,
 ) {
+    private val assignments = mutableStateMapOf<Setting.Text, SystemGesture>()
+    private val systemPrefs = SystemSafety.prefs(context)
+
+    internal val systemEnabled: Boolean get() = canLock && !SystemSafety.disabled(context)
+
+    internal fun system(setting: Setting.Text): SystemGesture? = if (systemEnabled) assignments[setting] else null
+
+    private fun choice(setting: Setting.Text) = gestureChoice(setting, LauncherStyle.style[setting], system(setting))
+
+    private fun panel(setting: Setting.Text, file: String) {
+        if (SystemGesture.named(file) != null) return
+        if (assignments.remove(setting) != null) systemPrefs.edit { remove(SYSTEM_PREFIX + setting.key) }
+        style.update { it.with(setting, file) }
+    }
+
+    internal fun select(setting: Setting.Text, choice: String) {
+        val action = SystemGesture.named(choice) ?: return panel(setting, choice)
+        if (!systemEnabled) return
+        assignments[setting] = action
+        systemPrefs.edit { putString(SYSTEM_PREFIX + setting.key, action.id) }
+    }
+
     var swipeUp: String
-        get() = LauncherStyle.style[Style.SWIPE_UP]
-        set(choice) = style.update { it.with(Style.SWIPE_UP, choice) }
+        get() = choice(Style.SWIPE_UP)
+        set(choice) = panel(Style.SWIPE_UP, choice)
 
     var swipeDown: String
-        get() = LauncherStyle.style[Style.SWIPE_DOWN]
-        set(choice) = style.update { it.with(Style.SWIPE_DOWN, choice) }
+        get() = choice(Style.SWIPE_DOWN)
+        set(choice) = panel(Style.SWIPE_DOWN, choice)
 
     var doubleTap: String
-        get() = LauncherStyle.style[Style.DOUBLE_TAP]
-        set(choice) = style.update { it.with(Style.DOUBLE_TAP, choice) }
+        get() = choice(Style.DOUBLE_TAP)
+        set(choice) = panel(Style.DOUBLE_TAP, choice)
 
     val canLock: Boolean get() = ScreenLock.declared(context)
+    internal val usesService: Boolean get() = canLock && (doubleTap == LOCK || (systemEnabled && assignments.isNotEmpty()))
+
+    internal fun actionLabel(choice: String): Int? =
+        when {
+            choice == NONE -> R.string.gestures_nothing
+            !canLock -> null
+            choice == LOCK -> R.string.gestures_lock
+            else -> SystemGesture.named(choice)?.title
+        }
 
     fun forget(panel: String) {
         if (swipeUp == panel) swipeUp = Style.SWIPE_UP.default
@@ -88,24 +130,32 @@ class Gestures(
             if (prefs.getString(OLD_SWIPE_UP, null) == NONE) swipeUp = NONE
             prefs.edit { putBoolean(MOVED, true) }
         }
+        if (canLock) {
+            val saved = systemPrefs.all
+            for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
+                SystemGesture.named(saved[SYSTEM_PREFIX + setting.key] as? String)?.let { assignments[setting] = it }
+            }
+        }
     }
 
     companion object {
         const val NONE = "none"
         const val LOCK = "lock"
+        private const val SYSTEM_PREFIX = "system_action."
         private const val OLD_SWIPE_UP = "gesture_swipe_up"
         private const val MOVED = "gestures_in_style"
     }
 }
 
+internal fun gestureChoice(setting: Setting.Text, panel: String, assigned: SystemGesture?): String =
+    assigned?.id ?: if (SystemGesture.named(panel) == null) panel else setting.default
+
 internal fun Runtime.panelOf(choice: String) = choice.takeIf { it != Gestures.NONE }?.takeIf { widgets.panelInstance(it) != null }
 
 internal fun Runtime.gestureLabel(choice: String) =
-    when {
-        choice == Gestures.NONE -> gestures.context.getString(R.string.gestures_nothing)
-        choice == Gestures.LOCK && gestures.canLock -> gestures.context.getString(R.string.gestures_lock)
-        else -> widgets.panels().firstOrNull { it.file.name == choice }?.let(::panelName) ?: choice.removeSuffix(".owl")
-    }
+    gestures.actionLabel(choice)?.let { gestures.context.getString(it) }
+        ?: widgets.panels().firstOrNull { it.file.name == choice }?.let(::panelName)
+        ?: choice.removeSuffix(".owl")
 
 internal fun Runtime.panelName(spec: WidgetSpec) =
     if (spec.file.name == WidgetEngine.DRAWER && spec.name == widgets.specs.firstOrNull { it.file.name == WidgetEngine.STOCK_DRAWER }?.name) {
@@ -119,10 +169,23 @@ internal fun Runtime.doubleTapAction(
     onLockOff: () -> Unit,
 ): (() -> Unit)? {
     val choice = gestures.doubleTap
+    val action = gestures.system(Style.DOUBLE_TAP)
     return when {
+        action != null -> ({ performGesture(action, state) })
         choice == Gestures.NONE -> null
         choice == Gestures.LOCK -> if (gestures.canLock) ({ if (!ScreenLock.lock()) onLockOff() }) else null
         else -> ({ panelOf(choice)?.let(state::openPull) })
+    }
+}
+
+private fun Runtime.performGesture(action: SystemGesture, state: LauncherState) {
+    if (state.drawer.value != 0f || state.pulled != null || state.homeMenuOpen || state.homeCovered || state.editing != null) return
+    val context = gestures.context
+    when (ScreenLock.perform(context, action)) {
+        GestureResult.Done -> Unit
+        GestureResult.NeedsAccess -> state.show(SettingsPage.Gestures)
+        GestureResult.Disabled -> Toast.makeText(context, R.string.integration_safe, Toast.LENGTH_SHORT).show()
+        GestureResult.Unavailable -> Toast.makeText(context, R.string.gestures_unavailable, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -168,6 +231,42 @@ private class DragTrack {
     var kind = HomeDrag.Undecided
 }
 
+internal fun releasedSystemSwipe(firstY: Float, dx: Float, dy: Float, threshold: Float): Boolean =
+    firstY * dy > 0f && abs(dy) >= threshold && abs(dy) > abs(dx)
+
+private fun Modifier.systemSwipes(
+    runtime: Runtime,
+    state: LauncherState,
+    up: SystemGesture?,
+    down: SystemGesture?,
+): Modifier = pointerInput(runtime, state, up, down) {
+    val threshold = 48.dp.toPx()
+    awaitEachGesture {
+        val start = awaitFirstDown(requireUnconsumed = false)
+        var firstY = 0f
+        while (true) {
+            val change = awaitPointerEvent().changes.singleOrNull() ?: break
+            if (change.id != start.id || change.isConsumed) break
+            val delta = change.position - start.position
+            if (firstY == 0f) {
+                if (!change.pressed) break
+                if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                if (abs(delta.x) >= abs(delta.y)) break
+                if ((if (delta.y < 0f) up else down) == null) break
+                firstY = delta.y
+            }
+            change.consume()
+            if (!change.pressed) {
+                val action = if (firstY < 0f) up else down
+                if (action != null && releasedSystemSwipe(firstY, delta.x, delta.y, threshold)) {
+                    runtime.performGesture(action, state)
+                }
+                break
+            }
+        }
+    }
+}
+
 @Composable
 internal fun Modifier.homeSwipe(
     runtime: Runtime,
@@ -175,13 +274,15 @@ internal fun Modifier.homeSwipe(
     enabled: Boolean = true,
 ): Modifier {
     val gestures = runtime.gestures
+    val up = gestures.system(Style.SWIPE_UP)
+    val down = gestures.system(Style.SWIPE_DOWN)
     val drawerShown by remember(state) { derivedStateOf { state.drawer.value > 0f } }
     // Box is inline in Compose: reading whether the drawer shows here would recompose all of home each time it opens or closes.
-    val drags = gestures.swipeUp != Gestures.NONE || gestures.swipeDown != Gestures.NONE || drawerShown
+    val drags = drawerShown || (up == null && gestures.swipeUp != Gestures.NONE) || (down == null && gestures.swipeDown != Gestures.NONE)
     val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val drag = remember { DragTrack() }
     // Compose drops a drag under way when its handler is replaced.
-    return draggable(
+    val panels = draggable(
         orientation = Orientation.Vertical,
         enabled = enabled && drags,
         state =
@@ -190,8 +291,8 @@ internal fun Modifier.homeSwipe(
                     drag.kind =
                         when {
                             state.drawer.value > 0f -> HomeDrag.Drawer
-                            dy < 0f && gestures.swipeUp != Gestures.NONE -> HomeDrag.Drawer
-                            dy > 0f -> runtime.panelOf(gestures.swipeDown)?.let { name -> state.pulled = name; HomeDrag.Pull } ?: HomeDrag.Ignored
+                            dy < 0f && up == null && gestures.swipeUp != Gestures.NONE -> HomeDrag.Drawer
+                            dy > 0f && down == null -> runtime.panelOf(gestures.swipeDown)?.let { name -> state.pulled = name; HomeDrag.Pull } ?: HomeDrag.Ignored
                             else -> HomeDrag.Ignored
                         }
                 }
@@ -214,6 +315,7 @@ internal fun Modifier.homeSwipe(
             drag.kind = HomeDrag.Undecided
         },
     )
+    return if (enabled && !drawerShown && (up != null || down != null)) panels.systemSwipes(runtime, state, up, down) else panels
 }
 
 @Composable
@@ -268,17 +370,18 @@ fun GesturesScreen(
     val gestures = runtime.gestures
     val panels = runtime.widgets.panels().map { it.file.name to runtime.panelName(it).let { name -> if (it.program == null) stringResource(R.string.gestures_has_errors, name) else name } }
     val nothing = Gestures.NONE to stringResource(R.string.gestures_nothing)
+    val actions = if (gestures.systemEnabled) SystemGesture.entries.map { it.id to stringResource(it.title) } else emptyList()
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
-        GestureRow(stringResource(R.string.gestures_swipe_up), panels + listOf(nothing), gestures.swipeUp) { gestures.swipeUp = it }
+        GestureRow(stringResource(R.string.gestures_swipe_up), panels + actions + nothing, gestures.swipeUp) { gestures.select(Style.SWIPE_UP, it) }
         EditPanel(runtime, gestures.swipeUp, onAgent, onShare)
         Spacer(Modifier.height(8.dp))
-        GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + panels, gestures.swipeDown) { gestures.swipeDown = it }
+        GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + actions + panels, gestures.swipeDown) { gestures.select(Style.SWIPE_DOWN, it) }
         EditPanel(runtime, gestures.swipeDown, onAgent, onShare)
         Spacer(Modifier.height(8.dp))
         val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
-        GestureRow(stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + panels, gestures.doubleTap) { gestures.doubleTap = it }
-        if (gestures.doubleTap == Gestures.LOCK && gestures.canLock) ScreenLockRow(gestures.context)
+        GestureRow(stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + actions + panels, gestures.doubleTap) { gestures.select(Style.DOUBLE_TAP, it) }
         EditPanel(runtime, gestures.doubleTap, onAgent, onShare)
+        if (gestures.usesService) ScreenLockRow(gestures.context)
         Spacer(Modifier.height(8.dp))
         BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
         BasicText(
@@ -297,7 +400,10 @@ private fun ScreenLockRow(context: Context) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable { runCatching { context.startActivity(ScreenLock.settings()) } }
+                .clickable {
+                    runCatching { context.startActivity(ScreenLock.settings()) }
+                        .onFailure { Toast.makeText(context, R.string.gestures_unavailable, Toast.LENGTH_SHORT).show() }
+                }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -368,9 +474,9 @@ private fun GestureRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-        Box {
+        Box(Modifier.weight(1.35f), contentAlignment = Alignment.CenterEnd) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(picked.second, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
+                BasicText(picked.second, Modifier.weight(1f, fill = false), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
                 Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
             }
             if (open) {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">aplikasi terbaru</string>
+    <string name="gestures_notifications">panel notifikasi</string>
+    <string name="gestures_quick_settings">setelan cepat</string>
+    <string name="gestures_unavailable">Android tidak dapat melakukan tindakan ini</string>
+</resources>

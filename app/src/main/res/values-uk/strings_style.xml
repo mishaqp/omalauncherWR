@@ -151,9 +151,9 @@
     <string name="gestures_edit">змінити</string>
     <string name="gestures_lock_allow">увімкнути</string>
     <string name="gestures_lock_settings">налаштування</string>
-    <string name="gestures_lock_on">блокування екрана увімкнено</string>
-    <string name="gestures_lock_off">блокування екрана вимкнено</string>
-    <string name="gestures_lock_why">android дозволяє лаунчеру блокувати екран лише через службу спеціальних можливостей. служба omalauncher не отримує подій і нічого не читає з екрана: вона лише блокує. увімкніть її у списку, що відкриється</string>
+    <string name="gestures_lock_on">службу ввімкнено</string>
+    <string name="gestures_lock_off">службу вимкнено</string>
+    <string name="gestures_lock_why">за бажанням увімкніть службу в розділі «Спеціальні можливості» в налаштуваннях Android. Вона не читає вміст екрана й не запитує подій спеціальних можливостей</string>
     <string name="gestures_lock_restricted">якщо android каже, що це обмежене налаштування: про застосунок › ⋮ › дозволити обмежені налаштування, потім увімкніть</string>
     <string name="gestures_hint">панелі — це owl-файли, і список додатків теж: змінюйте їх як віджети або створіть нову через агента в меню головного екрана. якщо на свайп угору нічого не призначено, натискання на рядок введення все одно відкриває список додатків</string>
     <string name="gestures_stock_drawer">стандартний список додатків</string>

@@ -147,9 +147,9 @@
     <string name="gestures_edit">düzenle</string>
     <string name="gestures_lock_allow">aç</string>
     <string name="gestures_lock_settings">ayarlar</string>
-    <string name="gestures_lock_on">ekran kilidi açık</string>
-    <string name="gestures_lock_off">ekran kilidi kapalı</string>
-    <string name="gestures_lock_why">android, bir başlatıcının ekranı yalnızca bir erişilebilirlik hizmetiyle kilitlemesine izin verir. omalauncher\'ınki hiçbir olay almaz ve ekranda hiçbir şey okumaz: yalnızca kilitler. açılan listede onu aç</string>
+    <string name="gestures_lock_on">hizmet açık</string>
+    <string name="gestures_lock_off">hizmet kapalı</string>
+    <string name="gestures_lock_why">istersen hizmeti Android erişilebilirlik ayarlarından açabilirsin. Hizmet ekran içeriğini okumaz ve erişilebilirlik olaylarını talep etmez</string>
     <string name="gestures_lock_restricted">android bunun kısıtlanmış bir ayar olduğunu söylerse: uygulama bilgisi › ⋮ › kısıtlanmış ayarlara izin ver, sonra aç</string>
     <string name="gestures_hint">paneller owl dosyalarıdır, çekmece de bunlardan biri: onları widget’lar gibi düzenle ya da ana ekranın menüsünden ajanınla yeni bir tane oluştur. yukarı kaydırmaya hiçbir şey atanmadıysa çubuğa dokunmak yine de çekmeceyi açar</string>
     <string name="gestures_stock_drawer">varsayılan çekmece</string>

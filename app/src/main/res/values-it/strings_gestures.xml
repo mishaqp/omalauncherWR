@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">app recenti</string>
+    <string name="gestures_notifications">pannello notifiche</string>
+    <string name="gestures_quick_settings">impostazioni rapide</string>
+    <string name="gestures_unavailable">Android non ha potuto eseguire questa azione</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">son uygulamalar</string>
+    <string name="gestures_notifications">bildirim paneli</string>
+    <string name="gestures_quick_settings">hızlı ayarlar</string>
+    <string name="gestures_unavailable">Android bu işlemi gerçekleştiremedi</string>
+</resources>

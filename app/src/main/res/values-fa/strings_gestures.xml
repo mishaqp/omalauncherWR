@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">برنامه‌های اخیر</string>
+    <string name="gestures_notifications">پنل اعلان‌ها</string>
+    <string name="gestures_quick_settings">تنظیمات سریع</string>
+    <string name="gestures_unavailable">‏Android نتوانست این کار را انجام دهد</string>
+</resources>

@@ -64,9 +64,9 @@
     <string name="permissions_call_log_uses">تماس‌های شما، و حذف آن‌هایی که کنار می‌زنید · برنامه‌های تلفن</string>
     <string name="permissions_sms">پیامک‌ها</string>
     <string name="permissions_sms_uses">پیامک‌های شما، و ارسال آن‌هایی که می‌نویسید · برنامه‌ها و ویجت‌های پیام</string>
-    <string name="permissions_screen_lock">قفل صفحه</string>
-    <string name="permissions_screen_lock_uses">سرویس دسترس‌پذیری که فقط صفحه را قفل می‌کند · دو ضربه روی صفحه اصلی و ابزارک‌ها</string>
-    <string name="screen_lock_description">به Omalauncher اجازه می‌دهد وقتی روی صفحه اصلی دو ضربه می‌زنید یا ابزارکی درخواست می‌کند، صفحه را قفل کند. هیچ رویدادی دریافت نمی‌کند و چیزی از صفحه نمی‌خواند.</string>
+    <string name="permissions_screen_lock">حرکات سیستم</string>
+    <string name="permissions_screen_lock_uses">قفل صفحه، برنامه‌های اخیر، اعلان‌ها و تنظیمات سریع</string>
+    <string name="screen_lock_description">می‌توانید این سرویس را در تنظیمات دسترس‌پذیری Android فعال کنید. با حرکات روی صفحه اصلی می‌توانید صفحه را قفل کنید یا برنامه‌های اخیر، پنل اعلان‌ها یا تنظیمات سریع را باز کنید. ابزارک‌ها فقط برای قفل کردن صفحه می‌توانند از این سرویس استفاده کنند. این سرویس محتوای صفحه را نمی‌خواند و رویدادهای دسترس‌پذیری را دریافت نمی‌کند.</string>
     <string name="permissions_restricted_settings">روی ⋮ › اجازه دادن به تنظیمات محدودشده بزن و دوباره امتحان کن</string>
     <string name="permissions_contacts">مخاطبین</string>
     <string name="permissions_contacts_uses">نام‌ها و شماره‌ها، فقط خواندن · برنامه‌های تلفن</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">최근 앱</string>
+    <string name="gestures_notifications">알림 패널</string>
+    <string name="gestures_quick_settings">빠른 설정</string>
+    <string name="gestures_unavailable">Android에서 이 작업을 실행할 수 없습니다</string>
+</resources>

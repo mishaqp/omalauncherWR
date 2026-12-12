@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">недавні програми</string>
+    <string name="gestures_notifications">шторка сповіщень</string>
+    <string name="gestures_quick_settings">швидкі налаштування</string>
+    <string name="gestures_unavailable">Android не вдалося виконати цю дію</string>
+</resources>

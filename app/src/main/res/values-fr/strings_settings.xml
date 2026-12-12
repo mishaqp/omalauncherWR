@@ -56,9 +56,9 @@
     <string name="permissions_call_log_uses">tes appels, et supprimer ceux que tu balaies · apps téléphone</string>
     <string name="permissions_sms">SMS</string>
     <string name="permissions_sms_uses">tes SMS, et envoyer ceux que tu écris · apps et widgets de messages</string>
-    <string name="permissions_screen_lock">verrouillage de l\'écran</string>
-    <string name="permissions_screen_lock_uses">un service d\'accessibilité qui ne fait que verrouiller l\'écran · double appui sur l\'accueil et widgets</string>
-    <string name="screen_lock_description">Permet à Omalauncher de verrouiller l\'écran quand tu appuies deux fois sur l\'accueil ou qu\'un widget le demande. Il ne reçoit aucun événement et ne lit rien à l\'écran.</string>
+    <string name="permissions_screen_lock">gestes système</string>
+    <string name="permissions_screen_lock_uses">verrouillage de l\'écran, applications récentes, notifications et paramètres rapides</string>
+    <string name="screen_lock_description">Tu peux activer ce service dans les paramètres d\'accessibilité d\'Android. Les gestes sur l\'écran d\'accueil permettent de verrouiller l\'écran ou d\'ouvrir les applications récentes, le volet des notifications ou les paramètres rapides. Les widgets peuvent uniquement verrouiller l\'écran via ce service. Il ne lit pas le contenu de l\'écran et ne reçoit aucun événement d\'accessibilité.</string>
     <string name="permissions_restricted_settings">touche ⋮ › autoriser les paramètres restreints, puis réessaie</string>
     <string name="permissions_contacts">contacts</string>
     <string name="permissions_contacts_uses">noms et numéros, en lecture seule · apps téléphone</string>

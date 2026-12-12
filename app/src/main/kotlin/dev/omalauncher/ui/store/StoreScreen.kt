@@ -266,11 +266,9 @@ private fun gestureChoiceLabel(
     engine: WidgetEngine,
     gestures: Gestures,
     choice: String,
-) = when {
-    choice == Gestures.NONE -> stringResource(R.string.gestures_nothing)
-    choice == Gestures.LOCK && gestures.canLock -> stringResource(R.string.gestures_lock)
-    else -> engine.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
-}
+) = gestures.actionLabel(choice)?.let { stringResource(it) }
+    ?: engine.panels().firstOrNull { it.file.name == choice }?.name
+    ?: choice.removeSuffix(".owl")
 
 @Composable
 private fun PanelGestureDialog(

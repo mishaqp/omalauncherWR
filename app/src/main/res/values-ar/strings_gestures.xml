@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_recents">التطبيقات الأخيرة</string>
+    <string name="gestures_notifications">لوحة الإشعارات</string>
+    <string name="gestures_quick_settings">الإعدادات السريعة</string>
+    <string name="gestures_unavailable">تعذّر على Android تنفيذ هذا الإجراء</string>
+</resources>
