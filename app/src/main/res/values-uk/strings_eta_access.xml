@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Дозволи для %1$s</string>
+    <string name="eta_access_default">Типові дозволи</string>
+    <string name="eta_access_auto">Автоматична перевірка</string>
+    <string name="eta_access_auto_detail">Eta автоматично схвалює прості запити CLI на читання. Решту запитів на дозвіл показує вам.</string>
+    <string name="eta_access_read">Лише читання</string>
+    <string name="eta_access_read_detail">Аналіз чату та вкладень без виконання команд і зміни файлів.</string>
+    <string name="eta_access_android">Root-доступ до Android · KernelSU</string>
+    <string name="eta_access_android_detail">Агент зможе змінювати системні налаштування й видаляти дані без повторного підтвердження.</string>
+    <string name="eta_access_scope">Тривалість доступу</string>
+    <string name="eta_access_task">Одне завдання</string>
+    <string name="eta_access_chat">До виходу з чату</string>
+    <string name="eta_access_always">Завжди в цьому чаті</string>
+    <string name="eta_access_grant">Надати доступ</string>
+    <string name="eta_access_revoke">Відкликати доступ</string>
+    <string name="eta_access_stop">Зупинити й відкликати доступ</string>
+    <string name="eta_access_warning">Зміни можуть бути незворотними. Після відкликання доступу в Eta програма OML збереже права root у KernelSU.</string>
+    <string name="eta_access_checking">Перевірка KernelSU й Arch…</string>
+    <string name="eta_access_check_failed">KernelSU або нативний Arch недоступний. Перевірте права root для OML і запустіть Arch.</string>
+    <string name="eta_access_log">Історія дозволів</string>
+    <string name="eta_access_granted">Доступ надано</string>
+    <string name="eta_access_started">Завдання розпочато</string>
+    <string name="eta_access_tool">Виклик інструмента</string>
+    <string name="eta_access_revoked">Доступ відкликано</string>
+    <string name="eta_access_denied">У доступі відмовлено</string>
+    <string name="eta_access_finished">Завдання завершено</string>
+    <string name="eta_access_blocked">Цей режим доступу недоступний для цього агента чи сеансу. Виберіть інші дозволи.</string>
+</resources>

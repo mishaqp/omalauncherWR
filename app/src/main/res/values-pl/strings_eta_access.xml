@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Uprawnienia dla %1$s</string>
+    <string name="eta_access_default">Uprawnienia domyślne</string>
+    <string name="eta_access_auto">Automatyczna weryfikacja</string>
+    <string name="eta_access_auto_detail">Eta zatwierdza proste żądania odczytu z CLI i pyta o pozostałe prośby o uprawnienia.</string>
+    <string name="eta_access_read">Tylko odczyt</string>
+    <string name="eta_access_read_detail">Analizuje czat i załączniki bez wykonywania poleceń ani edytowania plików.</string>
+    <string name="eta_access_android">Dostęp root w Androidzie · KernelSU</string>
+    <string name="eta_access_android_detail">Agent może zmieniać ustawienia systemu i usuwać dane bez ponownego pytania o zgodę.</string>
+    <string name="eta_access_scope">Czas dostępu</string>
+    <string name="eta_access_task">Jedno zadanie</string>
+    <string name="eta_access_chat">Do wyjścia z czatu</string>
+    <string name="eta_access_always">Zawsze w tym czacie</string>
+    <string name="eta_access_grant">Przyznaj dostęp</string>
+    <string name="eta_access_revoke">Cofnij dostęp</string>
+    <string name="eta_access_stop">Zatrzymaj i cofnij dostęp</string>
+    <string name="eta_access_warning">Zmiany mogą być nieodwracalne. Po cofnięciu dostępu w Eta aplikacja OML zachowa uprawnienia roota w KernelSU.</string>
+    <string name="eta_access_checking">Sprawdzanie KernelSU i Arch…</string>
+    <string name="eta_access_check_failed">KernelSU lub natywny Arch jest niedostępny. Sprawdź uprawnienia roota dla OML i uruchom Arch.</string>
+    <string name="eta_access_log">Historia uprawnień</string>
+    <string name="eta_access_granted">Przyznano dostęp</string>
+    <string name="eta_access_started">Rozpoczęto zadanie</string>
+    <string name="eta_access_tool">Wywołanie narzędzia</string>
+    <string name="eta_access_revoked">Cofnięto dostęp</string>
+    <string name="eta_access_denied">Odmowa dostępu</string>
+    <string name="eta_access_finished">Zakończono zadanie</string>
+    <string name="eta_access_blocked">Ten tryb dostępu jest niedostępny dla tego agenta lub tej sesji. Wybierz inne uprawnienia.</string>
+</resources>

@@ -222,7 +222,7 @@ internal fun EtaChatScreen(
                 }
             }
             key(model.historyTarget, sessionId) {
-                EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels,
+                EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPermissions = { permissionsOpen = true },
                     onAttach = openAttachments, onCapture = onLiveCapture)
             }
         }
@@ -273,7 +273,7 @@ internal fun EtaChatScreen(
         )
     }
 
-    if (permissionsOpen) EtaArchAccessSheet(model) { permissionsOpen = false }
+    if (permissionsOpen && model.consoleAgent != null) EtaArchAccessSheet(model) { permissionsOpen = false }
     if (suggestionsOpen && canEditSettings) {
         EtaMobileSheet(stringResource(R.string.eta_chat_suggestions), onClose = { suggestionsOpen = false }) {
             EtaEmptyChat(model, model.focusTarget, Modifier.padding(bottom = 12.dp), onPick = { suggestionsOpen = false })
@@ -397,7 +397,7 @@ private fun EtaChatMoreMenu(
             EtaChatMoreRow(R.string.eta_chat_actions, EtaIcon.More) { onDismiss(); onActions() }
             EtaChatMoreRow(R.string.eta_chat_drawer_settings, EtaIcon.Settings) { onDismiss(); onSettings() }
             if (model.consoleAgent != null) {
-                EtaChatMoreRow(R.string.eta_console_permission_title, EtaIcon.Check, model.canChangeArchAccess) { onDismiss(); onPermissions() }
+                EtaChatMoreRow(R.string.eta_console_permission_title, EtaIcon.Check) { onDismiss(); onPermissions() }
                 EtaChatMoreRow(R.string.eta_workspace_title, EtaIcon.Terminal, model.canChangeWorkspace) { onDismiss(); onWorkspace() }
             }
             EtaChatMoreRow(R.string.eta_request_preview, EtaIcon.Info, canNavigate) { onDismiss(); onRequest() }

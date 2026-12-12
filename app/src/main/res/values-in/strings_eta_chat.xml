@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">Periksa widget KWGT</string>
     <string name="eta_chat_template_screen">Halaman baru dari referensi</string>
     <string name="eta_console_qwen">Qwen dari Arch</string>
+    <string name="eta_console_opencode">OpenCode dari Arch</string>
     <string name="eta_console_options_title">Setelan agen</string>
     <string name="eta_console_model_label">Model</string>
     <string name="eta_console_speed_title">Kecepatan</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Log aktivitas</string>
     <string name="eta_chat_profile_missing">Model untuk chat ini tidak lagi tersedia. Pilih model.</string>
     <string name="eta_qwen_token_limit">Qwen mencapai batas panjang balasan.</string>
+    <string name="eta_opencode_token_limit">OpenCode mencapai batas panjang balasan.</string>
     <string name="eta_qwen_turn_limit">Qwen mencapai batas permintaan untuk giliran ini.</string>
+    <string name="eta_opencode_turn_limit">OpenCode mencapai batas permintaan untuk giliran ini.</string>
     <string name="eta_chat_answer_limit">Aplikasi mencapai batas ukuran balasan. Bagian yang diterima masih terlihat.</string>
     <string name="eta_chat_actions">Tindakan percakapan</string>
     <string name="eta_context_goal">Tugas</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Pemanggilan alat</string>
     <string name="eta_activity_image">Meninjau gambar</string>
     <string name="eta_activity_start_qwen">Memulai Qwen…</string>
+    <string name="eta_activity_start_opencode">Memulai OpenCode…</string>
     <string name="eta_activity_calls">Pemanggilan alat · %1$d</string>
     <string name="eta_activity_repeats">Pembacaan ulang · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

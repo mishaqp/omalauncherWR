@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Autorisations de %1$s</string>
+    <string name="eta_access_default">Autorisations par défaut</string>
+    <string name="eta_access_auto">Vérification automatique</string>
+    <string name="eta_access_auto_detail">Eta approuve les demandes de lecture simples de la CLI et vous soumet ses autres demandes de permission.</string>
+    <string name="eta_access_read">Lecture seule</string>
+    <string name="eta_access_read_detail">Analyse la discussion et les pièces jointes sans exécuter de commandes ni modifier de fichiers.</string>
+    <string name="eta_access_android">Accès root à Android · KernelSU</string>
+    <string name="eta_access_android_detail">L’agent peut modifier les paramètres du système et supprimer des données sans redemander votre accord.</string>
+    <string name="eta_access_scope">Durée</string>
+    <string name="eta_access_task">Une tâche</string>
+    <string name="eta_access_chat">Jusqu’à quitter la discussion</string>
+    <string name="eta_access_always">Toujours dans cette discussion</string>
+    <string name="eta_access_grant">Accorder l’accès</string>
+    <string name="eta_access_revoke">Révoquer l’accès</string>
+    <string name="eta_access_stop">Arrêter et révoquer l’accès</string>
+    <string name="eta_access_warning">Les modifications peuvent être irréversibles. Même si vous révoquez l’accès dans Eta, OML conserve ses droits root dans KernelSU.</string>
+    <string name="eta_access_checking">Vérification de KernelSU et d’Arch…</string>
+    <string name="eta_access_check_failed">KernelSU ou Arch en mode natif est indisponible. Vérifiez les droits root d’OML et démarrez Arch.</string>
+    <string name="eta_access_log">Historique des autorisations</string>
+    <string name="eta_access_granted">Accès accordé</string>
+    <string name="eta_access_started">Tâche démarrée</string>
+    <string name="eta_access_tool">Appel d’outil</string>
+    <string name="eta_access_revoked">Accès révoqué</string>
+    <string name="eta_access_denied">Accès refusé</string>
+    <string name="eta_access_finished">Tâche terminée</string>
+    <string name="eta_access_blocked">Ce mode d’accès est indisponible pour cet agent ou cette session. Choisissez d’autres autorisations.</string>
+</resources>

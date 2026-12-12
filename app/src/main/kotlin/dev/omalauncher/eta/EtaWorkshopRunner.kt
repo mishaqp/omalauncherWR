@@ -27,7 +27,7 @@ internal sealed interface EtaWorkshopModel {
 internal fun decodeEtaWorkshopModel(value: JSONObject?): EtaWorkshopModel? {
     val label = value?.optionLabel("label", 256) ?: return null
     value.optionId("api")?.let { return EtaWorkshopModel.Api(it, label, EtaReasoningEffort.fromWire(value.optionId("effort"))) }
-    val console = EtaConsoleAgent.entries.firstOrNull { it.bin == value.optionId("console") } ?: return null
+    val console = EtaConsoleAgent.entries.firstOrNull { it.supportsNoTools && it.bin == value.optionId("console") } ?: return null
     return EtaWorkshopModel.Console(console, EtaConsoleSettings.decode(value.optJSONObject("settings")), label, value.opt("images") as? Boolean)
 }
 

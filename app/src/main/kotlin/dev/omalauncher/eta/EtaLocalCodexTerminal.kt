@@ -6,6 +6,11 @@ import dev.omalauncher.linux.shellQuote
 
 private const val LOCK_DIRECTORY = "${EtaWorkspace.HOME}/.local/state/omalauncher/eta-codex-locks"
 
+internal fun etaOpenCodeArgv(mode: EtaAccessMode): List<String> {
+    if (mode == EtaAccessMode.ReadOnly) throw EtaLocalCodexFailure("permission_unavailable")
+    return listOf(EtaConsoleAgent.OpenCode.bin, "acp")
+}
+
 internal fun etaLockedCodexCommand(conversationId: String, workspace: String, argv: List<String>): String =
     etaLockedAgentCommand(conversationId, workspace, EtaConsoleAgent.Codex, argv)
 
@@ -31,7 +36,11 @@ internal fun etaConsoleTerminalCommand(
     threadId: String?,
 ): String {
     require(threadId == null || agent.validThreadId(threadId)) { "Invalid local agent session ID." }
-    val resumeFlag = if (agent == EtaConsoleAgent.Codex) "resume" else "--resume"
+    val resumeFlag = when (agent) {
+        EtaConsoleAgent.Codex -> "resume"
+        EtaConsoleAgent.Qwen -> "--resume"
+        EtaConsoleAgent.OpenCode -> "--session"
+    }
     val args = if (threadId == null) listOf(agent.bin) else listOf(agent.bin, resumeFlag, threadId)
     val locked = etaLockedAgentCommand(conversationId, workspace ?: EtaWorkspace.HOME, agent, args)
     val reportExit = """

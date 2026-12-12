@@ -23,6 +23,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.selects.selectUnbiased
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,15 +68,19 @@ internal class EtaLocalCodexRuntime(
     private val compactionTimeoutMs: Long = 120_000L,
     private val warmIdleTimeoutMs: () -> Long = { CODEX_IDLE_MS },
     private val warmMemoryCheckMs: Long = 30_000L,
+    private val startRoot: (String) -> Process = { throw EtaLocalCodexFailure("root_unavailable") },
 ) {
     constructor(runtime: Runtime, context: Context? = null) : this(
         { runtime.linuxRunning },
         { runtime.proot.process(it).redirectErrorStream(false).start() },
         ::killOwnedGuest,
         warmIdleTimeoutMs = { context?.let(::codexIdleBudgetMs) ?: CODEX_IDLE_MS },
+        startRoot = { runtime.proot.startEtaRoot(it) },
     )
 
-    private data class AgentProcess(val pipes: ConsolePipes, val protocol: EtaConsoleProtocol, val processMs: Long)
+    private data class AgentProcess(
+        val pipes: ConsolePipes, val protocol: EtaConsoleProtocol, val processMs: Long, val root: Process?,
+    )
     private data class WarmScope(val conversationId: String, val folder: String, val cli: EtaConsoleAgent)
     private class WarmSession(val scope: WarmScope, val agent: AgentProcess, val generation: Long, val probeGuestPermissions: Boolean) {
         val protocol = agent.protocol
@@ -94,7 +99,9 @@ internal class EtaLocalCodexRuntime(
 
     suspend fun warm(
         conversationId: String, cwd: String?, probeGuestPermissions: Boolean = false, agent: EtaConsoleAgent = EtaConsoleAgent.Codex,
+        accessMode: EtaAccessMode = EtaAccessMode.Default,
     ) {
+        if (accessMode != EtaAccessMode.Default || agent == EtaConsoleAgent.OpenCode) return closeWarm()
         val scope = WarmScope(conversationId, cwd ?: EtaWorkspace.HOME, agent)
         val generation = warmGeneration.get()
         withContext(Dispatchers.IO) {
@@ -233,11 +240,13 @@ internal class EtaLocalCodexRuntime(
         onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
         startupStartedNanos: Long = System.nanoTime(),
         onLaunch: (suspend (EtaConsoleLaunch) -> Unit)? = null,
+        accessMode: EtaAccessMode = if (fullAccess) EtaAccessMode.Arch else EtaAccessMode.Default,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
         val caller = currentCoroutineContext().minusKey(Job)
-        val noTools = visualOnly || workshopOnly
+        val mode = if (visualOnly || workshopOnly) EtaAccessMode.Default else accessMode
+        val noTools = visualOnly || workshopOnly || mode == EtaAccessMode.ReadOnly
         val acquiring = System.nanoTime()
         suspend fun launched(processMs: Long, warm: Boolean, fallback: Boolean) {
             if (onLaunch == null) return
@@ -249,9 +258,9 @@ internal class EtaLocalCodexRuntime(
             withContext(caller) { onEvent(EtaLocalCodexEvent.CodexOpening(route)) }
         }
         suspend fun request(): String {
-            if (retainSession && !noTools) {
+            if (retainSession && !noTools && mode == EtaAccessMode.Default && agent != EtaConsoleAgent.OpenCode) {
                 val scope = WarmScope(conversationId, folder, agent)
-                return withWarmSession(scope, warmGeneration.get(), resume, instructions, inheritApprovalOnResume, fullAccess, settings,
+                return withWarmSession(scope, warmGeneration.get(), resume, instructions, inheritApprovalOnResume, mode.full, settings,
                     startupStartedNanos, ::onOpening, ::launched) { codex, initialReady ->
                     pump(codex.agent.pipes, codex.protocol, caller, { event ->
                         if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
@@ -263,11 +272,12 @@ internal class EtaLocalCodexRuntime(
             }
             closeWarm()
             return withAgent(conversationId, folder, agent, visualOnly = visualOnly || workshopOnly && agent == EtaConsoleAgent.Qwen,
-                workshopOnly = workshopOnly, onStarted = { launched(it, false, false) }) { pipes, protocol ->
+                workshopOnly = workshopOnly, accessMode = mode, onStarted = { launched(it, false, false) }) { pipes, protocol ->
                 if (agent == EtaConsoleAgent.Codex && !noTools) onOpening(coldRoute)
                 safeProtocol {
                     protocol.open(if (noTools) null else resume, folder, instructions,
-                        inheritApprovalOnResume = inheritApprovalOnResume && !noTools, fullAccess = fullAccess && !noTools)
+                        inheritApprovalOnResume = inheritApprovalOnResume && !noTools && mode == EtaAccessMode.Default,
+                        fullAccess = mode.full)
                 }
                 pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools, startupStartedNanos, onAccepted = onAccepted) {
                     safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext) }
@@ -468,6 +478,7 @@ internal class EtaLocalCodexRuntime(
         val lock = when (agent) {
             EtaConsoleAgent.Codex -> if (workshopOnly) "00000000-0000-4000-8000-000000000036" else "00000000-0000-4000-8000-000000000034"
             EtaConsoleAgent.Qwen -> if (workshopOnly) "00000000-0000-4000-8000-000000000037" else "00000000-0000-4000-8000-000000000035"
+            EtaConsoleAgent.OpenCode -> "00000000-0000-4000-8000-000000000038"
         }
         return withAgent(lock, folder, agent, visualOnly = workshopOnly && agent == EtaConsoleAgent.Qwen,
             workshopOnly = workshopOnly) { pipes, protocol ->
@@ -501,18 +512,26 @@ internal class EtaLocalCodexRuntime(
         agent: EtaConsoleAgent,
         visualOnly: Boolean = false,
         workshopOnly: Boolean = false,
+        accessMode: EtaAccessMode = EtaAccessMode.Default,
         onStarted: (suspend (Long) -> Unit)? = null,
         operation: suspend (ConsolePipes, EtaConsoleProtocol) -> T,
     ): T {
         return withContext(Dispatchers.IO) {
             ensureActive()
-            val process = startAgent(conversationId, folder, agent, visualOnly, workshopOnly)
+            var owned: AgentProcess? = null
             var completed = false
             try {
+                if (accessMode.android) {
+                    runInterruptible { owned = startAgent(conversationId, folder, agent, visualOnly, workshopOnly, accessMode) }
+                } else {
+                    owned = startAgent(conversationId, folder, agent, visualOnly, workshopOnly, accessMode)
+                }
+                ensureActive()
+                val process = checkNotNull(owned)
                 onStarted?.invoke(process.processMs)
                 operation(process.pipes, process.protocol).also { completed = true }
             } finally {
-                closeAgent(process, interrupt = !completed)
+                owned?.let { closeAgent(it, interrupt = !completed) }
             }
         }
     }
@@ -520,32 +539,53 @@ internal class EtaLocalCodexRuntime(
     private fun startAgent(
         conversationId: String, folder: String, agent: EtaConsoleAgent,
         visualOnly: Boolean = false, workshopOnly: Boolean = false,
+        accessMode: EtaAccessMode = EtaAccessMode.Default,
     ): AgentProcess {
         if (!EtaWorkspace.valid(folder)) throw EtaLocalCodexFailure("workspace_missing")
         if (conversationId != "legacy" && !EtaConsoleAgent.Codex.validThreadId(conversationId)) throw EtaLocalCodexFailure("invalid_conversation")
         if (!running()) throw EtaLocalCodexFailure("linux_stopped")
-        val script = etaLockedAgentCommand(conversationId, folder, agent, etaConsoleArguments(agent, visualOnly))
+        if ((workshopOnly || visualOnly) && (accessMode.android || agent == EtaConsoleAgent.OpenCode)) {
+            throw EtaLocalCodexFailure("permission_unavailable")
+        }
+        val argv = etaConsoleArguments(agent, visualOnly, accessMode)
+        val script = etaLockedAgentCommand(conversationId, folder, agent, argv)
         val launching = System.nanoTime()
         val process = try {
-            start(script)
+            if (accessMode.android) startRoot(script) else start(script)
         } catch (_: IOException) {
-            throw EtaLocalCodexFailure(if (running()) "launch_failed" else "linux_stopped")
+            throw EtaLocalCodexFailure(when {
+                !running() -> "linux_stopped"
+                accessMode.android -> "root_unavailable"
+                else -> "launch_failed"
+            })
         }
-        val pipes = ConsolePipes(process)
-        val protocol = when (agent) {
-            EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(workshopOnly, pipes::writeTurn, pipes::write)
-            EtaConsoleAgent.Qwen -> EtaQwenProtocol(pipes::writeTurn, pipes::write)
+        try {
+            val pipes = ConsolePipes(process)
+            val protocol = when (agent) {
+                EtaConsoleAgent.Codex -> EtaLocalCodexProtocol(workshopOnly, pipes::writeTurn, pipes::write)
+                    .apply { configureAccess(accessMode) }
+                EtaConsoleAgent.Qwen, EtaConsoleAgent.OpenCode -> EtaQwenProtocol(pipes::writeTurn, pipes::write).apply {
+                    if (agent == EtaConsoleAgent.OpenCode) configureOpenCode()
+                    configureAccess(accessMode)
+                }
+            }
+            return AgentProcess(pipes, protocol, elapsedMs(launching), process.takeIf { accessMode.android })
+        } catch (failure: Exception) {
+            if (accessMode.android) process.destroyForcibly() else stop(process)
+            throw failure
         }
-        return AgentProcess(pipes, protocol, elapsedMs(launching))
     }
 
     private suspend fun closeAgent(process: AgentProcess, interrupt: Boolean) = withContext(NonCancellable) {
         try {
-            if (interrupt) process.protocol.interrupt()
+            if (interrupt) {
+                process.root?.destroy()
+                process.protocol.interrupt()
+            }
         } catch (_: IOException) {
             Unit
         } finally {
-            process.pipes.close(stop)
+            process.pipes.close { if (process.root != null) it.destroyForcibly() else stop(it) }
         }
     }
 
@@ -736,11 +776,19 @@ internal class EtaLocalCodexRuntime(
     }
 }
 
-internal fun etaConsoleArguments(agent: EtaConsoleAgent, visualOnly: Boolean): List<String> {
-    if (visualOnly) {
-        require(agent == EtaConsoleAgent.Qwen)
+internal fun etaConsoleArguments(
+    agent: EtaConsoleAgent, visualOnly: Boolean, accessMode: EtaAccessMode = EtaAccessMode.Default,
+): List<String> {
+    if (agent == EtaConsoleAgent.OpenCode) return etaOpenCodeArgv(accessMode)
+    if (agent == EtaConsoleAgent.Qwen && (visualOnly || accessMode == EtaAccessMode.ReadOnly)) {
         return listOf(agent.bin, "--acp", "--core-tools=__omalauncher_visual_no_tools__",
             "--allowed-mcp-server-names=__omalauncher_visual_no_servers__")
     }
+    if (agent == EtaConsoleAgent.Codex && accessMode == EtaAccessMode.ReadOnly) {
+        return listOf(agent.bin, "app-server",
+            "-c", "features.shell_tool=false", "-c", "features.unified_exec=false", "-c", "features.plugins=false",
+            "-c", "features.hooks=false", "-c", "features.multi_agent=false", "-c", "mcp_servers={}")
+    }
+    require(!visualOnly)
     return listOf(agent.bin, if (agent == EtaConsoleAgent.Codex) "app-server" else "--acp")
 }

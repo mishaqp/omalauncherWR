@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Quyền của %1$s</string>
+    <string name="eta_access_default">Quyền mặc định</string>
+    <string name="eta_access_auto">Kiểm tra tự động</string>
+    <string name="eta_access_auto_detail">Eta tự động duyệt các yêu cầu đọc đơn giản từ CLI và hỏi bạn về các yêu cầu cấp quyền khác.</string>
+    <string name="eta_access_read">Chỉ đọc</string>
+    <string name="eta_access_read_detail">Phân tích cuộc trò chuyện và tệp đính kèm mà không chạy lệnh hay chỉnh sửa tệp.</string>
+    <string name="eta_access_android">Quyền root Android · KernelSU</string>
+    <string name="eta_access_android_detail">Tác nhân có thể thay đổi cài đặt hệ thống và xóa dữ liệu mà không cần hỏi lại.</string>
+    <string name="eta_access_scope">Thời hạn</string>
+    <string name="eta_access_task">Một tác vụ</string>
+    <string name="eta_access_chat">Đến khi rời cuộc trò chuyện</string>
+    <string name="eta_access_always">Luôn trong cuộc trò chuyện này</string>
+    <string name="eta_access_grant">Cấp quyền</string>
+    <string name="eta_access_revoke">Thu hồi quyền</string>
+    <string name="eta_access_stop">Dừng và thu hồi quyền</string>
+    <string name="eta_access_warning">Có thể không hoàn tác được các thay đổi. Khi bạn thu hồi quyền trong Eta, OML vẫn giữ quyền root trong KernelSU.</string>
+    <string name="eta_access_checking">Đang kiểm tra KernelSU và Arch…</string>
+    <string name="eta_access_check_failed">KernelSU hoặc Arch gốc không khả dụng. Hãy kiểm tra quyền root của OML và khởi động Arch.</string>
+    <string name="eta_access_log">Lịch sử cấp quyền</string>
+    <string name="eta_access_granted">Đã cấp quyền</string>
+    <string name="eta_access_started">Đã bắt đầu tác vụ</string>
+    <string name="eta_access_tool">Gọi công cụ</string>
+    <string name="eta_access_revoked">Đã thu hồi quyền</string>
+    <string name="eta_access_denied">Đã từ chối quyền</string>
+    <string name="eta_access_finished">Đã kết thúc tác vụ</string>
+    <string name="eta_access_blocked">Chế độ truy cập này không dùng được cho tác nhân hoặc phiên này. Hãy chọn quyền khác.</string>
+</resources>

@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">KWGT ウィジェットを調べる</string>
     <string name="eta_chat_template_screen">参考画像から新しいページを作る</string>
     <string name="eta_console_qwen">Arch の Qwen</string>
+    <string name="eta_console_opencode">Arch の OpenCode</string>
     <string name="eta_console_options_title">エージェントの設定</string>
     <string name="eta_console_model_label">モデル</string>
     <string name="eta_console_speed_title">速度</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">アクティビティログ</string>
     <string name="eta_chat_profile_missing">このチャットのモデルは利用できなくなりました。モデルを選択してください。</string>
     <string name="eta_qwen_token_limit">Qwen の回答が長さの上限に達しました。</string>
+    <string name="eta_opencode_token_limit">OpenCode の回答が長さの上限に達しました。</string>
     <string name="eta_qwen_turn_limit">Qwen がこのターンのリクエスト上限に達しました。</string>
+    <string name="eta_opencode_turn_limit">OpenCode がこのターンのリクエスト上限に達しました。</string>
     <string name="eta_chat_answer_limit">アプリの回答サイズ上限に達しました。受信済みの部分は引き続き表示されます。</string>
     <string name="eta_chat_actions">チャットの操作</string>
     <string name="eta_context_goal">タスク</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">ツールの呼び出し</string>
     <string name="eta_activity_image">画像の確認</string>
     <string name="eta_activity_start_qwen">Qwen を起動中…</string>
+    <string name="eta_activity_start_opencode">OpenCode を起動中…</string>
     <string name="eta_activity_calls">ツールの呼び出し · %1$d</string>
     <string name="eta_activity_repeats">再読み込み · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

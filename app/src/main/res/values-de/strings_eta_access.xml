@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Berechtigungen für %1$s</string>
+    <string name="eta_access_default">Standardberechtigungen</string>
+    <string name="eta_access_auto">Automatische Prüfung</string>
+    <string name="eta_access_auto_detail">Eta erlaubt einfache Leseanfragen der CLI automatisch und fragt dich bei anderen Berechtigungsanfragen.</string>
+    <string name="eta_access_read">Nur Lesen</string>
+    <string name="eta_access_read_detail">Analysiert den Chat und Anhänge, ohne Befehle auszuführen oder Dateien zu bearbeiten.</string>
+    <string name="eta_access_android">Root-Zugriff auf Android · KernelSU</string>
+    <string name="eta_access_android_detail">Der Agent kann ohne erneute Rückfrage Systemeinstellungen ändern und Daten löschen.</string>
+    <string name="eta_access_scope">Dauer</string>
+    <string name="eta_access_task">Eine Aufgabe</string>
+    <string name="eta_access_chat">Bis du den Chat verlässt</string>
+    <string name="eta_access_always">Immer in diesem Chat</string>
+    <string name="eta_access_grant">Zugriff gewähren</string>
+    <string name="eta_access_revoke">Zugriff entziehen</string>
+    <string name="eta_access_stop">Stoppen und Zugriff entziehen</string>
+    <string name="eta_access_warning">Änderungen können unumkehrbar sein. Wenn du den Zugriff in Eta entziehst, behält OML die Root-Rechte in KernelSU.</string>
+    <string name="eta_access_checking">KernelSU und Arch werden geprüft…</string>
+    <string name="eta_access_check_failed">KernelSU oder natives Arch ist nicht verfügbar. Prüfe den Root-Zugriff für OML und starte Arch.</string>
+    <string name="eta_access_log">Berechtigungsverlauf</string>
+    <string name="eta_access_granted">Zugriff gewährt</string>
+    <string name="eta_access_started">Aufgabe gestartet</string>
+    <string name="eta_access_tool">Werkzeugaufruf</string>
+    <string name="eta_access_revoked">Zugriff entzogen</string>
+    <string name="eta_access_denied">Zugriff verweigert</string>
+    <string name="eta_access_finished">Aufgabe beendet</string>
+    <string name="eta_access_blocked">Dieser Zugriffsmodus ist für diesen Agenten oder diese Sitzung nicht verfügbar. Wähle andere Berechtigungen.</string>
+</resources>

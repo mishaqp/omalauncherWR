@@ -52,6 +52,7 @@ internal fun EtaAgentChatInputBar(
     model: EtaChatModel,
     viewportDp: Float,
     onConfigure: () -> Unit,
+    onPermissions: () -> Unit,
     onAttach: () -> Unit,
     onCapture: () -> Unit,
 ) {
@@ -222,14 +223,21 @@ internal fun EtaAgentChatInputBar(
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
+                if (model.consoleAgent != null && !compacting) {
+                    EtaAccessButton(model, showLabel = false, onClick = onPermissions)
+                }
                 if (compacting) {
                     EtaText(stringResource(R.string.eta_context_codex_compact_running),
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
+                } else if (model.checkingAccess) {
+                    EtaText(stringResource(R.string.eta_access_checking),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
                 } else if (!model.running) EtaModelControl(model, Modifier.weight(1f), onConfigure)
-                if (editing && !compact && model.supportsImages && !model.running && !compacting) {
+                if (editing && !compact && !model.checkingAccess && model.supportsImages && !model.running && !compacting) {
                     EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
                 }
-                if (editing && (expanded || etaComposerLineLimit(available, density.fontScale, true, extras) > lines)) {
+                val compactSteer = compact && clarify && model.draft.isNotBlank()
+                if (editing && (expanded || !compactSteer && etaComposerLineLimit(available, density.fontScale, true, extras) > lines)) {
                     EtaIconButton(
                         if (expanded) EtaIcon.Chevron else EtaIcon.Expand,
                         stringResource(if (expanded) R.string.eta_chat_input_collapse else R.string.eta_chat_input_expand),
@@ -303,7 +311,7 @@ private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boo
     } else {
         EtaIconButton(
             EtaIcon.Send, stringResource(R.string.voice_send),
-            canInput && model.configured && (model.draft.isNotBlank() || model.attachments.isNotEmpty()),
+            canInput && !model.checkingAccess && model.configured && (model.draft.isNotBlank() || model.attachments.isNotEmpty()),
             primary = true, onClick = model::send,
         )
     }

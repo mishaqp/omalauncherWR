@@ -100,10 +100,10 @@ internal enum class EtaDiagnosticsIssue {
             "linux_stopped" -> Arch
             "launch_failed" -> CliUnavailable
             "thread_failed" -> ThreadOpen
-            "codex_missing", "qwen_missing", "agent_missing", "command_missing" -> CliMissing
+            "codex_missing", "qwen_missing", "opencode_missing", "agent_missing", "command_missing" -> CliMissing
             "workspace_missing" -> Workspace
             "thread_busy", "lock_unavailable" -> Busy
-            "permission_unavailable", "approval_overflow" -> Permission
+            "permission_unavailable", "root_unavailable", "approval_overflow" -> Permission
             "protocol_error", "protocol_limit", "initialize_failed", "invalid_frame", "frame_too_large",
             "io_failed", "write_failed", "process_exited" -> Protocol
             "options_unavailable" -> Options

@@ -104,7 +104,7 @@ internal fun EtaWorkshopModelPicker(
                         }
                     }
                 }
-                for (local in EtaConsoleAgent.entries) item {
+                for (local in EtaConsoleAgent.entries.filter { it.supportsNoTools }) item {
                     EtaActionRow(stringResource(local.title), EtaIcon.Terminal, enabled = chat.archAvailable && !loading) {
                         agent = local
                         failed = false

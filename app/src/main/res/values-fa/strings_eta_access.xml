@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">مجوزهای %1$s</string>
+    <string name="eta_access_default">مجوزهای پیش‌فرض</string>
+    <string name="eta_access_auto">بررسی خودکار</string>
+    <string name="eta_access_auto_detail">Eta درخواست‌های خواندن ساده از خط فرمان را خودکار تأیید می‌کند و سایر درخواست‌های مجوز را از شما می‌پرسد.</string>
+    <string name="eta_access_read">فقط خواندن</string>
+    <string name="eta_access_read_detail">گفت‌وگو و پیوست‌ها را بدون اجرای فرمان یا ویرایش فایل‌ها تحلیل می‌کند.</string>
+    <string name="eta_access_android">دسترسی روت به Android · KernelSU</string>
+    <string name="eta_access_android_detail">عامل می‌تواند بدون درخواست تأیید مجدد، تنظیمات سیستم را تغییر دهد و داده‌ها را حذف کند.</string>
+    <string name="eta_access_scope">مدت دسترسی</string>
+    <string name="eta_access_task">یک کار</string>
+    <string name="eta_access_chat">تا خروج از گفت‌وگو</string>
+    <string name="eta_access_always">همیشه در این گفت‌وگو</string>
+    <string name="eta_access_grant">اعطای دسترسی</string>
+    <string name="eta_access_revoke">لغو دسترسی</string>
+    <string name="eta_access_stop">توقف و لغو دسترسی</string>
+    <string name="eta_access_warning">ممکن است تغییرات برگشت‌ناپذیر باشند. با لغو دسترسی در Eta، دسترسی روت OML در KernelSU باقی می‌ماند.</string>
+    <string name="eta_access_checking">در حال بررسی KernelSU و Arch…</string>
+    <string name="eta_access_check_failed">KernelSU یا Arch بومی در دسترس نیست. دسترسی روت OML را بررسی و Arch را اجرا کنید.</string>
+    <string name="eta_access_log">تاریخچهٔ مجوزها</string>
+    <string name="eta_access_granted">دسترسی داده شد</string>
+    <string name="eta_access_started">کار شروع شد</string>
+    <string name="eta_access_tool">فراخوانی ابزار</string>
+    <string name="eta_access_revoked">دسترسی لغو شد</string>
+    <string name="eta_access_denied">دسترسی رد شد</string>
+    <string name="eta_access_finished">کار پایان یافت</string>
+    <string name="eta_access_blocked">این حالت دسترسی برای این عامل یا نشست در دسترس نیست. مجوزهای دیگری انتخاب کنید.</string>
+</resources>

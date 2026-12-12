@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Permissões de %1$s</string>
+    <string name="eta_access_default">Permissões padrão</string>
+    <string name="eta_access_auto">Verificação automática</string>
+    <string name="eta_access_auto_detail">O Eta aprova pedidos simples de leitura da CLI e consulta você sobre os outros pedidos de permissão.</string>
+    <string name="eta_access_read">Somente leitura</string>
+    <string name="eta_access_read_detail">Analisa a conversa e os anexos sem executar comandos nem editar arquivos.</string>
+    <string name="eta_access_android">Acesso root no Android · KernelSU</string>
+    <string name="eta_access_android_detail">O agente pode alterar configurações do sistema e excluir dados sem pedir confirmação novamente.</string>
+    <string name="eta_access_scope">Duração</string>
+    <string name="eta_access_task">Uma tarefa</string>
+    <string name="eta_access_chat">Até sair da conversa</string>
+    <string name="eta_access_always">Sempre nesta conversa</string>
+    <string name="eta_access_grant">Conceder acesso</string>
+    <string name="eta_access_revoke">Revogar acesso</string>
+    <string name="eta_access_stop">Parar e revogar acesso</string>
+    <string name="eta_access_warning">As alterações podem ser irreversíveis. Mesmo que você revogue o acesso na Eta, o OML manterá o acesso root no KernelSU.</string>
+    <string name="eta_access_checking">Verificando KernelSU e Arch…</string>
+    <string name="eta_access_check_failed">KernelSU ou Arch nativo indisponível. Verifique o acesso root do OML e inicie o Arch.</string>
+    <string name="eta_access_log">Histórico de permissões</string>
+    <string name="eta_access_granted">Acesso concedido</string>
+    <string name="eta_access_started">Tarefa iniciada</string>
+    <string name="eta_access_tool">Chamada de ferramenta</string>
+    <string name="eta_access_revoked">Acesso revogado</string>
+    <string name="eta_access_denied">Acesso negado</string>
+    <string name="eta_access_finished">Tarefa encerrada</string>
+    <string name="eta_access_blocked">Este modo de acesso não está disponível para este agente ou sessão. Escolha outras permissões.</string>
+</resources>

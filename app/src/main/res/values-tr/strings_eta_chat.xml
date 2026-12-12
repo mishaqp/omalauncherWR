@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">KWGT widget’ını incele</string>
     <string name="eta_chat_template_screen">Referanstan yeni sayfa</string>
     <string name="eta_console_qwen">Arch üzerinden Qwen</string>
+    <string name="eta_console_opencode">Arch üzerinden OpenCode</string>
     <string name="eta_console_options_title">Ajan ayarları</string>
     <string name="eta_console_model_label">Model</string>
     <string name="eta_console_speed_title">Hız</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">İşlem günlüğü</string>
     <string name="eta_chat_profile_missing">Bu sohbetin modeli artık kullanılamıyor. Bir model seç.</string>
     <string name="eta_qwen_token_limit">Qwen yanıt uzunluğu sınırına ulaştı.</string>
+    <string name="eta_opencode_token_limit">OpenCode yanıt uzunluğu sınırına ulaştı.</string>
     <string name="eta_qwen_turn_limit">Qwen bu turdaki istek sınırına ulaştı.</string>
+    <string name="eta_opencode_turn_limit">OpenCode bu turdaki istek sınırına ulaştı.</string>
     <string name="eta_chat_answer_limit">Uygulama yanıt boyutu sınırına ulaştı. Alınan bölüm hâlâ görünür.</string>
     <string name="eta_chat_actions">Sohbet işlemleri</string>
     <string name="eta_context_goal">Görev</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Araç çağrısı</string>
     <string name="eta_activity_image">Görsel inceleme</string>
     <string name="eta_activity_start_qwen">Qwen başlatılıyor…</string>
+    <string name="eta_activity_start_opencode">OpenCode başlatılıyor…</string>
     <string name="eta_activity_calls">Araç çağrıları · %1$d</string>
     <string name="eta_activity_repeats">Tekrarlanan okumalar · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

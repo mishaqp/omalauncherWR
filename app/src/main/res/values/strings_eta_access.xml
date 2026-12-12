@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Permissions for %1$s</string>
+    <string name="eta_access_default">Default permissions</string>
+    <string name="eta_access_auto">Automatic review</string>
+    <string name="eta_access_auto_detail">Eta approves simple read requests from the CLI and asks you about its other permission requests.</string>
+    <string name="eta_access_read">Read only</string>
+    <string name="eta_access_read_detail">Analyze the chat and attachments without running commands or editing files.</string>
+    <string name="eta_access_android">Android root · KernelSU</string>
+    <string name="eta_access_android_detail">The agent can change system settings and delete data without asking again.</string>
+    <string name="eta_access_scope">Duration</string>
+    <string name="eta_access_task">One task</string>
+    <string name="eta_access_chat">Until you leave this chat</string>
+    <string name="eta_access_always">Always in this chat</string>
+    <string name="eta_access_grant">Grant access</string>
+    <string name="eta_access_revoke">Revoke access</string>
+    <string name="eta_access_stop">Stop and revoke access</string>
+    <string name="eta_access_warning">Changes may be irreversible. Revoking access in Eta does not revoke root for OML in KernelSU.</string>
+    <string name="eta_access_checking">Checking KernelSU and Arch…</string>
+    <string name="eta_access_check_failed">KernelSU or native Arch is unavailable. Check root access for OML and start Arch.</string>
+    <string name="eta_access_log">Permission history</string>
+    <string name="eta_access_granted">Granted</string>
+    <string name="eta_access_started">Task started</string>
+    <string name="eta_access_tool">Tool activity</string>
+    <string name="eta_access_revoked">Revoked</string>
+    <string name="eta_access_denied">Denied</string>
+    <string name="eta_access_finished">Task finished</string>
+    <string name="eta_access_blocked">This access mode is unavailable for this agent or session. Select different permissions.</string>
+</resources>

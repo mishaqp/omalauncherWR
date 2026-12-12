@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">KWGT 위젯 살펴보기</string>
     <string name="eta_chat_template_screen">참조 이미지로 새 페이지 만들기</string>
     <string name="eta_console_qwen">Arch의 Qwen</string>
+    <string name="eta_console_opencode">Arch의 OpenCode</string>
     <string name="eta_console_options_title">에이전트 설정</string>
     <string name="eta_console_model_label">모델</string>
     <string name="eta_console_speed_title">속도</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">활동 기록</string>
     <string name="eta_chat_profile_missing">이 채팅의 모델을 더 이상 사용할 수 없습니다. 모델을 선택하세요.</string>
     <string name="eta_qwen_token_limit">Qwen의 답변 길이 한도에 도달했습니다.</string>
+    <string name="eta_opencode_token_limit">OpenCode의 답변 길이 한도에 도달했습니다.</string>
     <string name="eta_qwen_turn_limit">이번 대화 차례에 허용된 Qwen 요청 횟수에 도달했습니다.</string>
+    <string name="eta_opencode_turn_limit">이번 대화 차례에 허용된 OpenCode 요청 횟수에 도달했습니다.</string>
     <string name="eta_chat_answer_limit">앱의 답변 크기 한도에 도달했습니다. 지금까지 받은 내용은 계속 볼 수 있습니다.</string>
     <string name="eta_chat_actions">채팅 작업</string>
     <string name="eta_context_goal">작업</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">도구 호출</string>
     <string name="eta_activity_image">이미지 검토</string>
     <string name="eta_activity_start_qwen">Qwen 시작 중…</string>
+    <string name="eta_activity_start_opencode">OpenCode 시작 중…</string>
     <string name="eta_activity_calls">도구 호출 · %1$d회</string>
     <string name="eta_activity_repeats">반복 읽기 · %1$d회</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

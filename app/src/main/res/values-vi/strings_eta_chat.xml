@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">Kiểm tra tiện ích KWGT</string>
     <string name="eta_chat_template_screen">Tạo trang mới từ mẫu tham khảo</string>
     <string name="eta_console_qwen">Qwen từ Arch</string>
+    <string name="eta_console_opencode">OpenCode từ Arch</string>
     <string name="eta_console_options_title">Cài đặt tác nhân</string>
     <string name="eta_console_model_label">Mô hình</string>
     <string name="eta_console_speed_title">Tốc độ</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Nhật ký hoạt động</string>
     <string name="eta_chat_profile_missing">Mô hình của cuộc trò chuyện này không còn khả dụng. Hãy chọn một mô hình.</string>
     <string name="eta_qwen_token_limit">Qwen đã đạt giới hạn độ dài câu trả lời.</string>
+    <string name="eta_opencode_token_limit">OpenCode đã đạt giới hạn độ dài câu trả lời.</string>
     <string name="eta_qwen_turn_limit">Qwen đã đạt giới hạn yêu cầu trong lượt này.</string>
+    <string name="eta_opencode_turn_limit">OpenCode đã đạt giới hạn yêu cầu trong lượt này.</string>
     <string name="eta_chat_answer_limit">Ứng dụng đã đạt giới hạn kích thước câu trả lời. Phần đã nhận vẫn hiển thị.</string>
     <string name="eta_chat_actions">Thao tác trong cuộc trò chuyện</string>
     <string name="eta_context_goal">Tác vụ</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Gọi công cụ</string>
     <string name="eta_activity_image">Xem ảnh</string>
     <string name="eta_activity_start_qwen">Đang khởi chạy Qwen…</string>
+    <string name="eta_activity_start_opencode">Đang khởi chạy OpenCode…</string>
     <string name="eta_activity_calls">Lượt gọi công cụ · %1$d</string>
     <string name="eta_activity_repeats">Lượt đọc lại · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

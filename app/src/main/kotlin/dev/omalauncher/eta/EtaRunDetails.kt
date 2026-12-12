@@ -58,7 +58,8 @@ internal fun etaLiveWorkStatus(
             codex.firstModelActivity == null -> R.string.eta_codex_waiting_for_model
             else -> R.string.eta_chat_status_running
         }
-        consoleAgent == EtaConsoleAgent.Qwen || run?.qwenOpen != null -> when {
+        consoleAgent == EtaConsoleAgent.OpenCode && run?.agentReady == null -> R.string.eta_activity_start_opencode
+        consoleAgent == EtaConsoleAgent.Qwen || consoleAgent == EtaConsoleAgent.OpenCode || run?.qwenOpen != null -> when {
             run?.agentReady == null -> R.string.eta_activity_start_qwen
             run.firstCliActivity != null -> R.string.eta_chat_status_running
             run.turnSent == null -> R.string.eta_codex_sending

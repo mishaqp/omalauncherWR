@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">Перевірити віджет KWGT</string>
     <string name="eta_chat_template_screen">Нова сторінка за зразком</string>
     <string name="eta_console_qwen">Qwen з Arch</string>
+    <string name="eta_console_opencode">OpenCode з Arch</string>
     <string name="eta_console_options_title">Параметри агента</string>
     <string name="eta_console_model_label">Модель</string>
     <string name="eta_console_speed_title">Швидкість</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Журнал дій</string>
     <string name="eta_chat_profile_missing">Модель цієї бесіди більше недоступна. Виберіть модель.</string>
     <string name="eta_qwen_token_limit">Qwen досяг обмеження довжини відповіді.</string>
+    <string name="eta_opencode_token_limit">OpenCode досяг обмеження довжини відповіді.</string>
     <string name="eta_qwen_turn_limit">Qwen досяг ліміту запитів за один хід.</string>
+    <string name="eta_opencode_turn_limit">OpenCode досяг ліміту запитів за один хід.</string>
     <string name="eta_chat_answer_limit">Відповідь досягла ліміту розміру в застосунку. Отриману частину видно в чаті.</string>
     <string name="eta_chat_actions">Дії чату</string>
     <string name="eta_context_goal">Завдання</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Виклик інструмента</string>
     <string name="eta_activity_image">Перегляд зображення</string>
     <string name="eta_activity_start_qwen">Запускаю Qwen…</string>
+    <string name="eta_activity_start_opencode">Запускаю OpenCode…</string>
     <string name="eta_activity_calls">Виклики інструментів · %1$d</string>
     <string name="eta_activity_repeats">Повторні читання · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

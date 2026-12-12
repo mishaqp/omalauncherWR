@@ -33,6 +33,8 @@ internal class EtaQwenProtocol(
     }
 
     private var phase = Phase.Idle
+    private var access = EtaAccessMode.Default
+    private var openCode = false
     private var nextId = 0
     private val pending = mutableMapOf<Int, Request>()
     private val permissions = mutableMapOf<String, Permission>()
@@ -67,6 +69,16 @@ internal class EtaQwenProtocol(
     private var modelChoices = emptyList<EtaConsoleChoice>()
     private var currentModel: String? = null
 
+    fun configureOpenCode() {
+        check(phase == Phase.Idle)
+        openCode = true
+    }
+
+    fun configureAccess(mode: EtaAccessMode) {
+        check(phase == Phase.Idle)
+        access = mode
+    }
+
     @Synchronized
     fun prepare() {
         check(phase == Phase.Idle)
@@ -99,6 +111,8 @@ internal class EtaQwenProtocol(
     override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
         val state = phase
         check(state == Phase.Idle || state == Phase.Preparing || state == Phase.Prepared)
+        if (access != EtaAccessMode.Default && fullAccess != access.full ||
+            access == EtaAccessMode.ReadOnly && (resume != null || openCode)) throw EtaLocalCodexFailure("permission_unavailable")
         this.resume = resume
         this.cwd = cwd
         this.instructions = instructions
@@ -233,7 +247,8 @@ internal class EtaQwenProtocol(
                     return fail("resume_failed")
                 }
                 val opened = saved ?: result.optString("sessionId")
-                if (!EtaConsoleAgent.Qwen.validThreadId(opened)) return fail("protocol_error")
+                val agent = if (openCode) EtaConsoleAgent.OpenCode else EtaConsoleAgent.Qwen
+                if (!agent.validThreadId(opened)) return fail("protocol_error")
                 session = opened
                 readOptions(result)
                 if (optionsOnly) {
@@ -244,10 +259,12 @@ internal class EtaQwenProtocol(
                     }
                     return options()
                 }
+                if (openCode) return ready()
                 val modes = result.optJSONObject("modes")
                 val current = modes?.optString("currentModeId")
                 val desired = when {
                     full -> "yolo"
+                    access == EtaAccessMode.Auto || access == EtaAccessMode.ReadOnly -> "default"
                     current == "yolo" || resetFull -> "default"
                     else -> null
                 }
@@ -342,7 +359,7 @@ internal class EtaQwenProtocol(
             val config = state.objects()
             modelSetting = config.firstOrNull { it.optString("category") == "model" || it.optString("id") == "model" }?.toSetting()
             reasoningSetting = config.firstOrNull { it.optString("category") == "thought_level" ||
-                it.optString("id") == "reasoning_effort" }?.toSetting()
+                it.optString("id") == "reasoning_effort" || openCode && it.optString("id") == "effort" }?.toSetting()
             speedSetting = config.firstOrNull { it.optString("category") in setOf("speed", "service_tier") ||
                 it.optString("id") in setOf("speed", "service_tier", "fast_mode") }?.let {
                 it.toSetting(allowBoolean = it.optionId("id") == "fast_mode")
@@ -392,7 +409,7 @@ internal class EtaQwenProtocol(
 
     private fun readyEvent(): EtaLocalCodexEvent.Ready {
         phase = Phase.Ready
-        return EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel, checkNotNull(openedBy))
+        return EtaLocalCodexEvent.Ready(checkNotNull(session), currentModel, if (openCode) null else checkNotNull(openedBy))
     }
 
     private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
@@ -405,7 +422,8 @@ internal class EtaQwenProtocol(
         )
         "current_mode_update", "config_option_update" -> {
             settingsChanged = true
-            emptyList()
+            if (!openCode && type == "current_mode_update" && (access == EtaAccessMode.Auto || access == EtaAccessMode.ReadOnly) &&
+                update.opt("currentModeId") != "default") fail("permission_unavailable") else emptyList()
         }
         "agent_thought_chunk" -> {
             val part = update.optJSONObject("content")
@@ -416,7 +434,8 @@ internal class EtaQwenProtocol(
             val content = update.optJSONObject("content")?.takeIf { it.optString("type") == "text" }
             agentText((content?.opt("text") as? String).orEmpty())
         }
-        "tool_call", "tool_call_update" -> toolUpdate(update, initial = type == "tool_call")
+        "tool_call", "tool_call_update" -> if (access == EtaAccessMode.ReadOnly) fail("permission_unavailable")
+            else toolUpdate(update, initial = type == "tool_call")
         else -> emptyList()
     }
 
@@ -553,7 +572,7 @@ internal class EtaQwenProtocol(
     }
 
     private fun permission(rpc: Any, args: JSONObject): List<EtaLocalCodexEvent> {
-        val id = "qwen:" + rpc
+        val id = (if (openCode) "opencode:" else "qwen:") + rpc
         if (phase != Phase.Running || args.opt("sessionId") != session || id.length > 260 || permissions.size >= 4 || id in permissions) {
             decision(rpc, null)
             return emptyList()
@@ -567,7 +586,7 @@ internal class EtaQwenProtocol(
         }
         val allow = options.firstOrNull { it.optString("kind") == "allow_once" }?.optionId("optionId")
         val reject = options.firstOrNull { it.optString("kind") == "reject_once" }?.optionId("optionId")
-        if (allow == null) {
+        if (allow == null || access == EtaAccessMode.ReadOnly) {
             decision(rpc, reject)
             return emptyList()
         }
@@ -582,8 +601,22 @@ internal class EtaQwenProtocol(
             return emptyList()
         }
         val question = etaQwenQuestionnaire(tool)
+        val autoRead = access == EtaAccessMode.Auto && args.isNull("_meta") && tool?.opt("kind") == "execute" &&
+            raw?.only("command", "description") == true && etaBasicReadCommand(command) && basicShellRequest(tool)
+        if (question == null && (openCode && full && access.full || autoRead)) {
+            progressSequence++
+            decision(rpc, allow)
+            return emptyList()
+        }
         permissions[id] = Permission(rpc, allow, reject, question)
         return listOf(EtaLocalCodexEvent.Approval(id, tool?.optString("kind").orEmpty(), detail, question))
+    }
+
+    private fun basicShellRequest(tool: JSONObject): Boolean {
+        if (!tool.isNull("content") && tool.optJSONArray("content")?.length() != 0) return false
+        if (tool.isNull("_meta")) return true
+        val meta = tool.optJSONObject("_meta") ?: return false
+        return meta.only("toolName", "titleIsMachine") && meta.opt("toolName") == if (openCode) "bash" else "run_shell_command"
     }
 
     @Synchronized

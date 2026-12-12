@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">KWGT-Widget prüfen</string>
     <string name="eta_chat_template_screen">Neue Seite nach Vorlage</string>
     <string name="eta_console_qwen">Qwen aus Arch</string>
+    <string name="eta_console_opencode">OpenCode aus Arch</string>
     <string name="eta_console_options_title">Agent-Einstellungen</string>
     <string name="eta_console_model_label">Modell</string>
     <string name="eta_console_speed_title">Geschwindigkeit</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Aktivitätsprotokoll</string>
     <string name="eta_chat_profile_missing">Das Modell für diesen Chat ist nicht mehr verfügbar. Wähle ein Modell.</string>
     <string name="eta_qwen_token_limit">Qwen hat die maximale Antwortlänge erreicht.</string>
+    <string name="eta_opencode_token_limit">OpenCode hat die maximale Antwortlänge erreicht.</string>
     <string name="eta_qwen_turn_limit">Qwen hat in diesem Durchgang das Limit für Anfragen erreicht.</string>
+    <string name="eta_opencode_turn_limit">OpenCode hat in diesem Durchgang das Limit für Anfragen erreicht.</string>
     <string name="eta_chat_answer_limit">Die App hat das Limit für die Antwortgröße erreicht. Der empfangene Teil bleibt sichtbar.</string>
     <string name="eta_chat_actions">Chat-Aktionen</string>
     <string name="eta_context_goal">Aufgabe</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Werkzeugaufruf</string>
     <string name="eta_activity_image">Bild ansehen</string>
     <string name="eta_activity_start_qwen">Qwen wird gestartet…</string>
+    <string name="eta_activity_start_opencode">OpenCode wird gestartet…</string>
     <string name="eta_activity_calls">Werkzeugaufrufe · %1$d</string>
     <string name="eta_activity_repeats">Wiederholte Lesevorgänge · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

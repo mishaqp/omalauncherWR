@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Autorizzazioni per %1$s</string>
+    <string name="eta_access_default">Autorizzazioni predefinite</string>
+    <string name="eta_access_auto">Verifica automatica</string>
+    <string name="eta_access_auto_detail">Eta approva le richieste di lettura semplici della CLI e ti mostra le altre richieste di autorizzazione.</string>
+    <string name="eta_access_read">Sola lettura</string>
+    <string name="eta_access_read_detail">Analizza la chat e gli allegati senza eseguire comandi o modificare file.</string>
+    <string name="eta_access_android">Accesso root ad Android · KernelSU</string>
+    <string name="eta_access_android_detail">L’agente può modificare le impostazioni di sistema ed eliminare dati senza chiedere altre conferme.</string>
+    <string name="eta_access_scope">Durata</string>
+    <string name="eta_access_task">Una sola attività</string>
+    <string name="eta_access_chat">Fino all’uscita dalla chat</string>
+    <string name="eta_access_always">Sempre in questa chat</string>
+    <string name="eta_access_grant">Concedi accesso</string>
+    <string name="eta_access_revoke">Revoca l’accesso</string>
+    <string name="eta_access_stop">Interrompi e revoca l’accesso</string>
+    <string name="eta_access_warning">Le modifiche potrebbero essere irreversibili. Anche se revochi l’accesso in Eta, OML mantiene i permessi di root in KernelSU.</string>
+    <string name="eta_access_checking">Verifica di KernelSU e Arch…</string>
+    <string name="eta_access_check_failed">KernelSU o Arch in modalità nativa non è disponibile. Verifica i permessi di root di OML e avvia Arch.</string>
+    <string name="eta_access_log">Cronologia autorizzazioni</string>
+    <string name="eta_access_granted">Accesso concesso</string>
+    <string name="eta_access_started">Attività avviata</string>
+    <string name="eta_access_tool">Chiamata a uno strumento</string>
+    <string name="eta_access_revoked">Accesso revocato</string>
+    <string name="eta_access_denied">Accesso negato</string>
+    <string name="eta_access_finished">Attività terminata</string>
+    <string name="eta_access_blocked">Questa modalità di accesso non è disponibile per l’agente o la sessione corrente. Scegli altre autorizzazioni.</string>
+</resources>

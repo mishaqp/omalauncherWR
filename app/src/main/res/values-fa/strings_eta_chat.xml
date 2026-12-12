@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">بررسی ابزارک KWGT</string>
     <string name="eta_chat_template_screen">صفحهٔ جدید از روی طرح مرجع</string>
     <string name="eta_console_qwen">Qwen از Arch</string>
+    <string name="eta_console_opencode">OpenCode از Arch</string>
     <string name="eta_console_options_title">تنظیمات عامل</string>
     <string name="eta_console_model_label">مدل</string>
     <string name="eta_console_speed_title">سرعت</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">گزارش فعالیت</string>
     <string name="eta_chat_profile_missing">مدل این گفتگو دیگر در دسترس نیست. مدلی انتخاب کنید.</string>
     <string name="eta_qwen_token_limit">Qwen به سقف طول پاسخ رسید.</string>
+    <string name="eta_opencode_token_limit">OpenCode به سقف طول پاسخ رسید.</string>
     <string name="eta_qwen_turn_limit">Qwen به سقف تعداد درخواست‌ها در این نوبت رسید.</string>
+    <string name="eta_opencode_turn_limit">OpenCode به سقف تعداد درخواست‌ها در این نوبت رسید.</string>
     <string name="eta_chat_answer_limit">برنامه به سقف اندازهٔ پاسخ رسید. بخش دریافت‌شده همچنان قابل مشاهده است.</string>
     <string name="eta_chat_actions">عملیات گفتگو</string>
     <string name="eta_context_goal">کار</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">فراخوانی ابزار</string>
     <string name="eta_activity_image">بررسی تصویر</string>
     <string name="eta_activity_start_qwen">در حال اجرای Qwen…</string>
+    <string name="eta_activity_start_opencode">در حال اجرای OpenCode…</string>
     <string name="eta_activity_calls">فراخوانی ابزارها · %1$d</string>
     <string name="eta_activity_repeats">خواندن تکراری · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">检查 KWGT 小组件</string>
     <string name="eta_chat_template_screen">按参考图新建页面</string>
     <string name="eta_console_qwen">Arch 中的 Qwen</string>
+    <string name="eta_console_opencode">Arch 中的 OpenCode</string>
     <string name="eta_console_options_title">智能体设置</string>
     <string name="eta_console_model_label">模型</string>
     <string name="eta_console_speed_title">速度</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">活动日志</string>
     <string name="eta_chat_profile_missing">此对话的模型已不可用。请选择一个模型。</string>
     <string name="eta_qwen_token_limit">Qwen 已达到回复长度上限。</string>
+    <string name="eta_opencode_token_limit">OpenCode 已达到回复长度上限。</string>
     <string name="eta_qwen_turn_limit">Qwen 已达到本轮请求次数上限。</string>
+    <string name="eta_opencode_turn_limit">OpenCode 已达到本轮请求次数上限。</string>
     <string name="eta_chat_answer_limit">应用已达到回复大小上限。已接收的部分仍然可见。</string>
     <string name="eta_chat_actions">对话操作</string>
     <string name="eta_context_goal">任务</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">调用工具</string>
     <string name="eta_activity_image">查看图片</string>
     <string name="eta_activity_start_qwen">正在启动 Qwen…</string>
+    <string name="eta_activity_start_opencode">正在启动 OpenCode…</string>
     <string name="eta_activity_calls">工具调用 · %1$d</string>
     <string name="eta_activity_repeats">重复读取 · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>

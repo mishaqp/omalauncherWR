@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Права для %1$s</string>
+    <string name="eta_access_default">Разрешения по умолчанию</string>
+    <string name="eta_access_auto">Автоматическая проверка</string>
+    <string name="eta_access_auto_detail">Eta автоматически одобряет простые запросы CLI на чтение. Остальные запросы разрешений показывает вам.</string>
+    <string name="eta_access_read">Только чтение</string>
+    <string name="eta_access_read_detail">Анализ чата и вложений без запуска команд и изменения файлов.</string>
+    <string name="eta_access_android">Root в Android · KernelSU</string>
+    <string name="eta_access_android_detail">Агент сможет менять системные настройки и удалять данные без повторного подтверждения.</string>
+    <string name="eta_access_scope">Срок действия</string>
+    <string name="eta_access_task">На одну задачу</string>
+    <string name="eta_access_chat">До выхода из диалога</string>
+    <string name="eta_access_always">Всегда в этом диалоге</string>
+    <string name="eta_access_grant">Предоставить доступ</string>
+    <string name="eta_access_revoke">Отозвать доступ</string>
+    <string name="eta_access_stop">Остановить и отозвать доступ</string>
+    <string name="eta_access_warning">Изменения могут быть необратимыми. После отзыва доступа в Eta у OML сохранятся права root в KernelSU.</string>
+    <string name="eta_access_checking">Проверяю KernelSU и Arch…</string>
+    <string name="eta_access_check_failed">KernelSU или нативный Arch недоступен. Проверьте права root для OML и запустите Arch.</string>
+    <string name="eta_access_log">Журнал разрешений</string>
+    <string name="eta_access_granted">Доступ предоставлен</string>
+    <string name="eta_access_started">Задача запущена</string>
+    <string name="eta_access_tool">Вызов инструмента</string>
+    <string name="eta_access_revoked">Доступ отозван</string>
+    <string name="eta_access_denied">Отказ в доступе</string>
+    <string name="eta_access_finished">Задача завершена</string>
+    <string name="eta_access_blocked">Этот режим недоступен для текущего агента или сеанса. Выберите другие права.</string>
+</resources>

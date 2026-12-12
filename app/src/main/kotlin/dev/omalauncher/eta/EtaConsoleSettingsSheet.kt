@@ -74,7 +74,7 @@ internal fun EtaConsoleSettingsSheet(
     val loading = model.consoleOptionsLoading
     val error = model.consoleOptionsError
     val canChange = model.canChooseOptions
-    val ready = !loading && error == null && (agent != EtaConsoleAgent.Qwen || catalogue?.current?.model == activeModel)
+    val ready = !loading && error == null && (agent == EtaConsoleAgent.Codex || catalogue?.current?.model == activeModel)
     val activeOptions = catalogue?.current?.takeIf { it.model == activeModel }
     val requested = EtaConsoleSettings(modelId ?: activeModel.takeIf { reasoning != null || speed != null }, reasoning, speed)
     val favorite = catalogue?.favoriteSettings(requested)?.takeIf { ready }?.let { EtaConsoleFavorite(agent, it) }
@@ -144,7 +144,7 @@ internal fun EtaConsoleSettingsSheet(
                                     modelId = choice.id
                                     reasoning = null
                                     speed = null
-                                    if (agent == EtaConsoleAgent.Qwen) model.refreshConsoleOptions(choice.id)
+                                    if (agent != EtaConsoleAgent.Codex) model.refreshConsoleOptions(choice.id)
                                 }
                                 showModels = false
                             }

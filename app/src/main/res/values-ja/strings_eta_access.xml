@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">%1$s の権限</string>
+    <string name="eta_access_default">デフォルトの権限</string>
+    <string name="eta_access_auto">自動チェック</string>
+    <string name="eta_access_auto_detail">Eta は CLI からの簡単な読み取り要求を自動承認し、その他の権限の要求はユーザーに確認します。</string>
+    <string name="eta_access_read">読み取り専用</string>
+    <string name="eta_access_read_detail">コマンドの実行やファイルの編集をせずに、チャットと添付ファイルを分析します。</string>
+    <string name="eta_access_android">Android の root 権限 · KernelSU</string>
+    <string name="eta_access_android_detail">エージェントは再確認なしでシステム設定の変更やデータの削除ができます。</string>
+    <string name="eta_access_scope">有効期間</string>
+    <string name="eta_access_task">1 回のタスク</string>
+    <string name="eta_access_chat">チャットを離れるまで</string>
+    <string name="eta_access_always">このチャットでは常に許可</string>
+    <string name="eta_access_grant">アクセスを許可</string>
+    <string name="eta_access_revoke">アクセス権を取り消す</string>
+    <string name="eta_access_stop">停止して権限を取り消す</string>
+    <string name="eta_access_warning">変更を元に戻せない場合があります。Eta で権限を取り消しても、KernelSU での OML の root 権限は残ります。</string>
+    <string name="eta_access_checking">KernelSU と Arch を確認中…</string>
+    <string name="eta_access_check_failed">KernelSU またはネイティブの Arch が利用できません。OML の root 権限を確認し、Arch を起動してください。</string>
+    <string name="eta_access_log">権限の履歴</string>
+    <string name="eta_access_granted">アクセスを許可</string>
+    <string name="eta_access_started">タスクを開始</string>
+    <string name="eta_access_tool">ツール呼び出し</string>
+    <string name="eta_access_revoked">アクセス許可を取り消し</string>
+    <string name="eta_access_denied">アクセス拒否</string>
+    <string name="eta_access_finished">タスクを終了</string>
+    <string name="eta_access_blocked">このエージェントまたはセッションではこのアクセスモードを利用できません。別の権限を選択してください。</string>
+</resources>
