@@ -77,6 +77,16 @@ class EtaRunTraceTest {
         assertFalse(EtaTraceSnapshot.decode(data)!!.json().toString().contains("private"))
     }
 
+    @Test fun anUnclassifiedShellCommandHasAStableLabelWithoutDisclosingItsArguments() {
+        trace.tool("private", EtaToolClassification(EtaToolCategory.Command), true, false, 1050)
+        val snap = trace.finish(1100)
+        val json = snap.json()
+        val call = json.getJSONArray("timeline").getJSONObject(0)
+        assertEquals("command", call.getString("action"))
+        call.put("action", "unknown")
+        assertEquals(snap, EtaTraceSnapshot.decode(json))
+    }
+
     @Test fun keepTotalsEvenWhenEvictingOldEvents() {
         for (i in 1..900) trace.tool("id$i", source, true, false, 1000L + i)
         val snap = trace.finish(2000)

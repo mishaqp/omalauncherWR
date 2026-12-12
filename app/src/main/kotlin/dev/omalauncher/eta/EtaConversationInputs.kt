@@ -27,5 +27,5 @@ internal fun etaApplyToolUpdate(cards: List<EtaToolCard>, update: EtaToolCard): 
     if (index < 0) return (cards + update).takeLast(32)
     val previous = cards[index]
     if (previous.status != EtaToolStatus.Running && update.status == EtaToolStatus.Running) return cards
-    return cards.toMutableList().apply { set(index, update.copy(text = update.text ?: previous.text)) }
+    return cards.toMutableList().apply { set(index, update.copy(text = update.text ?: previous.text, category = update.category ?: previous.category)) }
 }

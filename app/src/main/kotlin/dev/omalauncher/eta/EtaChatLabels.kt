@@ -18,7 +18,7 @@ internal fun etaCompactModelName(id: String): String {
 
 private fun EtaToolCard.cliCategory(): EtaToolCategory? {
     if (name != "commandExecution" && name != "mcpToolCall") return null
-    return EtaToolCategory.entries.firstOrNull { it.wire == text }
+    return etaStoredToolCategory(text)
 }
 
 internal fun EtaToolCard.activityOutput(): String? {
@@ -35,7 +35,7 @@ internal fun EtaToolCard.activityLabel(): Int {
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
         "launcher_state" -> return R.string.eta_activity_launcher
     }
-    return when (cliCategory() ?: etaApiToolCategory(name).category) {
+    return when (category ?: cliCategory() ?: etaApiToolCategory(name).category) {
         EtaToolCategory.Read -> R.string.eta_activity_read
         EtaToolCategory.Search -> R.string.eta_activity_search
         EtaToolCategory.ListFiles -> R.string.eta_activity_list

@@ -39,7 +39,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class EtaToolStatus { Running, Done, Failed, Stopped, PackageMayContinue }
-internal data class EtaToolCard(val name: String, val status: EtaToolStatus, val text: String? = null, val toolId: String? = null)
+internal data class EtaToolCard(
+    val name: String, val status: EtaToolStatus, val text: String? = null, val toolId: String? = null,
+    val category: EtaToolCategory? = null,
+)
 
 private object EtaVisualTools : EtaTools {
     override val specs = emptyList<EtaToolSpec>()
@@ -2381,7 +2384,8 @@ internal class EtaChatModel(
                                 }
                                 val base = if (event.name == "owl_write") EtaWorkspace.HOME else project
                                 recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base))
-                                cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running)).takeLast(32)
+                                cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running, category = event.classification.category))
+                                    .takeLast(ETA_RUN_JOURNAL_CARD_LIMIT)
                             }
                             is EtaEvent.ToolFinished -> {
                                 recordStep(event.name, completed = !event.result.isError)

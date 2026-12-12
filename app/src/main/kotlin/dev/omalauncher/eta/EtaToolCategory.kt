@@ -6,8 +6,11 @@ import org.json.JSONObject
 
 internal enum class EtaToolCategory(val wire: String) {
     Read("read"), Search("search"), ListFiles("listFiles"), Verify("verify"), Write("write"),
-    Preview("preview"), Install("install"), Docs("docs"), Command("unknown"), Other("other"),
+    Preview("preview"), Install("install"), Docs("docs"), Command("command"), Other("other"),
 }
+
+internal fun etaStoredToolCategory(value: Any?): EtaToolCategory? =
+    if (value == "unknown") EtaToolCategory.Command else EtaToolCategory.entries.firstOrNull { it.wire == value }
 
 internal data class EtaToolClassification(val category: EtaToolCategory, val readKeys: List<String> = emptyList()) {
     override fun toString() = "EtaToolClassification($category, reads=${readKeys.size})"
@@ -15,7 +18,7 @@ internal data class EtaToolClassification(val category: EtaToolCategory, val rea
 
 internal fun etaEventCategory(kind: String, detail: String): EtaToolClassification {
     if (kind == "commandExecution" || kind == "mcpToolCall") {
-        EtaToolCategory.entries.firstOrNull { it.wire == detail }?.let { return EtaToolClassification(it) }
+        etaStoredToolCategory(detail)?.let { return EtaToolClassification(it) }
     }
     return etaApiToolCategory(kind)
 }

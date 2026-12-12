@@ -27,6 +27,15 @@ class EtaActivityPanelTest {
         assertEquals(false, sent.copy(trace = trace.snapshot()).showImageDelivery())
     }
 
+    @Test fun apiActionsKeepTheirMeaningAfterCompletionAndReopening() {
+        val listing = EtaToolCard("owl_list", EtaToolStatus.Running, category = EtaToolCategory.Docs)
+        val finished = etaApplyToolUpdate(listOf(listing), EtaToolCard("owl_list", EtaToolStatus.Done, "guide content"))
+        val restored = decodeEtaRunJournal(encodeEtaRunJournal(finished)).single()
+        assertEquals(R.string.eta_activity_docs, restored.activityLabel())
+        assertEquals("guide content", restored.activityOutput())
+        assertEquals(R.string.eta_activity_list, restored.copy(category = null).activityLabel())
+    }
+
     @Test fun cliActivityUsesLocalizedActionsWithoutExposingTokensOrOldCommands() {
         val actions = mapOf(
             "read" to R.string.eta_activity_read,

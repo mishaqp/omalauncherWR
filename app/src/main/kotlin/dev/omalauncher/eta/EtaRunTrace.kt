@@ -37,7 +37,7 @@ internal data class EtaTraceCall(
 
     companion object {
         fun decode(data: JSONObject): EtaTraceCall? {
-            val kind = EtaToolCategory.entries.firstOrNull { it.wire == data.opt("action") } ?: return null
+            val kind = etaStoredToolCategory(data.opt("action")) ?: return null
             val status = EtaTraceStatus.entries.firstOrNull { it.name == data.opt("status") } ?: return null
             val start = data.optLong("start_ms", -1).takeIf { it >= 0 }
             val end = data.optLong("end_ms", -1).takeIf { it >= (start ?: 0) }

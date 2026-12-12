@@ -10,11 +10,12 @@ private const val JOURNAL_TEXT_LIMIT = 900
 internal fun boundEtaRunJournal(cards: List<EtaToolCard>): List<EtaToolCard> =
     cards.takeLast(ETA_RUN_JOURNAL_CARD_LIMIT).mapNotNull { card ->
         val name = card.name.etaTextPrefix(JOURNAL_NAME_LIMIT).filterNot(Char::isISOControl).trim()
-        if (name.isBlank()) null else EtaToolCard(name, card.status, card.text?.etaTextPrefix(JOURNAL_TEXT_LIMIT))
+        if (name.isBlank()) null else EtaToolCard(name, card.status, card.text?.etaTextPrefix(JOURNAL_TEXT_LIMIT), category = card.category)
     }
 
 internal fun encodeEtaRunJournal(cards: List<EtaToolCard>): JSONArray = JSONArray(boundEtaRunJournal(cards).map { card ->
     JSONObject().put("name", card.name).put("status", card.status.name).put("text", card.text)
+        .putOpt("category", card.category?.wire)
 })
 
 internal fun decodeEtaRunJournal(rows: JSONArray?): List<EtaToolCard> {
@@ -23,6 +24,6 @@ internal fun decodeEtaRunJournal(rows: JSONArray?): List<EtaToolCard> {
         val row = rows.optJSONObject(index) ?: return@mapNotNull null
         val name = row.opt("name") as? String ?: return@mapNotNull null
         val status = EtaToolStatus.entries.firstOrNull { it.name == row.opt("status") } ?: return@mapNotNull null
-        EtaToolCard(name, status, row.opt("text") as? String)
+        EtaToolCard(name, status, row.opt("text") as? String, category = etaStoredToolCategory(row.opt("category")))
     })
 }
