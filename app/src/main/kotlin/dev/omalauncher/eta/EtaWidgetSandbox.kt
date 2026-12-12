@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -8,6 +9,7 @@ import android.graphics.PorterDuff
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.scale
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.ui.EmbeddedBrowser
@@ -61,11 +63,21 @@ internal fun etaCompileWidgetDraft(source: String): Program {
     return program
 }
 
+private class EtaDraftDisplay(application: Application) {
+    val rendering = Mutex()
+    val previews = Previews(application)
+}
+
 internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) {
-    private val app = context.applicationContext
+    private val app = context.applicationContext as Application
+    private val display by lazy {
+        synchronized(EtaDraftDisplay::class.java) {
+            sharedDisplay ?: EtaDraftDisplay(app).also { sharedDisplay = it }
+        }
+    }
 
     suspend fun render(source: String, reference: EtaAttachment.Image? = null): EtaWidgetPreview = withContext(Dispatchers.IO) {
-        rendering.withLock {
+        display.rendering.withLock {
             val program = etaCompileWidgetDraft(source)
             val output = File.createTempFile("owl-draft-", ".png", app.cacheDir)
             try {
@@ -111,14 +123,13 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
         val cells = if (layout.turned) grid.second to grid.first else grid
         val (width, height) = layout.pagePx(app.resources.displayMetrics)
         check(width > 0 && height > 0 && width.toLong() * height <= 8_500_000) { "Unsupported home preview size." }
-        val renderer = previews ?: Previews(app).also { previews = it }
         val spec = WidgetSpec(File(output.parentFile, "draft.owl"), program.name, program.page, program.order, program, kind = program.kind)
         var failure: String? = null
         val instance = WidgetInstance(program, DraftServices, onError = { failure = it.take(1600) },
             linux = { false }, foreground = { true })
         try {
             instance.start(this) { true }
-            val ok = renderer.render(spec, instance, cells, width, height, output) {
+            val ok = display.previews.render(spec, instance, cells, width, height, output) {
                 snapshotFlow { instance.loaded() }.first { it }
             }
             ensureActive()
@@ -131,8 +142,7 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
     }
 
     private companion object {
-        val rendering = Mutex()
-        var previews: Previews? = null
+        var sharedDisplay: EtaDraftDisplay? = null
     }
 }
 
@@ -165,7 +175,7 @@ private const val WIDTH = COLUMNS * CELL
 private const val HEIGHT = ROWS * CELL
 
 private fun Bitmap.sample(): IntArray {
-    val small = Bitmap.createScaledBitmap(this, WIDTH, HEIGHT, true)
+    val small = scale(WIDTH, HEIGHT)
     return try {
         IntArray(WIDTH * HEIGHT).also { small.getPixels(it, 0, WIDTH, 0, 0, WIDTH, HEIGHT) }
     } finally {
