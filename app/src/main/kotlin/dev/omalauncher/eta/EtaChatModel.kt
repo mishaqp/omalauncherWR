@@ -1183,7 +1183,7 @@ internal class EtaChatModel(
         val photos = listOfNotNull(image?.copy(editSource = null))
         val names = photos.map(EtaAttachment.Image::name)
         val user = EtaMessage("user", record.request.ifBlank { attachmentContext.getString(R.string.eta_screen_title) },
-            requestId = requestId, attachmentNames = names, imageAttachmentNames = names,
+            requestId = requestId, artifactTurnId = requestId, attachmentNames = names, imageAttachmentNames = names,
             imageSetId = if (photos.isEmpty()) null else UUID.randomUUID().toString())
         val rows = transcript + user + EtaMessage("assistant", attachmentContext.getString(R.string.eta_screen_added, name))
         val tracked = withinStore {
@@ -1774,13 +1774,14 @@ internal class EtaChatModel(
         val contextWindow = etaContextWindow(prior)
         val priorRequestId = etaLastRequestKey(contextWindow.rows).takeIf { resuming }
         val recoveryId = queued?.id ?: priorRequestId ?: UUID.randomUUID().toString()
-        val attemptId = UUID.randomUUID().toString().substringBefore('-')
+        val artifactTurnId = UUID.randomUUID().toString()
+        val attemptId = artifactTurnId.substringBefore('-')
         val sentImages = outgoing.filterIsInstance<EtaAttachment.Image>()
         val imageSetId = if (sentImages.isEmpty()) null else UUID.randomUUID().toString()
         val confirmedHomeContinuation = etaConfirmHomeContinuation(contextWindow.rows, prompt, sentImages.isNotEmpty())
         val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = outgoing.map(EtaAttachment::name),
             imageAttachmentNames = sentImages.map(EtaAttachment.Image::name), recoveryContinuation = resuming,
-            imageSetId = imageSetId, requestId = recoveryId, quote = sentQuote)
+            imageSetId = imageSetId, requestId = recoveryId, quote = sentQuote, artifactTurnId = artifactTurnId)
         val route = focusedEntry()
         val folder = workspace
         val project = folder ?: EtaWorkspace.HOME
@@ -1914,6 +1915,9 @@ internal class EtaChatModel(
                     persisted = rows
                     if (images != null) referenceImages = images.map { it.copy(editSource = null) }
                     if (initial) {
+                        if (outgoing.any { it is EtaAttachment.Text }) {
+                            withinStore { artifactLibrary.collectSentTexts(id, sourceScope, artifactTurnId, outgoing) }
+                        }
                         restartRequest = null
                         if (!resuming) lastStep = null
                         if (profile != null) {
@@ -2551,6 +2555,25 @@ internal class EtaChatModel(
                             "failure_code=${timing.codex?.failureConnection?.code?.wire} qwen_open=${timing.qwenOpen?.method}")
                     }
                     if (outcome == EtaRunOutcome.Completed) confirmQueuedDelivery()
+                    if (persisted !== prior && !conflict) {
+                        val title = conversations.firstOrNull { it.id == id }?.title
+                        val outputs = evidence.filter { it.id.startsWith("$recoveryId:$attemptId:") && it.status == EtaToolStatus.Done }
+                            .flatMap(EtaRecoveryStep::files).associateBy(EtaRecoveryFile::path)
+                        val outputPaths = outputs.keys.toList()
+                        withinStore {
+                            val widgets = if (outputPaths.none { it.startsWith("${EtaWorkspace.WIDGETS}/") }) emptyMap() else {
+                                etaReadChatPart { undo.entries(id) }.getOrNull().orEmpty().filter { item ->
+                                    val file = outputs["${EtaWorkspace.WIDGETS}/${item.name}"]
+                                    item.requestId == recoveryId && file?.expectedSha256 == etaRecoverySha256(item.after.toByteArray())
+                                }.associate { it.name to it.after }
+                            }
+                            val artifactWorkspace = (folder ?: EtaWorkspace.HOME.takeIf { originalLocal != null }).takeUnless { visualOnly }
+                            val report = turnResponse.orEmpty().takeIf { outcome == EtaRunOutcome.Completed }.orEmpty()
+                            artifactLibrary.collectCompleted(id, title, runRevision, artifactWorkspace, report, sentImages,
+                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && !visualOnly }, outputPaths, scope = sourceScope,
+                                requestId = artifactTurnId, verifiedWidgets = widgets)
+                        }
+                    }
                     val nextQueue = queuedMessage?.takeIf { it.shouldFollowRun(queueIdAtStart, outcome, visible) }
                     dispatchingQueueId = null
                     outgoingImageSet = null
@@ -2562,18 +2585,6 @@ internal class EtaChatModel(
                     lease.finish(outcome)
                     persistComposer(refresh = false)
                     refreshDirectory()
-                    if (persisted !== prior && !conflict) {
-                        val title = conversations.firstOrNull { it.id == id }?.title
-                        val outputPaths = evidence.filter { it.id.startsWith("$recoveryId:$attemptId:") && it.status == EtaToolStatus.Done }
-                            .flatMap { row -> row.files.map(EtaRecoveryFile::path) }.distinct()
-                        withinStore {
-                            val artifactWorkspace = (folder ?: EtaWorkspace.HOME.takeIf { originalLocal != null }).takeUnless { visualOnly }
-                            val report = turnResponse.orEmpty().takeIf { outcome == EtaRunOutcome.Completed }.orEmpty()
-                            artifactLibrary.collectCompleted(id, title, runRevision, artifactWorkspace, report, sentImages,
-                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && !visualOnly }, outputPaths, scope = sourceScope,
-                                requestId = recoveryId, attachments = outgoing)
-                        }
-                    }
                     if (nextQueue != null && visible && telemetry?.began == submittedAt &&
                         queuedMessage == nextQueue && savedDraft?.queued == nextQueue) {
                         send(resumeSaved = false, queued = nextQueue)

@@ -76,7 +76,7 @@ internal fun EtaChatWorkPanels(
                     EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
                 }
                 item {
-                    EtaActionRow(stringResource(R.string.eta_screen_gallery), EtaIcon.Frame, enabled = model.canChooseOptions) {
+                    EtaActionRow(stringResource(R.string.eta_screen_gallery), EtaIcon.Frame, enabled = model.canChooseOptions && model.activeConversationId != null) {
                         onPanel(EtaWorkPanel.Gallery)
                     }
                 }
