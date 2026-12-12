@@ -5,6 +5,20 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class EtaCodexReadback(val thread: String, val turn: String) {
+    fun finalAnswer(result: JSONObject?): String? {
+        val page = result?.optJSONArray("data")?.takeIf { it.length() == 1 } ?: return null
+        val row = page.optJSONObject(0) ?: return null
+        if (row.opt("id") != turn || row.opt("status") != "completed" || !row.isNull("error") ||
+            row.opt("itemsView") != "full") return null
+        val items = row.optJSONArray("items") ?: return null
+        val last = items.optJSONObject(items.length() - 1) ?: return null
+        if (last.opt("type") != "agentMessage" || last.opt("phase") != "final_answer" ||
+            !last.isNull("moderation") || !last.isNull("delivery")) return null
+        return (last.opt("text") as? String)?.takeIf { it.isNotBlank() && it.length <= ETA_CONSOLE_ANSWER_LIMIT }
+    }
+}
+
 internal suspend fun etaRunWithCodexRecovery(
     local: EtaLocalChat,
     visualOnly: Boolean,

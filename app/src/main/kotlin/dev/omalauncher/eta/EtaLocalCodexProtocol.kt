@@ -89,6 +89,7 @@ internal class EtaLocalCodexProtocol(
     private var finalItem: String? = null
     private var lastItem: String? = null
     private var textSize = 0
+    private var readback: EtaCodexReadback? = null
     private var compactionOnly = false
     private var compactionItemId: String? = null
     private var compactionItemDone = false
@@ -129,6 +130,19 @@ internal class EtaLocalCodexProtocol(
         textSize = 0
         state = State.Ready
         return EtaLocalCodexEvent.Ready(thread, options.model)
+    }
+
+    @Synchronized
+    fun interruptedTurn(): EtaCodexReadback? =
+        if (state == State.Running && !stopping && !workshopOnly && pendingSteer == null && approvals.isEmpty() &&
+            submittedSteers.isEmpty() && textBeforeClarification.isEmpty()) EtaCodexReadback(thread, turnId) else null
+
+    @Synchronized
+    fun openForReadback(key: EtaCodexReadback) {
+        check(state == State.Idle && !workshopOnly)
+        readback = key
+        state = State.Initializing
+        initialize(false)
     }
 
     @Synchronized
@@ -175,6 +189,8 @@ internal class EtaLocalCodexProtocol(
     private fun openInitialized() {
         state = if (optionsOnly) State.Ready else State.Opening
         when {
+            readback != null -> request(TURNS_LIST, obj("threadId" to checkNotNull(readback).thread, "limit" to 1,
+                "sortDirection" to "desc", "itemsView" to "full"))
             optionsOnly -> request("config/read", obj("cwd" to cwd, "includeLayers" to false))
             restoreGuestPermissions -> request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
             else -> openTarget()
@@ -482,6 +498,7 @@ internal class EtaLocalCodexProtocol(
             listModels()
             emptyList()
         }
+        TURNS_LIST -> readback?.finalAnswer(result)?.let { end(EtaLocalCodexEvent.Done(it)) } ?: fail("reply_unconfirmed")
         "probePermissions" -> if (failure != null) fail("permission_unavailable", failure) else probePermissions(result)
         "releasePermissionProbe" -> {
             if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable", failure)
@@ -893,7 +910,7 @@ internal class EtaLocalCodexProtocol(
 
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
         if (state == State.Ended) return emptyList()
-        reusable = event is EtaLocalCodexEvent.Done && !stopping && !workshopOnly &&
+        reusable = event is EtaLocalCodexEvent.Done && readback == null && !stopping && !workshopOnly &&
             (!inheritedApprovalOnResume || fullAccess)
         if (reusable) {
             if (completedTurnIds.size >= 64) completedTurnIds.remove(completedTurnIds.first())
@@ -933,6 +950,7 @@ internal class EtaLocalCodexProtocol(
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
         const val REASONING_DELTA = "item/reasoning/summaryTextDelta"
+        const val TURNS_LIST = "thread/turns/list"
         const val TOKEN_USAGE = "thread/tokenUsage/updated"
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")

@@ -46,6 +46,61 @@ class EtaLocalCodexRuntimeTest {
         assertEquals(24L, etaWaitForConsoleOutput(writes, 12L))
     }
 
+    @Test fun aLostReplyIsReadByTurnIdWithoutRepeatingTheTask() = runBlocking {
+        val dir = Files.createTempDirectory("eta-codex-readback").toFile()
+        try {
+            for (scenario in listOf("completed", "other", "failed", "inProgress", "commentary", "unsupported")) {
+                val calls = File(dir, "$scenario.jsonl")
+                val runtime = driver {
+                    ProcessBuilder("python3", "-u", "-c", """
+                        import json, sys
+                        scenario, thread, path = sys.argv[1:]
+                        def reply(req, value):
+                            print(json.dumps({'id':req['id'], 'result':value}), flush=True)
+                        for line in sys.stdin:
+                            with open(path, 'a') as log:
+                                log.write(line)
+                            req = json.loads(line)
+                            method = req['method']
+                            if method == 'initialize':
+                                reply(req, {})
+                            elif method == 'thread/resume':
+                                reply(req, {'thread':{'id':thread}})
+                            elif method == 'turn/start':
+                                reply(req, {'turn':{'id':'current'}})
+                                break
+                            elif method == 'thread/turns/list':
+                                assert req['params'] == {'threadId':thread, 'sortDirection':'desc', 'limit':1, 'itemsView':'full'}
+                                if scenario == 'unsupported':
+                                    print(json.dumps({'id':req['id'], 'error':{'code':-32601}}), flush=True)
+                                    break
+                                item = {'type':'agentMessage','phase':'commentary' if scenario == 'commentary' else 'final_answer','text':'saved'}
+                                status = scenario if scenario in ('failed','inProgress') else 'completed'
+                                reply(req, {'data':[{'id':'older' if scenario == 'other' else 'current',
+                                    'status':status, 'itemsView':'full', 'items':[item]}]})
+                    """.trimIndent(), scenario, thread, calls.path).start()
+                }
+                val events = mutableListOf<EtaLocalCodexEvent>()
+                val result = runCatching {
+                    withTimeout(7000) {
+                        runtime.run(chat, thread, dir.path, "Help", "Do it once", emptyList(),
+                            onEvent = { events.add(it) }, approve = { false }, retainCodex = true)
+                    }
+                }
+                if (scenario == "completed") {
+                    assertEquals("saved", result.getOrThrow())
+                    assertEquals(EtaLocalCodexEvent.Done("saved"), events.last())
+                } else {
+                    assertEquals("process_exited", (result.exceptionOrNull() as EtaLocalCodexFailure).reason)
+                    assertFalse(events.any { it is EtaLocalCodexEvent.Done })
+                }
+                val requests = calls.readLines().map(::JSONObject)
+                assertEquals(listOf("Do it once"), sentPrompts(requests))
+                assertEquals(1, requests.count { it.optString("method") == "thread/turns/list" })
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun compactsTheSavedThreadWithoutSendingAChatPrompt() = runBlocking {
         val directory = Files.createTempDirectory("eta-thread-compaction").toFile()
         try {
