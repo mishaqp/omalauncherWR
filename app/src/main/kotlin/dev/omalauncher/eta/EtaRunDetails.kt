@@ -35,6 +35,7 @@ internal fun etaLiveWorkStatus(
 ): EtaLiveWorkStatus {
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
     val codex = run?.codex
+    if (codex?.checkingReply == true) return EtaLiveWorkStatus.Label(R.string.eta_codex_checking_reply)
     if (run != null && codex?.retrying == true) {
         val label = if (run.retryIssue == EtaDiagnosticsIssue.Network) R.string.eta_codex_network_retry else R.string.eta_codex_request_retry
         return EtaLiveWorkStatus.Label(label, run.retryCount)

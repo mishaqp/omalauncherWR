@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Effacer ce brouillon, les messages en attente et les pièces jointes ?</string>
     <string name="eta_chat_read_retry">Impossible de charger toutes les données de la discussion. Réessaie pour pouvoir les modifier.</string>
     <string name="eta_codex_context_used">Contexte Codex · %1$d %% utilisés</string>
+    <string name="eta_codex_checking_reply">Recherche d’une réponse enregistrée…</string>
 </resources>

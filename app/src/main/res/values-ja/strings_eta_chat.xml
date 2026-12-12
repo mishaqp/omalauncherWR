@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">送信待ちのメッセージや添付ファイルも含めて、この下書きを削除しますか？</string>
     <string name="eta_chat_read_retry">チャットのデータをすべて読み込めませんでした。編集できるようにするには、もう一度お試しください。</string>
     <string name="eta_codex_context_used">Codex のコンテキスト · %1$d%% 使用中</string>
+    <string name="eta_codex_checking_reply">保存済みの回答を確認中…</string>
 </resources>

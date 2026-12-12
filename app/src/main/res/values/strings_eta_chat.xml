@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Clear this draft, including queued messages and attachments?</string>
     <string name="eta_chat_read_retry">Could not load all chat data. Retry to enable editing.</string>
     <string name="eta_codex_context_used">Codex context · %1$d%% used</string>
+    <string name="eta_codex_checking_reply">Checking for a saved reply…</string>
 </resources>

@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Eliminare questa bozza insieme ai messaggi in coda e agli allegati?</string>
     <string name="eta_chat_read_retry">Impossibile caricare tutti i dati della chat. Riprova per abilitare la modifica.</string>
     <string name="eta_codex_context_used">Contesto Codex · %1$d%% utilizzato</string>
+    <string name="eta_codex_checking_reply">Ricerca della risposta salvata…</string>
 </resources>

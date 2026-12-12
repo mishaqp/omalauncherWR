@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Diesen Entwurf samt Nachrichten in der Warteschlange und Anhängen löschen?</string>
     <string name="eta_chat_read_retry">Die Chatdaten konnten nicht vollständig geladen werden. Versuche es erneut, um sie bearbeiten zu können.</string>
     <string name="eta_codex_context_used">Codex-Kontext · %1$d%% belegt</string>
+    <string name="eta_codex_checking_reply">Suche nach einer gespeicherten Antwort…</string>
 </resources>

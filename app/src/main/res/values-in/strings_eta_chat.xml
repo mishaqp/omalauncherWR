@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Hapus draf ini beserta pesan dalam antrean dan lampirannya?</string>
     <string name="eta_chat_read_retry">Sebagian data obrolan gagal dimuat. Coba lagi agar bisa mengedit.</string>
     <string name="eta_codex_context_used">Konteks Codex · %1$d%% terpakai</string>
+    <string name="eta_codex_checking_reply">Memeriksa jawaban tersimpan…</string>
 </resources>

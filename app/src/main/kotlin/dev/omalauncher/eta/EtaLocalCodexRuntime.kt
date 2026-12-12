@@ -257,7 +257,6 @@ internal class EtaLocalCodexRuntime(
         } catch (failure: EtaLocalCodexFailure) {
             val key = failure.readback ?: throw failure
             currentCoroutineContext().ensureActive()
-            onEvent(EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Protocol))
             val saved = try {
                 withTimeoutOrNull(minOf(12_000L, startupTimeoutMs)) {
                     withAgent(conversationId, folder, EtaConsoleAgent.Codex) { pipes, protocol ->
@@ -521,11 +520,12 @@ internal class EtaLocalCodexRuntime(
         var control = steering
         var pendingReceipt: String? = null
         var lastServerInput = started
-        fun disconnected(reason: String): EtaLocalCodexFailure {
+        suspend fun disconnected(reason: String): EtaLocalCodexFailure {
             val key = if (!visualOnly && pendingReceipt == null && awaitingApproval.isEmpty() &&
                 reason in setOf("process_exited", "io_failed", "write_failed")) {
                 (protocol as? EtaLocalCodexProtocol)?.interruptedTurn()
             } else null
+            if (key != null) withContext(caller) { onEvent(EtaLocalCodexEvent.CheckingReply) }
             return EtaLocalCodexFailure(reason, readback = key)
         }
         fun startReady() {

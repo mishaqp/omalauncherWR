@@ -1936,6 +1936,13 @@ internal class EtaChatModel(
                                 }
                                 is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent,
                                 EtaLocalCodexEvent.ModelActivity -> Unit
+                                EtaLocalCodexEvent.CheckingReply -> {
+                                    activeLocalTurn = false
+                                    if (pendingSteer != null) {
+                                        pendingSteer = null
+                                        steerNotice = R.string.eta_console_steer_rejected
+                                    }
+                                }
                                 is EtaLocalCodexEvent.TurnRetry -> telemetry = telemetry?.copy(phase = EtaPhase.Requesting)
                                 is EtaLocalCodexEvent.SteerResult -> {
                                     val sent = pendingSteer?.takeIf { it.receiptId == event.receiptId }

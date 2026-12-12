@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">¿Quieres borrar este borrador junto con los mensajes en cola y los archivos adjuntos?</string>
     <string name="eta_chat_read_retry">No se han podido cargar todos los datos del chat. Vuelve a intentarlo para poder editar.</string>
     <string name="eta_codex_context_used">Contexto de Codex · %1$d%% usado</string>
+    <string name="eta_codex_checking_reply">Buscando una respuesta guardada…</string>
 </resources>

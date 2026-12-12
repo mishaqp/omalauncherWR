@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">要清除此草稿，包括待发送的消息和附件吗？</string>
     <string name="eta_chat_read_retry">未能加载全部聊天数据。请重试以启用编辑功能。</string>
     <string name="eta_codex_context_used">Codex 上下文 · 已使用 %1$d%%</string>
+    <string name="eta_codex_checking_reply">正在检查已保存的回复…</string>
 </resources>

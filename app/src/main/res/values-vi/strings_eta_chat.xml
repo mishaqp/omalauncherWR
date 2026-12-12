@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Xóa bản nháp này cùng với các tin nhắn trong hàng đợi và tệp đính kèm?</string>
     <string name="eta_chat_read_retry">Không thể tải hết dữ liệu trò chuyện. Hãy thử lại để có thể chỉnh sửa.</string>
     <string name="eta_codex_context_used">Ngữ cảnh Codex · đã dùng %1$d%%</string>
+    <string name="eta_codex_checking_reply">Đang kiểm tra câu trả lời đã lưu…</string>
 </resources>

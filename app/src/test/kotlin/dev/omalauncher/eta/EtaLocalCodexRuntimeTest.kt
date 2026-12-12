@@ -87,6 +87,8 @@ class EtaLocalCodexRuntimeTest {
                             onEvent = { events.add(it) }, approve = { false }, retainCodex = true)
                     }
                 }
+                assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
+                assertTrue(events.none { it is EtaLocalCodexEvent.TurnRetry })
                 if (scenario == "completed") {
                     assertEquals("saved", result.getOrThrow())
                     assertEquals(EtaLocalCodexEvent.Done("saved"), events.last())

@@ -74,7 +74,7 @@ internal fun EtaAgentChatInputBar(
     val canEditImages = canAttach && model.supportsImages
     val hasAttachments = model.attachments.isNotEmpty()
     val reuseReference = model.willReuseReference
-    val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex
+    val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
     val showAttachmentNotice = etaShowNextDraftNotice(model.running, hasAttachments || reuseReference, clarify, model.canQueueMessage)
     val run = model.telemetry
     var detailsExpanded by remember(run?.began) { mutableStateOf(false) }

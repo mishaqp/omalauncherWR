@@ -12,6 +12,7 @@ internal data class EtaCodexProgress(
     val open: EtaCodexSessionOpen? = null,
     val firstModelActivity: Long? = null,
     val retrying: Boolean = false,
+    val checkingReply: Boolean = false,
     val lastRetryConnection: EtaCodexConnectionError? = null,
     val failureConnection: EtaCodexConnectionError? = null,
 )
@@ -86,6 +87,9 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 if (turnAccepted != null) return false
                 turnAccepted = now
             }
+            EtaLocalCodexEvent.CheckingReply -> {
+                codex = codex?.copy(retrying = false, checkingReply = true)
+            }
             is EtaLocalCodexEvent.TurnRetry -> {
                 retryCount = (retryCount + 1).coerceAtMost(ETA_CODEX_RETRY_COUNT_LIMIT)
                 retryIssue = event.issue
@@ -129,7 +133,7 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
 
     fun finish(now: Long) {
         ended = true
-        if (codex?.retrying == true) codex = codex?.copy(retrying = false)
+        if (codex?.retrying == true || codex?.checkingReply == true) codex = codex?.copy(retrying = false, checkingReply = false)
         activeTools.clear()
         updateToolWindow(now)
     }

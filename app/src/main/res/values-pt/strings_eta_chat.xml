@@ -363,4 +363,5 @@
     <string name="eta_chat_discard_draft_question">Limpar este rascunho, incluindo as mensagens na fila e os anexos?</string>
     <string name="eta_chat_read_retry">Não foi possível carregar todos os dados da conversa. Tente novamente para habilitar a edição.</string>
     <string name="eta_codex_context_used">Contexto do Codex · %1$d%% usado</string>
+    <string name="eta_codex_checking_reply">Verificando a resposta salva…</string>
 </resources>

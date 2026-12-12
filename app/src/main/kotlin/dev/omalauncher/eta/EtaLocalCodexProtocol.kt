@@ -8,6 +8,7 @@ internal const val ETA_CODEX_PENDING_APPROVAL_LIMIT = 16
 
 internal sealed interface EtaLocalCodexEvent {
     data class CodexOpening(val route: EtaCodexSessionOpen) : EtaLocalCodexEvent
+    data object CheckingReply : EtaLocalCodexEvent
     data object TurnSent : EtaLocalCodexEvent
     data object TurnAccepted : EtaLocalCodexEvent
     data class TurnRetry(val issue: EtaDiagnosticsIssue?, val connection: EtaCodexConnectionError? = null) : EtaLocalCodexEvent
