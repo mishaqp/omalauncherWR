@@ -123,6 +123,11 @@ private fun EtaScreenVersionRow(
 ) {
     var rendered by remember(version.sha) { mutableStateOf<EtaWidgetPreview?>(null) }
     var unavailable by remember(version.sha) { mutableStateOf(false) }
+    var launcher by remember(version.sha) { mutableStateOf(false) }
+    var cached by remember(version.sha) { mutableStateOf<EtaAttachment.Image?>(null) }
+    var handingOff by remember(version.sha) { mutableStateOf(false) }
+    var failed by remember(version.sha) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(version.sha) {
         try {
             val preview = designer.preview(version)
@@ -130,19 +135,52 @@ private fun EtaScreenVersionRow(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            launcher = withContext(Dispatchers.Default) { etaReadChatPart { etaScreenNeedsLauncher(version) }.getOrNull() == true }
+            cached = try {
+                designer.launcherPreview(version)
+            } catch (_: OutOfMemoryError) {
+                null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             unavailable = true
         }
     }
     val time = DateUtils.formatDateTime(LocalContext.current, version.at,
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
     val preview = rendered
+    val photo = preview?.image ?: cached
     Row(Modifier.fillMaxWidth().heightIn(min = 224.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (preview != null) EtaScreenPhoto(preview.image, stringResource(R.string.style_preview), Modifier.weight(0.42f))
+        if (photo != null) EtaScreenPhoto(photo, stringResource(R.string.style_preview), Modifier.weight(0.42f))
         Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(version.title, strong = true, maxLines = 2)
             EtaText("$time · ${version.sha.take(8)}", size = 13, color = etaUi.secondary)
             EtaText(version.name, size = 13, color = etaUi.secondary, maxLines = 3)
             when {
+                launcher -> {
+                    EtaText(stringResource(R.string.eta_screen_gallery_review_note), size = 13, color = etaUi.secondary)
+                    if (failed) EtaText(stringResource(R.string.eta_screen_gallery_unavailable), size = 13, color = etaUi.danger)
+                    EtaPill(stringResource(R.string.eta_screen_gallery_review), enabled = enabled && !handingOff,
+                        modifier = Modifier.fillMaxWidth()) {
+                        if (!handingOff) {
+                            handingOff = true
+                            failed = false
+                            scope.launch {
+                                try {
+                                    designer.reviewInLauncher(version)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    failed = true
+                                } finally {
+                                    handingOff = false
+                                }
+                            }
+                        }
+                    }
+                }
                 unavailable -> EtaText(stringResource(R.string.eta_screen_gallery_unavailable), size = 14, color = etaUi.secondary)
                 preview != null -> EtaPill(stringResource(R.string.eta_screen_gallery_copy), enabled = enabled,
                     modifier = Modifier.fillMaxWidth(), primary = true) { onAdd(preview) }

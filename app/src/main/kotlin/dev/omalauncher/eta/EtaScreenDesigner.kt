@@ -1,17 +1,22 @@
 package dev.omalauncher.eta
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.ImageDecoder
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.MainActivity
 import dev.omalauncher.Runtime
 import dev.omalauncher.R
+import java.nio.ByteBuffer
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,6 +71,32 @@ internal class EtaScreenDesigner(
     }
 
     suspend fun preview(version: EtaScreenVersion) = sandbox.render(version.source)
+
+    suspend fun launcherPreview(version: EtaScreenVersion): EtaAttachment.Image = withContext(Dispatchers.IO) {
+        val png = etaSavedScreenPng(runtime.widgets.dir, version)
+        val image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(png))) { decoder, info, _ ->
+            require(!info.isAnimated && info.mimeType == "image/png")
+            val size = etaImageFit(info.size.width, info.size.height, ETA_ATTACHMENT_IMAGE_EDGE)
+            decoder.setTargetSize(size.width, size.height)
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        try {
+            EtaAttachment.Image("owl-preview.jpg", encodeEtaJpeg(image) { ensureActive() })
+        } finally {
+            image.recycle()
+        }
+    }
+
+    suspend fun reviewInLauncher(version: EtaScreenVersion) {
+        require(canAddCopy)
+        val link = withContext(Dispatchers.IO) {
+            require(chat.screenGallery.contains(version))
+            etaScreenReviewLink(runtime.widgets.dir, version)
+        }
+        require(canAddCopy)
+        context.startActivity(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("widget", link))
+    }
 
     suspend fun reopen() {
         if (chat.historyTarget != null) return
