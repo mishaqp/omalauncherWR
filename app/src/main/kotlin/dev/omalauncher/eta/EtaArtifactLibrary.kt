@@ -29,12 +29,17 @@ internal data class EtaArtifact(
     val version: Int,
 )
 
+internal data class EtaChatFile(val artifact: EtaArtifact, val slot: Int?)
+
 internal class EtaArtifactLibrary(
     private val vault: EtaPrivateFiles,
     private val readWorkspaceFile: (File, Int) -> ByteArray? = ::readEtaArtifactWorkspaceFile,
 ) {
     private data class Origin(val id: String, val title: String, val revision: String?, val scope: String)
-    private data class Record(val artifact: EtaArtifact, val group: String, val hash: String, val blob: String)
+    private data class Record(
+        val artifact: EtaArtifact, val group: String, val hash: String, val blob: String,
+        val scope: String? = null, val requests: List<String> = emptyList(), val slot: Int? = null,
+    )
     private data class Index(val rows: List<Record>, val backfilled: List<String>)
 
     val changes: StateFlow<Int> get() = epoch
@@ -45,7 +50,30 @@ internal class EtaArtifactLibrary(
         val live = index.rows.mapTo(HashSet(), Record::blob)
         vault.names().asSequence().filter { it.startsWith(BLOB_PREFIX) && uuid.matches(it.removePrefix(BLOB_PREFIX)) && it !in live }
             .forEach(::forgetBlob)
-        index.rows.map(Record::artifact)
+        index.rows.filter { it.slot == null }.map(Record::artifact)
+    }
+
+    @WorkerThread
+    fun chatFiles(chatId: String, scope: String?): Map<String, List<EtaChatFile>> = vault.locked {
+        val key = scopeKey(scope)
+        val links = mutableMapOf<String, MutableList<EtaChatFile>>()
+        for (row in readIndex().rows) {
+            if (row.artifact.chatId != chatId || row.scope != key) continue
+            for (request in row.requests) links.getOrPut(request) { mutableListOf() }.add(EtaChatFile(row.artifact, row.slot))
+        }
+        links
+    }
+
+    @WorkerThread
+    fun forgetSentTexts(chatId: String, scope: String?) = vault.locked {
+        val key = scopeKey(scope)
+        val index = readIndex()
+        val (removed, kept) = index.rows.partition { it.slot != null && it.scope == key && it.artifact.chatId == chatId }
+        if (removed.isNotEmpty()) {
+            writeIndex(index.copy(rows = kept))
+            removed.map(Record::blob).distinct().filter { blob -> kept.none { it.blob == blob } }.forEach(::forgetBlob)
+            epoch.update { it + 1 }
+        }
     }
 
     @WorkerThread
@@ -66,6 +94,8 @@ internal class EtaArtifactLibrary(
         guestFs: GuestFs? = null,
         outputPaths: List<String> = emptyList(),
         scope: String? = null,
+        requestId: String? = null,
+        attachments: List<EtaAttachment> = emptyList(),
     ) {
         require(etaConversationIdValid(chatId))
         val origin = origin(chatId, chatTitle, revision, scope)
@@ -74,25 +104,56 @@ internal class EtaArtifactLibrary(
             for (image in sentImages.take(ETA_ATTACHMENT_IMAGE_COUNT)) {
                 if (saveImage(origin, image)) changed()
             }
-            if (guestFs == null || workspace == null) return@publishChanges
-            val candidates = (outputPaths.take(ETA_ARTIFACT_LINK_LIMIT) + etaArtifactLinkedPaths(answer))
-                .mapNotNull { etaArtifactWorkspacePath(workspace, it) }.distinct().take(ETA_ARTIFACT_LINK_LIMIT)
+            val turn = requestId?.takeIf(uuid::matches)
+            if (turn != null) {
+                for ((slot, item) in attachments.take(ETA_ATTACHMENT_COUNT).withIndex()) {
+                    if (item !is EtaAttachment.Text || item.content.length > 64 * 1024) continue
+                    val bytes = item.content.encodeToByteArray()
+                    if (bytes.size > 64 * 1024 || etaArtifactText(bytes) == null) continue
+                    val label = etaAttachmentName(item.name, image = false)
+                    val name = if (EtaArtifactFormat.of(label)?.text == true) label else label.etaTextPrefix(92) + ".txt"
+                    if (save(origin, EtaArtifactKind.File, EtaArtifactFormat.of(name) ?: continue, name, label,
+                            "attachment:$turn:$slot", bytes, request = turn, slot = slot)) changed()
+                }
+            }
+            if (guestFs == null) return@publishChanges
+            val candidates = linkedMapOf<String, String>()
+            val project = workspace?.trimEnd('/') ?: EtaWorkspace.HOME
+            for (path in outputPaths.take(ETA_ARTIFACT_LINK_LIMIT)) {
+                val widget = project == EtaWorkspace.HOME && path.substringBeforeLast('/') == EtaWorkspace.WIDGETS &&
+                    path.endsWith(".owl")
+                val root = if (widget) EtaWorkspace.WIDGETS else workspace ?: continue
+                etaArtifactWorkspacePath(root, path)?.let { candidates[it] = root }
+            }
+            if (workspace != null) for (path in etaArtifactLinkedPaths(answer)) {
+                etaArtifactWorkspacePath(workspace, path)?.let { candidates.putIfAbsent(it, workspace) }
+            }
             var readBudget = RUN_FILE_BYTES
             var captures = 0
-            for (path in candidates) {
-                val file = etaArtifactWorkspaceFile(guestFs, workspace, path) ?: continue
+            for ((path, root) in candidates.entries.take(ETA_ARTIFACT_LINK_LIMIT)) {
+                val file = etaArtifactWorkspaceFile(guestFs, root, path) ?: continue
                 val format = EtaArtifactFormat.of(file.name) ?: continue
                 val limit = minOf(readBudget, format.sizeLimit)
                 val bytes = readWorkspaceFile(file, limit)?.takeIf { it.size in 1..limit } ?: continue
                 readBudget -= bytes.size
                 if (format.matches(bytes)) {
                     val name = etaAttachmentName(file.name, image = false)
-                    if (save(origin, EtaArtifactKind.File, format, name, name, path, bytes)) changed()
+                    if (save(origin, EtaArtifactKind.File, format, name, name, path, bytes, request = turn)) changed()
                     captures++
                 }
                 if (captures >= RUN_FILE_LIMIT || readBudget == 0) break
             }
         }
+    }
+
+    @WorkerThread
+    fun collectScreen(chatId: String, scope: String?, requestId: String, name: String, source: String) {
+        if (!etaConversationIdValid(chatId) || !uuid.matches(requestId) || name != "eta-$requestId.owl" ||
+            source.length > ETA_ARTIFACT_TEXT_BYTES) return
+        val bytes = source.encodeToByteArray()
+        if (EtaArtifactFormat.Text.matches(bytes) &&
+            save(origin(chatId, null, null, scope), EtaArtifactKind.File, EtaArtifactFormat.Text, name, name,
+                "${EtaWorkspace.WIDGETS}/$name", bytes, request = requestId)) epoch.update { it + 1 }
     }
 
     @WorkerThread
@@ -146,7 +207,7 @@ internal class EtaArtifactLibrary(
 
     private fun save(
         origin: Origin, kind: EtaArtifactKind, format: EtaArtifactFormat, name: String, label: String,
-        source: String, bytes: ByteArray, historical: Boolean = false,
+        source: String, bytes: ByteArray, historical: Boolean = false, request: String? = null, slot: Int? = null,
     ): Boolean = vault.locked {
         val index = readIndex()
         val hash = etaArtifactDigest(bytes)
@@ -154,8 +215,12 @@ internal class EtaArtifactLibrary(
         val versions = index.rows.filter { it.group == group }
         val duplicate = versions.firstOrNull { it.hash == hash }
         if (duplicate != null) {
-            if (duplicate.artifact.revision != null || origin.revision == null || historical) return@locked false
-            val updated = duplicate.copy(artifact = duplicate.artifact.copy(chatTitle = origin.title, revision = origin.revision))
+            val link = request != null && request !in duplicate.requests
+            if (!link && (duplicate.artifact.revision != null || origin.revision == null || historical)) return@locked false
+            val updated = duplicate.copy(
+                artifact = duplicate.artifact.copy(chatTitle = origin.title, revision = duplicate.artifact.revision ?: origin.revision),
+                scope = origin.scope, requests = (listOfNotNull(request) + duplicate.requests).distinct().take(REQUEST_LIMIT),
+            )
             writeIndex(index.copy(rows = listOf(updated) + index.rows.filterNot { it == duplicate }))
             return@locked true
         }
@@ -165,7 +230,7 @@ internal class EtaArtifactLibrary(
         val version = (versions.maxOfOrNull { it.artifact.version } ?: 0) + 1
         val artifact = EtaArtifact(UUID.randomUUID().toString(), kind, format, name, label, bytes.size, origin.id,
             origin.title, origin.revision, version)
-        val item = Record(artifact, group, hash, blob)
+        val item = Record(artifact, group, hash, blob, origin.scope, listOfNotNull(request), slot)
         val rows = if (historical) index.rows + item else listOf(item) + index.rows
         val seen = HashSet<String>()
         var storedBytes = 0
@@ -206,6 +271,7 @@ internal class EtaArtifactLibrary(
                 .put("name", artifact.name).put("label", artifact.label).put("size", artifact.sizeBytes)
                 .put("chat", artifact.chatId).put("title", artifact.chatTitle).put("revision", artifact.revision)
                 .put("version", artifact.version).put("group", row.group).put("hash", row.hash).put("blob", row.blob)
+                .putOpt("scope", row.scope).put("requests", JSONArray(row.requests)).putOpt("slot", row.slot)
         }))
         val bytes = Versioned.write(SCHEMA, data).encodeToByteArray()
         if (bytes.size > INDEX_LIMIT) throw IOException("Artifact index is too large")
@@ -240,7 +306,11 @@ internal class EtaArtifactLibrary(
         val revision = (row.opt("revision") as? String)?.takeIf { it == "original" || uuid.matches(it) }
         val item = EtaArtifact(id, kind, format, name, artifactLabel(row.optString("label"), 96), size,
             chatId, artifactLabel(row.optString("title"), 96), revision, version)
-        return Record(item, group, hash, blob)
+        val requests = row.optJSONArray("requests")?.let { values ->
+            (0 until minOf(values.length(), REQUEST_LIMIT)).mapNotNull { i -> values.optString(i).takeIf(uuid::matches) }
+        }.orEmpty()
+        val slot = if (row.has("slot")) row.optInt("slot", -1).takeIf { it in 0 until ETA_ATTACHMENT_COUNT } ?: return null else null
+        return Record(item, group, hash, blob, row.optString("scope").takeIf(digest::matches), requests, slot)
     }
 
     private inline fun publishChanges(block: (() -> Unit) -> Unit) {
@@ -258,6 +328,7 @@ internal class EtaArtifactLibrary(
         const val SCHEMA = 1
         const val INDEX_LIMIT = 256 * 1024
         const val RECORD_LIMIT = 96
+        const val REQUEST_LIMIT = 12
         const val STORE_LIMIT_BYTES = 48 * 1024 * 1024
         const val RUN_FILE_BYTES = 12 * 1024 * 1024
         const val RUN_FILE_LIMIT = 5

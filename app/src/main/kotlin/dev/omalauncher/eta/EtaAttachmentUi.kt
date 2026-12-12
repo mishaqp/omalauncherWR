@@ -205,6 +205,8 @@ internal fun EtaAttachmentTray(
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
+    var reading by remember(attachments) { mutableStateOf<EtaAttachment.Text?>(null) }
+    reading?.let { text -> EtaTextFileReader(text.name, text, { reading = null }) { text.content } }
     LazyRow(
         modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -219,13 +221,17 @@ internal fun EtaAttachmentTray(
             ) {
                 if (attachment is EtaAttachment.Image) key(attachment.jpeg) {
                     EtaAttachmentThumbnail(attachment, onOpen = { opened = attachment })
-                } else EtaAttachmentMark(Modifier.size(24.dp))
-                Column(Modifier.weight(1f, fill = false)) {
-                    EtaText(attachment.name, size = 13, strong = true, maxLines = 1)
-                    EtaText(
-                        stringResource(if (attachment is EtaAttachment.Image) R.string.eta_chat_attach_image else R.string.eta_chat_attach_text),
-                        color = colors.secondary, size = 12, maxLines = 1,
-                    )
+                }
+                val open = if (attachment is EtaAttachment.Text) Modifier.clickable(role = Role.Button,
+                    onClickLabel = stringResource(R.string.eta_file_read)) { reading = attachment } else Modifier
+                Row(Modifier.weight(1f, fill = false).then(open).heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (attachment is EtaAttachment.Text) EtaAttachmentMark(Modifier.size(24.dp))
+                    Column(Modifier.weight(1f, fill = false)) {
+                        EtaText(attachment.name, size = 13, strong = true, maxLines = 1)
+                        EtaText(stringResource(if (attachment is EtaAttachment.Image) R.string.eta_chat_attach_image else R.string.eta_file_read),
+                            color = colors.secondary, size = 12, maxLines = 1)
+                    }
                 }
                 EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, attachment.name), canRemove) { onRemove(attachment) }
             }
@@ -248,19 +254,27 @@ internal fun EtaSentAttachments(
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
+    files: List<EtaChatFile> = emptyList(),
+    onRead: ((EtaArtifact) -> Unit)? = null,
 ) {
     val colors = etaUi
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val available = images.toMutableList()
-        for (name in names) {
+        for ((slot, name) in names.withIndex()) {
             val shape = RoundedCornerShape(10.dp)
             val image = available.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let(available::removeAt)
-            val openLabel = stringResource(R.string.eta_chat_view_image, name)
-            val tap = if (image == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { opened = image }
+            val file = files.singleOrNull { it.slot == slot && it.artifact.label == name }?.artifact
+            val tap = when {
+                file != null && onRead != null -> Modifier.clickable(role = Role.Button,
+                    onClickLabel = stringResource(R.string.eta_file_read)) { onRead(file) }
+                image != null -> Modifier.clickable(role = Role.Button,
+                    onClickLabel = stringResource(R.string.eta_chat_view_image, name)) { opened = image }
+                else -> Modifier
+            }
             Row(
                 Modifier.clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .46f), shape)
-                    .then(tap).heightIn(min = if (image == null) 28.dp else 48.dp)
+                    .then(tap).heightIn(min = if (image == null && file == null) 28.dp else 48.dp)
                     .padding(start = if (image == null) 8.dp else 4.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -269,6 +283,7 @@ internal fun EtaSentAttachments(
                 else if (image == null) EtaAttachmentMark(Modifier.size(17.dp))
                 else key(image.jpeg) { EtaAttachmentThumbnail(image) }
                 EtaText(name, Modifier.weight(1f, fill = false), size = 13, maxLines = 2)
+                if (file != null) EtaMark(EtaIcon.Expand, colors.secondary, Modifier.size(14.dp))
             }
         }
     }

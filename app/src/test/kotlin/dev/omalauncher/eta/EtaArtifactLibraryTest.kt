@@ -174,6 +174,74 @@ class EtaArtifactLibraryTest {
         assertFalse(library.entries().any { it.name == "a.pdf" })
     }
 
+    @Test fun textCopiesAreScopedByChatRequestAndSlotAndClearedIndependently() {
+        val vault = MemoryVault()
+        val files = listOf(EtaAttachment.Text("notes", "one"), EtaAttachment.Text("notes", "two"))
+        val library = EtaArtifactLibrary(vault)
+        for (target in listOf("first", "second")) {
+            library.collectCompleted(chat, null, null, null, "", emptyList(), scope = target,
+                requestId = revision, attachments = files)
+        }
+        val reopened = EtaArtifactLibrary(vault)
+        assertTrue(reopened.entries().isEmpty())
+        assertTrue(reopened.chatFiles(chat, null).isEmpty())
+        assertTrue(reopened.chatFiles(revision, "first").isEmpty())
+        val saved = reopened.chatFiles(chat, "first").getValue(revision).sortedBy { it.slot }
+        assertEquals(listOf(0, 1), saved.map { it.slot })
+        assertEquals(listOf("one", "two"), saved.map { reopened.bytes(it.artifact)?.decodeToString() })
+        reopened.forgetSentTexts(chat, "first")
+        assertTrue(reopened.chatFiles(chat, "first").isEmpty())
+        assertNull(reopened.bytes(saved.first().artifact))
+        val kept = reopened.chatFiles(chat, "second").getValue(revision)
+        assertEquals(setOf("one", "two"), kept.map { reopened.bytes(it.artifact)?.decodeToString() }.toSet())
+    }
+
+    @Test fun indexedOutputsOpenSavedVersionsAndNeverReadAnotherFileByName() = withGuest { root, guest ->
+        val file = output(root, "docs/example.md", "old")
+        val widget = File(root, EtaWorkspace.WIDGETS.removePrefix("/") + "/new.owl")
+        widget.parentFile!!.mkdirs()
+        widget.writeText("a face")
+        val library = EtaArtifactLibrary(MemoryVault(), ::readFile)
+        val paths = listOf("$workspace/docs/example.md", "${EtaWorkspace.WIDGETS}/new.owl", "${EtaWorkspace.WIDGETS}/../new.owl")
+        for (id in listOf(chat, revision)) {
+            library.collectCompleted(chat, null, null, EtaWorkspace.HOME, "", emptyList(), guest, paths, requestId = id)
+            file.writeText("new")
+        }
+        widget.delete()
+        val files = library.chatFiles(chat, null)
+        assertEquals(2, files.getValue(chat).size)
+        assertEquals(2, files.getValue(revision).size)
+        fun contents(id: String) = files.getValue(id).associate { it.artifact.name to library.bytes(it.artifact)?.decodeToString() }
+        assertEquals(mapOf("example.md" to "old", "new.owl" to "a face"), contents(chat))
+        assertEquals(mapOf("example.md" to "new", "new.owl" to "a face"), contents(revision))
+        assertEquals(3, library.entries().size)
+    }
+
+    @Test fun screensAreBoundToTheirOwnNamesAndHiddenPathsRemainOutOfScope() = withGuest { root, guest ->
+        val library = EtaArtifactLibrary(MemoryVault(), ::readFile)
+        val fake = File(root, EtaWorkspace.WIDGETS.removePrefix("/") + "/other.owl")
+        fake.parentFile!!.mkdirs()
+        fake.writeText("never open this")
+        library.collectCompleted(chat, null, null, EtaWorkspace.HOME, "[other](${EtaWorkspace.WIDGETS}/other.owl)",
+            emptyList(), guest, requestId = revision)
+        library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest,
+            listOf("${EtaWorkspace.WIDGETS}/other.owl"), requestId = revision)
+        library.collectScreen(chat, null, revision, "other.owl", "unrelated")
+        assertTrue(library.chatFiles(chat, null).isEmpty())
+        library.collectScreen(chat, null, revision, "eta-$revision.owl", "generated")
+        val screen = library.chatFiles(chat, null).getValue(revision).single()
+        assertNull(screen.slot)
+        assertEquals("generated", library.bytes(screen.artifact)?.decodeToString())
+    }
+
+    @Test fun splitViewerContentDoesNotDropNewlinesOrBisectASurrogatePair() {
+        val text = "a".repeat(2047) + "🦉" + "\n".repeat(150) + "b".repeat(2047) + "\r\n" + "tail"
+        val blocks = etaFileBlocks(text)
+        assertEquals(text, blocks.joinToString(""))
+        assertTrue(blocks.all { it.length <= 2048 && !it.endsWith('\r') && !it.last().isHighSurrogate() })
+        assertTrue(etaFileBlocks("x".repeat(ETA_ARTIFACT_TEXT_BYTES + 1)).isEmpty())
+    }
+
     private fun readFile(file: File, max: Int): ByteArray? = file.length().takeIf { it in 1L..max.toLong() }?.let { file.readBytes() }
 
     private fun output(root: File, name: String, text: String) = File(root, "root/project/$name").apply {

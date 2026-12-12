@@ -99,6 +99,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     }
     val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
     val conversationId = model.activeConversationId
+    val chatFiles = etaChatFiles(model)
+    var reading by remember(model.sessionId, model.historyTarget) { mutableStateOf<EtaArtifact?>(null) }
+    reading?.let { file -> EtaChatArtifact(model.artifactLibrary, file) { reading = null } }
     val bottomTarget by remember(model, state) {
         derivedStateOf {
             val layout = state.layoutInfo
@@ -216,11 +219,19 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         }
                     })
                     Column(Modifier.fillMaxWidth().then(mark)) {
-                        EtaTimelineMessage(message, images,
+                        EtaTimelineMessage(message, images, files = chatFiles[message.requestId].orEmpty(),
+                            onRead = { reading = it },
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
                             onMark = (model::addImageMarkup).takeIf { canEditImages },
                             onQuote = quoteMessage, onJumpToQuote = jumpToQuote)
+                        val request = detailsRow?.messageIndex?.let { visibleMessages[it].requestId }
+                        for (file in chatFiles[request].orEmpty().filter { it.slot == null }) {
+                            val item = file.artifact
+                            EtaActionRow(item.name, EtaIcon.File, detail = stringResource(R.string.eta_file_read_only)) {
+                                reading = item
+                            }
+                        }
                         if (status != null) EtaTurnProgressLine(status, expanded, toggle)
                         else if (hasDetails) EtaAnswerReportControl(expanded, toggle)
                         if (expanded && hasDetails) {
@@ -365,6 +376,8 @@ private fun EtaTimelineMessage(
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
     onQuote: (() -> Unit)? = null,
     onJumpToQuote: (() -> Unit)? = null,
+    files: List<EtaChatFile> = emptyList(),
+    onRead: ((EtaArtifact) -> Unit)? = null,
 ) {
     val colors = etaUi
     val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
@@ -379,7 +392,8 @@ private fun EtaTimelineMessage(
                 message.quote?.let { EtaQuoteExcerpt(it, onJump = onJumpToQuote) }
                 if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = 15) }
                 if (message.attachmentNames.isNotEmpty()) {
-                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark)
+                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark,
+                        files, onRead)
                 }
             }
         }

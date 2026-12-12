@@ -199,3 +199,27 @@ internal fun readEtaArtifactWorkspaceFile(file: File, maxBytes: Int): ByteArray?
         parent.close()
     }
 }.getOrNull()
+
+internal fun etaFileBlocks(text: String): List<String> {
+    if (text.isEmpty() || text.length > ETA_ARTIFACT_TEXT_BYTES) return emptyList()
+    return buildList {
+        var offset = 0
+        while (offset < text.length) {
+            val limit = minOf(text.length, offset + 2048)
+            var cursor = offset
+            var lines = 0
+            var boundary = offset
+            while (cursor < limit && lines < 40) {
+                if (text[cursor++] == '\n') {
+                    lines++
+                    boundary = cursor
+                }
+            }
+            if (cursor < text.length && boundary > offset) cursor = boundary
+            if (cursor < text.length && (text[cursor - 1].isHighSurrogate() ||
+                    text[cursor - 1] == '\r' && text[cursor] == '\n')) cursor--
+            add(text.substring(offset, cursor))
+            offset = cursor
+        }
+    }
+}

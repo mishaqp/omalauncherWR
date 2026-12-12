@@ -138,7 +138,7 @@ private fun etaArtifactIcon(item: EtaArtifact) = when {
 private data class EtaArtifactPreview(val text: String? = null, val image: ImageBitmap? = null, val clipped: Boolean = false)
 
 @Composable
-private fun EtaArtifactDetails(
+internal fun EtaArtifactDetails(
     library: EtaArtifactLibrary,
     item: EtaArtifact,
     onClose: () -> Unit,
@@ -152,6 +152,7 @@ private fun EtaArtifactDetails(
     val scope = rememberCoroutineScope()
     var busy by remember(item.id) { mutableStateOf(false) }
     var error by remember(item.id) { mutableStateOf<Int?>(null) }
+    var reading by remember(item.id) { mutableStateOf(false) }
     var showingImage by remember(item.id) { mutableStateOf(false) }
     val preview by produceState<Result<EtaArtifactPreview>?>(null, library, item.id) {
         value = etaArtifactTry {
@@ -183,7 +184,7 @@ private fun EtaArtifactDetails(
         }
     }
 
-    EtaMobileSheet(title, onClose, onBack) {
+    EtaMobileSheet(title, onClose, onBack, secure = true) {
         Column(Modifier.fillMaxWidth().heightIn(max = 550.dp).verticalScroll(rememberScrollState()).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(etaArtifactOrigin(item), size = 14, color = etaUi.secondary, maxLines = 2)
@@ -195,6 +196,7 @@ private fun EtaArtifactDetails(
                         .clickable(role = Role.Button, onClickLabel = viewImage) { showingImage = true }, contentScale = ContentScale.Fit)
             }
             result?.text?.let { text ->
+                EtaActionRow(stringResource(R.string.eta_file_read), EtaIcon.File) { reading = true }
                 EtaText(text, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(etaUi.raised).padding(10.dp), size = 14)
                 if (result.clipped) EtaText(stringResource(R.string.eta_artifacts_preview_short), size = 12, color = etaUi.secondary)
             }
@@ -219,6 +221,7 @@ private fun EtaArtifactDetails(
             EtaActionRow(stringResource(R.string.files_share), EtaIcon.Send, enabled = !busy) { export(share = true) }
         }
     }
+    if (reading) EtaChatArtifact(library, item) { reading = false }
     if (showingImage) EtaImageViewer(item.id, title, {
         withContext(Dispatchers.IO) { etaArtifactTry { library.bytes(item)?.let { etaArtifactBitmap(it, ETA_CAPTURE_IMAGE_EDGE) } }.getOrNull() }
     }) { showingImage = false }
