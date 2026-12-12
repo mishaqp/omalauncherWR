@@ -152,11 +152,26 @@ class EtaFileUndoTest {
         widget.writeText("original")
         val baseline = history.capture()
         widget.writeText("manual")
-        val step = EtaRecoveryStep("id", "arch_write_file", EtaToolStatus.Running, listOf(EtaRecoveryFile(path)))
+        val step = EtaRecoveryStep("id", "arch_write_file", EtaToolStatus.Running,
+            listOf(EtaRecoveryFile(path, etaRecoverySha256("new".toByteArray()))))
         history.record("chat", "turn", baseline, step)
         widget.writeText("new")
         history.record("chat", "turn", baseline, step.copy(status = EtaToolStatus.Done))
         assertTrue(history.entries("chat").isEmpty())
+    }
+
+    @Test fun lateCliStartOnlyAcceptsTheExactVersionObservedAtCompletion() {
+        val step = EtaRecoveryStep("id", "fileChange", EtaToolStatus.Running, listOf(EtaRecoveryFile(path)))
+        val baseline = history.capture()
+        widget.writeText("already published")
+        history.record("chat", "turn", baseline, step)
+        history.record("chat", "turn", baseline, step.copy(status = EtaToolStatus.Done))
+        assertTrue(history.entries("chat").single().created)
+        widget.writeText("intervening edit")
+        history.record("chat", "second", baseline, step)
+        widget.writeText("changed again")
+        history.record("chat", "second", baseline, step.copy(status = EtaToolStatus.Done))
+        assertEquals("turn", history.entries("chat").single().requestId)
     }
 
     @Test fun historyBoundsBytesAndRowsAndRejectsRecordsFromAnotherChat() {
@@ -165,7 +180,9 @@ class EtaFileUndoTest {
         repeat(12) { change(history.capture(), "x".repeat(60000) + it, "large-$it") }
         assertTrue(vault.records.values.single().size <= 1024 * 1024)
         assertEquals("large-11", history.entries("chat").first().requestId)
-        history.recordWidget("other", "turn", EtaFileUndoBaseline(mutableSetOf(), mutableMapOf()), widget.name, null)
+        val baseline = history.capture()
+        widget.writeText("a new change")
+        history.recordWidget("other", "turn", baseline, widget.name, etaRecoverySha256(widget.readBytes()))
         val (first, second) = vault.names()
         vault.records[first] = vault.records.getValue(second)
         assertThrows(IOException::class.java) { history.entries("chat") }

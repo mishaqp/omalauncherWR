@@ -4,16 +4,18 @@ import dev.omalauncher.upgrade.Versioned
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.FileTime
 import java.util.UUID
 
-private const val WIDGET_PREFIX = "${EtaWorkspace.HOME}/.config/omalauncher/widgets/"
+private const val WIDGET_PREFIX = "${EtaWorkspace.WIDGETS}/"
 private const val MAX_SOURCE_BYTES = 60 * 1024
 private const val MAX_TOTAL_BYTES = 1024 * 1024
 private const val MAX_ROWS = 12
@@ -41,35 +43,49 @@ internal data class EtaFileUndoEntry(
     val token: String,
 )
 
-internal class EtaFileUndoBaseline internal constructor(
-    internal val known: MutableSet<String>,
-    internal val originals: MutableMap<String, String>,
-)
+internal class EtaFileUndoBaseline {
+    private val sources = mutableMapOf<String, String?>()
+    private val earlyResults = mutableMapOf<String, String>()
+    private var remaining = MAX_TOTAL_BYTES
+
+    fun canTrack(name: String) = if (name in sources) sources[name] != null || name in earlyResults else sources.size < MAX_WIDGETS
+
+    operator fun get(name: String): String? = sources[name]
+
+    fun observeEarlyResult(name: String, sha: String) {
+        if (name !in sources) remember(name, null)
+        earlyResults[name] = sha
+    }
+
+    fun earlyResult(name: String): String? = earlyResults[name]
+
+    fun remember(name: String, source: String?) {
+        check(name in sources || sources.size < MAX_WIDGETS)
+        earlyResults.remove(name)
+        remaining += sources[name]?.toByteArray()?.size ?: 0
+        val size = source?.toByteArray()?.size ?: 0
+        sources[name] = if (size <= remaining) {
+            remaining -= size
+            source
+        } else null
+    }
+}
 
 internal class EtaFileUndo(private val files: EtaPrivateFiles, private val directory: File) {
     private val dir = directory.toPath()
 
     fun capture(): EtaFileUndoBaseline {
         if (!Files.isDirectory(dir, NOFOLLOW_LINKS)) throw IOException("Widget directory unavailable")
-        val known = mutableSetOf<String>()
-        val originals = mutableMapOf<String, String>()
-        var remaining = MAX_TOTAL_BYTES
+        val baseline = EtaFileUndoBaseline()
         Files.newDirectoryStream(dir).use { paths ->
             for (path in paths) {
                 val name = path.fileName.toString()
                 if (!editableWidget(name)) continue
-                if (known.size >= MAX_WIDGETS) throw IOException("Too many widgets to snapshot")
-                known += name
-                if (remaining <= 0) continue
-                val source = read(name) ?: continue
-                val bytes = source.text.toByteArray().size
-                if (bytes <= remaining) {
-                    originals[name] = source.text
-                    remaining -= bytes
-                }
+                if (!baseline.canTrack(name)) throw IOException("Too many widgets to snapshot")
+                baseline.remember(name, read(name)?.text)
             }
         }
-        return EtaFileUndoBaseline(known, originals)
+        return baseline
     }
 
     fun record(sessionId: String, requestId: String, baseline: EtaFileUndoBaseline, step: EtaRecoveryStep) {
@@ -77,13 +93,12 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
         for (file in step.files.take(ETA_RECOVERY_FILE_LIMIT)) {
             if (!file.path.startsWith(WIDGET_PREFIX)) continue
             val name = file.path.removePrefix(WIDGET_PREFIX)
-            if (!editableWidget(name)) continue
+            if (!editableWidget(name) || !baseline.canTrack(name)) continue
+            if (step.name != "fileChange" && file.expectedSha256 == null) continue
             when (step.status) {
-                EtaToolStatus.Running -> {
-                    if (!matches(name, baseline.originals[name])) {
-                        baseline.known += name
-                        baseline.originals.remove(name)
-                    }
+                EtaToolStatus.Running -> if (!matches(name, baseline[name])) {
+                    val early = if (step.name == "fileChange") read(name)?.sha else null
+                    if (early == null) baseline.remember(name, null) else baseline.observeEarlyResult(name, early)
                 }
                 EtaToolStatus.Done -> recordWidget(sessionId, requestId, baseline, name, file.expectedSha256)
                 else -> Unit
@@ -92,11 +107,15 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
     }
 
     fun recordWidget(sessionId: String, requestId: String, baseline: EtaFileUndoBaseline, name: String, sha256: String?) {
-        if (!editableWidget(name) || !validId(requestId)) return
-        val previous = baseline.originals[name]
-        if (name in baseline.known && previous == null) return
+        if (!editableWidget(name) || !validId(requestId) || !baseline.canTrack(name)) return
+        val previous = baseline[name]
         val after = read(name) ?: return
         if ((sha256 != null && after.sha != sha256) || previous == after.text) return
+        val early = baseline.earlyResult(name)
+        if (early != null && early != after.sha) {
+            baseline.remember(name, null)
+            return
+        }
         files.locked {
             val rows = load(sessionId)
             val prior = rows.find { it.requestId == requestId && it.name == name }
@@ -106,8 +125,7 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
                 next.add(0, Snapshot(requestId, name, before, after.text, System.currentTimeMillis()))
             }
             save(sessionId, next)
-            baseline.known += name
-            baseline.originals[name] = after.text
+            baseline.remember(name, after.text)
         }
     }
 
@@ -126,10 +144,14 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
             try {
                 val source = if (row.undone) row.after else row.before
                 if (source != null) {
-                    FileOutputStream(staged.toFile()).use { it.write(source.toByteArray()); it.fd.sync() }
+                    FileChannel.open(staged, WRITE, NOFOLLOW_LINKS).use { file ->
+                        val buffer = ByteBuffer.wrap(source.toByteArray())
+                        while (buffer.hasRemaining()) file.write(buffer)
+                        file.force(true)
+                    }
                     if (row.expected != null) {
                         val before = Files.getLastModifiedTime(target, NOFOLLOW_LINKS).toMillis()
-                        if (Files.getLastModifiedTime(staged).toMillis() == before) {
+                        if (Files.getLastModifiedTime(staged, NOFOLLOW_LINKS).toMillis() == before) {
                             Files.setLastModifiedTime(staged, FileTime.fromMillis(before + 1))
                         }
                     }
@@ -178,7 +200,7 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
             .put("after", after).put("at", at).put("undone", undone).put("token", token)
     }
 
-    private fun validId(id: String) = id.length in 1..256 && id.none(Char::isISOControl)
+    private fun validId(id: String) = id.length in 1..256 && id.none(Char::isISOControl) && Charsets.UTF_8.newEncoder().canEncode(id)
 
     private fun key(sessionId: String): String {
         require(validId(sessionId))
@@ -214,7 +236,7 @@ internal class EtaFileUndo(private val files: EtaPrivateFiles, private val direc
         var bytes = 256
         for (snapshot in snapshots.take(MAX_ROWS)) {
             val row = snapshot.json()
-            bytes += row.toString().toByteArray().size + 1
+            bytes += row.toString().toByteArray().size + if (snapshot.undone) 2 else 1
             if (bytes > MAX_TOTAL_BYTES) break
             rows.put(row)
         }
