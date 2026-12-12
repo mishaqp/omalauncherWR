@@ -384,6 +384,7 @@ class Runtime(
         linuxJob =
             scope.launch {
                 linux = false
+                proot.stopped = true
                 launcherFont.forget()
                 widgets.linuxChanged(false)
                 audio.stop()

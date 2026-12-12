@@ -26,8 +26,8 @@ android {
         applicationId = "dev.omalauncher.oml"
         minSdk = 29
         targetSdk = 37
-        versionCode = 161
-        versionName = "1.20.0-oml.33"
+        versionCode = 162
+        versionName = "1.20.0-oml.34"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -179,7 +179,48 @@ abstract class CheckPlayPermissions : DefaultTask() {
     }
 }
 
+abstract class BuildEtaChroot : DefaultTask() {
+    @get:InputFile
+    abstract val source: RegularFileProperty
+
+    @get:InputFile
+    abstract val compiler: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val jniLibs: DirectoryProperty
+
+    @get:Inject
+    abstract val exec: ExecOperations
+
+    @TaskAction
+    fun compile() {
+        val binary = jniLibs.file("arm64-v8a/libeta-chroot.so").get().asFile
+        binary.parentFile.mkdirs()
+        exec.exec {
+            commandLine(
+                compiler.get().asFile.absolutePath, "--target=aarch64-linux-android29", "-O2", "-Wall", "-Wextra", "-Werror",
+                "-fPIE", "-pie", "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2", "-Wl,-z,max-page-size=16384",
+                source.get().asFile.absolutePath, "-o", binary.absolutePath,
+            )
+        }
+    }
+}
+
 androidComponents {
+    onVariants(selector().withFlavor("store" to "foss")) { variant ->
+        val host = when {
+            System.getProperty("os.name").startsWith("Mac") -> "darwin-x86_64/bin/clang"
+            System.getProperty("os.name").startsWith("Windows") -> "windows-x86_64/bin/clang.exe"
+            else -> "linux-x86_64/bin/clang"
+        }
+        val compilerPath = sdkComponents.ndkDirectory.map { it.file("toolchains/llvm/prebuilt/$host") }
+        val task = tasks.register<BuildEtaChroot>("build${variant.name.replaceFirstChar(Char::uppercase)}EtaChroot") {
+            source.set(layout.projectDirectory.file("src/foss/cpp/eta_chroot.c"))
+            compiler.set(compilerPath)
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(task, BuildEtaChroot::jniLibs)
+    }
+
     onVariants(selector().withFlavor("store" to "play")) { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val checkPermissions =

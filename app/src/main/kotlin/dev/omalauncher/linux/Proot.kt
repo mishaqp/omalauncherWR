@@ -178,6 +178,42 @@ class Proot(
         listOf(Managed.asset(context, "bwrap-shim.sh", File(rootfs, "usr/local/bin/bwrap"), Policy.Owned, executable = true)) +
             if (fastLaneSource.isFile) listOf(Managed(fastLane, Policy.Owned) { fastLaneSource.readBytes() }) else emptyList()
 
+    private fun guestEnvironment() =
+        listOf(
+            "HOME=$GUEST_HOME",
+            "USER=root",
+            "LANG=C.UTF-8",
+            "TZ=${java.util.TimeZone.getDefault().id}",
+            "TERM=xterm-256color",
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/root/.local/bin:/root/.local/share/mise/shims",
+            // mise's default npm installer hardlinks packages out of its store in ~/.cache/mise; under proot
+            // (--link2symlink) those become symlinks into the store, and `mise cache clear` after installs and
+            // updates then breaks them (Grok: "no platform binary installed"). npm copies the files.
+            "MISE_NPM_PACKAGE_MANAGER=npm",
+            "DISABLE_AUTOUPDATER=1",
+            "OPENCODE_DISABLE_AUTOUPDATE=1",
+            "GROK_DISABLE_AUTOUPDATER=1",
+            "BROWSER=xdg-open",
+            "EDITOR=$EDIT_COMMAND",
+            "VISUAL=$EDIT_COMMAND",
+            "XDG_RUNTIME_DIR=$GUEST_RUNTIME_DIR",
+            "DBUS_SESSION_BUS_ADDRESS=${SessionBus.ADDRESS}",
+            "WAYLAND_DISPLAY=${waylandSocket.name}",
+            "XDG_SESSION_TYPE=wayland",
+            "GDK_BACKEND=wayland",
+            "QT_QPA_PLATFORM=wayland",
+            "MOZ_ENABLE_WAYLAND=1",
+            "SDL_VIDEODRIVER=wayland",
+        ) + graphicsEnv
+
+    private val etaRoot = EtaRoot(nativeDir, filesDir, dataBinds + storageBinds, ::guestEnvironment) { stopped }
+
+    internal val etaRootSupported get() = etaRoot.supported
+
+    internal fun checkEtaRoot(): Boolean = etaRoot.check()
+
+    internal fun startEtaRoot(script: String): Process = etaRoot.start(script)
+
     private fun command(
         script: String,
         keepChildren: Boolean,
@@ -193,34 +229,7 @@ class Proot(
                 "-b", "/sys/devices/system/cpu",
             ) + (if (cjkFont.isFile) listOf("-b", "${cjkFont.path}:$GUEST_CJK_FONT") else emptyList()) +
             binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
-            listOf(
-                "-w", GUEST_HOME,
-                "/usr/bin/env", "-i",
-                "HOME=$GUEST_HOME",
-                "USER=root",
-                "LANG=C.UTF-8",
-                "TZ=${java.util.TimeZone.getDefault().id}",
-                "TERM=xterm-256color",
-                "PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/root/.local/bin:/root/.local/share/mise/shims",
-                // mise's default npm installer hardlinks packages out of its store in ~/.cache/mise; under proot
-                // (--link2symlink) those become symlinks into the store, and `mise cache clear` after installs and
-                // updates then breaks them (Grok: "no platform binary installed"). npm copies the files.
-                "MISE_NPM_PACKAGE_MANAGER=npm",
-                "DISABLE_AUTOUPDATER=1",
-                "OPENCODE_DISABLE_AUTOUPDATE=1",
-                "GROK_DISABLE_AUTOUPDATER=1",
-                "BROWSER=xdg-open",
-                "EDITOR=$EDIT_COMMAND",
-                "VISUAL=$EDIT_COMMAND",
-                "XDG_RUNTIME_DIR=$GUEST_RUNTIME_DIR",
-                "DBUS_SESSION_BUS_ADDRESS=${SessionBus.ADDRESS}",
-                "WAYLAND_DISPLAY=${waylandSocket.name}",
-                "XDG_SESSION_TYPE=wayland",
-                "GDK_BACKEND=wayland",
-                "QT_QPA_PLATFORM=wayland",
-                "MOZ_ENABLE_WAYLAND=1",
-                "SDL_VIDEODRIVER=wayland",
-            ) + graphicsEnv +
+            listOf("-w", GUEST_HOME, "/usr/bin/env", "-i") + guestEnvironment() +
             // Only once the library is there: the dynamic linker complains on every start about one it can't find.
             (if (cpuPinning && fastLane.isFile) listOf("LD_PRELOAD=$FAST_LANE") else emptyList()) +
             listOf("/bin/sh", "-c", script)
@@ -234,6 +243,7 @@ class Proot(
      * processes are the only ones whose /proc entries we can read.
      */
     fun killAll() {
+        etaRoot.stopAll()
         val proot = File(nativeDir, "libproot.so").path
         val loader = File(nativeDir, "libproot-loader.so").path
         for (dir in File("/proc").listFiles().orEmpty()) {
