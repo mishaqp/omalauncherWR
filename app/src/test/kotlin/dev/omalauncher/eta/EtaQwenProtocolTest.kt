@@ -441,6 +441,55 @@ class EtaQwenProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Done("OK")), reply("""{"stopReason":"end_turn"}"""))
     }
 
+    @Test fun aRunningToolExtendsTheDeadlineOnlyForFreshOutputEvenWhenItsCardIsUnchanged() {
+        open()
+        opened()
+        protocol.turn("Check the project", emptyList())
+        tool("tool_call", "cmd", "pending", "execute", "Check")
+        val pending = protocol.progressSequence
+        assertTrue(tool("tool_call_update", "cmd", "in_progress").isEmpty())
+        val running = protocol.progressSequence
+        assertEquals(pending + 1, running)
+        fun output(text: String) = JSONObject().put("sessionUpdate", "tool_call_update").put("toolCallId", "cmd")
+            .put("status", "in_progress").put("content", JSONArray().put(JSONObject().put("type", "content")
+                .put("content", JSONObject().put("type", "text").put("text", text))))
+        assertTrue(update("other", output("foreign")).isEmpty())
+        assertTrue(update(id, output("  ")).isEmpty())
+        assertEquals(running, protocol.progressSequence)
+        assertTrue(update(id, output("private line 1")).isEmpty())
+        assertTrue(update(id, output("private line 1")).isEmpty())
+        assertTrue(tool("tool_call_update", "cmd", "in_progress").isEmpty())
+        assertEquals(running + 1, protocol.progressSequence)
+        assertTrue(update(id, output("private line 2")).isEmpty())
+        assertEquals(running + 2, protocol.progressSequence)
+        val raw = output("").put("rawOutput", JSONObject().put("stdout", "private line 3"))
+        assertTrue(update(id, raw).isEmpty())
+        assertTrue(update(id, raw).isEmpty())
+        assertEquals(running + 3, protocol.progressSequence)
+        tool("tool_call_update", "cmd", "completed")
+        assertTrue(update(id, output("late")).isEmpty())
+        assertEquals(running + 4, protocol.progressSequence)
+        chunk(id, "Done")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Done")), reply("""{"stopReason":"end_turn"}"""))
+    }
+
+    @Test fun repeatedPlansAndWhitespaceDoNotExtendTheDeadlineAndAReusedTurnStartsFresh() {
+        open()
+        opened()
+        protocol.turn("Check the project", emptyList())
+        val before = protocol.progressSequence
+        val plan = JSONObject("""{"sessionUpdate":"plan","entries":[{"content":"Inspect","status":"in_progress"}]}""")
+        repeat(5) { update(id, plan) }
+        assertEquals(listOf(EtaLocalCodexEvent.Text(" ")), chunk(id, " "))
+        assertEquals(before + 1, protocol.progressSequence)
+        chunk(id, "Done")
+        reply("""{"stopReason":"end_turn"}""")
+        protocol.reuse("same project")
+        protocol.turn("Check again", emptyList())
+        update(id, plan)
+        assertEquals(before + 3, protocol.progressSequence)
+    }
+
     @Test fun anExplicitlyBlockedPromptIsNotASuccessfulOrReusableTurn() {
         open()
         opened()

@@ -26,6 +26,7 @@ internal class EtaQwenProtocol(
     private data class Setting(val id: String, val current: String?, val choices: List<EtaConsoleChoice>, val boolean: Boolean = false)
     private data class ToolNote(
         val kind: String?, val title: String?, val status: ToolStatus, val paths: List<String>, val commandFingerprint: String?,
+        val outputHash: Int?,
     ) {
         fun activity(id: String) = EtaLocalCodexEvent.Activity(kind ?: "mcpToolCall", title ?: id,
             status.finished, failed = status == ToolStatus.Failed, toolId = id, paths = paths)
@@ -51,6 +52,7 @@ internal class EtaQwenProtocol(
     private var canResumeSession = false
     private var reusable = false
     private var settingsChanged = false
+    private var lastPlan = emptyList<EtaPlanStep>()
     @Volatile override var promptSent = false
         private set
     @Volatile override var progressSequence = 0L
@@ -180,9 +182,7 @@ internal class EtaQwenProtocol(
             val args = message.optJSONObject("params") ?: JSONObject()
             return when {
                 method == "session/update" && id == null && phase == Phase.Running && args.opt("sessionId") == session -> {
-                    val events = update(args.optJSONObject("update") ?: return emptyList())
-                    if (events.isNotEmpty()) progressSequence++
-                    events
+                    update(args.optJSONObject("update") ?: return emptyList())
                 }
                 method == "session/request_permission" && (id is Number || id is String) ->
                     permission(id, args).also { if (it.isNotEmpty()) progressSequence++ }
@@ -287,6 +287,7 @@ internal class EtaQwenProtocol(
             }
             Request.Prompt -> {
                 phase = Phase.Ended
+                lastPlan = emptyList()
                 when (val reason = result.optString("stopReason")) {
                     "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
                     "end_turn" -> {
@@ -397,7 +398,11 @@ internal class EtaQwenProtocol(
 
     private fun update(update: JSONObject): List<EtaLocalCodexEvent> = when (val type = update.optString("sessionUpdate")) {
         "plan" -> listOfNotNull(
-            decodeEtaPlanSteps(update.optJSONArray("entries"), "content", "in_progress")?.let(EtaLocalCodexEvent::PlanUpdated),
+            decodeEtaPlanSteps(update.optJSONArray("entries"), "content", "in_progress")?.let { steps ->
+                if (steps != lastPlan) progressSequence++
+                lastPlan = steps
+                EtaLocalCodexEvent.PlanUpdated(steps)
+            },
         )
         "current_mode_update", "config_option_update" -> {
             settingsChanged = true
@@ -420,6 +425,7 @@ internal class EtaQwenProtocol(
 
     private fun agentText(delta: String): List<EtaLocalCodexEvent> {
         if (delta.isEmpty()) return emptyList()
+        if (delta.isNotBlank()) progressSequence++
         val remaining = ETA_CONSOLE_ANSWER_LIMIT - received.length
         if (delta.length <= remaining) {
             received.append(delta)
@@ -468,12 +474,15 @@ internal class EtaQwenProtocol(
         } else emptyList()
         val request = update.optJSONObject("rawInput")?.takeIf { (it.opt("command") as? String)?.isNotBlank() == true }
             ?.let(::etaToolFingerprint) ?: old?.commandFingerprint
-        val note = ToolNote(nextKind, nextTitle, status, paths, request)
+        val output = if (status.finished) null else toolOutputHash(update) ?: old?.outputHash
+        val note = ToolNote(nextKind, nextTitle, status, paths, request, output)
         if (old == null && tools.size >= 256) {
             tools.entries.firstOrNull { it.value.status.finished }?.let { tools.remove(it.key) }
         }
         if (old != null || tools.size < 256) tools[id] = note
         val event = note.activity(id)
+        val changed = event != old?.activity(id)
+        if (old == null || !old.status.finished && (changed || status != old.status || output != old.outputHash)) progressSequence++
         if (status.finished && old?.status?.finished != true) {
             if (nextKind == "commandExecution" && status == ToolStatus.Failed && permissions.isEmpty() &&
                 tools.values.all { it.status.finished }) {
@@ -485,7 +494,31 @@ internal class EtaQwenProtocol(
                 commandLoop.reset()
             }
         }
-        return if (event == old?.activity(id)) emptyList() else listOf(event)
+        return if (changed) listOf(event) else emptyList()
+    }
+
+    private fun toolOutputHash(update: JSONObject): Int? {
+        var hash: Int? = null
+        fun include(value: Any?) {
+            if (value is String && value.isNotBlank()) hash = (hash ?: 1) * 31 + value.hashCode()
+        }
+        when (val raw = update.opt("rawOutput")) {
+            is String -> include(raw)
+            is JSONObject -> {
+                include(raw.opt("stdout"))
+                include(raw.opt("stderr"))
+                include(raw.opt("output"))
+            }
+        }
+        val blocks = update.optJSONArray("content") ?: return hash
+        for (index in (blocks.length() - 64).coerceAtLeast(0) until blocks.length()) {
+            val block = blocks.optJSONObject(index) ?: continue
+            when (block.opt("type")) {
+                "diff" -> include(block.opt("newText"))
+                "content" -> block.optJSONObject("content")?.takeIf { it.opt("type") == "text" }?.let { include(it.opt("text")) }
+            }
+        }
+        return hash
     }
 
     private fun commandFailureOutput(update: JSONObject): String? {
