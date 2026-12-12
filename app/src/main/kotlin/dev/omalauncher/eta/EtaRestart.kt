@@ -31,4 +31,5 @@ internal class EtaRestart(private val files: EtaPrivateFiles, private val now: (
 }
 
 internal fun etaRestartOutputsMatch(checks: List<EtaRecoveryCheck>) =
-    etaRecoveryLatestFiles(checks).all { it.state == EtaRecoveryFileState.Matches || it.state == EtaRecoveryFileState.Present }
+    checks.none { it.step.name == "fileChange" && it.files.isEmpty() } &&
+        etaRecoveryLatestFiles(checks).all { it.state == EtaRecoveryFileState.Matches }

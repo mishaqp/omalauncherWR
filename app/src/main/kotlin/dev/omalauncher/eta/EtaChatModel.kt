@@ -577,7 +577,11 @@ internal class EtaChatModel(
                     snapshot to restart.pending(sessionId, snapshot)
                 }.getOrNull() ?: return@launch
                 if (key == null || history.revision != expected || history.localCodex != localChat ||
-                    history.workspace != workspace || !visible) return@launch
+                    history.workspace != workspace) return@launch
+                if (!visible) {
+                    restartRevision = expected
+                    return@launch
+                }
                 notice = R.string.eta_codex_checking_reply
                 val result = console.readSavedReply(sessionId, projectWorkspace, key) ?: return@launch
                 if (!etaRestartOutputsMatch(inspectRecovery())) return@launch
@@ -1106,9 +1110,15 @@ internal class EtaChatModel(
         val request = EtaLocalSteerRequest(receiptId = UUID.randomUUID().toString(), text = text, quote = quote)
         pendingSteer = request
         steerNotice = null
-        if (steeringChannel?.trySend(request)?.isSuccess != true) {
-            pendingSteer = null
-            steerNotice = R.string.eta_console_steer_rejected
+        val channel = steeringChannel
+        viewModelScope.launch {
+            val cleared = withinStore { restart.clear(sessionId) }.isSuccess
+            if (pendingSteer !== request) return@launch
+            if (!cleared || channel !== steeringChannel || !activeLocalTurn || localApproval != null ||
+                channel?.trySend(request)?.isSuccess != true) {
+                pendingSteer = null
+                steerNotice = R.string.eta_console_steer_rejected
+            }
         }
     }
 
@@ -2016,6 +2026,7 @@ internal class EtaChatModel(
                         showLocalTranscript()
                         revealLatestMessage()
                     }
+                    var recoveringReply = false
                     var continuation: String? = null
                     val catalogue = codexTurnCatalogue.takeIf { localCodex }
                     val final = etaRunWithCodexRecovery(originalLocal, visualOnly, contextWindow,
@@ -2063,6 +2074,7 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent,
                                 EtaLocalCodexEvent.ModelActivity -> Unit
                                 EtaLocalCodexEvent.CheckingReply -> {
+                                    recoveringReply = true
                                     activeLocalTurn = false
                                     if (pendingSteer != null) {
                                         pendingSteer = null
@@ -2155,7 +2167,10 @@ internal class EtaChatModel(
                                 is EtaLocalCodexEvent.Options -> if (visible && workspace == folder && originalLocal.agent == EtaConsoleAgent.Codex) {
                                     codexTurnCatalogue = event.catalogue
                                 }
-                                is EtaLocalCodexEvent.Approval -> replyStream.flush()
+                                is EtaLocalCodexEvent.Approval -> {
+                                    if (localCodex) archiveOperation { restart.clear(id) }
+                                    replyStream.flush()
+                                }
                                 is EtaLocalCodexEvent.Models, EtaLocalCodexEvent.Compacted -> Unit
                             }
                             telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
@@ -2173,7 +2188,6 @@ internal class EtaChatModel(
                                 }
                             },
                             onEvent = emit, approve = { question ->
-                                if (localCodex) withinStore { restart.clear(id) }
                                 val decision = CompletableDeferred<Boolean>()
                                 approvalDecision = decision
                                 localApproval = question
@@ -2186,7 +2200,6 @@ internal class EtaChatModel(
                                     waitingForUser(false)
                                 }
                             }, ask = { approval ->
-                                if (localCodex) withinStore { restart.clear(id) }
                                 val decision = CompletableDeferred<Map<Int, String>?>()
                                 questionDecision = decision
                                 localApproval = approval
@@ -2202,6 +2215,15 @@ internal class EtaChatModel(
                                     waitingForUser(false)
                                 }
                             })
+                    }
+                    if (recoveringReply) {
+                        val checks = withinStore { etaVerifyRecovery(evidence, project, recoveryStorage) }.getOrNull()
+                        if (checks == null || !etaRestartOutputsMatch(checks)) {
+                            outcome = EtaRunOutcome.Paused
+                            diagnosticIssue = EtaDiagnosticsIssue.Resume
+                            notice = R.string.eta_recovery_review
+                            return@launch
+                        }
                     }
                     val answer = scrub(final).etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                     if (answer.isBlank()) throw EtaLocalCodexFailure("empty_reply")

@@ -54,5 +54,9 @@ class EtaRestartTest {
         assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Matches), checks(EtaRecoveryFileState.Different))))
         assertTrue(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Different), checks(EtaRecoveryFileState.Matches))))
         assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Unverified))))
+        assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Present))))
+        assertFalse(etaRestartOutputsMatch(listOf(checks(EtaRecoveryFileState.Matches).copy(files = emptyList()))))
+        assertFalse(etaRestartOutputsMatch(listOf(EtaRecoveryCheck(
+            EtaRecoveryStep("id", "fileChange", EtaToolStatus.Running), emptyList()))))
     }
 }
