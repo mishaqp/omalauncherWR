@@ -130,7 +130,7 @@ internal class EtaAgent(
                 }, onText = { delta ->
                     if (delta.isNotEmpty()) {
                         etaProviderProgress()
-                        if (firstText) {
+                        if (firstText && delta.isNotBlank()) {
                             firstText = false
                             onEvent(EtaEvent.Progress(round, EtaPhase.FirstText))
                         }

@@ -19,6 +19,27 @@ class EtaLocalRunTimingTest {
         assertEquals(1_500L, run.firstReply)
     }
 
+    @Test fun aTerminalReplyCountsWhenNoVisibleDeltaArrived() {
+        val run = EtaLocalRunTiming(EtaCodexProgress())
+        run.record(EtaLocalCodexEvent.Text(" "), 1_100)
+        run.record(EtaLocalCodexEvent.Done("Rewritten answer"), 1_200)
+        assertEquals(1_200L, run.firstReply)
+        assertEquals(1_200L, run.codex?.firstModelActivity)
+
+        val limited = EtaLocalRunTiming()
+        limited.record(EtaLocalCodexEvent.Limited("max_tokens", "Partial"), 1_250)
+        assertEquals(1_250L, limited.firstReply)
+
+        val blank = EtaLocalRunTiming()
+        blank.record(EtaLocalCodexEvent.Done(" \n"), 1_300)
+        assertNull(blank.firstReply)
+
+        val streamed = EtaLocalRunTiming()
+        streamed.record(EtaLocalCodexEvent.Text("First"), 1_400)
+        streamed.record(EtaLocalCodexEvent.Done("First and second"), 1_500)
+        assertEquals(1_400L, streamed.firstReply)
+    }
+
     @Test fun overlappingToolCallsAndRepeatedUpdatesCountOnce() {
         val run = EtaLocalRunTiming()
         run.record(tool("a"), 1_100)

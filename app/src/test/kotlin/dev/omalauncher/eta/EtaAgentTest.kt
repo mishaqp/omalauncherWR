@@ -357,6 +357,15 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun leadingWhitespaceIsPreservedButDoesNotCountAsFirstText() = runBlocking {
+        val text = chunk(JSONObject().put("content", " \n")) + chunk(JSONObject().put("content", "Answer"), "stop")
+        mock(listOf(text)) { agent, _ ->
+            assertEquals(" \nAnswer", agent.run(config, emptyList(), "Hello", events::add))
+            assertEquals(listOf(EtaEvent.Progress(1, EtaPhase.Requesting), EtaEvent.Text(" \n"),
+                EtaEvent.Progress(1, EtaPhase.FirstText), EtaEvent.Text("Answer"), EtaEvent.Progress(1, EtaPhase.Finished)), events)
+        }
+    }
+
     @Test fun brokenOrTruncatedProviderTurnsNeverDispatchHalfACommand() = runBlocking {
         val call = call("x", "inspect_home", "{}")
         for (incomplete in listOf(chunk(call), chunk(call, "length") + stop, chunk(call, "error") + stop)) {

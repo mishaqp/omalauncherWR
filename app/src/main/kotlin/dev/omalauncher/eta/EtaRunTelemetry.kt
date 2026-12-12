@@ -92,12 +92,7 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
             }
             EtaLocalCodexEvent.ModelActivity, is EtaLocalCodexEvent.Approval -> return recordModelActivity(now)
             is EtaLocalCodexEvent.PlanUpdated -> return event.steps.isNotEmpty() && recordModelActivity(now)
-            is EtaLocalCodexEvent.Text -> {
-                if (event.delta.isBlank()) return false
-                val activityChanged = recordModelActivity(now)
-                if (firstReply != null) return activityChanged
-                firstReply = now
-            }
+            is EtaLocalCodexEvent.Text -> return recordReply(event.delta, now)
             is EtaLocalCodexEvent.Activity -> {
                 val activityChanged = recordModelActivity(now)
                 val id = event.toolId ?: return activityChanged
@@ -112,7 +107,14 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 codex = codex?.copy(failureConnection = event.connection)
                 finish(now)
             }
-            is EtaLocalCodexEvent.Done, is EtaLocalCodexEvent.Limited,
+            is EtaLocalCodexEvent.Done -> {
+                recordReply(event.continuation ?: event.text, now)
+                finish(now)
+            }
+            is EtaLocalCodexEvent.Limited -> {
+                recordReply(event.continuation ?: event.text, now)
+                finish(now)
+            }
             EtaLocalCodexEvent.Interrupted -> finish(now)
             else -> return false
         }
@@ -129,6 +131,14 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
         if (codex?.retrying == true) codex = codex?.copy(retrying = false)
         activeTools.clear()
         updateToolWindow(now)
+    }
+
+    private fun recordReply(text: String, now: Long): Boolean {
+        if (text.isBlank()) return false
+        val activityChanged = recordModelActivity(now)
+        if (firstReply != null) return activityChanged
+        firstReply = now
+        return true
     }
 
     private fun recordModelActivity(now: Long): Boolean {
