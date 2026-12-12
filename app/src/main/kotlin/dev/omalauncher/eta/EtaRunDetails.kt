@@ -32,6 +32,7 @@ internal sealed interface EtaLiveWorkStatus {
 
 internal fun etaLiveWorkStatus(
     plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards: List<EtaToolCard>, waitingForUser: Boolean, hasVisibleText: Boolean,
+    consoleAgent: EtaConsoleAgent? = null,
 ): EtaLiveWorkStatus {
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
     val codex = run?.codex
@@ -41,6 +42,7 @@ internal fun etaLiveWorkStatus(
         return EtaLiveWorkStatus.Label(label, run.retryCount)
     }
     cards.lastOrNull { it.status == EtaToolStatus.Running }?.let { return EtaLiveWorkStatus.Tool(it) }
+    run?.screenStage?.let { return EtaLiveWorkStatus.Label(it.screenLabel()) }
     if (run?.phase == EtaPhase.FirstText && (hasVisibleText || run.firstReply != null)) {
         return EtaLiveWorkStatus.Label(R.string.eta_chat_model_replying)
     }
@@ -55,8 +57,15 @@ internal fun etaLiveWorkStatus(
             codex.firstModelActivity == null -> R.string.eta_codex_waiting_for_model
             else -> R.string.eta_chat_status_running
         }
+        consoleAgent == EtaConsoleAgent.Qwen || run?.qwenOpen != null -> when {
+            run?.agentReady == null -> R.string.eta_activity_start_qwen
+            run.firstCliActivity != null -> R.string.eta_chat_status_running
+            run.turnSent == null -> R.string.eta_codex_sending
+            else -> R.string.eta_codex_waiting_for_model
+        }
         run?.image == EtaImageDelivery.Sending -> R.string.eta_chat_image_sending
         run?.image == EtaImageDelivery.Sent -> R.string.eta_chat_image_sent_wait
+        run?.phase == EtaPhase.Requesting && run.round > 0 -> R.string.eta_codex_waiting_for_model
         else -> R.string.eta_chat_status_running
     })
 }
@@ -73,13 +82,9 @@ internal fun etaTurnStatusText(plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards:
 internal fun EtaLiveWorkStatus.text(): String = when (this) {
     is EtaLiveWorkStatus.Label -> if (attempt == null) stringResource(resource) else stringResource(resource, attempt)
     is EtaLiveWorkStatus.Step -> text
-    is EtaLiveWorkStatus.Tool -> when (card.name) {
-        "arch_read_file", "arch_read_files", "owl_read" -> stringResource(R.string.eta_run_reading_file)
-        "commandExecution" -> stringResource(R.string.eta_chat_tool_command)
-        "fileChange" -> stringResource(R.string.eta_chat_tool_files)
-        "webSearch" -> stringResource(R.string.eta_chat_tool_search)
-        else -> stringResource(R.string.eta_chat_active_tool,
-            card.text?.lineSequence()?.firstOrNull()?.trim()?.takeIf(String::isNotBlank)?.etaTextPrefix(120) ?: card.name)
+    is EtaLiveWorkStatus.Tool -> {
+        val label = card.activityLabel()
+        stringResource(if (label == R.string.eta_activity_read) R.string.eta_run_reading_file else label)
     }
 }
 
@@ -101,7 +106,12 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
             EtaText(stringResource(R.string.eta_run_agent_ready, runTimePrecise(ready - run.began)), color = colors.secondary, size = 12)
         }
         run.qwenOpen?.let { opened ->
-            EtaText(stringResource(R.string.eta_run_qwen_open, opened.method), color = colors.secondary, size = 12)
+            val label = when (opened) {
+                EtaQwenSessionOpen.New -> R.string.eta_activity_qwen_new
+                EtaQwenSessionOpen.Load, EtaQwenSessionOpen.Resume -> R.string.eta_activity_qwen_resume
+                EtaQwenSessionOpen.Reused -> R.string.eta_activity_qwen_reuse
+            }
+            EtaText(stringResource(label), color = colors.secondary, size = 12)
         }
         run.firstReply?.let { first ->
             val time = if (run.agentReady == null) runTime(first - run.began) else runTimePrecise(first - run.began)
@@ -109,6 +119,10 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
         }
         run.toolActivity?.let { activity ->
             EtaText(stringResource(R.string.eta_run_tool_activity, runTimePrecise(activity.millisAt(ended ?: now))), color = colors.secondary, size = 12)
+        }
+        run.trace?.let { trace ->
+            if (trace.toolCount > 0) EtaText(stringResource(R.string.eta_activity_calls, trace.toolCount), color = colors.secondary, size = 12)
+            if (trace.repeatedReads > 0) EtaText(stringResource(R.string.eta_activity_repeats, trace.repeatedReads), color = colors.secondary, size = 12)
         }
         if (run.summary.isNotBlank()) {
             EtaText(stringResource(R.string.eta_run_summary), color = colors.secondary, size = 12)

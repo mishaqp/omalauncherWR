@@ -80,11 +80,13 @@ internal fun EtaAgentChatInputBar(
     val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
     val showAttachmentNotice = etaShowNextDraftNotice(model.running, hasAttachments || reuseReference, clarify, model.canQueueMessage)
     val run = model.telemetry
-    var detailsExpanded by remember(run?.began) { mutableStateOf(false) }
+    var detailsExpanded by remember(model.sessionId, run?.began) { mutableStateOf(false) }
     val plan = if (model.running) model.messages.lastOrNull { it.role == "user" && !it.liveClarification }?.turnPlan
         ?.takeIf { it.outcome == null } else null
     val waiting = model.localApproval != null
-    val status = if (model.running) etaLiveWorkStatus(plan, run, model.cards, waiting, model.streamed.isNotBlank()).text() else null
+    val status = if (model.running) {
+        etaLiveWorkStatus(plan, run, model.cards, waiting, model.streamed.isNotBlank(), model.consoleAgent).text()
+    } else null
     val showReport = status != null && detailsExpanded
     val usage = model.codexContext.percent?.takeIf { showReport || it >= 70 }
     val compacting = model.compactingInCodex
@@ -133,7 +135,7 @@ internal fun EtaAgentChatInputBar(
                     ) {
                         EtaText(status, size = 13, strong = true)
                         plan?.let { EtaTurnPlanSteps(it) }
-                        for (tool in model.cards) EtaToolActivity(tool)
+                        EtaActivityPanel(model.cards)
                         run?.let { EtaRunMetrics(it) }
                     }
                 }
@@ -196,7 +198,7 @@ internal fun EtaAgentChatInputBar(
             BasicTextField(
                 value = model.draft,
                 onValueChange = { value ->
-                    overLimit = value.length > ETA_PROMPT_LIMIT
+                    overLimit = !value.etaPromptFits()
                     if (!overLimit) model.updateDraft(value, fromTyping = true)
                 },
                 enabled = canInput || compacting,
@@ -235,7 +237,7 @@ internal fun EtaAgentChatInputBar(
                     ) { expanded = !expanded }
                 }
                 if (status != null) {
-                    EtaComposerWorkStatus(status, waiting, detailsExpanded, Modifier.weight(1f)) {
+                    EtaComposerWorkStatus(status, waiting, detailsExpanded, compact, Modifier.weight(1f)) {
                         if (!detailsExpanded && imeVisible && detailsHeight < 48f) {
                             focusManager.clearFocus()
                             keyboard?.hide()
@@ -265,7 +267,9 @@ internal fun EtaAgentChatInputBar(
 }
 
 @Composable
-private fun EtaComposerWorkStatus(status: String, waiting: Boolean, expanded: Boolean, modifier: Modifier, toggle: () -> Unit) {
+private fun EtaComposerWorkStatus(
+    status: String, waiting: Boolean, expanded: Boolean, compact: Boolean, modifier: Modifier, toggle: () -> Unit,
+) {
     val colors = etaUi
     val details = stringResource(R.string.eta_run_details)
     val ink = if (waiting) colors.accent else colors.secondary
@@ -279,7 +283,11 @@ private fun EtaComposerWorkStatus(status: String, waiting: Boolean, expanded: Bo
             .padding(start = 4.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        EtaText(status, Modifier.weight(1f), size = 12, color = ink, maxLines = 1)
+        if (!compact) {
+            if (waiting) EtaMark(EtaIcon.Chat, ink, Modifier.size(14.dp)) else EtaTypingIndicator()
+        }
+        val lines = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+        EtaText(status, Modifier.weight(1f), size = 12, color = ink, maxLines = lines)
         EtaMark(EtaIcon.Chevron, ink, Modifier.size(11.dp).rotate(if (expanded) 180f else 0f))
     }
 }
