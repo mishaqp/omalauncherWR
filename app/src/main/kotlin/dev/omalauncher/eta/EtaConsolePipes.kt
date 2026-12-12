@@ -2,18 +2,18 @@ package dev.omalauncher.eta
 
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal sealed interface ConsoleInput {
@@ -37,31 +37,59 @@ internal sealed interface ConsoleInput {
 }
 
 private const val CONSOLE_FRAME_LIMIT = 2 * 1024 * 1024
-private const val CONSOLE_POLL_MS = 12L
-
-internal suspend fun etaWaitForConsoleOutput(writes: ReceiveChannel<Unit>, idleDelayMs: Long): Long =
-    if (withTimeoutOrNull(idleDelayMs) { writes.receive() } != null) CONSOLE_POLL_MS
-    else minOf(idleDelayMs * 2, 400L)
+private const val EXIT_GRACE_MS = 250L
+private const val ERROR_LIMIT = 4096
 
 internal class ConsolePipes(private val process: Process) {
     private data class Frame(val line: String, val turnRequestId: Int?)
     val incoming = Channel<ConsoleInput>(12)
     private val outgoing = Channel<Frame>(ETA_CODEX_PENDING_APPROVAL_LIMIT + 1)
-    private val writes = Channel<Unit>(Channel.CONFLATED)
+    private val chunks = Channel<ByteArray>(2)
+    private val stderr = ByteArrayOutputStream()
     private val workers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exited = workers.async { runInterruptible { process.waitFor() } }
+    private val errors = workers.launch {
+        val data = ByteArray(8192)
+        try {
+            val stream = process.errorStream
+            while (isActive) {
+                val count = stream.read(data)
+                if (count < 0) break
+                if (stderr.size() < ERROR_LIMIT) stderr.write(data, 0, minOf(count, ERROR_LIMIT - stderr.size()))
+            }
+        } catch (_: IOException) {
+            return@launch
+        }
+    }
     @Volatile private var unhealthy = false
     val canReuse get() = !unhealthy && process.isAlive
 
     init {
+        workers.launch {
+            val data = ByteArray(16384)
+            try {
+                val stream = process.inputStream
+                var drainNanos = TimeUnit.MILLISECONDS.toNanos(EXIT_GRACE_MS)
+                while (isActive && drainNanos > 0) {
+                    val draining = exited.isCompleted
+                    val start = if (draining) System.nanoTime() else 0L
+                    val count = stream.read(data)
+                    if (count < 0) break
+                    if (draining) drainNanos -= System.nanoTime() - start
+                    if (count > 0) chunks.send(data.copyOf(count))
+                }
+            } catch (_: IOException) {
+                return@launch
+            } finally {
+                chunks.close()
+            }
+        }
         workers.launch {
             try {
                 readOutput()
             } catch (e: EtaLocalCodexFailure) {
                 unhealthy = true
                 incoming.send(ConsoleInput.Fault(e.reason))
-            } catch (_: IOException) {
-                unhealthy = true
-                incoming.send(failedPipe())
             } finally {
                 unhealthy = true
             }
@@ -73,13 +101,12 @@ internal class ConsolePipes(private val process: Process) {
                         writer.write(frame.line)
                         writer.write("\n")
                         writer.flush()
-                        writes.trySend(Unit)
                         frame.turnRequestId?.let { incoming.send(ConsoleInput.TurnWritten(it)) }
                     }
                 }
             } catch (_: IOException) {
                 unhealthy = true
-                if (!process.waitFor(250, TimeUnit.MILLISECONDS)) incoming.send(ConsoleInput.Fault("write_failed"))
+                if (withTimeoutOrNull(EXIT_GRACE_MS) { exited.await() } == null) incoming.send(ConsoleInput.Fault("write_failed"))
             }
         }
     }
@@ -92,52 +119,34 @@ internal class ConsolePipes(private val process: Process) {
         if (!outgoing.trySend(Frame(line.trimEnd('\r', '\n'), turnRequestId)).isSuccess) throw EtaLocalCodexFailure("write_failed")
     }
 
-    private fun failedPipe(): ConsoleInput = if (process.waitFor(250, TimeUnit.MILLISECONDS)) {
-        ConsoleInput.Closed(process.exitValue(), null)
-    } else ConsoleInput.Fault("io_failed")
-
     private suspend fun readOutput() {
-        val data = ByteArray(16384)
-        val stderr = ByteArrayOutputStream()
         val line = ByteArrayOutputStream()
-        var idleDelay = CONSOLE_POLL_MS
-        while (currentCoroutineContext().isActive) {
-            val exited = !process.isAlive
-            val out = readAvailable(process.inputStream, data)
-            if (out > 0) {
-                var begin = 0
-                for (i in 0 until out) {
-                    if (data[i] == 10.toByte()) {
-                        append(line, data, begin, i - begin)
-                        sendLine(line)
-                        begin = i + 1
-                    }
-                }
-                append(line, data, begin, out - begin)
-            }
-            val err = readAvailable(process.errorStream, data)
-            if (err > 0) stderr.write(data, 0, minOf(err, 4096 - stderr.size()))
-            if (out == 0 && err == 0) {
-                if (exited) {
+        while (true) {
+            val data = select<ByteArray?> {
+                chunks.onReceiveCatching { it.getOrNull() }
+                exited.onAwait { withTimeoutOrNull(EXIT_GRACE_MS) { chunks.receiveCatching().getOrNull() } }
+            } ?: break
+            var begin = 0
+            for (i in data.indices) {
+                if (data[i] == 10.toByte()) {
+                    append(line, data, begin, i - begin)
                     sendLine(line)
-                    val hint = stderr.toString(Charsets.UTF_8.name()).lowercase()
-                    val diagnostic = when {
-                        "not logged in" in hint || "authentication required" in hint -> "authentication_required"
-                        else -> null
-                    }
-                    incoming.send(ConsoleInput.Closed(process.exitValue(), diagnostic))
-                    return
+                    begin = i + 1
                 }
-                idleDelay = etaWaitForConsoleOutput(writes, idleDelay)
-            } else {
-                idleDelay = CONSOLE_POLL_MS
             }
+            append(line, data, begin, data.size - begin)
         }
-    }
-
-    private fun readAvailable(input: InputStream, data: ByteArray): Int {
-        val size = minOf(data.size, input.available())
-        return if (size == 0) 0 else input.read(data, 0, size).coerceAtLeast(0)
+        unhealthy = true
+        val code = withTimeoutOrNull(EXIT_GRACE_MS) { exited.await() }
+        if (code == null) {
+            incoming.send(ConsoleInput.Fault("io_failed"))
+            return
+        }
+        sendLine(line)
+        withTimeoutOrNull(EXIT_GRACE_MS) { errors.join() }
+        val hint = stderr.toString(Charsets.UTF_8.name()).lowercase()
+        val diagnostic = if ("not logged in" in hint || "authentication required" in hint) "authentication_required" else null
+        incoming.send(ConsoleInput.Closed(code, diagnostic))
     }
 
     private fun append(line: ByteArrayOutputStream, bytes: ByteArray, offset: Int, size: Int) {
@@ -164,13 +173,23 @@ internal class ConsolePipes(private val process: Process) {
                 if (!process.waitFor(3, TimeUnit.SECONDS)) throw EtaLocalCodexFailure("stop_unconfirmed")
             }
         } finally {
+            unhealthy = true
             workers.cancel()
+            chunks.cancel()
             incoming.cancel()
-            if (!process.isAlive) {
-                runCatching { process.inputStream.close() }
-                runCatching { process.errorStream.close() }
+            val cleanup = CoroutineScope(Dispatchers.IO).launch {
+                for (stream in listOf(process.inputStream, process.errorStream)) {
+                    try {
+                        stream.close()
+                    } catch (_: IOException) {
+                        continue
+                    }
+                }
             }
-            if (withTimeoutOrNull(1_500) { workers.coroutineContext[Job]?.join(); true } != true) throw EtaLocalCodexFailure("stop_unconfirmed")
+            withTimeoutOrNull(EXIT_GRACE_MS) {
+                cleanup.join()
+                workers.coroutineContext[Job]?.join()
+            }
         }
     }
 }

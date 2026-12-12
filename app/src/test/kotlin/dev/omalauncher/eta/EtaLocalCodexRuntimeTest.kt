@@ -5,7 +5,6 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -36,17 +35,6 @@ class EtaLocalCodexRuntimeTest {
         approve: suspend (EtaLocalCodexEvent.Approval) -> Boolean = { fail("Unexpected approval"); false },
     ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(),
         onEvent = onEvent, approve = approve, agent = agent, steering = steering, onAccepted = onAccepted)
-
-    @Test fun flushingARequestWakesAnIdleReaderAndRestartsFastPolling() = runBlocking {
-        val writes = Channel<Unit>(Channel.CONFLATED)
-        val waiting = async(start = CoroutineStart.UNDISPATCHED) { etaWaitForConsoleOutput(writes, 60_000L) }
-        assertTrue(writes.trySend(Unit).isSuccess)
-        assertEquals(12L, withTimeout(5_000) { waiting.await() })
-        assertEquals(24L, etaWaitForConsoleOutput(writes, 12L))
-        repeat(2) { writes.trySend(Unit) }
-        assertEquals(12L, etaWaitForConsoleOutput(writes, 400L))
-        assertEquals(24L, etaWaitForConsoleOutput(writes, 12L))
-    }
 
     @Test fun aLostReplyIsReadByTurnIdWithoutRepeatingTheTask() = runBlocking {
         val dir = Files.createTempDirectory("eta-codex-readback").toFile()
