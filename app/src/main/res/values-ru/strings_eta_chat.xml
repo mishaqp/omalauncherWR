@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Не удалось загрузить все данные чата. Повторите попытку, чтобы включить редактирование.</string>
     <string name="eta_codex_context_used">Контекст Codex · занято %1$d%%</string>
     <string name="eta_codex_checking_reply">Проверяю сохранённый ответ…</string>
+    <string name="eta_undo_title">Отмена правок виджетов</string>
+    <string name="eta_undo_empty">В этом чате пока нет правок виджетов для отмены.</string>
+    <string name="eta_undo_remove">Убрать новый виджет</string>
+    <string name="eta_undo_restore">Вернуть предыдущую версию</string>
+    <string name="eta_undo_redo">Повторить правку</string>
+    <string name="eta_undo_conflict">Файл изменился или недоступен</string>
+    <string name="eta_undo_error">Не удалось восстановить виджет. Проверь файлы ещё раз.</string>
+    <string name="eta_undo_remove_warning">Файл нового виджета будет удалён с рабочего стола.</string>
+    <string name="eta_undo_replace_warning">Будет восстановлен только выбранный файл.</string>
 </resources>

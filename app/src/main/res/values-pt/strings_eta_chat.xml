@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Não foi possível carregar todos os dados da conversa. Tente novamente para habilitar a edição.</string>
     <string name="eta_codex_context_used">Contexto do Codex · %1$d%% usado</string>
     <string name="eta_codex_checking_reply">Verificando a resposta salva…</string>
+    <string name="eta_undo_title">Desfazer alterações de widgets</string>
+    <string name="eta_undo_empty">Não há alterações de widgets para desfazer nesta conversa.</string>
+    <string name="eta_undo_remove">Remover novo widget</string>
+    <string name="eta_undo_restore">Restaurar versão anterior</string>
+    <string name="eta_undo_redo">Reaplicar alteração</string>
+    <string name="eta_undo_conflict">Arquivo alterado ou indisponível</string>
+    <string name="eta_undo_error">Não foi possível restaurar o widget. Verifique os arquivos novamente.</string>
+    <string name="eta_undo_remove_warning">O arquivo do novo widget será removido da tela inicial.</string>
+    <string name="eta_undo_replace_warning">Somente o arquivo selecionado será restaurado.</string>
 </resources>

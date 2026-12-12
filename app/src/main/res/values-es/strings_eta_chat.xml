@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">No se han podido cargar todos los datos del chat. Vuelve a intentarlo para poder editar.</string>
     <string name="eta_codex_context_used">Contexto de Codex · %1$d%% usado</string>
     <string name="eta_codex_checking_reply">Buscando una respuesta guardada…</string>
+    <string name="eta_undo_title">Deshacer cambios de widgets</string>
+    <string name="eta_undo_empty">En este chat no hay cambios de widgets que deshacer.</string>
+    <string name="eta_undo_remove">Quitar el nuevo widget</string>
+    <string name="eta_undo_restore">Restaurar versión anterior</string>
+    <string name="eta_undo_redo">Volver a aplicar el cambio</string>
+    <string name="eta_undo_conflict">El archivo cambió o no está disponible</string>
+    <string name="eta_undo_error">No se pudo restaurar el widget. Revisa los archivos otra vez.</string>
+    <string name="eta_undo_remove_warning">Se quitará de la pantalla de inicio el archivo del nuevo widget.</string>
+    <string name="eta_undo_replace_warning">Solo se restaurará el archivo seleccionado.</string>
 </resources>

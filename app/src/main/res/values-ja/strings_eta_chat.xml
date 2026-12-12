@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">チャットのデータをすべて読み込めませんでした。編集できるようにするには、もう一度お試しください。</string>
     <string name="eta_codex_context_used">Codex のコンテキスト · %1$d%% 使用中</string>
     <string name="eta_codex_checking_reply">保存済みの回答を確認中…</string>
+    <string name="eta_undo_title">ウィジェットの編集を元に戻す</string>
+    <string name="eta_undo_empty">このチャットには元に戻せるウィジェットの編集がありません。</string>
+    <string name="eta_undo_remove">新しいウィジェットを削除</string>
+    <string name="eta_undo_restore">前のバージョンに戻す</string>
+    <string name="eta_undo_redo">編集をやり直す</string>
+    <string name="eta_undo_conflict">ファイルが変更されたか利用できません</string>
+    <string name="eta_undo_error">ウィジェットを復元できませんでした。ファイルを再確認してください。</string>
+    <string name="eta_undo_remove_warning">新しいウィジェットのファイルがホーム画面から削除されます。</string>
+    <string name="eta_undo_replace_warning">選択したファイルのみ復元されます。</string>
 </resources>

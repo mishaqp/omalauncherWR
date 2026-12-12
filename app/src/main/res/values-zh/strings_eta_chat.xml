@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">未能加载全部聊天数据。请重试以启用编辑功能。</string>
     <string name="eta_codex_context_used">Codex 上下文 · 已使用 %1$d%%</string>
     <string name="eta_codex_checking_reply">正在检查已保存的回复…</string>
+    <string name="eta_undo_title">撤销小部件更改</string>
+    <string name="eta_undo_empty">此对话中暂无可撤销的小部件更改。</string>
+    <string name="eta_undo_remove">移除新小部件</string>
+    <string name="eta_undo_restore">恢复上一版本</string>
+    <string name="eta_undo_redo">重新应用更改</string>
+    <string name="eta_undo_conflict">文件已更改或不可用</string>
+    <string name="eta_undo_error">无法恢复小部件。请再次检查文件。</string>
+    <string name="eta_undo_remove_warning">新小部件的文件将从主屏幕移除。</string>
+    <string name="eta_undo_replace_warning">仅恢复所选文件。</string>
 </resources>

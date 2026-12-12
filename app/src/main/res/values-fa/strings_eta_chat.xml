@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">همهٔ داده‌های گفت‌وگو بارگیری نشدند. برای فعال شدن ویرایش دوباره تلاش کنید.</string>
     <string name="eta_codex_context_used">زمینهٔ Codex · %1$d%% استفاده شده</string>
     <string name="eta_codex_checking_reply">در حال بررسی پاسخ ذخیره‌شده…</string>
+    <string name="eta_undo_title">لغو ویرایش ابزارک‌ها</string>
+    <string name="eta_undo_empty">در این گفتگو ویرایشی برای لغو در ابزارک‌ها وجود ندارد.</string>
+    <string name="eta_undo_remove">حذف ابزارک جدید</string>
+    <string name="eta_undo_restore">بازیابی نسخهٔ قبلی</string>
+    <string name="eta_undo_redo">اعمال دوبارهٔ ویرایش</string>
+    <string name="eta_undo_conflict">فایل تغییر کرده یا در دسترس نیست</string>
+    <string name="eta_undo_error">بازیابی ابزارک ممکن نشد. فایل‌ها را دوباره بررسی کنید.</string>
+    <string name="eta_undo_remove_warning">فایل ابزارک جدید از صفحهٔ اصلی حذف می‌شود.</string>
+    <string name="eta_undo_replace_warning">فقط فایل انتخابی بازیابی می‌شود.</string>
 </resources>

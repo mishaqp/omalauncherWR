@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Sebagian data obrolan gagal dimuat. Coba lagi agar bisa mengedit.</string>
     <string name="eta_codex_context_used">Konteks Codex · %1$d%% terpakai</string>
     <string name="eta_codex_checking_reply">Memeriksa jawaban tersimpan…</string>
+    <string name="eta_undo_title">Urungkan perubahan widget</string>
+    <string name="eta_undo_empty">Tidak ada perubahan widget yang bisa diurungkan di obrolan ini.</string>
+    <string name="eta_undo_remove">Hapus widget baru</string>
+    <string name="eta_undo_restore">Pulihkan versi sebelumnya</string>
+    <string name="eta_undo_redo">Terapkan kembali perubahan</string>
+    <string name="eta_undo_conflict">File berubah atau tidak tersedia</string>
+    <string name="eta_undo_error">Widget tidak dapat dipulihkan. Periksa file lagi.</string>
+    <string name="eta_undo_remove_warning">File widget baru akan dihapus dari layar utama.</string>
+    <string name="eta_undo_replace_warning">Hanya file yang dipilih yang akan dipulihkan.</string>
 </resources>

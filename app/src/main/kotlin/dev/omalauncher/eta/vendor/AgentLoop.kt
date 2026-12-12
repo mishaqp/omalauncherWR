@@ -13,6 +13,7 @@ import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
 import dev.omalauncher.eta.EtaToolResult
 import dev.omalauncher.eta.EtaTools
+import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -138,6 +139,7 @@ internal class AgentLoop(
             }
             onEvent(EtaEvent.ToolStarted(call.name,
                 if (outcome == null && call.name == "arch_write_file") (jsonValue(call.argumentsJson) as? JSONObject)?.let(::etaExpectedWrite)
+                else if (outcome == null && call.name == "owl_write") (jsonValue(call.argumentsJson) as? JSONObject)?.let(::etaExpectedOwlWrite)
                 else null))
             val (result, code) = outcome ?: executeTool(call)
             currentCoroutineContext().ensureActive()

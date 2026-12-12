@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">تعذّر تحميل جميع بيانات المحادثة. أعد المحاولة لتتمكن من التعديل.</string>
     <string name="eta_codex_context_used">سياق Codex · تم استخدام %1$d%%</string>
     <string name="eta_codex_checking_reply">جارٍ البحث عن رد محفوظ…</string>
+    <string name="eta_undo_title">التراجع عن تعديلات الأدوات</string>
+    <string name="eta_undo_empty">لا توجد تعديلات على الأدوات يمكن التراجع عنها في هذه المحادثة.</string>
+    <string name="eta_undo_remove">إزالة الأداة الجديدة</string>
+    <string name="eta_undo_restore">استعادة الإصدار السابق</string>
+    <string name="eta_undo_redo">إعادة تطبيق التعديل</string>
+    <string name="eta_undo_conflict">تغيّر الملف أو تعذّر الوصول إليه</string>
+    <string name="eta_undo_error">تعذّرت استعادة الأداة. تحقّق من الملفات مجددًا.</string>
+    <string name="eta_undo_remove_warning">سيؤدي هذا إلى إزالة ملف الأداة الجديدة من الشاشة الرئيسية.</string>
+    <string name="eta_undo_replace_warning">ستتم استعادة الملف المحدد فقط.</string>
 </resources>

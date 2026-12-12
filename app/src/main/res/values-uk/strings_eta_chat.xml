@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Не вдалося завантажити всі дані чату. Повторіть спробу, щоб увімкнути редагування.</string>
     <string name="eta_codex_context_used">Контекст Codex · використано %1$d%%</string>
     <string name="eta_codex_checking_reply">Перевіряю збережену відповідь…</string>
+    <string name="eta_undo_title">Скасування змін віджетів</string>
+    <string name="eta_undo_empty">У цьому чаті немає змін віджетів, які можна скасувати.</string>
+    <string name="eta_undo_remove">Прибрати новий віджет</string>
+    <string name="eta_undo_restore">Відновити попередню версію</string>
+    <string name="eta_undo_redo">Повторити зміну</string>
+    <string name="eta_undo_conflict">Файл змінився або недоступний</string>
+    <string name="eta_undo_error">Не вдалося відновити віджет. Ще раз перевір файли.</string>
+    <string name="eta_undo_remove_warning">Файл нового віджета буде видалено з головного екрана.</string>
+    <string name="eta_undo_replace_warning">Буде відновлено лише вибраний файл.</string>
 </resources>

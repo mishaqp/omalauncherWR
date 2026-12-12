@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Die Chatdaten konnten nicht vollständig geladen werden. Versuche es erneut, um sie bearbeiten zu können.</string>
     <string name="eta_codex_context_used">Codex-Kontext · %1$d%% belegt</string>
     <string name="eta_codex_checking_reply">Suche nach einer gespeicherten Antwort…</string>
+    <string name="eta_undo_title">Widget-Änderungen rückgängig machen</string>
+    <string name="eta_undo_empty">In diesem Chat gibt es keine Widget-Änderungen zum Rückgängigmachen.</string>
+    <string name="eta_undo_remove">Neues Widget entfernen</string>
+    <string name="eta_undo_restore">Vorherige Version wiederherstellen</string>
+    <string name="eta_undo_redo">Änderung erneut anwenden</string>
+    <string name="eta_undo_conflict">Datei geändert oder nicht verfügbar</string>
+    <string name="eta_undo_error">Widget konnte nicht wiederhergestellt werden. Prüfe die Dateien erneut.</string>
+    <string name="eta_undo_remove_warning">Die neue Widget-Datei wird vom Startbildschirm entfernt.</string>
+    <string name="eta_undo_replace_warning">Nur die ausgewählte Datei wird wiederhergestellt.</string>
 </resources>

@@ -74,6 +74,7 @@ internal class EtaChatModel(
     val archiveDocuments = etaArchiveDocuments(attachmentContext, store)
     private val projectNotes = EtaProjectMemory(store.privateFiles("project-notes-v1"))
     private val recoveryJournal = EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true))
+    private val undo = EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir)
     private var savedDraft by mutableStateOf<EtaDraft?>(null)
     private var legacyDraftKey: String? = null
     private var composerReady by mutableStateOf(false)
@@ -1094,6 +1095,18 @@ internal class EtaChatModel(
         }
     }
 
+    suspend fun undoEntries(): List<EtaFileUndoEntry> = withinStore { undo.entries(sessionId) }.getOrThrow()
+
+    suspend fun restoreWidget(entry: EtaFileUndoEntry): Boolean {
+        if (!canChooseOptions || !entry.available) return false
+        saving = true
+        return try {
+            withinStore { undo.restore(sessionId, entry) }.getOrThrow()
+        } finally {
+            saving = false
+        }
+    }
+
     fun clearHistory() {
         if (!canChooseOptions) return
         val id = activeConversationId
@@ -1125,6 +1138,7 @@ internal class EtaChatModel(
                 }
                 persistComposer()
                 withinStore { archiveDocuments.forget(sessionId) }
+                withinStore { undo.clear(sessionId) }
                 refreshDirectory()
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(sessionId)
@@ -1711,6 +1725,7 @@ internal class EtaChatModel(
             var networkInterrupted = false
             var unsavedSteer: EtaMessage? = null
             var evidence = emptyList<EtaRecoveryStep>()
+            var undoBaseline: EtaFileUndoBaseline? = null
             var turnResponse: String? = null
             var turnPlan: EtaTurnPlan? = null
             var toolSerial = 0
@@ -1817,6 +1832,9 @@ internal class EtaChatModel(
                     }.getOrDefault(candidates)
                 } else candidates
                 val step = EtaRecoveryStep(stepId, name, status, observed)
+                if (observed.isNotEmpty() && (status == EtaToolStatus.Running || status == EtaToolStatus.Done)) {
+                    undoBaseline?.let { baseline -> withinStore { undo.record(id, recoveryId, baseline, step) } }
+                }
                 val retained = if (existing == null) evidence + step else evidence.map { if (it.id == stepId) step else it }
                 val next = boundEtaRecoverySteps(retained)
                 if (next != evidence) {
@@ -2034,6 +2052,7 @@ internal class EtaChatModel(
                             }
                             telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
                         }) { resumeThread, requestContext, emit ->
+                        if (!visualOnly && undoBaseline == null) undoBaseline = withinStore { undo.capture() }.getOrNull()
                         console.run(id, resumeThread, if (visualOnly) null else folder,
                             scrub(instructions), wirePrompt, outgoing,
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
@@ -2153,7 +2172,11 @@ internal class EtaChatModel(
                                 imageReceived()
                                 confirmQueuedDelivery()
                                 recordStep(event.name, completed = false)
-                                recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(project))
+                                if (event.expectedWrite != null && undoBaseline == null) {
+                                    undoBaseline = withinStore { undo.capture() }.getOrNull()
+                                }
+                                val base = if (event.name == "owl_write") EtaWorkspace.HOME else project
+                                recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base))
                                 cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running)).takeLast(32)
                             }
                             is EtaEvent.ToolFinished -> {

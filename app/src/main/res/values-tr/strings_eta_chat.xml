@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Sohbet verilerinin tamamı yüklenemedi. Düzenleme yapabilmek için tekrar dene.</string>
     <string name="eta_codex_context_used">Codex bağlamı · %%%1$d kullanıldı</string>
     <string name="eta_codex_checking_reply">Kayıtlı yanıt kontrol ediliyor…</string>
+    <string name="eta_undo_title">Widget düzenlemelerini geri al</string>
+    <string name="eta_undo_empty">Bu sohbette geri alınacak widget düzenlemesi yok.</string>
+    <string name="eta_undo_remove">Yeni widget’ı kaldır</string>
+    <string name="eta_undo_restore">Önceki sürümü geri yükle</string>
+    <string name="eta_undo_redo">Düzenlemeyi yeniden uygula</string>
+    <string name="eta_undo_conflict">Dosya değişti veya kullanılamıyor</string>
+    <string name="eta_undo_error">Widget geri yüklenemedi. Dosyaları tekrar kontrol et.</string>
+    <string name="eta_undo_remove_warning">Yeni widget dosyası ana ekrandan kaldırılacak.</string>
+    <string name="eta_undo_replace_warning">Yalnızca seçilen dosya geri yüklenecek.</string>
 </resources>

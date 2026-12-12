@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Impossibile caricare tutti i dati della chat. Riprova per abilitare la modifica.</string>
     <string name="eta_codex_context_used">Contesto Codex · %1$d%% utilizzato</string>
     <string name="eta_codex_checking_reply">Ricerca della risposta salvata…</string>
+    <string name="eta_undo_title">Annulla modifiche ai widget</string>
+    <string name="eta_undo_empty">Non ci sono modifiche ai widget da annullare in questa chat.</string>
+    <string name="eta_undo_remove">Rimuovi il nuovo widget</string>
+    <string name="eta_undo_restore">Ripristina versione precedente</string>
+    <string name="eta_undo_redo">Riapplica modifica</string>
+    <string name="eta_undo_conflict">File modificato o non disponibile</string>
+    <string name="eta_undo_error">Impossibile ripristinare il widget. Controlla di nuovo i file.</string>
+    <string name="eta_undo_remove_warning">Il file del nuovo widget sarà rimosso dalla schermata Home.</string>
+    <string name="eta_undo_replace_warning">Verrà ripristinato solo il file selezionato.</string>
 </resources>

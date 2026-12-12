@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Không thể tải hết dữ liệu trò chuyện. Hãy thử lại để có thể chỉnh sửa.</string>
     <string name="eta_codex_context_used">Ngữ cảnh Codex · đã dùng %1$d%%</string>
     <string name="eta_codex_checking_reply">Đang kiểm tra câu trả lời đã lưu…</string>
+    <string name="eta_undo_title">Hoàn tác chỉnh sửa tiện ích</string>
+    <string name="eta_undo_empty">Không có chỉnh sửa tiện ích nào để hoàn tác trong cuộc trò chuyện này.</string>
+    <string name="eta_undo_remove">Gỡ tiện ích mới</string>
+    <string name="eta_undo_restore">Khôi phục phiên bản trước</string>
+    <string name="eta_undo_redo">Áp dụng lại chỉnh sửa</string>
+    <string name="eta_undo_conflict">Tệp đã thay đổi hoặc không có sẵn</string>
+    <string name="eta_undo_error">Không thể khôi phục tiện ích. Hãy kiểm tra lại các tệp.</string>
+    <string name="eta_undo_remove_warning">Tệp của tiện ích mới sẽ bị xóa khỏi màn hình chính.</string>
+    <string name="eta_undo_replace_warning">Chỉ tệp đã chọn sẽ được khôi phục.</string>
 </resources>

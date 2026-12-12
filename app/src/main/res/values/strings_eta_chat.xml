@@ -364,4 +364,13 @@
     <string name="eta_chat_read_retry">Could not load all chat data. Retry to enable editing.</string>
     <string name="eta_codex_context_used">Codex context · %1$d%% used</string>
     <string name="eta_codex_checking_reply">Checking for a saved reply…</string>
+    <string name="eta_undo_title">Undo widget edits</string>
+    <string name="eta_undo_empty">No widget edits to undo in this chat.</string>
+    <string name="eta_undo_remove">Remove new widget</string>
+    <string name="eta_undo_restore">Restore previous version</string>
+    <string name="eta_undo_redo">Reapply edit</string>
+    <string name="eta_undo_conflict">File changed or unavailable</string>
+    <string name="eta_undo_error">Could not restore the widget. Check the files again.</string>
+    <string name="eta_undo_remove_warning">This removes the new widget file from the home screen.</string>
+    <string name="eta_undo_replace_warning">Only the selected file will be restored.</string>
 </resources>

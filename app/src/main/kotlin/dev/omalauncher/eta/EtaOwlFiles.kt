@@ -153,7 +153,7 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     }
 
     companion object {
-        private val publishLock = Any()
+        internal val publishLock = Any()
         private const val MAX_BYTES = 60 * 1024
         private const val TOO_LARGE = "Eta OWL sources must fit in 60 KiB."
         internal val HOME_KINDS = setOf(OwlKind.Widget, OwlKind.Face)
