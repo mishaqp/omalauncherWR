@@ -6,6 +6,13 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+## 1.19.0-oml.31 (versionCode 159)
+
+- Show Codex and Qwen output as it arrives, prepare files while the CLI starts and reuse compatible sessions. Record time to first text in Owl diagnostics.
+- Keep drafts when the terminal is busy and recover completed Codex replies after interruptions without repeating commands. Offer a Qwen handoff when Codex reaches its usage limit.
+- Preview a separate home screen from a photo before installing it. Undo or redo a recorded widget change when the file still matches the saved version.
+- Read up to six Arch files in one call and avoid sending unchanged file contents twice in the same request.
+
 ## 1.19.0-oml.30 (versionCode 158)
 
 - Reduce delays in Codex and Qwen, handle pending Codex approvals and keep streamed API replies intact.
