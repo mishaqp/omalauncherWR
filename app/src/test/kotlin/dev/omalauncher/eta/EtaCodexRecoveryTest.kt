@@ -68,6 +68,17 @@ class EtaCodexRecoveryTest {
         for (excluded in listOf("Before compaction", "private-key", "private output", "raw reply")) assertFalse(excluded in data)
     }
 
+    @Test fun recoveryExcerptsNeverDisplaceCurrentInstructionsOrClarifications() {
+        val history = etaContextWindow(List(8) { EtaMessage("assistant", "a".repeat(1500)) })
+        val home = "x".repeat(ETA_LOCAL_INSTRUCTIONS_LIMIT - 2400) + "Keep the old pages."
+        val merged = recoveredChatContext(history, home) { it }
+        assertTrue(merged.length <= ETA_LOCAL_INSTRUCTIONS_LIMIT)
+        assertTrue(merged.endsWith(home))
+        assertTrue(merged.contains("a".repeat(1500)))
+        val full = home.padStart(ETA_LOCAL_INSTRUCTIONS_LIMIT)
+        assertEquals(full, recoveredChatContext(history, full) { it })
+    }
+
     @Test fun temporaryStartupFailureRetriesOnlyOnceWithoutChangingSessionOrAddingHistory() = runBlocking {
         for (reason in listOf("process_exited", "io_failed", "write_failed", "resume_failed")) {
             var attempts = 0
