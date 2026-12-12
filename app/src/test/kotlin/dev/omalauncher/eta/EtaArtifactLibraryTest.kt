@@ -179,8 +179,7 @@ class EtaArtifactLibraryTest {
         val files = listOf(EtaAttachment.Text("notes", "one"), EtaAttachment.Text("notes", "two"))
         val library = EtaArtifactLibrary(vault)
         for (target in listOf("first", "second")) {
-            library.collectCompleted(chat, null, null, null, "", emptyList(), scope = target,
-                requestId = revision, attachments = files)
+            library.collectSentTexts(chat, target, revision, files)
         }
         val reopened = EtaArtifactLibrary(vault)
         assertTrue(reopened.entries().isEmpty())
@@ -240,6 +239,55 @@ class EtaArtifactLibraryTest {
         assertEquals(text, blocks.joinToString(""))
         assertTrue(blocks.all { it.length <= 2048 && !it.endsWith('\r') && !it.last().isHighSurrogate() })
         assertTrue(etaFileBlocks("x".repeat(ETA_ARTIFACT_TEXT_BYTES + 1)).isEmpty())
+    }
+
+    @Test fun recoveredRequestsKeepDistinctCopiesOfSameNamedFilesAtTheSameSlot() {
+        val records = mutableMapOf<String, String>()
+        fun archive() = EtaConversationArchive("history.bin", { name, _ -> records[name] },
+            { name, text -> records[name] = text }, { records.remove(it) })
+        val library = EtaArtifactLibrary(MemoryVault())
+        val recoveryId = "11111111-2222-4333-8444-555555555555"
+        val attempts = listOf(chat, revision)
+        val rows = attempts.flatMapIndexed { index, attempt ->
+            val file = EtaAttachment.Text("note.txt", "input $index")
+            library.collectSentTexts(chat, null, attempt, listOf(file))
+            library.collectCompleted(chat, null, null, null, "", emptyList(), requestId = attempt,
+                outputPaths = listOf("${EtaWorkspace.WIDGETS}/card.owl"), verifiedWidgets = mapOf("card.owl" to "version $index"))
+            listOf(EtaMessage("user", "continue", requestId = recoveryId, artifactTurnId = attempt,
+                recoveryContinuation = index > 0, attachmentNames = listOf(file.name)), EtaMessage("assistant", "output"))
+        }
+        archive().save(chat, null, rows)
+        val restored = etaDisplayHistory(archive().history(chat).messages)
+        val files = library.chatFiles(chat, null)
+        assertEquals(listOf(chat, null, revision, null), restored.map(EtaMessage::artifactTurnId))
+        restored.filter { it.role == "user" }.forEachIndexed { index, user ->
+            assertEquals(recoveryId, user.requestId)
+            val linked = files.getValue(checkNotNull(user.artifactTurnId))
+            assertEquals("input $index", library.bytes(linked.single { it.slot == 0 }.artifact)?.decodeToString())
+            assertEquals("version $index", library.bytes(linked.single { it.slot == null }.artifact)?.decodeToString())
+        }
+    }
+
+    @Test fun trustedWidgetSourcesNeedExplicitCompletedPathsAndKeepNormalLimits() {
+        val library = EtaArtifactLibrary(MemoryVault()) { _, _ -> error("Do not read current files") }
+        val names = listOf("private-key.owl", "../escape.owl", "large.owl", "wrong.txt") + (1..7).map { "$it.owl" }
+        val sources = names.associateWith { name -> if (name == "large.owl") "a".repeat(60 * 1024 + 1) else "content" }
+        val tracked = names.map { "${EtaWorkspace.WIDGETS}/$it" }
+        for (turn in listOf(revision, chat)) library.collectCompleted(chat, null, null, "/root/other-project",
+            "[untracked](${EtaWorkspace.WIDGETS}/untracked.owl)", emptyList(), outputPaths = tracked,
+            requestId = turn, verifiedWidgets = sources + ("untracked.owl" to "ignore"))
+        val files = library.chatFiles(chat, null)
+        assertEquals((1..5).map { "$it.owl" }.toSet(), library.entries().map(EtaArtifact::name).toSet())
+        assertEquals(files.getValue(chat), files.getValue(revision))
+        assertEquals(5, files.getValue(chat).size)
+    }
+
+    @Test fun oneMebibyteSingleLineIsSplitBeforeLayoutIntoBoundedLazyItems() {
+        val text = "x".repeat(ETA_ARTIFACT_TEXT_BYTES)
+        val blocks = etaFileBlocks(text)
+        assertEquals(512, blocks.size)
+        assertTrue(blocks.all { it.length <= 2048 })
+        assertEquals(text, blocks.joinToString(""))
     }
 
     private fun readFile(file: File, max: Int): ByteArray? = file.length().takeIf { it in 1L..max.toLong() }?.let { file.readBytes() }

@@ -219,14 +219,14 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         }
                     })
                     Column(Modifier.fillMaxWidth().then(mark)) {
-                        EtaTimelineMessage(message, images, files = chatFiles[message.requestId].orEmpty(),
+                        EtaTimelineMessage(message, images, files = chatFiles[message.artifactTurnId].orEmpty(),
                             onRead = { reading = it },
                             onReattach = (model::reattachImage).takeIf { canEditImages },
                             onCrop = (model::addImageCrop).takeIf { canEditImages },
                             onMark = (model::addImageMarkup).takeIf { canEditImages },
                             onQuote = quoteMessage, onJumpToQuote = jumpToQuote)
-                        val request = detailsRow?.messageIndex?.let { visibleMessages[it].requestId }
-                        for (file in chatFiles[request].orEmpty().filter { it.slot == null }) {
+                        val fileTurn = detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }
+                        for (file in chatFiles[fileTurn].orEmpty().filter { it.slot == null }) {
                             val item = file.artifact
                             EtaActionRow(item.name, EtaIcon.File, detail = stringResource(R.string.eta_file_read_only)) {
                                 reading = item

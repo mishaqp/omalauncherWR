@@ -84,6 +84,25 @@ internal class EtaArtifactLibrary(
     }
 
     @WorkerThread
+    fun collectSentTexts(chatId: String, scope: String?, requestId: String, attachments: List<EtaAttachment>) {
+        if (!etaConversationIdValid(chatId) || !uuid.matches(requestId)) return
+        val origin = origin(chatId, null, null, scope)
+        var budget = ETA_ATTACHMENT_TEXT_BYTES
+        publishChanges { changed ->
+            for ((slot, item) in attachments.take(ETA_ATTACHMENT_COUNT).withIndex()) {
+                if (item !is EtaAttachment.Text || item.content.length > 64 * 1024) continue
+                val bytes = item.content.encodeToByteArray()
+                if (bytes.size > minOf(budget, 64 * 1024) || etaArtifactText(bytes) == null) continue
+                budget -= bytes.size
+                val label = etaAttachmentName(item.name, image = false)
+                val name = if (EtaArtifactFormat.of(label)?.text == true) label else label.etaTextPrefix(92) + ".txt"
+                if (save(origin, EtaArtifactKind.File, EtaArtifactFormat.of(name) ?: continue, name, label,
+                        "attachment:$requestId:$slot", bytes, request = requestId, slot = slot)) changed()
+            }
+        }
+    }
+
+    @WorkerThread
     fun collectCompleted(
         chatId: String,
         chatTitle: String?,
@@ -95,7 +114,7 @@ internal class EtaArtifactLibrary(
         outputPaths: List<String> = emptyList(),
         scope: String? = null,
         requestId: String? = null,
-        attachments: List<EtaAttachment> = emptyList(),
+        verifiedWidgets: Map<String, String> = emptyMap(),
     ) {
         require(etaConversationIdValid(chatId))
         val origin = origin(chatId, chatTitle, revision, scope)
@@ -105,23 +124,12 @@ internal class EtaArtifactLibrary(
                 if (saveImage(origin, image)) changed()
             }
             val turn = requestId?.takeIf(uuid::matches)
-            if (turn != null) {
-                for ((slot, item) in attachments.take(ETA_ATTACHMENT_COUNT).withIndex()) {
-                    if (item !is EtaAttachment.Text || item.content.length > 64 * 1024) continue
-                    val bytes = item.content.encodeToByteArray()
-                    if (bytes.size > 64 * 1024 || etaArtifactText(bytes) == null) continue
-                    val label = etaAttachmentName(item.name, image = false)
-                    val name = if (EtaArtifactFormat.of(label)?.text == true) label else label.etaTextPrefix(92) + ".txt"
-                    if (save(origin, EtaArtifactKind.File, EtaArtifactFormat.of(name) ?: continue, name, label,
-                            "attachment:$turn:$slot", bytes, request = turn, slot = slot)) changed()
-                }
-            }
-            if (guestFs == null) return@publishChanges
             val candidates = linkedMapOf<String, String>()
             val project = workspace?.trimEnd('/') ?: EtaWorkspace.HOME
-            for (path in outputPaths.take(ETA_ARTIFACT_LINK_LIMIT)) {
-                val widget = project == EtaWorkspace.HOME && path.substringBeforeLast('/') == EtaWorkspace.WIDGETS &&
-                    path.endsWith(".owl")
+            val tracked = outputPaths.take(ETA_ARTIFACT_LINK_LIMIT).toSet()
+            for (path in tracked) {
+                val widget = path.substringBeforeLast('/') == EtaWorkspace.WIDGETS && path.endsWith(".owl") &&
+                    (project == EtaWorkspace.HOME || turn != null && path.substringAfterLast('/') in verifiedWidgets)
                 val root = if (widget) EtaWorkspace.WIDGETS else workspace ?: continue
                 etaArtifactWorkspacePath(root, path)?.let { candidates[it] = root }
             }
@@ -131,13 +139,22 @@ internal class EtaArtifactLibrary(
             var readBudget = RUN_FILE_BYTES
             var captures = 0
             for ((path, root) in candidates.entries.take(ETA_ARTIFACT_LINK_LIMIT)) {
-                val file = etaArtifactWorkspaceFile(guestFs, root, path) ?: continue
-                val format = EtaArtifactFormat.of(file.name) ?: continue
+                val leaf = path.substringAfterLast('/')
+                val format = EtaArtifactFormat.of(leaf) ?: continue
                 val limit = minOf(readBudget, format.sizeLimit)
-                val bytes = readWorkspaceFile(file, limit)?.takeIf { it.size in 1..limit } ?: continue
+                val verified = if (turn != null && root == EtaWorkspace.WIDGETS && path == "$root/$leaf" &&
+                    path in tracked) verifiedWidgets[leaf] else null
+                val bytes = if (verified != null) {
+                    if (!EtaOwlFiles.validName(leaf) || leaf in EtaOwlFiles.LAUNCHER_SOURCES ||
+                        verified.length > 60 * 1024 || !Charsets.UTF_8.newEncoder().canEncode(verified)) continue
+                    verified.encodeToByteArray().takeIf { it.size in 1..minOf(limit, 60 * 1024) } ?: continue
+                } else {
+                    val file = etaArtifactWorkspaceFile(guestFs ?: continue, root, path) ?: continue
+                    readWorkspaceFile(file, limit)?.takeIf { it.size in 1..limit } ?: continue
+                }
                 readBudget -= bytes.size
                 if (format.matches(bytes)) {
-                    val name = etaAttachmentName(file.name, image = false)
+                    val name = etaAttachmentName(leaf, image = false)
                     if (save(origin, EtaArtifactKind.File, format, name, name, path, bytes, request = turn)) changed()
                     captures++
                 }

@@ -124,6 +124,7 @@ internal class EtaConversationArchive(
                 role == "user" && row.optBoolean("recovery_continuation"), role == "user" && row.optBoolean("live_clarification"),
                 row.optString("image_set").takeIf { images.isNotEmpty() && etaConversationUuid.matches(it) },
                 requestId = row.optString("request_id").takeIf { role == "user" && etaConversationUuid.matches(it) },
+                artifactTurnId = row.optString("artifact_turn").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 turnPlan = decodeEtaTurnPlan(row.optJSONObject("turn_plan")).takeIf { role == "user" },
                 quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" })
         }
@@ -418,6 +419,7 @@ internal class EtaConversationArchive(
                             row.putOpt("image_set", message.imageSetId?.also { require(etaConversationUuid.matches(it)) })
                         }
                         if (message.role == "user") row.putOpt("request_id", message.requestId?.also { require(etaConversationUuid.matches(it)) })
+                        if (message.role == "user") row.putOpt("artifact_turn", message.artifactTurnId?.also { require(etaConversationUuid.matches(it)) })
                         if (message.role == "user") row.putOpt("turn_plan", message.turnPlan?.archiveJson())
                         if (message.role == "user") row.putOpt("quote", message.quote?.encode())
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
