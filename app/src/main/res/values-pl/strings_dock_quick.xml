@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">Otwórz %1$s</string>
+    <string name="dock_quick_hint">Przytrzymaj folder w doku, aby otworzyć pierwszą dostępną aplikację (%1$s).</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">باز کردن %1$s</string>
+    <string name="dock_quick_hint">برای باز کردن اولین برنامهٔ در دسترس (%1$s)، پوشه را در داک لمس کنید و نگه دارید.</string>
+</resources>

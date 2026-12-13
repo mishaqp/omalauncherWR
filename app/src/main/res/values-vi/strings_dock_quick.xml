@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">Mở %1$s</string>
+    <string name="dock_quick_hint">Nhấn giữ thư mục trên thanh dock để mở ứng dụng khả dụng đầu tiên (%1$s).</string>
+</resources>

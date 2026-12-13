@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">%1$s uygulamasını aç</string>
+    <string name="dock_quick_hint">İlk kullanılabilir uygulamayı (%1$s) açmak için dock’taki klasöre basılı tut.</string>
+</resources>

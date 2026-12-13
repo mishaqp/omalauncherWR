@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">Ouvrir %1$s</string>
+    <string name="dock_quick_hint">Maintiens le doigt sur le dossier du dock pour ouvrir la première appli disponible (%1$s).</string>
+</resources>

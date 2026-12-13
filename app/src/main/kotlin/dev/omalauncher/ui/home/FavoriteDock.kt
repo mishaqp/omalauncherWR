@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -107,41 +108,37 @@ internal fun FavoriteDock(
 private fun DockSlot(
     runtime: Runtime, state: LauncherState, item: DockItem, index: Int, size: Dp, interactive: Boolean, modifier: Modifier,
 ) {
-    val preview = ArrayList<AppHit?>(4)
-    var dot = false
-    for (id in item.keys) {
-        val app = studioApp(runtime, id)
-        if (preview.size < 4) preview.add(app)
-        if (app?.hasDot == true) dot = true
-        if (dot && preview.size == 4) break
-    }
-    val first = preview.firstOrNull()
+    val preview = dockPreview(runtime, item)
+    val first = preview.icons.firstOrNull()
+    val quick = if (item.folder) preview.quick else null
     val label = if (item.folder) stringResource(R.string.home_folder_named, item.title) else first?.spoken ?: stringResource(R.string.studio_missing)
-    val target = if (!interactive) modifier.clearAndSetSemantics {} else modifier.dockAction(state, label, dot) {
+    val target = if (!interactive) modifier.clearAndSetSemantics {} else modifier.dockAction(runtime, state, label, preview.dot, quick) {
         when {
             item.folder -> state.dockFolder = index
             first != null -> first.open(runtime)
             else -> state.editingDock = true
         }
     }
-    Box(target, contentAlignment = Alignment.Center) {
-        if (!item.folder) {
-            DockIcon(runtime, first, size)
-        } else {
-            val mini = size * .38f
-            val gap = size * .06f
-            Column(
-                Modifier.size(size).notificationDot(dot).frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
-                    .clearAndSetSemantics {},
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
-            ) {
-                repeat(2) { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        repeat(2) { column ->
-                            val at = row * 2 + column
-                            Box(Modifier.size(mini), contentAlignment = Alignment.Center) {
-                                if (at < preview.size) DockIcon(runtime, preview[at], mini)
+    key(quick?.key) {
+        Box(target, contentAlignment = Alignment.Center) {
+            if (!item.folder) {
+                DockIcon(runtime, first, size)
+            } else {
+                val mini = size * .38f
+                val gap = size * .06f
+                Column(
+                    Modifier.size(size).notificationDot(preview.dot).frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
+                        .clearAndSetSemantics {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+                ) {
+                    repeat(2) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            repeat(2) { column ->
+                                val at = row * 2 + column
+                                Box(Modifier.size(mini), contentAlignment = Alignment.Center) {
+                                    if (at < preview.icons.size) DockIcon(runtime, preview.icons[at], mini)
+                                }
                             }
                         }
                     }
@@ -152,24 +149,57 @@ private fun DockSlot(
 }
 
 @Composable
+private fun dockPreview(runtime: Runtime, item: DockItem, quickOnly: Boolean = false): DockPreview<AppHit> {
+    val preview = DockPreview<AppHit>()
+    for (id in item.keys) {
+        val app = studioApp(runtime, id)
+        val paused = preview.quick == null && app?.paused(runtime) == true
+        val hasDot = !quickOnly && !preview.dot && app?.hasDot == true
+        preview.add(app, paused, hasDot)
+        if (preview.complete || quickOnly && preview.quick != null) break
+    }
+    return preview
+}
+
+@Composable
+internal fun DockQuickHint(runtime: Runtime, folder: DockItem) {
+    val app = dockPreview(runtime, folder, quickOnly = true).quick ?: return
+    Row(
+        Modifier.fillMaxWidth().padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StudioAppIcon(runtime, app, 28.dp, LauncherStyle.monochromeIcons)
+        BasicText(stringResource(R.string.dock_quick_hint, app.spoken), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    }
+}
+
+@Composable
 private fun DockIcon(runtime: Runtime, app: AppHit?, size: Dp) {
     if (app != null) StudioAppIcon(runtime, app, size, LauncherStyle.monochromeIcons)
     else Image(Icons.Refresh, null, Modifier.size(size * .7f), colorFilter = ColorFilter.tint(Palette.muted))
 }
 
 @Composable
-private fun Modifier.dockAction(state: LauncherState, name: String, dot: Boolean, open: () -> Unit): Modifier {
+private fun Modifier.dockAction(
+    runtime: Runtime, state: LauncherState, name: String, dot: Boolean, quick: AppHit? = null, open: () -> Unit,
+): Modifier {
     val claim = LocalLongPressClaim.current
     val label = if (dot) stringResource(R.string.home_app_has_notifications, name) else name
     return clip(LauncherStyle.shape(12.dp))
         .semantics { contentDescription = label }
         .combinedClickable(
+            enabled = !runtime.terminals.locked,
             role = Role.Button,
-            onLongClickLabel = stringResource(R.string.dock_edit),
+            onLongClickLabel = if (quick == null) stringResource(R.string.dock_edit)
+                else stringResource(R.string.dock_quick_launch, quick.spoken),
             onLongClick = {
                 claim?.claim()
-                state.dockFolder = null
-                state.editingDock = true
+                if (quick != null && !quick.paused(runtime)) {
+                    quick.open(runtime)
+                } else {
+                    state.dockFolder = null
+                    state.editingDock = true
+                }
             },
             onClick = open,
         )
@@ -210,7 +240,7 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
                 val app = studioApp(runtime, id)
                 val label = app?.spoken ?: stringResource(R.string.studio_missing)
                 Column(
-                    Modifier.dockAction(state, label, app?.hasDot == true) {
+                    Modifier.dockAction(runtime, state, label, app?.hasDot == true) {
                         dismiss()
                         if (app != null) app.open(runtime) else state.editingDock = true
                     }.padding(horizontal = 4.dp, vertical = 10.dp),
@@ -225,6 +255,7 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
                     )
                 }
             }
+            item(span = { GridItemSpan(maxLineSpan) }) { DockQuickHint(runtime, folder) }
         }
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">%1$s 열기</string>
+    <string name="dock_quick_hint">독에서 폴더를 길게 누르면 사용 가능한 첫 번째 앱(%1$s)이 열립니다.</string>
+</resources>

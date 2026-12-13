@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">%1$s を開く</string>
+    <string name="dock_quick_hint">ドックのフォルダを長押しすると、利用できる最初のアプリ（%1$s）が開きます。</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">فتح %1$s</string>
+    <string name="dock_quick_hint">اضغط مطولًا على المجلد في شريط التطبيقات لفتح أول تطبيق متاح، وهو %1$s.</string>
+</resources>

@@ -254,6 +254,7 @@ private fun DockPanel(runtime: Runtime, draft: DockDraft, back: () -> Unit, save
                         ) { draft.naming = true }
                     }
                 }
+                if (folder != null) item { DockQuickHint(runtime, folder) }
                 items(count) { i ->
                     val entry = if (folder == null) layout.items[i] else DockItem("", listOf(folder.keys[i]))
                     DockEntryRow(

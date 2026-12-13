@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_quick_launch">打开%1$s</string>
+    <string name="dock_quick_hint">长按程序坞中的文件夹即可打开第一个可用的应用（%1$s）。</string>
+</resources>
