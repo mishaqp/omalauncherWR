@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,7 +97,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     var applying by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<RestorePreview?>(null) }
-    var phase by remember { mutableStateOf(R.string.pages_loading) }
+    var phase by remember { mutableIntStateOf(R.string.pages_loading) }
     var problemFile by remember { mutableStateOf("") }
     var notice by remember {
         val result = (context.applicationContext as? App)?.desktopResult
