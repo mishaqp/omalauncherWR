@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,9 +101,11 @@ internal object SystemIntegration {
                     ClockSettings(refresh)
                     AccessSettings()
                     SectionLabel(stringResource(R.string.integration_controls))
-                    if (SystemActions.selected == Provider.ROOT) {
-                        SaverControl(Saver.BATTERY, refresh)
-                        SaverControl(Saver.DATA, refresh)
+                    SystemActions.rootTicket?.let { ticket ->
+                        key(ticket, refresh) {
+                            SaverControl(Saver.BATTERY, ticket)
+                            SaverControl(Saver.DATA, ticket)
+                        }
                     }
                     val connected = SystemActions.selected != null
                     Switch(Feature.DIRECT, R.string.integration_direct_hint, connected)

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -69,6 +70,7 @@ internal class AccessSession {
         private set
     var pending by mutableStateOf<Provider?>(null)
         private set
+    val rootTicket get() = if (selected == Provider.ROOT) generation else null
 
     fun start(provider: Provider, disabled: Boolean): Int? {
         if (disabled || pending != null || selected != null) return null
@@ -98,6 +100,7 @@ internal object SystemActions {
     private val commands = Mutex()
     private val session = AccessSession()
     private val generation get() = session.generation
+    val rootTicket get() = session.rootTicket
     val selected get() = session.selected
     val pending get() = session.pending
     var root by mutableStateOf(AccessState.MISSING)
@@ -271,24 +274,24 @@ internal object SystemActions {
     fun batterySaver(context: Context): Boolean? =
         runCatching { context.getSystemService(PowerManager::class.java)?.isPowerSaveMode }.getOrNull()
 
-    suspend fun checkDataSaver(context: Context) = withSavers(context) { checkData() }
+    suspend fun checkDataSaver(context: Context, ticket: Int) = withSavers(context, ticket) { check(Saver.DATA) }
 
-    suspend fun changeSaver(context: Context, saver: Saver, target: Boolean): Boolean {
-        val ok = withSavers(context) { change(saver, target) }
-        result(if (saver == Saver.BATTERY) R.string.power_battery else R.string.power_data, ok)
-        return ok
-    }
+    suspend fun changeSaver(context: Context, ticket: Int, saver: Saver, target: Boolean): SaverChange? =
+        withSavers(context, ticket) { change(saver, target) }?.also {
+            result(if (saver == Saver.BATTERY) R.string.power_battery else R.string.power_data, it.ok)
+        }
 
-    private suspend fun <T> withSavers(context: Context, action: suspend SaverControls.() -> T): T {
-        val ticket = generation
+    private suspend fun <T> withSavers(context: Context, ticket: Int, action: suspend SaverControls.() -> T): T? {
+        fun allowed() = ticket == rootTicket && !SystemSafety.disabled(context)
+        if (!allowed()) return null
         return commands.withLock {
             withContext(Dispatchers.IO) {
                 SaverControls(
-                    allowed = { isActive && ticket == generation && selected == Provider.ROOT && !SystemSafety.disabled(context) },
+                    allowed = { isActive && allowed() },
                     battery = { batterySaver(context) },
-                    execute = CommandRunner::saver,
+                    execute = { runInterruptible { CommandRunner.saver(it) } },
                 ).action()
-            }
+            }.takeIf { allowed() }
         }
     }
 

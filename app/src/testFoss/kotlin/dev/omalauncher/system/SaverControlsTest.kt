@@ -1,5 +1,9 @@
 package dev.omalauncher.system
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,13 +18,13 @@ class SaverControlsTest {
         assertNull(commandReply(("0" + " ".repeat(512)).byteInputStream()))
     }
 
-    @Test fun aReadCompletedAfterDisconnectIsDiscarded() {
+    @Test fun aReadCompletedAfterDisconnectIsDiscarded() = runBlocking {
         var connected = true
         val control = SaverControls({ connected }, { false }) {
             connected = false
             "Restrict background status: enabled"
         }
-        assertNull(control.checkData())
+        assertNull(control.check(Saver.DATA))
     }
 
     @Test fun batteryCommandsUseAndroidsModeNumbersAndVerifyTheResult() = runBlocking {
@@ -33,17 +37,17 @@ class SaverControlsTest {
             }
             ""
         }
-        assertTrue(control.change(Saver.BATTERY, true))
+        assertEquals(SaverChange(true, true), control.change(Saver.BATTERY, true))
         assertTrue(mode)
-        assertTrue(control.change(Saver.BATTERY, false))
+        assertEquals(SaverChange(false, true), control.change(Saver.BATTERY, false))
         assertFalse(mode)
     }
 
     @Test fun successfulExitAloneDoesNotMeanBatterySaverChanged() = runBlocking {
         var reads = 0
         val control = SaverControls({ true }, { reads++; false }) { "" }
-        assertFalse(control.change(Saver.BATTERY, true))
-        assertTrue(reads > 1)
+        assertEquals(SaverChange(false, false), control.change(Saver.BATTERY, true))
+        assertEquals(10, reads)
     }
 
     @Test fun dataSaverRequiresARecognizedGlobalStatusBeforeAndAfterWriting() = runBlocking {
@@ -60,11 +64,11 @@ class SaverControlsTest {
             ""
         }
         assertTrue(calls.isEmpty())
-        assertEquals(false, control.checkData())
-        assertTrue(control.change(Saver.DATA, true))
-        assertEquals(true, control.checkData())
-        assertTrue(control.change(Saver.DATA, false))
-        assertEquals(false, control.checkData())
+        assertEquals(false, control.check(Saver.DATA))
+        assertEquals(SaverChange(true, true), control.change(Saver.DATA, true))
+        assertEquals(true, control.check(Saver.DATA))
+        assertEquals(SaverChange(false, true), control.change(Saver.DATA, false))
+        assertEquals(false, control.check(Saver.DATA))
         assertEquals(7, calls.count { it.contains(" get ") })
     }
 
@@ -74,9 +78,9 @@ class SaverControlsTest {
                 assertEquals("/system/bin/cmd netpolicy get restrict-background", it.command)
                 output
             }
-            assertNull(control.checkData())
-            assertFalse(control.change(Saver.DATA, true))
-            assertFalse(control.change(Saver.BATTERY, true))
+            assertNull(control.check(Saver.DATA))
+            assertEquals(SaverChange(null, false), control.change(Saver.DATA, true))
+            assertEquals(SaverChange(null, false), control.change(Saver.BATTERY, true))
         }
     }
 
@@ -87,23 +91,88 @@ class SaverControlsTest {
             connected = false
             "Restrict background status: disabled"
         }
-        assertFalse(control.change(Saver.DATA, true))
+        assertEquals(SaverChange(null, false), control.change(Saver.DATA, true))
         assertFalse(connected)
-        assertNull(control.checkData())
-        assertFalse(control.change(Saver.BATTERY, true))
+        assertNull(control.check(Saver.DATA))
+        assertEquals(SaverChange(null, false), control.change(Saver.BATTERY, true))
     }
 
     @Test fun alreadyAtTheRequestedStateDoesNotWrite() = runBlocking {
         val control = SaverControls({ true }, { true }) { error("unexpected write") }
-        assertTrue(control.change(Saver.BATTERY, true))
+        assertEquals(SaverChange(true, true), control.change(Saver.BATTERY, true))
     }
 
     @Test fun dataSaverCanRejectTheWriteOrRemainUnchanged() = runBlocking {
         for (result in listOf(null, "")) {
+            val calls = mutableListOf<SaverCommand>()
             val control = SaverControls({ true }, { false }) {
-                if (it.command.contains(" get ")) "Restrict background status: disabled" else result
+                calls.add(it)
+                if (it == SaverCommand.DATA_STATUS) "Restrict background status: disabled" else result
             }
-            assertFalse(control.change(Saver.DATA, true))
+            assertEquals(SaverChange(false, false), control.change(Saver.DATA, true))
+            assertEquals(listOf(SaverCommand.DATA_STATUS, SaverCommand.DATA_ON, SaverCommand.DATA_STATUS), calls)
         }
+    }
+
+    @Test fun aFailedCommandStillReportsTheObservedMode() = runBlocking {
+        var enabled = false
+        val control = SaverControls({ true }, { enabled }) {
+            enabled = true
+            null
+        }
+        assertEquals(SaverChange(true, false), control.change(Saver.BATTERY, true))
+    }
+
+    @Test fun unreadableVerificationDoesNotReuseTheOldOrRequestedState() = runBlocking {
+        var initial = true
+        val control = SaverControls({ true }, { error("unexpected battery read") }) {
+            when (it) {
+                SaverCommand.DATA_STATUS -> if (initial) "Restrict background status: enabled" else null
+                SaverCommand.DATA_OFF -> {
+                    initial = false
+                    ""
+                }
+                else -> error(it)
+            }
+        }
+        assertEquals(SaverChange(null, false), control.change(Saver.DATA, false))
+    }
+
+    @Test fun disconnectingDuringTheWriteSkipsVerification() = runBlocking {
+        var connected = true
+        val control = SaverControls({ connected }, { error("unexpected battery read") }) {
+            assertTrue(connected)
+            if (it == SaverCommand.DATA_STATUS) "Restrict background status: disabled" else {
+                connected = false
+                ""
+            }
+        }
+        assertEquals(SaverChange(null, false), control.change(Saver.DATA, true))
+        assertFalse(connected)
+    }
+
+    @Test fun aBatteryReadFinishingAfterDisconnectCannotReportSuccess() = runBlocking {
+        var connected = true
+        var written = false
+        val control = SaverControls({ connected }, {
+            if (written) connected = false
+            written
+        }) {
+            written = true
+            ""
+        }
+        assertEquals(SaverChange(null, false), control.change(Saver.BATTERY, true))
+        assertTrue(written)
+    }
+
+    @Test fun cancellingACheckPreventsLaterCommands() = runBlocking {
+        val commands = mutableListOf<SaverCommand>()
+        val control = SaverControls({ true }, { false }) {
+            commands.add(it)
+            awaitCancellation()
+        }
+        val change = launch(start = CoroutineStart.UNDISPATCHED) { control.change(Saver.DATA, true) }
+        change.cancelAndJoin()
+        assertEquals(listOf(SaverCommand.DATA_STATUS), commands)
     }
 }

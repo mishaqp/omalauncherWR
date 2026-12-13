@@ -1,11 +1,37 @@
 package dev.omalauncher.system
 
+import java.io.ByteArrayInputStream
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemCommandTest {
+    @Test(timeout = 2_000)
+    fun anOpenPipeDoesNotBlockOrAuthenticateFromAnIncompleteReply() {
+        PipedInputStream().use { input ->
+            PipedOutputStream(input).use { writer ->
+                writer.write("0\n".toByteArray())
+                assertNull(commandReply(input, timeoutMillis = 100))
+            }
+        }
+    }
+
+    @Test
+    fun repliesMustBeCompleteEvenWhenTheStreamReportsOnlyAPrefix() {
+        fun reply(text: String, ready: Int) = commandReply(object : ByteArrayInputStream(text.toByteArray()) {
+            override fun available() = minOf(super.available(), ready)
+            override fun read(bytes: ByteArray, offset: Int, length: Int) = super.read(bytes, offset, minOf(length, 2))
+        })
+        val status = "Restrict background status: disabled"
+        assertEquals(status, reply("$status\n", 0))
+        assertEquals(status, reply(status, status.length))
+        assertEquals("0\nerror", reply("0\nerror", 1))
+        assertNull(reply("0" + " ".repeat(128), 1))
+    }
+
     @Test
     fun onlyTypedRadioCommandsAndPackageStopsRoundTrip() {
         val actions = listOf(

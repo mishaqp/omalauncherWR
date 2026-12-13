@@ -7,6 +7,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccessSessionTest {
+    @Test fun saverConfirmationsCannotCrossRootSessions() {
+        val session = AccessSession()
+        val first = requireNotNull(session.start(Provider.ROOT, false))
+        assertNull(session.rootTicket)
+        assertTrue(session.finish(first, AccessState.GRANTED))
+        assertEquals(first, session.rootTicket)
+        session.disconnect()
+        assertNull(session.rootTicket)
+        val other = requireNotNull(session.start(Provider.SHIZUKU, false))
+        assertTrue(session.finish(other, AccessState.GRANTED))
+        assertNull(session.rootTicket)
+        session.disconnect()
+        val next = requireNotNull(session.start(Provider.ROOT, false))
+        assertTrue(session.finish(next, AccessState.GRANTED))
+        assertEquals(next, session.rootTicket)
+        assertFalse(first == session.rootTicket)
+    }
+
     @Test fun noSilentAccessOrFallback() {
         val session = AccessSession()
         for (provider in Provider.entries) {

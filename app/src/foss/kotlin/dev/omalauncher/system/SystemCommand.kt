@@ -1,8 +1,13 @@
 package dev.omalauncher.system
 
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 
 internal enum class AccessState { MISSING, AVAILABLE, REQUESTING, GRANTED, DENIED, ERROR }
 internal enum class XposedStatus { DISCONNECTED, UNSUPPORTED, NO_SCOPE, SCOPED, LOADED, STALE, FAILED }
@@ -57,11 +62,19 @@ internal sealed class SystemCommand {
     }
 }
 
-internal fun commandReply(input: InputStream): String? {
-    val size = input.available()
-    if (size !in 1..128) return null
-    val bytes = ByteArray(size)
-    if (input.read(bytes) != size) return null
+internal fun commandReply(input: InputStream, timeoutMillis: Long = 1_000): String? {
+    val read = FutureTask { input.readUpTo(129) }
+    thread(name = "oml-system-reply", isDaemon = true) { read.run() }
+    val bytes = try {
+        read.get(timeoutMillis, TimeUnit.MILLISECONDS)
+    } catch (_: ExecutionException) {
+        return null
+    } catch (_: TimeoutException) {
+        return null
+    } finally {
+        read.cancel(true)
+    }
+    if (bytes.size > 128) return null
     return bytes.toString(Charsets.UTF_8).trim().ifEmpty { null }
 }
 
@@ -70,7 +83,7 @@ internal object CommandRunner {
         try {
             val uid = launch(listOf("su", "-c", "/system/bin/id -u"), capture = true, seconds = 30)
             if (uid == "0") AccessState.GRANTED else AccessState.DENIED
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             AccessState.MISSING
         } catch (_: Exception) {
             AccessState.ERROR
@@ -82,9 +95,13 @@ internal object CommandRunner {
 
     fun shell(action: SystemCommand): Boolean = runCatching { launch(action.argv()) != null }.getOrDefault(false)
 
-    fun saver(action: SaverCommand): String? = runCatching {
+    fun saver(action: SaverCommand): String? = try {
         launch(listOf("su", "-c", action.command), capture = action == SaverCommand.DATA_STATUS)
-    }.getOrNull()
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
 
     private fun launch(argv: List<String>, capture: Boolean = false, seconds: Long = 6): String? {
         val sink = File("/dev/null")

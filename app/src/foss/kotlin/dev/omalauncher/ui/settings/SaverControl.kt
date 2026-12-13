@@ -28,7 +28,7 @@ import dev.omalauncher.ui.card
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun SaverControl(saver: Saver, refresh: Int) {
+internal fun SaverControl(saver: Saver, ticket: Int) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val battery = saver == Saver.BATTERY
@@ -38,21 +38,22 @@ internal fun SaverControl(saver: Saver, refresh: Int) {
     var failure by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    DisposableEffect(context, saver, refresh) {
-        requested = null
-        state = if (battery) SystemActions.batterySaver(context) else null
-        val receiver = if (battery) {
-            context.registerNotExported(IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) {
+    if (battery) {
+        DisposableEffect(context) {
+            val receiver = context.registerNotExported(IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) {
                 state = SystemActions.batterySaver(context)
                 requested = null
+                failure = null
             }
-        } else null
-        onDispose { if (receiver != null) context.unregisterReceiver(receiver) }
+            state = SystemActions.batterySaver(context)
+            onDispose { context.unregisterReceiver(receiver) }
+        }
     }
 
     fun runAction(action: suspend () -> Unit) {
-        if (busy) return
+        if (busy || SystemActions.rootTicket != ticket) return
         busy = true
+        requested = null
         failure = null
         scope.launch {
             try {
@@ -70,7 +71,7 @@ internal fun SaverControl(saver: Saver, refresh: Int) {
                 BasicText(stringResource(R.string.settings_checking), style = Mono)
             } else if (current != null) {
                 BracketAction(stringResource(if (current) R.string.power_turn_off else R.string.power_turn_on), Palette.accent) {
-                    requested = !current
+                    if (!busy && state == current) requested = !current
                 }
             }
         }) {
@@ -90,7 +91,7 @@ internal fun SaverControl(saver: Saver, refresh: Int) {
         if (!battery && !busy) {
             BracketAction(stringResource(R.string.power_check), Palette.accent) {
                 runAction {
-                    state = SystemActions.checkDataSaver(context)
+                    state = SystemActions.checkDataSaver(context, ticket)
                     if (state == null) failure = R.string.power_data_failed
                 }
             }
@@ -110,11 +111,13 @@ internal fun SaverControl(saver: Saver, refresh: Int) {
             confirmColor = Palette.accent,
             onDismiss = { requested = null },
         ) {
-            requested = null
+            if (requested != target) return@ConfirmDialog
             runAction {
-                val ok = SystemActions.changeSaver(context, saver, target)
-                state = if (battery) SystemActions.batterySaver(context) else target.takeIf { ok }
-                if (!ok) failure = R.string.power_failed
+                val change = SystemActions.changeSaver(context, ticket, saver, target) ?: return@runAction
+                state = if (battery) SystemActions.batterySaver(context) else change.state
+                if (!change.ok) {
+                    failure = if (state == null) R.string.power_failed else R.string.integration_failed
+                }
             }
         }
     }
