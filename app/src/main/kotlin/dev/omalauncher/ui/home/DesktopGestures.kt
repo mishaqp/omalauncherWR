@@ -11,7 +11,7 @@ import dev.omalauncher.widgets.HomeStore
 import org.json.JSONObject
 
 internal object DesktopGestures {
-    private val keys = listOf(Style.SWIPE_UP.key, Style.SWIPE_DOWN.key, Style.DOUBLE_TAP.key)
+    private val keys = Style.GESTURES.map { it.key }
 
     fun capture(context: Context): String {
         val prefs = SystemSafety.prefs(context)
@@ -27,7 +27,7 @@ internal object DesktopGestures {
     }
 
     fun decode(text: String): Map<String, String> {
-        require(text.length <= 32768 && text.count { it == '[' || it == '{' } <= 12)
+        require(text.length <= 32768 && text.count { it == '[' || it == '{' } <= 2 + 2 * keys.size)
         val data = Versioned.read(text, 1) as JSONObject
         val values = data.keys().asSequence().associateWith { data.get(it) as String }
         require(text == encode(values))

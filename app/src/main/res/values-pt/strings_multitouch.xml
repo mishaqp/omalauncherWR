@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_two_finger_up">dois dedos para cima</string>
+    <string name="gestures_two_finger_down">dois dedos para baixo</string>
+    <string name="gestures_pinch_in">aproximar os dedos</string>
+    <string name="gestures_pinch_out">afastar os dedos</string>
+    <string name="gestures_two_fingers_hint">toque em uma área livre da tela inicial com dois dedos ao mesmo tempo, mova-os e solte</string>
+</resources>

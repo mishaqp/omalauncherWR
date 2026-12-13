@@ -543,7 +543,7 @@ internal fun HomeGrid(
                     ) = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         while (true) {
                             val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: return@withTimeoutOrNull
-                            if (!c.pressed || (c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
+                            if (c.isConsumed || !c.pressed || (c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
                         }
                     } == null
 
@@ -568,7 +568,7 @@ internal fun HomeGrid(
                             withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                                 while (true) {
                                     val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: return@withTimeoutOrNull
-                                    if ((c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
+                                    if (c.isConsumed || (c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
                                     if (!c.pressed) {
                                         up = true
                                         return@withTimeoutOrNull

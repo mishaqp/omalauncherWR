@@ -106,6 +106,8 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.home.Gestures
+import dev.omalauncher.ui.home.twoFingerLabels
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.home.SearchField
 import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
@@ -253,13 +255,12 @@ private fun storeTitle(kind: OwlKind) =
 
 private val SHELVES = listOf(OwlKind.Widget, OwlKind.App, OwlKind.Panel)
 
-@Composable
-private fun gestureChoices(gestures: Gestures) =
+private val gestureChoices =
     listOf(
-        stringResource(R.string.gestures_swipe_up) to gestures::swipeUp,
-        stringResource(R.string.gestures_swipe_down) to gestures::swipeDown,
-        stringResource(R.string.gestures_double_tap) to gestures::doubleTap,
-    )
+        Style.SWIPE_UP to R.string.gestures_swipe_up,
+        Style.SWIPE_DOWN to R.string.gestures_swipe_down,
+        Style.DOUBLE_TAP to R.string.gestures_double_tap,
+    ) + twoFingerLabels
 
 @Composable
 private fun gestureChoiceLabel(
@@ -278,27 +279,29 @@ private fun PanelGestureDialog(
     file: String,
     onDone: () -> Unit,
 ) = DialogFrame(onDone) {
-    BasicText(stringResource(R.string.store_panel_gesture_title, name), style = Mono.copy(fontSize = TextSize.Title))
-    for ((label, choice) in gestureChoices(gestures)) {
-        val now = choice.get()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BracketAction(label, if (now == file) Palette.green else Palette.accent) {
-                choice.set(file)
-                onDone()
-            }
-            if (now != file) {
-                BasicText(
-                    stringResource(R.string.store_panel_instead, gestureChoiceLabel(engine, gestures, now)),
-                    Modifier.weight(1f),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(stringResource(R.string.store_panel_gesture_title, name), style = Mono.copy(fontSize = TextSize.Title))
+        for ((setting, label) in gestureChoices) {
+            val now = gestures.choice(setting)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BracketAction(stringResource(label), if (now == file) Palette.green else Palette.accent) {
+                    gestures.panel(setting, file)
+                    onDone()
+                }
+                if (now != file) {
+                    BasicText(
+                        stringResource(R.string.store_panel_instead, gestureChoiceLabel(engine, gestures, now)),
+                        Modifier.weight(1f),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        BracketAction(stringResource(R.string.store_panel_not_now), Palette.muted, onClick = onDone)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            BracketAction(stringResource(R.string.store_panel_not_now), Palette.muted, onClick = onDone)
+        }
     }
 }
 
@@ -1057,8 +1060,12 @@ private fun Detail(
                 }
             installed != null && gestures != null ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val on = gestureChoices(gestures).filter { it.second.get() == installed.file }.map { it.first }
-                    if (on.isEmpty()) AddedMark(market.kind) else BasicText(stringResource(R.string.store_panel_on, on.joinToString(", ")), style = Mono.copy(color = Palette.green))
+                    val on = gestureChoices.filter { gestures.choice(it.first) == installed.file }.map { stringResource(it.second) }
+                    if (on.isEmpty()) AddedMark(market.kind) else BasicText(
+                        stringResource(R.string.store_panel_on, on.joinToString(", ")),
+                        Modifier.weight(1f, fill = false),
+                        style = Mono.copy(color = Palette.green),
+                    )
                     Spacer(Modifier.width(8.dp))
                     BracketAction(stringResource(R.string.store_panel_pick), Palette.accent, Modifier.takesPassedKeys(), onPlace)
                 }

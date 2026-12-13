@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_two_finger_up">dua jari ke atas</string>
+    <string name="gestures_two_finger_down">dua jari ke bawah</string>
+    <string name="gestures_pinch_in">rapatkan jari</string>
+    <string name="gestures_pinch_out">renggangkan jari</string>
+    <string name="gestures_two_fingers_hint">sentuh area kosong di layar utama dengan dua jari sekaligus, lalu gerakkan dan angkat keduanya</string>
+</resources>

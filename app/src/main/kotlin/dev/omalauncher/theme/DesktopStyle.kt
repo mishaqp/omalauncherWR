@@ -42,10 +42,11 @@ internal object DesktopStyle {
             .with(Style.BACKGROUND, style[Style.BACKGROUND]?.takeIf(::imageName))
             .with(Style.ICON_PACK, style[Style.ICON_PACK]?.takeIf { it.length <= 255 && iconPack.matches(it) })
             .with(listOf(Style.FONT, Style.TERMINAL_FONT)) { style[it].takeIf(font::matches) ?: it.default }
-            .with(listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) { setting ->
+            .with(Style.GESTURES) { setting ->
                 val value = style[setting]
                 when {
                     value == "none" || value == "lock" && setting == Style.DOUBLE_TAP -> value
+                    setting in Style.TWO_FINGER_GESTURES && (value == "pages" || value == "settings") -> value
                     fileName(value) && value.endsWith(".owl") -> value
                     else -> setting.default
                 }

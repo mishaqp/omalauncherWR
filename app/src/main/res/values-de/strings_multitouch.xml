@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_two_finger_up">zwei finger nach oben</string>
+    <string name="gestures_two_finger_down">zwei finger nach unten</string>
+    <string name="gestures_pinch_in">finger zusammenziehen</string>
+    <string name="gestures_pinch_out">finger spreizen</string>
+    <string name="gestures_two_fingers_hint">berühre eine freie stelle des startbildschirms mit beiden fingern gleichzeitig, bewege sie und lass los</string>
+</resources>

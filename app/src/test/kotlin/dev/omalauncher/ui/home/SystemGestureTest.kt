@@ -15,7 +15,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SystemGestureTest {
     @Test fun styleFilesCannotAssignSystemActionsOrOverridePrivateChoices() {
-        for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
+        for (setting in Style.GESTURES) {
             for (action in SystemGesture.entries) {
                 val injected = StyleFile.decode(mapOf(setting.key to action.id)).style[setting]
                 assertEquals(setting.default, gestureChoice(setting, injected, null))

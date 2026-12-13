@@ -82,13 +82,13 @@ class Gestures(
 
     internal fun action(setting: Setting.Text) = assignments[setting]?.enabled(systemEnabled)
 
-    private fun choice(setting: Setting.Text): String {
+    internal fun choice(setting: Setting.Text): String {
         val action = action(setting)
         if (action is GestureAction.App) return action.id
         return gestureChoice(setting, LauncherStyle.style[setting], (action as? GestureAction.System)?.gesture)
     }
 
-    private fun panel(setting: Setting.Text, file: String) {
+    internal fun panel(setting: Setting.Text, file: String) {
         if (SystemGesture.named(file) != null || GestureAction.application(file) != null) return
         if (assignments.remove(setting) != null) systemPrefs.edit { remove(SYSTEM_PREFIX + setting.key) }
         style.update { it.with(setting, file) }
@@ -123,6 +123,8 @@ class Gestures(
     internal fun actionLabel(choice: String): Int? =
         when {
             choice == NONE -> R.string.gestures_nothing
+            choice == "pages" -> R.string.pages_title
+            choice == "settings" -> R.string.settings_title
             GestureAction.application(choice) != null -> R.string.gestures_app
             !canLock -> null
             choice == LOCK -> R.string.gestures_lock
@@ -130,9 +132,9 @@ class Gestures(
         }
 
     fun forget(panel: String) {
-        if (swipeUp == panel) swipeUp = Style.SWIPE_UP.default
-        if (swipeDown == panel) swipeDown = Style.SWIPE_DOWN.default
-        if (doubleTap == panel) doubleTap = Style.DOUBLE_TAP.default
+        for (setting in Style.GESTURES) {
+            if (choice(setting) == panel) this.panel(setting, setting.default)
+        }
     }
 
     init {
@@ -143,7 +145,7 @@ class Gestures(
             prefs.edit { putBoolean(MOVED, true) }
         }
         val saved = systemPrefs.all
-        for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
+        for (setting in Style.GESTURES) {
             GestureAction.read(saved[SYSTEM_PREFIX + setting.key] as? String)?.let { assignments[setting] = it }
         }
     }
@@ -189,7 +191,7 @@ internal fun Runtime.doubleTapAction(
     }
 }
 
-private fun Runtime.performGesture(setting: Setting.Text, action: GestureAction, state: LauncherState) {
+internal fun Runtime.performGesture(setting: Setting.Text, action: GestureAction, state: LauncherState) {
     if (state.drawer.value != 0f || state.pulled != null || state.homeMenuOpen || state.homeCovered || state.editing != null) return
     if (state.homeOverlay || state.homeMoving() || terminals.locked || gestures.action(setting) != action) return
     val context = gestures.context
@@ -223,7 +225,11 @@ internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
     val meanwhile =
         linkedMapOf(gestures.swipeUp to drawerShows, WidgetEngine.DRAWER to drawerShows) +
             (gestures.swipeDown to context.getString(R.string.gestures_swipe_down_nothing)) +
-            (gestures.doubleTap to context.getString(R.string.gestures_double_tap_nothing))
+            (gestures.doubleTap to context.getString(R.string.gestures_double_tap_nothing)) +
+            twoFingerLabels.mapNotNull { (setting, label) ->
+                val choice = gestures.choice(setting)
+                if (choice.endsWith(".owl")) choice to (context.getString(label) + " — " + context.getString(R.string.gestures_nothing)) else null
+            }
     val panels =
         meanwhile.mapNotNull { (choice, what) ->
             val spec = widgets.panels().firstOrNull { it.file.name == choice && it.error != null } ?: return@mapNotNull null
@@ -412,6 +418,22 @@ fun GesturesScreen(
             val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
             GestureRow(runtime, stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + actions + panels, gestures.doubleTap) { select(Style.DOUBLE_TAP, it) }
             EditPanel(runtime, gestures.doubleTap, onAgent, onShare)
+            BasicText(
+                stringResource(R.string.gestures_two_fingers_hint),
+                Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
+            val more = listOf(
+                nothing,
+                "pages" to stringResource(R.string.pages_title),
+                "settings" to stringResource(R.string.settings_title),
+            ) + actions + panels
+            for ((setting, label) in twoFingerLabels) {
+                val current = gestures.choice(setting)
+                Spacer(Modifier.height(8.dp))
+                GestureRow(runtime, stringResource(label), more, current) { select(setting, it) }
+                EditPanel(runtime, current, onAgent, onShare)
+            }
             if (gestures.usesService) ScreenLockRow(gestures.context)
             Spacer(Modifier.height(8.dp))
             BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)

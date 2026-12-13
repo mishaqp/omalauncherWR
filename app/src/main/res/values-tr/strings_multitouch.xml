@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_two_finger_up">iki parmakla yukarı</string>
+    <string name="gestures_two_finger_down">iki parmakla aşağı</string>
+    <string name="gestures_pinch_in">parmakları yaklaştır</string>
+    <string name="gestures_pinch_out">parmakları ayır</string>
+    <string name="gestures_two_fingers_hint">ana ekranda boş bir yere iki parmağınızla aynı anda dokunun, parmaklarınızı hareket ettirip kaldırın</string>
+</resources>

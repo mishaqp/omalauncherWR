@@ -282,6 +282,19 @@ class Style(
                 "none",
                 "What a double tap on home does where no tile or face takes the taps: \"none\" nothing, \"lock\" locks the screen (the launcher from GitHub and F-Droid, once its accessibility service is on in settings › gestures), or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\") opens it; one that's gone or doesn't compile does nothing.",
             )
+
+        private fun twoFinger(key: String, movement: String) = Setting.Text(
+            "gestures.$key",
+            "none",
+            "What $movement on home opens: \"none\", \"pages\", \"settings\", or an OWL panel file name such as \"drawer.owl\".",
+        )
+
+        val TWO_FINGER_UP = twoFinger("two-finger-up", "swiping up with two fingers")
+        val TWO_FINGER_DOWN = twoFinger("two-finger-down", "swiping down with two fingers")
+        val PINCH_IN = twoFinger("pinch-in", "pinching in")
+        val PINCH_OUT = twoFinger("pinch-out", "spreading two fingers")
+        val TWO_FINGER_GESTURES = listOf(TWO_FINGER_UP, TWO_FINGER_DOWN, PINCH_IN, PINCH_OUT)
+        val GESTURES = listOf(SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP) + TWO_FINGER_GESTURES
     }
 
     @Immutable
@@ -318,7 +331,7 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, SHORTCUT_GRADIENT, GRADIENT_TOP, GRADIENT_BOTTOM, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP)
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON) + GESTURES
         }
 
     private val byKey = ALL.associateBy { it.key }

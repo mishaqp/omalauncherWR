@@ -45,7 +45,7 @@ class GestureAppTest {
     }
 
     @Test fun stylesCannotAssignApps() {
-        for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
+        for (setting in Style.GESTURES) {
             val injected = StyleFile.decode(mapOf(setting.key to personal)).style[setting]
             assertEquals(setting.default, gestureChoice(setting, injected, null))
             assertEquals(setting.default, gestureChoice(setting, personal, null))

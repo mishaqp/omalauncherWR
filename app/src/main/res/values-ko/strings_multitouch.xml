@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_two_finger_up">두 손가락으로 위로 밀기</string>
+    <string name="gestures_two_finger_down">두 손가락으로 아래로 밀기</string>
+    <string name="gestures_pinch_in">두 손가락 모으기</string>
+    <string name="gestures_pinch_out">두 손가락 벌리기</string>
+    <string name="gestures_two_fingers_hint">홈 화면의 빈 곳에 두 손가락을 동시에 대고 움직인 다음 떼세요</string>
+</resources>
