@@ -33,6 +33,9 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
     internal var studio by mutableStateOf<StudioRequest?>(null)
+    internal var editingDock by mutableStateOf(false)
+    internal var dockFolder by mutableStateOf<Int?>(null)
+    internal val homeOverlay get() = studio != null || editingDock || dockFolder != null
     internal val studioPages = mutableStateMapOf<StudioTarget, StudioRecord>()
 
     val homeCovered: Boolean
@@ -40,6 +43,7 @@ class LauncherState {
 
     fun closeScreens() {
         homeMenuOpen = false
+        dockFolder = null
         shared = null
         sharing = null
     }
@@ -50,7 +54,7 @@ class LauncherState {
 
     val stripEntry = FocusRequester()
 
-    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && studio == null && homeEntry.requestFocus()
+    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && !homeOverlay && homeEntry.requestFocus()
 
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">독 즐겨찾기</string>
+    <string name="dock_show">독 표시</string>
+    <string name="dock_new_folder">새 폴더</string>
+    <string name="dock_name">폴더 이름</string>
+    <string name="dock_hint">앱이나 폴더를 추가하세요. 일반 페이지에서는 최근 앱 대신 독이 표시됩니다.</string>
+    <string name="dock_face">이 페이지의 독</string>
+    <string name="dock_earlier">한 칸 앞으로 이동</string>
+    <string name="dock_later">한 칸 뒤로 이동</string>
+    <string name="dock_edit">독 맞춤설정</string>
+    <string name="dock_failed">독을 열거나 저장할 수 없습니다.</string>
+    <string name="dock_duplicate">이미 독에 있습니다</string>
+    <string name="dock_reload">다시 불러오기</string>
+    <string name="dock_conflict">다른 변경사항이 저장되었습니다. 다시 불러오고 내 수정사항을 버릴까요?</string>
+</resources>

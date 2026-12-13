@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">favorit di dok</string>
+    <string name="dock_show">tampilkan dok</string>
+    <string name="dock_new_folder">folder baru</string>
+    <string name="dock_name">nama folder</string>
+    <string name="dock_hint">tambahkan aplikasi atau folder. dok menggantikan aplikasi yang baru dibuka di halaman biasa.</string>
+    <string name="dock_face">dok di halaman ini</string>
+    <string name="dock_earlier">pindah ke posisi sebelumnya</string>
+    <string name="dock_later">pindah ke posisi berikutnya</string>
+    <string name="dock_edit">sesuaikan dok</string>
+    <string name="dock_failed">dok tidak dapat dibuka atau disimpan.</string>
+    <string name="dock_duplicate">sudah ada di dok</string>
+    <string name="dock_reload">muat ulang</string>
+    <string name="dock_conflict">perubahan lain sudah disimpan. muat perubahan tersebut dan buang suntinganmu?</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">dock’taki favoriler</string>
+    <string name="dock_show">dock’u göster</string>
+    <string name="dock_new_folder">yeni klasör</string>
+    <string name="dock_name">klasör adı</string>
+    <string name="dock_hint">uygulamalar veya bir klasör ekle. normal sayfalarda dock, son uygulamaların yerini alır.</string>
+    <string name="dock_face">bu sayfada dock</string>
+    <string name="dock_earlier">bir sıra geri taşı</string>
+    <string name="dock_later">bir sıra ileri taşı</string>
+    <string name="dock_edit">dock’u özelleştir</string>
+    <string name="dock_failed">dock açılamadı veya kaydedilemedi.</string>
+    <string name="dock_duplicate">zaten dock’ta</string>
+    <string name="dock_reload">yeniden yükle</string>
+    <string name="dock_conflict">başka değişiklikler kaydedildi. bunları yükleyip kendi düzenlemelerinden vazgeçmek istiyor musun?</string>
+</resources>

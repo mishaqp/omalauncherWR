@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">ulubione w doku</string>
+    <string name="dock_show">pokaż dok</string>
+    <string name="dock_new_folder">nowy folder</string>
+    <string name="dock_name">nazwa folderu</string>
+    <string name="dock_hint">dodaj aplikacje lub folder. na zwykłych stronach dok zastąpi ostatnio używane aplikacje.</string>
+    <string name="dock_face">dok na tej stronie</string>
+    <string name="dock_earlier">przesuń o miejsce wstecz</string>
+    <string name="dock_later">przesuń o miejsce dalej</string>
+    <string name="dock_edit">dostosuj dok</string>
+    <string name="dock_failed">nie udało się otworzyć lub zapisać doku.</string>
+    <string name="dock_duplicate">już jest w doku</string>
+    <string name="dock_reload">wczytaj ponownie</string>
+    <string name="dock_conflict">zapisano inne zmiany. wczytać je i odrzucić twoje zmiany?</string>
+</resources>

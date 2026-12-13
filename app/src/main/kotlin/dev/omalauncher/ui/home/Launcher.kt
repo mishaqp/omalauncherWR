@@ -89,6 +89,7 @@ import dev.omalauncher.ui.settings.SetupScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.SharedWidgetScreen
 import dev.omalauncher.ui.wallpaperCrop
+import java.io.IOException
 
 @Composable
 fun LauncherRoot(
@@ -115,6 +116,16 @@ private fun DesktopScreen(
     state: LauncherState,
 ) {
     val context = LocalContext.current
+    LaunchedEffect(runtime) {
+        if (runtime.dockRecord == null) {
+            val saved = try {
+                runtime.dock.load()
+            } catch (_: IOException) {
+                return@LaunchedEffect
+            }
+            if (runtime.dockRecord == null) runtime.dockRecord = saved
+        }
+    }
     BackHandler {
         when {
             state.shared != null -> state.shared = null
@@ -266,17 +277,15 @@ private fun DesktopScreen(
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
                     // Compose's focus search doesn't go between the strip and home's tiles.
-                    if (LauncherStyle.recentApps && !drawerOpen) {
-                        RecentStrip(
-                            runtime,
-                            Modifier
-                                .leavesWith(state)
-                                .homeSwipe(runtime, state, enabled = !locked)
-                                .lockedTaps(locked)
-                                .focusRequester(state.stripEntry)
-                                .focusGroup(),
-                            home = state.homeEntry,
-                        )
+                    if ((runtime.dockActive || LauncherStyle.recentApps) && !drawerOpen) {
+                        val strip = Modifier
+                            .leavesWith(state)
+                            .homeSwipe(runtime, state, enabled = !locked)
+                            .lockedTaps(locked)
+                            .focusRequester(state.stripEntry)
+                            .focusGroup()
+                        if (runtime.dockActive) FavoriteDock(runtime, state, strip)
+                        else RecentStrip(runtime, strip, home = state.homeEntry)
                     }
                     PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }
@@ -286,6 +295,8 @@ private fun DesktopScreen(
 
     HomeMenu(runtime, state)
     state.studio?.let { StudioEditor(runtime, state, it) }
+    state.dockFolder?.let { DockFolder(runtime, state, it) }
+    if (state.editingDock) DockEditor(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

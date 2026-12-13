@@ -165,7 +165,7 @@ fun HomeScreen(
     LaunchedEffect(studioPage, engine.loaded, screen, engine.layout.screen, showPage, slots) {
         if (studioPage == null || !engine.loaded || engine.layout.screen != screen || showPage != null) return@LaunchedEffect
         val index = slots.indexOfFirst { slot -> slot.any { faceOn(it)?.key == studioPage.file } }
-        if (screen == studioPage.screen && index >= 0 && state.studio == null) {
+        if (screen == studioPage.screen && index >= 0 && !state.homeOverlay) {
             state.closeNow()
             state.closePull()
             state.closeScreens()
@@ -177,21 +177,21 @@ fun HomeScreen(
                         engine.activePage in currentSlots.getOrNull(index).orEmpty() && faceOn(engine.activePage)?.key == studioPage.file
                 }.first { it }
             }
-            if (ready == true && runtime.requestedStudio == studioPage && state.studio == null) state.studio = StudioRequest(studioPage)
+            if (ready == true && runtime.requestedStudio == studioPage && !state.homeOverlay) state.studio = StudioRequest(studioPage)
         }
         if (runtime.requestedStudio == studioPage) {
             if (state.studio?.target != studioPage) Toast.makeText(context, R.string.studio_changed, Toast.LENGTH_SHORT).show()
             runtime.requestedStudio = null
         }
     }
-    LaunchedEffect(state.studio) {
-        if (state.studio != null) {
+    LaunchedEffect(state.homeOverlay) {
+        if (state.homeOverlay) {
             state.editing = null
             arrange.folder = null
             terminals.deactivate()
         }
     }
-    val editing = state.editing != null || arrange.folder != null || state.studio != null
+    val editing = state.editing != null || arrange.folder != null || state.homeOverlay
     SideEffect { terminals.editing = editing }
     // A BackHandler composed later takes Back first.
     BackHandler(enabled = terminals.locked) { terminals.unlock() }
@@ -207,7 +207,7 @@ fun HomeScreen(
     }
     LaunchedEffect(engine) {
         engine.launcherAction = action@{ action ->
-            if (state.studio != null) return@action
+            if (state.homeOverlay) return@action
             when (action) {
                 // "themes" from before the screen was style; widgets still send it.
                 "style", "themes" -> state.show(SettingsPage.Style)
@@ -429,6 +429,8 @@ fun HomeScreen(
                 )
             }
         val doubleTapChoice = runtime.gestures.doubleTap
+        fun focusStrip() = !faceShowing && !terminals.typing && !state.homeOverlay &&
+            (side != null || runtime.dockActive || LauncherStyle.recentApps) && state.stripEntry.requestFocus()
         val doubleTap = remember(runtime, state, doubleTapChoice) { runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) } }
         LeftToRight {
         HomeGrid(
@@ -445,7 +447,7 @@ fun HomeScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     // Compose's focus search passes over the recent apps going Down out of the tiles.
-                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) state.stripEntry.requestFocus() } }
+                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) focusStrip() } }
                     .then(
                         if (side == null) {
                             Modifier
@@ -458,7 +460,7 @@ fun HomeScreen(
                                         Key.DirectionRight -> FocusDirection.Right.takeIf { side == HomeSide.Right }
                                         else -> null
                                     } ?: return@onKeyEvent false
-                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || state.stripEntry.requestFocus())
+                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || focusStrip())
                             }
                         },
                     )
@@ -503,7 +505,7 @@ fun HomeScreen(
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
-            room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
+            room = if (side == null) homeStripRoom(runtime, vertical = false) else 0.dp,
             turned = turned,
             side = side,
             per = per,
@@ -726,7 +728,7 @@ private fun HomeTile(
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
                 onDiagnose = { runtime.diagnoseOwlWidget(item.spec) },
             )
-            if (item.isFace && !typing && arrange.carry == null) {
+            if (item.isFace && !typing && !terminals.locked && arrange.carry == null) {
                 StudioShortcuts(runtime, state, StudioTarget(engine.layout.screen, item.key))
             }
         }

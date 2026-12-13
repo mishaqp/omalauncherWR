@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">المفضلة في الشريط السفلي</string>
+    <string name="dock_show">إظهار الشريط السفلي</string>
+    <string name="dock_new_folder">مجلد جديد</string>
+    <string name="dock_name">اسم المجلد</string>
+    <string name="dock_hint">أضف تطبيقات أو مجلدًا. سيحل الشريط السفلي محل التطبيقات الأخيرة في الصفحات العادية.</string>
+    <string name="dock_face">الشريط السفلي في هذه الصفحة</string>
+    <string name="dock_earlier">نقل إلى موضع سابق</string>
+    <string name="dock_later">نقل إلى موضع لاحق</string>
+    <string name="dock_edit">تخصيص الشريط السفلي</string>
+    <string name="dock_failed">تعذّر فتح الشريط السفلي أو حفظه.</string>
+    <string name="dock_duplicate">موجود بالفعل في الشريط السفلي</string>
+    <string name="dock_reload">إعادة التحميل</string>
+    <string name="dock_conflict">تم حفظ تغييرات أخرى. هل تريد تحميلها والتخلي عن تعديلاتك؟</string>
+</resources>

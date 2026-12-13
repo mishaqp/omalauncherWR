@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">Избранное в доке</string>
+    <string name="dock_show">Показывать док</string>
+    <string name="dock_new_folder">Новая папка</string>
+    <string name="dock_name">Название папки</string>
+    <string name="dock_hint">Добавьте приложения или папку. Док заменит недавние приложения на обычных страницах.</string>
+    <string name="dock_face">Док на странице</string>
+    <string name="dock_earlier">Переместить назад</string>
+    <string name="dock_later">Переместить вперёд</string>
+    <string name="dock_edit">Настроить док</string>
+    <string name="dock_failed">Не удалось открыть или сохранить док.</string>
+    <string name="dock_duplicate">Уже в доке</string>
+    <string name="dock_reload">Загрузить заново</string>
+    <string name="dock_conflict">Другие изменения уже сохранены. Загрузить их и отменить свои правки?</string>
+</resources>

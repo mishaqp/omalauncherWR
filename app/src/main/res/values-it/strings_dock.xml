@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">preferiti nel dock</string>
+    <string name="dock_show">mostra il dock</string>
+    <string name="dock_new_folder">nuova cartella</string>
+    <string name="dock_name">nome della cartella</string>
+    <string name="dock_hint">aggiungi app o una cartella. il dock sostituisce le app recenti nelle pagine normali.</string>
+    <string name="dock_face">dock in questa pagina</string>
+    <string name="dock_earlier">sposta indietro</string>
+    <string name="dock_later">sposta avanti</string>
+    <string name="dock_edit">personalizza il dock</string>
+    <string name="dock_failed">impossibile aprire o salvare il dock.</string>
+    <string name="dock_duplicate">già nel dock</string>
+    <string name="dock_reload">ricarica</string>
+    <string name="dock_conflict">sono state salvate altre modifiche. vuoi caricarle e scartare le tue?</string>
+</resources>

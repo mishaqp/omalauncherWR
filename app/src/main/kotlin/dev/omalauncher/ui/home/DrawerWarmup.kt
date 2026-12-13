@@ -32,7 +32,7 @@ internal fun rememberDrawerReady(runtime: Runtime, state: LauncherState, name: S
     LaunchedEffect(runtime, state, name, window, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             fun idle() = window.isWindowFocused && runtime.appsListed && !state.homeMoving() &&
-                !state.homeCovered && !state.homeMenuOpen && state.pulled == null && state.editing == null && state.studio == null &&
+                !state.homeCovered && !state.homeMenuOpen && state.pulled == null && state.editing == null && !state.homeOverlay &&
                 state.drawer.value == 0f && !state.drawer.isRunning && !runtime.terminals.typing &&
                 runtime.widgets.openScreen == null && runtime.widgets.drawerPanel() == name
 

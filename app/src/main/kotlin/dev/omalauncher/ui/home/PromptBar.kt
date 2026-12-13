@@ -239,7 +239,7 @@ internal fun PromptBar(
         modifier
             .fillMaxWidth()
             // Compose's focus search passes over home's tiles from the bar: the pages span the whole screen, under the bar too.
-            .focusProperties { if (!panelShown && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())) up = state.homeEntry }
+            .focusProperties { if (!panelShown && !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())) up = state.homeEntry }
             .pointerInput(Unit) {
                 detectTapGestures {
                     focus.requestFocus()

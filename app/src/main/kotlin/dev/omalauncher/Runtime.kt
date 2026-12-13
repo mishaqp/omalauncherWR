@@ -56,6 +56,8 @@ import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.ui.home.DockRecord
+import dev.omalauncher.ui.home.DockStore
 import dev.omalauncher.ui.home.StudioStore
 import dev.omalauncher.ui.home.StudioTarget
 import dev.omalauncher.voice.Speaker
@@ -118,6 +120,9 @@ class Runtime(
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style)
     internal val studio = StudioStore(File(context.filesDir, "oml-studio"))
+    internal val dock = DockStore(File(context.filesDir, "oml-dock"))
+    internal var dockRecord by mutableStateOf<DockRecord?>(null)
+    internal val dockActive get() = dockRecord?.current?.active == true
     internal var requestedStudio by mutableStateOf<StudioTarget?>(null)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)

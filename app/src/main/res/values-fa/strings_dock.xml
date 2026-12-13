@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">موارد دلخواه در داک</string>
+    <string name="dock_show">نمایش داک</string>
+    <string name="dock_new_folder">پوشه جدید</string>
+    <string name="dock_name">نام پوشه</string>
+    <string name="dock_hint">برنامه‌ها یا یک پوشه اضافه کن. در صفحه‌های عادی، داک جای برنامه‌های اخیر را می‌گیرد.</string>
+    <string name="dock_face">داک در این صفحه</string>
+    <string name="dock_earlier">یک جایگاه به عقب</string>
+    <string name="dock_later">یک جایگاه به جلو</string>
+    <string name="dock_edit">شخصی‌سازی داک</string>
+    <string name="dock_failed">باز کردن یا ذخیره داک ممکن نبود.</string>
+    <string name="dock_duplicate">از قبل در داک است</string>
+    <string name="dock_reload">بارگیری دوباره</string>
+    <string name="dock_conflict">تغییرات دیگری ذخیره شده‌اند. آن‌ها را بارگیری می‌کنی و تغییرات خودت را کنار می‌گذاری؟</string>
+</resources>

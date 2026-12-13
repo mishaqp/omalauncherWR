@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">底栏收藏</string>
+    <string name="dock_show">显示底栏</string>
+    <string name="dock_new_folder">新建文件夹</string>
+    <string name="dock_name">文件夹名称</string>
+    <string name="dock_hint">添加应用或文件夹。普通页面上的最近应用将被底栏取代。</string>
+    <string name="dock_face">本页底栏</string>
+    <string name="dock_earlier">向前移动一位</string>
+    <string name="dock_later">向后移动一位</string>
+    <string name="dock_edit">自定义底栏</string>
+    <string name="dock_failed">无法打开或保存底栏。</string>
+    <string name="dock_duplicate">已在底栏中</string>
+    <string name="dock_reload">重新加载</string>
+    <string name="dock_conflict">其他更改已保存。要重新加载并放弃自己的修改吗？</string>
+</resources>

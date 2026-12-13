@@ -910,7 +910,7 @@ class WidgetEngine(
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
-        if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+        if (spec.kind == OwlKind.Strip) return !runtime.dockActive && LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
         if (!onHome(spec)) return false

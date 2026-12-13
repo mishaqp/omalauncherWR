@@ -118,6 +118,10 @@ fun HomeMenu(
                 state.studio = StudioRequest(StudioTarget(engine.layout.screen, face.key))
             }
         }
+        MenuItem(stringResource(R.string.dock_edit)) {
+            state.homeMenuOpen = false
+            state.editingDock = true
+        }
         MenuItem(stringResource(R.string.eta_chat_title)) {
             state.homeMenuOpen = false
             runtime.openAiChat(EtaEntryOrigin.Home)

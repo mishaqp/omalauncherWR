@@ -229,6 +229,13 @@ internal fun appIconOf(
 val RecentStripHeight = 56.dp
 
 @Composable
+internal fun homeStripRoom(runtime: Runtime, vertical: Boolean) = when {
+    runtime.dockActive -> DockHeight
+    LauncherStyle.recentApps -> stripRoom(runtime, vertical)
+    else -> 0.dp
+}
+
+@Composable
 internal fun stripRoom(
     runtime: Runtime,
     vertical: Boolean,

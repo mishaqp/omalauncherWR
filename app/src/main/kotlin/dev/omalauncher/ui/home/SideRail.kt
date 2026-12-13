@@ -204,10 +204,10 @@ private val TWO_PAGES_MIN_WIDTH = 320.dp
 
 @Composable
 internal fun sideWidth(runtime: Runtime): Dp {
-    val strip = stripRoom(runtime, vertical = true)
+    val strip = homeStripRoom(runtime, vertical = true)
     return with(LocalDensity.current) {
         val gap = HomeGap.roundToPx()
-        ((if (LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
+        ((if (runtime.dockActive || LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
     }
 }
 
@@ -223,9 +223,11 @@ internal fun SideRail(
         modifier.fillMaxHeight().padding(vertical = EdgeGap),
         horizontalArrangement = if (side == HomeSide.Left) Arrangement.Start else Arrangement.End,
     ) {
-        val alone = !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val alone = !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
         val strip = @Composable {
-            if (LauncherStyle.recentApps) {
+            if (runtime.dockActive) {
+                FavoriteDock(runtime, state, Modifier.focusRequester(state.stripEntry).focusGroup(), vertical = true)
+            } else if (LauncherStyle.recentApps) {
                 RecentStrip(
                     runtime,
                     if (alone) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup(),

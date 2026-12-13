@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">mục yêu thích trên thanh dock</string>
+    <string name="dock_show">hiện thanh dock</string>
+    <string name="dock_new_folder">thư mục mới</string>
+    <string name="dock_name">tên thư mục</string>
+    <string name="dock_hint">thêm ứng dụng hoặc thư mục. thanh dock sẽ thay thế các ứng dụng gần đây trên các trang thông thường.</string>
+    <string name="dock_face">thanh dock trên trang này</string>
+    <string name="dock_earlier">di chuyển lùi một vị trí</string>
+    <string name="dock_later">di chuyển tiến một vị trí</string>
+    <string name="dock_edit">tùy chỉnh thanh dock</string>
+    <string name="dock_failed">không thể mở hoặc lưu thanh dock.</string>
+    <string name="dock_duplicate">đã có trên thanh dock</string>
+    <string name="dock_reload">tải lại</string>
+    <string name="dock_conflict">các thay đổi khác đã được lưu. tải lại và bỏ các chỉnh sửa của bạn?</string>
+</resources>

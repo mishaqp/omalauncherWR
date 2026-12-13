@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_title">ドックのお気に入り</string>
+    <string name="dock_show">ドックを表示</string>
+    <string name="dock_new_folder">新しいフォルダ</string>
+    <string name="dock_name">フォルダ名</string>
+    <string name="dock_hint">アプリまたはフォルダを追加します。通常のページでは、最近のアプリの代わりにドックが表示されます。</string>
+    <string name="dock_face">このページのドック</string>
+    <string name="dock_earlier">1 つ前に移動</string>
+    <string name="dock_later">1 つ後ろに移動</string>
+    <string name="dock_edit">ドックをカスタマイズ</string>
+    <string name="dock_failed">ドックを開くか保存する際にエラーが発生しました。</string>
+    <string name="dock_duplicate">すでにドックにあります</string>
+    <string name="dock_reload">再読み込み</string>
+    <string name="dock_conflict">ほかの変更が保存されています。再読み込みして自分の編集内容を破棄しますか？</string>
+</resources>
