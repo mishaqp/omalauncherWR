@@ -233,6 +233,10 @@ class WidgetInstance(
         return Sprite.parse(rows).also { sprites[rows] = it }
     }
 
+    internal var stripUsers by mutableIntStateOf(0)
+    internal var stripHeight by mutableIntStateOf(-1)
+    internal var stripWidth by mutableIntStateOf(-1)
+
     val updates = mutableIntStateOf(0)
     private val jobs = ArrayList<Job>()
     private val reported = HashSet<String>()

@@ -1,6 +1,5 @@
 strip "OML Now" {
   meta { owl: 24; description: "Time, date, battery and launcher settings"; version: "1.0"; license: "MIT"; category: "system" }
-  source s = android.strip
   source now = clock every 1m
   source bat = android.battery
   let power = bat.charging ? green : (bat.level ?? 100) < 20 ? red : accent
@@ -10,7 +9,7 @@ strip "OML Now" {
   Row {
     fill: width; height: 48; align: center; padding: [14, 0, 0, 0]; gap: 8
     background: alpha(background, tileOpacity); frost: tileFrost
-    border: borderWidth; borderColor: s.border; radius: 19 * corners
+    border: borderWidth; borderColor: alpha(muted, 0.4); radius: 19 * corners
     Text { spans: [fmtTime(now, "HH"), {text: ":", color: accent}, fmtTime(now, "mm")]; fontSize: 20; fontWeight: 600; maxLines: 1 }
     Text { text: fmtTime(now, "EEE d MMM"); fontSize: 14; color: muted; weight: 1; maxLines: 1 }
     Row {

@@ -262,6 +262,7 @@ private fun DesktopScreen(
     }
     val locked = runtime.terminals.locked
     val side = homeSide()
+    LaunchedEffect(runtime, side) { runtime.widgets.stripVertical = side != null }
     val railShown = side != null && !panelShown
     if (side != null && railShown && !runtime.terminals.typing) {
         if (runtime.hasNowBar) {

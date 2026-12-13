@@ -36,7 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +61,7 @@ import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.widgets.PanelKind
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.runtime.NotificationDots
 import dev.omalauncher.ui.ClearTextButton
@@ -236,8 +237,11 @@ internal val Runtime.hasNowBar get() = with(widgets.customBars) { !combined && (
 @Composable
 internal fun homeNowRoom(runtime: Runtime) = when {
     !runtime.hasNowBar -> 0.dp
-    runtime.widgets.customBars.now != null && runtime.widgets.nowHeight >= 0 ->
-        with(LocalDensity.current) { runtime.widgets.nowHeight.toDp() }.coerceAtMost(stripMax(false) / 2)
+    runtime.widgets.customBars.now != null -> {
+        val px = runtime.widgets.customBars.now?.stripHeight ?: -1
+        val room = if (px >= 0) with(LocalDensity.current) { px.toDp() } else STUDIO_NOW.dp
+        room.coerceAtMost(stripMax(false) / 2)
+    }
     else -> STUDIO_NOW.dp
 }
 
@@ -250,7 +254,8 @@ internal fun HomeNowBar(runtime: Runtime, state: LauncherState, modifier: Modifi
 @Composable
 internal fun homeStripRoom(runtime: Runtime, vertical: Boolean) = when {
     runtime.widgets.customBars.dock != null -> {
-        val px = if (vertical) runtime.widgets.dockWidth else runtime.widgets.dockHeight
+        val dock = runtime.widgets.customBars.dock
+        val px = (if (vertical) dock?.stripWidth else dock?.stripHeight) ?: -1
         val room = if (px >= 0) with(LocalDensity.current) { px.toDp() } else RecentStripHeight
         room.coerceAtMost(stripMax(vertical))
     }
@@ -286,7 +291,10 @@ internal fun RecentStrip(
 ) {
     val widgets = runtime.widgets
     val custom = if (now) widgets.customBars.now else widgets.customBars.dock
-    if (!now) LaunchedEffect(widgets, vertical) { widgets.stripVertical = vertical }
+    if (custom != null) DisposableEffect(custom) {
+        custom.stripUsers++
+        onDispose { custom.stripUsers-- }
+    }
     val inst = custom ?: widgets.stripInstance()
     val turning = ((inst?.androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool)?.let { it.v != vertical } == true
     if (inst == null || turning) {
@@ -323,10 +331,9 @@ internal fun RecentStrip(
                 .clipToBounds()
                 .onSizeChanged {
                     when {
-                        now -> widgets.nowHeight = it.height
                         custom == null -> widgets.stripMeasured(vertical, if (vertical) it.width else it.height)
-                        vertical -> widgets.dockWidth = it.width
-                        else -> widgets.dockHeight = it.height
+                        vertical -> custom.stripWidth = it.width
+                        else -> custom.stripHeight = it.height
                     }
                 }
                 .then(keys),
@@ -335,12 +342,16 @@ internal fun RecentStrip(
 }
 
 @Composable
-internal fun StripPreview(inst: WidgetInstance) {
+internal fun StripPreview(inst: WidgetInstance, slot: PanelKind?) {
+    val vertical = slot != null && slot != PanelKind.NOW && ((inst.androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool)?.v == true
+    val limit = if (slot == PanelKind.NOW) stripMax(false) / 2 else stripMax(vertical)
     Box(
-        Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(bottom = PromptBarHeight + HomeGap + EdgeGap),
-        contentAlignment = Alignment.BottomCenter,
+        Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(bottom = if (vertical) 0.dp else PromptBarHeight + HomeGap + EdgeGap),
+        contentAlignment = if (vertical) Alignment.CenterEnd else Alignment.BottomCenter,
     ) {
-        WidgetStrip(inst, vertical = false, Modifier.padding(horizontal = EdgeGap).fillMaxWidth())
+        val bar = if (vertical) Modifier.fillMaxHeight().widthIn(max = limit)
+            else Modifier.padding(horizontal = EdgeGap).fillMaxWidth().then(if (slot == null) Modifier else Modifier.heightIn(max = limit))
+        WidgetStrip(inst, vertical, bar)
     }
 }
 

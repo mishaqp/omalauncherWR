@@ -86,7 +86,7 @@ internal class Previews(
                 OwlKind.App -> OwlAppWindow(spec, instance)
                 OwlKind.Panel -> PanelPreview(instance)
                 OwlKind.Keybar -> KeybarPreview(instance)
-                OwlKind.Strip -> StripPreview(instance)
+                OwlKind.Strip -> StripPreview(instance, homePanelKind(spec.file.name))
                 else -> WidgetScreenPanel(spec, instance, onDismiss = {})
             }
         }

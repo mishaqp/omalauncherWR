@@ -549,13 +549,12 @@ class WidgetServices(
         }
     }
 
-    private fun favoriteValues(voice: Boolean): List<Value> {
-        val dock = runtime.dockRecord?.current?.takeIf { it.active } ?: return emptyList()
+    private fun favoriteValues(voice: Boolean): List<Value>? {
+        val dock = runtime.dockRecord?.current?.takeIf { it.active } ?: return null
         return dock.items.mapNotNull { item ->
-            val hit = item.keys.firstNotNullOfOrNull(runtime::resolveStudioApp) ?: return@mapNotNull null
-            val app = appValue(hit, voice)
-            if (!item.folder) app else Obj(
-                app.fields + mapOf(
+            if (!item.folder) return@mapNotNull runtime.resolveStudioApp(item.keys.first())?.let { appValue(it, voice) }
+            Obj(
+                mapOf(
                     "key" to Str(FOLDER_PREFIX + item.keys.first()),
                     "name" to Str(item.title),
                     "label" to Str(item.title),
@@ -564,6 +563,10 @@ class WidgetServices(
                     "actions" to Lst(emptyList()),
                     "paused" to bool(false),
                     "hasIcon" to bool(false),
+                    "dot" to bool(false),
+                    "icon" to Str(""),
+                    "mask" to Str(""),
+                    "score" to Num(0.0),
                 ),
             )
         }
@@ -571,10 +574,8 @@ class WidgetServices(
 
     private fun strip(slot: PanelKind? = null): Value {
         val voice = runtime.voice.canTalk
-        val favorites = if (slot == PanelKind.DOCK || slot == PanelKind.COMBINED) favoriteValues(voice) else emptyList()
-        val apps = favorites.ifEmpty {
-            if (runtime.appsListed) recentApps(runtime, STRIP_APPS).map { appValue(it, voice) } else emptyList()
-        }
+        val favorites = if (slot == PanelKind.DOCK || slot == PanelKind.COMBINED) favoriteValues(voice) else null
+        val apps = favorites ?: if (runtime.appsListed) recentApps(runtime, STRIP_APPS).map { appValue(it, voice) } else emptyList()
         return Obj(
             mapOf(
                 "apps" to Lst(apps),

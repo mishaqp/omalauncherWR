@@ -76,6 +76,13 @@ The override files are `oml-dock.owl`, `oml-now.owl` and `oml-combined.owl` in t
 
 ## Which panels appear
 
+To return to native bars without deleting any panels, switch off custom OWL bars
+in Appearance or set `custom-panels = false` under `[home]` in `style/style.toml`.
+Turn it on again to resume. On a two-page spread the first page with an override
+in layout order selects the shared bar. A horizontal dock can use up to one third
+of the screen height, a summary one sixth, and a vertical rail one quarter of
+the screen width.
+
 1. A page's combined strip takes both slots.
 2. If the page has its own dock or summary, OML uses separate panels. The other slot falls back to its global single panel or the usual launcher setting.
 3. Otherwise the global combined strip takes both slots when present.

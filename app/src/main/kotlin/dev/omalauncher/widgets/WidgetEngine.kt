@@ -301,10 +301,6 @@ class WidgetEngine(
         }
     }
 
-    internal var nowHeight by mutableIntStateOf(-1)
-    internal var dockHeight by mutableIntStateOf(-1)
-    internal var dockWidth by mutableIntStateOf(-1)
-
     var stripVertical by mutableStateOf(false)
 
     private val stripPrefs = LauncherData.prefs(context)
@@ -963,7 +959,7 @@ class WidgetEngine(
         if (spec.kind == OwlKind.Strip) {
             val bars = customBars
             val inst = instance(spec) ?: return false
-            if (bars.now === inst || bars.dock === inst) return true
+            if (bars.now === inst || bars.dock === inst) return inst.stripUsers > 0
             return bars.dock == null && !runtime.dockActive && LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
         }
         if (spec.file.name == openScreen) return true
