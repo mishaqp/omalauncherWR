@@ -71,6 +71,52 @@ class StudioLayoutTest {
         assertTrue(phone.fitsDock(MAX_STUDIO_PINS))
     }
 
+    @Test fun barsKeepAtLeastOneSlotEvenOnEmptyFaces() {
+        for (dock in listOf(false, true)) for (now in listOf(false, true)) {
+            val height = 56 + (if (dock) 56 else 0) + (if (now) 48 else 0)
+            assertFalse(StudioArea(55, height, 1f).fitsBars(0, dock, now))
+            assertFalse(StudioArea(56, height - 1, 1f).fitsBars(0, dock, now))
+            val one = StudioArea(56, height, 1f)
+            assertTrue(one.fitsBars(0, dock, now))
+            assertTrue(one.fitsBars(1, dock, now))
+            assertFalse(one.fitsBars(2, dock, now))
+        }
+    }
+
+    @Test fun barsUseTheIndividualPixelHeightOfEachRowAtFractionalDensity() {
+        val exact = StudioArea(320, 617, 2.85f)
+        assertTrue(exact.fitsBars(4, dock = true, now = true))
+        assertFalse(exact.fitsBars(5, dock = true, now = true))
+        val short = StudioArea(320, 616, 2.85f)
+        assertFalse(short.fitsBars(3, dock = true, now = true))
+        assertTrue(short.fitsBars(4, dock = true, now = false))
+        assertTrue(short.fitsBars(4, dock = false, now = true))
+        assertEquals(short.fitsDock(4), short.fitsBars(4, dock = true, now = false))
+    }
+
+    @Test fun nowAndDockAreIndependentThroughPinEditsAndHistory() {
+        val base = StudioLayout(listOf(first), dock = true)
+        assertFalse(base.now)
+        val both = base.copy(now = true)
+        val edited = both.update(first.copy(size = 48)).copy(dock = false)
+        assertTrue(edited.now)
+        assertTrue(edited.copy(pins = emptyList()).now)
+        val history = StudioHistory(base).edit(both).edit(edited)
+        assertEquals(both, history.undo().current)
+        assertEquals(base, history.undo().undo().current)
+        assertEquals(edited, history.undo().redo().current)
+    }
+
+    @Test fun tightFacesKeepTheirShortcutsThenDockBeforeNow() {
+        val both = StudioLayout(listOf(first, second), dock = true, now = true)
+        val short = StudioArea(112, 112, 1f)
+        assertEquals(StudioBars(true, false), short.bars(both, true))
+        assertEquals(StudioBars(false, true), short.bars(both, false))
+        assertEquals(StudioBars(false, false), StudioArea(112, 90, 1f).bars(both, true))
+        assertEquals(StudioBars(true, true), phone.bars(both, true))
+        assertEquals(StudioBars(false, false), phone.bars(StudioLayout(), true))
+    }
+
     @Test fun dockSettingSurvivesPinEditsAndCanBeUndoneIndependently() {
         val base = StudioLayout(listOf(first))
         assertFalse(base.dock)

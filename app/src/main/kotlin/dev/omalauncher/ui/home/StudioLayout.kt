@@ -6,6 +6,7 @@ import kotlin.math.roundToInt
 
 internal const val MAX_STUDIO_PINS = 32
 internal const val STUDIO_SLOT = 56
+internal const val STUDIO_NOW = 48
 
 internal data class StudioTarget(val screen: Screen, val file: String)
 internal data class StudioPin(
@@ -16,6 +17,7 @@ internal data class StudioLayout(
     val pins: List<StudioPin> = emptyList(),
     val snap: Boolean = false,
     val dock: Boolean = false,
+    val now: Boolean = false,
 ) {
     fun update(pin: StudioPin) = copy(pins = pins.map { if (it.key == pin.key) pin else it })
 }
@@ -33,13 +35,30 @@ internal class StudioHistory(
     fun redo() = if (!canRedo) this else StudioHistory(future.last(), past + current, future.dropLast(1))
 }
 
-internal class StudioArea(val width: Int, val height: Int, density: Float) {
+internal data class StudioBars(val dock: Boolean, val now: Boolean)
+
+internal class StudioArea(val width: Int, val height: Int, private val density: Float) {
     private val slot = (STUDIO_SLOT * density).roundToInt().coerceAtLeast(1)
+    private val nowHeight = (STUDIO_NOW * density).roundToInt()
     val columns = (width / slot).coerceIn(1, 64)
     val rows = (height / slot).coerceIn(1, 64)
     val capacity = if (width < slot || height < slot) 0 else columns * rows
 
-    fun fitsDock(pinCount: Int) = width >= slot && rows > 1 && pinCount <= (rows - 1) * columns
+    fun fitsDock(pinCount: Int) = fitsBars(pinCount, dock = true, now = false)
+
+    private fun remaining(dock: Boolean, now: Boolean) = height - (if (dock) slot else 0) - (if (now) nowHeight else 0)
+
+    fun bars(layout: StudioLayout, dockActive: Boolean): StudioBars {
+        val dock = layout.dock && dockActive && fitsDock(layout.pins.size)
+        return StudioBars(dock, layout.now && fitsBars(layout.pins.size, dock, now = true))
+    }
+
+    fun above(bars: StudioBars) = if (bars.dock || bars.now) StudioArea(width, remaining(bars.dock, bars.now), density) else this
+
+    fun fitsBars(pinCount: Int, dock: Boolean, now: Boolean): Boolean {
+        val availableRows = (remaining(dock, now) / slot).coerceIn(0, 64)
+        return width >= slot && pinCount.coerceAtLeast(1) <= availableRows * columns
+    }
 
     fun position(pin: StudioPin, x: Float, y: Float, snap: Boolean): StudioPin {
         fun value(fraction: Float, pixels: Int, count: Int): Float {

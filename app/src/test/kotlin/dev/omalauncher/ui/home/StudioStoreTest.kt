@@ -40,7 +40,7 @@ class StudioStoreTest {
         assertEquals(restored, store.load(target))
     }
 
-    @Test fun versionOneLoadsBothLayoutsWithDockOffWithoutRewritingTheFile() = runBlocking {
+    @Test fun versionOneLoadsBothLayoutsWithBarsOffWithoutRewritingTheFile() = runBlocking {
         val prior = layout.copy(pins = listOf(pin.copy(size = 48, mono = true)), snap = false)
         val base = store.save(target, StudioRecord(), prior)
         store.save(target, base, layout)
@@ -48,6 +48,8 @@ class StudioStoreTest {
         legacy.getJSONObject("data").apply {
             getJSONObject("current").remove("dock")
             getJSONObject("previous").remove("dock")
+            getJSONObject("current").remove("now")
+            getJSONObject("previous").remove("now")
         }
         val bytes = legacy.toString().encodeToByteArray()
         file.writeBytes(bytes)
@@ -57,13 +59,50 @@ class StudioStoreTest {
         assertEquals(loaded, store.save(target, loaded, loaded.current))
         assertArrayEquals(bytes, file.readBytes())
         val changed = store.save(target, loaded, loaded.current.copy(dock = true))
-        assertEquals(2, JSONObject(file.readText()).getInt("v"))
+        assertEquals(3, JSONObject(file.readText()).getInt("v"))
         assertEquals(layout, changed.previous)
         assertEquals(layout.copy(dock = true), changed.current)
         assertEquals(changed, store.load(target))
         val restored = store.save(target, changed, changed.previous!!)
         assertEquals(layout, restored.current)
         assertEquals(changed.current, store.load(target).previous)
+    }
+
+    @Test fun versionTwoKeepsTheDockInBothSnapshotsAndOnlyUpgradesOnEdit() = runBlocking {
+        val prior = StudioLayout(dock = true)
+        val current = layout.copy(dock = true)
+        val base = store.save(target, StudioRecord(), prior)
+        store.save(target, base, current)
+        val legacy = JSONObject(file.readText()).put("v", 2)
+        legacy.getJSONObject("data").apply {
+            getJSONObject("current").remove("now")
+            getJSONObject("previous").remove("now")
+        }
+        val bytes = legacy.toString().encodeToByteArray()
+        file.writeBytes(bytes)
+        val loaded = store.load(target)
+        assertEquals(current, loaded.current)
+        assertEquals(prior, loaded.previous)
+        assertEquals(loaded, store.save(target, loaded, current))
+        assertArrayEquals(bytes, file.readBytes())
+        val enabled = store.save(target, loaded, current.copy(now = true))
+        assertEquals(3, JSONObject(file.readText()).getInt("v"))
+        assertEquals(current, enabled.previous)
+        assertEquals(current.copy(now = true), store.load(target).current)
+        val restored = store.save(target, enabled, enabled.previous!!)
+        assertEquals(current, restored.current)
+        assertEquals(enabled.current, store.load(target).previous)
+    }
+
+    @Test fun nowWithoutPinsOrDockPersistsOnlyOnTheChosenScreenAndFace() = runBlocking {
+        val nowOnly = StudioLayout(now = true)
+        val saved = store.save(target, StudioRecord(), nowOnly)
+        assertEquals(nowOnly, store.load(target).current)
+        assertFalse(store.load(target.copy(screen = Screen.COVER)).current.now)
+        assertFalse(store.load(target.copy(file = "other.owl")).current.now)
+        val disabled = store.save(target, saved, StudioLayout())
+        assertEquals(nowOnly, disabled.previous)
+        assertEquals(disabled, store.load(target))
     }
 
     @Test fun dockWithoutPinsPersistsOnlyOnTheChosenScreenAndFace() = runBlocking {
@@ -118,7 +157,14 @@ class StudioStoreTest {
         val invalidDock = JSONObject(text).apply {
             getJSONObject("data").getJSONObject("previous").put("dock", "true")
         }
-        for (bad in listOf("", "{", JSONObject(text).put("v", 3).toString(), malformed.toString(), invalidDock.toString(),
+        val invalidNow = JSONObject(text).apply {
+            getJSONObject("data").getJSONObject("previous").put("now", "true")
+        }
+        val missingNow = JSONObject(text).apply {
+            getJSONObject("data").getJSONObject("current").remove("now")
+        }
+        for (bad in listOf("", "{", JSONObject(text).put("v", 4).toString(), malformed.toString(), invalidDock.toString(),
+            invalidNow.toString(), missingNow.toString(),
             text.replace(target.file, "other.owl"), text.replace("main", "cover"))) {
             file.writeText(bad)
             assertThrows(IOException::class.java) { runBlocking { store.load(target) } }
