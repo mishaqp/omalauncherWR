@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · shortcuts</string>
+    <string name="studio_pick">choose an app</string>
+    <string name="studio_no_results">no results</string>
+    <string name="studio_add">add</string>
+    <string name="studio_snap">grid</string>
+    <string name="studio_move_bar">move toolbar</string>
+    <string name="studio_size">size</string>
+    <string name="studio_hint">add a shortcut and drag it into place.</string>
+    <string name="studio_missing">app unavailable</string>
+    <string name="studio_full">no room for another shortcut.</string>
+    <string name="studio_discard">discard changes?</string>
+    <string name="studio_discard_action">discard</string>
+    <string name="studio_load_failed">could not load shortcuts. tap to close.</string>
+    <string name="studio_too_small">enlarge the window to fit all shortcuts.</string>
+    <string name="studio_opacity">opacity</string>
+    <string name="studio_restore">restore previous layout</string>
+    <string name="studio_failed">could not save shortcuts.</string>
+    <string name="studio_changed">layout changed. reopen the editor.</string>
+    <string name="studio_align">line up in a row</string>
+    <string name="studio_color">color</string>
+    <string name="studio_duplicate">this shortcut is already on the page.</string>
+</resources>

@@ -74,6 +74,7 @@ internal fun PagesScreen(
     onDismiss: () -> Unit,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
+    onStudio: (StudioTarget) -> Unit,
 ) {
     val engine = runtime.widgets
     val pages = engine.pages
@@ -122,6 +123,7 @@ internal fun PagesScreen(
                         lifted = lifted,
                         onAgent = onAgent,
                         onShare = onShare,
+                        onStudio = { onStudio(StudioTarget(engine.layout.screen, it.file.name)) },
                         onRemove = { removing = page },
                         modifier =
                                 Modifier
@@ -233,6 +235,7 @@ private fun PageRow(
     lifted: Boolean,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
+    onStudio: (WidgetSpec) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier,
     handle: Modifier,
@@ -264,6 +267,7 @@ private fun PageRow(
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
+                    if (spec.isFace) BracketAction(stringResource(R.string.studio_menu), Palette.accent) { onStudio(spec) }
                     BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
                     BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
                 }

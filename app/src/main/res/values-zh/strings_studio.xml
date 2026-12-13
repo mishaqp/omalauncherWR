@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · 快捷方式</string>
+    <string name="studio_pick">选择应用</string>
+    <string name="studio_no_results">未找到结果</string>
+    <string name="studio_add">添加</string>
+    <string name="studio_snap">网格</string>
+    <string name="studio_move_bar">移动工具栏</string>
+    <string name="studio_size">大小</string>
+    <string name="studio_hint">添加快捷方式并将其拖到所需位置。</string>
+    <string name="studio_missing">应用不可用</string>
+    <string name="studio_full">没有空间添加更多快捷方式。</string>
+    <string name="studio_discard">放弃更改？</string>
+    <string name="studio_discard_action">放弃</string>
+    <string name="studio_load_failed">无法加载快捷方式。点按即可关闭。</string>
+    <string name="studio_too_small">请放大窗口以容纳所有快捷方式。</string>
+    <string name="studio_opacity">不透明度</string>
+    <string name="studio_restore">恢复上次布局</string>
+    <string name="studio_failed">无法保存快捷方式。</string>
+    <string name="studio_changed">布局已更改，请重新打开编辑器。</string>
+    <string name="studio_align">排成一行</string>
+    <string name="studio_color">颜色</string>
+    <string name="studio_duplicate">此快捷方式已在本页。</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · kısayollar</string>
+    <string name="studio_pick">uygulama seç</string>
+    <string name="studio_no_results">sonuç bulunamadı</string>
+    <string name="studio_add">ekle</string>
+    <string name="studio_snap">ızgara</string>
+    <string name="studio_move_bar">çubuğu taşı</string>
+    <string name="studio_size">boyut</string>
+    <string name="studio_hint">Bir kısayol ekle ve istediğin yere sürükle.</string>
+    <string name="studio_missing">uygulama kullanılamıyor</string>
+    <string name="studio_full">Başka bir kısayol için yer yok.</string>
+    <string name="studio_discard">Değişiklikler silinsin mi?</string>
+    <string name="studio_discard_action">kaydetme</string>
+    <string name="studio_load_failed">Kısayollar yüklenemedi. Kapatmak için dokun.</string>
+    <string name="studio_too_small">Tüm kısayolların sığması için pencereyi büyüt.</string>
+    <string name="studio_opacity">opaklık</string>
+    <string name="studio_restore">önceki düzeni geri yükle</string>
+    <string name="studio_failed">Kısayollar kaydedilemedi.</string>
+    <string name="studio_changed">Düzen değişti. Düzenleyiciyi yeniden aç.</string>
+    <string name="studio_align">tek sırada hizala</string>
+    <string name="studio_color">renk</string>
+    <string name="studio_duplicate">Bu kısayol zaten sayfada.</string>
+</resources>

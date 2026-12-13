@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · verknüpfungen</string>
+    <string name="studio_pick">app auswählen</string>
+    <string name="studio_no_results">nichts gefunden</string>
+    <string name="studio_add">hinzufügen</string>
+    <string name="studio_snap">raster</string>
+    <string name="studio_move_bar">leiste verschieben</string>
+    <string name="studio_size">größe</string>
+    <string name="studio_hint">füge eine verknüpfung hinzu und zieh sie an die gewünschte stelle.</string>
+    <string name="studio_missing">app nicht verfügbar</string>
+    <string name="studio_full">kein platz für eine weitere verknüpfung.</string>
+    <string name="studio_discard">änderungen verwerfen?</string>
+    <string name="studio_discard_action">verwerfen</string>
+    <string name="studio_load_failed">verknüpfungen konnten nicht geladen werden. tippe zum schließen.</string>
+    <string name="studio_too_small">vergrößere das fenster, damit alle verknüpfungen hineinpassen.</string>
+    <string name="studio_opacity">deckkraft</string>
+    <string name="studio_restore">vorherige anordnung wiederherstellen</string>
+    <string name="studio_failed">verknüpfungen konnten nicht gespeichert werden.</string>
+    <string name="studio_changed">die anordnung hat sich geändert. öffne den editor erneut.</string>
+    <string name="studio_align">in einer reihe anordnen</string>
+    <string name="studio_color">farbe</string>
+    <string name="studio_duplicate">diese verknüpfung ist schon auf der seite.</string>
+</resources>

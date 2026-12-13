@@ -80,7 +80,7 @@ fun SettingsPages(
         stack.toList().forEachIndexed { i, page ->
             key(page) {
                 CompositionLocalProvider(LocalPanelBack provides if (i == 0) null else ({ close(page) })) {
-                    SettingsPage(runtime, page, stack, homePage, onDismiss = { close(page) })
+                    SettingsPage(runtime, page, stack, homePage, onDismiss = { close(page) }, onClose = onClose)
                 }
             }
         }
@@ -94,6 +94,7 @@ private fun SettingsPage(
     stack: SnapshotStateList<SettingsPage>,
     homePage: Int,
     onDismiss: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val close = onDismiss
     val linuxInstalled = runtime.bootstrap.state.collectAsState().value == LinuxState.Installed && !runtime.linuxStopped
@@ -126,7 +127,10 @@ private fun SettingsPage(
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
-            PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })
+            PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it }) { target ->
+                runtime.requestedStudio = target
+                onClose()
+            }
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
         SettingsPage.Themes -> ThemeCatalogScreen(runtime.themes, onDismiss = close)

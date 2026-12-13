@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -110,6 +112,12 @@ fun HomeMenu(
                 state.show()
             }
         }
+        engine.layout.owner(engine.itemsOn(engine.activePage))?.takeIf { it.isFace }?.let { face ->
+            MenuItem(stringResource(R.string.studio_menu)) {
+                state.homeMenuOpen = false
+                state.studio = StudioRequest(StudioTarget(engine.layout.screen, face.key))
+            }
+        }
         MenuItem(stringResource(R.string.eta_chat_title)) {
             state.homeMenuOpen = false
             runtime.openAiChat(EtaEntryOrigin.Home)
@@ -151,6 +159,7 @@ private fun Menu(
                 .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp)
                 .clickable(enabled = false) {}
                 .holdsKeys()
+                .verticalScroll(rememberScrollState())
                 .padding(8.dp),
         ) { content() }
     }

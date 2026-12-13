@@ -149,6 +149,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME) && state.studio != null) {
+            if (!away) onBackPressedDispatcher.onBackPressed()
+            return
+        }
         val nothingOpen =
             state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
@@ -179,7 +183,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
-        if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
+        if (state.studio == null && event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
         if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · raccourcis</string>
+    <string name="studio_pick">choisir une application</string>
+    <string name="studio_no_results">aucun résultat</string>
+    <string name="studio_add">ajouter</string>
+    <string name="studio_snap">grille</string>
+    <string name="studio_move_bar">déplacer la barre</string>
+    <string name="studio_size">taille</string>
+    <string name="studio_hint">Ajoute un raccourci et fais-le glisser où tu veux.</string>
+    <string name="studio_missing">application indisponible</string>
+    <string name="studio_full">Plus de place pour un autre raccourci.</string>
+    <string name="studio_discard">Abandonner les modifications ?</string>
+    <string name="studio_discard_action">abandonner</string>
+    <string name="studio_load_failed">Impossible de charger les raccourcis. Appuie pour fermer.</string>
+    <string name="studio_too_small">Agrandis la fenêtre pour afficher tous les raccourcis.</string>
+    <string name="studio_opacity">opacité</string>
+    <string name="studio_restore">rétablir la disposition précédente</string>
+    <string name="studio_failed">Impossible d’enregistrer les raccourcis.</string>
+    <string name="studio_changed">La disposition a changé. Rouvre l’éditeur.</string>
+    <string name="studio_align">aligner sur une rangée</string>
+    <string name="studio_color">couleur</string>
+    <string name="studio_duplicate">Ce raccourci est déjà sur la page.</string>
+</resources>

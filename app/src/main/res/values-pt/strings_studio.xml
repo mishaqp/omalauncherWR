@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · atalhos</string>
+    <string name="studio_pick">escolher aplicativo</string>
+    <string name="studio_no_results">nenhum resultado</string>
+    <string name="studio_add">adicionar</string>
+    <string name="studio_snap">grade</string>
+    <string name="studio_move_bar">mover barra</string>
+    <string name="studio_size">tamanho</string>
+    <string name="studio_hint">Adicione um atalho e arraste-o para onde quiser.</string>
+    <string name="studio_missing">aplicativo indisponível</string>
+    <string name="studio_full">Não há espaço para outro atalho.</string>
+    <string name="studio_discard">Descartar alterações?</string>
+    <string name="studio_discard_action">descartar</string>
+    <string name="studio_load_failed">Não foi possível carregar os atalhos. Toque para fechar.</string>
+    <string name="studio_too_small">Aumente a janela para acomodar todos os atalhos.</string>
+    <string name="studio_opacity">opacidade</string>
+    <string name="studio_restore">restaurar disposição anterior</string>
+    <string name="studio_failed">Não foi possível salvar os atalhos.</string>
+    <string name="studio_changed">A disposição mudou. Abra o editor novamente.</string>
+    <string name="studio_align">alinhar em uma linha</string>
+    <string name="studio_color">cor</string>
+    <string name="studio_duplicate">Este atalho já está na página.</string>
+</resources>

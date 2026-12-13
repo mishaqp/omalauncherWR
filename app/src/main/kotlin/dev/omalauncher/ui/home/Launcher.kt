@@ -296,6 +296,7 @@ private fun DesktopScreen(
     }
 
     HomeMenu(runtime, state)
+    state.studio?.let { StudioEditor(runtime, state, it) }
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · ярлыки</string>
+    <string name="studio_pick">Выбери приложение</string>
+    <string name="studio_no_results">Ничего не найдено</string>
+    <string name="studio_add">Добавить</string>
+    <string name="studio_snap">Сетка</string>
+    <string name="studio_move_bar">Переместить панель</string>
+    <string name="studio_size">Размер</string>
+    <string name="studio_hint">Добавь ярлык и перетащи его на нужное место.</string>
+    <string name="studio_missing">Приложение недоступно</string>
+    <string name="studio_full">Нет места для ещё одного ярлыка.</string>
+    <string name="studio_discard">Отменить изменения?</string>
+    <string name="studio_discard_action">Не сохранять</string>
+    <string name="studio_load_failed">Не удалось открыть ярлыки. Коснись, чтобы закрыть.</string>
+    <string name="studio_too_small">Увеличь окно, чтобы разместить все ярлыки.</string>
+    <string name="studio_opacity">Непрозрачность</string>
+    <string name="studio_restore">Вернуть предыдущую раскладку</string>
+    <string name="studio_failed">Не удалось сохранить ярлыки.</string>
+    <string name="studio_changed">Раскладка изменилась. Открой редактор заново.</string>
+    <string name="studio_align">Выровнять в ряд</string>
+    <string name="studio_color">Цвет</string>
+    <string name="studio_duplicate">Этот ярлык уже на странице.</string>
+</resources>

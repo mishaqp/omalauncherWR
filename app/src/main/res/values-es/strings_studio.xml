@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · accesos directos</string>
+    <string name="studio_pick">elegir aplicación</string>
+    <string name="studio_no_results">sin resultados</string>
+    <string name="studio_add">añadir</string>
+    <string name="studio_snap">cuadrícula</string>
+    <string name="studio_move_bar">mover barra</string>
+    <string name="studio_size">tamaño</string>
+    <string name="studio_hint">Añade un acceso directo y arrástralo adonde quieras.</string>
+    <string name="studio_missing">aplicación no disponible</string>
+    <string name="studio_full">No hay espacio para otro acceso directo.</string>
+    <string name="studio_discard">¿Descartar cambios?</string>
+    <string name="studio_discard_action">descartar</string>
+    <string name="studio_load_failed">No se pudieron cargar los accesos directos. Toca para cerrar.</string>
+    <string name="studio_too_small">Amplía la ventana para que quepan todos los accesos directos.</string>
+    <string name="studio_opacity">opacidad</string>
+    <string name="studio_restore">restaurar la distribución anterior</string>
+    <string name="studio_failed">No se pudieron guardar los accesos directos.</string>
+    <string name="studio_changed">La distribución ha cambiado. Vuelve a abrir el editor.</string>
+    <string name="studio_align">alinear en una fila</string>
+    <string name="studio_color">color</string>
+    <string name="studio_duplicate">Este acceso directo ya está en la página.</string>
+</resources>

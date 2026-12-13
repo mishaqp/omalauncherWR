@@ -6,6 +6,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import android.app.WallpaperManager
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
@@ -155,7 +157,38 @@ fun HomeScreen(
     }
 
     val terminals = runtime.terminals
-    val editing = state.editing != null || arrange.folder != null
+    val studioPage = runtime.requestedStudio
+    val context = LocalContext.current
+    LaunchedEffect(studioPage, engine.loaded, screen, engine.layout.screen, showPage, slots) {
+        if (studioPage == null || !engine.loaded || engine.layout.screen != screen || showPage != null) return@LaunchedEffect
+        val index = slots.indexOfFirst { slot -> slot.any { faceOn(it)?.key == studioPage.file } }
+        if (screen == studioPage.screen && index >= 0 && state.studio == null) {
+            state.closeNow()
+            state.closePull()
+            state.closeScreens()
+            engine.openScreen = null
+            pager.scrollToPage(index)
+            val ready = withTimeoutOrNull(2_000) {
+                snapshotFlow {
+                    pager.currentPage == index && engine.layout.screen == studioPage.screen &&
+                        engine.activePage in currentSlots.getOrNull(index).orEmpty() && faceOn(engine.activePage)?.key == studioPage.file
+                }.first { it }
+            }
+            if (ready == true && runtime.requestedStudio == studioPage && state.studio == null) state.studio = StudioRequest(studioPage)
+        }
+        if (runtime.requestedStudio == studioPage) {
+            if (state.studio?.target != studioPage) Toast.makeText(context, R.string.studio_changed, Toast.LENGTH_SHORT).show()
+            runtime.requestedStudio = null
+        }
+    }
+    LaunchedEffect(state.studio) {
+        if (state.studio != null) {
+            state.editing = null
+            arrange.folder = null
+            terminals.deactivate()
+        }
+    }
+    val editing = state.editing != null || arrange.folder != null || state.studio != null
     SideEffect { terminals.editing = editing }
     // A BackHandler composed later takes Back first.
     BackHandler(enabled = terminals.locked) { terminals.unlock() }
@@ -170,7 +203,8 @@ fun HomeScreen(
         if (arrange.folder == null && engine.shortcuts.items.any { it.key == state.editing && it.folder != null }) state.editing = null
     }
     LaunchedEffect(engine) {
-        engine.launcherAction = { action ->
+        engine.launcherAction = action@{ action ->
+            if (state.studio != null) return@action
             when (action) {
                 // "themes" from before the screen was style; widgets still send it.
                 "style", "themes" -> state.show(SettingsPage.Style)
@@ -673,6 +707,9 @@ private fun HomeTile(
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
                 onDiagnose = { runtime.diagnoseOwlWidget(item.spec) },
             )
+            if (item.isFace && !typing && arrange.carry == null) {
+                StudioShortcuts(runtime, state, StudioTarget(engine.layout.screen, item.key))
+            }
         }
         is Shortcut ->
             ShortcutTile(

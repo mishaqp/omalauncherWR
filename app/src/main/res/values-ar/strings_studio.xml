@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · الاختصارات</string>
+    <string name="studio_pick">اختر تطبيقًا</string>
+    <string name="studio_no_results">لا توجد نتائج</string>
+    <string name="studio_add">إضافة</string>
+    <string name="studio_snap">الشبكة</string>
+    <string name="studio_move_bar">نقل شريط الأدوات</string>
+    <string name="studio_size">الحجم</string>
+    <string name="studio_hint">أضف اختصارًا واسحبه إلى المكان المطلوب.</string>
+    <string name="studio_missing">التطبيق غير متاح</string>
+    <string name="studio_full">لا توجد مساحة لاختصار آخر.</string>
+    <string name="studio_discard">هل تريد تجاهل التغييرات؟</string>
+    <string name="studio_discard_action">تجاهل</string>
+    <string name="studio_load_failed">تعذّر تحميل الاختصارات. انقر للإغلاق.</string>
+    <string name="studio_too_small">كبّر النافذة لتتّسع لجميع الاختصارات.</string>
+    <string name="studio_opacity">العتامة</string>
+    <string name="studio_restore">استعادة التخطيط السابق</string>
+    <string name="studio_failed">تعذّر حفظ الاختصارات.</string>
+    <string name="studio_changed">تغيّر التخطيط. افتح المحرر من جديد.</string>
+    <string name="studio_align">محاذاة في صف واحد</string>
+    <string name="studio_color">اللون</string>
+    <string name="studio_duplicate">هذا الاختصار موجود على الصفحة بالفعل.</string>
+</resources>

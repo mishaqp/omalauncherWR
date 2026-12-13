@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · 바로가기</string>
+    <string name="studio_pick">앱 선택</string>
+    <string name="studio_no_results">검색 결과 없음</string>
+    <string name="studio_add">추가</string>
+    <string name="studio_snap">격자</string>
+    <string name="studio_move_bar">도구 모음 이동</string>
+    <string name="studio_size">크기</string>
+    <string name="studio_hint">바로가기를 추가하고 원하는 위치로 드래그하세요.</string>
+    <string name="studio_missing">앱을 사용할 수 없음</string>
+    <string name="studio_full">바로가기를 추가할 공간이 없습니다.</string>
+    <string name="studio_discard">변경사항을 삭제할까요?</string>
+    <string name="studio_discard_action">저장 안 함</string>
+    <string name="studio_load_failed">바로가기를 불러오지 못했습니다. 탭하여 닫으세요.</string>
+    <string name="studio_too_small">모든 바로가기가 들어가도록 창을 키우세요.</string>
+    <string name="studio_opacity">불투명도</string>
+    <string name="studio_restore">이전 배치 복원</string>
+    <string name="studio_failed">바로가기를 저장하지 못했습니다.</string>
+    <string name="studio_changed">배치가 변경되었습니다. 편집기를 다시 여세요.</string>
+    <string name="studio_align">한 줄로 정렬</string>
+    <string name="studio_color">색상</string>
+    <string name="studio_duplicate">이 바로가기는 이미 페이지에 있습니다.</string>
+</resources>

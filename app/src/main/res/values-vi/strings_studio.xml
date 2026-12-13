@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · lối tắt</string>
+    <string name="studio_pick">chọn ứng dụng</string>
+    <string name="studio_no_results">không tìm thấy kết quả</string>
+    <string name="studio_add">thêm</string>
+    <string name="studio_snap">lưới</string>
+    <string name="studio_move_bar">di chuyển thanh công cụ</string>
+    <string name="studio_size">kích thước</string>
+    <string name="studio_hint">Thêm lối tắt rồi kéo đến vị trí bạn muốn.</string>
+    <string name="studio_missing">ứng dụng không khả dụng</string>
+    <string name="studio_full">Không còn chỗ để thêm lối tắt.</string>
+    <string name="studio_discard">Bỏ thay đổi?</string>
+    <string name="studio_discard_action">không lưu</string>
+    <string name="studio_load_failed">Không thể tải lối tắt. Nhấn để đóng.</string>
+    <string name="studio_too_small">Phóng to cửa sổ để hiển thị tất cả lối tắt.</string>
+    <string name="studio_opacity">độ đục</string>
+    <string name="studio_restore">khôi phục bố cục trước</string>
+    <string name="studio_failed">Không thể lưu lối tắt.</string>
+    <string name="studio_changed">Bố cục đã thay đổi. Hãy mở lại trình chỉnh sửa.</string>
+    <string name="studio_align">xếp thành một hàng</string>
+    <string name="studio_color">màu</string>
+    <string name="studio_duplicate">Lối tắt này đã có trên trang.</string>
+</resources>

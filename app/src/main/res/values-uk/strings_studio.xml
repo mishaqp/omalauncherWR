@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · ярлики</string>
+    <string name="studio_pick">Вибери застосунок</string>
+    <string name="studio_no_results">Нічого не знайдено</string>
+    <string name="studio_add">Додати</string>
+    <string name="studio_snap">Сітка</string>
+    <string name="studio_move_bar">Перемістити панель</string>
+    <string name="studio_size">Розмір</string>
+    <string name="studio_hint">Додай ярлик і перетягни його в потрібне місце.</string>
+    <string name="studio_missing">Застосунок недоступний</string>
+    <string name="studio_full">Немає місця для ще одного ярлика.</string>
+    <string name="studio_discard">Скасувати зміни?</string>
+    <string name="studio_discard_action">Не зберігати</string>
+    <string name="studio_load_failed">Не вдалося відкрити ярлики. Торкнися, щоб закрити.</string>
+    <string name="studio_too_small">Збільш вікно, щоб умістити всі ярлики.</string>
+    <string name="studio_opacity">Непрозорість</string>
+    <string name="studio_restore">Відновити попереднє розташування</string>
+    <string name="studio_failed">Не вдалося зберегти ярлики.</string>
+    <string name="studio_changed">Розташування змінилося. Відкрий редактор знову.</string>
+    <string name="studio_align">Вирівняти в ряд</string>
+    <string name="studio_color">Колір</string>
+    <string name="studio_duplicate">Цей ярлик уже є на сторінці.</string>
+</resources>

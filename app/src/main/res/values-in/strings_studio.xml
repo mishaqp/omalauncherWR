@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · pintasan</string>
+    <string name="studio_pick">pilih aplikasi</string>
+    <string name="studio_no_results">tidak ada hasil</string>
+    <string name="studio_add">tambah</string>
+    <string name="studio_snap">kisi</string>
+    <string name="studio_move_bar">pindahkan bilah alat</string>
+    <string name="studio_size">ukuran</string>
+    <string name="studio_hint">Tambahkan pintasan dan seret ke posisi yang diinginkan.</string>
+    <string name="studio_missing">aplikasi tidak tersedia</string>
+    <string name="studio_full">Tidak ada ruang untuk pintasan lain.</string>
+    <string name="studio_discard">Buang perubahan?</string>
+    <string name="studio_discard_action">jangan simpan</string>
+    <string name="studio_load_failed">Gagal memuat pintasan. Ketuk untuk menutup.</string>
+    <string name="studio_too_small">Perbesar jendela agar semua pintasan muat.</string>
+    <string name="studio_opacity">opasitas</string>
+    <string name="studio_restore">pulihkan tata letak sebelumnya</string>
+    <string name="studio_failed">Gagal menyimpan pintasan.</string>
+    <string name="studio_changed">Tata letak berubah. Buka kembali editor.</string>
+    <string name="studio_align">sejajarkan dalam satu baris</string>
+    <string name="studio_color">warna</string>
+    <string name="studio_duplicate">Pintasan ini sudah ada di halaman.</string>
+</resources>

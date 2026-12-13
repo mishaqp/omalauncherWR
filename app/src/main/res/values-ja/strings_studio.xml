@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · ショートカット</string>
+    <string name="studio_pick">アプリを選択</string>
+    <string name="studio_no_results">見つかりませんでした</string>
+    <string name="studio_add">追加</string>
+    <string name="studio_snap">グリッド</string>
+    <string name="studio_move_bar">ツールバーを移動</string>
+    <string name="studio_size">サイズ</string>
+    <string name="studio_hint">ショートカットを追加し、好きな場所にドラッグしてください。</string>
+    <string name="studio_missing">アプリを利用できません</string>
+    <string name="studio_full">ショートカットを追加するスペースがありません。</string>
+    <string name="studio_discard">変更を破棄しますか？</string>
+    <string name="studio_discard_action">破棄</string>
+    <string name="studio_load_failed">ショートカットを読み込めませんでした。タップして閉じてください。</string>
+    <string name="studio_too_small">すべてのショートカットが収まるようにウィンドウを広げてください。</string>
+    <string name="studio_opacity">不透明度</string>
+    <string name="studio_restore">前の配置に戻す</string>
+    <string name="studio_failed">ショートカットを保存できませんでした。</string>
+    <string name="studio_changed">配置が変更されました。エディタを開き直してください。</string>
+    <string name="studio_align">横一列に並べる</string>
+    <string name="studio_color">色</string>
+    <string name="studio_duplicate">このショートカットはすでにページにあります。</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · skróty</string>
+    <string name="studio_pick">wybierz aplikację</string>
+    <string name="studio_no_results">brak wyników</string>
+    <string name="studio_add">dodaj</string>
+    <string name="studio_snap">siatka</string>
+    <string name="studio_move_bar">przenieś pasek</string>
+    <string name="studio_size">rozmiar</string>
+    <string name="studio_hint">Dodaj skrót i przeciągnij go w wybrane miejsce.</string>
+    <string name="studio_missing">aplikacja niedostępna</string>
+    <string name="studio_full">Brak miejsca na kolejny skrót.</string>
+    <string name="studio_discard">Odrzucić zmiany?</string>
+    <string name="studio_discard_action">odrzuć</string>
+    <string name="studio_load_failed">Nie udało się wczytać skrótów. Dotknij, aby zamknąć.</string>
+    <string name="studio_too_small">Powiększ okno, aby zmieścić wszystkie skróty.</string>
+    <string name="studio_opacity">nieprzezroczystość</string>
+    <string name="studio_restore">przywróć poprzedni układ</string>
+    <string name="studio_failed">Nie udało się zapisać skrótów.</string>
+    <string name="studio_changed">Układ się zmienił. Otwórz edytor ponownie.</string>
+    <string name="studio_align">ustaw w jednym rzędzie</string>
+    <string name="studio_color">kolor</string>
+    <string name="studio_duplicate">Ten skrót jest już na stronie.</string>
+</resources>

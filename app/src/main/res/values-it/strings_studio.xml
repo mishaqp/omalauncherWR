@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · scorciatoie</string>
+    <string name="studio_pick">scegli un’app</string>
+    <string name="studio_no_results">nessun risultato</string>
+    <string name="studio_add">aggiungi</string>
+    <string name="studio_snap">griglia</string>
+    <string name="studio_move_bar">sposta la barra</string>
+    <string name="studio_size">dimensione</string>
+    <string name="studio_hint">Aggiungi una scorciatoia e trascinala dove vuoi.</string>
+    <string name="studio_missing">app non disponibile</string>
+    <string name="studio_full">Non c’è spazio per un’altra scorciatoia.</string>
+    <string name="studio_discard">Annullare le modifiche?</string>
+    <string name="studio_discard_action">non salvare</string>
+    <string name="studio_load_failed">Impossibile caricare le scorciatoie. Tocca per chiudere.</string>
+    <string name="studio_too_small">Allarga la finestra per farci stare tutte le scorciatoie.</string>
+    <string name="studio_opacity">opacità</string>
+    <string name="studio_restore">ripristina la disposizione precedente</string>
+    <string name="studio_failed">Impossibile salvare le scorciatoie.</string>
+    <string name="studio_changed">La disposizione è cambiata. Riapri l’editor.</string>
+    <string name="studio_align">allinea su una riga</string>
+    <string name="studio_color">colore</string>
+    <string name="studio_duplicate">Questa scorciatoia è già sulla pagina.</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">OML Studio</string>
+    <string name="studio_menu">OML Studio · میان‌برها</string>
+    <string name="studio_pick">یک برنامه انتخاب کن</string>
+    <string name="studio_no_results">نتیجه‌ای پیدا نشد</string>
+    <string name="studio_add">افزودن</string>
+    <string name="studio_snap">شبکه</string>
+    <string name="studio_move_bar">جابه‌جایی نوار ابزار</string>
+    <string name="studio_size">اندازه</string>
+    <string name="studio_hint">یک میان‌بر اضافه کن و آن را به جای دلخواه بکش.</string>
+    <string name="studio_missing">برنامه در دسترس نیست</string>
+    <string name="studio_full">فضایی برای میان‌بر دیگری نیست.</string>
+    <string name="studio_discard">تغییرات کنار گذاشته شوند؟</string>
+    <string name="studio_discard_action">ذخیره نکردن</string>
+    <string name="studio_load_failed">میان‌برها بارگیری نشدند. برای بستن ضربه بزن.</string>
+    <string name="studio_too_small">پنجره را بزرگ‌تر کن تا همهٔ میان‌برها جا شوند.</string>
+    <string name="studio_opacity">ماتی</string>
+    <string name="studio_restore">بازیابی چیدمان قبلی</string>
+    <string name="studio_failed">ذخیرهٔ میان‌برها انجام نشد.</string>
+    <string name="studio_changed">چیدمان تغییر کرده است. ویرایشگر را دوباره باز کن.</string>
+    <string name="studio_align">چیدن در یک ردیف</string>
+    <string name="studio_color">رنگ</string>
+    <string name="studio_duplicate">این میان‌بر از قبل در صفحه است.</string>
+</resources>
