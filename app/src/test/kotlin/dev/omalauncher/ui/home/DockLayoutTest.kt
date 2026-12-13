@@ -47,6 +47,57 @@ class DockLayoutTest {
         assertTrue(work in layout)
     }
 
+    @Test fun movingIntoAFolderAndBackKeepsKeysInOrderAndDoesNotMutateTheSource() {
+        val original = layout.copy(enabled = true)
+        val grouped = original.transfer(app, 1)
+        assertEquals(listOf(DockItem("Работа", listOf(work, "l:mail", app)), original.items[2]), grouped.items)
+        assertTrue(grouped.enabled)
+        assertEquals(app, original.items.first().keys.single())
+        val ungrouped = grouped.transfer(work, null)
+        assertEquals(listOf("l:mail", app), ungrouped.items.first().keys)
+        assertEquals(DockItem("", listOf(work)), ungrouped.items.last())
+        assertEquals(3, ungrouped.items.size)
+        assertEquals(original.items.flatMap { it.keys }.sorted(), ungrouped.items.flatMap { it.keys }.sorted())
+        ungrouped.validate()
+    }
+
+    @Test fun movingBetweenFoldersUsesTheOriginalDestinationEvenWhenTheFirstFolderDisappears() {
+        val two = layout.addFolder("Работа", "s:app#chat")
+        val first = two.transfer(work, 3)
+        assertEquals(listOf("l:mail"), first.items[1].keys)
+        assertEquals(listOf("s:app#chat", work), first.items[3].keys)
+        val merged = first.transfer("l:mail", 3)
+        assertEquals(listOf(two.items[0], two.items[2], DockItem("Работа", listOf("s:app#chat", work, "l:mail"))), merged.items)
+        assertEquals(layout.addToFolder(1, "s:app#chat"), two.transfer("s:app#chat", 1))
+        assertFalse(merged.enabled)
+        merged.validate()
+    }
+
+    @Test fun invalidDestinationsMissingOrConflictingKeysNeverRemoveTheOriginal() {
+        assertSame(layout, layout.transfer(app, null))
+        assertSame(layout, layout.transfer(work, 1))
+        assertSame(layout, layout.transfer("l:missing", 1))
+        for (invalid in listOf(-1, 0, 2, 3)) assertSame(layout, layout.transfer(work, invalid))
+        val conflict = layout.copy(items = layout.items + DockItem("Дубль", listOf(app)))
+        assertSame(conflict, conflict.transfer(app, 1))
+        assertSame(conflict, conflict.transfer(app, 3))
+    }
+
+    @Test fun fullDestinationsKeepTheSourceButTheLastAppCanReplaceItsFolderInPlace() {
+        var full = layout.addFolder("Чаты", "s:app#chat")
+        for (i in full.items.size until MAX_DOCK_ITEMS) full = full.add("o:$i.owl")
+        assertSame(full, full.transfer(work, null))
+        val extracted = full.transfer("s:app#chat", null)
+        assertEquals(MAX_DOCK_ITEMS, extracted.items.size)
+        assertEquals(DockItem("", listOf("s:app#chat")), extracted.items[3])
+        assertEquals(full.items.last(), extracted.items.last())
+        for (i in full.items[1].keys.size until MAX_FOLDER_APPS) full = full.addToFolder(1, "l:$i")
+        assertSame(full, full.transfer("s:app#chat", 1))
+        assertSame(full, full.transfer(app, 1))
+        assertEquals(listOf("s:app#chat", work), full.transfer(work, 3).items[3].keys)
+        extracted.validate()
+    }
+
     @Test fun invalidInputAndStaleIndicesAreNoOps() {
         for (invalid in listOf("", " ", "bad", "l:", "a: ", "x:foo", "l:" + "x".repeat(2047))) {
             assertSame(layout, layout.add(invalid))

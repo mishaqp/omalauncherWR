@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">verschieben nach…</string>
+    <string name="dock_move_root">ins dock</string>
+    <string name="dock_full">keine freien plätze</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">Переместить в…</string>
+    <string name="dock_move_root">В док</string>
+    <string name="dock_full">Нет свободных мест</string>
+</resources>

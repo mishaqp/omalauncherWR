@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">انتقال به…</string>
+    <string name="dock_move_root">به داک</string>
+    <string name="dock_full">جای خالی نیست</string>
+</resources>

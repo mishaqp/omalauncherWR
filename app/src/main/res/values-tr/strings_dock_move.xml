@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">şuraya taşı…</string>
+    <string name="dock_move_root">dock’a</string>
+    <string name="dock_full">boş yer yok</string>
+</resources>

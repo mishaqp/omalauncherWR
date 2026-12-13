@@ -47,6 +47,24 @@ internal data class DockLayout(val enabled: Boolean = false, val items: List<Doc
         return replace(index, item.copy(keys = item.keys.moved(from, to)))
     }
 
+    fun transfer(key: String, destination: Int?): DockLayout {
+        val source = items.indices.singleOrNull { key in items[it].keys } ?: return this
+        val origin = items[source]
+        if (source == destination || origin.keys.count { it == key } != 1) return this
+        val next = if (destination == null) {
+            if (!origin.folder) return this
+            val shortcut = DockItem("", listOf(key))
+            if (origin.keys.size == 1) return replace(source, shortcut)
+            if (items.size >= MAX_DOCK_ITEMS) return this
+            copy(items = items + shortcut)
+        } else {
+            val target = folderAt(destination) ?: return this
+            if (target.keys.size >= MAX_FOLDER_APPS) return this
+            replace(destination, target.copy(keys = target.keys + key))
+        }
+        return if (origin.folder) next.removeFromFolder(source, origin.keys.indexOf(key)) else next.remove(source)
+    }
+
     fun removeFromFolder(index: Int, at: Int): DockLayout {
         val item = folderAt(index) ?: return this
         if (at !in item.keys.indices) return this

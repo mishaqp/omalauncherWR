@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">نقل إلى…</string>
+    <string name="dock_move_root">إلى الشريط السفلي</string>
+    <string name="dock_full">لا توجد أماكن شاغرة</string>
+</resources>

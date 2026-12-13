@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.DialogFrame
@@ -59,6 +64,7 @@ private class DockDraft(val base: DockRecord) {
     val folder get() = folderIndex?.let { layout.items.getOrNull(it) }
     val changed get() = layout != base.current
     var picker by mutableStateOf<DockPick?>(null)
+    var moving by mutableStateOf<String?>(null)
     var naming by mutableStateOf(false)
     var removeFolder by mutableStateOf<Int?>(null)
     var discard by mutableStateOf(false)
@@ -68,6 +74,18 @@ private class DockDraft(val base: DockRecord) {
     fun edit(next: DockLayout) {
         layout = next
         error = null
+    }
+
+    fun transfer(key: String, from: DockLayout, destination: Int?) {
+        if (moving != key) return
+        moving = null
+        val next = if (layout === from) layout.transfer(key, destination) else layout
+        if (next === layout) {
+            error = R.string.dock_failed
+            return
+        }
+        if (folder?.keys?.size == 1) folderIndex = null
+        edit(next)
     }
 
     fun pick(key: String) {
@@ -168,6 +186,7 @@ internal fun DockEditor(runtime: Runtime, state: LauncherState) {
         }
     }
     if (current.picker != null) StudioAppPicker(runtime, current::pick) { current.picker = null }
+    current.moving?.let { DockMoveDialog(runtime, current, it) }
     if (current.naming) DockNameDialog(current)
     if (current.discard) ConfirmDialog(
         stringResource(R.string.studio_discard), stringResource(R.string.editor_save_confirm_message),
@@ -203,6 +222,7 @@ private fun DockPanel(runtime: Runtime, draft: DockDraft, back: () -> Unit, save
     val title = folder?.title ?: stringResource(R.string.dock_title)
     val count = folder?.keys?.size ?: layout.items.size
     val limit = if (folder == null) MAX_DOCK_ITEMS else MAX_FOLDER_APPS
+    val hasFolders = layout.items.any { it.folder }
     OverlayPanel(
         if (draft.changed) stringResource(R.string.editor_title_unsaved, title) else title,
         back,
@@ -245,6 +265,7 @@ private fun DockPanel(runtime: Runtime, draft: DockDraft, back: () -> Unit, save
                         move = { to ->
                             draft.edit(if (parent == null) layout.move(i, to) else layout.moveInFolder(parent, i, to))
                         },
+                        transfer = if (entry.folder || !hasFolders) null else ({ draft.moving = entry.keys.first() }),
                         remove = {
                             when {
                                 entry.folder -> draft.removeFolder = i
@@ -267,7 +288,8 @@ private fun DockPanel(runtime: Runtime, draft: DockDraft, back: () -> Unit, save
 
 @Composable
 private fun DockEntryRow(
-    runtime: Runtime, entry: DockItem, index: Int, count: Int, open: () -> Unit, move: (Int) -> Unit, remove: () -> Unit,
+    runtime: Runtime, entry: DockItem, index: Int, count: Int, open: () -> Unit, move: (Int) -> Unit,
+    transfer: (() -> Unit)?, remove: () -> Unit,
 ) {
     val app = if (entry.folder) null else studioApp(runtime, entry.keys.first())
     val label = when {
@@ -275,9 +297,31 @@ private fun DockEntryRow(
         app != null -> app.spoken
         else -> stringResource(R.string.studio_missing)
     }
-    Row(Modifier.card(padding = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    ActionsRow(Modifier.card(padding = 4.dp), actions = {
+        if (transfer != null) Image(
+            Icons.Folder, stringResource(R.string.dock_move_to),
+            Modifier.size(48.dp).clip(LauncherStyle.shape(16.dp))
+                .clickable(role = Role.Button, onClick = transfer).padding(13.dp),
+            colorFilter = ColorFilter.tint(Palette.accent),
+        )
+        for (delta in listOf(-1, 1)) {
+            val enabled = index + delta in 0 until count
+            Image(
+                Icons.Chevron, stringResource(if (delta < 0) R.string.dock_earlier else R.string.dock_later),
+                Modifier.size(48.dp).clip(LauncherStyle.shape(16.dp))
+                    .clickable(enabled = enabled, role = Role.Button) { move(index + delta) }
+                    .padding(14.dp).rotate(if (delta < 0) 0f else 180f),
+                colorFilter = ColorFilter.tint(if (enabled) Palette.foreground else Palette.muted.copy(alpha = .35f)),
+            )
+        }
+        Image(
+            Icons.Close, stringResource(R.string.home_remove),
+            Modifier.size(48.dp).clip(LauncherStyle.shape(16.dp)).clickable(role = Role.Button, onClick = remove).padding(14.dp),
+            colorFilter = ColorFilter.tint(Palette.red),
+        )
+    }) {
         Row(
-            Modifier.weight(1f).clip(LauncherStyle.shape(12.dp))
+            Modifier.widthIn(min = 150.dp).clip(LauncherStyle.shape(12.dp))
                 .clickable(onClickLabel = stringResource(if (entry.folder) R.string.store_open else R.string.style_replace), onClick = open)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -295,21 +339,43 @@ private fun DockEntryRow(
                 BasicText(detail, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        for (delta in listOf(-1, 1)) {
-            val enabled = index + delta in 0 until count
-            Image(
-                Icons.Chevron, stringResource(if (delta < 0) R.string.dock_earlier else R.string.dock_later),
-                Modifier.size(48.dp).clip(LauncherStyle.shape(16.dp))
-                    .clickable(enabled = enabled, role = Role.Button) { move(index + delta) }
-                    .padding(14.dp).rotate(if (delta < 0) 0f else 180f),
-                colorFilter = ColorFilter.tint(if (enabled) Palette.foreground else Palette.muted.copy(alpha = .35f)),
-            )
+    }
+}
+
+@Composable
+private fun DockMoveDialog(runtime: Runtime, draft: DockDraft, key: String) {
+    val layout = remember(key) { draft.layout }
+    val parent = draft.folderIndex
+    val close = { draft.moving = null }
+    DialogFrame(close) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BasicText(stringResource(R.string.dock_move_to), style = Mono.copy(fontSize = TextSize.Title))
+            BasicText(studioApp(runtime, key)?.spoken ?: key.substringAfter(':'), style = Mono.copy(color = Palette.muted))
+            if (parent != null) {
+                val space = layout.items.size < MAX_DOCK_ITEMS || layout.items.getOrNull(parent)?.keys?.size == 1
+                DockDestination(stringResource(R.string.dock_move_root), space) { draft.transfer(key, layout, null) }
+            }
+            layout.items.forEachIndexed { index, item ->
+                if (item.folder && index != parent) {
+                    DockDestination("${index + 1}. ${item.title}", item.keys.size < MAX_FOLDER_APPS) {
+                        draft.transfer(key, layout, index)
+                    }
+                }
+            }
+            BracketAction(stringResource(R.string.files_cancel), Palette.muted, Modifier.align(Alignment.End), onClick = close)
         }
-        Image(
-            Icons.Close, stringResource(R.string.home_remove),
-            Modifier.size(48.dp).clip(LauncherStyle.shape(16.dp)).clickable(role = Role.Button, onClick = remove).padding(14.dp),
-            colorFilter = ColorFilter.tint(Palette.red),
-        )
+    }
+}
+
+@Composable
+private fun DockDestination(title: String, available: Boolean, choose: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(LauncherStyle.shape(12.dp))
+            .clickable(enabled = available, role = Role.Button, onClick = choose).heightIn(min = 48.dp).padding(8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BasicText(title, style = Mono.copy(color = if (available) Palette.accent else Palette.muted, fontSize = TextSize.Item))
+        if (!available) BasicText(stringResource(R.string.dock_full), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     }
 }
 

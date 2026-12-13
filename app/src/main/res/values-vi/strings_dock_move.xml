@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">chuyển đến…</string>
+    <string name="dock_move_root">vào thanh dock</string>
+    <string name="dock_full">không còn chỗ trống</string>
+</resources>

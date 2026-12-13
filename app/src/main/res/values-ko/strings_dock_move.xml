@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">이동할 위치…</string>
+    <string name="dock_move_root">독으로</string>
+    <string name="dock_full">빈자리가 없습니다</string>
+</resources>

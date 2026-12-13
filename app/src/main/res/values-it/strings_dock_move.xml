@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_move_to">sposta in…</string>
+    <string name="dock_move_root">nel dock</string>
+    <string name="dock_full">nessuno spazio libero</string>
+</resources>
