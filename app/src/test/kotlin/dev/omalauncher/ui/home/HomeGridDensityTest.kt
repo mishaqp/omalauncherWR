@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.Shortcut
@@ -39,6 +41,31 @@ class HomeGridDensityTest {
         val widget = AndroidWidgetItem("widget", "app/.Clock", 0L, 3, 3 to 7, 2 to 2)
         assertEquals(7, occupiedRows(widget, null))
         assertEquals(3, occupiedRows(Shortcut("shortcut", 1, "Clock"), Cell(2, 2, 2, 7)))
+    }
+
+    @Test fun narrowGridLeavesRoomForIconsInBothOrientations() {
+        val pad = GridPad(48, 48, 48, 48)
+        val style = Style().with(Style.HOME_ICONS.scale, 50)
+        for (turned in listOf(false, true)) {
+            val grid = Grid(240, 500, 24, pad, 12, turned = turned, requestedRows = 20)
+            for (x in 0 until 12) for (y in 0 until 20) {
+                val cell = grid.rect(Cell(x, y, 1, 1))
+                val inset = iconInset(cell.width, cell.height, 4)
+                val width = (cell.width - inset * 2).dp
+                val height = (cell.height - inset * 2).dp
+                assertTrue(Style.HOME_ICONS.fit(style, width, height, 18.dp).size >= 1.dp)
+            }
+        }
+        assertEquals(4, iconInset(52, 48, 4))
+    }
+
+    @Test fun previewLimitsSpacingBeforeDistributingTheRemainingWidth() {
+        for (width in listOf(96, 144, 240)) {
+            val row = width - 2 * iconInset(width, Int.MAX_VALUE, 48)
+            val gap = minOf(24, gridGapLimit(row, 12, 16))
+            val tile = (row - gap * 11) / 12
+            assertTrue(tile - iconInset(tile, tile, 4) * 2 > 0)
+        }
     }
 
     @Test fun tightGridsClampGapsAndReportTheSameGeometryToAndroidWidgets() {

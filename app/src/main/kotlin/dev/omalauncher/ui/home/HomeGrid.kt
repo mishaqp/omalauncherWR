@@ -88,6 +88,12 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.frame
 
+internal fun gridGapLimit(extent: Int, count: Int, minCell: Int): Int {
+    if (count <= 1) return extent
+    val cell = minOf(minCell, (extent - extent / 4) / count)
+    return minOf(extent / (2 * count - 1), (extent - cell * count) / (count - 1))
+}
+
 @Immutable
 internal class Grid(
     val width: Int,
@@ -100,6 +106,7 @@ internal class Grid(
     used: Int = 0,
     val per: Int = 1,
     requestedRows: Int = 0,
+    minCell: Int = 16,
 ) {
     private val across = (width - pad.left - pad.right).coerceAtLeast(1)
     private val down = (height - pad.top - pad.bottom).coerceAtLeast(1)
@@ -112,7 +119,7 @@ internal class Grid(
     val rows = maxOf(used, preferredRows)
     private val horizontal = if (turned) rows else cols
     private val vertical = if (turned) cols else rows
-    val gap = minOf(requestedGap, across / (2 * horizontal - 1), down / (2 * vertical - 1))
+    val gap = minOf(requestedGap, gridGapLimit(across, horizontal, minCell), gridGapLimit(down, vertical, minCell))
     val cellW = (across + gap) / horizontal.toFloat()
     val cellH = (down + gap) / vertical.toFloat()
     val widgetGrid = WidgetGrid(cols, rows, cellW, cellH, gap, turned)
@@ -346,17 +353,21 @@ internal fun HomeGrid(
 
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
-        val gap = with(density) { HomeGap.roundToPx() }
-        val outer = with(density) { EdgeGap.roundToPx() }
-        val pad =
-            GridPad(
-                left = keepClear.left + if (side == HomeSide.Left) gap else outer,
-                top = keepClear.top + outer,
-                right = keepClear.right + if (side == HomeSide.Right) gap else outer,
-                bottom = keepClear.bottom + with(density) { room.roundToPx() } + if (side == null) gap else outer,
-            )
         val height = constraints.maxHeight
         val width = constraints.maxWidth / per
+        val gap = with(density) { HomeGap.roundToPx() }
+        val minCell = with(density) { 16.dp.roundToPx() }
+        val extra = with(density) { room.roundToPx() }
+        val outer = with(density) { EdgeGap.roundToPx() }
+        val xLimit = (width - keepClear.left - keepClear.right).coerceAtLeast(0) / 4
+        val yLimit = (height - keepClear.top - keepClear.bottom - extra).coerceAtLeast(0) / 4
+        val pad =
+            GridPad(
+                left = keepClear.left + minOf(xLimit, if (side == HomeSide.Left) gap else outer),
+                top = keepClear.top + minOf(yLimit, outer),
+                right = keepClear.right + minOf(xLimit, if (side == HomeSide.Right) gap else outer),
+                bottom = keepClear.bottom + extra + minOf(yLimit, if (side == null) gap else outer),
+            )
         val window = LocalWindowInfo.current.containerSize
         val windowSize = "${minOf(window.width, window.height)}x${maxOf(window.width, window.height)}"
         val used by remember(slots, itemsOn, layout) {
@@ -365,13 +376,13 @@ internal fun HomeGrid(
         val cols = layout.columns
         val requestedRows = if (layout.screen.ownColumns) 0 else LauncherStyle.style[Style.ROWS]
         val grid =
-            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows) {
+            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows, minCell) {
                 val portrait = if (turned && requestedRows == 0) layout.portraitRows(windowSize) else null
-                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows)
+                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell)
             }
         val wide =
             remember(grid, constraints.maxWidth) {
-                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows)
+                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows, minCell = minCell)
             }
         if (!turned && requestedRows == 0) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
         SideEffect {

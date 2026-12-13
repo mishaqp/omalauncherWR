@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -64,7 +63,7 @@ fun ShortcutTile(
             .alpha(if (paused) PausedAlpha else 1f)
             .tileFrame(focused)
             .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
-            .padding(4.dp),
+            .iconPadding(),
     ) {
         val (iconSize, showLabel) = homeIconLayout()
         Column(

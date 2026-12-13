@@ -144,7 +144,9 @@ import dev.omalauncher.ui.home.familiarApps
 import dev.omalauncher.ui.home.icons
 import dev.omalauncher.ui.home.initials
 import dev.omalauncher.ui.home.PinContent
+import dev.omalauncher.ui.home.gridGapLimit
 import dev.omalauncher.ui.home.homeIconLayout
+import dev.omalauncher.ui.home.iconPadding
 import dev.omalauncher.ui.home.iconBacking
 import dev.omalauncher.ui.home.tileFrame
 import dev.omalauncher.ui.keyStepped
@@ -696,7 +698,7 @@ private fun HomePreview(runtime: Runtime) {
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons
     PreviewScreen {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HomeGap)) {
+        PreviewRow(columns) {
             for (i in 0 until columns) {
                 val app = apps.getOrNull(i)
                 PreviewApp(app?.label ?: stringResource(R.string.style_preview_app), app?.icons(runtime)?.let { if (mono) it.second else it.first }, Modifier.weight(1f).aspectRatio(1f))
@@ -728,7 +730,7 @@ private fun PreviewApp(
     icon: ImageBitmap?,
     modifier: Modifier,
 ) {
-    BoxWithConstraints(modifier.tileFrame(focused = false).padding(4.dp)) {
+    BoxWithConstraints(modifier.tileFrame(focused = false).iconPadding()) {
         val (iconSize, showLabel) = homeIconLayout()
         Column(
             Modifier.fillMaxSize(),
@@ -769,7 +771,7 @@ private fun PreviewIcon(
 private fun WidgetPreview() {
     PreviewScreen {
         Box(Modifier.fillMaxWidth().height(40.dp).tile())
-        Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(HomeGap)) {
+        PreviewRow(2, Modifier.height(40.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight().tile())
             Box(Modifier.weight(1f).fillMaxHeight().tile(focused = true))
         }
@@ -777,18 +779,36 @@ private fun WidgetPreview() {
 }
 
 @Composable
+private fun PreviewRow(count: Int, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gap = with(LocalDensity.current) {
+            minOf(HomeGap.roundToPx(), gridGapLimit(constraints.maxWidth, count, 16.dp.roundToPx())).toDp()
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
+}
+
+@Composable
 private fun PreviewScreen(content: @Composable ColumnScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-        OptionLabel(stringResource(R.string.style_preview))
-        Column(
-            Modifier
-                .weight(1f)
-                .clip(LauncherStyle.shape(12.dp))
-                .background(Palette.surface)
-                .padding(EdgeGap),
-            verticalArrangement = Arrangement.spacedBy(HomeGap),
-            content = content,
-        )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        val preview = @Composable { modifier: Modifier ->
+            Column(
+                modifier.clip(LauncherStyle.shape(12.dp)).background(Palette.surface).iconPadding(EdgeGap),
+                verticalArrangement = Arrangement.spacedBy(HomeGap),
+                content = content,
+            )
+        }
+        if (maxWidth < LabelWidth + 160.dp) {
+            Column {
+                PreviewLabel()
+                preview(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row {
+                OptionLabel(stringResource(R.string.style_preview))
+                preview(Modifier.weight(1f))
+            }
+        }
     }
 }
 

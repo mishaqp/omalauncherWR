@@ -96,7 +96,7 @@ fun FolderTile(
             .tileFrame(focused)
             .clearAndSetSemantics { contentDescription = spoken }
             .pointerInput(folder.key) { detectTapGestures(onTap = { onTap() }) }
-            .padding(4.dp),
+            .iconPadding(),
     ) {
         val (badge, showLabel) = homeIconLayout(full = true)
         Column(

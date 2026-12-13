@@ -14,12 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.IconOptions
@@ -28,6 +30,14 @@ import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
+
+internal fun iconInset(width: Int, height: Int, requested: Int) = minOf(requested, minOf(width, height) / 8)
+
+internal fun Modifier.iconPadding(requested: Dp = 4.dp) = layout { measurable, constraints ->
+    val inset = iconInset(constraints.maxWidth, constraints.maxHeight, requested.roundToPx())
+    val content = measurable.measure(constraints.offset(-2 * inset, -2 * inset))
+    layout(content.width + 2 * inset, content.height + 2 * inset) { content.place(inset, inset) }
+}
 
 internal data class IconLayout(val size: Dp, val label: Boolean)
 
