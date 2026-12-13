@@ -661,7 +661,7 @@ class AndroidAppCatalog(
                     if (app.profile == null) pm.getActivityIcon(app.component)
                     else launcherApps.getActivityList(app.component.packageName, app.user)
                         .firstOrNull { it.componentName == app.component }?.getIcon(0)
-                }.getOrNull() ?: pm.defaultActivityIcon
+                }.getOrNull()
             }
         }
         loading = scope.launch { queue.load() }
@@ -670,8 +670,12 @@ class AndroidAppCatalog(
     private fun IconQueue.addAppIcon(app: AndroidApp, pack: IconPack?, dpi: Int, defaultIcon: () -> Drawable?) {
         val file = iconFiles[app.component.packageName]
         val wanted = iconPack
-        addIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) {
+        var temporary = false
+        addIcon(app.key, app.profile, app.clone, drawn = {
+            if (temporary) drawnWith.remove(app.key) else drawnWith[app.key] = wanted
+        }) {
             file?.let { customIcon(it, context.resources, iconPx) } ?: pack?.drawable(app.component, dpi) ?: defaultIcon()
+                ?: context.packageManager.defaultActivityIcon.also { temporary = true }
         }
     }
 
