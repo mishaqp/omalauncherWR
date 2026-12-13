@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">dock and Studio gradient</string>
+    <string name="shortcut_gradient_top">top color</string>
+    <string name="shortcut_gradient_bottom">bottom color</string>
+    <string name="shortcut_gradient_invalid">enter six hex digits, e.g. #92ceff</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">گرادیان داک و Studio</string>
+    <string name="shortcut_gradient_top">رنگ بالا</string>
+    <string name="shortcut_gradient_bottom">رنگ پایین</string>
+    <string name="shortcut_gradient_invalid">شش رقم هگزادسیمال وارد کنید، مانند ‎#92ceff</string>
+</resources>

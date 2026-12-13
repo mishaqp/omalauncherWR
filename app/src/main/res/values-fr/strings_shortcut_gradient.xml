@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">dégradé du dock et de Studio</string>
+    <string name="shortcut_gradient_top">couleur du haut</string>
+    <string name="shortcut_gradient_bottom">couleur du bas</string>
+    <string name="shortcut_gradient_invalid">saisissez six chiffres hexadécimaux, par exemple #92ceff</string>
+</resources>

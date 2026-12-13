@@ -52,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -136,6 +137,7 @@ import dev.omalauncher.ui.home.IconBadge
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.SplashLoop
 import dev.omalauncher.ui.terminal.SplashThumbnail
+import dev.omalauncher.ui.home.StudioAppIcon
 import dev.omalauncher.ui.home.TileLabel
 import dev.omalauncher.ui.home.familiarApps
 import dev.omalauncher.ui.home.icons
@@ -177,6 +179,8 @@ fun StyleScreen(
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
             IconPackOption(style)
+            Flag(R.string.shortcut_gradient, R.string.style_on, R.string.style_off, style, Style.SHORTCUT_GRADIENT)
+            if (style.style[Style.SHORTCUT_GRADIENT]) ShortcutGradientOptions(runtime)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
@@ -597,6 +601,23 @@ private fun TerminalPreview(
         val columns = (constraints.maxWidth / cell).toInt().coerceAtLeast(1)
         val palette = Palette.current
         BasicText(remember(columns, palette) { previewText(columns) }, style = style, softWrap = false)
+    }
+}
+
+@Composable
+private fun ShortcutGradientOptions(runtime: Runtime) {
+    GradientColorRow(runtime.style, Style.GRADIENT_TOP, R.string.shortcut_gradient_top, Palette.foreground)
+    GradientColorRow(runtime.style, Style.GRADIENT_BOTTOM, R.string.shortcut_gradient_bottom, Palette.accent)
+    val apps by remember(runtime) { derivedStateOf { familiarApps(runtime, 4) } }
+    if (apps.isNotEmpty()) {
+        PreviewScreen {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                for (app in apps) StudioAppIcon(runtime, app, 40.dp, LauncherStyle.monochromeIcons)
+            }
+        }
     }
 }
 

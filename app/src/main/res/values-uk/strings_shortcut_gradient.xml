@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">градієнт у доку й Studio</string>
+    <string name="shortcut_gradient_top">колір угорі</string>
+    <string name="shortcut_gradient_bottom">колір унизу</string>
+    <string name="shortcut_gradient_invalid">введи шість шістнадцяткових цифр, наприклад #92ceff</string>
+</resources>

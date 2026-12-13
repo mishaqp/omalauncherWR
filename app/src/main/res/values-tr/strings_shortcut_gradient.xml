@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">dock ve Studio renk geçişi</string>
+    <string name="shortcut_gradient_top">üst renk</string>
+    <string name="shortcut_gradient_bottom">alt renk</string>
+    <string name="shortcut_gradient_invalid">altı onaltılık basamak girin, örneğin #92ceff</string>
+</resources>

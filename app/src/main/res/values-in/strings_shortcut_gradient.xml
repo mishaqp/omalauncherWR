@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">gradasi dock dan Studio</string>
+    <string name="shortcut_gradient_top">warna atas</string>
+    <string name="shortcut_gradient_bottom">warna bawah</string>
+    <string name="shortcut_gradient_invalid">masukkan enam digit heksadesimal, misalnya #92ceff</string>
+</resources>

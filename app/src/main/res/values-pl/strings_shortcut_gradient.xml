@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">gradient doku i Studio</string>
+    <string name="shortcut_gradient_top">kolor u góry</string>
+    <string name="shortcut_gradient_bottom">kolor u dołu</string>
+    <string name="shortcut_gradient_invalid">wpisz sześć cyfr szesnastkowych, np. #92ceff</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">gradiente do dock e do Studio</string>
+    <string name="shortcut_gradient_top">cor superior</string>
+    <string name="shortcut_gradient_bottom">cor inferior</string>
+    <string name="shortcut_gradient_invalid">digite seis dígitos hexadecimais, por exemplo #92ceff</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">تدرج ألوان الشريط وStudio</string>
+    <string name="shortcut_gradient_top">اللون العلوي</string>
+    <string name="shortcut_gradient_bottom">اللون السفلي</string>
+    <string name="shortcut_gradient_invalid">أدخل ست خانات سداسية عشرية مثل ‎#92ceff</string>
+</resources>

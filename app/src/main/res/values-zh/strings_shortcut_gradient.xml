@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">底栏和 Studio 渐变</string>
+    <string name="shortcut_gradient_top">顶部颜色</string>
+    <string name="shortcut_gradient_bottom">底部颜色</string>
+    <string name="shortcut_gradient_invalid">请输入六位十六进制数，例如 #92ceff</string>
+</resources>

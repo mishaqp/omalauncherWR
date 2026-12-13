@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">chuyển màu ở thanh dock và Studio</string>
+    <string name="shortcut_gradient_top">màu trên</string>
+    <string name="shortcut_gradient_bottom">màu dưới</string>
+    <string name="shortcut_gradient_invalid">nhập sáu chữ số thập lục phân, ví dụ #92ceff</string>
+</resources>

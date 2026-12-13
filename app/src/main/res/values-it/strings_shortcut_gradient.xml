@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">sfumatura del dock e di Studio</string>
+    <string name="shortcut_gradient_top">colore superiore</string>
+    <string name="shortcut_gradient_bottom">colore inferiore</string>
+    <string name="shortcut_gradient_invalid">inserisci sei cifre esadecimali, ad es. #92ceff</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">farbverlauf für dock und studio</string>
+    <string name="shortcut_gradient_top">farbe oben</string>
+    <string name="shortcut_gradient_bottom">farbe unten</string>
+    <string name="shortcut_gradient_invalid">sechs hexadezimalstellen eingeben, z. b. #92ceff</string>
+</resources>

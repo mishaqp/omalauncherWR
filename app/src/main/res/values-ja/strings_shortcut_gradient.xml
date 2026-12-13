@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_gradient">ドックと Studio のグラデーション</string>
+    <string name="shortcut_gradient_top">上部の色</string>
+    <string name="shortcut_gradient_bottom">下部の色</string>
+    <string name="shortcut_gradient_invalid">6 桁の 16 進数を入力してください（例 #92ceff）</string>
+</resources>

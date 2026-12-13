@@ -2,7 +2,6 @@ package dev.omalauncher.ui.home
 
 import android.content.ComponentName
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -82,14 +80,21 @@ internal fun studioApp(runtime: Runtime, key: String): AppHit? {
 }
 
 @Composable
-internal fun StudioAppIcon(runtime: Runtime, app: AppHit, size: Dp, mono: Boolean, modifier: Modifier = Modifier) {
+internal fun StudioAppIcon(
+    runtime: Runtime,
+    app: AppHit,
+    size: Dp,
+    mono: Boolean,
+    modifier: Modifier = Modifier,
+    styled: Boolean = true,
+) {
     val icon = if (app is AppHit.Owl) runtime.owlIcon(app.spec, mono) else appIconOf(runtime, app.key, mono)
     Box(
         modifier.size(size).alpha(if (app.paused(runtime)) PausedAlpha else 1f).notificationDot(app.hasDot),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
-            Image(icon, null, Modifier.fillMaxSize(), colorFilter = if (mono) ColorFilter.tint(Palette.accent) else null)
+            ShortcutImage(icon, mono, styled)
         } else {
             BasicText(
                 initials(app.label), Modifier.clearAndSetSemantics {},
@@ -154,7 +159,7 @@ internal fun StudioAppPicker(runtime: Runtime, onlyAndroid: Boolean, onPick: (St
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StudioAppIcon(runtime, app, 40.dp, LauncherStyle.monochromeIcons)
+                        StudioAppIcon(runtime, app, 40.dp, LauncherStyle.monochromeIcons, styled = !onlyAndroid)
                         Column(Modifier.weight(1f)) {
                             BasicText(app.spoken, style = Mono.copy(fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             BasicText(
