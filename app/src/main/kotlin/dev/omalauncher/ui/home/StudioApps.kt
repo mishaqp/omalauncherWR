@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.IconOptions
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
@@ -87,10 +88,12 @@ internal fun StudioAppIcon(
     mono: Boolean,
     modifier: Modifier = Modifier,
     styled: Boolean = true,
+    options: IconOptions? = null,
 ) {
     val icon = if (app is AppHit.Owl) runtime.owlIcon(app.spec, mono) else appIconOf(runtime, app.key, mono)
     Box(
-        modifier.size(size).alpha(if (app.paused(runtime)) PausedAlpha else 1f).notificationDot(app.hasDot),
+        modifier.size(size).alpha(if (app.paused(runtime)) PausedAlpha else 1f).notificationDot(app.hasDot)
+            .then(if (options == null) Modifier else Modifier.iconBacking(size, options)),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {

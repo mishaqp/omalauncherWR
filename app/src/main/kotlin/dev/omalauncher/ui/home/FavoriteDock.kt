@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Icons
@@ -84,8 +85,9 @@ internal fun FavoriteDock(
         val share = length / items.size
         val scroll = share < 48.dp
         val span = if (scroll) DockHeight else minOf(share, 72.dp)
-        val icon = minOf(40.dp, span * .84f)
-        val slot = if (vertical) Modifier.size(DockHeight, span) else Modifier.size(span, DockHeight)
+        val width = if (vertical) DockHeight else span
+        val height = if (vertical) span else DockHeight
+        val slot = Modifier.size(width, height)
         val strip = Modifier.tileFrame(false)
             .onKeyEvent { event ->
                 interactive && event.type == KeyEventType.KeyDown && event.key == towardHome && state.focusHome()
@@ -99,7 +101,7 @@ internal fun FavoriteDock(
             )
         val content = @Composable {
             for ((index, item) in items.withIndex()) key(item.keys.first()) {
-                DockSlot(runtime, state, item, index, icon, interactive, slot)
+                DockSlot(runtime, state, item, index, width, height, interactive, slot)
             }
         }
         if (vertical) Column(strip) { content() } else Row(strip) { content() }
@@ -108,7 +110,7 @@ internal fun FavoriteDock(
 
 @Composable
 private fun DockSlot(
-    runtime: Runtime, state: LauncherState, item: DockItem, index: Int, size: Dp, interactive: Boolean, modifier: Modifier,
+    runtime: Runtime, state: LauncherState, item: DockItem, index: Int, width: Dp, height: Dp, interactive: Boolean, modifier: Modifier,
 ) {
     val preview = dockPreview(runtime, item)
     val first = preview.icons.firstOrNull()
@@ -122,7 +124,8 @@ private fun DockSlot(
         }
     }
     key(quick?.key) {
-        Box(target, contentAlignment = Alignment.Center) {
+        val title = if (item.folder) item.title else first?.label ?: label
+        PinContent(Style.DOCK_ICONS, title, 40.dp, width, height, target) { size ->
             if (!item.folder) {
                 DockIcon(runtime, first, size)
             } else {
@@ -177,7 +180,7 @@ internal fun DockQuickHint(runtime: Runtime, folder: DockItem) {
 
 @Composable
 private fun DockIcon(runtime: Runtime, app: AppHit?, size: Dp) {
-    if (app != null) StudioAppIcon(runtime, app, size, LauncherStyle.monochromeIcons)
+    if (app != null) StudioAppIcon(runtime, app, size, LauncherStyle.monochromeIcons, options = Style.DOCK_ICONS)
     else Image(Icons.Refresh, null, Modifier.size(size * .7f), colorFilter = ColorFilter.tint(Palette.muted))
 }
 
@@ -235,7 +238,11 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
         }
         BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 432.dp)) {
             val columns = (maxWidth / 80.dp).toInt().coerceIn(1, 4)
-            val rows = ((maxHeight - 78.dp) / 86.dp).toInt().coerceIn(1, 4)
+            val options = Style.DOCK_ICONS
+            val showLabel = LauncherStyle.style[options.labels] != "off"
+            val icon = minOf(maxWidth / columns - 8.dp, 42.dp * (LauncherStyle.style[options.scale] / 100f)).coerceAtLeast(0.dp)
+            val rowHeight = maxOf(48.dp, icon + if (showLabel) 44.dp else 24.dp)
+            val rows = ((maxHeight - 78.dp) / rowHeight).toInt().coerceIn(1, 4)
             val pages = folder.keys.chunked(columns * rows)
             val pager = rememberPagerState { pages.size }
             val space = if (pages.size > 1) Modifier.padding(bottom = 22.dp).fillMaxHeight() else Modifier
@@ -253,12 +260,12 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
                             Modifier.dockAction(runtime, state, label, app?.hasDot == true) {
                                 dismiss()
                                 if (app != null) app.open(runtime) else state.editingDock = true
-                            }.padding(horizontal = 4.dp, vertical = 10.dp),
+                            }.heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { DockIcon(runtime, app, 42.dp) }
-                            BasicText(
+                            DockIcon(runtime, app, icon)
+                            if (showLabel) BasicText(
                                 app?.label ?: label, Modifier.clearAndSetSemantics {},
                                 style = Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,

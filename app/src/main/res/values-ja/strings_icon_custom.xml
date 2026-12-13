@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">適用先</string>
+    <string name="icon_custom_scale">アイコンのサイズ</string>
+    <string name="icon_custom_labels">ラベル</string>
+    <string name="icon_custom_shape">アイコンの形</string>
+    <string name="icon_custom_original">元の形</string>
+    <string name="icon_custom_rounded">角丸四角形</string>
+    <string name="icon_custom_circle">円形</string>
+    <string name="icon_custom_reset">この範囲の設定をリセット</string>
+    <string name="icon_custom_hint">アイコンはセル内に収まります。自動の場合、ホームの高さに余裕のあるセルとドックのフォルダ内にラベルを表示します。</string>
+</resources>

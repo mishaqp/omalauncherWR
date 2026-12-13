@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">ناحیهٔ آیکون‌ها</string>
+    <string name="icon_custom_scale">اندازهٔ آیکون</string>
+    <string name="icon_custom_labels">برچسب‌ها</string>
+    <string name="icon_custom_shape">شکل آیکون</string>
+    <string name="icon_custom_original">اصلی</string>
+    <string name="icon_custom_rounded">مربع با گوشه‌های گرد</string>
+    <string name="icon_custom_circle">دایره</string>
+    <string name="icon_custom_reset">بازنشانی آیکون‌های این بخش</string>
+    <string name="icon_custom_hint">اندازهٔ آیکون به فضای خانه محدود است. در حالت خودکار، برچسب‌ها در خانه‌های بلند صفحهٔ اصلی و داخل پوشه‌های داک نمایش داده می‌شوند.</string>
+</resources>

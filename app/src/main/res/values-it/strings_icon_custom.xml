@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">icone di</string>
+    <string name="icon_custom_scale">dimensione</string>
+    <string name="icon_custom_labels">etichette</string>
+    <string name="icon_custom_shape">forma</string>
+    <string name="icon_custom_original">originale</string>
+    <string name="icon_custom_rounded">quadrato arrotondato</string>
+    <string name="icon_custom_circle">cerchio</string>
+    <string name="icon_custom_reset">reimposta queste icone</string>
+    <string name="icon_custom_hint">Le icone si adattano alle celle. In modalità automatica, le etichette appaiono nelle celle alte della schermata iniziale e nelle cartelle del dock.</string>
+</resources>

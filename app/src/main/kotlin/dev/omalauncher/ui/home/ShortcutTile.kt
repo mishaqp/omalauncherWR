@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,15 +24,17 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.apps.spokenLabel
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -65,26 +66,25 @@ fun ShortcutTile(
             .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
             .padding(4.dp),
     ) {
-        val showLabel = showsLabel()
-        val iconSize = tileIconSize(showLabel)
+        val (iconSize, showLabel) = homeIconLayout()
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             val bmp = icon
-            Box(Modifier.notificationDot(dot)) {
+            Box(Modifier.notificationDot(dot).iconBacking(iconSize, Style.HOME_ICONS).clearAndSetSemantics { contentDescription = spoken }) {
                 when {
-                    bare && (mono || bmp == null) ->
+                    bare && (mono || bmp == null) && LauncherStyle.style[Style.HOME_ICONS.shape] == "original" ->
                         IconBadge(iconSize) {
                             if (bmp != null) {
-                                Image(bmp, spoken, Modifier.size(iconSize * 0.75f), colorFilter = ColorFilter.tint(Palette.accent))
+                                Image(bmp, null, Modifier.size(iconSize * 0.75f), colorFilter = ColorFilter.tint(Palette.accent))
                             } else {
                                 BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = (iconSize.value * 0.35f).sp))
                             }
                         }
                     bmp != null ->
-                        Image(bmp, spoken, Modifier.size(iconSize), colorFilter = if (mono) ColorFilter.tint(Palette.accent) else null)
+                        Image(bmp, null, Modifier.size(iconSize), colorFilter = if (mono) ColorFilter.tint(Palette.accent) else null)
                     else ->
                         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
                             BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = (iconSize.value * 0.45f).sp))
@@ -109,13 +109,6 @@ internal fun Modifier.notificationDot(show: Boolean): Modifier {
         drawCircle(fill, radius, center)
     }
 }
-
-internal fun BoxWithConstraintsScope.showsLabel() = maxHeight > 64.dp
-
-internal fun BoxWithConstraintsScope.tileIconSize(
-    label: Boolean,
-    full: Boolean = LauncherStyle.bareAppIcons,
-) = min(maxWidth, maxHeight - if (label) 18.dp else 0.dp) * if (full) 0.95f else 0.85f
 
 internal const val PausedAlpha = 0.4f
 

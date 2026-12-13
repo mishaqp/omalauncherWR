@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">icônes de</string>
+    <string name="icon_custom_scale">taille</string>
+    <string name="icon_custom_labels">libellés</string>
+    <string name="icon_custom_shape">forme</string>
+    <string name="icon_custom_original">originale</string>
+    <string name="icon_custom_rounded">carré arrondi</string>
+    <string name="icon_custom_circle">cercle</string>
+    <string name="icon_custom_reset">réinitialiser ces icônes</string>
+    <string name="icon_custom_hint">La taille est limitée par la case. En mode auto, les libellés apparaissent dans les grandes cases en hauteur de l’accueil et dans les dossiers du dock.</string>
+</resources>

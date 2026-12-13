@@ -136,7 +136,7 @@ private fun StudioShortcut(runtime: Runtime, area: StudioArea, pin: StudioPin, e
             ),
         contentAlignment = Alignment.Center,
     ) {
-        StudioAppIcon(runtime, app, pin.size.dp, pin.mono, Modifier.alpha(pin.opacity / 100f))
+        StudioPinContent(runtime, app, pin, Modifier.alpha(pin.opacity / 100f))
     }
 }
 
@@ -365,7 +365,7 @@ private fun StudioEditablePin(
         .semantics { contentDescription = label }
         .then(touch)
     Box(Modifier.studioSlot(area, at).zIndex(if (dragging) 1f else 0f).then(edit), contentAlignment = Alignment.Center) {
-        if (app != null) StudioAppIcon(runtime, app, pin.size.dp, pin.mono, Modifier.alpha(pin.opacity / 100f))
+        if (app != null) StudioPinContent(runtime, app, pin, Modifier.alpha(pin.opacity / 100f))
         else BasicText("?", style = Mono.copy(color = Palette.muted))
         if (group != null && highlighted) {
             val ink = Palette.background

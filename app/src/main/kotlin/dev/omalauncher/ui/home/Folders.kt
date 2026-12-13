@@ -98,8 +98,7 @@ fun FolderTile(
             .pointerInput(folder.key) { detectTapGestures(onTap = { onTap() }) }
             .padding(4.dp),
     ) {
-        val showLabel = showsLabel()
-        val badge = tileIconSize(showLabel, full = true)
+        val (badge, showLabel) = homeIconLayout(full = true)
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,7 +111,11 @@ fun FolderTile(
                         for (col in 0 until 2) {
                             val i = row * 2 + col
                             Box(Modifier.size(mini), contentAlignment = Alignment.Center) {
-                                labels.getOrNull(i)?.let { AppGlyph(it, icons.getOrNull(i), mini) }
+                                labels.getOrNull(i)?.let { label ->
+                                    Box(Modifier.iconBacking(mini, Style.HOME_ICONS), contentAlignment = Alignment.Center) {
+                                        AppGlyph(label, icons.getOrNull(i), mini)
+                                    }
+                                }
                             }
                         }
                     }

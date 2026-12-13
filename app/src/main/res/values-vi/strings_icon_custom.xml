@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">vùng biểu tượng</string>
+    <string name="icon_custom_scale">kích thước</string>
+    <string name="icon_custom_labels">nhãn</string>
+    <string name="icon_custom_shape">hình dạng</string>
+    <string name="icon_custom_original">gốc</string>
+    <string name="icon_custom_rounded">vuông bo góc</string>
+    <string name="icon_custom_circle">tròn</string>
+    <string name="icon_custom_reset">đặt lại các biểu tượng này</string>
+    <string name="icon_custom_hint">Kích thước được giới hạn theo ô. Chế độ tự động hiện nhãn ở các ô cao trên màn hình chính và trong thư mục trên thanh dock.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">area ikon</string>
+    <string name="icon_custom_scale">ukuran ikon</string>
+    <string name="icon_custom_labels">label</string>
+    <string name="icon_custom_shape">bentuk ikon</string>
+    <string name="icon_custom_original">asli</string>
+    <string name="icon_custom_rounded">persegi membulat</string>
+    <string name="icon_custom_circle">lingkaran</string>
+    <string name="icon_custom_reset">setel ulang ikon ini</string>
+    <string name="icon_custom_hint">Ukuran ikon dibatasi oleh sel. Mode otomatis menampilkan label di sel tinggi pada layar utama dan di dalam folder dok.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">область</string>
+    <string name="icon_custom_scale">размер иконок</string>
+    <string name="icon_custom_labels">подписи</string>
+    <string name="icon_custom_shape">форма иконок</string>
+    <string name="icon_custom_original">исходная</string>
+    <string name="icon_custom_rounded">скруглённый квадрат</string>
+    <string name="icon_custom_circle">круг</string>
+    <string name="icon_custom_reset">сбросить для этой области</string>
+    <string name="icon_custom_hint">Размер ограничен ячейкой. В режиме «Авто» подписи видны в высоких ячейках рабочего стола и внутри папок дока.</string>
+</resources>

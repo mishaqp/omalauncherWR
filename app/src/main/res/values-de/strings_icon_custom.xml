@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">symbole für</string>
+    <string name="icon_custom_scale">symbolgröße</string>
+    <string name="icon_custom_labels">beschriftung</string>
+    <string name="icon_custom_shape">symbolform</string>
+    <string name="icon_custom_original">original</string>
+    <string name="icon_custom_rounded">abgerundetes quadrat</string>
+    <string name="icon_custom_circle">kreis</string>
+    <string name="icon_custom_reset">diese symbole zurücksetzen</string>
+    <string name="icon_custom_hint">die symbole passen sich den zellen an. automatisch erscheinen namen in hohen zellen auf dem startbildschirm und in dock-ordnern.</string>
+</resources>

@@ -61,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,9 +143,10 @@ import dev.omalauncher.ui.home.TileLabel
 import dev.omalauncher.ui.home.familiarApps
 import dev.omalauncher.ui.home.icons
 import dev.omalauncher.ui.home.initials
-import dev.omalauncher.ui.home.showsLabel
+import dev.omalauncher.ui.home.PinContent
+import dev.omalauncher.ui.home.homeIconLayout
+import dev.omalauncher.ui.home.iconBacking
 import dev.omalauncher.ui.home.tileFrame
-import dev.omalauncher.ui.home.tileIconSize
 import dev.omalauncher.ui.keyStepped
 import dev.omalauncher.ui.menuLongPresses
 import dev.omalauncher.ui.passesKeys
@@ -179,6 +181,7 @@ fun StyleScreen(
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
             IconPackOption(style)
+            IconAppearanceOptions(runtime)
             Flag(R.string.shortcut_gradient, R.string.style_on, R.string.style_off, style, Style.SHORTCUT_GRADIENT)
             if (style.style[Style.SHORTCUT_GRADIENT]) ShortcutGradientOptions(runtime)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
@@ -610,6 +613,66 @@ private fun TerminalPreview(
 }
 
 @Composable
+private fun IconAppearanceOptions(runtime: Runtime) {
+    val store = runtime.style
+    var area by rememberSaveable { mutableIntStateOf(0) }
+    val options = listOf(Style.HOME_ICONS, Style.DOCK_ICONS, Style.STUDIO_ICONS)[area]
+    val style = store.style
+    IconChoice(
+        R.string.icon_custom_area, area,
+        listOf(stringResource(R.string.style_home_screen), stringResource(R.string.dock_title), stringResource(R.string.studio_title)),
+    ) { area = it }
+    val scale = style[options.scale]
+    val steps = ((options.scale.range step 5).toList() + scale).distinct().sorted()
+    IconChoice(R.string.icon_custom_scale, steps.indexOf(scale), steps.map { "$it%" }) { i ->
+        store.update { it.with(options.scale, steps[i]) }
+    }
+    ChoiceOption(
+        R.string.icon_custom_labels,
+        listOf(R.string.style_pages_auto to "auto", R.string.style_on to "on", R.string.style_off to "off"),
+        options.labels, store,
+    )
+    val shapes = options.shape.options
+    IconChoice(
+        R.string.icon_custom_shape, shapes.indexOf(style[options.shape]),
+        listOf(stringResource(R.string.icon_custom_original), stringResource(R.string.icon_custom_rounded), stringResource(R.string.icon_custom_circle)),
+    ) { i -> store.update { it.with(options.shape, shapes[i]) } }
+    OptionHint(stringResource(R.string.icon_custom_hint))
+    val apps by remember(runtime) { derivedStateOf { familiarApps(runtime, 4) } }
+    if (apps.isNotEmpty()) {
+        val mono = LauncherStyle.monochromeIcons
+        PreviewScreen {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (app in apps) {
+                    if (options === Style.HOME_ICONS) {
+                        PreviewApp(app.label, app.icons(runtime).let { if (mono) it.second else it.first }, Modifier.size(76.dp))
+                    } else {
+                        PinContent(options, app.label, 40.dp, 56.dp, 56.dp, Modifier.size(56.dp)) { size ->
+                            StudioAppIcon(runtime, app, size, mono, options = options)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (options.all.any { style[it] != it.default }) {
+        BracketAction(stringResource(R.string.icon_custom_reset), Palette.muted, Modifier.padding(start = LabelWidth)) {
+            store.update(options::reset)
+        }
+    }
+}
+
+@Composable
+private fun IconChoice(@StringRes label: Int, selected: Int, choices: List<String>, onPick: (Int) -> Unit) {
+    DropdownOption(
+        stringResource(label),
+        value = { BasicText(choices[selected], Modifier.weight(1f, fill = false), style = Mono, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+    ) { close ->
+        ChoicePopup(choices.indices.toList(), selected, BelowAnchorStart, onDismiss = close, onPick = onPick, label = { choices[it] })
+    }
+}
+
+@Composable
 private fun ShortcutGradientOptions(runtime: Runtime) {
     GradientColorRow(runtime.style, Style.GRADIENT_TOP, R.string.shortcut_gradient_top, Palette.foreground)
     GradientColorRow(runtime.style, Style.GRADIENT_BOTTOM, R.string.shortcut_gradient_bottom, Palette.accent)
@@ -666,14 +729,15 @@ private fun PreviewApp(
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier.tileFrame(focused = false).padding(4.dp)) {
-        val showLabel = showsLabel()
-        val iconSize = tileIconSize(showLabel)
+        val (iconSize, showLabel) = homeIconLayout()
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
-            PreviewIcon(label, icon, iconSize)
+            Box(Modifier.iconBacking(iconSize, Style.HOME_ICONS), contentAlignment = Alignment.Center) {
+                PreviewIcon(label, icon, iconSize)
+            }
             if (showLabel) TileLabel(label)
         }
     }
@@ -688,7 +752,7 @@ private fun PreviewIcon(
 ) {
     val mono = LauncherStyle.monochromeIcons
     when {
-        LauncherStyle.bareAppIcons && (mono || icon == null) ->
+        LauncherStyle.bareAppIcons && (mono || icon == null) && (strip || LauncherStyle.style[Style.HOME_ICONS.shape] == "original") ->
             IconBadge(size) {
                 if (icon != null) {
                     Image(icon, null, Modifier.size(size * 0.75f), colorFilter = ColorFilter.tint(Palette.accent))

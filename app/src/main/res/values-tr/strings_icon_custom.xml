@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">simge alanı</string>
+    <string name="icon_custom_scale">simge boyutu</string>
+    <string name="icon_custom_labels">etiketler</string>
+    <string name="icon_custom_shape">simge şekli</string>
+    <string name="icon_custom_original">özgün</string>
+    <string name="icon_custom_rounded">yuvarlatılmış kare</string>
+    <string name="icon_custom_circle">daire</string>
+    <string name="icon_custom_reset">bu simgeleri sıfırla</string>
+    <string name="icon_custom_hint">Simgeler hücreye sığar. Otomatik modda etiketler ana ekrandaki yüksek hücrelerde ve dock klasörlerinde görünür.</string>
+</resources>

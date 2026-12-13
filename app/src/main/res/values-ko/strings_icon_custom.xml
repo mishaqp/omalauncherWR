@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_custom_area">적용 영역</string>
+    <string name="icon_custom_scale">아이콘 크기</string>
+    <string name="icon_custom_labels">이름 표시</string>
+    <string name="icon_custom_shape">아이콘 모양</string>
+    <string name="icon_custom_original">원래 모양</string>
+    <string name="icon_custom_rounded">둥근 사각형</string>
+    <string name="icon_custom_circle">원형</string>
+    <string name="icon_custom_reset">이 영역의 아이콘 초기화</string>
+    <string name="icon_custom_hint">아이콘 크기는 셀에 맞게 제한됩니다. 자동 모드에서는 홈 화면의 높이가 충분한 셀과 독 폴더 안에 이름이 표시됩니다.</string>
+</resources>
