@@ -1,0 +1,193 @@
+package dev.omalauncher.appwidgets
+
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.Log
+import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.omalauncher.widgets.AndroidWidgetItem
+import java.io.File
+
+@MainThread
+class AndroidWidgetHost(context: Context) {
+    private val app = context.applicationContext
+    private val users = app.getSystemService(UserManager::class.java)
+    private val manager = app.getSystemService(AppWidgetManager::class.java)
+    private val bindings = WidgetBindings(File(app.noBackupFilesDir, "android-widget-ids.json"))
+    private val host by lazy {
+        object : AppWidgetHost(app, 0x4f4d4c) {
+            override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo) = AndroidTileView(context)
+
+            override fun onProvidersChanged() {
+                generation++
+            }
+
+            override fun onAppWidgetRemoved(appWidgetId: Int) {
+                generation++
+            }
+
+            fun detach() {
+                try {
+                    stopListening()
+                } finally {
+                    clearViews()
+                }
+            }
+        }
+    }
+
+    private var started = false
+    private var listening = false
+    private var completed by mutableStateOf(bindings.ready)
+    var generation by mutableIntStateOf(0)
+        private set
+    var failed by mutableStateOf(false)
+    var ready: AndroidWidgetItem?
+        get() = completed
+        set(value) {
+            require(value == null)
+            runCatching { bindings.consume() }.onFailure { failed = true }
+            completed = null
+        }
+
+    fun start() {
+        started = true
+        if (bindings.ids.isNotEmpty()) listen()
+        generation++
+    }
+
+    private fun listen() {
+        if (!started || listening || manager == null) return
+        listening = runCatching { host.startListening() }.isSuccess
+    }
+
+    fun stop() {
+        started = false
+        if (listening) runCatching { host.detach() }.onFailure { Log.w("widgets", "Unable to stop widget updates", it) }
+        listening = false
+        generation++
+    }
+
+    fun recover(restoring: Boolean) {
+        if (!bindings.readable || manager == null) return
+        if (!restoring) cancel()
+        val known = bindings.ids
+        runCatching { host.appWidgetIds }.getOrNull()?.forEach { id ->
+            if (id !in known) delete(id)
+        }
+    }
+
+    fun reconcile(keys: Set<String>) {
+        runCatching { bindings.retain(keys) }
+            .onSuccess { removed -> removed.forEach(::delete) }
+            .onFailure { failed = true }
+    }
+
+    private fun delete(id: Int) {
+        runCatching {
+            if (id in host.appWidgetIds) host.deleteAppWidgetId(id)
+        }.onFailure { Log.w("widgets", "Unable to release a widget ID", it) }
+    }
+
+    private fun cancel() {
+        runCatching { bindings.cancel() }.onSuccess { it?.let(::delete) }.onFailure { failed = true }
+    }
+
+    private fun profile(serial: Long): UserHandle {
+        val user = requireNotNull(users.getUserForSerialNumber(serial))
+        check(users.isUserUnlocked(user) && !users.isQuietModeEnabled(user))
+        return user
+    }
+
+    private fun info(item: AndroidWidgetItem, id: Int): AppWidgetProviderInfo {
+        check(id in host.appWidgetIds)
+        val info = requireNotNull(manager?.getAppWidgetInfo(id))
+        check(info.provider == ComponentName.unflattenFromString(item.provider) && info.profile == profile(item.profile))
+        return info
+    }
+
+    fun view(context: Context, item: AndroidWidgetItem): AppWidgetHostView? {
+        if (!listening) return null
+        val id = bindings.id(item) ?: return null
+        return runCatching { host.createView(context, id, info(item, id)) }.getOrNull()
+    }
+
+    @Suppress("DEPRECATION")
+    fun bind(activity: Activity, item: AndroidWidgetItem) {
+        if (bindings.ready != null) return
+        failed = false
+        if (bindings.pending != null) cancel()
+        var allocated = 0
+        try {
+            val service = checkNotNull(manager)
+            check(bindings.readable)
+            val component = requireNotNull(ComponentName.unflattenFromString(item.provider))
+            val user = profile(item.profile)
+            check(service.getInstalledProvidersForPackage(component.packageName, user).any {
+                it.provider == component && it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
+            })
+            allocated = host.allocateAppWidgetId()
+            val attempt = bindings.begin(item, allocated)
+            val options = Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+            }
+            if (service.bindAppWidgetIdIfAllowed(allocated, user, component, options)) {
+                advance(activity, attempt)
+            } else {
+                val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, allocated)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, component)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, user)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, options)
+                activity.startActivityForResult(intent, attempt.request)
+            }
+        } catch (_: Exception) {
+            if (allocated > 0 && allocated !in bindings.ids) delete(allocated)
+            cancel()
+            failed = true
+        }
+    }
+
+    fun result(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        val attempt = bindings.awaiting(requestCode) ?: return false
+        try {
+            if (resultCode != Activity.RESULT_OK) {
+                cancel()
+            } else {
+                val returnedId = data?.takeIf { it.hasExtra(AppWidgetManager.EXTRA_APPWIDGET_ID) }
+                    ?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+                check(attempt.accepts(returnedId))
+                advance(activity, attempt)
+            }
+        } catch (_: Exception) {
+            cancel()
+            failed = true
+        }
+        return true
+    }
+
+    private fun advance(activity: Activity, attempt: BindingAttempt) {
+        val info = info(attempt.item, attempt.id)
+        if (attempt.stage == BindingStage.Bind && info.configure != null) {
+            val configure = bindings.configure()
+            host.startAppWidgetConfigureActivityForResult(activity, configure.id, 0, configure.request, null)
+            return
+        }
+        bindings.finish()?.let(::delete)
+        listen()
+        generation++
+        completed = attempt.item
+    }
+}
