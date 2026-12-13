@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">wyrównaj</string>
+    <string name="studio_group_apply">zastosuj</string>
+    <string name="studio_group_row">wiersz</string>
+    <string name="studio_group_column">kolumna</string>
+    <string name="studio_group_clear">odznacz wszystko</string>
+    <string name="studio_group_hint">dotknij co najmniej dwóch skrótów. wybierz wiersz lub kolumnę, aby zobaczyć równe odstępy.</string>
+    <string name="studio_group_blocked">za mało miejsca. zmień zaznaczenie lub kierunek.</string>
+</resources>

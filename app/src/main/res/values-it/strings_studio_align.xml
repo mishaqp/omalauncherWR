@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">allinea</string>
+    <string name="studio_group_apply">applica</string>
+    <string name="studio_group_row">riga</string>
+    <string name="studio_group_column">colonna</string>
+    <string name="studio_group_clear">deseleziona tutto</string>
+    <string name="studio_group_hint">tocca almeno due scorciatoie. scegli una riga o una colonna per vederle a intervalli regolari.</string>
+    <string name="studio_group_blocked">spazio insufficiente. cambia la selezione o la direzione.</string>
+</resources>

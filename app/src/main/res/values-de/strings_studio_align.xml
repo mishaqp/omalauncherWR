@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <string name="studio_group_align">ausrichten</string>
+    <string name="studio_group_apply">anwenden</string>
+    <string name="studio_group_row">reihe</string>
+    <string name="studio_group_column">spalte</string>
+    <string name="studio_group_clear">auswahl aufheben</string>
+    <string name="studio_group_hint">tippe mindestens zwei verknüpfungen an. wähle eine reihe oder spalte, um die vorschau mit gleichen abständen zu sehen.</string>
+    <string name="studio_group_blocked">zu wenig platz. ändere die auswahl oder die richtung.</string>
+</resources>

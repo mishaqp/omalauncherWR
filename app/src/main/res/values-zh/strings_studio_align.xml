@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">对齐</string>
+    <string name="studio_group_apply">应用</string>
+    <string name="studio_group_row">横排</string>
+    <string name="studio_group_column">竖排</string>
+    <string name="studio_group_clear">取消选择</string>
+    <string name="studio_group_hint">点按至少两个快捷方式，然后选择横排或竖排，预览等距排列效果。</string>
+    <string name="studio_group_blocked">空间不足。请更改所选项或排列方向。</string>
+</resources>

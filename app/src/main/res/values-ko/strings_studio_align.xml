@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">정렬</string>
+    <string name="studio_group_apply">적용</string>
+    <string name="studio_group_row">가로</string>
+    <string name="studio_group_column">세로</string>
+    <string name="studio_group_clear">선택 해제</string>
+    <string name="studio_group_hint">바로가기를 두 개 이상 누른 뒤 가로나 세로를 선택하면 같은 간격으로 배치된 모습을 볼 수 있습니다.</string>
+    <string name="studio_group_blocked">공간이 부족합니다. 선택 항목이나 방향을 변경하세요.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">ratakan</string>
+    <string name="studio_group_apply">terapkan</string>
+    <string name="studio_group_row">baris</string>
+    <string name="studio_group_column">kolom</string>
+    <string name="studio_group_clear">hapus pilihan</string>
+    <string name="studio_group_hint">ketuk minimal dua pintasan. pilih baris atau kolom untuk melihat pratinjau dengan jarak yang sama.</string>
+    <string name="studio_group_blocked">ruang tidak cukup. ubah pilihan atau arah.</string>
+</resources>

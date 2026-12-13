@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">căn chỉnh</string>
+    <string name="studio_group_apply">áp dụng</string>
+    <string name="studio_group_row">hàng</string>
+    <string name="studio_group_column">cột</string>
+    <string name="studio_group_clear">bỏ chọn</string>
+    <string name="studio_group_hint">chạm vào ít nhất hai lối tắt. chọn hàng hoặc cột để xem trước bố cục cách đều.</string>
+    <string name="studio_group_blocked">không đủ chỗ. hãy đổi lối tắt đã chọn hoặc đổi hướng.</string>
+</resources>

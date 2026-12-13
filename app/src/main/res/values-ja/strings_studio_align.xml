@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">整列</string>
+    <string name="studio_group_apply">適用</string>
+    <string name="studio_group_row">横一列</string>
+    <string name="studio_group_column">縦一列</string>
+    <string name="studio_group_clear">選択を解除</string>
+    <string name="studio_group_hint">ショートカットを2つ以上タップし、横一列か縦一列を選ぶと、等間隔で並べた状態を確認できます。</string>
+    <string name="studio_group_blocked">スペースが足りません。選択する項目や並べる方向を変えてください。</string>
+</resources>

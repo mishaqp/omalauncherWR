@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">Выровнять</string>
+    <string name="studio_group_apply">Применить</string>
+    <string name="studio_group_row">В ряд</string>
+    <string name="studio_group_column">В столбец</string>
+    <string name="studio_group_clear">Снять выделение</string>
+    <string name="studio_group_hint">Отметь два или больше ярлыков. Выбери ряд или столбец, чтобы увидеть их с равными интервалами.</string>
+    <string name="studio_group_blocked">Не хватает места. Измени выбор ярлыков или направление.</string>
+</resources>

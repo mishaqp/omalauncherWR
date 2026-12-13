@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">align</string>
+    <string name="studio_group_apply">apply</string>
+    <string name="studio_group_row">row</string>
+    <string name="studio_group_column">column</string>
+    <string name="studio_group_clear">clear selection</string>
+    <string name="studio_group_hint">tap two or more shortcuts, then choose a row or column to preview equal spacing.</string>
+    <string name="studio_group_blocked">no room for this arrangement. change the selection or direction.</string>
+</resources>

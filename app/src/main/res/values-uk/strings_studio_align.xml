@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">Вирівняти</string>
+    <string name="studio_group_apply">Застосувати</string>
+    <string name="studio_group_row">У ряд</string>
+    <string name="studio_group_column">У стовпець</string>
+    <string name="studio_group_clear">Зняти виділення</string>
+    <string name="studio_group_hint">Познач принаймні два ярлики. Вибери ряд або стовпець, щоб побачити їх з однаковими проміжками.</string>
+    <string name="studio_group_blocked">Бракує місця. Зміни вибір ярликів або напрямок.</string>
+</resources>

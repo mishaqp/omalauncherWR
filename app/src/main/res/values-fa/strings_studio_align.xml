@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">تراز کردن</string>
+    <string name="studio_group_apply">اعمال</string>
+    <string name="studio_group_row">ردیف</string>
+    <string name="studio_group_column">ستون</string>
+    <string name="studio_group_clear">لغو انتخاب</string>
+    <string name="studio_group_hint">دو یا چند میان‌بر را لمس کن. برای پیش‌نمایش با فاصله‌های برابر، ردیف یا ستون را انتخاب کن.</string>
+    <string name="studio_group_blocked">فضای کافی نیست. انتخاب یا جهت را تغییر بده.</string>
+</resources>

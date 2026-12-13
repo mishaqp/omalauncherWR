@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">hizala</string>
+    <string name="studio_group_apply">uygula</string>
+    <string name="studio_group_row">satır</string>
+    <string name="studio_group_column">sütun</string>
+    <string name="studio_group_clear">seçimi temizle</string>
+    <string name="studio_group_hint">en az iki kısayola dokun. eşit aralıklı önizleme için satır veya sütun seç.</string>
+    <string name="studio_group_blocked">yeterli yer yok. seçimi veya yönü değiştir.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">alinear</string>
+    <string name="studio_group_apply">aplicar</string>
+    <string name="studio_group_row">fila</string>
+    <string name="studio_group_column">columna</string>
+    <string name="studio_group_clear">quitar selección</string>
+    <string name="studio_group_hint">toca al menos dos accesos directos. elige una fila o columna para verlos a la misma distancia.</string>
+    <string name="studio_group_blocked">falta espacio. cambia la selección o la dirección.</string>
+</resources>

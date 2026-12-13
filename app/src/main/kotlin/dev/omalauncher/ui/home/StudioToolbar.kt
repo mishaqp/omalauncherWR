@@ -43,7 +43,9 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 
 @Composable
-internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: StudioArea, full: StudioArea, close: () -> Unit, save: () -> Unit) {
+internal fun BoxScope.StudioToolbar(
+    runtime: Runtime, draft: StudioDraft, area: StudioArea, full: StudioArea, pending: StudioLayout?, close: () -> Unit, save: () -> Unit,
+) {
     if (draft.preview || draft.drag != null) return
     if (draft.picking) {
         StudioAppPicker(runtime, { draft.pick(it, area, LauncherStyle.monochromeIcons) }, { draft.picking = false })
@@ -54,7 +56,7 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
     val fitsDock = full.fitsBars(layout.pins.size, dock = true, now = layout.now)
     val fitsNow = full.fitsBars(layout.pins.size, dock = dock, now = true)
     val pin = draft.pin
-    val app = pin?.let { studioApp(runtime, it.key) }
+    val app = pin?.takeIf { draft.alignment == null }?.let { studioApp(runtime, it.key) }
     val title = when {
         pin == null -> R.string.studio_title
         app == null -> R.string.studio_missing
@@ -67,6 +69,11 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
             .pointerInput(Unit) { detectTapGestures {} }
             .verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
+        val group = draft.alignment
+        if (group != null) {
+            StudioAlignmentTools(draft, group, area, pending != null, close)
+            return@Column
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             StudioIcon(Icons.Close, R.string.files_cancel, enabled = !draft.saving, onClick = close)
             BasicText(
@@ -126,6 +133,11 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 StudioButton(stringResource(R.string.studio_snap), active = layout.snap) { draft.edit(layout.copy(snap = !layout.snap)) }
+                if (layout.pins.size >= 2) {
+                    StudioButton(
+                        stringResource(R.string.studio_group_align), enabled = layout.pins.size <= area.capacity, onClick = draft::beginAlignment,
+                    )
+                }
                 if (runtime.dockActive || layout.dock) {
                     StudioButton(stringResource(R.string.dock_face), active = layout.dock, enabled = layout.dock || fitsDock) {
                         draft.edit(layout.copy(dock = !layout.dock))
@@ -151,6 +163,48 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
                 }
             }
             StudioIcon(Icons.Chevron, R.string.studio_move_bar, turn = if (draft.top) 0f else 180f) { draft.top = !draft.top }
+        }
+    }
+}
+
+@Composable
+private fun StudioAlignmentTools(
+    draft: StudioDraft, group: StudioAlignment, area: StudioArea, ready: Boolean, cancel: () -> Unit,
+) {
+    val pins = draft.layout.pins
+    val fits = pins.size <= area.capacity
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StudioIcon(Icons.Close, R.string.files_cancel, onClick = cancel)
+        BasicText(
+            stringResource(R.string.files_selected, group.keys.size), Modifier.weight(1f),
+            style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        StudioButton(stringResource(R.string.studio_group_apply), primary = true, enabled = ready) { draft.applyAlignment(area) }
+        StudioIcon(Icons.Chevron, R.string.studio_move_bar, turn = if (draft.top) 0f else 180f) { draft.top = !draft.top }
+    }
+    val hint = when {
+        !fits -> R.string.studio_too_small
+        group.axis != null && !ready -> R.string.studio_group_blocked
+        else -> R.string.studio_group_hint
+    }
+    BasicText(
+        stringResource(hint), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        style = Mono.copy(fontSize = TextSize.Body, color = if (hint == R.string.studio_group_hint) Palette.muted else Palette.red),
+    )
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val allow = fits && group.keys.size >= 2
+        StudioButton(stringResource(R.string.studio_group_row), enabled = allow, active = group.axis == StudioAxis.Row) {
+            draft.alignment = group.copy(axis = StudioAxis.Row)
+        }
+        StudioButton(stringResource(R.string.studio_group_column), enabled = allow, active = group.axis == StudioAxis.Column) {
+            draft.alignment = group.copy(axis = StudioAxis.Column)
+        }
+        val all = group.keys.size == pins.size
+        StudioButton(stringResource(if (all) R.string.studio_group_clear else R.string.files_select_all), enabled = fits) {
+            draft.alignment = StudioAlignment(if (all) emptySet() else pins.map { it.key }.toSet())
         }
     }
 }

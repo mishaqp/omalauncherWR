@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_group_align">aligner</string>
+    <string name="studio_group_apply">appliquer</string>
+    <string name="studio_group_row">ligne</string>
+    <string name="studio_group_column">colonne</string>
+    <string name="studio_group_clear">tout désélectionner</string>
+    <string name="studio_group_hint">touche au moins deux raccourcis. choisis une ligne ou une colonne pour voir un aperçu à intervalles réguliers.</string>
+    <string name="studio_group_blocked">espace insuffisant. change la sélection ou la direction.</string>
+</resources>

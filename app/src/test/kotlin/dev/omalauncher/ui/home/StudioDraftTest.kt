@@ -70,4 +70,32 @@ class StudioDraftTest {
         assertEquals(base.current, draft.history.undo().current)
         assertNull(draft.drag)
     }
+
+    @Test fun groupPreviewCanBeCancelledWithoutMovingAnything() {
+        draft.beginAlignment()
+        assertEquals(setOf(first.key), draft.alignment?.keys)
+        assertFalse(draft.startDrag(second))
+        draft.alignment = draft.alignment!!.toggle(second.key).copy(axis = StudioAxis.Column)
+        assertNotNull(draft.alignment?.preview(draft.layout, area))
+        draft.alignment = null
+        assertEquals(base.current, draft.layout)
+        assertFalse(draft.history.canUndo)
+        assertTrue(draft.startDrag(second))
+    }
+
+    @Test fun applyingThePreviewIsOneUndoStepAndRespectsChangesInSize() {
+        draft.beginAlignment()
+        draft.alignment = draft.alignment!!.toggle(second.key).copy(axis = StudioAxis.Row)
+        val preview = draft.alignment!!.preview(draft.layout, area)!!
+        draft.applyAlignment(StudioArea(56, 112, 1f))
+        assertEquals(base.current, draft.layout)
+        assertNotNull(draft.alignment)
+        draft.applyAlignment(area)
+        assertNull(draft.alignment)
+        assertEquals(preview, draft.layout)
+        val undone = draft.history.undo()
+        assertEquals(base.current, undone.current)
+        assertFalse(undone.canUndo)
+        assertEquals(preview, undone.redo().current)
+    }
 }

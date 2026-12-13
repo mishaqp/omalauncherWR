@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -144,6 +145,7 @@ internal class StudioDraft(val base: StudioRecord, initial: String?) {
     val layout get() = history.current
     var selected by mutableStateOf(initial)
     val pin get() = layout.pins.firstOrNull { it.key == selected }
+    var alignment by mutableStateOf<StudioAlignment?>(null)
     var picking by mutableStateOf(false)
     var replacing by mutableStateOf(false)
     var preview by mutableStateOf(false)
@@ -153,8 +155,19 @@ internal class StudioDraft(val base: StudioRecord, initial: String?) {
     var discard by mutableStateOf(false)
     var drag by mutableStateOf<StudioPin?>(null)
 
+    fun beginAlignment() {
+        alignment = StudioAlignment(setOfNotNull(pin?.key))
+        error = null
+    }
+
+    fun applyAlignment(area: StudioArea) {
+        val next = alignment?.preview(layout, area) ?: return
+        edit(next)
+        alignment = null
+    }
+
     fun startDrag(pin: StudioPin): Boolean {
-        if (drag != null || saving || preview || picking || discard) return false
+        if (drag != null || saving || preview || picking || discard || alignment != null) return false
         error = null
         selected = pin.key
         drag = pin
@@ -228,6 +241,7 @@ internal fun StudioEditor(runtime: Runtime, state: LauncherState, request: Studi
             draft.saving || draft.drag != null -> Unit
             draft.picking && currentPage() -> draft.picking = false
             draft.preview && currentPage() -> draft.preview = false
+            draft.alignment != null && currentPage() -> draft.alignment = null
             draft.layout != draft.base.current -> draft.discard = true
             else -> close()
         }
@@ -236,7 +250,8 @@ internal fun StudioEditor(runtime: Runtime, state: LauncherState, request: Studi
     Box(
         Modifier.fillMaxSize().holdsKeys().pointerInput(draft) {
             detectTapGestures {
-                if (draft?.preview == true) draft.preview = false else if (draft?.drag == null) draft?.selected = null
+                if (draft?.preview == true) draft.preview = false
+                else if (draft?.drag == null && draft?.alignment == null) draft?.selected = null
             }
         },
     ) {
@@ -250,13 +265,15 @@ internal fun StudioEditor(runtime: Runtime, state: LauncherState, request: Studi
             return@Box
         }
         StudioSurface(runtime, state, target, draft.layout, editing = true) { area, full ->
-            val displayed = remember(area, draft.layout.pins) { area.arrange(draft.layout.pins) }
+            val pending = remember(area, draft.layout, draft.alignment) { draft.alignment?.preview(draft.layout, area) }
+            val pins = (pending ?: draft.layout).pins
+            val displayed = remember(area, pins) { area.arrange(pins) }
             if (draft.layout.snap && !draft.preview) StudioGrid(area)
             for (pin in displayed) key(pin.key) {
                 StudioEditablePin(runtime, draft, area, displayed, pin)
             }
             LauncherDirection {
-                StudioToolbar(runtime, draft, area, full, ::back) {
+                StudioToolbar(runtime, draft, area, full, pending, ::back) {
                     if (draft.saving || draft.drag != null) return@StudioToolbar
                     if (!currentPage()) {
                         draft.error = R.string.studio_changed
@@ -310,15 +327,16 @@ private fun StudioEditablePin(
     val label = app?.spoken ?: stringResource(R.string.studio_missing)
     val dragging = draft.drag?.key == pin.key
     val at = if (dragging) draft.drag ?: pin else pin
-    val highlighted = draft.selected == pin.key
+    val group = draft.alignment
+    val highlighted = if (group == null) draft.selected == pin.key else pin.key in group.keys
     val stroke = when {
         dragging && !area.free(at, displayed) -> Palette.red
         highlighted -> Palette.accent
         else -> Palette.foreground.copy(alpha = .42f)
     }
-    val edit = if (draft.preview || draft.saving) Modifier else Modifier
-        .frame(if (highlighted) 2.dp else 1.dp, stroke, Palette.background.copy(alpha = .4f), radius = 14.dp)
-        .semantics { contentDescription = label }
+    val touch = if (group != null) {
+        Modifier.toggleable(highlighted, role = Role.Checkbox) { draft.alignment = group.toggle(pin.key) }
+    } else Modifier
         .pointerInput(area, pin, displayed, draft.layout.snap) {
             var delta = Offset.Zero
             var active = false
@@ -342,8 +360,21 @@ private fun StudioEditablePin(
             }
         }
         .clickable { if (draft.drag == null) draft.selected = pin.key }
+    val edit = if (draft.preview || draft.saving) Modifier else Modifier
+        .frame(if (highlighted) 2.dp else 1.dp, stroke, Palette.background.copy(alpha = .4f), radius = 14.dp)
+        .semantics { contentDescription = label }
+        .then(touch)
     Box(Modifier.studioSlot(area, at).zIndex(if (dragging) 1f else 0f).then(edit), contentAlignment = Alignment.Center) {
         if (app != null) StudioAppIcon(runtime, app, pin.size.dp, pin.mono, Modifier.alpha(pin.opacity / 100f))
         else BasicText("?", style = Mono.copy(color = Palette.muted))
+        if (group != null && highlighted) {
+            val ink = Palette.background
+            Canvas(Modifier.align(Alignment.TopEnd).size(18.dp)) {
+                drawCircle(stroke)
+                val join = Offset(size.width * .42f, size.height * .68f)
+                drawLine(ink, Offset(size.width * .22f, size.height * .46f), join, 2.dp.toPx())
+                drawLine(ink, join, Offset(size.width * .78f, size.height * .3f), 2.dp.toPx())
+            }
+        }
     }
 }
