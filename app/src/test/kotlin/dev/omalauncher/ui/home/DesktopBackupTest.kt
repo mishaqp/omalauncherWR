@@ -4,6 +4,7 @@ import dev.omalauncher.storage.DesktopArchive
 import dev.omalauncher.storage.DesktopSwap
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.widgets.FacePage
 import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.HomeLayout
@@ -12,6 +13,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +50,15 @@ class DesktopBackupTest {
         val dir = folder.newFolder()
         DesktopBackup.capture(source, dir, desktop, style, options, gestures)
         return dir
+    }
+
+    @Test fun gestureDataCannotEnableRootOrReplaceSecurityPreferences() {
+        val assignment = mapOf("gestures.swipe-up" to "system:recents")
+        assertEquals(assignment, DesktopGestures.decode(gestures))
+        for ((key, value) in listOf("root" to "true", "safe" to "false", "gestures.swipe-up" to "system:root")) {
+            val forged = Versioned.write(1, JSONObject(assignment).put(key, value))
+            assertThrows(IllegalArgumentException::class.java) { DesktopGestures.decode(forged) }
+        }
     }
 
     @Test fun transferToFreshInstallationRestoresLayoutPreferencesPhotosAndMedia() = runBlocking {

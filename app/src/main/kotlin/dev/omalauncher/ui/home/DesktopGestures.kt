@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import android.content.Context
+import android.content.SharedPreferences
 import dev.omalauncher.storage.DesktopSwap
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.SystemSafety
@@ -37,12 +38,18 @@ internal object DesktopGestures {
         context.filesDir, context.noBackupFilesDir.resolve("oml-desktop"), { capture(context) },
     ) { text ->
         val values = decode(text)
-        val edit = SystemSafety.prefs(context).edit()
-        for (key in keys) edit.putString(Gestures.SYSTEM_PREFIX + key, values[key])
-        check(edit.commit())
-        val launcher = LauncherData.prefs(context).edit()
-        launcher.remove(HomeStore.WRITTEN)
-        launcher.putBoolean(HomeStore.TRANSFER, true)
-        check(launcher.commit())
+        SystemSafety.prefs(context).commitChecked {
+            for (key in keys) putString(Gestures.SYSTEM_PREFIX + key, values[key])
+        }
+        LauncherData.prefs(context).commitChecked {
+            remove(HomeStore.WRITTEN)
+            putBoolean(HomeStore.TRANSFER, true)
+        }
+    }
+
+    private fun SharedPreferences.commitChecked(change: SharedPreferences.Editor.() -> Unit) {
+        val editor = edit()
+        editor.change()
+        check(editor.commit())
     }
 }
