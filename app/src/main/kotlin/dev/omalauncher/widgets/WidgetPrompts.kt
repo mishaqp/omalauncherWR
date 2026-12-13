@@ -12,6 +12,12 @@ private const val DEPENDENCIES =
 private const val CHECK =
     "After saving, run owl-check <file>: it prints the errors and the path of a PNG with live data (a widget's tile and its screen, if it has one; an app's view); look at it to check the layout."
 
+private const val OML_STRIP =
+    "Read docs/oml-panels.md and docs/strip.md in the widgets folder. For an OML grid bar, identify the dock, now or combined slot and page. " +
+        "Use the omalauncher CLI to export a working copy outside the widgets folder. Review the code before preview because it runs. " +
+        "Inspect the PNG before applying to the requested scope. Preserve strip.owl unless I specifically ask to edit the original recent-app strip. " +
+        "See docs/oml-icons.md for grid and native icons and docs/oml-prompt.md for the search and agent bar."
+
 private fun agentCommand(
     agentBin: String,
     prompt: String,
@@ -30,9 +36,7 @@ private fun OwlKind.what() =
         OwlKind.Keybar ->
             "a terminal key bar (keybar \"name\" { }: the bar over the soft keyboard while I type in a terminal, as docs/keybar.md " +
                 "says). The launcher shows ${WidgetEngine.KEYBAR}, so change that file rather than making a new one"
-        OwlKind.Strip ->
-            "the app strip (strip \"name\" { }: the strip of recent apps above the prompt bar on my home screen, as docs/strip.md " +
-                "says). The launcher shows ${WidgetEngine.STRIP}, so change that file rather than making a new one"
+        OwlKind.Strip -> "an OML home bar (strip \"name\" { })"
     }
 
 fun newOwlCommand(
@@ -41,9 +45,13 @@ fun newOwlCommand(
     page: Int? = null,
 ) = agentCommand(
     agentBin,
-    "Read README.md, then ask me what to create: ${kind.what()}. " +
-        (page?.let { "It's for the empty page left of my home pages, which is waiting for it: give it page: $it. " } ?: "") +
-        "$DEPENDENCIES $CHECK",
+    if (kind == OwlKind.Strip) {
+        "Read README.md, then ask me what to create for ${kind.what()}. $OML_STRIP"
+    } else {
+        "Read README.md, then ask me what to create: ${kind.what()}. " +
+            (page?.let { "It's for the empty page left of my home pages, which is waiting for it: give it page: $it. " } ?: "") +
+            "$DEPENDENCIES $CHECK"
+    },
 )
 
 fun editWidgetCommand(
@@ -54,7 +62,14 @@ fun editWidgetCommand(
     val file = spec.file.name
     val what = spec.kind.noun()
     val prompt =
-        if (problem != null) {
+        if (spec.kind == OwlKind.Strip) {
+            val request = if (problem != null) {
+                "Ask me before changing the system beyond installing packages. Investigate and fix this problem with $file: $problem"
+            } else {
+                "Read $file and ask me what to change."
+            }
+            "Read README.md. $OML_STRIP $request"
+        } else if (problem != null) {
             "The $what \"${spec.name}\" in $file has a problem: $problem Read README.md for the widget language " +
                 "and $file, find out what's wrong, and fix it; ask me before changing the system beyond installing packages. $CHECK"
         } else {
@@ -78,6 +93,7 @@ private fun OwlKind.noun() =
 fun editByVoicePrompt(spec: WidgetSpec): String {
     val dir = "${Proot.GUEST_HOME}/${WidgetEngine.GUEST_DIR}"
     val file = "$dir/${spec.file.name}"
+    if (spec.kind == OwlKind.Strip) return "Read $dir/README.md and $file. $OML_STRIP What I want changed:"
     return "I want to change the ${spec.kind.noun()} \"${spec.name}\" in $file. Read $dir/README.md for the widget language " +
         "and the file, and run owl-check $file to see it and its problems. $DEPENDENCIES $CHECK Saved changes show up on " +
         "my phone within seconds. What I want changed:"

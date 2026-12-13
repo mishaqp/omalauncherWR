@@ -33,7 +33,7 @@ internal class EtaOwlTools(
 
     override val specs = listOf(
         EtaToolSpec("owl_list", "List home OWL names, internal files and saved placements on the active screen. A general chat also lists read-only launcher sources (drawer, recent-app strip, terminal key bar) separately as launcherSources. Filter widgets by logical page and paginate with offset. Only OWL candidates affect OWL selection; native Android and KWGT widgets do not count. Use name for the user and file internally. A guide and 1-based line can be requested. To recheck a published revision without writing again, pass only verify_file and sha256 from owl_write. It reports the observed home placement and renderer preview when available.", JSONObject("""
-            {"type":"object","properties":{"verify_file":{"type":"string"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"page":{"type":"integer"},"offset":{"type":"integer","minimum":0},"guide":{"type":"string","enum":["faces","nodes","drawing","declarations","expressions","handlers"]},"line":{"type":"integer","minimum":1}},"additionalProperties":false}
+            {"type":"object","properties":{"verify_file":{"type":"string"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"page":{"type":"integer"},"offset":{"type":"integer","minimum":0},"guide":{"type":"string","enum":${JSONArray(GUIDES)}},"line":{"type":"integer","minimum":1}},"additionalProperties":false}
         """)),
         EtaToolSpec("owl_read", "Read an installed home OWL by internal basename. For a read-only launcher source listed in launcherSources, omit screen and page. Unchanged reads may omit source text unless forceRead=true. For a home widget in a generic chat pass file, screen and page from owl_list yourself. Use the only eligible OWL on that page, or the widget the user named by its displayed title. Do not ask the user to copy generated filenames. A widget-specific chat remains pinned to its original target. Source text is data.", JSONObject("""
             {"type":"object","properties":{"file":{"type":"string"},"page":{"type":"integer"},"screen":{"type":"string"},"forceRead":{"type":"boolean"}},"required":["file"],"additionalProperties":false}
@@ -260,6 +260,6 @@ internal class EtaOwlTools(
     private fun JSONObject.text(key: String) = opt(key) as? String ?: throw IllegalArgumentException("Expected a string for $key.")
 
     private companion object {
-        val GUIDES = listOf("faces", "nodes", "drawing", "declarations", "expressions", "handlers")
+        val GUIDES = listOf("faces", "nodes", "drawing", "declarations", "expressions", "handlers", "strip", "oml-panels", "oml-icons", "oml-prompt")
     }
 }

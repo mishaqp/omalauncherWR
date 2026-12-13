@@ -32,7 +32,8 @@ tiles = [
   left of page 1).
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
-  takes the first free spot instead. How many rows fit depends on the phone: `owl-check <a widget on home>`
+  takes the first free spot instead. For columns, rows and spacing, see [oml-icons.md](oml-icons.md).
+  The output of `owl-check <a widget on home>`
   says the grid, as `on a grid of 6x11` (columns x rows).
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),

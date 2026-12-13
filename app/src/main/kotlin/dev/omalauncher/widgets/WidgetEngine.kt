@@ -1230,8 +1230,15 @@ class WidgetEngine(
 
             The app drawer is the panel drawer.owl there: to change the drawer, edit it; .stock-drawer.owl is the drawer
             as this launcher ships it. Likewise keybar.owl (`keybar "name" { }`) is the terminal key bar over the soft
-            keyboard while typing in a terminal, and .stock-keybar.owl the bar as shipped; strip.owl (`strip "name" { }`)
-            is the strip of recent apps above home's prompt bar, and .stock-strip.owl the strip as shipped.
+            keyboard while typing in a terminal, and .stock-keybar.owl the bar as shipped.
+
+            For OML grid pages, read these guides under ~/$GUEST_DIR/docs before editing.
+            - oml-panels.md covers `omalauncher dock`, `omalauncher now` and `omalauncher combined`. Check the slot and page, export the source,
+              review the code before preview (it runs), inspect the PNG, then apply to the requested scope. See strip.md
+              for OWL syntax. Preserve strip.owl, the original recent-app strip, when changing OML bars.
+            - oml-icons.md covers native grid rows, columns, spacing, icon styles and `omalauncher icon` PNG overrides.
+            - oml-prompt.md covers the native search and agent bar in style.toml.
+            Keep existing placements, settings and unrelated pages intact. Check native changes on the device when possible.
 
             Saved files show up on the phone within a second. After saving, run `owl-check <file>`: it prints the errors
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/

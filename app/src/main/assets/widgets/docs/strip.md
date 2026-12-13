@@ -2,11 +2,13 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-Above the prompt bar on home sits a strip of the apps opened lately; in landscape it stands beside the grid. It's the
-file `strip.owl`, a `strip "…" { }` file (owl 24), and it's yours to change: apps kept in place like a dock, bigger
-icons, a second row, some apps left out, no frame. `.stock-strip.owl` is the strip as this launcher ships it, which it
-keeps that way; it shows while `strip.owl` is gone or doesn't compile (home's banner says so), and comparing the two
-shows what changed in a newer launcher. Settings › style › recent apps hides the strip altogether.
+OML grid pages use [oml-panels.md](oml-panels.md) for custom docks, summaries and combined bars.
+Each is a `strip "…" { }` file (owl 24). Follow that guide to preview and install the requested slot.
+The examples below explain the strip language.
+
+The original recent-app strip appears when enabled under Settings › style › recent apps
+and no favorite dock or OWL dock takes its place. It uses `strip.owl`, falling back to
+`.stock-strip.owl` if the former is missing or fails to compile.
 
 ```owl
 strip "big icons" {
@@ -51,7 +53,7 @@ the room. It takes no properties or handlers of its own, and has no `screen { }`
 as it does on the bar, and a Row or Column with `scroll: true` scrolls the other way. Back on home the strip starts
 again at its beginning.
 
-`source s = android.strip` is what to show (see docs/android.md): `s.apps`, the recent apps, last opened first, each
+In the original strip, `source s = android.strip` provides `s.apps`, the recent apps, last opened first, each
 like an app of `android.drawer`, with its icon, initials, whether it's paused, and the words of its long-press menu;
 `s.vertical` while it stands beside the grid, so one file can lay itself out both ways; `s.monochrome`, `s.bare` (home's
 apps drawn as icons only, without a tile) and `s.border` (the tiles' outline color), to look like home. `a.mask` is an
@@ -66,6 +68,5 @@ for which ones.
 app's shortcuts for its menu. With a keyboard, the arrows move between the strip's apps, and on toward home's tiles from
 its edge.
 
-`strip.owl` is the stock strip: the recent apps, the long-press menu with shortcuts, and both directions.
-`examples/strip-pinned` keeps apps in place first, sized to share the strip, with the recent ones after them; move it
-up into this folder as `strip.owl` to use it. `owl-check strip.owl` draws the strip above where the bar would be.
+`examples/strip-pinned.owl` keeps pinned apps first, followed by recent apps.
+For OML, work on a copy outside the widgets folder and follow [oml-panels.md](oml-panels.md).

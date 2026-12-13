@@ -2,9 +2,30 @@
 
 On a grid page, OML can show an OWL strip in place of the app row (`dock`), the date and battery summary (`now`), or both (`combined`). The commands below run in the phone's Arch terminal. They use the launcher's existing OWL compiler and renderer. Full-screen faces and Studio keep their own layout.
 
+For native grid spacing, labels, shapes and app PNGs, read [oml-icons.md](oml-icons.md).
+For the search and agent input bar, read [oml-prompt.md](oml-prompt.md).
+Keep the original recent-app file `strip.owl` intact when changing OML panels.
+
+## Apps and folders
+
+Declare `source s = android.strip`. For `dock` and `combined`, `s.apps` follows
+the enabled favorite dock in its saved order. With favorites disabled it
+uses recent apps. The launcher manages the favorites and folder contents.
+Keep `open(a.key)` on tap and use the exact key supplied by the source.
+
+A folder has `a.kind == "folder"`, its title in `a.name`, and `a.initials`
+for drawing it when `a.hasIcon` is false. Its action list is empty.
+Tapping it with `open(a.key)` opens the native folder. Avoid interpreting or
+persisting folder keys. Check that a folder opens and launches its apps.
+
 ## Try a new design
 
-Read [strip.md](strip.md) and the example for your panel in `~/.config/omalauncher/widgets/examples/`. A panel file starts with `strip "name" {`. Keep work in progress outside the widgets directory. Preview runs the strip with live data, including any commands in its sources, so review the file first.
+Read [strip.md](strip.md) and the example for your panel in `~/.config/omalauncher/widgets/examples/`. A panel file starts with `strip "name" {`. Keep work in progress outside the widgets directory.
+
+**Preview executes code.** Preview and apply both load the strip with live data.
+Review commands, network requests and automatic handlers before running either
+operation. A temporary filename isolates saved panel state. It cannot undo
+side effects such as a file write or network request.
 
 ```bash
 mkdir -p ~/panel-work
@@ -20,7 +41,12 @@ Edit `blue-dock.owl`, then generate a preview.
 omalauncher dock preview blue-dock.owl
 ```
 
-Open the PNG at the printed path. This shows the strip on a preview canvas. It leaves the installed panel in place. Check labels, icon spacing and both orientations. `android.strip.vertical` is true in the side rail for dock and combined layouts. Keep the summary horizontal.
+Open the PNG at the printed path. This shows the strip on a preview canvas. It leaves the installed panel in place. Check labels and icon spacing. On the phone, test both orientations.
+`s.vertical` is true in the side rail for dock and combined layouts.
+Keep the summary horizontal. A dock or combined bar has up to a third of
+the screen height or a quarter of its width in the side rail. A separate
+summary has up to a sixth of the screen height. The preview canvas alone
+cannot verify clipping or touch targets in the live grid.
 
 Without `--page`, the change applies to grid pages by default. This example tries it only on grid page 2.
 
