@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Android 위젯</string>
+    <string name="android_widget_too_large">이 위젯은 그리드에 맞지 않습니다.</string>
+    <string name="android_widget_unavailable">위젯을 사용할 수 없습니다. 앱과 프로필을 확인하세요.</string>
+    <string name="android_widget_rebind">%1$s 다시 연결</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

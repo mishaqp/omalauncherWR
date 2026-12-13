@@ -118,6 +118,10 @@ fun HomeMenu(
                 state.studio = StudioRequest(StudioTarget(engine.layout.screen, face.key))
             }
         }
+        MenuItem(stringResource(R.string.android_widgets)) {
+            state.homeMenuOpen = false
+            state.pickingWidget = true
+        }
         MenuItem(stringResource(R.string.dock_edit)) {
             state.homeMenuOpen = false
             state.editingDock = true

@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Tiện ích Android</string>
+    <string name="android_widget_too_large">Tiện ích không vừa lưới này.</string>
+    <string name="android_widget_unavailable">Tiện ích không khả dụng. Kiểm tra ứng dụng và hồ sơ.</string>
+    <string name="android_widget_rebind">Kết nối lại %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

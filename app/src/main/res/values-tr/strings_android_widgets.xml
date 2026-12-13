@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Android widget’ları</string>
+    <string name="android_widget_too_large">Bu widget ızgaraya sığmıyor.</string>
+    <string name="android_widget_unavailable">Widget kullanılamıyor. Uygulamayı ve profili kontrol edin.</string>
+    <string name="android_widget_rebind">%1$s yeniden bağlansın</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

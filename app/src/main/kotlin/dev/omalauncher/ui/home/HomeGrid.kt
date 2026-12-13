@@ -28,6 +28,7 @@ import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetLayout
+import dev.omalauncher.appwidgets.WidgetGrid
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -282,6 +283,7 @@ internal fun HomeGrid(
     full: (Int) -> Boolean,
     itemsOn: (Int) -> List<HomeItem>,
     layout: WidgetLayout,
+    widgetState: LauncherState,
     arrange: Arrange,
     selected: String?,
     locked: Boolean,
@@ -354,6 +356,7 @@ internal fun HomeGrid(
             }
         if (!turned) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
         SideEffect {
+            widgetState.widgetGrid = WidgetGrid(grid.cols, grid.rows, grid.cellW, grid.cellH, gap, turned)
             layout.geometry = Triple(grid.cellW, grid.cellH, gap)
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
@@ -665,17 +668,21 @@ internal fun HomeGrid(
                                 val edges = if (item.resizable) g.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
+                                        val spans = widgetState.widgetSizes[item.key]?.let { widgetState.widgetGrid?.fit(it) }
                                         val others = placed.filter { it.first.key != item.key }.map { it.second }
                                         trackUntilUp(down.id) { position ->
-                                            val minW = item.minSize.first.coerceAtMost(g.cols)
-                                            val minH = item.minSize.second
+                                            val minW = (spans?.minimum ?: item.minSize).first.coerceAtMost(cell.w)
+                                            val minH = (spans?.minimum ?: item.minSize).second.coerceAtMost(cell.h)
                                             val p = g.local(position, selSide)
                                             val x0 = if (edges.left) g.colLine(p).coerceAtMost(cell.right - minW) else cell.x
                                             val x1 = if (edges.right) g.colLine(p).coerceAtLeast(cell.x + minW) else cell.right
                                             val y0 = if (edges.top) g.rowLine(p).coerceAtMost(cell.bottom - minH) else cell.y
                                             val y1 = if (edges.bottom) g.rowLine(p).coerceAtLeast(cell.y + minH) else cell.bottom
-                                            val next = Cell(x0, y0, x1 - x0, y1 - y0)
-                                            if (others.none { it.overlaps(next) }) layout.set(item.key, next)
+                                            val proposed = Cell(x0, y0, x1 - x0, y1 - y0)
+                                            val next = spans?.resize(cell, proposed) ?: proposed
+                                            if (next.x >= 0 && next.y >= 0 && next.right <= g.cols && next.bottom <= g.rows &&
+                                                others.none { it.overlaps(next) }
+                                            ) layout.set(item.key, next)
                                         }
                                         layout.save()
                                     }

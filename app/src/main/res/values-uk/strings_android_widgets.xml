@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Віджети Android</string>
+    <string name="android_widget_too_large">Віджет не вміщується на цій сітці.</string>
+    <string name="android_widget_unavailable">Віджет недоступний. Перевірте застосунок і профіль.</string>
+    <string name="android_widget_rebind">Підключити знову · %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

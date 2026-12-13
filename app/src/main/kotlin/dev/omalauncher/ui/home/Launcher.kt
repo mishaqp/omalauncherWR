@@ -320,6 +320,7 @@ private fun DesktopScreen(
     }
 
     HomeMenu(runtime, state)
+    if (state.pickingWidget) AndroidWidgetPicker(runtime, state)
     state.studio?.let { StudioEditor(runtime, state, it) }
     state.dockFolder?.let { DockFolder(runtime, state, it) }
     if (state.editingDock) DockEditor(runtime, state)

@@ -220,7 +220,8 @@ private val RowGap = 8.dp
 
 @Composable
 private fun pageContents(items: List<HomeItem>): String {
-    val widgets = items.filterIsInstance<WidgetItem>().map { it.spec.name }
+    val widgets = items.filterIsInstance<WidgetItem>().map { it.spec.name } +
+        items.filterIsInstance<dev.omalauncher.widgets.AndroidWidgetItem>().map { it.provider.substringBefore('/') }
     val apps = items.size - widgets.size
     val appCount = if (apps > 0) pluralStringResource(R.plurals.pages_apps, apps, apps) else null
     return (widgets + listOfNotNull(appCount)).joinToString(", ").ifEmpty { stringResource(R.string.pages_empty) }

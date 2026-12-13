@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Android ウィジェット</string>
+    <string name="android_widget_too_large">このウィジェットはグリッドに収まりません。</string>
+    <string name="android_widget_unavailable">ウィジェットを利用できません。アプリとプロファイルを確認してください。</string>
+    <string name="android_widget_rebind">%1$s を再接続</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
@@ -150,6 +151,7 @@ fun HomeScreen(
     val curl = remember(pager) { PageCurlStage(pager) }
     var showPage by remember { mutableStateOf<Int?>(null) }
     val currentSlots by rememberUpdatedState(slots)
+    WidgetChanges(runtime, state) { showPage = it }
     LaunchedEffect(showPage) {
         val page = showPage ?: return@LaunchedEffect
         try {
@@ -332,6 +334,7 @@ fun HomeScreen(
     fun remove(item: HomeItem) {
         state.editing = null
         when (item) {
+            is AndroidWidgetItem -> return engine.removeAndroidWidget(item.key)
             is WidgetItem -> engine.removeWidget(item.spec)
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
         }
@@ -442,6 +445,7 @@ fun HomeScreen(
             full = ::full,
             itemsOn = engine::itemsOn,
             layout = engine.layout,
+            widgetState = state,
             arrange = arrange,
             modifier =
                 Modifier
@@ -689,6 +693,7 @@ private fun HomeTile(
     val density = LocalDensity.current
     val open: () -> Unit =
         when (item) {
+            is AndroidWidgetItem -> { -> state.editing = item.key }
             is WidgetItem -> { -> engine.tap(item.spec) }
             is Shortcut -> { ->
                 arrange.folder = null
@@ -702,6 +707,7 @@ private fun HomeTile(
     val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed
     when (item) {
+        is AndroidWidgetItem -> AndroidHomeWidget(runtime, state, item, selected, tile)
         is WidgetItem -> {
             val instance = engine.instance(item.spec)
             val typing = instance != null && terminals.typingIn(instance)

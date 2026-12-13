@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">ابزارک‌های Android</string>
+    <string name="android_widget_too_large">این ابزارک در شبکه جا نمی‌شود.</string>
+    <string name="android_widget_unavailable">ابزارک در دسترس نیست. برنامه و نمایه را بررسی کنید.</string>
+    <string name="android_widget_rebind">اتصال دوباره به %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

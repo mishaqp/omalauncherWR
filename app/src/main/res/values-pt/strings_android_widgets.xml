@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Widgets do Android</string>
+    <string name="android_widget_too_large">O widget não cabe nesta grade.</string>
+    <string name="android_widget_unavailable">Widget indisponível. Verifique o app e o perfil.</string>
+    <string name="android_widget_rebind">Reconectar %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

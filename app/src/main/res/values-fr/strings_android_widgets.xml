@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Widgets Android</string>
+    <string name="android_widget_too_large">Ce widget est trop grand pour la grille.</string>
+    <string name="android_widget_unavailable">Widget indisponible. Vérifiez l’application et le profil.</string>
+    <string name="android_widget_rebind">Reconnecter %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

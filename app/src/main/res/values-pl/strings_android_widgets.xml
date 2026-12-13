@@ -1,0 +1,7 @@
+<resources>
+    <string name="android_widgets">Widżety Androida</string>
+    <string name="android_widget_too_large">Widżet nie mieści się na siatce.</string>
+    <string name="android_widget_unavailable">Widżet niedostępny. Sprawdź aplikację i profil.</string>
+    <string name="android_widget_rebind">Połącz ponownie %1$s</string>
+    <string name="android_widget_size">%1$d × %2$d</string>
+</resources>

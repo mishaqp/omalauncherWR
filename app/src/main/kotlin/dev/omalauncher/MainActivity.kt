@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         }
         applySystemBars(this, Palette.isLight)
         runtime.start()
+        runtime.androidWidgets.recover(savedInstanceState != null)
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
@@ -81,6 +82,13 @@ class MainActivity : ComponentActivity() {
             snapshotFlow { runtime.launcherReady }.first { it }
             withResumed { requestHomeRole() }
         }
+    }
+
+    @Deprecated("Android widget configuration returns through AppWidgetHost")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (application is App && runtime.androidWidgets.result(this, requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun requestHomeRole() {
@@ -193,6 +201,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        runtime.androidWidgets.start()
         runtime.widgets.homeStarted()
         runtime.etaHomeCapture.started(window)
         runtime.screenStarted()
@@ -212,6 +221,7 @@ class MainActivity : ComponentActivity() {
         away = true
         state.closeNow()
         runtime.usage.settle()
+        runtime.androidWidgets.stop()
         runtime.widgets.homeStopped()
         runtime.etaHomeCapture.stopped(window)
         runtime.screenStopped()
