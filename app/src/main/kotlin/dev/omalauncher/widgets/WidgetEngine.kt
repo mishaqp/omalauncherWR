@@ -374,11 +374,27 @@ class WidgetEngine(
         for ((items, to) in moves) for (item in items) if (item.page != to) moveToPage(item, to)
     }
 
+    val androidWidgetKeys: Set<String> get() = layout.androidWidgetKeys
+
+    fun addAndroidWidget(item: AndroidWidgetItem, cell: Cell, screen: Screen): Boolean {
+        if (!loaded || !home.ready || !item.valid()) return false
+        val cols = layout.columnsOf(screen)
+        if (cell.x !in 0 until cols || cell.w !in 1..cols - cell.x || cell.y !in 0..4095 || cell.h !in 1..4096 - cell.y) return false
+        val items = itemsByPageOn(screen)[item.page].orEmpty()
+        if (items.any { it.isFace || (it.key != item.key && layout.cell(it.key, screen)?.overlaps(cell) == true) }) return false
+        return layout.putAndroidWidget(item, cell, screen)
+    }
+
+    fun removeAndroidWidget(key: String) {
+        if (key in androidWidgetKeys) layout.remove(key)
+    }
+
     fun removePage(page: Int) {
         if (!loaded) return
         for (item in itemsOn(page)) {
             when (item) {
                 is WidgetItem -> removeWidget(item.spec)
+                is AndroidWidgetItem -> Unit
                 is Shortcut, is Folder -> shortcuts.remove(item.key)
             }
             layout.remove(item.key)
@@ -393,6 +409,7 @@ class WidgetEngine(
     ) {
         when (item) {
             is WidgetItem -> if (screen == layout.screen) placeOnPage(item.key, page) else layout.setPage(item.key, page, screen)
+            is AndroidWidgetItem -> layout.setPage(item.key, page, screen)
             is Shortcut, is Folder -> shortcuts.move(item.key, page, screen)
         }
     }
@@ -503,15 +520,15 @@ class WidgetEngine(
     fun itemsByPageOn(screen: Screen): Map<Int, List<HomeItem>> {
         if (screen == layout.screen) return itemsByPage
         val widgets = specs.filter(::onHome).map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
-        return (widgets + shortcuts.onGrid(screen)).groupBy { it.page }
+        return (widgets + shortcuts.onGrid(screen) + layout.androidItems(screen)).groupBy { it.page }
     }
 
     private val itemsByPage by derivedStateOf {
-        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid()).groupBy { it.page }
+        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid() + layout.androidItems(layout.screen)).groupBy { it.page }
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
+        itemsByPage.keys.sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList

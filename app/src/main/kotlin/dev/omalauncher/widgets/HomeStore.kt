@@ -112,6 +112,11 @@ class HomeStore(
             return
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
+        if (decoded.problems.isNotEmpty() && (engine.androidWidgetKeys.isNotEmpty() || "android_widget" in text)) {
+            synced.readable = false
+            synced.setProblems(decoded.problems)
+            return
+        }
         val problems = ArrayList(decoded.problems)
         val screens = if (transfer) {
             val available = HashMap<String, Boolean>()
@@ -174,6 +179,7 @@ class HomeStore(
                         val cell = layout.cell(item.key, screen)
                         when (item) {
                             is WidgetItem -> WidgetTile(item.key, cell)
+                            is AndroidWidgetItem -> AndroidWidgetTile(item.key, item.provider, item.profile, cell)
                             is Shortcut -> AppTile(appKey(item.key), cell)
                             is Folder -> FolderTile(item.name, item.apps.map { appKey(it.key) }, cell)
                         }
@@ -204,6 +210,7 @@ class HomeStore(
             val key =
                 when (tile) {
                     is WidgetTile -> tile.file
+                    is AndroidWidgetTile -> tile.key
                     is AppTile -> shortcutKey(tile.app)
                     is FolderTile -> tile.apps.firstNotNullOfOrNull(::shortcutKey)?.let { first -> shortcuts.items.firstOrNull { it.key == first }?.folder }
                 }
@@ -259,6 +266,7 @@ class HomeStore(
         var gone = false
         val placed = HashSet<String>()
         val widgets = ArrayList<Pair<WidgetSpec, Int>>()
+        val native = ArrayList<AndroidWidgetItem>()
         val apps = ArrayList<Shortcut>()
         val folders = ArrayList<FolderEntry>()
         val cells = HashMap<String, Cell?>()
@@ -318,6 +326,13 @@ class HomeStore(
                                 key = tile.file
                                 size = sizeOf(key, Screen.MAIN, specs, cols)
                             }
+                            is AndroidWidgetTile -> {
+                                key = tile.key
+                                if (!placed.add(key)) return@forEachIndexed
+                                size = tile.cell?.takeIf { it.w in 1..cols && it.h in 1..4096 }?.let { it.w to it.h }
+                                    ?: (minOf(2, cols) to 2)
+                                native += AndroidWidgetItem(key, tile.provider, tile.profile, page, size)
+                            }
                             is AppTile -> {
                                 key = app(tile.app, page, null, at)?.key ?: return@forEachIndexed
                                 size = 1 to 1
@@ -334,7 +349,7 @@ class HomeStore(
                             }
                         }
                         if (key in cells) return@forEachIndexed
-                        cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile, taken, at, problems)
+                        cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidWidgetTile, taken, at, problems)
                     }
                 }
             }
@@ -344,6 +359,7 @@ class HomeStore(
         try {
             for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
             shortcuts.replace(apps, folders)
+            layout.replaceAndroidWidgets(native)
             for ((key, cell) in cells) if (cell == null) layout.clearCell(key, Screen.MAIN) else layout.set(key, cell, Screen.MAIN)
             layout.save()
         } finally {
@@ -442,7 +458,7 @@ internal fun HomeLayout.withInstalledApps(installed: (String) -> Boolean) = copy
         if (page !is TilePage) return@mapNotNull page
         val tiles = page.tiles.mapNotNull { tile ->
             when (tile) {
-                is WidgetTile -> tile
+                is WidgetTile, is AndroidWidgetTile -> tile
                 is AppTile -> tile.takeIf { installed(it.app) }
                 is FolderTile -> {
                     val apps = tile.apps.filter(installed)

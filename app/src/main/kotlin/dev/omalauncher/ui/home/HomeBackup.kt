@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import dev.omalauncher.upgrade.Versioned
+import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.AppTile
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.FacePage
@@ -11,6 +12,7 @@ import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.WidgetTile
 import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.widgets.validWidgetSlot
 import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,6 +47,7 @@ internal data class HomeBackup(
         require(Screen.MAIN in screens)
         for ((_, layout) in screens) {
             val check = Inventory(layout)
+            require(check.androidWidgets == inventory.androidWidgets)
             require(check.widgets == inventory.widgets && check.apps == inventory.apps && check.folders == inventory.folders)
         }
         require(studio.size <= 384)
@@ -103,7 +106,7 @@ internal data class HomeBackup(
                 when (tile) {
                     is AppTile -> tile.copy(cell = tile.cell?.copy(w = 1, h = 1))
                     is FolderTile -> tile.copy(cell = tile.cell?.copy(w = 1, h = 1))
-                    is WidgetTile -> tile
+                    is WidgetTile, is AndroidWidgetTile -> tile
                 }
             })
         })
@@ -149,6 +152,7 @@ internal data class HomeBackup(
 
 private class Inventory(layout: HomeLayout) {
     val widgets = mutableMapOf<String, Boolean>()
+    val androidWidgets = mutableMapOf<String, Pair<String, Long>>()
     val apps = mutableSetOf<String>()
     val folders = mutableSetOf<Pair<String?, List<String>>>()
 
@@ -162,6 +166,10 @@ private class Inventory(layout: HomeLayout) {
                 for (tile in page.tiles) {
                     when (tile) {
                         is WidgetTile -> widget(tile.file, false)
+                        is AndroidWidgetTile -> {
+                            require(validWidgetSlot(tile.key, tile.provider, tile.profile))
+                            require(androidWidgets.put(tile.key, tile.provider to tile.profile) == null)
+                        }
                         is AppTile -> app(tile.app)
                         is FolderTile -> {
                             require(tile.apps.size in 2..512 && tile.name.orEmpty().length <= 1024)
@@ -170,13 +178,14 @@ private class Inventory(layout: HomeLayout) {
                         }
                     }
                     val cell = tile.cell ?: continue
-                    val c = if (tile is WidgetTile) cell else cell.copy(w = 1, h = 1)
+                    val c = if (tile is WidgetTile || tile is AndroidWidgetTile) cell else cell.copy(w = 1, h = 1)
                     require(c.x in 0 until layout.columns && c.w in 1..layout.columns - c.x)
                     require(c.y in 0..4095 && c.h in 1..4096 - c.y && used.none { it.overlaps(c) })
                     used += c
                 }
             }
         }
+        require(androidWidgets.keys.none { it in widgets })
     }
 
     private fun widget(file: String, face: Boolean) {

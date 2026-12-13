@@ -61,6 +61,7 @@ object HomeFile {
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>" or "owl:<file>".
+        |# For Android widgets keep the native key, provider and quoted profile together. Bind from home.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
@@ -113,13 +114,18 @@ object HomeFile {
         val out = LinkedHashMap<String, Any>()
         when (tile) {
             is WidgetTile -> out["widget"] = tile.file
+            is AndroidWidgetTile -> {
+                out["android_widget"] = tile.key
+                out["provider"] = tile.provider
+                out["profile"] = tile.profile.toString()
+            }
             is AppTile -> out["app"] = tile.app
             is FolderTile -> out["folder"] = tile.name.orEmpty()
         }
         tile.cell?.let { c ->
             out["x"] = c.x.toDouble()
             out["y"] = c.y.toDouble()
-            if (tile is WidgetTile) {
+            if (tile is WidgetTile || tile is AndroidWidgetTile) {
                 out["w"] = c.w.toDouble()
                 out["h"] = c.h.toDouble()
             }
@@ -139,7 +145,22 @@ object HomeFile {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
             screens[screen] = decodeScreen(table, screen, columnsOf(screen), problems)
         }
-        return Decoded(screens.getValue(Screen.MAIN), screens, problems)
+        val main = screens.getValue(Screen.MAIN)
+        val native = mutableMapOf<String, Pair<String, Long>>()
+        for ((screen, layout) in screens) {
+            val seen = mutableSetOf<String>()
+            for (page in layout.pages) {
+                if (page !is TilePage) continue
+                for (tile in page.tiles) {
+                    if (tile !is AndroidWidgetTile) continue
+                    val id = tile.provider to tile.profile
+                    if (!seen.add(tile.key)) problems += "${screen.key}: repeated Android widget ${tile.key}"
+                    if (screen == Screen.MAIN) native[tile.key] = id
+                    else if (native[tile.key] != id) problems += "${screen.key}: Android widget ${tile.key} differs from main"
+                }
+            }
+        }
+        return Decoded(main, screens, problems)
     }
 
     private fun decodeScreen(
@@ -196,22 +217,35 @@ object HomeFile {
             problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" } or { folder = \"…\", apps = [...] }"
             return null
         }
-        val kinds = listOf("widget", "app", "folder").filter { it in t }
+        val kinds = listOf("widget", "app", "folder", "android_widget").filter { it in t }
         if (kinds.size != 1) {
-            problems += "$where: a tile is one of widget, app or folder"
+            problems += "$where: a tile is one of widget, app, folder or android_widget"
             return null
         }
         val kind = kinds[0]
-        val known = setOf(kind, "x", "y", "w", "h") + if (kind == "folder") setOf("apps") else emptySet()
+        val known = setOf(kind, "x", "y", "w", "h") + when (kind) {
+            "folder" -> setOf("apps")
+            "android_widget" -> setOf("provider", "profile")
+            else -> emptySet()
+        }
         for (k in t.keys) if (k !in known) problems += "$where: $k isn't a $kind tile's"
         val name = t[kind] as? String
         if (name == null || (kind != "folder" && name.isBlank())) {
             problems += "$where: $kind takes a name in quotes"
             return null
         }
-        val cell = cell(t, kind == "widget", where, problems)
+        val cell = cell(t, kind == "widget" || kind == "android_widget", where, problems)
         return when (kind) {
             "widget" -> WidgetTile(name, cell)
+            "android_widget" -> {
+                val provider = t["provider"] as? String
+                val profile = (t["profile"] as? String)?.toLongOrNull()
+                if (provider == null || profile == null || !validWidgetSlot(name, provider, profile)) {
+                    problems += "$where: invalid Android widget key, provider or profile"
+                    return null
+                }
+                AndroidWidgetTile(name, provider, profile, cell)
+            }
             "app" -> AppTile(name, cell)
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()

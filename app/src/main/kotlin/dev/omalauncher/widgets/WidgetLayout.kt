@@ -113,12 +113,46 @@ class WidgetLayout(
 
     val columns get() = columnsOf(screen)
 
+    private var androidWidgets by mutableStateOf(emptyMap<String, AndroidWidgetItem>())
+    internal val androidWidgetKeys get() = androidWidgets.keys
+
     init {
-        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) as? JSONObject)?.let { data ->
+        readWidgetGrid(prefs.getString(LAYOUT, null))?.let { data ->
+            androidWidgets = data.androidWidgetSlots()
             mainColumns = savedColumns(data, Screen.MAIN)
             for ((screen, c) in columnsBy) c.intValue = savedColumns(data, screen)
             load(data)
         }
+    }
+
+    internal fun androidItems(screen: Screen): List<AndroidWidgetItem> {
+        if (androidWidgets.isEmpty()) return emptyList()
+        pageStamp
+        return androidWidgets.values.map { item ->
+            val size = cell(item.key, screen)?.let { it.w to it.h } ?: item.size
+            item.copy(page = pageOn(item.key, 1, screen), size = size)
+        }
+    }
+
+    internal fun putAndroidWidget(item: AndroidWidgetItem, cell: Cell, screen: Screen): Boolean {
+        val old = androidWidgets[item.key]
+        if (old != null && (old.provider != item.provider || old.profile != item.profile)) return false
+        androidWidgets = androidWidgets + (item.key to item.copy(page = 1))
+        set(item.key, cell, screen)
+        setPage(item.key, item.page, screen)
+        return true
+    }
+
+    internal fun replaceAndroidWidgets(items: List<AndroidWidgetItem>) {
+        val previous = androidWidgets
+        val next = items.associate { item ->
+            val old = previous[item.key]?.takeIf { it.provider == item.provider && it.profile == item.profile }
+            item.key to item.copy(page = 1, minSize = old?.minSize ?: item.minSize)
+        }
+        for (key in previous.keys - next.keys) forget(key)
+        for (item in items) pagesOf.getValue(Screen.MAIN)[item.key] = item.page
+        androidWidgets = next
+        if (previous.isNotEmpty() || next.isNotEmpty()) pageStamp++
     }
 
     private fun suffix(screen: Screen) = if (screen == Screen.MAIN) "" else "_${screen.key}"
@@ -305,9 +339,14 @@ class WidgetLayout(
         cellsOf.getValue(screen).remove(name)
     }
 
-    fun remove(name: String) {
+    private fun forget(name: String) {
         for (c in cellsOf.values) c.remove(name)
         for (p in pagesOf.values) p.remove(name)
+    }
+
+    fun remove(name: String) {
+        if (name in androidWidgets) androidWidgets = androidWidgets - name
+        forget(name)
         pageStamp++
         save()
     }
@@ -343,7 +382,8 @@ class WidgetLayout(
             for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
             data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
         }
-        prefs.edit { putString(LAYOUT, Versioned.write(VERSION, data)) }
+        data.putWidgetSlots(androidWidgets.values)
+        prefs.edit { putString(LAYOUT, Versioned.write(GRID_VERSION, data)) }
         onSave()
     }
 
@@ -351,7 +391,6 @@ class WidgetLayout(
 
     private companion object {
         const val LAYOUT = "layout"
-        const val VERSION = 1
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
 }
