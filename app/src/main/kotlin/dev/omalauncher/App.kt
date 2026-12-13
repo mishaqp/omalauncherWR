@@ -23,7 +23,7 @@ class App : Application() {
         super.onCreate()
         val swap = DesktopGestures.swap(this)
         desktopResult = swap.start()
-        if (desktopResult != null) CoroutineScope(Dispatchers.IO).launch {
+        if (desktopResult != null || swap.hasWork) CoroutineScope(Dispatchers.IO).launch {
             try {
                 swap.cleanUp()
             } catch (e: Exception) {

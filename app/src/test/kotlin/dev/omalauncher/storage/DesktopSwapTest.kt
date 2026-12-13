@@ -63,6 +63,38 @@ class DesktopSwapTest {
         assertNull(swap.start())
     }
 
+    @Test fun aFreshInstallCanAlternateBetweenAnEmptyAndARestoredDesktop() {
+        val tree = folder.newFolder()
+        tree.put("widgets/only.owl")
+        tree.put("widget-state/only.owl.json")
+        swap.queue(tree, setOf("widgets/only.owl", "widget-state"), "new")
+        repeat(4) { i ->
+            if (i > 0) swap.undo()
+            assertEquals(true, swap.start())
+            swap.cleanUp()
+            val restored = i % 2 == 0
+            assertEquals(restored, files.resolve("widgets/only.owl").isFile)
+            assertEquals(restored, files.resolve("widget-state").exists())
+            assertEquals(if (restored) "new" else "old", gestures)
+            assertTrue(swap.canUndo)
+        }
+    }
+
+    @Test fun repeatedUndoForgetsAssetsAbsentFromBothDesktops() {
+        val asset = "widgets/assets/icon.png"
+        val tree = stage()
+        tree.put(asset)
+        swap.queue(tree, setOf("home/layout.toml", "widgets/new.owl", "widget-state", asset), "new")
+        assertEquals(true, swap.start())
+        assertTrue(files.resolve(asset).delete())
+        swap.undo()
+        assertEquals(true, swap.start())
+        files.put(asset, "unrelated")
+        swap.undo()
+        assertEquals(true, swap.start())
+        assertEquals("unrelated", files.resolve(asset).readText())
+    }
+
     @Test fun interruptedCommitRollsBackOnNextLaunch() {
         queue()
         val broken = DesktopSwap(files, work, { gestures }) {
@@ -92,6 +124,31 @@ class DesktopSwapTest {
         assertTrue(swap.canUndo)
     }
 
+    @Test fun interruptedUndoAndInterruptedRollbackStillAllowRetry() {
+        queue()
+        assertEquals(true, swap.start())
+        files.put("widgets/late.owl")
+        swap.undo()
+        val broken = DesktopSwap(files, work, { gestures }) {
+            gestures = it
+            throw Interrupted()
+        }
+        assertThrows(Interrupted::class.java) { broken.start() }
+        assertTrue(work.resolve("previous").renameTo(work.resolve("retired")))
+        assertThrows(Interrupted::class.java) { broken.start() }
+        swap.cleanUp()
+        assertEquals(false, swap.start())
+        assertEquals("new", gestures)
+        assertTrue(files.resolve("widgets/late.owl").isFile)
+        swap.undo()
+        assertEquals(true, swap.start())
+        assertEquals("old", gestures)
+        assertFalse(files.resolve("widgets/late.owl").exists())
+        swap.undo()
+        assertEquals(true, swap.start())
+        assertTrue(files.resolve("widgets/late.owl").isFile)
+    }
+
     @Test fun symlinkedDestinationIsNeverFollowed() {
         queue()
         val outside = folder.newFolder()
@@ -102,6 +159,54 @@ class DesktopSwapTest {
         assertTrue(files.resolve("widgets/old.owl").isFile)
     }
 
+    @Test fun changedStagedLinksNeverMoveFilesFromOutsideTheTree() {
+        queue()
+        val outside = folder.newFolder()
+        val unrelated = outside.put("new.owl")
+        val staged = work.resolve("pending/tree/widgets")
+        staged.deleteRecursively()
+        Files.createSymbolicLink(staged.toPath(), outside.toPath())
+        assertEquals(false, swap.start())
+        swap.cleanUp()
+        assertTrue(unrelated.isFile)
+        assertTrue(files.resolve("widgets/old.owl").isFile)
+    }
+
+    @Test fun interruptedPreparationDoesNotReuseTheOldInverseTree() {
+        queue()
+        val outside = folder.newFolder()
+        val inverse = work.resolve("pending/inverse/tree")
+        inverse.mkdirs()
+        Files.createSymbolicLink(inverse.resolve("widgets").toPath(), outside.toPath())
+        assertEquals(true, swap.start())
+        swap.cleanUp()
+        assertFalse(outside.resolve("old.owl").exists())
+        swap.undo()
+        assertEquals(true, swap.start())
+        assertTrue(files.resolve("widgets/old.owl").isFile)
+    }
+
+    @Test fun aStagedDirectoryCannotReplaceAWidgetFile() {
+        queue()
+        val widget = work.resolve("pending/tree/widgets/new.owl")
+        assertTrue(widget.delete() && widget.mkdir())
+        assertEquals(false, swap.start())
+        assertTrue(files.resolve("widgets/old.owl").isFile)
+        assertEquals("old", gestures)
+    }
+
+    @Test fun cleanupAfterInterruptionRemovesAbandonedStagingButPreservesUndo() {
+        queue()
+        assertEquals(true, swap.start())
+        work.put("new/tree/widget-state/old.json")
+        work.put("retired/tree/widgets/old.owl")
+        assertNull(swap.start())
+        swap.cleanUp()
+        assertFalse(work.resolve("new").exists())
+        assertFalse(work.resolve("retired").exists())
+        assertTrue(swap.canUndo)
+    }
+
     @Test fun failedPreferenceRecoveryDoesNotPreventTheNextStartup() {
         queue()
         val invalid = DesktopSwap(files, work, { gestures }) { error("disk full") }
@@ -109,6 +214,22 @@ class DesktopSwapTest {
         assertTrue(files.resolve("widgets/old.owl").isFile)
         assertEquals(false, swap.start())
         assertNull(swap.start())
+        assertEquals("old", gestures)
+    }
+
+    @Test fun failedRollbackDoesNotOfferUndoUntilRecoveryFinishes() {
+        queue()
+        assertEquals(true, swap.start())
+        val next = folder.newFolder()
+        next.put("home/layout.toml", "third")
+        swap.queue(next, setOf("home/layout.toml"), "third")
+        val invalid = DesktopSwap(files, work, { gestures }) { error("disk full") }
+        assertEquals(false, invalid.start())
+        assertFalse(swap.canUndo)
+        assertEquals(false, swap.start())
+        assertTrue(swap.canUndo)
+        swap.undo()
+        assertEquals(true, swap.start())
         assertEquals("old", gestures)
     }
 
