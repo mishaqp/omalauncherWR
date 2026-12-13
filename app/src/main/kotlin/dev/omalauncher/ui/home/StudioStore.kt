@@ -94,39 +94,39 @@ internal class StudioStore(private val directory: File) {
         return StudioRecord(decode(data.getJSONObject("current")), decode(data.getJSONObject("previous")), sha256Hex(bytes))
     }
 
-    private fun validate(layout: StudioLayout) {
-        require(layout.pins.size <= MAX_STUDIO_PINS)
-        val keys = HashSet<String>()
-        for (pin in layout.pins) {
-            require(pin.key.length in 3..2048 && pin.key[0] in "alos" && pin.key[1] == ':' && keys.add(pin.key))
-            require(pin.x in 0f..1f && pin.y in 0f..1f && pin.size in 24..56 && pin.opacity in 40..100)
-        }
-    }
+    companion object {
+        private const val VERSION = 3
+        private const val MAX_BYTES = 1024 * 1024
+        private val lock = Any()
 
-    private fun encode(layout: StudioLayout): JSONObject {
-        validate(layout)
-        val pins = JSONArray()
-        for (pin in layout.pins) {
-            pins.put(JSONObject().put("key", pin.key).put("x", pin.x.toDouble()).put("y", pin.y.toDouble())
-                .put("size", pin.size).put("opacity", pin.opacity).put("mono", pin.mono))
+        private fun validate(layout: StudioLayout) {
+            require(layout.pins.size <= MAX_STUDIO_PINS)
+            val keys = HashSet<String>()
+            for (pin in layout.pins) {
+                require(pin.key.length in 3..2048 && pin.key[0] in "alos" && pin.key[1] == ':' && keys.add(pin.key))
+                require(pin.x in 0f..1f && pin.y in 0f..1f && pin.size in 24..56 && pin.opacity in 40..100)
+            }
         }
-        return JSONObject().put("snap", layout.snap).put("pins", pins).put("dock", layout.dock).put("now", layout.now)
-    }
 
-    private fun decode(data: JSONObject): StudioLayout {
-        val array = data.getJSONArray("pins")
-        require(array.length() <= MAX_STUDIO_PINS)
-        val pins = List(array.length()) { i ->
-            val pin = array.getJSONObject(i)
-            StudioPin(pin.get("key") as String, (pin.get("x") as Number).toFloat(), (pin.get("y") as Number).toFloat(),
-                pin.get("size") as Int, pin.get("opacity") as Int, pin.get("mono") as Boolean)
+        fun encode(layout: StudioLayout): JSONObject {
+            validate(layout)
+            val pins = JSONArray()
+            for (pin in layout.pins) {
+                pins.put(JSONObject().put("key", pin.key).put("x", pin.x.toDouble()).put("y", pin.y.toDouble())
+                    .put("size", pin.size).put("opacity", pin.opacity).put("mono", pin.mono))
+            }
+            return JSONObject().put("snap", layout.snap).put("pins", pins).put("dock", layout.dock).put("now", layout.now)
         }
-        return StudioLayout(pins, data.get("snap") as Boolean, data.get("dock") as Boolean, data.get("now") as Boolean).also(::validate)
-    }
 
-    private companion object {
-        const val VERSION = 3
-        const val MAX_BYTES = 1024 * 1024
-        val lock = Any()
+        fun decode(data: JSONObject): StudioLayout {
+            val array = data.getJSONArray("pins")
+            require(array.length() <= MAX_STUDIO_PINS)
+            val pins = List(array.length()) { i ->
+                val pin = array.getJSONObject(i)
+                StudioPin(pin.get("key") as String, (pin.get("x") as Number).toFloat(), (pin.get("y") as Number).toFloat(),
+                    pin.get("size") as Int, pin.get("opacity") as Int, pin.get("mono") as Boolean)
+            }
+            return StudioLayout(pins, data.get("snap") as Boolean, data.get("dock") as Boolean, data.get("now") as Boolean).also(::validate)
+        }
     }
 }

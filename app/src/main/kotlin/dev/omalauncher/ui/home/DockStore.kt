@@ -80,29 +80,30 @@ internal class DockStore(private val directory: File) {
         return DockRecord(decode(data.getJSONObject("current")), decode(data.getJSONObject("previous")), sha256Hex(bytes))
     }
 
-    private fun encode(layout: DockLayout): JSONObject {
-        val items = JSONArray()
-        for (item in layout.items) {
-            items.put(JSONObject().put("title", item.title).put("keys", JSONArray(item.keys)))
-        }
-        return JSONObject().put("enabled", layout.enabled).put("items", items)
-    }
+    companion object {
+        private const val VERSION = 1
+        private const val MAX_BYTES = 6 * 1024 * 1024
+        private val lock = Any()
 
-    private fun decode(data: JSONObject): DockLayout {
-        val array = data.getJSONArray("items")
-        require(array.length() <= MAX_DOCK_ITEMS)
-        val items = List(array.length()) { i ->
-            val item = array.getJSONObject(i)
-            val keys = item.getJSONArray("keys")
-            require(keys.length() <= MAX_FOLDER_APPS)
-            DockItem(item.get("title") as String, List(keys.length()) { keys.get(it) as String })
+        fun encode(layout: DockLayout): JSONObject {
+            layout.validate()
+            val items = JSONArray()
+            for (item in layout.items) {
+                items.put(JSONObject().put("title", item.title).put("keys", JSONArray(item.keys)))
+            }
+            return JSONObject().put("enabled", layout.enabled).put("items", items)
         }
-        return DockLayout(data.get("enabled") as Boolean, items).also { it.validate() }
-    }
 
-    private companion object {
-        const val VERSION = 1
-        const val MAX_BYTES = 6 * 1024 * 1024
-        val lock = Any()
+        fun decode(data: JSONObject): DockLayout {
+            val array = data.getJSONArray("items")
+            require(array.length() <= MAX_DOCK_ITEMS)
+            val items = List(array.length()) { i ->
+                val item = array.getJSONObject(i)
+                val keys = item.getJSONArray("keys")
+                require(keys.length() <= MAX_FOLDER_APPS)
+                DockItem(item.get("title") as String, List(keys.length()) { keys.get(it) as String })
+            }
+            return DockLayout(data.get("enabled") as Boolean, items).also { it.validate() }
+        }
     }
 }
