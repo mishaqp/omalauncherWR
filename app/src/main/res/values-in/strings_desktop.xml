@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Cadangan lengkap mencakup halaman, folder, dok, Studio, gestur, tampilan, file OWL, data widget, dan foto. ZIP ini tidak terenkripsi. Jangan bagikan kepada siapa pun. Izin Android, Linux, Eta, dan penyimpanan rahasia tidak disertakan.</string>
     <string name="desktop_export">Simpan cadangan lengkap (.zip)</string>
-    <string name="desktop_import">Pulihkan cadangan lengkap</string>
     <string name="desktop_confirm">Ganti layar utama?</string>
     <string name="desktop_detail">%1$d halaman · %2$d file OWL · %3$d file media</string>
     <string name="desktop_warning">Pulihkan hanya cadangan milikmu yang tepercaya. Widget dapat menjalankan kode. Layar utama saat ini akan diganti saat OML berikutnya dimulai dari awal. Salinan lokal memungkinkanmu membatalkan perubahan. Aplikasi yang hilang mungkin perlu diinstal dan disematkan lagi.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Pemulihan gagal. Periksa ruang kosong dan file cadangan.</string>
     <string name="desktop_invalid">Cadangan layar utama tidak valid, tidak lengkap, atau tidak didukung.</string>
     <string name="desktop_restored">Layar utama dipulihkan.</string>
-    <string name="desktop_saved">Cadangan lengkap disimpan. Salin ke perangkat lain sebelum melakukan flashing ponsel.</string>
     <string name="desktop_layout">Tata letak saja (.json)</string>
+    <string name="desktop_collecting">Menyiapkan file layar utama…</string>
+    <string name="desktop_writing">Menulis file ZIP…</string>
+    <string name="desktop_checking">Memeriksa cadangan…</string>
+    <string name="desktop_verified">Cadangan disimpan dan diverifikasi. Salin file ZIP ke perangkat lain sebelum melakukan flashing ponsel.</string>
+    <string name="desktop_unverified">File ZIP disimpan, tetapi tidak dapat dibaca kembali. Periksa file sebelum melakukan flashing ponsel.</string>
+    <string name="desktop_corrupt">Isi file ZIP yang disimpan tidak sesuai dengan data yang ditulis. Simpan cadangan baru di lokasi lain.</string>
+    <string name="desktop_review">Periksa ZIP dan pulihkan cadangan</string>
+    <string name="desktop_checked">Checksum terverifikasi</string>
+    <string name="desktop_contents">%1$d folder · %2$d item di dok · %3$d item disematkan di Studio</string>
+    <string name="desktop_missing">Aplikasi dan pintasan yang tidak tersedia (%1$d)</string>
+    <string name="desktop_linux">File OWL ini memerlukan Linux</string>
+    <string name="desktop_owl_error">Tidak dapat mengompilasi %1$s. Perbaiki file OWL ini sebelum melanjutkan.</string>
+    <string name="desktop_import_io">Tidak dapat membaca cadangan. Periksa akses ke file dan ruang penyimpanan yang tersedia.</string>
+    <string name="desktop_limits">Cadangan melebihi batas. Maksimal 4.096 file, masing-masing hingga 64 MiB dengan total hingga 512 MiB.</string>
+    <string name="desktop_photo_missing">Foto yang disimpan untuk %1$s tidak ditemukan. Pilih lagi foto tersebut atau gunakan cadangan lain.</string>
+    <string name="desktop_catalog_loading">Menunggu daftar aplikasi…</string>
+    <string name="desktop_wait">Menyelesaikan pemulihan layar utama…</string>
 </resources>

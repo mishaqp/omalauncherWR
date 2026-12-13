@@ -2,6 +2,9 @@ package dev.omalauncher.widgets
 
 import android.content.Context
 import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
@@ -42,7 +45,8 @@ class HomeStore(
         synced.onWritten = { text -> prefs.edit { putString(WRITTEN, hash(text)) } }
     }
 
-    private var ready = false
+    internal var ready by mutableStateOf(false)
+        private set
 
     private var applying = false
 

@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">O backup completo inclui páginas, pastas, dock, Studio, gestos, aparência, arquivos OWL, dados de widgets e fotos. O ZIP não é criptografado. Não o compartilhe. As permissões do Android, o Linux, o Eta e o cofre de segredos ficam de fora.</string>
     <string name="desktop_export">Salvar backup completo (.zip)</string>
-    <string name="desktop_import">Restaurar backup completo</string>
     <string name="desktop_confirm">Substituir a tela inicial?</string>
     <string name="desktop_detail">%1$d páginas · %2$d arquivos OWL · %3$d arquivos de mídia</string>
     <string name="desktop_warning">Restaure apenas um backup seu e de confiança. Os widgets podem executar código. A tela inicial será substituída na próxima inicialização a frio do OML. Uma cópia local permite desfazer a alteração. Talvez seja preciso reinstalar e fixar novamente os apps ausentes.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Falha ao restaurar. Verifique o espaço livre e o arquivo de backup.</string>
     <string name="desktop_invalid">Backup da tela inicial inválido, incompleto ou incompatível.</string>
     <string name="desktop_restored">Tela inicial restaurada.</string>
-    <string name="desktop_saved">Backup completo salvo. Copie-o para outro dispositivo antes de instalar o firmware.</string>
     <string name="desktop_layout">Somente layout (.json)</string>
+    <string name="desktop_collecting">Preparando os arquivos da tela inicial…</string>
+    <string name="desktop_writing">Gravando o ZIP…</string>
+    <string name="desktop_checking">Verificando o backup…</string>
+    <string name="desktop_verified">Backup salvo e verificado. Copie o ZIP para outro dispositivo antes de instalar o firmware.</string>
+    <string name="desktop_unverified">O ZIP foi salvo, mas não foi possível relê-lo. Verifique o arquivo antes de instalar o firmware.</string>
+    <string name="desktop_corrupt">O ZIP salvo não corresponde aos dados gravados. Salve um novo backup em outro local.</string>
+    <string name="desktop_review">Verificar o ZIP e restaurar o backup</string>
+    <string name="desktop_checked">Somas de verificação conferidas</string>
+    <string name="desktop_contents">%1$d pastas · %2$d itens no dock · %3$d fixados no Studio</string>
+    <string name="desktop_missing">Apps e atalhos indisponíveis (%1$d)</string>
+    <string name="desktop_linux">Estes arquivos OWL exigem o Linux</string>
+    <string name="desktop_owl_error">Não foi possível compilar %1$s. Corrija este arquivo OWL antes de continuar.</string>
+    <string name="desktop_import_io">Não foi possível ler o backup. Verifique o acesso ao arquivo e o espaço disponível.</string>
+    <string name="desktop_limits">O backup excede os limites permitidos. São aceitos até 4.096 arquivos de até 64 MiB cada e 512 MiB no total.</string>
+    <string name="desktop_photo_missing">Falta uma foto salva para %1$s. Escolha a foto novamente ou use outro backup.</string>
+    <string name="desktop_catalog_loading">Aguardando a lista de apps…</string>
+    <string name="desktop_wait">Concluindo a restauração da tela inicial…</string>
 </resources>

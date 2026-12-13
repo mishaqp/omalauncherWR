@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Pełna kopia obejmuje strony, foldery, dok, Studio, gesty, wygląd, pliki OWL, dane widżetów i zdjęcia. Plik ZIP nie jest zaszyfrowany. Nie udostępniaj go. Kopia nie zawiera uprawnień Androida, systemu Linux, aplikacji Eta ani magazynu sekretów.</string>
     <string name="desktop_export">Zapisz pełną kopię (.zip)</string>
-    <string name="desktop_import">Przywróć pełną kopię</string>
     <string name="desktop_confirm">Zastąpić ekran główny?</string>
     <string name="desktop_detail">Strony %1$d · Pliki OWL %2$d · Multimedia %3$d</string>
     <string name="desktop_warning">Przywracaj wyłącznie własną, zaufaną kopię. Widżety mogą uruchamiać kod. Ekran główny zostanie zastąpiony przy następnym pełnym uruchomieniu OML. Lokalna kopia pozwoli cofnąć zmianę. Brakujące aplikacje mogą wymagać ponownej instalacji i przypięcia.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Nie udało się przywrócić. Sprawdź wolne miejsce i plik kopii.</string>
     <string name="desktop_invalid">Kopia ekranu głównego jest nieprawidłowa, niepełna lub nieobsługiwana.</string>
     <string name="desktop_restored">Przywrócono ekran główny.</string>
-    <string name="desktop_saved">Zapisano pełną kopię. Przed wgraniem oprogramowania skopiuj ją na inne urządzenie.</string>
     <string name="desktop_layout">Tylko układ (.json)</string>
+    <string name="desktop_collecting">Przygotowywanie plików ekranu głównego…</string>
+    <string name="desktop_writing">Zapisywanie pliku ZIP…</string>
+    <string name="desktop_checking">Sprawdzanie kopii zapasowej…</string>
+    <string name="desktop_verified">Kopia została zapisana i zweryfikowana. Przed wgraniem oprogramowania skopiuj plik ZIP na inne urządzenie.</string>
+    <string name="desktop_unverified">Zapisano plik ZIP, ale nie udało się go ponownie odczytać. Sprawdź plik przed wgraniem oprogramowania.</string>
+    <string name="desktop_corrupt">Zawartość pliku ZIP po zapisie różni się od oryginalnych danych. Zapisz nową kopię w innym miejscu.</string>
+    <string name="desktop_review">Sprawdź ZIP i przywróć kopię</string>
+    <string name="desktop_checked">Sumy kontrolne są zgodne</string>
+    <string name="desktop_contents">Foldery %1$d · Elementy w doku %2$d · Przypięte w Studio %3$d</string>
+    <string name="desktop_missing">Niedostępne aplikacje i skróty (%1$d)</string>
+    <string name="desktop_linux">Te pliki OWL wymagają systemu Linux</string>
+    <string name="desktop_owl_error">Nie można skompilować pliku %1$s. Popraw ten plik OWL, zanim przejdziesz dalej.</string>
+    <string name="desktop_import_io">Nie można odczytać kopii. Sprawdź dostęp do pliku i ilość wolnego miejsca.</string>
+    <string name="desktop_limits">Przekroczono limity kopii zapasowej. Można zapisać do 4096 plików, maksymalnie 64 MiB każdy i 512 MiB łącznie.</string>
+    <string name="desktop_photo_missing">Brakuje zdjęcia zapisanego dla %1$s. Wybierz zdjęcie ponownie lub użyj innej kopii.</string>
+    <string name="desktop_catalog_loading">Oczekiwanie na listę aplikacji…</string>
+    <string name="desktop_wait">Kończenie przywracania ekranu głównego…</string>
 </resources>

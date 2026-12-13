@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Tam yedek sayfaları, klasörleri, uygulama çubuğunu, Studio’yu, hareketleri, görünümü, OWL dosyalarını, widget verilerini ve fotoğrafları içerir. ZIP dosyası şifreli değildir. Başkalarıyla paylaşma. Android izinleri, Linux, Eta ve gizli bilgi deposu yedeğe dahil edilmez.</string>
     <string name="desktop_export">Tam yedeği kaydet (.zip)</string>
-    <string name="desktop_import">Tam yedekten geri yükle</string>
     <string name="desktop_confirm">Ana ekran değiştirilsin mi?</string>
     <string name="desktop_detail">%1$d sayfa · %2$d OWL dosyası · %3$d medya dosyası</string>
     <string name="desktop_warning">Yalnızca kendine ait, güvendiğin bir yedeği geri yükle. Widget’lar kod çalıştırabilir. OML bir sonraki kez sıfırdan başlatıldığında mevcut ana ekran değişir. Yerel bir kopya sayesinde işlemi geri alabilirsin. Eksik uygulamaları yeniden yükleyip sabitlemen gerekebilir.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Geri yüklenemedi. Boş alanı ve yedek dosyasını kontrol et.</string>
     <string name="desktop_invalid">Ana ekran yedeği geçersiz, eksik veya desteklenmiyor.</string>
     <string name="desktop_restored">Ana ekran geri yüklendi.</string>
-    <string name="desktop_saved">Tam yedek kaydedildi. Telefon yazılımını yüklemeden önce yedeği başka bir cihaza kopyala.</string>
     <string name="desktop_layout">Yalnızca düzen (.json)</string>
+    <string name="desktop_collecting">Ana ekran dosyaları hazırlanıyor…</string>
+    <string name="desktop_writing">ZIP dosyası yazılıyor…</string>
+    <string name="desktop_checking">Yedek kontrol ediliyor…</string>
+    <string name="desktop_verified">Yedek kaydedildi ve doğrulandı. Telefon yazılımını yüklemeden önce ZIP dosyasını başka bir cihaza kopyala.</string>
+    <string name="desktop_unverified">ZIP dosyası kaydedildi ancak tekrar okunamadı. Telefon yazılımını yüklemeden önce dosyayı kontrol et.</string>
+    <string name="desktop_corrupt">Kaydedilen ZIP dosyası yazılan verilerle eşleşmiyor. Yeni bir yedeği başka bir konuma kaydet.</string>
+    <string name="desktop_review">ZIP dosyasını kontrol et ve yedeği geri yükle</string>
+    <string name="desktop_checked">Sağlama toplamları doğrulandı</string>
+    <string name="desktop_contents">%1$d klasör · Uygulama çubuğunda %2$d öğe · Studio’da %3$d sabitlenmiş öğe</string>
+    <string name="desktop_missing">Kullanılamayan uygulamalar ve kısayollar (%1$d)</string>
+    <string name="desktop_linux">Bu OWL dosyaları için Linux gerekiyor</string>
+    <string name="desktop_owl_error">%1$s derlenemiyor. Devam etmeden önce bu OWL dosyasını düzelt.</string>
+    <string name="desktop_import_io">Yedek okunamıyor. Dosya erişimini ve boş depolama alanını kontrol et.</string>
+    <string name="desktop_limits">Yedek sınırları aşıldı. En fazla 4.096 dosyaya, dosya başına 64 MiB ve toplamda 512 MiB boyuta izin verilir.</string>
+    <string name="desktop_photo_missing">%1$s için kaydedilen fotoğraf bulunamadı. Fotoğrafı yeniden seç veya başka bir yedek kullan.</string>
+    <string name="desktop_catalog_loading">Uygulama listesi bekleniyor…</string>
+    <string name="desktop_wait">Ana ekranın geri yüklenmesi tamamlanıyor…</string>
 </resources>

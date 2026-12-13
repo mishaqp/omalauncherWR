@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">die vollständige sicherung enthält seiten, ordner, dock, Studio, gesten, design, OWL-dateien, widget-daten und fotos. die ZIP-datei ist nicht verschlüsselt. behalte sie für dich. Android-berechtigungen, Linux, Eta und der speicher für geheimnisse sind ausgenommen.</string>
     <string name="desktop_export">vollständige sicherung speichern (.zip)</string>
-    <string name="desktop_import">vollständige sicherung wiederherstellen</string>
     <string name="desktop_confirm">startbildschirm ersetzen?</string>
     <string name="desktop_detail">%1$d seiten · %2$d OWL-dateien · %3$d mediendateien</string>
     <string name="desktop_warning">stelle nur deine eigene vertrauenswürdige sicherung wieder her. widgets können code ausführen. beim nächsten kaltstart von OML wird dein startbildschirm ersetzt. mit einer lokalen kopie kannst du das rückgängig machen. fehlende apps musst du eventuell neu installieren und wieder anheften.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">wiederherstellung fehlgeschlagen. prüfe den freien speicherplatz und die sicherungsdatei.</string>
     <string name="desktop_invalid">die sicherung des startbildschirms ist ungültig, unvollständig oder wird nicht unterstützt.</string>
     <string name="desktop_restored">startbildschirm wiederhergestellt.</string>
-    <string name="desktop_saved">vollständige sicherung gespeichert. kopiere sie vor dem flashen auf ein anderes gerät.</string>
     <string name="desktop_layout">nur anordnung (.json)</string>
+    <string name="desktop_collecting">dateien des startbildschirms werden vorbereitet…</string>
+    <string name="desktop_writing">ZIP-datei wird geschrieben…</string>
+    <string name="desktop_checking">sicherung wird geprüft…</string>
+    <string name="desktop_verified">sicherung gespeichert und geprüft. kopiere die ZIP-datei vor dem flashen auf ein anderes gerät.</string>
+    <string name="desktop_unverified">die ZIP-datei wurde gespeichert, ließ sich aber nicht wieder einlesen. prüfe sie vor dem flashen.</string>
+    <string name="desktop_corrupt">die gespeicherte ZIP-datei stimmt nicht mit den geschriebenen daten überein. speichere eine neue sicherung an einem anderen ort.</string>
+    <string name="desktop_review">ZIP-datei prüfen und wiederherstellen</string>
+    <string name="desktop_checked">prüfsummen bestätigt</string>
+    <string name="desktop_contents">%1$d ordner · %2$d einträge im dock · %3$d in Studio angeheftet</string>
+    <string name="desktop_missing">nicht verfügbare apps und verknüpfungen (%1$d)</string>
+    <string name="desktop_linux">diese OWL-dateien brauchen Linux</string>
+    <string name="desktop_owl_error">%1$s lässt sich nicht kompilieren. korrigiere diese OWL-datei, bevor du fortfährst.</string>
+    <string name="desktop_import_io">die sicherung lässt sich nicht lesen. prüfe den dateizugriff und den freien speicherplatz.</string>
+    <string name="desktop_limits">die sicherung überschreitet die grenzwerte. erlaubt sind bis zu 4.096 dateien mit je 64 MiB und insgesamt 512 MiB.</string>
+    <string name="desktop_photo_missing">für %1$s fehlt ein gespeichertes foto. wähle das foto erneut aus oder verwende eine andere sicherung.</string>
+    <string name="desktop_catalog_loading">warte auf die app-liste…</string>
+    <string name="desktop_wait">wiederherstellung des startbildschirms wird abgeschlossen…</string>
 </resources>

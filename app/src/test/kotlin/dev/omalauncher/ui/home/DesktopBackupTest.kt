@@ -6,6 +6,8 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.widgets.FacePage
+import dev.omalauncher.widgets.FolderTile
+import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.HomeLayout
 import dev.omalauncher.widgets.Screen
@@ -156,5 +158,41 @@ class DesktopBackupTest {
         stage.put("widgets/$page", """face "Broken" {""")
         val error = assertThrows(BrokenDesktopWidget::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
         assertEquals(page, error.widget)
+    }
+
+    @Test fun reviewMatchesProfilesAndShortcutsAcrossPagesDockStudioAndGestures() = runBlocking {
+        val dir = export()
+        val folder = FolderTile("Tools", listOf("app:pkg/.Phone", "app:pkg/.Phone@13", "shortcut:pkg/#13#chat:1"))
+        val screens = mapOf(Screen.MAIN to HomeLayout(6, listOf(FacePage(page), TilePage(listOf(folder)))))
+        val dock = DockLayout(true, listOf(DockItem("Pinned", listOf("a:pkg/.Phone@13", "l:term.desktop", "o:test.owl"))))
+        val studio = mapOf(target to StudioLayout(pins = listOf(StudioPin("a:other/.Main", 0.3f, 0.8f))))
+        dir.resolve("home.json").writeBytes(HomeBackup(screens, dock, studio).encode())
+        val action = GestureAction.App("a:camera/.Main").stored()
+        dir.put("gestures.json", DesktopGestures.encode(mapOf("gestures.swipe-up" to action)))
+        dir.put("widgets/test.owl", """app "Test" { meta { owl: 31 }; source r = cmd('date'); Text { text: r } }""")
+        val review = DesktopBackup.prepare(dir).review
+        assertEquals(2, review.folders)
+        assertEquals(1, review.dock)
+        assertEquals(1, review.pins)
+        assertEquals(listOf("test.owl"), review.linux)
+        assertEquals(
+            listOf("a:camera/.Main", "a:other/.Main", "a:pkg/.Phone@13", "s:pkg/#13#chat:1"),
+            review.missing(setOf("pkg/.Phone"), setOf("pkg/##chat:1"), setOf("term.desktop")),
+        )
+        assertTrue(review.missing(
+            setOf("pkg/.Phone", "pkg/.Phone@13", "camera/.Main", "other/.Main"),
+            setOf("pkg/#13#chat:1"), setOf("term.desktop"),
+        ).isEmpty())
+    }
+
+    @Test fun onlyDockAndStudioCanFollowARenamedActivityInTheSameProfile() {
+        val pinned = listOf("a:pkg/.Old", "a:pkg/.Old@4", "a:pkg/.Old@7", "a:pkg/.Old@9")
+        val dock = DockLayout(true, listOf(DockItem("Pinned", pinned)))
+        val pin = StudioPin("a:music/.Old", 0.4f, 0.6f)
+        val home = desktop.copy(dock = dock, studio = mapOf(target to StudioLayout(pins = listOf(pin))))
+        val gesture = GestureAction.App("a:pkg/.Old@9").stored()
+        val review = DesktopReview(home, mapOf("gestures.swipe-up" to gesture), emptySet(), emptyList())
+        val installed = setOf("pkg/.New", "pkg/.New@4", "pkg/.New@9", "music/.New")
+        assertEquals(listOf("a:pkg/.Old@7", "a:pkg/.Old@9"), review.missing(installed, emptySet(), emptySet()))
     }
 }

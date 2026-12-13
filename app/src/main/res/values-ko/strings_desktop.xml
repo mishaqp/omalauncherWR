@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">전체 백업에는 페이지, 폴더, 독, Studio, 제스처, 화면 디자인, OWL 파일, 위젯 데이터, 사진이 포함됩니다. ZIP 파일은 암호화되지 않으니 다른 사람과 공유하지 마세요. Android 권한, Linux, Eta, 비밀 정보 저장소는 제외됩니다.</string>
     <string name="desktop_export">전체 백업 저장 (.zip)</string>
-    <string name="desktop_import">전체 백업 복원</string>
     <string name="desktop_confirm">홈 화면을 교체할까요?</string>
     <string name="desktop_detail">페이지 %1$d개 · OWL 파일 %2$d개 · 미디어 파일 %3$d개</string>
     <string name="desktop_warning">직접 만든 신뢰할 수 있는 백업만 복원하세요. 위젯은 코드를 실행할 수 있습니다. 다음에 OML이 처음부터 시작될 때 현재 홈 화면이 교체됩니다. 기기에 보관된 사본으로 되돌릴 수 있습니다. 누락된 앱은 다시 설치하고 고정해야 할 수 있습니다.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">복원하지 못했습니다. 여유 공간과 백업 파일을 확인하세요.</string>
     <string name="desktop_invalid">홈 화면 백업이 유효하지 않거나 불완전하거나 지원되지 않는 형식입니다.</string>
     <string name="desktop_restored">홈 화면을 복원했습니다.</string>
-    <string name="desktop_saved">전체 백업을 저장했습니다. 펌웨어를 설치하기 전에 다른 기기로 복사하세요.</string>
     <string name="desktop_layout">배치만 (.json)</string>
+    <string name="desktop_collecting">홈 화면 파일 준비 중…</string>
+    <string name="desktop_writing">ZIP 파일 쓰는 중…</string>
+    <string name="desktop_checking">백업 확인 중…</string>
+    <string name="desktop_verified">백업을 저장하고 검증했습니다. 펌웨어를 설치하기 전에 ZIP 파일을 다른 기기로 복사하세요.</string>
+    <string name="desktop_unverified">ZIP 파일을 저장했지만 다시 읽을 수 없습니다. 펌웨어를 설치하기 전에 파일을 확인하세요.</string>
+    <string name="desktop_corrupt">저장한 ZIP 파일이 기록한 데이터와 일치하지 않습니다. 다른 위치에 새 백업을 저장하세요.</string>
+    <string name="desktop_review">ZIP 확인 후 복원</string>
+    <string name="desktop_checked">체크섬 일치</string>
+    <string name="desktop_contents">폴더 %1$d개 · 독 항목 %2$d개 · Studio에 고정된 항목 %3$d개</string>
+    <string name="desktop_missing">사용할 수 없는 앱 및 바로가기(%1$d개)</string>
+    <string name="desktop_linux">이 OWL 파일을 사용하려면 Linux가 필요합니다</string>
+    <string name="desktop_owl_error">%1$s 파일을 컴파일할 수 없습니다. 계속하려면 이 OWL 파일을 수정하세요.</string>
+    <string name="desktop_import_io">백업을 읽을 수 없습니다. 파일 접근 권한과 남은 저장 공간을 확인하세요.</string>
+    <string name="desktop_limits">백업 한도를 초과했습니다. 파일은 최대 4,096개까지 가능하며 파일당 64 MiB, 전체 512 MiB를 넘을 수 없습니다.</string>
+    <string name="desktop_photo_missing">%1$s에 저장된 사진을 찾을 수 없습니다. 사진을 다시 선택하거나 다른 백업을 사용하세요.</string>
+    <string name="desktop_catalog_loading">앱 목록을 기다리는 중…</string>
+    <string name="desktop_wait">홈 화면 복원 마무리 중…</string>
 </resources>

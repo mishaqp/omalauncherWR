@@ -6,7 +6,9 @@ import dev.omalauncher.system.CountingInputStream
 import dev.omalauncher.theme.DesktopStyle
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.FolderTile
 import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
@@ -22,6 +24,41 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 internal class MissingDesktopPhoto(val widget: String) : IOException()
 internal class BrokenDesktopWidget(val widget: String, cause: CompileError) : IOException(cause)
 
+internal class DesktopReview(
+    home: HomeBackup,
+    gestures: Map<String, String>,
+    private val owlApps: Set<String>,
+    val linux: List<String>,
+) {
+    val folders = home.main.pages.filterIsInstance<TilePage>().sumOf { page -> page.tiles.count { it is FolderTile } } +
+        home.dock.items.count { it.folder }
+    val dock = home.dock.items.size
+    val pins = home.pinCount
+    private val exact = buildSet {
+        for (app in home.apps) add(app.first() + ":" + app.substringAfter(':'))
+        for (action in gestures.values) (GestureAction.read(action) as? GestureAction.App)?.let { add(it.id) }
+    }
+    private val targets = (exact + home.shortcuts).sorted()
+
+    private fun packageProfile(id: String) = studioAndroidTarget(id)?.let { (component, profile) ->
+        component.substringBefore('/') to profile
+    }
+
+    fun missing(android: Set<String>, shortcuts: Set<String>, linuxApps: Set<String>): List<String> {
+        val packages by lazy { android.mapNotNullTo(HashSet(), ::packageProfile) }
+        return targets.filter { key ->
+            val id = key.substringAfter(':')
+            when (key.substringBefore(':')) {
+                "a" -> id !in android && (key in exact || packageProfile(id) !in packages)
+                "s" -> id !in shortcuts
+                "l" -> id !in linuxApps
+                "o" -> id !in owlApps
+                else -> true
+            }
+        }
+    }
+}
+
 internal class DesktopBackup private constructor(
     private val tree: File,
     private val paths: Set<String>,
@@ -29,6 +66,7 @@ internal class DesktopBackup private constructor(
     val pages: Int,
     val widgets: Int,
     val media: Int,
+    val review: DesktopReview,
 ) {
     fun queue(swap: DesktopSwap) = swap.queue(tree, paths, gestures)
 
@@ -115,7 +153,11 @@ internal class DesktopBackup private constructor(
             }
         }
 
-        private fun inspect(stage: File, home: HomeBackup, captured: Set<String>? = null): Set<String> {
+        private class Inspection(val paths: Set<String>, val apps: Set<String>, val linux: Set<String>)
+
+        private fun inspect(stage: File, home: HomeBackup, captured: Set<String>? = null): Inspection {
+            val apps = mutableSetOf<String>()
+            val linux = mutableSetOf<String>()
             val required = mutableSetOf<String>()
             val paths = Files.walk(stage.toPath()).use { stream ->
                 buildSet {
@@ -134,11 +176,14 @@ internal class DesktopBackup private constructor(
                     path == HOME || path == GESTURES || path == NOW || DesktopStyle.accepts(path) || asset(path) -> Unit
                     widget(path) -> {
                         val src = file.text(8 * 1024 * 1024)
-                        val kind = try {
-                            Compiler.compile(src).kind
+                        val program = try {
+                            Compiler.compile(src)
                         } catch (e: CompileError) {
                             throw BrokenDesktopWidget(file.name, e)
                         }
+                        val kind = program.kind
+                        if (program.needsLinux) linux.add(file.name)
+                        if (kind == OwlKind.App) apps.add(file.name)
                         if (kind == OwlKind.Widget || kind == OwlKind.Face) placed.add(file.name to (kind == OwlKind.Face))
                     }
                     auxiliary(path, names) -> if (captured == null && path.startsWith("widget-state/")) {
@@ -155,7 +200,7 @@ internal class DesktopBackup private constructor(
             }
             require(paths.none { it.startsWith("widget-picked/") && it !in photos })
             require(placed == home.widgets)
-            return paths
+            return Inspection(paths, apps, linux)
         }
 
         private fun File.text(limit: Int): String {
@@ -165,10 +210,11 @@ internal class DesktopBackup private constructor(
 
         suspend fun prepare(stage: File): DesktopBackup {
             val home = HomeBackup.decode(stage.resolve(HOME).text(MAX_HOME_BACKUP).encodeToByteArray())
-            val paths = inspect(stage, home)
+            val inspected = inspect(stage, home)
+            val paths = inspected.paths
             DesktopStyle.validate(stage)
             val gestures = stage.resolve(GESTURES).text(32768)
-            DesktopGestures.decode(gestures)
+            val review = DesktopReview(home, DesktopGestures.decode(gestures), inspected.apps, inspected.linux.sorted())
             if (NOW in paths) Json.parse(stage.resolve(NOW).text(8192))
             NowStore(stage.resolve("oml-now")).load()
             DockStore(stage.resolve("oml-dock")).save(DockRecord(), home.dock)
@@ -187,7 +233,7 @@ internal class DesktopBackup private constructor(
             }
             require(stage.resolve(HOME).delete() && stage.resolve(GESTURES).delete())
             val media = paths.count { it.substringAfterLast('.').lowercase() in pictures }
-            return DesktopBackup(stage, install, gestures, home.main.pages.size, paths.count(::widget), media)
+            return DesktopBackup(stage, install, gestures, home.main.pages.size, paths.count(::widget), media, review)
         }
     }
 }

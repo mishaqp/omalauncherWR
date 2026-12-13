@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Full backup includes pages, folders, dock, Studio, gestures, appearance, OWL files, widget data and photos. The ZIP is not encrypted. Keep it private. Android permissions, Linux, Eta and secret storage are excluded.</string>
     <string name="desktop_export">Save full backup (.zip)</string>
-    <string name="desktop_import">Restore full backup</string>
     <string name="desktop_confirm">Replace the desktop?</string>
     <string name="desktop_detail">Pages %1$d · OWL files %2$d · Media files %3$d</string>
     <string name="desktop_warning">Only restore your own trusted backup. Widgets can run code. This replaces the current desktop on the next cold start of OML. A local copy lets you undo it. Missing apps may need to be installed and pinned again.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Restore failed. Check free space and the backup file.</string>
     <string name="desktop_invalid">Invalid, incomplete or unsupported desktop backup.</string>
     <string name="desktop_restored">Desktop restored.</string>
-    <string name="desktop_saved">Full backup saved. Copy it off the phone before flashing.</string>
     <string name="desktop_layout">Layout only (.json)</string>
+    <string name="desktop_collecting">Preparing desktop files…</string>
+    <string name="desktop_writing">Writing ZIP…</string>
+    <string name="desktop_checking">Checking the backup…</string>
+    <string name="desktop_verified">Backup saved and verified. Copy the ZIP off this phone before flashing.</string>
+    <string name="desktop_unverified">Saved the ZIP but could not read it back. Check the file before flashing.</string>
+    <string name="desktop_corrupt">The saved ZIP did not match the data written. Save a new backup in another location.</string>
+    <string name="desktop_review">Check and restore ZIP</string>
+    <string name="desktop_checked">Checksums verified</string>
+    <string name="desktop_contents">Folders %1$d · Dock items %2$d · Studio pins %3$d</string>
+    <string name="desktop_missing">Unavailable apps and shortcuts (%1$d)</string>
+    <string name="desktop_linux">These OWL files require Linux</string>
+    <string name="desktop_owl_error">Cannot compile %1$s. Fix this OWL file before continuing.</string>
+    <string name="desktop_import_io">Cannot read the backup. Check file access and available storage.</string>
+    <string name="desktop_limits">Backup limits exceeded. Up to 4,096 files, 64 MiB each, 512 MiB total.</string>
+    <string name="desktop_photo_missing">A saved photo is missing for %1$s. Choose the photo again or use a different backup.</string>
+    <string name="desktop_catalog_loading">Waiting for the app list…</string>
+    <string name="desktop_wait">Finishing desktop restoration…</string>
 </resources>

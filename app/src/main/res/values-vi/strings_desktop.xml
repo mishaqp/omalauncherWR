@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Bản sao lưu đầy đủ gồm các trang, thư mục, thanh ứng dụng, Studio, cử chỉ, giao diện, tệp OWL, dữ liệu tiện ích và ảnh. Tệp ZIP không được mã hóa. Hãy giữ riêng tư. Bản sao không gồm quyền Android, Linux, Eta và kho dữ liệu bí mật.</string>
     <string name="desktop_export">Lưu bản sao đầy đủ (.zip)</string>
-    <string name="desktop_import">Khôi phục bản sao đầy đủ</string>
     <string name="desktop_confirm">Thay thế màn hình chính?</string>
     <string name="desktop_detail">%1$d trang · %2$d tệp OWL · %3$d tệp đa phương tiện</string>
     <string name="desktop_warning">Chỉ khôi phục bản sao lưu của chính bạn mà bạn tin cậy. Tiện ích có thể chạy mã. Màn hình chính hiện tại sẽ được thay thế khi OML khởi động lại từ đầu vào lần tới. Bạn có thể hoàn tác nhờ bản sao trên máy. Có thể bạn cần cài đặt và ghim lại các ứng dụng còn thiếu.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Khôi phục thất bại. Kiểm tra dung lượng trống và tệp sao lưu.</string>
     <string name="desktop_invalid">Bản sao lưu màn hình chính không hợp lệ, không đầy đủ hoặc không được hỗ trợ.</string>
     <string name="desktop_restored">Đã khôi phục màn hình chính.</string>
-    <string name="desktop_saved">Đã lưu bản sao đầy đủ. Hãy sao chép sang thiết bị khác trước khi cài lại firmware.</string>
     <string name="desktop_layout">Chỉ bố cục (.json)</string>
+    <string name="desktop_collecting">Đang chuẩn bị các tệp của màn hình chính…</string>
+    <string name="desktop_writing">Đang ghi tệp ZIP…</string>
+    <string name="desktop_checking">Đang kiểm tra bản sao lưu…</string>
+    <string name="desktop_verified">Đã lưu và xác minh bản sao lưu. Hãy sao chép tệp ZIP sang thiết bị khác trước khi cài lại firmware.</string>
+    <string name="desktop_unverified">Đã lưu tệp ZIP nhưng không thể đọc lại. Hãy kiểm tra tệp trước khi cài lại firmware.</string>
+    <string name="desktop_corrupt">Tệp ZIP đã lưu không khớp với dữ liệu đã ghi. Hãy lưu bản sao lưu mới ở vị trí khác.</string>
+    <string name="desktop_review">Kiểm tra tệp ZIP và khôi phục</string>
+    <string name="desktop_checked">Đã xác minh tổng kiểm tra</string>
+    <string name="desktop_contents">%1$d thư mục · %2$d mục trên thanh ứng dụng · %3$d mục đã ghim trong Studio</string>
+    <string name="desktop_missing">Ứng dụng và lối tắt không dùng được (%1$d)</string>
+    <string name="desktop_linux">Các tệp OWL này cần Linux</string>
+    <string name="desktop_owl_error">Không thể biên dịch %1$s. Hãy sửa tệp OWL này trước khi tiếp tục.</string>
+    <string name="desktop_import_io">Không thể đọc bản sao lưu. Hãy kiểm tra quyền truy cập tệp và dung lượng còn trống.</string>
+    <string name="desktop_limits">Bản sao lưu vượt quá giới hạn. Cho phép tối đa 4.096 tệp, mỗi tệp tối đa 64 MiB và tổng cộng tối đa 512 MiB.</string>
+    <string name="desktop_photo_missing">Không tìm thấy ảnh đã lưu cho %1$s. Hãy chọn lại ảnh hoặc dùng bản sao lưu khác.</string>
+    <string name="desktop_catalog_loading">Đang chờ danh sách ứng dụng…</string>
+    <string name="desktop_wait">Đang hoàn tất quá trình khôi phục màn hình chính…</string>
 </resources>

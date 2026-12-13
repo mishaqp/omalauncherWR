@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">La copia completa incluye páginas, carpetas, dock, Studio, gestos, apariencia, archivos OWL, datos de widgets y fotos. El ZIP no está cifrado. No lo compartas. Quedan fuera los permisos de Android, Linux, Eta y el almacén de secretos.</string>
     <string name="desktop_export">Guardar copia completa (.zip)</string>
-    <string name="desktop_import">Restaurar copia completa</string>
     <string name="desktop_confirm">¿Reemplazar el escritorio?</string>
     <string name="desktop_detail">%1$d páginas · %2$d archivos OWL · %3$d archivos multimedia</string>
     <string name="desktop_warning">Restaura solo una copia propia y de confianza. Los widgets pueden ejecutar código. El escritorio actual se reemplazará en el próximo inicio en frío de OML. Una copia local te permitirá deshacer el cambio. Puede que tengas que reinstalar y volver a fijar las apps que falten.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">No se pudo restaurar el escritorio. Comprueba el espacio libre y el archivo de la copia.</string>
     <string name="desktop_invalid">La copia del escritorio no es válida, está incompleta o no es compatible.</string>
     <string name="desktop_restored">Escritorio restaurado.</string>
-    <string name="desktop_saved">Copia completa guardada. Cópiala en otro dispositivo antes de instalar el firmware.</string>
     <string name="desktop_layout">Solo distribución (.json)</string>
+    <string name="desktop_collecting">Preparando los archivos del escritorio…</string>
+    <string name="desktop_writing">Escribiendo el ZIP…</string>
+    <string name="desktop_checking">Comprobando la copia de seguridad…</string>
+    <string name="desktop_verified">Copia guardada y verificada. Copia el ZIP en otro dispositivo antes de instalar el firmware.</string>
+    <string name="desktop_unverified">Se guardó el ZIP, pero no se pudo volver a leer. Comprueba el archivo antes de instalar el firmware.</string>
+    <string name="desktop_corrupt">El ZIP guardado no coincide con los datos escritos. Guarda una nueva copia en otra ubicación.</string>
+    <string name="desktop_review">Comprobar el ZIP y restaurar la copia</string>
+    <string name="desktop_checked">Sumas de verificación correctas</string>
+    <string name="desktop_contents">%1$d carpetas · %2$d elementos en el dock · %3$d fijados en Studio</string>
+    <string name="desktop_missing">Apps y accesos directos no disponibles (%1$d)</string>
+    <string name="desktop_linux">Estos archivos OWL requieren Linux</string>
+    <string name="desktop_owl_error">No se puede compilar %1$s. Corrige este archivo OWL antes de continuar.</string>
+    <string name="desktop_import_io">No se puede leer la copia de seguridad. Comprueba el acceso al archivo y el espacio disponible.</string>
+    <string name="desktop_limits">La copia supera los límites permitidos. Se admiten hasta 4096 archivos de hasta 64 MiB cada uno y 512 MiB en total.</string>
+    <string name="desktop_photo_missing">Falta una foto guardada para %1$s. Vuelve a elegir la foto o usa otra copia de seguridad.</string>
+    <string name="desktop_catalog_loading">Esperando la lista de apps…</string>
+    <string name="desktop_wait">Finalizando la restauración del escritorio…</string>
 </resources>

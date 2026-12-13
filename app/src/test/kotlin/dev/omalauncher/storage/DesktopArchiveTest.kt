@@ -212,4 +212,12 @@ class DesktopArchiveTest {
         assertThrows(DesktopArchive.LimitExceeded::class.java) { DesktopArchive.read(bytes.inputStream(), dir) }
         assertTrue(dir.list()!!.isEmpty())
     }
+
+    @Test fun shortDocumentIsInvalidRatherThanAProviderReadFailure() {
+        for (size in listOf(0, 8, 21)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                DesktopArchive.read(ByteArray(size).inputStream(), tmp.newFolder())
+            }
+        }
+    }
 }

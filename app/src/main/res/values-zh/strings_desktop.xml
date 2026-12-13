@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">完整备份包含页面、文件夹、底栏、Studio、手势、外观、OWL 文件、微件数据和照片。ZIP 文件未加密，请勿分享。备份不含 Android 权限、Linux、Eta 和机密存储区。</string>
     <string name="desktop_export">保存完整备份 (.zip)</string>
-    <string name="desktop_import">恢复完整备份</string>
     <string name="desktop_confirm">要替换桌面吗？</string>
     <string name="desktop_detail">%1$d 个页面 · %2$d 个 OWL 文件 · %3$d 个媒体文件</string>
     <string name="desktop_warning">请仅恢复你自己创建且信任的备份。微件可以执行代码。下次冷启动 OML 时将替换当前桌面。你可以通过本地副本撤销更改。缺失的应用可能需要重新安装并固定到桌面。</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">恢复失败。请检查剩余空间和备份文件。</string>
     <string name="desktop_invalid">桌面备份无效、不完整或格式不受支持。</string>
     <string name="desktop_restored">桌面已恢复。</string>
-    <string name="desktop_saved">完整备份已保存。刷机前请将备份复制到其他设备。</string>
     <string name="desktop_layout">仅布局 (.json)</string>
+    <string name="desktop_collecting">正在准备桌面文件…</string>
+    <string name="desktop_writing">正在写入 ZIP 文件…</string>
+    <string name="desktop_checking">正在检查备份…</string>
+    <string name="desktop_verified">备份已保存并通过验证。刷机前请将 ZIP 文件复制到其他设备。</string>
+    <string name="desktop_unverified">ZIP 文件已保存，但无法重新读取。刷机前请检查文件。</string>
+    <string name="desktop_corrupt">保存的 ZIP 文件与写入的数据不一致。请将新备份保存到其他位置。</string>
+    <string name="desktop_review">检查 ZIP 文件并恢复备份</string>
+    <string name="desktop_checked">校验和一致</string>
+    <string name="desktop_contents">%1$d 个文件夹 · %2$d 个底栏项目 · Studio 中已固定 %3$d 项</string>
+    <string name="desktop_missing">无法使用的应用和快捷方式（%1$d 项）</string>
+    <string name="desktop_linux">这些 OWL 文件需要 Linux</string>
+    <string name="desktop_owl_error">无法编译 %1$s。请修复此 OWL 文件后再继续。</string>
+    <string name="desktop_import_io">无法读取备份。请检查文件访问权限和剩余存储空间。</string>
+    <string name="desktop_limits">备份超出限制。最多可包含 4,096 个文件，单个文件上限为 64 MiB，总计不得超过 512 MiB。</string>
+    <string name="desktop_photo_missing">找不到为 %1$s 保存的照片。请重新选择照片或使用其他备份。</string>
+    <string name="desktop_catalog_loading">正在等待应用列表…</string>
+    <string name="desktop_wait">正在完成桌面恢复…</string>
 </resources>

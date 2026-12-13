@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">تشمل النسخة الكاملة الصفحات والمجلدات وشريط التطبيقات وStudio والإيماءات والمظهر وملفات OWL وبيانات الأدوات والصور. ملف ZIP غير مشفّر. لا تشاركه مع الآخرين. لا تشمل النسخة أذونات Android أو Linux أو Eta أو مخزن الأسرار.</string>
     <string name="desktop_export">حفظ نسخة كاملة (.zip)</string>
-    <string name="desktop_import">استعادة نسخة كاملة</string>
     <string name="desktop_confirm">هل تريد استبدال الشاشة الرئيسية؟</string>
     <string name="desktop_detail">الصفحات %1$d · ملفات OWL %2$d · ملفات الوسائط %3$d</string>
     <string name="desktop_warning">لا تستعد إلا نسخة تملكها وتثق بها. يمكن للأدوات تشغيل تعليمات برمجية. ستُستبدل الشاشة الرئيسية الحالية عند تشغيل OML من الصفر في المرة القادمة. تتيح لك نسخة محلية التراجع عن ذلك. قد تحتاج إلى إعادة تثبيت التطبيقات المفقودة وتثبيتها على الشاشة الرئيسية مجددًا.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">تعذّرت الاستعادة. تحقّق من المساحة المتاحة وملف النسخة الاحتياطية.</string>
     <string name="desktop_invalid">نسخة الشاشة الرئيسية غير صالحة أو غير مكتملة أو غير مدعومة.</string>
     <string name="desktop_restored">تمت استعادة الشاشة الرئيسية.</string>
-    <string name="desktop_saved">تم حفظ النسخة الكاملة. انسخها إلى جهاز آخر قبل تفليش الهاتف.</string>
     <string name="desktop_layout">التخطيط فقط (.json)</string>
+    <string name="desktop_collecting">جارٍ إعداد ملفات الشاشة الرئيسية…</string>
+    <string name="desktop_writing">جارٍ كتابة ملف ZIP…</string>
+    <string name="desktop_checking">جارٍ فحص النسخة الاحتياطية…</string>
+    <string name="desktop_verified">تم حفظ النسخة الاحتياطية والتحقق منها. انسخ ملف ZIP إلى جهاز آخر قبل تفليش الهاتف.</string>
+    <string name="desktop_unverified">تم حفظ ملف ZIP، لكن تعذّرت قراءته مجددًا. افحص الملف قبل تفليش الهاتف.</string>
+    <string name="desktop_corrupt">لا يتطابق محتوى ملف ZIP المحفوظ مع البيانات المكتوبة. احفظ نسخة احتياطية جديدة في موقع آخر.</string>
+    <string name="desktop_review">فحص ملف ZIP واستعادة النسخة</string>
+    <string name="desktop_checked">تم التحقق من المجاميع الاختبارية</string>
+    <string name="desktop_contents">المجلدات %1$d · عناصر شريط التطبيقات %2$d · العناصر المثبّتة في Studio %3$d</string>
+    <string name="desktop_missing">التطبيقات والاختصارات غير المتاحة (%1$d)</string>
+    <string name="desktop_linux">تتطلب ملفات OWL هذه نظام Linux</string>
+    <string name="desktop_owl_error">تعذّر تجميع %1$s. أصلح ملف OWL هذا قبل المتابعة.</string>
+    <string name="desktop_import_io">تعذّرت قراءة النسخة الاحتياطية. تحقّق من إمكانية الوصول إلى الملف ومساحة التخزين المتاحة.</string>
+    <string name="desktop_limits">تجاوزت النسخة الاحتياطية الحدود المسموح بها. الحد الأقصى 4096 ملفًا، و64 ميبيبايت لكل ملف، و512 ميبيبايت إجمالًا.</string>
+    <string name="desktop_photo_missing">إحدى الصور المحفوظة لـ %1$s مفقودة. اختر الصورة مجددًا أو استخدم نسخة احتياطية أخرى.</string>
+    <string name="desktop_catalog_loading">في انتظار قائمة التطبيقات…</string>
+    <string name="desktop_wait">جارٍ إكمال استعادة الشاشة الرئيسية…</string>
 </resources>

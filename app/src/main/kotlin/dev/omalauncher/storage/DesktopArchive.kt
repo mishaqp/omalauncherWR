@@ -127,6 +127,7 @@ internal object DesktopArchive {
     private fun directory(file: File): List<ZipArchiveEntry> = RandomAccessFile(file, "r").use { archive ->
         val end = ByteBuffer.allocate(22).order(ByteOrder.LITTLE_ENDIAN)
         val offset = archive.length() - end.capacity()
+        require(offset >= 20)
         archive.seek(offset)
         archive.readFully(end.array())
         require(end.getInt(0) == 0x06054b50 && end.getInt(4) == 0 && end.getShort(20).toInt() == 0)

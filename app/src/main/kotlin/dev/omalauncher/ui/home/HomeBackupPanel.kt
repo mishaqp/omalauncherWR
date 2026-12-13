@@ -6,12 +6,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,15 +32,19 @@ import dev.omalauncher.storage.DesktopArchive
 import dev.omalauncher.system.readUpTo
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.ReadingWidth
+import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.time.LocalDate
+import java.util.zip.ZipException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +96,8 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     var applying by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<RestorePreview?>(null) }
+    var phase by remember { mutableStateOf(R.string.pages_loading) }
+    var problemFile by remember { mutableStateOf("") }
     var notice by remember {
         val result = (context.applicationContext as? App)?.desktopResult
         mutableStateOf(result?.let { if (it) R.string.desktop_restored else R.string.desktop_failed })
@@ -97,6 +107,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     fun run(block: suspend () -> Int?) {
         if (busy) return
         busy = true
+        phase = R.string.pages_loading
         notice = null
         scope.launch {
             try {
@@ -105,6 +116,15 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                 throw e
             } catch (e: Exception) {
                 notice = when (e) {
+                    is DesktopArchive.LimitExceeded -> R.string.desktop_limits
+                    is BrokenDesktopWidget -> {
+                        problemFile = e.widget
+                        R.string.desktop_owl_error
+                    }
+                    is MissingDesktopPhoto -> {
+                        problemFile = e.widget
+                        R.string.desktop_photo_missing
+                    }
                     is InvalidHomeBackup -> R.string.home_backup_invalid
                     is HomeMismatch -> R.string.home_backup_mismatch
                     is HomeChanged, is DockConflict, is StudioConflict -> R.string.home_backup_busy
@@ -157,11 +177,14 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     }
 
     suspend fun stage(block: suspend (File) -> Int?): Int? {
-        val dir = Files.createTempDirectory(context.cacheDir.toPath(), "desktop-").toFile()
+        var directory: File? = null
         return try {
+            val dir = withContext(Dispatchers.IO) {
+                Files.createTempDirectory(context.cacheDir.toPath(), "desktop-").toFile().also { directory = it }
+            }
             block(dir)
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+            withContext(NonCancellable + Dispatchers.IO) { directory?.deleteRecursively() }
         }
     }
 
@@ -172,6 +195,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
         confirm = null
         if (!accepted) return null
         applying = true
+        phase = R.string.pages_loading
         withContext(NonCancellable + Dispatchers.IO) {
             if (desktop == null) swap.undo() else desktop.queue(swap)
         }
@@ -181,6 +205,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     val exportZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) run {
             require(uri.scheme == "content")
+            phase = R.string.desktop_collecting
             val current = service.snapshot(runtime)
             val style = runtime.style.style
             val now = runtime.now.load()
@@ -191,17 +216,33 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                 }
                 if (current != service.snapshot(runtime) || style != runtime.style.style || now != runtime.now.load() ||
                     gestures != DesktopGestures.capture(context)) throw HomeChanged()
-                withContext(Dispatchers.IO) {
+                phase = R.string.desktop_writing
+                val receipt = withContext(Dispatchers.IO) {
                     val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
                     stream.use { DesktopArchive.write(dir, it) }
                 }
-                R.string.desktop_saved
+                phase = R.string.desktop_checking
+                val verified = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use(receipt::matches)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                when (verified) {
+                    true -> R.string.desktop_verified
+                    false -> R.string.desktop_corrupt
+                    null -> R.string.desktop_unverified
+                }
             }
         }
     }
     val importZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) run {
             require(uri.scheme == "content")
+            phase = R.string.desktop_checking
             stage { dir ->
                 val desktop = try {
                     withContext(Dispatchers.IO) {
@@ -209,10 +250,13 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                         input.use { DesktopArchive.read(it, dir) }
                         DesktopBackup.prepare(dir)
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    return@stage R.string.desktop_invalid
+                } catch (e: Exception) {
+                    return@stage when (e) {
+                        is CancellationException, is MissingDesktopPhoto, is BrokenDesktopWidget, is DesktopArchive.LimitExceeded -> throw e
+                        is ZipException, is EOFException, is InvalidHomeBackup -> R.string.desktop_invalid
+                        is IOException, is SecurityException -> R.string.desktop_import_io
+                        else -> R.string.desktop_invalid
+                    }
                 }
                 requestRestore(desktop)
             }
@@ -231,12 +275,30 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     OverlayPanel(stringResource(R.string.home_backup_title), ::close, contentWidth = ReadingWidth, onBack = null) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BasicText(stringResource(R.string.desktop_scope), Modifier.card(), style = Mono.copy(color = Palette.muted))
-            notice?.let {
-                val ok = it in listOf(R.string.home_backup_saved, R.string.home_backup_restored, R.string.desktop_saved, R.string.desktop_restored)
-                BasicText(stringResource(it), style = Mono.copy(color = if (ok) Palette.accent else Palette.red))
+            notice?.let { code ->
+                val message = when {
+                    code != R.string.desktop_restored -> code
+                    !runtime.widgets.home.ready -> R.string.desktop_wait
+                    runtime.widgets.home.errors.isNotEmpty() -> R.string.desktop_failed
+                    else -> code
+                }
+                val color = when (message) {
+                    R.string.home_backup_saved, R.string.home_backup_restored, R.string.desktop_verified, R.string.desktop_restored -> Palette.accent
+                    R.string.desktop_wait -> Palette.muted
+                    else -> Palette.red
+                }
+                val text = when (message) {
+                    R.string.desktop_owl_error, R.string.desktop_photo_missing -> stringResource(message, problemFile)
+                    else -> stringResource(message)
+                }
+                BasicText(text, style = Mono.copy(color = color))
+            }
+            if (!busy && runtime.androidApps.listingFailed) {
+                BasicText(stringResource(R.string.desktop_catalog_loading), style = Mono)
+                CatalogRetry(runtime)
             }
             if (busy) {
-                BasicText(stringResource(R.string.pages_loading), style = Mono)
+                BasicText(stringResource(phase), style = Mono)
             } else if (queued) {
                 BasicText(stringResource(R.string.desktop_pending), style = Mono.copy(color = Palette.accent))
                 BracketAction(stringResource(R.string.desktop_cancel), Palette.foreground) {
@@ -246,7 +308,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                 BracketAction(stringResource(R.string.desktop_export), Palette.accent) {
                     pick { exportZip.launch("OML-${LocalDate.now()}.zip") }
                 }
-                BracketAction(stringResource(R.string.desktop_import), Palette.accent) {
+                BracketAction(stringResource(R.string.desktop_review), Palette.accent) {
                     pick { importZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
                 }
                 if (previous) BracketAction(stringResource(R.string.desktop_undo), Palette.foreground) {
@@ -265,15 +327,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
         }
     }
     confirm?.let { prompt ->
-        val desktop = prompt.desktop
-        val detail = if (desktop == null) stringResource(R.string.desktop_undo)
-            else stringResource(R.string.desktop_detail, desktop.pages, desktop.widgets, desktop.media)
-        ConfirmDialog(
-            stringResource(R.string.desktop_confirm),
-            detail + "\n\n" + stringResource(R.string.desktop_warning),
-            stringResource(R.string.home_backup_apply),
-            { prompt.accepted.complete(false) },
-        ) { prompt.accepted.complete(true) }
+        DesktopConfirmationDialog(runtime, prompt.desktop) { prompt.accepted.complete(it) }
     }
     preview?.let { pending ->
         val next = pending.after
@@ -301,6 +355,65 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                     }
                 }
                 R.string.home_backup_restored
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogRetry(runtime: Runtime) {
+    BracketAction(stringResource(R.string.home_retry), Palette.accent) { runtime.androidApps.checkShortcutAccess() }
+}
+
+@Composable
+private fun DesktopConfirmationDialog(runtime: Runtime, desktop: DesktopBackup?, decide: (Boolean) -> Unit) {
+    val review = desktop?.review
+    val missing by remember(runtime, review) {
+        derivedStateOf {
+            if (review == null || !runtime.androidApps.listed || !runtime.linuxApps.listed) null else review.missing(
+                runtime.androidApps.byKey.keys,
+                runtime.androidApps.shortcuts.mapTo(HashSet()) { it.key },
+                runtime.linuxApps.apps.mapTo(HashSet()) { it.id },
+            )
+        }
+    }
+    DialogFrame({ decide(false) }) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BasicText(stringResource(R.string.desktop_confirm), style = Mono.copy(fontSize = TextSize.Title))
+            LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (desktop == null || review == null) {
+                    item { BasicText(stringResource(R.string.desktop_undo), style = Mono) }
+                } else {
+                    item {
+                        BasicText(stringResource(R.string.desktop_checked), style = Mono.copy(color = Palette.accent))
+                        BasicText(stringResource(R.string.desktop_detail, desktop.pages, desktop.widgets, desktop.media), style = Mono)
+                        BasicText(stringResource(R.string.desktop_contents, review.folders, review.dock, review.pins), style = Mono)
+                    }
+                }
+                item { BasicText(stringResource(R.string.desktop_warning), style = Mono.copy(color = Palette.muted)) }
+                if (review != null) {
+                    val unavailable = missing
+                    if (unavailable == null) {
+                        item { BasicText(stringResource(R.string.desktop_catalog_loading), style = Mono) }
+                    } else if (unavailable.isNotEmpty()) {
+                        item { BasicText(stringResource(R.string.desktop_missing, unavailable.size), style = Mono.copy(color = Palette.red)) }
+                        items(unavailable) { key ->
+                            BasicText(key.substringAfter(':'), style = Mono, maxLines = 3)
+                        }
+                    }
+                    if (review.linux.isNotEmpty()) {
+                        item { BasicText(stringResource(R.string.desktop_linux), style = Mono.copy(color = Palette.accent)) }
+                        items(review.linux) { name -> BasicText(name, style = Mono) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                BracketAction(stringResource(R.string.files_cancel), Palette.muted) { decide(false) }
+                if (review != null && runtime.androidApps.listingFailed) {
+                    CatalogRetry(runtime)
+                } else if (review == null || missing != null) {
+                    BracketAction(stringResource(R.string.home_backup_apply), Palette.red) { decide(true) }
+                }
             }
         }
     }

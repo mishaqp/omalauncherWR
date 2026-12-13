@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">Повна копія містить сторінки, папки, док, налаштування Studio, жести, оформлення, файли OWL, дані віджетів і фотографії. ZIP-архів не зашифровано. Не передавай його іншим. Дозволи Android, Linux, Eta та сховище секретів до копії не входять.</string>
     <string name="desktop_export">Зберегти повну копію (.zip)</string>
-    <string name="desktop_import">Відновити з повної копії</string>
     <string name="desktop_confirm">Замінити робочий стіл?</string>
     <string name="desktop_detail">Сторінок %1$d · Файлів OWL %2$d · Медіафайлів %3$d</string>
     <string name="desktop_warning">Відновлюй лише власну копію, якій довіряєш. Віджети можуть виконувати код. Робочий стіл буде замінено під час наступного запуску OML з нуля. Локальна копія дає змогу скасувати заміну. Відсутні застосунки, можливо, доведеться знову встановити й закріпити.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Не вдалося відновити робочий стіл. Перевір вільне місце й файл копії.</string>
     <string name="desktop_invalid">Копію робочого столу пошкоджено, збережено не повністю або її формат не підтримується.</string>
     <string name="desktop_restored">Робочий стіл відновлено.</string>
-    <string name="desktop_saved">Повну копію збережено. Перед прошиванням скопіюй її з телефона на інший пристрій.</string>
     <string name="desktop_layout">Лише розкладка (.json)</string>
+    <string name="desktop_collecting">Підготовка файлів робочого столу…</string>
+    <string name="desktop_writing">Запис ZIP-архіву…</string>
+    <string name="desktop_checking">Перевірка резервної копії…</string>
+    <string name="desktop_verified">Копію збережено й перевірено. Перед прошиванням скопіюй ZIP-архів із телефона на інший пристрій.</string>
+    <string name="desktop_unverified">ZIP-архів збережено, але прочитати його не вдалося. Перевір файл перед прошиванням.</string>
+    <string name="desktop_corrupt">Вміст збереженого ZIP-архіву не збігається із записаними даними. Збережи нову копію в іншому місці.</string>
+    <string name="desktop_review">Перевірити й відновити із ZIP-архіву</string>
+    <string name="desktop_checked">Контрольні суми збігаються</string>
+    <string name="desktop_contents">Папок %1$d · Елементів у доку %2$d · Закріплено в Studio %3$d</string>
+    <string name="desktop_missing">Недоступні застосунки та ярлики (%1$d)</string>
+    <string name="desktop_linux">Для цих файлів OWL потрібен Linux</string>
+    <string name="desktop_owl_error">Не вдалося скомпілювати %1$s. Виправ цей файл OWL, перш ніж продовжити.</string>
+    <string name="desktop_import_io">Не вдалося прочитати копію. Перевір доступ до файлу й вільне місце на пристрої.</string>
+    <string name="desktop_limits">Перевищено обмеження для копії. Дозволено до 4 096 файлів розміром до 64 МіБ кожен і до 512 МіБ загалом.</string>
+    <string name="desktop_photo_missing">Не знайдено збережене фото для %1$s. Вибери фото знову або скористайся іншою копією.</string>
+    <string name="desktop_catalog_loading">Очікування списку застосунків…</string>
+    <string name="desktop_wait">Завершення відновлення робочого столу…</string>
 </resources>

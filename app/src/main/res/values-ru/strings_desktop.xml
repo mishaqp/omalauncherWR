@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">В полную копию входят страницы, папки, док, настройки Studio, жесты, оформление, файлы OWL, данные виджетов и фотографии. ZIP-архив не зашифрован. Храните его в надёжном месте и не передавайте другим. Разрешения Android, Linux, Eta и хранилище секретов в копию не входят.</string>
     <string name="desktop_export">Сохранить полную копию (.zip)</string>
-    <string name="desktop_import">Восстановить из полной копии</string>
     <string name="desktop_confirm">Заменить рабочий стол?</string>
     <string name="desktop_detail">Страниц %1$d · Файлов OWL %2$d · Медиафайлов %3$d</string>
     <string name="desktop_warning">Восстанавливайте только собственную копию, которой доверяете. Виджеты могут выполнять код. Рабочий стол заменится при следующем полном запуске OML. Локальная копия позволит отменить замену. Отсутствующие приложения может потребоваться установить и закрепить заново.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">Не удалось восстановить рабочий стол. Проверьте свободное место и файл копии.</string>
     <string name="desktop_invalid">Копия рабочего стола повреждена, неполна или имеет неподдерживаемый формат.</string>
     <string name="desktop_restored">Рабочий стол восстановлен.</string>
-    <string name="desktop_saved">Полная копия сохранена. Перед прошивкой скопируйте её с телефона на другое устройство.</string>
     <string name="desktop_layout">Только раскладка (.json)</string>
+    <string name="desktop_collecting">Подготовка файлов рабочего стола…</string>
+    <string name="desktop_writing">Запись ZIP-архива…</string>
+    <string name="desktop_checking">Проверка резервной копии…</string>
+    <string name="desktop_verified">Копия сохранена и проверена. Перед прошивкой скопируйте ZIP-архив с телефона на другое устройство.</string>
+    <string name="desktop_unverified">ZIP-архив сохранён, но прочитать его не удалось. Проверьте файл перед прошивкой.</string>
+    <string name="desktop_corrupt">Содержимое сохранённого ZIP-архива не совпадает с записанными данными. Сохраните новую копию в другом месте.</string>
+    <string name="desktop_review">Проверить и восстановить из ZIP-архива</string>
+    <string name="desktop_checked">Контрольные суммы совпадают</string>
+    <string name="desktop_contents">Папок %1$d · Элементов в доке %2$d · Закреплено в Studio %3$d</string>
+    <string name="desktop_missing">Недоступные приложения и ярлыки (%1$d)</string>
+    <string name="desktop_linux">Для этих файлов OWL нужен Linux</string>
+    <string name="desktop_owl_error">Не удалось скомпилировать %1$s. Прежде чем продолжить, исправьте этот файл OWL.</string>
+    <string name="desktop_import_io">Не удалось прочитать копию. Проверьте доступ к файлу и свободное место на устройстве.</string>
+    <string name="desktop_limits">Превышены ограничения для копии. Допускается до 4 096 файлов размером до 64 МиБ каждый и до 512 МиБ суммарно.</string>
+    <string name="desktop_photo_missing">Не найдено сохранённое фото для %1$s. Выберите фото заново или используйте другую копию.</string>
+    <string name="desktop_catalog_loading">Ожидание списка приложений…</string>
+    <string name="desktop_wait">Завершение восстановления рабочего стола…</string>
 </resources>

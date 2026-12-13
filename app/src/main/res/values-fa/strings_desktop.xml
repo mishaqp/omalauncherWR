@@ -1,7 +1,6 @@
 <resources>
     <string name="desktop_scope">نسخه کامل شامل صفحه‌ها، پوشه‌ها، نوار برنامه‌ها، Studio، حرکت‌ها، ظاهر، فایل‌های OWL، داده‌های ویجت‌ها و عکس‌هاست. فایل ZIP رمزگذاری نشده است. آن را با دیگران به اشتراک نگذار. مجوزهای Android، لینوکس، Eta و مخزن اطلاعات محرمانه در این نسخه نیستند.</string>
     <string name="desktop_export">ذخیره نسخه پشتیبان کامل (.zip)</string>
-    <string name="desktop_import">بازیابی نسخه پشتیبان کامل</string>
     <string name="desktop_confirm">صفحه اصلی جایگزین شود؟</string>
     <string name="desktop_detail">صفحه‌ها %1$d · فایل‌های OWL %2$d · فایل‌های رسانه‌ای %3$d</string>
     <string name="desktop_warning">فقط نسخه پشتیبان خودت را که به آن اعتماد داری بازیابی کن. ویجت‌ها می‌توانند کد اجرا کنند. دفعه بعد که OML از ابتدا اجرا شود، صفحه اصلی فعلی جایگزین می‌شود. با نسخه محلی می‌توانی این تغییر را برگردانی. ممکن است لازم باشد برنامه‌های موجود در نسخه را که روی گوشی نیستند دوباره نصب و سنجاق کنی.</string>
@@ -11,6 +10,22 @@
     <string name="desktop_failed">بازیابی ناموفق بود. فضای خالی و فایل پشتیبان را بررسی کن.</string>
     <string name="desktop_invalid">نسخه پشتیبان صفحه اصلی نامعتبر یا ناقص است یا پشتیبانی نمی‌شود.</string>
     <string name="desktop_restored">صفحه اصلی بازیابی شد.</string>
-    <string name="desktop_saved">نسخه کامل ذخیره شد. پیش از فلش کردن گوشی آن را روی دستگاه دیگری کپی کن.</string>
     <string name="desktop_layout">فقط چیدمان (.json)</string>
+    <string name="desktop_collecting">در حال آماده‌سازی فایل‌های صفحه اصلی…</string>
+    <string name="desktop_writing">در حال نوشتن فایل ZIP…</string>
+    <string name="desktop_checking">در حال بررسی نسخه پشتیبان…</string>
+    <string name="desktop_verified">نسخه پشتیبان ذخیره و تأیید شد. پیش از فلش کردن گوشی، فایل ZIP را روی دستگاه دیگری کپی کن.</string>
+    <string name="desktop_unverified">فایل ZIP ذخیره شد اما خواندن دوباره آن ممکن نبود. پیش از فلش کردن گوشی، فایل را بررسی کن.</string>
+    <string name="desktop_corrupt">محتوای فایل ZIP ذخیره‌شده با داده‌های نوشته‌شده مطابقت ندارد. یک نسخه پشتیبان تازه در جای دیگری ذخیره کن.</string>
+    <string name="desktop_review">بررسی فایل ZIP و بازیابی نسخه پشتیبان</string>
+    <string name="desktop_checked">مجموع‌های کنترلی تأیید شدند</string>
+    <string name="desktop_contents">پوشه‌ها %1$d · موارد نوار برنامه‌ها %2$d · موارد سنجاق‌شده در Studio %3$d</string>
+    <string name="desktop_missing">برنامه‌ها و میان‌برهای غیرقابل دسترس (%1$d)</string>
+    <string name="desktop_linux">این فایل‌های OWL به لینوکس نیاز دارند</string>
+    <string name="desktop_owl_error">کامپایل %1$s ممکن نیست. پیش از ادامه، این فایل OWL را اصلاح کن.</string>
+    <string name="desktop_import_io">خواندن نسخه پشتیبان ممکن نیست. دسترسی به فایل و فضای خالی دستگاه را بررسی کن.</string>
+    <string name="desktop_limits">نسخه پشتیبان از حد مجاز بزرگ‌تر است. حداکثر ۴۰۹۶ فایل، هر فایل تا ۶۴ میبی‌بایت و در مجموع تا ۵۱۲ میبی‌بایت مجاز است.</string>
+    <string name="desktop_photo_missing">عکس ذخیره‌شده برای %1$s پیدا نشد. عکس را دوباره انتخاب کن یا از نسخه پشتیبان دیگری استفاده کن.</string>
+    <string name="desktop_catalog_loading">در انتظار فهرست برنامه‌ها…</string>
+    <string name="desktop_wait">در حال تکمیل بازیابی صفحه اصلی…</string>
 </resources>
