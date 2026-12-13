@@ -113,6 +113,7 @@ sources and states it reads (`load`, `cpu`) declared there.
 | docs/keybar.md | the terminal key bar over the keyboard |
 | docs/strip.md | the strip of recent apps above home's prompt bar |
 | docs/oml-prompt.md | OML home search and agent bar colors, opacity, border and corner radius in `style.toml` |
+| docs/oml-panels.md | OML home panels, page overrides and how to preview, apply or reset a dock, summary or combined strip in Arch |
 | docs/home.md | home's layout.toml, and reaching a running widget from scripts with `owl-send` |
 | docs/sharing.md | the widget store, and sharing a file as a link or QR code |
 | docs/versions.md | what each owl version added |

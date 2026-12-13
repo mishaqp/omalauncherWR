@@ -62,12 +62,15 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   a request to a device this phone follows, as
                                   JSON (omalauncher-sync --help lists them)
        omalauncher version        {version, versionCode, commands}
+       omalauncher {dock|now|combined} {export|preview|apply|reset|status}
+                                  local OWL overrides, see the panel's --help
 
 Words that start with - are kept for options; put -- before one meant as
 a title, text or file (omalauncher notify -- "-5 degrees out").
 /sdcard holds only files Linux put there itself (any in Download and
 Documents); the rest of the phone's files are reached through the folders.
-Times are Unix seconds. Prints JSON and exits 0, or says why not on stderr:
+Times are Unix seconds. Prints JSON (plain text for local OWL commands)
+and exits 0, or says why not on stderr:
   1  nothing to say (no fix yet, no AirPods connected, no such file...)
   2  wrong arguments
   3  the launcher isn't allowed it: a widget showing it asks, or Android's
@@ -86,8 +89,175 @@ absolute() {
   esac
 }
 
+panel() (
+  set -euo pipefail
+  umask 077
+  local slot=$1 action=${2-} page= file= dir="$HOME/.config/omalauncher/widgets"
+  panel_usage() {
+    cat <<EOF
+usage: omalauncher $slot export [--page N]
+       omalauncher $slot preview [file.owl] [--page N]
+       omalauncher $slot apply file.owl [--page N]
+       omalauncher $slot reset [--page N]
+       omalauncher $slot status [--page N]
+
+Use a trusted OWL strip. Preview runs the strip and prints a PNG path.
+Export prints OWL, using the example when no override exists.
+Reset removes only the selected override. Export first to keep its source.
+N is the positive grid page number in home/layout.toml.
+See ~/.config/omalauncher/widgets/docs/oml-panels.md.
+EOF
+  }
+  fail() { printf 'omalauncher %s: %s\n' "$slot" "$*" >&2; exit 1; }
+  invalid() { panel_usage >&2; exit 2; }
+  case $action in
+    help|-h|--help) panel_usage; exit 0 ;;
+    export|preview|apply|reset|status) shift 2 ;;
+    *) invalid ;;
+  esac
+  while (( $# )); do
+    case $1 in
+      --page)
+        [[ -z $page && ${2-} =~ ^[1-9][0-9]{0,9}$ ]] && (( $2 <= 2147483647 )) || invalid
+        page=$2
+        shift
+        ;;
+      -h|--help) panel_usage; exit 0 ;;
+      --) [[ $# == 2 && -z $file && -n $2 ]] || invalid; file=$2; shift ;;
+      -*) invalid ;;
+      *) [[ -z $file && -n $1 ]] || invalid; file=$1 ;;
+    esac
+    shift
+  done
+  case $action in
+    apply) [[ -n $file ]] || invalid ;;
+    preview) ;;
+    *) [[ -z $file ]] || invalid ;;
+  esac
+
+  local target="$dir/oml-$slot${page:+-p$page}.owl" global="$dir/oml-$slot.owl"
+  [[ -d $dir && ! -L $dir ]] || fail "missing or linked widgets directory"
+  regular() { [[ -f $1 && ! -L $1 ]]; }
+  exists() { [[ -e $1 || -L $1 ]]; }
+  digest() {
+    local sum
+    regular "$1" || fail "expected a regular file, got $1"
+    sum=$(sha256sum < "$1") || fail "cannot read $1"
+    printf '%s\n' "${sum%% *}"
+  }
+  local before= source=$target
+  if exists "$target"; then
+    before=$(digest "$target")
+  elif exists "$global"; then
+    source=$global
+  else
+    [[ ! -L $dir/examples ]] || fail "linked widgets/examples"
+    source="$dir/examples/oml-$slot.owl"
+  fi
+  case $action in
+    status) printf 'target=%s\ninstalled=%s\nexport=%s\n' "$target" "${before:-none}" "$source"; exit 0 ;;
+    export) regular "$source" || fail "cannot export $source"; cat -- "$source"; exit 0 ;;
+  esac
+  exec 9<"$dir"
+  flock -n 9 || fail "another panel operation is running, try again"
+  unchanged() {
+    local current=
+    if exists "$target"; then current=$(digest "$target"); fi
+    [[ $current == "$before" ]] || fail "$target changed, export again"
+  }
+  if [[ $action == reset ]]; then
+    unchanged
+    if [[ -n $before ]]; then unlink "$target"; fi
+    exit 0
+  fi
+
+  source=${file:-$source}
+  local hash sub
+  hash=$(digest "$source")
+  [[ -d $dir/.check ]] || fail "missing .check, is OML running?"
+  for sub in .check .errors .preview; do
+    [[ ! -L $dir/$sub && ( ! -e $dir/$sub || -d $dir/$sub ) ]] || fail "invalid widgets/$sub"
+  done
+  local tmp draft pending= png
+  tmp=$(mktemp -d "$dir/.oml-stage.XXXXXXXXXX")
+  draft="$dir/oml-preview-$slot-${tmp##*.}.owl"
+  refresh_stamp() {
+    touch -- "$1"
+    if [[ $(date -r "$1" +%s%3N) == "$(date -r "$2" +%s%3N)" ]]; then
+      sleep 0.02
+      touch -- "$1"
+    fi
+  }
+  finish() {
+    local rc=$? name=${draft##*/}
+    trap - EXIT INT TERM HUP
+    if [[ -n $pending && -f $target && ! -L $target && $(digest "$target") == "$hash" ]]; then
+      if [[ -n $before ]]; then
+        refresh_stamp "$tmp/original" "$target"
+        mv -T -- "$tmp/original" "$target"
+      else
+        unlink "$target"
+      fi
+      echo "omalauncher $slot: reverted failed installation" >&2
+    fi
+    rm -f -- "$draft" "$dir/.check/$name.txt" "$dir/.check/$name.want" "$dir/.errors/$name.txt" "$dir/.preview/$name.screen.png"
+    rm -f -- "$tmp/original" "$tmp/input" "$tmp/image"
+    rmdir "$tmp"
+    exit "$rc"
+  }
+  if exists "$draft"; then rmdir "$tmp"; fail "preview name in use"; fi
+  trap finish EXIT
+  trap 'exit 130' INT TERM HUP
+
+  verify() {
+    local path=$1 name=${1##*/} check="$dir/.check/${1##*/}.txt" report
+    local -a lines
+    png="$dir/.preview/$name.screen.png"
+    [[ ! -L $check && ! -L $png && ! -L $dir/.check/$name.want && ! -L $dir/.errors/$name.txt ]] ||
+      fail "linked preview files"
+    report=$(owl-check "$path" 2>&1) || fail "check failed for $name: $report"
+    regular "$check" && mapfile -t lines <"$check" &&
+      [[ ${lines[0]-} == "sha256 $hash" && ${lines[1]-} == "result ok" &&
+        ${lines[2]-} == "preview-skipped $hash the strip has no tile" &&
+        ${lines[3]-} =~ ^screen\ $hash\ [1-9][0-9]*x[1-9][0-9]*$ ]] &&
+      regular "$png" && [[ $(od -An -tx1 -N8 "$png" | tr -d '[:space:]') == 89504e470d0a1a0a &&
+        $(digest "$path") == "$hash" ]] ||
+      fail "expected a matching strip preview: $report"
+    if [[ $report == *warning:* ]]; then sed -n '/warning:/p' <<<"$report" >&2; fi
+  }
+
+  cp -P -- "$source" "$tmp/input"
+  [[ $(digest "$tmp/input") == "$hash" ]] || fail "source changed during copy"
+  mv -T -- "$tmp/input" "$draft"
+  verify "$draft"
+  [[ $(digest "$source") == "$hash" ]] || fail "source changed while checking"
+  if [[ $action == preview ]]; then
+    local output="$dir/.preview/oml-$slot.candidate.png"
+    cp -P -- "$png" "$tmp/image"
+    regular "$tmp/image" || fail "invalid preview"
+    mv -T -- "$tmp/image" "$output"
+    printf '%s\n' "$output"
+    exit 0
+  fi
+  if [[ -n $before ]]; then
+    cp -P -- "$target" "$tmp/original"
+    [[ $(digest "$tmp/original") == "$before" ]] || fail "previous source changed"
+    refresh_stamp "$draft" "$target"
+  fi
+  unchanged
+  if [[ $hash != "$before" ]]; then
+    [[ $(digest "$draft") == "$hash" ]] || fail "preview changed before installation"
+    pending=1
+    mv -T -- "$draft" "$target"
+  fi
+  verify "$target"
+  pending=
+  printf '%s\n' "$target"
+)
+
 [ $# -ge 1 ] || usage
 case $1 in
+  dock|now|combined) panel "$@"; exit $? ;;
   -h | --help | help) usage help ;;
   --version) set -- version ;;
 esac

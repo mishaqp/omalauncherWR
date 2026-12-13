@@ -186,6 +186,19 @@ class OmalauncherScriptTest {
         assertEquals(0, inbox.listFiles().orEmpty().size)
     }
 
+    @Test fun homePanelsCheckPreviewsAndProtectEdits() {
+        assumeTrue(System.getProperty("os.name") == "Linux")
+        val log = File(dir, "panels.log")
+        val process =
+            ProcessBuilder(BASH!!, File("src/test/resources/oml-panels.sh").absolutePath, script.absolutePath)
+                .directory(dir)
+                .redirectErrorStream(true)
+                .redirectOutput(log)
+                .start()
+        assertTrue("panel checks hung", process.waitFor(30, TimeUnit.SECONDS))
+        assertEquals(log.readText(), 0, process.exitValue())
+    }
+
     @Test fun commandsAgree() {
         val bridge = File("src/main/kotlin/dev/omalauncher/linux/PhoneBridge.kt").readText()
         val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"(\\w+)\"").findAll(l).map { it.groupValues[1] }.toSet() }
