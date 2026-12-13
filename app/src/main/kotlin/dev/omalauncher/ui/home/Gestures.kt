@@ -196,7 +196,9 @@ private fun Runtime.performGesture(setting: Setting.Text, action: GestureAction,
     when (action) {
         is GestureAction.App -> {
             val app = action.resolve(androidApps.byKey)
-            if (app == null) {
+            if (app == null && !androidApps.listed) {
+                Toast.makeText(context, R.string.pages_loading, Toast.LENGTH_SHORT).show()
+            } else if (app == null) {
                 Toast.makeText(context, R.string.studio_missing, Toast.LENGTH_SHORT).show()
                 state.show(SettingsPage.Gestures)
             } else {
