@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
+internal const val ANIMATED_IMAGE_LEVEL = 31
+
 internal class WidgetImages(
     private val program: Program,
     private val services: Services,
@@ -177,7 +179,7 @@ internal class WidgetImages(
                     val n = file.inputStream().use { it.read(head) }
                     val prefix = if (n > 0) head.copyOf(n) else ByteArray(0)
                     if (n <= 0 || !isSvg(prefix)) {
-                        if (program.level >= ANIMATED_LEVEL && isMaybeAnimated(prefix)) decodeAnimated(file, MAX_IMAGE_SIDE, MAX_IMAGE_BYTES.toLong())?.let { return it }
+                        if (program.level >= ANIMATED_IMAGE_LEVEL && isMaybeAnimated(prefix)) decodeAnimated(file, MAX_IMAGE_SIDE, MAX_IMAGE_BYTES.toLong())?.let { return it }
                         return raster(decodeSampled(file, MAX_IMAGE_SIDE / 2, maxBytes = MAX_IMAGE_BYTES.toLong()))
                     }
                     file.readBytes()
@@ -186,7 +188,7 @@ internal class WidgetImages(
                 else -> program.asset(src.removePrefix("asset:")) ?: return null
             }
         if (isSvg(bytes)) return if (bytes.size <= MAX_SVG_BYTES) decodeSvg(bytes)?.let { WidgetImage.Vector(it) } else null
-        if (program.level >= ANIMATED_LEVEL && isMaybeAnimated(bytes)) decodeAnimated(bytes, MAX_IMAGE_SIDE, MAX_IMAGE_BYTES.toLong())?.let { return it }
+        if (program.level >= ANIMATED_IMAGE_LEVEL && isMaybeAnimated(bytes)) decodeAnimated(bytes, MAX_IMAGE_SIDE, MAX_IMAGE_BYTES.toLong())?.let { return it }
         val minSide = if (src.startsWith("https://")) MAX_IMAGE_SIDE / 2 else Int.MAX_VALUE
         return raster(decodeSampled(bytes, minSide, maxBytes = MAX_IMAGE_BYTES.toLong()))
     }
@@ -209,8 +211,6 @@ internal class WidgetImages(
         private const val STREAM_RECHECK_MS = 1_000L
 
         private const val MAX_IMAGES = 64
-
-        private const val ANIMATED_LEVEL = 31
 
         private const val UNUSED_MS = 2_000L
 

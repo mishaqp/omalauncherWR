@@ -1,11 +1,45 @@
 package dev.omalauncher.widgets.render
 
+import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.WNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImagePlaybackTest {
+    private fun needsPlayback(
+        drawing: String,
+        level: Int = 31,
+    ): Boolean {
+        val program = Compiler.compile("widget {\n meta { owl: $level }\n Canvas {\n$drawing\n }\n}")
+        return canvasNeedsPlayback(program.level, (program.root.single() as WNode.Element).children)
+    }
+
+    @Test fun drawingWithTimeDoesNotNeedImagePlayback() {
+        assertFalse(needsPlayback("circle(time, 12, 4)"))
+    }
+
+    @Test fun olderCanvasesOnlyDrawStillImages() {
+        val drawing = """image("~/pet.gif", 0, 0, 20, 20)"""
+        assertFalse(needsPlayback(drawing, 30))
+        assertTrue(needsPlayback(drawing))
+    }
+
+    @Test fun imagesInsideGroupsAndEitherBranchCanPlay() {
+        val drawing = """
+            let photos = ["~/pet.webp"]
+            for photo in photos {
+                translate(2, 3) {
+                    if time > 1 { circle(4, 4, 2) }
+                    else { image(photo, 0, 0, 20, 20) }
+                }
+            }
+        """
+        assertTrue(needsPlayback(drawing))
+        assertTrue(needsPlayback("""if time > 1 { image("~/pet.gif", 0, 0, 20, 20) }"""))
+    }
+
     @Test fun keptDrawerStopsOnCloseAndRestartsWithoutANewPosition() {
         var hidden = false
         val drawerHidden = { hidden }

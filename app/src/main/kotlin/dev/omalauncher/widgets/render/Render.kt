@@ -322,11 +322,11 @@ private fun FrameClock(
         var due = start
         var last = start
         while (true) {
-            if (covered()) snapshotFlow { covered() }.first { !it }
             if (unread >= 3 && !inst.runsEachFrame) {
                 inst.awaitTimeRead()
                 unread = 0
             }
+            if (covered()) snapshotFlow(covered).first { !it }
             val tick = (1e9 / inst.frameRate()).toLong()
             withFrameNanos { now ->
                 if (due - now > tick) due = now

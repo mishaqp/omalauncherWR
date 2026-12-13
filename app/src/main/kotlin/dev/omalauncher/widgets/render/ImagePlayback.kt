@@ -1,5 +1,24 @@
 package dev.omalauncher.widgets.render
 
+import dev.omalauncher.widgets.lang.WNode
+import dev.omalauncher.widgets.runtime.ANIMATED_IMAGE_LEVEL
+
+internal fun canvasNeedsPlayback(
+    level: Int,
+    nodes: List<WNode>,
+): Boolean = level >= ANIMATED_IMAGE_LEVEL && drawsImages(nodes)
+
+private fun drawsImages(nodes: List<WNode>): Boolean =
+    nodes.any {
+        when (it) {
+            is WNode.Draw -> it.op == "image" || drawsImages(it.children.orEmpty())
+            is WNode.If -> drawsImages(it.then) || drawsImages(it.orElse)
+            is WNode.For -> drawsImages(it.body)
+            is WNode.Lets -> drawsImages(it.children)
+            is WNode.Use, is WNode.Element -> false
+        }
+    }
+
 internal fun imageShouldPlay(
     seen: Boolean,
     started: Boolean,

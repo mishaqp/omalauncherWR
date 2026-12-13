@@ -104,9 +104,6 @@ private class Kept {
 
     val textures = Textures(unit = false)
 
-    var playing = false
-    val animated = CanvasPlayback(WidgetImage.Animated::setPlaying)
-
     /** saveLayer copies its paint. */
     val layerPaint by lazy { Paint() }
     val vertexPaint by lazy { android.graphics.Paint().apply { isFilterBitmap = true } }
@@ -252,33 +249,35 @@ internal fun CanvasNode(
     val measurer = rememberTextMeasurer(256)
     val inst = p.inst
     val kept = remember { Kept() }
-    val graphics = LocalGraphicsContext.current
-    val runs = remember(graphics) { Runs(graphics) }
-    DisposableEffect(runs) {
-        runs.observer.start()
-        onDispose {
-            runs.observer.stop()
-            runs.clear()
-        }
-    }
-    val seen = rememberSeen()
-    val playing = playsWhile(seen.value)
-    DisposableEffect(playing) {
-        kept.playing = playing
-        runs.clear()
-        runs.version.intValue++
-        onDispose {
-            kept.animated.clear()
-            kept.playing = false
-        }
-    }
-    Canvas(modifier.tracksSeen(seen).graphicsLayer()) {
-        runs.version.intValue
+    val tracksImages = remember(p.el, inst.program.level) { canvasNeedsPlayback(inst.program.level, p.el.children) }
+    val seen = if (tracksImages) rememberSeen() else null
+    val playback =
+        if (seen != null && playsWhile(seen.value)) {
+            val images = remember { CanvasPlayback(WidgetImage.Animated::setPlaying) }
+            DisposableEffect(images) { onDispose { images.clear() } }
+            images
+        } else null
+    val runs =
+        if (inst.program.animated) {
+            val graphics = LocalGraphicsContext.current
+            val cache = remember(graphics, playback) { Runs(graphics) }
+            DisposableEffect(cache) {
+                cache.observer.start()
+                onDispose {
+                    cache.observer.stop()
+                    cache.clear()
+                }
+            }
+            cache
+        } else null
+    val tracked = if (seen != null) modifier.tracksSeen(seen) else modifier
+    Canvas(tracked.graphicsLayer()) {
+        runs?.version?.intValue
         val d = density
         val env = p.env.child(Num((size.width / d).toDouble()), Num((size.height / d).toDouble()))
-        runs.begin(p, size, d)
-        val keeping = runs.animating
-        val painter = Painter(inst, measurer, this, d, kept, if (keeping) runs else null, size.width / d, size.height / d)
+        runs?.begin(p, size, d)
+        val keeping = runs?.animating == true
+        val painter = Painter(inst, measurer, this, d, kept, if (keeping) runs else null, playback, size.width / d, size.height / d)
         val reads = inst.timeReads
         val started = System.nanoTime()
         inst.drawing {
@@ -290,9 +289,11 @@ internal fun CanvasNode(
                 }
             }
         }
-        kept.animated.end()
-        runs.animating = inst.timeReads != reads
-        if (keeping) runs.end() else if (!runs.animating) runs.clear()
+        playback?.end()
+        if (runs != null) {
+            runs.animating = inst.timeReads != reads
+            if (keeping) runs.end() else if (!runs.animating) runs.clear()
+        }
         inst.recordDraw(System.nanoTime() - started)
     }
 }
@@ -304,6 +305,7 @@ private class Painter(
     val density: Float,
     val kept: Kept,
     val runs: Runs?,
+    val playback: CanvasPlayback<WidgetImage.Animated>?,
     val width: Float,
     val height: Float,
 ) {
@@ -420,7 +422,7 @@ private class Painter(
         if (!run.stale && run.end == end) {
             if (ops + run.ops > MAX_OPS) return paintEach(nodes, start, end, env)
             ops += run.ops
-            if (kept.playing) kept.animated.replay(run.animated)
+            playback?.replay(run.animated)
             drawLayer(run.layer)
             return
         }
@@ -525,22 +527,20 @@ private class Painter(
         operator fun get(key: String): Value? = evs[key]?.let { eval(it, env) }
     }
 
-    private val fillOnly = ArrayList<Pair<Brush, DrawStyle>>(2)
     private var stroke: Stroke? = null
 
-    private fun styles(
+    private inline fun drawStyles(
         fill: Brush?,
         brush: Brush?,
         width: Float,
         cap: StrokeCap,
-    ): List<Pair<Brush, DrawStyle>> {
-        fillOnly.clear()
-        fill?.let { fillOnly += it to Fill }
+        draw: (Brush, DrawStyle) -> Unit,
+    ) {
+        if (fill != null) draw(fill, Fill)
         if (brush != null) {
             val s = stroke?.takeIf { it.width == width && it.cap == cap } ?: Stroke(width, cap = cap).also { stroke = it }
-            fillOnly += brush to s
+            draw(brush, s)
         }
-        return fillOnly
     }
 
     private fun brush(v: Value?): Brush? =
@@ -636,8 +636,8 @@ private class Painter(
                         }
                     is WidgetImage.Animated -> {
                         if (v[3] <= 0f || v[4] <= 0f) return
-                        if (kept.playing) {
-                            kept.animated.draw(image)
+                        if (playback != null) {
+                            playback.draw(image)
                             recording?.rememberImage(image)
                         }
                         drawIntoCanvas {
@@ -686,26 +686,23 @@ private class Painter(
             }
         val stroke = brush(named["stroke"])
         val fill = brush(named["fill"]) ?: if (stroke == null) brush(named["color"]) ?: solid(Palette.foreground.toArgb()) else null
-        val styles = styles(fill, stroke, width, cap)
 
         when (n.op) {
             "rect" -> {
                 val r = CornerRadius(named["radius"]?.num()?.toFloat() ?: 0f)
-                for ((b, s) in styles) drawRoundRect(b, Offset(v[0], v[1]), Size(v[2], v[3]), r, alpha = alpha, style = s)
+                drawStyles(fill, stroke, width, cap) { b, s -> drawRoundRect(b, Offset(v[0], v[1]), Size(v[2], v[3]), r, alpha = alpha, style = s) }
             }
-            "circle" -> for ((b, s) in styles) drawCircle(b, v[2], Offset(v[0], v[1]), alpha = alpha, style = s)
+            "circle" -> drawStyles(fill, stroke, width, cap) { b, s -> drawCircle(b, v[2], Offset(v[0], v[1]), alpha = alpha, style = s) }
             "arc" -> {
                 val r = v[2]
                 val topLeft = Offset(v[0] - r, v[1] - r)
-                for ((b, s) in styles) drawArc(b, v[3] - 90f, v[4], s is Fill, topLeft, Size(2 * r, 2 * r), alpha = alpha, style = s)
+                drawStyles(fill, stroke, width, cap) { b, s -> drawArc(b, v[3] - 90f, v[4], s is Fill, topLeft, Size(2 * r, 2 * r), alpha = alpha, style = s) }
             }
             "line" -> drawLine(stroke ?: fill!!, Offset(v[0], v[1]), Offset(v[2], v[3]), width, cap, alpha = alpha)
             "path" -> {
                 val path = path(first, named["closed"]?.truthy == true) ?: return
-                for ((b, s) in styles) {
-                    if (s is Fill && "fill" !in n.named) continue
-                    drawPath(path, b, alpha = alpha, style = s)
-                }
+                val pathFill = if ("fill" in n.named) fill else null
+                drawStyles(pathFill, stroke, width, cap) { b, s -> drawPath(path, b, alpha = alpha, style = s) }
             }
             "sprite" -> {
                 val sprite = inst.sprite(first)
