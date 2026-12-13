@@ -68,6 +68,11 @@ reject dock apply /dev/null
 reject dock apply --page
 reject combined reset anything
 dock="$dir/oml-dock.owl"
+echo 'widget "legacy"' >"$dock"
+reject dock reset
+reject dock apply "my file.owl"
+grep -Fxq 'widget "legacy"' "$dock"
+unlink "$dock"
 ln -s "strip.owl" "$dock"
 reject dock apply "my file.owl"
 reject dock reset

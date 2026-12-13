@@ -10,6 +10,7 @@ import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.FolderTile
 import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.TilePage
+import dev.omalauncher.widgets.isPanelPreview
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
@@ -123,6 +124,7 @@ internal class DesktopBackup private constructor(
                     for (file in paths) {
                         if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) continue
                         val path = file.toFile().relativeTo(files).invariantSeparatorsPath
+                        if (root == "widgets" && isPanelPreview(path.substringAfter('/'))) continue
                         if (widget(path)) names.add(path.substringAfter('/'))
                         else if (!asset(path) && !auxiliary(path, names)) continue
                         if (root == "widget-picked" && path !in pickedPhotos) continue

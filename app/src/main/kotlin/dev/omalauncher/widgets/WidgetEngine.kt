@@ -523,7 +523,7 @@ class WidgetEngine(
     }
 
     private fun forget(fileName: String) {
-        if (homePanelKind(fileName) == null) layout.remove(fileName)
+        if (!isPanelPreview(fileName)) layout.remove(fileName)
         File(stateDir, "$fileName.json").delete()
         File(stateDir, "$fileName.secret").delete()
         File(pickedDir, fileName).deleteRecursively()
@@ -710,7 +710,7 @@ class WidgetEngine(
             val inst =
                 WidgetInstance(
                     program,
-                    homePanelKind(name)?.let(services::forHomePanel) ?: services,
+                    if (program.kind == OwlKind.Strip) homePanelKind(name)?.let(services::forHomePanel) ?: services else services,
                     { message -> writeError(spec.file, message, append = true) },
                     File(stateDir, "$name.json"),
                     File(stateDir, "$name.secret"),
@@ -979,7 +979,7 @@ class WidgetEngine(
         hashes[file.name] = hash
         return try {
             val p = Compiler.compile(text)
-            if (homePanelKind(file.name) != null && p.kind != OwlKind.Strip) {
+            if (isPanelPreview(file.name) && p.kind != OwlKind.Strip) {
                 return broken(file, previous, stamp, "OML home bars require a strip file", hash, OwlKind.Strip)
             }
             writeError(file, null)
@@ -1004,7 +1004,7 @@ class WidgetEngine(
     ): WidgetSpec {
         writeError(file, error)
         writeCheck(file, hash, "error")
-        val actual = if (homePanelKind(file.name) != null) OwlKind.Strip else kind
+        val actual = if (isPanelPreview(file.name)) OwlKind.Strip else kind
         return WidgetSpec(file, file.nameWithoutExtension, previous?.page ?: layout.pageOn(file.name, if (actual == OwlKind.Face) FACE_PAGE else 1), previous?.order ?: 999, null, error, previous?.size, previous?.minSize ?: (1 to 1), stamp, actual)
     }
 

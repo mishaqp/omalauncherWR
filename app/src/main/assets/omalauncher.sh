@@ -232,6 +232,10 @@ EOF
     status) printf 'target=%s\ninstalled=%s\nexport=%s\n' "$target" "${before:-none}" "$source"; exit 0 ;;
     export) regular "$source" || fail "cannot export $source"; cat -- "$source"; exit 0 ;;
   esac
+  if [[ -n $before && ( $action == reset || $action == apply ) ]]; then
+    sed -n -E '/^[[:space:]]*(\/\/.*)?$/d; p; q' "$target" | grep -Eq '^[[:space:]]*strip([[:space:]]|"|$)' ||
+      fail "the existing file is not a strip, move it first: $target"
+  fi
   exec 9<"$dir"
   flock -n 9 || fail "another panel operation is running, try again"
   unchanged() {

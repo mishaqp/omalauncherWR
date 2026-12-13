@@ -63,6 +63,22 @@ class DesktopBackupTest {
         }
     }
 
+    @Test fun panelAndIconArePortableButPreviewAndItsStateAreTemporary() = runBlocking {
+        val panel = "widgets/oml-dock-p2.owl"
+        val icon = "widgets/assets/oml-icons/org.example.app.png"
+        val scratch = "oml-preview-now-abc.owl"
+        source.put(panel, """strip "Dock" { meta { owl: 31 }; Text { text: "Apps" } }""")
+        source.put(icon)
+        source.put("widgets/$scratch", "unfinished")
+        source.put("widget-state/$scratch.json", "unfinished")
+        val dir = export()
+        assertTrue(dir.resolve(panel).isFile)
+        assertTrue(dir.resolve(icon).isFile)
+        assertFalse(dir.resolve("widgets/$scratch").exists())
+        assertFalse(dir.resolve("widget-state/$scratch.json").exists())
+        assertEquals(3, DesktopBackup.prepare(dir).media)
+    }
+
     @Test fun transferToFreshInstallationRestoresLayoutPreferencesPhotosAndMedia() = runBlocking {
         val dir = export()
         assertFalse(dir.resolve("widget-state/$page.secret").exists())
