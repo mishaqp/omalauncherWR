@@ -62,6 +62,13 @@ class ThemePalette(
         fallback: Long,
     ) = named[key] ?: Color(fallback)
 
+    internal fun resolve(spec: String, fallback: Color): Color =
+        when {
+            spec == ColorSpec.THEME -> fallback
+            spec.startsWith("#") -> hexColor(spec) ?: fallback
+            else -> named[spec] ?: fallback
+        }
+
     val isLight = colors["mode"] == "light"
     val background = color("background", 0xFF1A1B26)
     val surface = color("lighter_background", 0xFF24283B)
@@ -171,12 +178,7 @@ object LauncherStyle {
     private fun color(
         spec: String,
         theme: Color,
-    ): Color =
-        when {
-            spec == ColorSpec.THEME -> theme
-            spec.startsWith("#") -> hexColor(spec) ?: theme
-            else -> Palette.named(spec) ?: theme
-        }
+    ): Color = Palette.current.resolve(spec, theme)
 }
 
 enum class Corners(
@@ -201,8 +203,8 @@ fun Modifier.frame(
     color: Color,
     fill: Color = Color.Transparent,
     radius: Dp = 16.dp,
+    shape: Shape = LauncherStyle.shape(radius),
 ): Modifier {
-    val shape = LauncherStyle.shape(radius)
     // 0.dp is Compose's hairline, which border() still draws.
     return clip(shape).background(fill, shape).then(if (width > 0.dp) Modifier.border(width, color, shape) else Modifier)
 }

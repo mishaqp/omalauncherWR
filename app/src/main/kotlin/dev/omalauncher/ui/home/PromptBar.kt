@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -47,6 +48,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -95,12 +97,30 @@ import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.ui.settings.SettingsPage
-import dev.omalauncher.ui.tile
+import dev.omalauncher.ui.ThemePalette
+import dev.omalauncher.ui.frame
+import dev.omalauncher.widgets.render.frost
 import dev.omalauncher.voice.Speech
 
 enum class PromptRequest { Type, Send, Listen, Release }
 
 val PromptBarHeight = 48.dp
+
+internal class PromptStyle(style: Style, palette: ThemePalette) {
+    val foreground = palette.resolve(style[Style.PROMPT_FOREGROUND], palette.foreground)
+    val muted = palette.resolve(style[Style.PROMPT_MUTED], palette.muted)
+    val accent = palette.resolve(style[Style.PROMPT_ACCENT], palette.accent)
+    val background = palette.resolve(style[Style.PROMPT_BACKGROUND], palette.background).copy(
+        alpha = (style[Style.PROMPT_OPACITY].takeIf { it >= 0 } ?: style[Style.TILE_OPACITY]).toFloat(),
+    )
+    val border = palette.resolve(style[Style.PROMPT_BORDER], palette.resolve(style[Style.TILE_BORDER], palette.border))
+    val focusBorder = palette.resolve(style[Style.PROMPT_BORDER_FOCUSED], palette.resolve(style[Style.TILE_BORDER_FOCUSED], palette.accent))
+    val borderWidth = (style[Style.PROMPT_BORDER_WIDTH].takeIf { it >= 0 } ?: style[Style.TILE_BORDER_WIDTH]).toFloat().dp
+    val focusWidth = maxOf(borderWidth, 2.dp)
+    val radius = (style[Style.PROMPT_RADIUS].takeIf { it >= 0 } ?: (16 * style[Style.CORNER_SCALE])).toFloat()
+    val shape = if (radius == 0f) RectangleShape else RoundedCornerShape(radius.dp)
+    val frost = if (style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0
+}
 
 @Composable
 internal fun PromptBar(
@@ -266,16 +286,26 @@ internal fun PromptBar(
                 style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
             )
         }
+        val style = LauncherStyle.style
+        val palette = Palette.current
+        val prompt = remember(style, palette) { PromptStyle(style, palette) }
+        val highlighted = listening || focused
         Box(Modifier.onSizeChanged { frame = it.height }) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = PromptBarHeight)
-                    .tile(listening || focused)
+                    .frost(prompt.frost) { prompt.radius }
+                    .frame(
+                        if (highlighted) prompt.focusWidth else prompt.borderWidth,
+                        if (highlighted) prompt.focusBorder else prompt.border,
+                        prompt.background,
+                        shape = prompt.shape,
+                    )
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                AgentName(runtime, agentsOpen, prompt, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -285,8 +315,8 @@ internal fun PromptBar(
                     },
                     readOnly = listening,
                     maxLines = 5,
-                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) Palette.accent else Palette.foreground),
-                    cursorBrush = SolidColor(Palette.accent),
+                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) prompt.accent else prompt.foreground),
+                    cursorBrush = SolidColor(prompt.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { submit() }),
                     modifier =
@@ -330,23 +360,24 @@ internal fun PromptBar(
                                     !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
-                            BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(hint, style = Mono.copy(color = prompt.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                         }
                     },
                 )
-                if (text.isNotEmpty() && !listening) ClearTextButton { state.query = "" }
+                if (text.isNotEmpty() && !listening) ClearTextButton(prompt.muted) { state.query = "" }
                 val enter = if (result != null) stringResource(R.string.files_copy)
                     else drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
+                    ) { BasicText(enter, style = Mono.copy(color = prompt.accent)) }
                 }
                 MicButton(
                     listening = listening,
                     voice = opensVoice,
+                    foreground = prompt.foreground,
                     onTap = { if (speech.listening) speech.stop() else tapMic() },
                     onHold = { talk(hold = true) },
                     onRelease = { if (speech.listening) speech.stop() },
@@ -358,7 +389,7 @@ internal fun PromptBar(
             }
             if (agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
             if (listening) {
-                val accent = Palette.accent
+                val accent = prompt.accent
                 Box(
                     Modifier.matchParentSize().drawBehind {
                         val h = 3.dp.toPx()
@@ -376,6 +407,7 @@ private const val HOLD_MILLIS = 250L
 private fun MicButton(
     listening: Boolean,
     voice: Boolean,
+    foreground: Color,
     onTap: () -> Unit,
     onHold: () -> Unit,
     onRelease: () -> Unit,
@@ -430,7 +462,7 @@ private fun MicButton(
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { if (voice && !listening) VoiceIcon(Palette.foreground) else MicIcon(if (listening) Palette.background else Palette.foreground) }
+    ) { if (voice && !listening) VoiceIcon(foreground) else MicIcon(if (listening) Palette.background else foreground) }
 }
 
 @Composable
@@ -482,6 +514,7 @@ internal fun MicIcon(color: Color) {
 private fun AgentName(
     runtime: Runtime,
     open: Boolean,
+    prompt: PromptStyle,
     onToggle: () -> Unit,
     onManage: () -> Unit,
 ) {
@@ -492,8 +525,8 @@ private fun AgentName(
             .padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) Palette.muted else Palette.accent))
-        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
+        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) prompt.muted else prompt.accent))
+        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, prompt.muted, Modifier.padding(start = 4.dp))
     }
 }
 

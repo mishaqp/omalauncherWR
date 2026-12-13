@@ -263,6 +263,16 @@ class Style(
                 "The animations the launcher's own terminal plays while an app opens, one picked at random each time; [] plays none and leaves the screen blank until the app draws.",
             )
 
+        val PROMPT_BACKGROUND = Setting.Color("prompt.background", "Home prompt fill. The default follows the theme background.")
+        val PROMPT_OPACITY = Setting.Number("prompt.opacity", -1.0, -1.0..1.0, "Home prompt fill opacity from 0 to 1. Negative values inherit widgets.opacity.")
+        val PROMPT_FOREGROUND = Setting.Color("prompt.foreground", "Home prompt text and idle microphone or voice icon.")
+        val PROMPT_MUTED = Setting.Color("prompt.muted", "Home prompt hint, dropdown arrow and clear button.")
+        val PROMPT_ACCENT = Setting.Color("prompt.accent", "Home prompt agent, cursor, submit action and speech feedback.")
+        val PROMPT_BORDER = Setting.Color("prompt.border", "Home prompt outline. The default follows widgets.border.")
+        val PROMPT_BORDER_FOCUSED = Setting.Color("prompt.border-focused", "Home prompt outline during input or recording. The default follows widgets.border-focused.")
+        val PROMPT_BORDER_WIDTH = Setting.Number("prompt.border-width", -1.0, -1.0..8.0, "Home prompt outline in dp from 0 to 8. Negative values inherit widgets.border-width. Focus uses at least 2 dp.")
+        val PROMPT_RADIUS = Setting.Number("prompt.radius", -1.0, -1.0..24.0, "Home prompt corner radius in dp from 0 to 24. Negative values inherit corners.scale.")
+
         val KEYBOARD_BUTTON =
             Setting.Flag(
                 "window.keyboard-button",
@@ -337,7 +347,8 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, ROWS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, SHORTCUT_GRADIENT, GRADIENT_TOP, GRADIENT_BOTTOM, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON) + GESTURES
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON) + GESTURES +
+                listOf(PROMPT_BACKGROUND, PROMPT_OPACITY, PROMPT_FOREGROUND, PROMPT_MUTED, PROMPT_ACCENT, PROMPT_BORDER, PROMPT_BORDER_FOCUSED, PROMPT_BORDER_WIDTH, PROMPT_RADIUS)
         }
 
     private val byKey = ALL.associateBy { it.key }
