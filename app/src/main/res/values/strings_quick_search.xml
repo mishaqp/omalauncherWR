@@ -16,4 +16,5 @@
     <string name="quick_copied">result copied</string>
     <string name="quick_unavailable">action unavailable</string>
     <string name="quick_search">quick actions and calculator in search</string>
+    <string name="quick_search_stock_only">only works with the unmodified default app drawer.</string>
 </resources>

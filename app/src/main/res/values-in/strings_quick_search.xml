@@ -16,4 +16,5 @@
     <string name="quick_copied">hasil disalin</string>
     <string name="quick_unavailable">tindakan tidak tersedia</string>
     <string name="quick_search">tindakan cepat dan kalkulator di pencarian</string>
+    <string name="quick_search_stock_only">hanya berfungsi jika menu aplikasi bawaan belum diubah.</string>
 </resources>

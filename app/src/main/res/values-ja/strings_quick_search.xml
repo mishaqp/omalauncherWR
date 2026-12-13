@@ -16,4 +16,5 @@
     <string name="quick_copied">結果をコピーしました</string>
     <string name="quick_unavailable">この操作は利用できません</string>
     <string name="quick_search">検索でクイック操作と電卓を使う</string>
+    <string name="quick_search_stock_only">標準のアプリ一覧を変更せずに使っている場合のみ利用できます。</string>
 </resources>

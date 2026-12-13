@@ -16,4 +16,5 @@
     <string name="quick_copied">نتیجه کپی شد</string>
     <string name="quick_unavailable">این کار در دسترس نیست</string>
     <string name="quick_search">اقدام‌های سریع و ماشین‌حساب در جستجو</string>
+    <string name="quick_search_stock_only">فقط در فهرست پیش‌فرض برنامه‌ها و بدون تغییر در آن کار می‌کند.</string>
 </resources>

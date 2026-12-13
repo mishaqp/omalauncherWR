@@ -16,4 +16,5 @@
     <string name="quick_copied">résultat copié</string>
     <string name="quick_unavailable">action indisponible</string>
     <string name="quick_search">actions rapides et calculatrice dans la recherche</string>
+    <string name="quick_search_stock_only">fonctionne uniquement avec le tiroir d’applications par défaut non modifié.</string>
 </resources>

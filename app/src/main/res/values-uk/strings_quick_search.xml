@@ -16,4 +16,5 @@
     <string name="quick_copied">Результат скопійовано</string>
     <string name="quick_unavailable">Дія недоступна</string>
     <string name="quick_search">Швидкі дії та калькулятор у пошуку</string>
+    <string name="quick_search_stock_only">Працює лише в стандартному меню застосунків без змін.</string>
 </resources>

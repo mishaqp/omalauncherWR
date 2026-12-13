@@ -16,4 +16,5 @@
     <string name="quick_copied">Результат скопирован</string>
     <string name="quick_unavailable">Действие недоступно</string>
     <string name="quick_search">Быстрые действия и калькулятор в поиске</string>
+    <string name="quick_search_stock_only">Работает только в стандартном меню приложений без изменений.</string>
 </resources>

@@ -16,4 +16,5 @@
     <string name="quick_copied">skopiowano wynik</string>
     <string name="quick_unavailable">działanie niedostępne</string>
     <string name="quick_search">szybkie działania i kalkulator w wyszukiwarce</string>
+    <string name="quick_search_stock_only">działa tylko w niezmienionym domyślnym menu aplikacji.</string>
 </resources>

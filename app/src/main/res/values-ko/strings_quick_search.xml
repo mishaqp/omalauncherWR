@@ -16,4 +16,5 @@
     <string name="quick_copied">결과를 복사했습니다</string>
     <string name="quick_unavailable">사용할 수 없는 작업입니다</string>
     <string name="quick_search">검색에서 빠른 작업과 계산기 사용</string>
+    <string name="quick_search_stock_only">수정하지 않은 기본 앱 서랍에서만 작동합니다.</string>
 </resources>

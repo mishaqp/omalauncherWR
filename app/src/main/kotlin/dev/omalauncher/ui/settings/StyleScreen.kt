@@ -185,6 +185,9 @@ fun StyleScreen(
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
             Flag(R.string.quick_search, R.string.style_on, R.string.style_off, style, Style.QUICK_SEARCH)
+            if (runtime.widgets.allLoaded && !runtime.widgets.stockDrawerActive()) {
+                OptionHint(stringResource(R.string.quick_search_stock_only), Modifier.padding(bottom = 4.dp))
+            }
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)

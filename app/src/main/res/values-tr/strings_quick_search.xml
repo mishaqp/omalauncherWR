@@ -16,4 +16,5 @@
     <string name="quick_copied">sonuç kopyalandı</string>
     <string name="quick_unavailable">işlem kullanılamıyor</string>
     <string name="quick_search">aramada hızlı işlemler ve hesap makinesi</string>
+    <string name="quick_search_stock_only">yalnızca değiştirilmemiş varsayılan uygulama çekmecesinde çalışır.</string>
 </resources>

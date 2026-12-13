@@ -16,4 +16,5 @@
     <string name="quick_copied">đã sao chép kết quả</string>
     <string name="quick_unavailable">thao tác không khả dụng</string>
     <string name="quick_search">thao tác nhanh và máy tính trong phần tìm kiếm</string>
+    <string name="quick_search_stock_only">chỉ hoạt động với ngăn ứng dụng mặc định chưa chỉnh sửa.</string>
 </resources>

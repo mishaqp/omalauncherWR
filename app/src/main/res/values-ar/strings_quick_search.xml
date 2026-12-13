@@ -16,4 +16,5 @@
     <string name="quick_copied">تم نسخ النتيجة</string>
     <string name="quick_unavailable">الإجراء غير متاح</string>
     <string name="quick_search">الإجراءات السريعة والآلة الحاسبة في البحث</string>
+    <string name="quick_search_stock_only">تعمل هذه الميزة مع قائمة التطبيقات الافتراضية دون تعديل فقط.</string>
 </resources>
