@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">ردیف‌ها</string>
     <string name="grid_rows_kept">ردیف‌های در حال استفاده همچنان نمایش داده می‌شوند.</string>
+    <string name="oml_custom_panels">نوارهای سفارشی OWL</string>
 </resources>

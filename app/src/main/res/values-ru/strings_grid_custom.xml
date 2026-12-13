@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">ряды</string>
     <string name="grid_rows_kept">Занятые ряды останутся видны.</string>
+    <string name="oml_custom_panels">панели OWL на рабочем столе</string>
 </resources>

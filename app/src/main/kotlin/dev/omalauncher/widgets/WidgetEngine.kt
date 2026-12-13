@@ -288,8 +288,15 @@ class WidgetEngine(
 
     fun stripInstance(): WidgetInstance? = stripSpec()?.let(::instance)
 
+    internal var adjacentPage by mutableStateOf<Int?>(null)
+
+    internal val hasCustomPanels by derivedStateOf {
+        specs.any { it.kind == OwlKind.Strip && homePanelKind(it.file.name) != null && !isPanelPreview(it.file.name) }
+    }
+
     internal val customBars by derivedStateOf {
-        homePanels(activePage, itemsOn(activePage).any { it.isFace }) { name ->
+        if (!LauncherStyle.style[Style.CUSTOM_BARS] || !hasCustomPanels) return@derivedStateOf HomePanels<WidgetInstance>()
+        homePanels(activePage, layout.owner(itemsOn(activePage))?.isFace == true, adjacentPage) { name ->
             instances[name]?.takeIf { it.program.kind == OwlKind.Strip && missing[name].isNullOrEmpty() }
         }
     }

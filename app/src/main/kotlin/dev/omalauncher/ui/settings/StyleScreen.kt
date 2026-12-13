@@ -187,6 +187,9 @@ fun StyleScreen(
             Flag(R.string.shortcut_gradient, R.string.style_on, R.string.style_off, style, Style.SHORTCUT_GRADIENT)
             if (style.style[Style.SHORTCUT_GRADIENT]) ShortcutGradientOptions(runtime)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
+            if (runtime.widgets.hasCustomPanels || !style.style[Style.CUSTOM_BARS]) {
+                Flag(R.string.oml_custom_panels, R.string.style_on, R.string.style_off, style, Style.CUSTOM_BARS)
+            }
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
             Flag(R.string.quick_search, R.string.style_on, R.string.style_off, style, Style.QUICK_SEARCH)

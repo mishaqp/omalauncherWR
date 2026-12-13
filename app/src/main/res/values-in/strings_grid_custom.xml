@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">baris</string>
     <string name="grid_rows_kept">Baris yang terisi tetap terlihat.</string>
+    <string name="oml_custom_panels">bilah OWL kustom</string>
 </resources>

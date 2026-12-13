@@ -19,6 +19,14 @@ class HomePanelsTest {
         assertEquals(HomePanels("oml-now.owl", "oml-dock.owl"), pick(3, *files))
     }
 
+    @Test fun aSharedBarUsesTheFirstVisiblePageWithAnOverride() {
+        val files = setOf("oml-now-p1.owl", "oml-combined-p2.owl", "oml-dock.owl")
+        fun pickPair(first: Int, next: Int?) = homePanels(first, false, next) { it.takeIf(files::contains) }
+        assertEquals(HomePanels("oml-now-p1.owl", "oml-dock.owl"), pickPair(1, 2))
+        assertEquals(HomePanels(null, "oml-combined-p2.owl", true), pickPair(3, 2))
+        assertEquals(HomePanels(null, "oml-dock.owl"), pickPair(3, null))
+    }
+
     @Test fun matchingCombinedPanelOwnsBothSlotsAndLocalAlwaysBeatsGlobal() {
         val both = arrayOf("oml-combined.owl", "oml-now.owl", "oml-dock-p2.owl", "oml-combined-p3.owl", "oml-now-p3.owl")
         assertEquals(HomePanels(null, "oml-combined.owl", true), pick(1, *both))

@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">hàng</string>
     <string name="grid_rows_kept">Các hàng đang dùng vẫn hiển thị.</string>
+    <string name="oml_custom_panels">thanh OWL tùy chỉnh</string>
 </resources>

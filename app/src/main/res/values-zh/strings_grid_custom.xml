@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">行数</string>
     <string name="grid_rows_kept">已占用的行会继续显示。</string>
+    <string name="oml_custom_panels">自定义 OWL 栏</string>
 </resources>

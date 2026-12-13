@@ -7,6 +7,13 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class StyleTest {
+    @Test fun customPanelsCanBeDisabledWithoutDeletingTheirFiles() {
+        assertTrue(Style()[Style.CUSTOM_BARS])
+        val table = StyleFile.encode(emptyMap(), Style().with(Style.CUSTOM_BARS, false))
+        assertEquals(false, table["home.custom-panels"])
+        assertFalse(StyleFile.decode(table).style[Style.CUSTOM_BARS])
+    }
+
     @Test fun parsesSectionsAndValues() {
         val t =
             Toml.parse(

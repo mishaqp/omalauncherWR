@@ -23,13 +23,21 @@ internal fun homePanelKind(name: String): PanelKind? {
 
 internal data class HomePanels<T>(val now: T? = null, val dock: T? = null, val combined: Boolean = false)
 
-internal fun <T : Any> homePanels(page: Int, face: Boolean, get: (String) -> T?): HomePanels<T> {
+internal fun <T : Any> homePanels(
+    page: Int,
+    face: Boolean,
+    adjacent: Int? = null,
+    get: (String) -> T?,
+): HomePanels<T> {
     if (page <= 0 || face) return HomePanels()
-    get(PanelKind.COMBINED.file(page))?.let { return HomePanels(dock = it, combined = true) }
-    val now = get(PanelKind.NOW.file(page))
-    val dock = get(PanelKind.DOCK.file(page))
-    if (now == null && dock == null) {
-        get(PanelKind.COMBINED.file())?.let { return HomePanels(dock = it, combined = true) }
+    for (number in listOfNotNull(page, adjacent?.takeIf { it > 0 })) {
+        get(PanelKind.COMBINED.file(number))?.let { return HomePanels(dock = it, combined = true) }
+        val now = get(PanelKind.NOW.file(number))
+        val dock = get(PanelKind.DOCK.file(number))
+        if (now != null || dock != null) {
+            return HomePanels(now ?: get(PanelKind.NOW.file()), dock ?: get(PanelKind.DOCK.file()))
+        }
     }
-    return HomePanels(now ?: get(PanelKind.NOW.file()), dock ?: get(PanelKind.DOCK.file()))
+    get(PanelKind.COMBINED.file())?.let { return HomePanels(dock = it, combined = true) }
+    return HomePanels(get(PanelKind.NOW.file()), get(PanelKind.DOCK.file()))
 }

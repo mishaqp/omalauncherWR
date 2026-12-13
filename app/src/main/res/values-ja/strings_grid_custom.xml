@@ -1,4 +1,5 @@
 <resources>
     <string name="grid_rows">行数</string>
     <string name="grid_rows_kept">使用中の行は引き続き表示されます。</string>
+    <string name="oml_custom_panels">カスタム OWL バー</string>
 </resources>

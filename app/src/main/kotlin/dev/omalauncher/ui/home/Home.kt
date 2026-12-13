@@ -262,6 +262,7 @@ fun HomeScreen(
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
+        engine.adjacentPage = slots.getOrNull(pager.currentPage)?.getOrNull(1)
         state.currentPage = engine.activePage
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
