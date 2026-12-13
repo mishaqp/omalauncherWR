@@ -1,6 +1,11 @@
 package dev.omalauncher.ui.home
 
+import android.os.Build
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,9 +16,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,14 +41,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextRange
@@ -47,27 +62,23 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import dev.omalauncher.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import dev.omalauncher.widgets.Folder
-import dev.omalauncher.widgets.HomeItem
-import kotlin.math.ceil
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
+import dev.omalauncher.R
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.widgets.Folder
+import dev.omalauncher.widgets.HomeItem
 
 @Composable
 fun FolderTile(
@@ -125,52 +136,70 @@ private fun AppGlyph(
     }
 }
 
-internal class FolderGeometry(
-    width: Int,
-    height: Int,
-    cellW: Float,
-    cellH: Float,
-    gap: Int,
-    count: Int,
-    density: Density,
-) {
-    val cols = ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
-    private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
-    private val pad = with(density) { 16.dp.roundToPx() }
-    private val margin = with(density) { 16.dp.roundToPx() }
-    private val head = with(density) { 40.dp.roundToPx() }
-    private val scale =
-        minOf(
-            1f,
-            (width - 2 * margin - 2 * pad) / (cols * cellW),
-            (height - 2 * margin - 2 * pad - head) / (rows * cellH),
-        )
-    private val w = cellW * scale
-    private val h = cellH * scale
-    private val gap = gap
+internal class FolderView(
+    val folder: Folder,
+    val geometry: FolderGeometry,
+    val pager: PagerState,
+    val progress: State<Float>,
+    val closing: Boolean,
+)
 
-    val panel: IntRect =
-        run {
-            val pw = (cols * w).roundToInt() + 2 * pad
-            val ph = (rows * h).roundToInt() + 2 * pad + head
-            val left = (width - pw) / 2
-            val top = (height - ph) / 2
-            IntRect(left, top, left + pw, top + ph)
+@Composable
+internal fun rememberFolderView(
+    folderKey: String?,
+    skipMotion: Boolean,
+    find: (String) -> Folder?,
+    geometry: (Folder) -> FolderGeometry,
+): FolderView? {
+    val progress = remember { Animatable(0f) }
+    var retained by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(folderKey, skipMotion) {
+        if (folderKey != null) {
+            if (retained != folderKey) progress.snapTo(0f)
+            retained = folderKey
+            if (skipMotion) progress.snapTo(1f) else progress.animateTo(1f, spring(dampingRatio = 0.81f, stiffness = 520f))
+        } else if (retained != null) {
+            if (skipMotion) progress.snapTo(0f) else progress.animateTo(0f, tween(160))
+            retained = null
         }
+    }
+    val folder = (folderKey ?: retained)?.let(find) ?: return null
+    val slots = geometry(folder)
+    val pager = key(folder.key) { rememberPagerState { slots.pageCount } }
+    return FolderView(folder, slots, pager, progress.asState(), folderKey == null)
+}
 
-    val header: IntRect get() = IntRect(panel.left, panel.top, panel.right, panel.top + pad + head)
+internal fun Modifier.folderBackdrop(view: FolderView?, reducedMotion: Boolean): Modifier {
+    if (view == null || reducedMotion || Build.VERSION.SDK_INT < 31 || !LauncherStyle.style[Style.TILE_FROST]) return this
+    return graphicsLayer {
+        val radius = 8.dp.toPx() * view.progress.value.coerceIn(0f, 1f)
+        renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+    }
+}
 
-    fun app(i: Int): IntRect {
-        val left = panel.left + pad + (i % cols) * w
-        val top = panel.top + pad + head + (i / cols) * h
-        return IntRect((left + gap / 2f).roundToInt(), (top + gap / 2f).roundToInt(), (left + w - gap / 2f).roundToInt(), (top + h - gap / 2f).roundToInt())
+@Composable
+internal fun FolderDots(pager: PagerState, modifier: Modifier) {
+    val active = Palette.accent
+    val idle = Palette.muted.copy(alpha = 0.55f)
+    Canvas(modifier) {
+        val count = pager.pageCount
+        if (count < 2) return@Canvas
+        val visible = minOf(count, 7)
+        val start = (pager.currentPage - visible / 2).coerceIn(0, count - visible)
+        val step = minOf(14.dp.toPx(), size.width / visible)
+        for (i in 0 until visible) {
+            val current = i + start == pager.currentPage
+            val more = (i == 0 && start > 0) || (i == visible - 1 && start + visible < count)
+            val radius = if (current) 3.5.dp else if (more) 1.5.dp else 2.5.dp
+            drawCircle(if (current) active else idle, radius.toPx(), Offset(center.x + (i - (visible - 1) / 2f) * step, center.y))
+        }
     }
 }
 
 @Composable
 internal fun FolderPanel(
-    folder: Folder,
-    geometry: FolderGeometry,
+    view: FolderView,
+    origin: IntRect?,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     carried: String? = null,
     selected: String? = null,
@@ -181,82 +210,105 @@ internal fun FolderPanel(
     onNamed: () -> Unit = {},
 ) {
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().zIndex(4f).background(Palette.overlay.copy(alpha = 0.6f)).holdsKeys()) {
-        val p = geometry.panel
+    val folder = view.folder
+    val geometry = view.geometry
+    val p = geometry.panel
+    val anchor = origin?.center ?: p.center
+    val from = ((origin?.width ?: 0).toFloat() / p.width).coerceIn(0.15f, 0.5f)
+    val sel = folder.apps.indexOfFirst { it.key == selected }
+    LaunchedEffect(selected, geometry.capacity) {
+        if (sel >= 0) view.pager.scrollToPage(sel / geometry.capacity)
+    }
+    Box(Modifier.fillMaxSize().zIndex(4f).holdsKeys()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = view.progress.value.coerceIn(0f, 1f) }.background(Palette.overlay.copy(alpha = 0.6f)))
         Box(
             Modifier
                 .offset { IntOffset(p.left, p.top) }
                 .size(with(density) { p.width.toDp() }, with(density) { p.height.toDp() })
+                .graphicsLayer {
+                    val reveal = view.progress.value
+                    scaleX = from + (1f - from) * reveal
+                    scaleY = scaleX
+                    translationX = (anchor.x - p.center.x) * (1f - reveal)
+                    translationY = (anchor.y - p.center.y) * (1f - reveal)
+                    alpha = (reveal * 1.8f).coerceIn(0f, 1f)
+                }
                 .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp),
-        )
-        val hd = geometry.header
-        Box(
-            Modifier
-                .offset { IntOffset(hd.left, hd.top) }
-                .size(with(density) { hd.width.toDp() }, with(density) { hd.height.toDp() })
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            contentAlignment = Alignment.Center,
         ) {
-            val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item, textAlign = TextAlign.Center)
-            if (naming) {
-                var text by remember(folder.key) { mutableStateOf(folder.name.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
-                val focus = remember { FocusRequester() }
-                var focused by remember { mutableStateOf(false) }
-                val focusManager = LocalFocusManager.current
-                LaunchedEffect(Unit) { focus.requestFocus() }
-                DisposableEffect(Unit) { onDispose(onNamed) }
-                BasicTextField(
-                    value = text,
-                    onValueChange = {
-                        if (it.text != text.text) onName(it.text)
-                        text = it
-                    },
-                    singleLine = true,
-                    textStyle = style,
-                    cursorBrush = SolidColor(Palette.accent),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focus)
-                            .onFocusChanged {
-                                if (focused && !it.isFocused) onNamed()
-                                focused = it.isFocused
-                            },
-                )
-            } else {
-                BasicText(
-                    folder.name ?: stringResource(R.string.home_folder_tap_to_name),
-                    style = if (folder.name == null) style.copy(color = Palette.muted) else style,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val hd = geometry.header
+            Box(
+                Modifier
+                    .size(with(density) { hd.width.toDp() }, with(density) { hd.height.toDp() })
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item, textAlign = TextAlign.Center)
+                if (naming) {
+                    var text by remember(folder.key) { mutableStateOf(folder.name.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
+                    val focus = remember { FocusRequester() }
+                    var focused by remember { mutableStateOf(false) }
+                    val focusManager = LocalFocusManager.current
+                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    DisposableEffect(Unit) { onDispose(onNamed) }
+                    BasicTextField(
+                        value = text,
+                        onValueChange = {
+                            if (it.text != text.text) onName(it.text)
+                            text = it
+                        },
+                        singleLine = true,
+                        textStyle = style,
+                        cursorBrush = SolidColor(Palette.accent),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focus)
+                                .onFocusChanged {
+                                    if (focused && !it.isFocused) onNamed()
+                                    focused = it.isFocused
+                                },
+                    )
+                } else {
+                    BasicText(
+                        folder.name ?: stringResource(R.string.home_folder_tap_to_name),
+                        style = if (folder.name == null) style.copy(color = Palette.muted) else style,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val body = geometry.body
+            HorizontalPager(
+                state = view.pager,
+                modifier = Modifier
+                    .offset { IntOffset(body.left - p.left, body.top - p.top) }
+                    .size(with(density) { body.width.toDp() }, with(density) { body.height.toDp() }),
+                userScrollEnabled = !view.closing && carried == null && sel < 0 && !naming,
+            ) { page ->
+                Box(Modifier.fillMaxSize()) {
+                    for (i in geometry.indices(page)) {
+                        val app = folder.apps[i]
+                        if (app.key == carried) continue
+                        val r = geometry.app(i)
+                        key(app.key) {
+                            val at = animateIntOffsetAsState(IntOffset(r.left - body.left, r.top - body.top))
+                            render(
+                                app,
+                                Modifier.offset { at.value }.size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() }),
+                                app.key == selected,
+                            )
+                        }
+                    }
+                }
+            }
+            if (geometry.pageCount > 1) {
+                FolderDots(view.pager, Modifier.fillMaxWidth().offset { IntOffset(0, body.bottom - p.top) }.height(22.dp))
             }
         }
-        folder.apps.forEachIndexed { i, app ->
-            if (app.key == carried) return@forEachIndexed
-            val r = geometry.app(i)
-            key(app.key) {
-                val at = animateIntOffsetAsState(IntOffset(r.left, r.top))
-                render(
-                    app,
-                    Modifier
-                        .offset { at.value }
-                        .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() }),
-                    app.key == selected,
-                )
-            }
-        }
-        val sel = folder.apps.indexOfFirst { it.key == selected }
-        if (sel >= 0) {
-            val r = geometry.app(sel)
-            val barGap = with(density) { 8.dp.roundToPx() }
-            fun at(size: IntSize) =
-                IntOffset(
-                    r.left.coerceAtMost(p.right - size.width).coerceAtLeast(0),
-                    (p.top - size.height - barGap).takeIf { it >= 0 } ?: (p.bottom + barGap),
-                )
+        if (sel >= 0 && !view.closing) key(selected, geometry.panel) {
+            fun at(size: IntSize) = geometry.actionsAt(sel, size)
             DisposableEffect(Unit) { onDispose { onBar(null) } }
             Box(
                 Modifier

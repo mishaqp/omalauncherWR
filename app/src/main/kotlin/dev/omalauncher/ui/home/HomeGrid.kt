@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
-import androidx.compose.ui.unit.toOffset
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import dev.omalauncher.ui.EdgeGap
@@ -388,6 +387,14 @@ internal fun HomeGrid(
             shown: List<Int>,
         ) = if (key == null) -1 else shown.indexOfFirst { page -> itemsOn(page).any { it.key == key } }
 
+        val motionOff = reducedMotion()
+        val sheet = rememberFolderView(
+            arrange.folder,
+            motionOff,
+            find = { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } },
+            geometry = { folder -> FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, gap, folder.apps.size, density, pad) },
+        )
+        val currentSheet by rememberUpdatedState(sheet)
         Box(
             Modifier
                 .fillMaxSize()
@@ -399,7 +406,7 @@ internal fun HomeGrid(
                         cell: Cell,
                         from: Int,
                         origin: IntRect,
-                        folder: FolderGeometry? = null,
+                        folder: FolderView? = null,
                     ): Boolean {
                         val inFolder = (item as? Shortcut)?.folder != null
                         val hold = start - Offset(origin.left.toFloat(), origin.top.toFloat())
@@ -422,12 +429,13 @@ internal fun HomeGrid(
                         var moved = false
                         var position = start
                         var atEdgeSince = 0L
+                        val hover = FolderPageHover()
                         var sorting = folder
                         var aim = -1
                         var aimSince = 0L
                         var outSince = 0L
                         while (true) {
-                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0
+                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || hover.waiting
                             val event = withTimeoutOrNull(if (waiting) 50L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
                             if (event != null) {
                                 val c = event.changes.firstOrNull { it.id == downId } ?: return moved
@@ -442,12 +450,29 @@ internal fun HomeGrid(
                             if (!moved) continue
                             arrange.finger = position
                             val now = SystemClock.uptimeMillis()
-                            val fg = sorting
-                            if (fg != null) {
+                            val view = sorting
+                            if (view != null) {
+                                val fg = view.geometry
+                                val page = view.pager.currentPage
+                                val next = fg.neighbour(page, position, edge)
+                                val turn = hover.turn(next, now)
                                 if (fg.panel.has(position)) {
                                     outSince = 0L
                                     val apps = (itemsOn(from).firstOrNull { it.key == (item as Shortcut).folder } as? Folder)?.apps.orEmpty()
-                                    val to = apps.indices.minByOrNull { (fg.app(it).center.toOffset() - position).getDistanceSquared() } ?: continue
+                                    if (next != null && turn && !view.pager.isScrollInProgress) {
+                                        aimSince = 0L
+                                        fg.nearest(next, position, apps.size)?.let { to ->
+                                            onReorder(item as Shortcut, apps.filter { it.key != item.key }.getOrNull(to)?.key)
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            scope.launch { view.pager.animateScrollToPage(next) }
+                                        }
+                                        continue
+                                    }
+                                    if (view.pager.isScrollInProgress || next != null) {
+                                        aimSince = 0L
+                                        continue
+                                    }
+                                    val to = fg.nearest(page, position, apps.size) ?: continue
                                     when {
                                         to == apps.indexOfFirst { it.key == item.key } -> aimSince = 0L
                                         to != aim || aimSince == 0L -> aimSince = now
@@ -573,13 +598,20 @@ internal fun HomeGrid(
                         val at = g.local(start, side)
                         val placed = if (side < shown.size) placedOn(page, g) else emptyList()
 
-                        val folderPage = shown.getOrNull(sideOf(arrange.folder, shown))
-                        val open = folderPage?.let { p -> itemsOn(p).firstOrNull { it.key == arrange.folder } as? Folder }
-                        if (open == null) arrange.folder = null
-                        if (open != null && folderPage != null) {
+                        val folderView = currentSheet
+                        if (folderView == null) arrange.folder = null
+                        if (folderView != null) {
                             doubleTaps.reset()
-                            val fg = FolderGeometry(size.width, g.height, g.cellW, g.cellH, g.gap, open.apps.size, this)
-                            val hit = open.apps.indices.firstOrNull { fg.app(it).has(start) }
+                            if (folderView.closing || folderView.progress.value < 0.94f) {
+                                down.consume()
+                                trackUntilUp(down.id)
+                                return@awaitEachGesture
+                            }
+                            if (folderView.pager.isScrollInProgress && folderView.geometry.body.has(start)) return@awaitEachGesture
+                            val open = folderView.folder
+                            val folderPage = open.page
+                            val fg = folderView.geometry
+                            val hit = fg.indices(folderView.pager.currentPage).firstOrNull { fg.app(it).has(start) }
                             if (open.apps.any { it.key == sel }) {
                                 if (arrange.bar?.has(start) == true) return@awaitEachGesture
                                 down.consume()
@@ -587,7 +619,7 @@ internal fun HomeGrid(
                                     arrange.holding = true
                                     val moved =
                                         try {
-                                            moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                            moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), folderView)
                                         } finally {
                                             arrange.drop()
                                         }
@@ -599,6 +631,8 @@ internal fun HomeGrid(
                                 return@awaitEachGesture
                             }
                             if (hit == null) {
+                                if (fg.pageCount > 1 && fg.body.has(start) && !arrange.naming) return@awaitEachGesture
+                                if (fg.header.has(start) && arrange.naming) return@awaitEachGesture
                                 down.consume()
                                 if (!fg.panel.has(start)) arrange.folder = null
                                 trackUntilUp(down.id)?.let { up -> arrange.naming = fg.header.has(start) && fg.header.has(up) }
@@ -609,7 +643,7 @@ internal fun HomeGrid(
                             arrange.holding = true
                             val moved =
                                 try {
-                                    moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                    moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), folderView)
                                 } finally {
                                     arrange.drop()
                                 }
@@ -715,7 +749,7 @@ internal fun HomeGrid(
                         }
                     }
                 }
-                curl.on = pagesCurl(LauncherStyle.pageTurn, reducedMotion())
+                curl.on = pagesCurl(LauncherStyle.pageTurn, motionOff)
                 curl.isSpread = { index -> (slots.getOrNull(index)?.size ?: 1) == 2 }
                 curl.backColor = Palette.background
                 val view = LocalView.current
@@ -725,11 +759,11 @@ internal fun HomeGrid(
                 val curlFling = remember(curl, flatFling) { CurlFling(curl, flatFling) }
                 HorizontalPager(
                     pager,
-                    Modifier.fillMaxSize().then(curlOver),
+                    Modifier.fillMaxSize().folderBackdrop(sheet, motionOff).then(curlOver),
                     beyondViewportPageCount = PAGES_KEPT_EITHER_SIDE,
                     flingBehavior = if (curl.on) curlFling else flatFling,
                     key = { slots.getOrNull(it)?.first() ?: -it },
-                    userScrollEnabled = !locked,
+                    userScrollEnabled = !locked && sheet == null,
                 ) { slot ->
                     val shown = pagesAt(slot, slots)
                     val g = gridFor(shown, grid to wide)
@@ -749,18 +783,19 @@ internal fun HomeGrid(
                 }
             }
 
-            val openFolder = arrange.folder?.let { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } }
-            if (openFolder != null) {
-                val fg = FolderGeometry(width * per, grid.height, grid.cellW, grid.cellH, gap, openFolder.apps.size, density)
+            if (sheet != null) {
+                val openFolder = sheet.folder
+                val sideIndex = pagesAt(pager.currentPage, slots).indexOf(openFolder.page).coerceAtLeast(0)
+                val origin = layout.cell(openFolder.key)?.let { grid.screen(grid.rect(grid.fit(it, openFolder)), sideIndex) }
                 FolderPanel(
-                    openFolder,
-                    fg,
-                    tile,
+                    sheet,
+                    origin,
+                    render,
                     arrange.carry?.item?.key,
                     selected = selected.takeIf { !arrange.holding },
                     actions = actions,
                     onBar = { arrange.bar = it },
-                    naming = arrange.naming,
+                    naming = arrange.naming && !sheet.closing,
                     onName = { onRenameFolder(openFolder, it) },
                     onNamed = { arrange.naming = false },
                 )
