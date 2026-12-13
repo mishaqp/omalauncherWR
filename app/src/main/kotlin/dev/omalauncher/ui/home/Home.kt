@@ -262,7 +262,7 @@ fun HomeScreen(
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
-        state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
+        state.currentPage = engine.activePage
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
     val faceTyping = shown.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(terminals::typingIn) == true }

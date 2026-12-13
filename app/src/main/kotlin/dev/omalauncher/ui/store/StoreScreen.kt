@@ -84,6 +84,7 @@ import dev.omalauncher.linux.Agent
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.StoreMessage
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.tilePageNear
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
@@ -175,13 +176,14 @@ fun StoreScreen(
                 }
                 val showDetail = @Composable { l: Listed, modifier: Modifier ->
                     val (market, e) = l
+                    val target = if (market.kind == OwlKind.Widget) engine.tilePageNear(page, e.size) else page
                     val pick = { open = market.kind to e.id }
                     Detail(
                         market = market,
                         e = e,
                         theme = theme,
                         linux = engine.linux,
-                        page = page,
+                        page = target,
                         message = message,
                         ratings = ratingsOf(l),
                         modifier = modifier,
@@ -193,7 +195,7 @@ fun StoreScreen(
                             pick()
                             scope.launch {
                                 val fresh = market.installedVersion(e) == null
-                                message = market.install(e, page)
+                                message = market.install(e, target)
                                 if (message == null && market.kind == OwlKind.Widget) onDismiss()
                                 if (message == null && market.kind == OwlKind.Panel && fresh && gestures != null) placing = e
                             }
@@ -405,9 +407,11 @@ private fun StoreList(
                             Modifier.bleed(PanelPadding).horizontalScroll(rememberScrollState()).padding(horizontal = PanelPadding),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            BuiltInEntry(stringResource(R.string.store_terminal), stringResource(R.string.store_terminal_details), added = false, page = page) {
+                            val terminalPage = engine.tilePageNear(page, 6 to 4)
+                            val agentPage = engine.tilePageNear(page, 6 to 6)
+                            BuiltInEntry(stringResource(R.string.store_terminal), stringResource(R.string.store_terminal_details), added = false, page = terminalPage) {
                                 scope.launch {
-                                    engine.addTerminalWidget(page)
+                                    engine.addTerminalWidget(terminalPage)
                                     onDismiss()
                                 }
                             }
@@ -417,10 +421,10 @@ private fun StoreList(
                                         agent.name,
                                         stringResource(R.string.store_agent_details, agent.command),
                                         added = engine.hasAgentWidget(agent),
-                                        page = page,
+                                        page = agentPage,
                                     ) {
                                         scope.launch {
-                                            engine.addAgentWidget(agent, page)
+                                            engine.addAgentWidget(agent, agentPage)
                                             onDismiss()
                                         }
                                     }

@@ -64,6 +64,7 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
+import dev.omalauncher.widgets.tilePageNear
 import dev.omalauncher.widgets.checkSecretsCommand
 import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.widgets.publishWidgetCommand
@@ -185,16 +186,23 @@ private fun DesktopScreen(
 
     val handlers =
         remember(runtime, state, context) {
+            fun pinPage() = runtime.widgets.tilePageNear(state.currentPage, 1 to 1)
+            fun afterPin(page: Int, added: Boolean) {
+                if (added && page != state.currentPage) state.requestedPage = page
+                state.close()
+            }
             AppHandlers(
                 launch = ::launch,
                 pin = { hit ->
-                    when (hit) {
-                        is AppHit.Linux -> runtime.widgets.shortcuts.addLinux(hit.app, state.currentPage)
-                        is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
-                        is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
-                        is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
-                    }
-                    state.close()
+                    val page = pinPage()
+                    val added =
+                        when (hit) {
+                            is AppHit.Linux -> runtime.widgets.shortcuts.addLinux(hit.app, page)
+                            is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, page)
+                            is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, page)
+                            is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, page)
+                        }
+                    afterPin(page, added)
                 },
                 info = { app ->
                     state.closeNow()
@@ -205,7 +213,7 @@ private fun DesktopScreen(
                     runtime.androidApps.remove(shortcut)
                     runtime.widgets.shortcuts.removeAndroidShortcut(shortcut)
                 },
-                shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
+                shortcuts = { app -> shortcutMenu(runtime, app, page = ::pinPage, onOpen = state::closeNow, onPinned = ::afterPin) },
                 edit = { spec ->
                     state.closeNow()
                     state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }

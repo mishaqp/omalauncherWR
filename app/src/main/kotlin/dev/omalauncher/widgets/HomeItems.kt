@@ -244,12 +244,13 @@ class Shortcuts(
 
     private fun keyOf(shortcut: AndroidShortcut) = "shortcut:" + shortcut.key
 
-    private fun add(shortcut: Shortcut) {
+    private fun add(shortcut: Shortcut): Boolean {
         val screen = layout.screen
-        if (!items.pinIfAbsent(shortcut, screen)) return
+        if (!items.pinIfAbsent(shortcut, screen)) return false
         if (screen != Screen.MAIN) layout.setPage(shortcut.key, shortcut.page, screen)
         tidy()
         save()
+        return true
     }
 
     fun move(

@@ -10,6 +10,7 @@ import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.home.PinShortcutDialog
 import dev.omalauncher.apps.shortcutLabel
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.widgets.tilePageNear
 
 /**
  * Android leaves asking before ShortcutManager.requestPinShortcut to the default home app, and apps only offer
@@ -48,7 +49,10 @@ class PinShortcutActivity : ComponentActivity() {
                         from = catalog.apps.firstOrNull { it.component.packageName == info.`package` && it.user == info.userHandle }?.label,
                         loadIcon = { catalog.iconOf(info) },
                         onAdd = {
-                            catalog.accept(request)?.let { runtime.widgets.shortcuts.addAndroidShortcut(it, runtime.widgets.activePage) }
+                            catalog.accept(request)?.let {
+                                val engine = runtime.widgets
+                                engine.shortcuts.addAndroidShortcut(it, engine.tilePageNear(engine.activePage, 1 to 1))
+                            }
                             finish()
                         },
                         onDismiss = ::finish,

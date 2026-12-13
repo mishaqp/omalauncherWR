@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.tilePageNear
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Paste
@@ -94,6 +95,7 @@ fun SharedWidgetScreen(
                 p != null && p.level > Compiler.LEVEL ->
                     BasicText(stringResource(R.string.store_shared_needs_newer, p.level), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
                 else -> {
+                    val target = if (kind == OwlKind.Widget) engine.tilePageNear(page, p?.size) else page
                     val same = engine.sharedWidgetIsSame(shared)
                     when (same) {
                         true -> AddedMark(kind)
@@ -109,14 +111,14 @@ fun SharedWidgetScreen(
                                 when (kind) {
                                     OwlKind.App -> stringResource(R.string.store_add_to_drawer)
                                     OwlKind.Face -> stringResource(R.string.store_add_as_face)
-                                    OwlKind.Widget -> stringResource(R.string.store_add_to_page, page)
+                                    OwlKind.Widget -> stringResource(R.string.store_add_to_page, target)
                                     OwlKind.Panel -> stringResource(R.string.store_add_to_panels)
                                     OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_add_to_widgets_folder)
                                 },
                                 Palette.accent,
                             ) {
                                 scope.launch {
-                                    engine.addSharedWidget(shared, page)
+                                    engine.addSharedWidget(shared, target)
                                     onDismiss()
                                 }
                             }

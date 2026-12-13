@@ -75,6 +75,52 @@ fun seedUnfolded(
     }
 }
 
+private fun freeCellFor(size: Pair<Int, Int>?, others: List<Cell>, cols: Int, rows: Int): Cell? {
+    val (pw, ph) = size ?: (cols / 2 to 3)
+    val w = pw.coerceIn(1, cols)
+    val h = ph.coerceIn(1, rows)
+    for (y in 0..rows - h) for (x in 0..cols - w) {
+        val c = Cell(x, y, w, h)
+        if (others.none { it.overlaps(c) }) return c
+    }
+    return null
+}
+
+internal fun WidgetEngine.tilePageNear(source: Int, size: Pair<Int, Int>?): Int =
+    tilePageNear(source, pages, ::itemsOn, size, layout.grid) { layout.cell(it) }
+
+internal fun tilePageNear(
+    source: Int,
+    pages: List<Int>,
+    itemsOn: (Int) -> List<HomeItem>,
+    size: Pair<Int, Int>?,
+    grid: Pair<Int, Int>?,
+    cell: (String) -> Cell?,
+): Int {
+    fun accepts(page: Int): Boolean {
+        if (isFacePage(page)) return false
+        val items = itemsOn(page)
+        if (items.any { it.isFace }) return false
+        if (page == source || grid == null) return true
+        val (cols, rows) = grid
+        val occupied = items.mapNotNullTo(ArrayList()) { item ->
+            cell(item.key)?.let { if (item.resizable) it else it.copy(w = 1, h = 1) }
+        }
+        for (item in items) {
+            if (cell(item.key) == null) occupied.add(freeCellFor(item.size, occupied, cols, rows) ?: return false)
+        }
+        return freeCellFor(size, occupied, cols, rows) != null
+    }
+    if (accepts(source)) return source
+    val index = pages.indexOf(source)
+    for (distance in 1..pages.size) {
+        pages.getOrNull(index + distance)?.takeIf(::accepts)?.let { return it }
+        pages.getOrNull(index - distance)?.takeIf(::accepts)?.let { return it }
+    }
+    val last = pages.lastOrNull() ?: 0
+    return if (last == Int.MAX_VALUE) (1..last).first { it !in pages } else maxOf(1, last + 1)
+}
+
 class WidgetLayout(
     context: Context,
 ) {
@@ -322,14 +368,7 @@ class WidgetLayout(
     ): Cell? {
         // Shortcuts always show as 1x1, whatever an old saved cell says.
         val others = items.mapNotNull { other -> if (other.key == item.key) null else cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
-        val (pw, ph) = item.size ?: (cols / 2 to 3)
-        val w = pw.coerceIn(1, cols)
-        val h = ph.coerceIn(1, rows)
-        for (y in 0..rows - h) for (x in 0..cols - w) {
-            val c = Cell(x, y, w, h)
-            if (others.none { it.overlaps(c) }) return c
-        }
-        return null
+        return freeCellFor(item.size, others, cols, rows)
     }
 
     fun clearCell(
