@@ -31,6 +31,7 @@ internal data class GridTarget(
             if (item is Shortcut && (target is Shortcut || target is Folder)) return GridDrop(spot, target, grouping = true)
             if (item is Shortcut && item.folder != null) return null
             if (cell.w == spot.w && cell.h == spot.h) return GridDrop(spot, target)
+            if (cell.w == 1 && cell.h == 1) return null
         }
         val hit = others.filter { it.second.overlaps(cell) }
         if (hit.isEmpty()) return GridDrop(cell)
