@@ -238,7 +238,7 @@ private fun DesktopScreen(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = state.drawer.value.coerceAtMost(1f)
+                    alpha = panelOpacity(state.drawer.value)
                     // A full-screen offscreen buffer each frame of the slide was most of a slow tablet's GPU time.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -279,10 +279,10 @@ private fun DesktopScreen(
             val slide =
                 Modifier.graphicsLayer {
                     val progress = state.drawer.value
-                    alpha = progress.coerceAtMost(1f)
+                    alpha = panelOpacity(progress)
                     // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    translationY = (1f - progress) * size.height * 0.6f
+                    translationY = panelTravel(progress) * size.height
                 }
             val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
             // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
@@ -297,19 +297,20 @@ private fun DesktopScreen(
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                    if (side == null && runtime.nowOptions?.home == true && !drawerOpen) {
-                        NowStrip(runtime, state, Modifier.leavesWith(state).homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
-                    }
-                    // Compose's focus search doesn't go between the strip and home's tiles.
-                    if ((runtime.dockActive || LauncherStyle.recentApps) && !drawerOpen) {
-                        val strip = Modifier
-                            .leavesWith(state)
-                            .homeSwipe(runtime, state, enabled = !locked)
-                            .lockedTaps(locked)
-                            .focusRequester(state.stripEntry)
-                            .focusGroup()
-                        if (runtime.dockActive) FavoriteDock(runtime, state, strip)
-                        else RecentStrip(runtime, strip, home = state.homeEntry)
+                    if (!drawerOpen) Column(Modifier.leavesWith(state, panelShown)) {
+                        if (side == null && runtime.nowOptions?.home == true) {
+                            NowStrip(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                        }
+                        // Compose's focus search doesn't go between the strip and home's tiles.
+                        if (runtime.dockActive || LauncherStyle.recentApps) {
+                            val strip = Modifier
+                                .homeSwipe(runtime, state, enabled = !locked)
+                                .lockedTaps(locked)
+                                .focusRequester(state.stripEntry)
+                                .focusGroup()
+                            if (runtime.dockActive) FavoriteDock(runtime, state, strip)
+                            else RecentStrip(runtime, strip, home = state.homeEntry)
+                        }
                     }
                     PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }
@@ -462,13 +463,13 @@ private fun Modifier.placedWhile(shown: () -> Boolean): Modifier {
     }
 }
 
-private fun Modifier.leavesWith(state: LauncherState): Modifier =
+private fun Modifier.leavesWith(state: LauncherState, panelShown: Boolean): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val height = if (state.drawer.value > 0.01f) 0 else placeable.height
+        val height = if (panelShown) 0 else placeable.height
         layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
     }.graphicsLayer {
-        val out = (state.drawer.value * 2f).coerceIn(0f, 1f)
+        val out = stripExit(state.drawer.value)
         alpha = 1f - out
         translationY = out * size.height
     }

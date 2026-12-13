@@ -82,7 +82,7 @@ internal fun PulledPanel(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = state.pull.value
+                    alpha = panelOpacity(state.pull.value)
                     // ModulateAlpha: no full-screen offscreen buffer each frame.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -91,9 +91,9 @@ internal fun PulledPanel(
                 .holdsKeys()
                 .safeDrawingPadding()
                 .graphicsLayer {
-                    alpha = state.pull.value
+                    alpha = panelOpacity(state.pull.value)
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    translationY = -(1f - state.pull.value) * size.height * 0.6f
+                    translationY = -panelTravel(state.pull.value) * size.height
                 },
         ) {
             WidgetScreen(inst, Modifier.fillMaxSize())
