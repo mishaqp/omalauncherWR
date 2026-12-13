@@ -84,7 +84,9 @@ private fun read(file: File): String =
         String(file.inputStream().use { it.readUpTo(MAX_FILE_BYTES) }, Charsets.UTF_8).trimEnd()
     }.getOrDefault("")
 
-private fun readLocal(file: File): String? {
+private fun readLocal(file: File): String? = readLocalBytes(file, MAX_FILE_BYTES)?.toString(Charsets.UTF_8)?.trimEnd()
+
+internal fun readLocalBytes(file: File, limit: Int): ByteArray? {
     val flags = OsConstants.O_NOFOLLOW or OsConstants.O_CLOEXEC
     fun directory(path: String): ParcelFileDescriptor {
         val fd = Os.open(path, O_PATH or flags, 0)
@@ -107,7 +109,7 @@ private fun readLocal(file: File): String? {
             try {
                 val stat = Os.fstat(fd)
                 if (!OsConstants.S_ISREG(stat.st_mode) || stat.st_nlink != 1L) return null
-                FileInputStream(fd).use { String(it.readUpTo(MAX_FILE_BYTES), Charsets.UTF_8).trimEnd() }
+                FileInputStream(fd).use { it.readUpTo(limit) }
             } finally {
                 if (fd.valid()) Os.close(fd)
             }
@@ -115,7 +117,7 @@ private fun readLocal(file: File): String? {
             parent.close()
         }
     } catch (e: ErrnoException) {
-        if (e.errno == OsConstants.ENOENT) "" else null
+        if (e.errno == OsConstants.ENOENT) byteArrayOf() else null
     } catch (_: Exception) {
         null
     }

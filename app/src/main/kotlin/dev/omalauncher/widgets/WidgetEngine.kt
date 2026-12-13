@@ -625,8 +625,10 @@ class WidgetEngine(
                         path: String?,
                     ) {
                         if (path != null && path.endsWith(".owl")) changes.trySend(true)
+                        if (path == "assets") runtime.androidApps.refreshIconDirectory()
                     }
                 }.also { it.startWatching() }
+            runtime.androidApps.refreshIconDirectory()
             launch {
                 snapshotFlow { loaded }.first { it }
                 snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.MAIN).values.toList()) }

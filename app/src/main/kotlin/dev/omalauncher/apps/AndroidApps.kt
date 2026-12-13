@@ -36,8 +36,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.iconMask
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -259,11 +261,16 @@ class AndroidAppCatalog(
     private var started = false
 
     private val drawnWith = HashMap<String, String?>()
+    private val overrides = CustomIcons(LauncherData.widgetsDir(context))
+    private var iconFiles = emptyMap<String, File>()
+
+    internal fun refreshIconDirectory() = overrides.refresh()
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
 
     fun start() {
         started = true
+        overrides.start(scope, ::refreshOverrides)
         launcherApps.registerCallback(
             object : LauncherApps.Callback() {
                 override fun onPackageAdded(packageName: String, user: UserHandle) = reload(evict = packageName)
@@ -628,7 +635,7 @@ class AndroidAppCatalog(
                 val queue = IconQueue(iconsFirst())
                 for ((app, defaultIcon) in infos) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        queue.addIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: defaultIcon(0) }
+                        queue.addAppIcon(app, iconPack, dpi) { defaultIcon(0) }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
@@ -637,6 +644,35 @@ class AndroidAppCatalog(
                 }
                 queue.load()
             }
+    }
+
+    private suspend fun refreshOverrides(files: Map<String, File>, changed: Set<String>) {
+        iconFiles = files
+        if (apps.none { it.component.packageName in changed }) return
+        while (loading?.isActive == true) loading?.join()
+        val queue = IconQueue(iconsFirst())
+        val dpi = context.resources.displayMetrics.densityDpi
+        for (app in apps) {
+            if (app.component.packageName !in changed) continue
+            drawnWith.remove(app.key)
+            queue.addAppIcon(app, pack, dpi) {
+                val pm = context.packageManager
+                runCatching {
+                    if (app.profile == null) pm.getActivityIcon(app.component)
+                    else launcherApps.getActivityList(app.component.packageName, app.user)
+                        .firstOrNull { it.componentName == app.component }?.getIcon(0)
+                }.getOrNull() ?: pm.defaultActivityIcon
+            }
+        }
+        loading = scope.launch { queue.load() }
+    }
+
+    private fun IconQueue.addAppIcon(app: AndroidApp, pack: IconPack?, dpi: Int, defaultIcon: () -> Drawable?) {
+        val file = iconFiles[app.component.packageName]
+        val wanted = iconPack
+        addIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) {
+            file?.let { customIcon(it, context.resources, iconPx) } ?: pack?.drawable(app.component, dpi) ?: defaultIcon()
+        }
     }
 
     private fun reloadShortcuts(
