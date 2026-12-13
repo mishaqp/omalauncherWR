@@ -1,0 +1,66 @@
+strip "OML Dock" {
+  meta { owl: 24; description: "Scrollable app dock with monochrome icons, long-press actions and an app drawer"; version: "1.0"; license: "MIT"; category: "system" }
+  source s = android.strip
+  asset grid = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJ3aGl0ZSIgZD0iTTMgM2g3djdIM3pNMTQgM2g3djdoLTd6TTMgMTRoN3Y3SDN6TTE0IDE0aDd2N2gtN3oiLz48L3N2Zz4="
+  let cell = s.vertical ? clamp(floor(screenWidth) - 8, 24, 48) : 48
+  state menu = ""
+  let actions = {pin: "Add to home", info: "App info", edit: "Edit", share: "Share"}
+
+  component App(a) {
+    Box {
+      size: cell; align: center; radius: 15 * corners
+      background: alpha(accent, menu == a.key ? 0.26 : 0.08)
+      animate background: tween(180ms, "out")
+      opacity: a.paused ? 0.4 : 1
+      onTap: open(a.key)
+      onLongPress: { haptic(); menu = a.key }
+      if a.hasIcon {
+        Image { src: a.mask; tint: foreground; size: cell * 0.6; label: a.label }
+      } else {
+        Text { text: a.initials; fontSize: 14; color: accent; maxLines: 1 }
+      }
+      if a.dot {
+        Spacer { size: 6; radius: 3; background: accent; offset: [cell * 0.31, -cell * 0.31] }
+      }
+      Popup {
+        visible: menu == a.key; onDismiss: menu = ""; position: above; width: 200; gap: 0
+        Text { text: a.label; color: accent; maxLines: 2; fill: width; padding: 12; onTap: { menu = ""; open(a.key) } }
+        for w in filter(a.actions, word => get(actions, word, null) != null) {
+          Text { text: get(actions, w, w); fill: width; padding: 12; onTap: { menu = ""; appAction(w, a.key) } }
+        }
+      }
+    }
+  }
+
+  component Drawer() {
+    Box {
+      size: cell; align: center; radius: 24 * corners; background: accent
+      onTap: launcher("drawer")
+      Image { src: grid; size: 22; tint: background; label: "All apps" }
+    }
+  }
+
+  if s.vertical {
+    Column {
+      width: cell + 8; fill: height; padding: 4; gap: 6; align: center
+      background: alpha(background, tileOpacity); frost: tileFrost
+      border: borderWidth; borderColor: s.border; radius: 19 * corners
+      Column {
+        weight: 1; scroll: true; gap: 6; align: center
+        for a in s.apps key a.key { App { a: a } }
+      }
+      Drawer {}
+    }
+  } else {
+    Row {
+      fill: width; height: 56; padding: 4; gap: 6; align: center
+      background: alpha(background, tileOpacity); frost: tileFrost
+      border: borderWidth; borderColor: s.border; radius: 19 * corners
+      Row {
+        weight: 1; scroll: true; gap: 6; align: center
+        for a in s.apps key a.key { App { a: a } }
+      }
+      Drawer {}
+    }
+  }
+}

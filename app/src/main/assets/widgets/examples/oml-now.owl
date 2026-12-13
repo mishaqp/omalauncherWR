@@ -1,0 +1,29 @@
+strip "OML Now" {
+  meta { owl: 24; description: "Time, date, battery and launcher settings"; version: "1.0"; license: "MIT"; category: "system" }
+  source s = android.strip
+  source now = clock every 1m
+  source bat = android.battery
+  let power = bat.charging ? green : (bat.level ?? 100) < 20 ? red : accent
+  let charge = bat.level == null ? "…" : "${bat.level}%"
+  asset sliders = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTMgN2gzbTYgMGg5TTMgMTdoOW02IDBoM00xMiA3YTMgMyAwIDEgMS02IDAgMyAzIDAgMSAxIDYgME0xOCAxN2EzIDMgMCAxIDEtNiAwIDMgMyAwIDEgMSA2IDAiLz48L3N2Zz4="
+
+  Row {
+    fill: width; height: 48; align: center; padding: [14, 0, 0, 0]; gap: 8
+    background: alpha(background, tileOpacity); frost: tileFrost
+    border: borderWidth; borderColor: s.border; radius: 19 * corners
+    Text { spans: [fmtTime(now, "HH"), {text: ":", color: accent}, fmtTime(now, "mm")]; fontSize: 20; fontWeight: 600; maxLines: 1 }
+    Text { text: fmtTime(now, "EEE d MMM"); fontSize: 14; color: muted; weight: 1; maxLines: 1 }
+    Row {
+      height: 48; gap: 6; align: center; onTap: settings("battery")
+      Ring {
+        value: bat.level ?? 0; max: 100; size: 19; thickness: 2.5; color: power; track: alpha(power, 0.2)
+        animate value: tween(350ms, "out")
+      }
+      Text { text: charge; color: power; fontSize: 13; fontWeight: 600; maxLines: 1 }
+    }
+    Box {
+      size: 48; align: center; radius: 16 * corners; onTap: launcher("settings")
+      Image { src: sliders; size: 22; tint: accent; label: "Launcher settings" }
+    }
+  }
+}

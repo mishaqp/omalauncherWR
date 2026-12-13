@@ -1,0 +1,104 @@
+strip "OML Combined" {
+  meta { owl: 24; description: "Time, date and battery above a dock with app actions. In landscape, tap the time for settings."; version: "1.0"; license: "MIT"; category: "system" }
+  source s = android.strip
+  source now = clock every 1m
+  source bat = android.battery
+  let power = bat.charging ? green : (bat.level ?? 100) < 20 ? red : accent
+  let charge = bat.level == null ? "…" : "${bat.level}%"
+  asset sliders = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTMgN2gzbTYgMGg5TTMgMTdoOW02IDBoM00xMiA3YTMgMyAwIDEgMS02IDAgMyAzIDAgMSAxIDYgME0xOCAxN2EzIDMgMCAxIDEtNiAwIDMgMyAwIDEgMSA2IDAiLz48L3N2Zz4="
+  asset grid = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJ3aGl0ZSIgZD0iTTMgM2g3djdIM3pNMTQgM2g3djdoLTd6TTMgMTRoN3Y3SDN6TTE0IDE0aDd2N2gtN3oiLz48L3N2Zz4="
+  let cell = s.vertical ? clamp(floor(screenWidth) - 8, 24, 48) : 48
+  state menu = ""
+  let actions = {pin: "Add to home", info: "App info", edit: "Edit", share: "Share"}
+
+  component App(a) {
+    Box {
+      size: cell; align: center; radius: 15 * corners
+      background: alpha(accent, menu == a.key ? 0.26 : 0.08)
+      animate background: tween(180ms, "out")
+      opacity: a.paused ? 0.4 : 1
+      onTap: open(a.key)
+      onLongPress: { haptic(); menu = a.key }
+      if a.hasIcon {
+        Image { src: a.mask; tint: foreground; size: cell * 0.6; label: a.label }
+      } else {
+        Text { text: a.initials; fontSize: 14; color: accent; maxLines: 1 }
+      }
+      if a.dot {
+        Spacer { size: 6; radius: 3; background: accent; offset: [cell * 0.31, -cell * 0.31] }
+      }
+      Popup {
+        visible: menu == a.key; onDismiss: menu = ""; position: above; width: 200; gap: 0
+        Text { text: a.label; color: accent; maxLines: 2; fill: width; padding: 12; onTap: { menu = ""; open(a.key) } }
+        for w in filter(a.actions, word => get(actions, word, null) != null) {
+          Text { text: get(actions, w, w); fill: width; padding: 12; onTap: { menu = ""; appAction(w, a.key) } }
+        }
+      }
+    }
+  }
+
+  component Drawer() {
+    Box {
+      size: cell; align: center; radius: 24 * corners; background: accent
+      onTap: launcher("drawer")
+      Image { src: grid; size: 22; tint: background; label: "All apps" }
+    }
+  }
+
+  if s.vertical {
+    Column {
+      width: cell + 8; fill: height; padding: 4; gap: 6; align: center
+      background: alpha(background, tileOpacity); frost: tileFrost
+      border: borderWidth; borderColor: s.border; radius: 19 * corners
+      Column {
+        width: cell; height: 48; justify: center; align: center; gap: 1; onTap: launcher("settings")
+        Text { text: fmtTime(now, "HH:mm"); fontSize: cell * 0.29; fontWeight: 600; maxLines: 1 }
+        Text { text: fmtTime(now, "dd/MM"); fontSize: cell * 0.24; color: muted; maxLines: 1 }
+      }
+      Column {
+        width: cell; height: 48; justify: center; align: center; gap: 3; onTap: settings("battery")
+        Ring {
+          value: bat.level ?? 0; max: 100; size: 19; thickness: 2.5; color: power; track: alpha(power, 0.2)
+          animate value: tween(350ms, "out")
+        }
+        Text { text: charge; color: power; fontSize: 12; maxLines: 1 }
+      }
+      Column {
+        weight: 1; scroll: true; gap: 6; align: center
+        for a in s.apps key a.key { App { a: a } }
+      }
+      Drawer {}
+    }
+  } else {
+    Column {
+      fill: width; gap: 0
+      background: alpha(background, tileOpacity); frost: tileFrost
+      border: borderWidth; borderColor: s.border; radius: 19 * corners
+      Row {
+        fill: width; height: 48; align: center; padding: [14, 0, 0, 0]; gap: 8
+        Text { spans: [fmtTime(now, "HH"), {text: ":", color: accent}, fmtTime(now, "mm")]; fontSize: 20; fontWeight: 600; maxLines: 1 }
+        Text { text: fmtTime(now, "EEE d MMM"); fontSize: 14; color: muted; weight: 1; maxLines: 1 }
+        Row {
+          height: 48; gap: 6; align: center; onTap: settings("battery")
+          Ring {
+            value: bat.level ?? 0; max: 100; size: 19; thickness: 2.5; color: power; track: alpha(power, 0.2)
+            animate value: tween(350ms, "out")
+          }
+          Text { text: charge; color: power; fontSize: 13; fontWeight: 600; maxLines: 1 }
+        }
+        Box {
+          size: 48; align: center; radius: 16 * corners; onTap: launcher("settings")
+          Image { src: sliders; size: 22; tint: accent; label: "Launcher settings" }
+        }
+      }
+      Row {
+        fill: width; height: 56; padding: 4; gap: 6; align: center
+        Row {
+          weight: 1; scroll: true; gap: 6; align: center
+          for a in s.apps key a.key { App { a: a } }
+        }
+        Drawer {}
+      }
+    }
+  }
+}
