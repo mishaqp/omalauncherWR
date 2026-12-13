@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">الآن</string>
+    <string name="now_setup">إعداد الملخّص</string>
+    <string name="now_home">على صفحات الشاشة الرئيسية</string>
+    <string name="now_face">عرض الملخّص على الصفحة</string>
+    <string name="now_alarm">المنبّه</string>
+    <string name="now_calendar">الحدث التالي</string>
+    <string name="now_private">إخفاء عناوين الأحداث</string>
+    <string name="now_event">حدث</string>
+    <string name="now_weather">الطقس</string>
+    <string name="now_city">المدينة</string>
+    <string name="now_find">البحث عن مدينة</string>
+    <string name="now_weather_info">يُرسل اسم المدينة إلى Open-Meteo عند البحث. تُستخدم إحداثيات المدينة المختارة لتوقّعات الطقس.</string>
+    <string name="now_no_city">لم يتم العثور على المدينة</string>
+    <string name="now_unavailable">البيانات غير متاحة</string>
+    <string name="now_forecast">الطقس من Open-Meteo</string>
+    <string name="now_battery">مستوى شحن البطارية</string>
+    <string name="now_permission">السماح بالوصول إلى التقويم</string>
+    <string name="now_source_date">التاريخ</string>
+    <string name="now_hint">يمكنك تفعيل الملخّص لكل صفحة OWL على حدة في OML Studio.</string>
+    <string name="now_required">اختر مصدرًا واحدًا على الأقل</string>
+    <string name="now_failed">تعذّر فتح إعدادات الملخّص أو حفظها.</string>
+    <string name="now_empty">لا شيء قريبًا</string>
+</resources>

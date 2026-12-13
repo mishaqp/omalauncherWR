@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Adesso</string>
+    <string name="now_setup">Configura il riepilogo</string>
+    <string name="now_home">Nelle pagine Home</string>
+    <string name="now_face">Mostra il riepilogo</string>
+    <string name="now_alarm">Sveglia</string>
+    <string name="now_calendar">Prossimo evento</string>
+    <string name="now_private">Nascondi i titoli degli eventi</string>
+    <string name="now_event">Evento</string>
+    <string name="now_weather">Meteo</string>
+    <string name="now_city">Città</string>
+    <string name="now_find">Cerca città</string>
+    <string name="now_weather_info">La ricerca invia il nome della città a Open-Meteo. Le previsioni usano le coordinate della città scelta.</string>
+    <string name="now_no_city">Città non trovata</string>
+    <string name="now_unavailable">Dati non disponibili</string>
+    <string name="now_forecast">Meteo di Open-Meteo</string>
+    <string name="now_battery">Livello batteria</string>
+    <string name="now_permission">Consenti l’accesso al calendario</string>
+    <string name="now_source_date">Data</string>
+    <string name="now_hint">In OML Studio puoi attivare il riepilogo separatamente per ogni pagina OWL.</string>
+    <string name="now_required">Scegli almeno una fonte</string>
+    <string name="now_failed">Impossibile aprire o salvare le impostazioni del riepilogo.</string>
+    <string name="now_empty">Niente in programma</string>
+</resources>

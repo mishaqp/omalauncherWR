@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Teraz</string>
+    <string name="now_setup">Skonfiguruj podsumowanie</string>
+    <string name="now_home">Na stronach ekranu głównego</string>
+    <string name="now_face">Pokaż podsumowanie</string>
+    <string name="now_alarm">Budzik</string>
+    <string name="now_calendar">Najbliższe wydarzenie</string>
+    <string name="now_private">Ukryj tytuły wydarzeń</string>
+    <string name="now_event">Wydarzenie</string>
+    <string name="now_weather">Pogoda</string>
+    <string name="now_city">Miasto</string>
+    <string name="now_find">Znajdź miasto</string>
+    <string name="now_weather_info">Podczas wyszukiwania nazwa miasta jest wysyłana do Open-Meteo. Prognoza korzysta ze współrzędnych wybranego miasta.</string>
+    <string name="now_no_city">Nie znaleziono miasta</string>
+    <string name="now_unavailable">Dane niedostępne</string>
+    <string name="now_forecast">Pogoda z Open-Meteo</string>
+    <string name="now_battery">Poziom baterii</string>
+    <string name="now_permission">Zezwól na dostęp do kalendarza</string>
+    <string name="now_source_date">Data</string>
+    <string name="now_hint">W OML Studio możesz włączyć podsumowanie osobno dla każdej strony OWL.</string>
+    <string name="now_required">Wybierz co najmniej jedno źródło</string>
+    <string name="now_failed">Nie udało się otworzyć lub zapisać ustawień podsumowania.</string>
+    <string name="now_empty">Brak nadchodzących wydarzeń</string>
+</resources>

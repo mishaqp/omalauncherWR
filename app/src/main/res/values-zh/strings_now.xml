@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">此刻</string>
+    <string name="now_setup">设置摘要</string>
+    <string name="now_home">在主屏幕上显示</string>
+    <string name="now_face">在此页显示摘要</string>
+    <string name="now_alarm">闹钟</string>
+    <string name="now_calendar">下一个日程</string>
+    <string name="now_private">隐藏日程标题</string>
+    <string name="now_event">日程</string>
+    <string name="now_weather">天气</string>
+    <string name="now_city">城市</string>
+    <string name="now_find">搜索城市</string>
+    <string name="now_weather_info">搜索时会将城市名称发送给 Open-Meteo。天气预报使用所选城市的坐标。</string>
+    <string name="now_no_city">未找到城市</string>
+    <string name="now_unavailable">数据不可用</string>
+    <string name="now_forecast">天气由 Open-Meteo 提供</string>
+    <string name="now_battery">电池电量</string>
+    <string name="now_permission">允许访问日历</string>
+    <string name="now_source_date">日期</string>
+    <string name="now_hint">可在 OML Studio 中为每个 OWL 页面单独开启摘要。</string>
+    <string name="now_required">请至少选择一个来源</string>
+    <string name="now_failed">无法打开或保存摘要设置。</string>
+    <string name="now_empty">暂无近期安排</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Зараз</string>
+    <string name="now_setup">Налаштувати зведення</string>
+    <string name="now_home">На звичайних сторінках</string>
+    <string name="now_face">Зведення на сторінці</string>
+    <string name="now_alarm">Будильник</string>
+    <string name="now_calendar">Найближча подія</string>
+    <string name="now_private">Приховувати назви подій</string>
+    <string name="now_event">Подія</string>
+    <string name="now_weather">Погода</string>
+    <string name="now_city">Місто</string>
+    <string name="now_find">Знайти місто</string>
+    <string name="now_weather_info">Під час пошуку назва міста надсилається до Open-Meteo. Для прогнозу використовуються координати вибраного міста.</string>
+    <string name="now_no_city">Місто не знайдено</string>
+    <string name="now_unavailable">Дані недоступні</string>
+    <string name="now_forecast">Погода від Open-Meteo</string>
+    <string name="now_battery">Заряд батареї</string>
+    <string name="now_permission">Дозволити доступ до календаря</string>
+    <string name="now_source_date">Дата</string>
+    <string name="now_hint">В OML Studio зведення можна ввімкнути окремо для кожної сторінки OWL.</string>
+    <string name="now_required">Виберіть хоча б одне джерело</string>
+    <string name="now_failed">Не вдалося відкрити або зберегти налаштування зведення.</string>
+    <string name="now_empty">Немає найближчих подій</string>
+</resources>

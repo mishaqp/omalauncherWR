@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Ahora</string>
+    <string name="now_setup">Configurar Ahora</string>
+    <string name="now_home">En las páginas de inicio</string>
+    <string name="now_face">Mostrar Ahora</string>
+    <string name="now_alarm">Alarma</string>
+    <string name="now_calendar">Próximo evento</string>
+    <string name="now_private">Ocultar títulos de eventos</string>
+    <string name="now_event">Evento</string>
+    <string name="now_weather">Tiempo</string>
+    <string name="now_city">Ciudad</string>
+    <string name="now_find">Buscar ciudad</string>
+    <string name="now_weather_info">Al buscar una ciudad, se envía su nombre a Open-Meteo. El pronóstico usa las coordenadas de la ciudad elegida.</string>
+    <string name="now_no_city">Ciudad no encontrada</string>
+    <string name="now_unavailable">Datos no disponibles</string>
+    <string name="now_forecast">Tiempo de Open-Meteo</string>
+    <string name="now_battery">Nivel de batería</string>
+    <string name="now_permission">Permitir acceso al calendario</string>
+    <string name="now_source_date">Fecha</string>
+    <string name="now_hint">Puedes activar Ahora por separado para cada página OWL en OML Studio.</string>
+    <string name="now_required">Elige al menos una fuente</string>
+    <string name="now_failed">No se pudieron abrir o guardar los ajustes de Ahora.</string>
+    <string name="now_empty">Nada próximo</string>
+</resources>

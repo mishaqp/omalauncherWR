@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -116,6 +117,16 @@ private fun DesktopScreen(
     state: LauncherState,
 ) {
     val context = LocalContext.current
+    LaunchedEffect(runtime.now) {
+        if (runtime.nowOptions == null) {
+            val saved = try {
+                runtime.now.load()
+            } catch (_: IOException) {
+                return@LaunchedEffect
+            }
+            if (runtime.nowOptions == null) runtime.nowOptions = saved
+        }
+    }
     LaunchedEffect(runtime) {
         if (runtime.dockRecord == null) {
             val saved = try {
@@ -241,6 +252,16 @@ private fun DesktopScreen(
     val side = homeSide()
     val railShown = side != null && !panelShown
     if (side != null && railShown && !runtime.terminals.typing) {
+        if (runtime.nowOptions?.home == true) {
+            val width = sideWidth(runtime)
+            Box(
+                Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding()
+                    .absolutePadding(left = if (side == HomeSide.Left) width else 0.dp, right = if (side == HomeSide.Right) width else 0.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                NowStrip(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+            }
+        }
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
             LeftToRight {
                 SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
@@ -276,6 +297,9 @@ private fun DesktopScreen(
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
+                    if (side == null && runtime.nowOptions?.home == true && !drawerOpen) {
+                        NowStrip(runtime, state, Modifier.leavesWith(state).homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                    }
                     // Compose's focus search doesn't go between the strip and home's tiles.
                     if ((runtime.dockActive || LauncherStyle.recentApps) && !drawerOpen) {
                         val strip = Modifier
@@ -297,6 +321,7 @@ private fun DesktopScreen(
     state.studio?.let { StudioEditor(runtime, state, it) }
     state.dockFolder?.let { DockFolder(runtime, state, it) }
     if (state.editingDock) DockEditor(runtime, state)
+    if (state.editingNow) NowEditor(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

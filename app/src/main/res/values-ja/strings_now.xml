@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">いま</string>
+    <string name="now_setup">サマリーを設定</string>
+    <string name="now_home">ホーム画面に表示</string>
+    <string name="now_face">このページにサマリーを表示</string>
+    <string name="now_alarm">アラーム</string>
+    <string name="now_calendar">次の予定</string>
+    <string name="now_private">予定のタイトルを隠す</string>
+    <string name="now_event">予定</string>
+    <string name="now_weather">天気</string>
+    <string name="now_city">都市</string>
+    <string name="now_find">都市を検索</string>
+    <string name="now_weather_info">検索時に都市名が Open-Meteo に送信されます。天気予報には選択した都市の座標を使用します。</string>
+    <string name="now_no_city">都市が見つかりません</string>
+    <string name="now_unavailable">データを取得できません</string>
+    <string name="now_forecast">天気情報の提供元は Open-Meteo です</string>
+    <string name="now_battery">バッテリー残量</string>
+    <string name="now_permission">カレンダーへのアクセスを許可</string>
+    <string name="now_source_date">日付</string>
+    <string name="now_hint">OML Studio で OWL ページごとにサマリーを有効にできます。</string>
+    <string name="now_required">情報源を 1 つ以上選択してください</string>
+    <string name="now_failed">サマリーの設定を開くか保存する際にエラーが発生しました。</string>
+    <string name="now_empty">今後の予定はありません</string>
+</resources>

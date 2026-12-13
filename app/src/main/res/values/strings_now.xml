@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Now</string>
+    <string name="now_setup">Set up Now</string>
+    <string name="now_home">On home pages</string>
+    <string name="now_face">Show Now</string>
+    <string name="now_alarm">Alarm</string>
+    <string name="now_calendar">Next event</string>
+    <string name="now_private">Hide event titles</string>
+    <string name="now_event">Event</string>
+    <string name="now_weather">Weather</string>
+    <string name="now_city">City</string>
+    <string name="now_find">Find city</string>
+    <string name="now_weather_info">City search sends the name to Open-Meteo. The forecast uses the coordinates of the selected city.</string>
+    <string name="now_no_city">City not found</string>
+    <string name="now_unavailable">Data unavailable</string>
+    <string name="now_forecast">Weather from Open-Meteo</string>
+    <string name="now_battery">Battery level</string>
+    <string name="now_permission">Allow calendar access</string>
+    <string name="now_source_date">Date</string>
+    <string name="now_hint">You can enable Now separately for each OWL page in OML Studio.</string>
+    <string name="now_required">Choose at least one source</string>
+    <string name="now_failed">Could not open or save Now settings.</string>
+    <string name="now_empty">nothing coming up</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Сейчас</string>
+    <string name="now_setup">Настроить сводку</string>
+    <string name="now_home">На обычных страницах</string>
+    <string name="now_face">Сводка на странице</string>
+    <string name="now_alarm">Будильник</string>
+    <string name="now_calendar">Ближайшее событие</string>
+    <string name="now_private">Скрывать названия событий</string>
+    <string name="now_event">Событие</string>
+    <string name="now_weather">Погода</string>
+    <string name="now_city">Город</string>
+    <string name="now_find">Найти город</string>
+    <string name="now_weather_info">Поиск отправляет название города в Open-Meteo. Для прогноза используются координаты выбранного города.</string>
+    <string name="now_no_city">Город не найден</string>
+    <string name="now_unavailable">Данные недоступны</string>
+    <string name="now_forecast">Погода от Open-Meteo</string>
+    <string name="now_battery">Заряд батареи</string>
+    <string name="now_permission">Разрешить доступ к календарю</string>
+    <string name="now_source_date">Дата</string>
+    <string name="now_hint">На страницах OWL сводку можно включить отдельно в OML Studio.</string>
+    <string name="now_required">Выберите хотя бы один источник</string>
+    <string name="now_failed">Не удалось открыть или сохранить настройки сводки.</string>
+    <string name="now_empty">Нет ближайших событий</string>
+</resources>

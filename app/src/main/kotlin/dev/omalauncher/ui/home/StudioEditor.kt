@@ -64,8 +64,8 @@ internal data class StudioRequest(val target: StudioTarget, val select: String? 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudioSurface(
-    runtime: Runtime, state: LauncherState, layout: StudioLayout, editing: Boolean,
-    content: @Composable BoxScope.(StudioArea, Boolean) -> Unit,
+    runtime: Runtime, state: LauncherState, target: StudioTarget, layout: StudioLayout, editing: Boolean,
+    content: @Composable BoxScope.(StudioArea, StudioArea) -> Unit,
 ) {
     LeftToRight {
         BoxWithConstraints(
@@ -75,16 +75,16 @@ private fun StudioSurface(
         ) {
             val scale = LocalDensity.current.density
             val full = remember(constraints, scale) { StudioArea(constraints.maxWidth, constraints.maxHeight, scale) }
-            val fits = full.fitsDock(layout.pins.size)
-            val dock = layout.dock && runtime.dockActive && fits
-            val area = if (!dock) full else remember(full) {
-                StudioArea(full.width, full.height - (STUDIO_SLOT * scale).roundToInt(), scale)
-            }
+            val bars = full.bars(layout, runtime.dockActive)
+            val area = remember(full, bars) { full.above(bars) }
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (area.width > 0 && area.height > 0) content(area, fits)
+                    if (area.width > 0 && area.height > 0) content(area, full)
                 }
-                if (dock) LauncherDirection { FavoriteDock(runtime, state, interactive = !editing) }
+                if (bars.now || bars.dock) LauncherDirection {
+                    if (bars.now) NowStrip(runtime, state, target = target, preview = editing)
+                    if (bars.dock) FavoriteDock(runtime, state, interactive = !editing)
+                }
             }
         }
     }
@@ -110,8 +110,8 @@ internal fun StudioShortcuts(runtime: Runtime, state: LauncherState, target: Stu
         return
     }
     val pins = saved.current.pins
-    if (state.studio?.target == target || (pins.isEmpty() && !(saved.current.dock && runtime.dockActive))) return
-    StudioSurface(runtime, state, saved.current, editing = false) { area, _ ->
+    if (state.studio?.target == target || (pins.isEmpty() && !saved.current.now && !(saved.current.dock && runtime.dockActive))) return
+    StudioSurface(runtime, state, target, saved.current, editing = false) { area, _ ->
         for (pin in remember(pins, area) { area.arrange(pins) }) key(pin.key) {
             StudioShortcut(runtime, area, pin) { state.studio = StudioRequest(target, pin.key) }
         }
@@ -249,14 +249,14 @@ internal fun StudioEditor(runtime: Runtime, state: LauncherState, request: Studi
             )
             return@Box
         }
-        StudioSurface(runtime, state, draft.layout, editing = true) { area, fitsDock ->
+        StudioSurface(runtime, state, target, draft.layout, editing = true) { area, full ->
             val displayed = remember(area, draft.layout.pins) { area.arrange(draft.layout.pins) }
             if (draft.layout.snap && !draft.preview) StudioGrid(area)
             for (pin in displayed) key(pin.key) {
                 StudioEditablePin(runtime, draft, area, displayed, pin)
             }
             LauncherDirection {
-                StudioToolbar(runtime, draft, area, fitsDock, ::back) {
+                StudioToolbar(runtime, draft, area, full, ::back) {
                     if (draft.saving || draft.drag != null) return@StudioToolbar
                     if (!currentPage()) {
                         draft.error = R.string.studio_changed

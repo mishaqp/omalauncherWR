@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Hiện tại</string>
+    <string name="now_setup">Thiết lập bản tin</string>
+    <string name="now_home">Trên các trang màn hình chính</string>
+    <string name="now_face">Hiện bản tin trên trang này</string>
+    <string name="now_alarm">Báo thức</string>
+    <string name="now_calendar">Sự kiện sắp tới</string>
+    <string name="now_private">Ẩn tên sự kiện</string>
+    <string name="now_event">Sự kiện</string>
+    <string name="now_weather">Thời tiết</string>
+    <string name="now_city">Thành phố</string>
+    <string name="now_find">Tìm thành phố</string>
+    <string name="now_weather_info">Khi tìm kiếm, tên thành phố được gửi đến Open-Meteo. Dự báo thời tiết sử dụng tọa độ của thành phố đã chọn.</string>
+    <string name="now_no_city">Không tìm thấy thành phố</string>
+    <string name="now_unavailable">Không có dữ liệu</string>
+    <string name="now_forecast">Thời tiết từ Open-Meteo</string>
+    <string name="now_battery">Mức pin</string>
+    <string name="now_permission">Cho phép truy cập lịch</string>
+    <string name="now_source_date">Ngày</string>
+    <string name="now_hint">Trong OML Studio, bạn có thể bật bản tin riêng cho từng trang OWL.</string>
+    <string name="now_required">Chọn ít nhất một nguồn</string>
+    <string name="now_failed">Không thể mở hoặc lưu cài đặt bản tin.</string>
+    <string name="now_empty">Không có lịch sắp tới</string>
+</resources>

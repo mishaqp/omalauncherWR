@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Agora</string>
+    <string name="now_setup">Configurar o resumo</string>
+    <string name="now_home">Nas páginas da tela inicial</string>
+    <string name="now_face">Mostrar resumo</string>
+    <string name="now_alarm">Alarme</string>
+    <string name="now_calendar">Próximo evento</string>
+    <string name="now_private">Ocultar títulos dos eventos</string>
+    <string name="now_event">Evento</string>
+    <string name="now_weather">Clima</string>
+    <string name="now_city">Cidade</string>
+    <string name="now_find">Buscar cidade</string>
+    <string name="now_weather_info">A busca envia o nome da cidade ao Open-Meteo. A previsão usa as coordenadas da cidade escolhida.</string>
+    <string name="now_no_city">Cidade não encontrada</string>
+    <string name="now_unavailable">Dados indisponíveis</string>
+    <string name="now_forecast">Clima fornecido pelo Open-Meteo</string>
+    <string name="now_battery">Nível da bateria</string>
+    <string name="now_permission">Permitir acesso ao calendário</string>
+    <string name="now_source_date">Data</string>
+    <string name="now_hint">No OML Studio, você pode ativar o resumo para cada página OWL separadamente.</string>
+    <string name="now_required">Escolha pelo menos uma fonte</string>
+    <string name="now_failed">Não foi possível abrir ou salvar as configurações do resumo.</string>
+    <string name="now_empty">Nada agendado</string>
+</resources>

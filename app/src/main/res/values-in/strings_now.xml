@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Sekarang</string>
+    <string name="now_setup">Atur ringkasan</string>
+    <string name="now_home">Di halaman utama</string>
+    <string name="now_face">Tampilkan ringkasan</string>
+    <string name="now_alarm">Alarm</string>
+    <string name="now_calendar">Acara berikutnya</string>
+    <string name="now_private">Sembunyikan judul acara</string>
+    <string name="now_event">Acara</string>
+    <string name="now_weather">Cuaca</string>
+    <string name="now_city">Kota</string>
+    <string name="now_find">Cari kota</string>
+    <string name="now_weather_info">Saat mencari kota, nama kota dikirim ke Open-Meteo. Prakiraan cuaca menggunakan koordinat kota yang dipilih.</string>
+    <string name="now_no_city">Kota tidak ditemukan</string>
+    <string name="now_unavailable">Data tidak tersedia</string>
+    <string name="now_forecast">Cuaca dari Open-Meteo</string>
+    <string name="now_battery">Daya baterai</string>
+    <string name="now_permission">Izinkan akses kalender</string>
+    <string name="now_source_date">Tanggal</string>
+    <string name="now_hint">Di OML Studio, kamu bisa mengaktifkan ringkasan untuk tiap halaman OWL secara terpisah.</string>
+    <string name="now_required">Pilih setidaknya satu sumber</string>
+    <string name="now_failed">Setelan ringkasan tidak dapat dibuka atau disimpan.</string>
+    <string name="now_empty">Tidak ada agenda</string>
+</resources>

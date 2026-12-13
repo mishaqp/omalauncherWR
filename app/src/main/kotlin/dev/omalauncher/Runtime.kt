@@ -58,6 +58,9 @@ import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.home.DockRecord
 import dev.omalauncher.ui.home.DockStore
+import dev.omalauncher.ui.home.NowOptions
+import dev.omalauncher.ui.home.NowStore
+import dev.omalauncher.ui.home.NowWeatherClient
 import dev.omalauncher.ui.home.StudioStore
 import dev.omalauncher.ui.home.StudioTarget
 import dev.omalauncher.voice.Speaker
@@ -123,6 +126,9 @@ class Runtime(
     internal val dock = DockStore(File(context.filesDir, "oml-dock"))
     internal var dockRecord by mutableStateOf<DockRecord?>(null)
     internal val dockActive get() = dockRecord?.current?.active == true
+    internal val now = NowStore(File(context.filesDir, "oml-now"))
+    internal var nowOptions by mutableStateOf<NowOptions?>(null)
+    internal val nowWeather by lazy { NowWeatherClient() }
     internal var requestedStudio by mutableStateOf<StudioTarget?>(null)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)

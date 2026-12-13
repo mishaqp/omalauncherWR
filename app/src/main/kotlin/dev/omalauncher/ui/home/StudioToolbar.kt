@@ -43,13 +43,16 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 
 @Composable
-internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: StudioArea, fitsDock: Boolean, close: () -> Unit, save: () -> Unit) {
+internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: StudioArea, full: StudioArea, close: () -> Unit, save: () -> Unit) {
     if (draft.preview || draft.drag != null) return
     if (draft.picking) {
         StudioAppPicker(runtime, { draft.pick(it, area, LauncherStyle.monochromeIcons) }, { draft.picking = false })
         return
     }
     val layout = draft.layout
+    val dock = layout.dock && runtime.dockActive
+    val fitsDock = full.fitsBars(layout.pins.size, dock = true, now = layout.now)
+    val fitsNow = full.fitsBars(layout.pins.size, dock = dock, now = true)
     val pin = draft.pin
     val app = pin?.let { studioApp(runtime, it.key) }
     val title = when {
@@ -81,7 +84,7 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
             StudioButton(stringResource(R.string.editor_save), primary = true, enabled = !draft.saving, onClick = save)
         }
         val error = draft.error ?: R.string.studio_too_small.takeIf {
-            layout.pins.size > area.capacity || layout.dock && runtime.dockActive && !fitsDock
+            layout.pins.size > area.capacity || dock && !fitsDock || layout.now && !fitsNow
         }
         if (error != null || layout.pins.isEmpty()) {
             BasicText(
@@ -128,7 +131,10 @@ internal fun BoxScope.StudioToolbar(runtime: Runtime, draft: StudioDraft, area: 
                         draft.edit(layout.copy(dock = !layout.dock))
                     }
                 }
-                if (layout.pins.isNotEmpty() || layout.dock && runtime.dockActive) {
+                StudioButton(stringResource(R.string.now_face), active = layout.now, enabled = layout.now || fitsNow) {
+                    draft.edit(layout.copy(now = !layout.now))
+                }
+                if (layout.pins.isNotEmpty() || dock || layout.now) {
                     StudioButton(stringResource(R.string.style_preview)) { draft.preview = true }
                     if (layout.pins.isNotEmpty() && layout.pins.size <= area.columns) {
                         StudioButton(stringResource(R.string.studio_align)) {

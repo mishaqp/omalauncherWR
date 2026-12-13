@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Jetzt</string>
+    <string name="now_setup">„Jetzt“ einrichten</string>
+    <string name="now_home">Auf normalen Startseiten</string>
+    <string name="now_face">„Jetzt“ auf dieser Seite anzeigen</string>
+    <string name="now_alarm">Wecker</string>
+    <string name="now_calendar">Nächster Termin</string>
+    <string name="now_private">Termintitel ausblenden</string>
+    <string name="now_event">Termin</string>
+    <string name="now_weather">Wetter</string>
+    <string name="now_city">Stadt</string>
+    <string name="now_find">Stadt suchen</string>
+    <string name="now_weather_info">Die Suche sendet den Stadtnamen an Open-Meteo. Für die Vorhersage werden die Koordinaten der gewählten Stadt verwendet.</string>
+    <string name="now_no_city">Stadt nicht gefunden</string>
+    <string name="now_unavailable">Daten nicht verfügbar</string>
+    <string name="now_forecast">Wetter von Open-Meteo</string>
+    <string name="now_battery">Akkustand</string>
+    <string name="now_permission">Kalenderzugriff erlauben</string>
+    <string name="now_source_date">Datum</string>
+    <string name="now_hint">In OML Studio kannst du „Jetzt“ für jede OWL-Seite einzeln aktivieren.</string>
+    <string name="now_required">Wähle mindestens eine Quelle aus</string>
+    <string name="now_failed">Die Einstellungen für „Jetzt“ konnten nicht geöffnet oder gespeichert werden.</string>
+    <string name="now_empty">nichts steht an</string>
+</resources>

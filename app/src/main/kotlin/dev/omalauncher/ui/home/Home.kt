@@ -505,7 +505,8 @@ fun HomeScreen(
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
-            room = if (side == null) homeStripRoom(runtime, vertical = false) else 0.dp,
+            room = (if (side == null) homeStripRoom(runtime, vertical = false) else 0.dp) +
+                (if (runtime.nowOptions?.home == true) STUDIO_NOW.dp else 0.dp),
             turned = turned,
             side = side,
             per = per,

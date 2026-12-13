@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">Şimdi</string>
+    <string name="now_setup">Özeti ayarla</string>
+    <string name="now_home">Ana ekran sayfalarında</string>
+    <string name="now_face">Bu sayfada özeti göster</string>
+    <string name="now_alarm">Alarm</string>
+    <string name="now_calendar">Sıradaki etkinlik</string>
+    <string name="now_private">Etkinlik başlıklarını gizle</string>
+    <string name="now_event">Etkinlik</string>
+    <string name="now_weather">Hava durumu</string>
+    <string name="now_city">Şehir</string>
+    <string name="now_find">Şehir ara</string>
+    <string name="now_weather_info">Arama sırasında şehir adı Open-Meteo’ya gönderilir. Tahmin için seçilen şehrin koordinatları kullanılır.</string>
+    <string name="now_no_city">Şehir bulunamadı</string>
+    <string name="now_unavailable">Veri yok</string>
+    <string name="now_forecast">Hava durumu kaynağı Open-Meteo</string>
+    <string name="now_battery">Pil düzeyi</string>
+    <string name="now_permission">Takvime erişime izin ver</string>
+    <string name="now_source_date">Tarih</string>
+    <string name="now_hint">OML Studio’da her OWL sayfası için özeti ayrı ayrı açabilirsin.</string>
+    <string name="now_required">En az bir kaynak seç</string>
+    <string name="now_failed">Özet ayarları açılamadı veya kaydedilemedi.</string>
+    <string name="now_empty">Yaklaşan etkinlik yok</string>
+</resources>

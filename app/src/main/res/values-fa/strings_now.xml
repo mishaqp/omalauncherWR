@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_title">اکنون</string>
+    <string name="now_setup">تنظیم خلاصه</string>
+    <string name="now_home">در صفحه‌های اصلی</string>
+    <string name="now_face">نمایش خلاصه در این صفحه</string>
+    <string name="now_alarm">زنگ هشدار</string>
+    <string name="now_calendar">رویداد بعدی</string>
+    <string name="now_private">پنهان کردن عنوان رویدادها</string>
+    <string name="now_event">رویداد</string>
+    <string name="now_weather">آب‌وهوا</string>
+    <string name="now_city">شهر</string>
+    <string name="now_find">جستجوی شهر</string>
+    <string name="now_weather_info">هنگام جستجو، نام شهر به Open-Meteo فرستاده می‌شود. برای پیش‌بینی از مختصات شهر انتخابی استفاده می‌شود.</string>
+    <string name="now_no_city">شهر پیدا نشد</string>
+    <string name="now_unavailable">داده‌ها در دسترس نیستند</string>
+    <string name="now_forecast">آب‌وهوا از Open-Meteo</string>
+    <string name="now_battery">میزان شارژ باتری</string>
+    <string name="now_permission">اجازه دسترسی به تقویم</string>
+    <string name="now_source_date">تاریخ</string>
+    <string name="now_hint">در OML Studio می‌توانی خلاصه را برای هر صفحه OWL جداگانه فعال کنی.</string>
+    <string name="now_required">حداقل یک منبع انتخاب کن</string>
+    <string name="now_failed">باز کردن یا ذخیره تنظیمات خلاصه ممکن نبود.</string>
+    <string name="now_empty">برنامه‌ای در پیش نیست</string>
+</resources>
