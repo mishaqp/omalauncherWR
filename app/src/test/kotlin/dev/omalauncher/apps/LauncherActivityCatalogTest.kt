@@ -2,6 +2,7 @@ package dev.omalauncher.apps
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class LauncherActivityCatalogTest {
@@ -40,5 +41,27 @@ class LauncherActivityCatalogTest {
         val termux = Entry("com.termux/.app.TermuxActivity", "Termux")
         val rows = supplementCurrentLauncherActivities(27, 27, emptyList(), Entry::component) { listOf(termux) }
         assertEquals(listOf(termux), rows)
+    }
+
+    @Test fun aBrokenOrBlankLabelDoesNotAbortTheCatalog() {
+        assertEquals("Chat", launcherActivityLabel("org.chat") { "Chat" })
+        assertEquals("org.chat", launcherActivityLabel("org.chat") { "  " })
+        assertEquals("org.chat", launcherActivityLabel("org.chat") { error("label unavailable") })
+    }
+
+    @Test fun failedQueriesCannotPublishAnEmptyCurrentProfile() {
+        for ((primary, local) in listOf(null to null, null to emptyList<Entry>(), emptyList<Entry>() to null)) {
+            assertThrows(IllegalStateException::class.java) {
+                supplementCurrentLauncherActivities(0, 0, primary, Entry::component) { local }
+            }
+        }
+        assertEquals(emptyList<Entry>(), supplementCurrentLauncherActivities(0, 0, emptyList(), Entry::component) { emptyList() })
+    }
+
+    @Test fun eitherSourceCanSupplyLocalAppsWhileAnUnavailableWorkProfileStaysSeparate() {
+        val apps = listOf(Entry("org.chat/.Main", "Chat"))
+        assertEquals(apps, supplementCurrentLauncherActivities(0, 0, null, Entry::component) { apps })
+        assertEquals(apps, supplementCurrentLauncherActivities(0, 0, apps, Entry::component) { null })
+        assertEquals(emptyList<Entry>(), supplementCurrentLauncherActivities(10, 0, null, Entry::component) { apps })
     }
 }
