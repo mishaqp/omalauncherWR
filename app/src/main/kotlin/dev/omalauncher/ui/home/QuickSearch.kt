@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -60,10 +61,13 @@ internal fun Context.copyCalculation(value: String) {
 @Composable
 internal fun QuickSearch(runtime: Runtime, state: LauncherState, query: String, result: String?, dismiss: () -> Unit) {
     val context = LocalContext.current
-    val config = LocalConfiguration.current
-    val matches = remember(query, config, result) {
+    val resources = LocalResources.current
+    val labels = remember(resources, LocalConfiguration.current) {
+        DrawerAction.entries.associateWith { resources.getString(it.label) }
+    }
+    val matches = remember(query, labels, result) {
         if (result != null || query.length !in 2..64) emptyList()
-        else DrawerAction.entries.filter { it.matches(query, context.getString(it.label)) }
+        else DrawerAction.entries.filter { it.matches(query, labels.getValue(it)) }
     }
     if (matches.isEmpty() && result == null) return
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -71,7 +75,7 @@ internal fun QuickSearch(runtime: Runtime, state: LauncherState, query: String, 
             QuickButton("= " + result, stringResource(R.string.quick_copy)) { context.copyCalculation(result) }
         }
         for (action in matches) {
-            QuickButton(stringResource(action.label)) {
+            QuickButton(labels.getValue(action)) {
                 when (action) {
                     DrawerAction.Light -> runtime.widgets.toggleFlashlight { context.unavailable() }
                     DrawerAction.Launcher -> {
