@@ -438,13 +438,13 @@ internal fun HomeGrid(
                         var aimSince = 0L
                         var outSince = 0L
                         while (true) {
-                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || hover.waiting
+                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || hover.waiting || sorting?.pager?.isScrollInProgress == true
                             val event = withTimeoutOrNull(if (waiting) 50L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
                             if (event != null) {
                                 val c = event.changes.firstOrNull { it.id == downId } ?: return moved
                                 c.consume()
-                                if (!c.pressed) break
                                 position = c.position
+                                if (!c.pressed) break
                             }
                             if (!moved && (position - start).getDistance() > viewConfiguration.touchSlop) {
                                 moved = true
@@ -458,11 +458,11 @@ internal fun HomeGrid(
                                 val fg = view.geometry
                                 val page = view.pager.currentPage
                                 val next = fg.neighbour(page, position, edge)
-                                val turn = hover.turn(next, now)
+                                val turn = hover.turn(next?.minus(page), now, view.pager.isScrollInProgress)
                                 if (fg.panel.has(position)) {
                                     outSince = 0L
                                     val apps = (itemsOn(from).firstOrNull { it.key == (item as Shortcut).folder } as? Folder)?.apps.orEmpty()
-                                    if (next != null && turn && !view.pager.isScrollInProgress) {
+                                    if (next != null && turn) {
                                         aimSince = 0L
                                         fg.nearest(next, position, apps.size)?.let { to ->
                                             onReorder(item as Shortcut, apps.filter { it.key != item.key }.getOrNull(to)?.key)

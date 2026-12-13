@@ -21,6 +21,7 @@ internal class FolderGeometry(
     density: Density,
     safe: GridPad,
 ) {
+    private val safeLeft = safe.left
     private val safeTop = safe.top
     private val safeBottom = height - safe.bottom
     private val margin = with(density) { 8.dp.roundToPx() }
@@ -73,7 +74,7 @@ internal class FolderGeometry(
             else -> panel.top
         }
         return IntOffset(
-            tile.left.coerceAtMost(panel.right - size.width).coerceAtLeast(0),
+            tile.left.coerceAtMost(panel.right - size.width).coerceAtLeast(safeLeft),
             top.coerceIn(safeTop, (safeBottom - size.height).coerceAtLeast(safeTop)),
         )
     }
@@ -93,17 +94,17 @@ internal class FolderGeometry(
 }
 
 internal class FolderPageHover {
-    private var target: Int? = null
+    private var direction: Int? = null
     private var since = 0L
-    val waiting get() = target != null
+    val waiting get() = direction != null
 
-    fun turn(targetPage: Int?, now: Long): Boolean {
-        if (target != targetPage) {
-            target = targetPage
+    fun turn(edge: Int?, now: Long, scrolling: Boolean = false): Boolean {
+        if (direction != edge) {
+            direction = edge
             since = now
         }
-        if (targetPage == null || now - since < 450L) return false
-        target = null
+        if (edge == null || scrolling || now - since < 450L) return false
+        since = now
         return true
     }
 }

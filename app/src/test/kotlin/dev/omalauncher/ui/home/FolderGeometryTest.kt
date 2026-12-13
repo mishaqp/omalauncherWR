@@ -80,10 +80,53 @@ class FolderGeometryTest {
         assertFalse(h.turn(null, 450))
         assertFalse(h.waiting)
         assertFalse(h.turn(1, 900))
-        assertFalse(h.turn(0, 1300))
-        assertFalse(h.turn(0, 1600))
-        assertTrue(h.turn(0, 1750))
+        assertFalse(h.turn(-1, 1300))
+        assertFalse(h.turn(-1, 1600))
+        assertTrue(h.turn(-1, 1750))
+        assertTrue(h.waiting)
+        assertFalse(h.turn(null, 1751))
         assertFalse(h.waiting)
+    }
+
+    @Test
+    fun aStationaryDragTurnsEvery450msUntilTheLastPageInBothDirections() {
+        val g = grid(49)
+        for (dir in listOf(1, -1)) {
+            val x = if (dir == 1) g.panel.right - 1f else g.panel.left + 1f
+            val position = Offset(x, g.panel.center.y.toFloat())
+            val hover = FolderPageHover()
+            var page = if (dir == 1) 0 else g.pageCount - 1
+            val turns = mutableListOf<Long>()
+            for (now in 0L..1800L step 50L) {
+                if (now > 0 && !hover.waiting) break
+                val next = g.neighbour(page, position, 28)
+                if (hover.turn(next?.minus(page), now)) {
+                    page = requireNotNull(next)
+                    turns += now
+                }
+            }
+            assertEquals(listOf(450L, 900L, 1350L), turns)
+            assertEquals(if (dir == 1) g.pageCount - 1 else 0, page)
+            assertFalse(hover.waiting)
+        }
+    }
+
+    @Test
+    fun aSlowPageAnimationDoesNotLoseTheNextTurn() {
+        val hover = FolderPageHover()
+        assertFalse(hover.turn(1, 0))
+        assertTrue(hover.turn(1, 450))
+        assertFalse(hover.turn(1, 900, scrolling = true))
+        assertTrue(hover.waiting)
+        assertTrue(hover.turn(1, 950))
+        assertFalse(hover.turn(1, 1000))
+    }
+
+    @Test
+    fun wideActionBarClearsTheLeftInset() {
+        val g = grid(2, width = 260)
+        val bar = IntSize(260 - safe.left - safe.right, 98)
+        assertEquals(safe.left, g.actionsAt(0, bar).x)
     }
 
     @Test
