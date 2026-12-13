@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">lanterna</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">volume</string>
+    <string name="quick_dnd">não perturbe</string>
+    <string name="quick_dark">tema escuro</string>
+    <string name="quick_battery">economia de bateria</string>
+    <string name="quick_display">tela</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">localização</string>
+    <string name="quick_launcher">configurações do launcher</string>
+    <string name="quick_notifications">notificações</string>
+    <string name="quick_copy">copiar resultado</string>
+    <string name="quick_copied">resultado copiado</string>
+    <string name="quick_unavailable">ação indisponível</string>
+    <string name="quick_search">ações rápidas e calculadora na pesquisa</string>
+</resources>

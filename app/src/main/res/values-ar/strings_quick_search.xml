@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">المصباح</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">بلوتوث</string>
+    <string name="quick_volume">مستوى الصوت</string>
+    <string name="quick_dnd">عدم الإزعاج</string>
+    <string name="quick_dark">المظهر الداكن</string>
+    <string name="quick_battery">توفير شحن البطارية</string>
+    <string name="quick_display">الشاشة</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">الموقع الجغرافي</string>
+    <string name="quick_launcher">إعدادات المشغّل</string>
+    <string name="quick_notifications">الإشعارات</string>
+    <string name="quick_copy">نسخ النتيجة</string>
+    <string name="quick_copied">تم نسخ النتيجة</string>
+    <string name="quick_unavailable">الإجراء غير متاح</string>
+    <string name="quick_search">الإجراءات السريعة والآلة الحاسبة في البحث</string>
+</resources>

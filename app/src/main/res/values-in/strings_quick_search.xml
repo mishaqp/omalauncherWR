@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">senter</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">volume</string>
+    <string name="quick_dnd">jangan ganggu</string>
+    <string name="quick_dark">tema gelap</string>
+    <string name="quick_battery">penghemat baterai</string>
+    <string name="quick_display">layar</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">lokasi</string>
+    <string name="quick_launcher">setelan peluncur</string>
+    <string name="quick_notifications">notifikasi</string>
+    <string name="quick_copy">salin hasil</string>
+    <string name="quick_copied">hasil disalin</string>
+    <string name="quick_unavailable">tindakan tidak tersedia</string>
+    <string name="quick_search">tindakan cepat dan kalkulator di pencarian</string>
+</resources>

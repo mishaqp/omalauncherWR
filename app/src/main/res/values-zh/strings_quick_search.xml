@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">手电筒</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">蓝牙</string>
+    <string name="quick_volume">音量</string>
+    <string name="quick_dnd">勿扰模式</string>
+    <string name="quick_dark">深色主题</string>
+    <string name="quick_battery">省电模式</string>
+    <string name="quick_display">显示</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">位置信息</string>
+    <string name="quick_launcher">启动器设置</string>
+    <string name="quick_notifications">通知</string>
+    <string name="quick_copy">复制结果</string>
+    <string name="quick_copied">已复制结果</string>
+    <string name="quick_unavailable">此操作不可用</string>
+    <string name="quick_search">在搜索中使用快捷操作和计算器</string>
+</resources>

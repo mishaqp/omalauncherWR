@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">Ліхтарик</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">Гучність</string>
+    <string name="quick_dnd">Не турбувати</string>
+    <string name="quick_dark">Темна тема</string>
+    <string name="quick_battery">Економія заряду</string>
+    <string name="quick_display">Екран</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">Геолокація</string>
+    <string name="quick_launcher">Налаштування лаунчера</string>
+    <string name="quick_notifications">Сповіщення</string>
+    <string name="quick_copy">Скопіювати результат</string>
+    <string name="quick_copied">Результат скопійовано</string>
+    <string name="quick_unavailable">Дія недоступна</string>
+    <string name="quick_search">Швидкі дії та калькулятор у пошуку</string>
+</resources>

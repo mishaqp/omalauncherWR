@@ -14,11 +14,15 @@ class SystemPanels(
         page: String,
         playing: String? = null,
     ) {
-        if (page == "output" && outputSwitcher(playing)) return
-        for (action in PAGES[page] ?: return) {
+        tryOpen(page, playing)
+    }
+
+    internal fun tryOpen(page: String, playing: String? = null): Boolean {
+        if (page == "output" && outputSwitcher(playing)) return true
+        for (action in PAGES[page] ?: return false) {
             try {
                 context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return
+                return true
             } catch (e: ActivityNotFoundException) {
                 continue
             } catch (e: RuntimeException) {
@@ -26,6 +30,7 @@ class SystemPanels(
                 Log.w("widgets", "settings($page): ${e.message}")
             }
         }
+        return false
     }
 
     /** Android's output switcher is System UI's, not public API, and takes a broadcast. */

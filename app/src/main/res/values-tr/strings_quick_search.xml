@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">el feneri</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">ses düzeyi</string>
+    <string name="quick_dnd">rahatsız etmeyin</string>
+    <string name="quick_dark">koyu tema</string>
+    <string name="quick_battery">pil tasarrufu</string>
+    <string name="quick_display">ekran</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">konum</string>
+    <string name="quick_launcher">başlatıcı ayarları</string>
+    <string name="quick_notifications">bildirimler</string>
+    <string name="quick_copy">sonucu kopyala</string>
+    <string name="quick_copied">sonuç kopyalandı</string>
+    <string name="quick_unavailable">işlem kullanılamıyor</string>
+    <string name="quick_search">aramada hızlı işlemler ve hesap makinesi</string>
+</resources>

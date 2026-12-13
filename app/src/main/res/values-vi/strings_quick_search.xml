@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">đèn pin</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">âm lượng</string>
+    <string name="quick_dnd">không làm phiền</string>
+    <string name="quick_dark">giao diện tối</string>
+    <string name="quick_battery">tiết kiệm pin</string>
+    <string name="quick_display">màn hình</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">vị trí</string>
+    <string name="quick_launcher">cài đặt trình khởi chạy</string>
+    <string name="quick_notifications">thông báo</string>
+    <string name="quick_copy">sao chép kết quả</string>
+    <string name="quick_copied">đã sao chép kết quả</string>
+    <string name="quick_unavailable">thao tác không khả dụng</string>
+    <string name="quick_search">thao tác nhanh và máy tính trong phần tìm kiếm</string>
+</resources>

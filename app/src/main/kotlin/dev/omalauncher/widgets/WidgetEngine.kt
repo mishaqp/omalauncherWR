@@ -255,6 +255,14 @@ class WidgetEngine(
 
     fun drawerPanel(): String? = listOf(LauncherStyle.style[Style.SWIPE_UP], DRAWER, STOCK_DRAWER).firstOrNull { panelInstance(it) != null }
 
+    internal fun stockDrawerActive() = when (drawerPanel()) {
+        STOCK_DRAWER -> true
+        DRAWER -> hashes[DRAWER]?.let { it == hashes[STOCK_DRAWER] } == true
+        else -> false
+    }
+
+    internal fun toggleFlashlight(unavailable: () -> Unit) = services.toggleFlashlight(unavailable)
+
     fun panelInstance(name: String): Pair<WidgetSpec, WidgetInstance>? {
         val spec = specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Panel } ?: return null
         if (waitsForLinux(spec)) return null

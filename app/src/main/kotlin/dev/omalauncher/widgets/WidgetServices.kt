@@ -178,6 +178,9 @@ class WidgetServices(
     val volume = Volume(context)
     private val alarm = Alarm(context)
     private val modes = Modes(context)
+
+    internal fun toggleFlashlight(unavailable: () -> Unit) = modes.torch(Str("toggle"), unavailable)
+
     private val sim = Sim(context)
     private val motion = Motion(context)
     val airpods = AirPods(context, scope)

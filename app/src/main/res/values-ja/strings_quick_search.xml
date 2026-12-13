@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">ライト</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">音量</string>
+    <string name="quick_dnd">サイレント モード</string>
+    <string name="quick_dark">ダークテーマ</string>
+    <string name="quick_battery">バッテリー セーバー</string>
+    <string name="quick_display">ディスプレイ</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">位置情報</string>
+    <string name="quick_launcher">ランチャーの設定</string>
+    <string name="quick_notifications">通知</string>
+    <string name="quick_copy">結果をコピー</string>
+    <string name="quick_copied">結果をコピーしました</string>
+    <string name="quick_unavailable">この操作は利用できません</string>
+    <string name="quick_search">検索でクイック操作と電卓を使う</string>
+</resources>

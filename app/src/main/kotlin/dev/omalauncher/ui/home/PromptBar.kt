@@ -87,6 +87,7 @@ import dev.omalauncher.ui.ClearTextButton
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.HomeGap
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -147,7 +148,11 @@ internal fun PromptBar(
 
     fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
+    val quick = panelShown && text.length in 2..128 && !speech.listening &&
+        LauncherStyle.style[Style.QUICK_SEARCH] && runtime.widgets.stockDrawerActive()
+    val result = remember(quick, text) { if (quick) drawerCalculation(text) else null }
     fun submit() {
+        if (result != null) return context.copyCalculation(result)
         if (drawer()?.submit(text) == true) state.query = "" else send(text)
     }
 
@@ -242,6 +247,12 @@ internal fun PromptBar(
                 }
             }.padding(start = EdgeGap, top = HomeGap, end = EdgeGap, bottom = EdgeGap),
     ) {
+        if (quick) QuickSearch(runtime, state, text, result) {
+            state.query = ""
+            focusManager.clearFocus()
+            keyboard?.hide()
+            state.closeNow()
+        }
         speech.error?.takeIf { !listening }?.let {
             BasicText(
                 it,
@@ -326,7 +337,8 @@ internal fun PromptBar(
                     },
                 )
                 if (text.isNotEmpty() && !listening) ClearTextButton { state.query = "" }
-                val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
+                val enter = if (result != null) stringResource(R.string.files_copy)
+                    else drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),

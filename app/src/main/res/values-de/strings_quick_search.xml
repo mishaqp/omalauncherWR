@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">taschenlampe</string>
+    <string name="quick_wifi">WLAN</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">lautstärke</string>
+    <string name="quick_dnd">bitte nicht stören</string>
+    <string name="quick_dark">dunkles design</string>
+    <string name="quick_battery">energiesparmodus</string>
+    <string name="quick_display">display</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">standort</string>
+    <string name="quick_launcher">launcher-einstellungen</string>
+    <string name="quick_notifications">benachrichtigungen</string>
+    <string name="quick_copy">ergebnis kopieren</string>
+    <string name="quick_copied">ergebnis kopiert</string>
+    <string name="quick_unavailable">aktion nicht verfügbar</string>
+    <string name="quick_search">schnellaktionen und taschenrechner in der suche</string>
+</resources>

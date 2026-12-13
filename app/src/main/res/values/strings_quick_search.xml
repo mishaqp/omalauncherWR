@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">flashlight</string>
+    <string name="quick_wifi">Wi-Fi</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_volume">volume</string>
+    <string name="quick_dnd">do not disturb</string>
+    <string name="quick_dark">dark theme</string>
+    <string name="quick_battery">battery saver</string>
+    <string name="quick_display">display</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">location</string>
+    <string name="quick_launcher">launcher settings</string>
+    <string name="quick_notifications">notifications</string>
+    <string name="quick_copy">copy result</string>
+    <string name="quick_copied">result copied</string>
+    <string name="quick_unavailable">action unavailable</string>
+    <string name="quick_search">quick actions and calculator in search</string>
+</resources>

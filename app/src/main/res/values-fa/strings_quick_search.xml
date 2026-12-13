@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_flashlight">چراغ‌قوه</string>
+    <string name="quick_wifi">وای‌فای</string>
+    <string name="quick_bluetooth">بلوتوث</string>
+    <string name="quick_volume">میزان صدا</string>
+    <string name="quick_dnd">مزاحم نشوید</string>
+    <string name="quick_dark">طرح زمینه تیره</string>
+    <string name="quick_battery">ذخیره باتری</string>
+    <string name="quick_display">نمایشگر</string>
+    <string name="quick_nfc">NFC</string>
+    <string name="quick_location">مکان</string>
+    <string name="quick_launcher">تنظیمات لانچر</string>
+    <string name="quick_notifications">اعلان‌ها</string>
+    <string name="quick_copy">کپی نتیجه</string>
+    <string name="quick_copied">نتیجه کپی شد</string>
+    <string name="quick_unavailable">این کار در دسترس نیست</string>
+    <string name="quick_search">اقدام‌های سریع و ماشین‌حساب در جستجو</string>
+</resources>

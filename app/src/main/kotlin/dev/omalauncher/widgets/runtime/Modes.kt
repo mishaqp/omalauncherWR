@@ -238,9 +238,13 @@ class Modes(
 
     private fun torchPicked(): Int = prefs.getInt("torch", 0).takeIf { it in 1..torchSteps } ?: torchDefault
 
-    fun torch(arg: Value) {
-        val id = flash ?: return
-        watchTorch()
+    fun torch(arg: Value, unavailable: () -> Unit = {}) {
+        val id = flash ?: return unavailable()
+        try {
+            watchTorch()
+        } catch (_: RuntimeException) {
+            return unavailable()
+        }
         // Registering the torch callback queued its first call on this looper.
         main.post {
             val percent = if (arg is Bool) null else arg.num()
@@ -259,7 +263,10 @@ class Modes(
             // The camera app holding the camera refuses the torch.
             runCatching {
                 if (on && dimmable) cameras.turnOnTorchWithStrengthLevel(id, torchPicked()) else cameras.setTorchMode(id, on)
-            }.onFailure { Log.w("widgets", "torch: ${it.message}") }
+            }.onFailure {
+                Log.w("widgets", "torch: ${it.message}")
+                unavailable()
+            }
         }
     }
 }
