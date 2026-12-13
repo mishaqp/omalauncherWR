@@ -32,6 +32,12 @@ class DesktopStyleTest {
         }
     }
 
+    @Test fun denseHomeGridSurvivesExportAndRestore() {
+        val style = Style().with(Style.COLUMNS, 12).with(Style.ROWS, 20)
+        DesktopStyle.export(files, stage, style)
+        assertEquals(style, DesktopStyle.validate(stage))
+    }
+
     @Test fun preservesVisualsAndWallpaperSelectionWithoutGuestConfigs() {
         val style = Style().with(Style.THEME, "my-theme").with(Style.BACKGROUND, "雪 day.PNG")
             .with(Style.COLUMNS, 8).with(Style.TILE_OPACITY, 0.7).with(Style.STATUS_BAR.background, "#112233")

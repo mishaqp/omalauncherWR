@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">satırlar</string>
+    <string name="grid_rows_kept">Dolu satırlar görünür kalır.</string>
+</resources>

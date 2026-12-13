@@ -194,6 +194,8 @@ fun StyleScreen(
             ChoiceOption(R.string.style_page_turn, listOf(R.string.style_page_turn_flat to "flat", R.string.style_page_turn_curl to "curl"), Style.PAGE_TURN, style)
             Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
+            CountOption(R.string.grid_rows, Style.ROWS, style)
+            if (style.style[Style.ROWS] != 0) OptionHint(stringResource(R.string.grid_rows_kept), Modifier.padding(bottom = 4.dp))
             Flag(R.string.style_pages, R.string.style_pages_one, R.string.style_pages_auto, style, Style.FORCE_SINGLE_PAGE)
             Flag(R.string.style_cover_screen, R.string.style_cover_upright, R.string.style_cover_turned, style, Style.COVER_SCREEN)
             Flag(R.string.style_unfolded, R.string.style_unfolded_own, R.string.style_unfolded_pages, style, Style.UNFOLDED_LAYOUT)
@@ -1009,8 +1011,16 @@ private fun CountOption(
     setting: Setting.Count,
     style: StyleStore,
 ) {
-    val counts = setting.range.toList()
-    StyleOption(label, counts.map(Int::toString), counts.indexOf(style.style[setting])) { i -> style.update { it.with(setting, counts[i]) } }
+    val selected = style.style[setting]
+    val auto = stringResource(R.string.style_pages_auto)
+    val display = { count: Int -> if (count == 0 && setting.zeroIsAuto) auto else count.toString() }
+    DropdownOption(
+        stringResource(label),
+        value = { BasicText(display(selected), style = Mono.copy(color = Palette.foreground)) },
+    ) { close ->
+        val counts = if (setting.zeroIsAuto) listOf(0) + setting.range else setting.range.toList()
+        ChoicePopup(counts, selected, BelowAnchorStart, onDismiss = close, onPick = { count -> style.update { it.with(setting, count) } }, label = display)
+    }
 }
 
 @Composable

@@ -22,6 +22,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.zIndex
+import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
@@ -87,26 +89,33 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.frame
 
 @Immutable
-private class Grid(
+internal class Grid(
     val width: Int,
-    height: Int,
-    val gap: Int,
+    val height: Int,
+    requestedGap: Int,
     val pad: GridPad,
     val cols: Int,
     val turned: Boolean = false,
     portraitRows: Int? = null,
     used: Int = 0,
     val per: Int = 1,
+    requestedRows: Int = 0,
 ) {
-    val height = height
-
-    private val across = width - pad.left - pad.right + gap
-    private val down = height - pad.top - pad.bottom + gap
-
-    val rows = maxOf(if (turned) portraitRows ?: squareRows(down, across, cols) else squareRows(across, down, cols), used)
-
-    val cellW = across / (if (turned) rows else cols).toFloat()
-    val cellH = down / (if (turned) cols else rows).toFloat()
+    private val across = (width - pad.left - pad.right).coerceAtLeast(1)
+    private val down = (height - pad.top - pad.bottom).coerceAtLeast(1)
+    private val preferredRows =
+        when {
+            requestedRows != 0 -> requestedRows
+            turned -> portraitRows ?: squareRows(down + requestedGap, across + requestedGap, cols)
+            else -> squareRows(across + requestedGap, down + requestedGap, cols)
+        }
+    val rows = maxOf(used, preferredRows)
+    private val horizontal = if (turned) rows else cols
+    private val vertical = if (turned) cols else rows
+    val gap = minOf(requestedGap, across / (2 * horizontal - 1), down / (2 * vertical - 1))
+    val cellW = (across + gap) / horizontal.toFloat()
+    val cellH = (down + gap) / vertical.toFloat()
+    val widgetGrid = WidgetGrid(cols, rows, cellW, cellH, gap, turned)
 
     fun rect(c: Cell) =
         if (turned) {
@@ -151,8 +160,6 @@ private class Grid(
         cell: Float,
     ) = ((px - start + gap / 2f) / cell).roundToInt()
 
-    fun edges(e: Edges) = if (turned) Edges(left = e.top, top = e.left, right = e.bottom, bottom = e.right) else e
-
     fun side(p: Offset) = (p.x / width).toInt().coerceIn(0, per - 1)
 
     fun local(
@@ -165,6 +172,14 @@ private class Grid(
         side: Int,
     ) = r.translate(side * width, 0)
 }
+
+internal fun occupiedRows(item: HomeItem, cell: Cell?): Int =
+    when {
+        item.isFace -> 0
+        cell != null -> if (item.resizable) cell.bottom else cell.y + 1
+        item is AndroidWidgetItem -> item.size.second
+        else -> 0
+    }
 
 private fun squareRows(
     short: Int,
@@ -191,6 +206,8 @@ internal data class GridPad(
 )
 
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
+
+private fun Grid.edges(e: Edges) = if (turned) Edges(left = e.top, top = e.left, right = e.bottom, bottom = e.right) else e
 
 private data class Edges(
     val left: Boolean,
@@ -343,21 +360,23 @@ internal fun HomeGrid(
         val window = LocalWindowInfo.current.containerSize
         val windowSize = "${minOf(window.width, window.height)}x${maxOf(window.width, window.height)}"
         val used by remember(slots, itemsOn, layout) {
-            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> layout.cell(item.key)?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0 } ?: 0 }
+            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> occupiedRows(item, layout.cell(item.key)) } ?: 0 }
         }
         val cols = layout.columns
+        val requestedRows = if (layout.screen.ownColumns) 0 else LauncherStyle.style[Style.ROWS]
         val grid =
-            remember(width, height, gap, pad, cols, turned, windowSize, used, per) {
-                Grid(width, height, gap, pad, cols, turned, if (turned) layout.portraitRows(windowSize) else null, used, per)
+            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows) {
+                val portrait = if (turned && requestedRows == 0) layout.portraitRows(windowSize) else null
+                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows)
             }
         val wide =
             remember(grid, constraints.maxWidth) {
-                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, if (turned) layout.portraitRows(windowSize) else null, grid.rows)
+                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows)
             }
-        if (!turned) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
+        if (!turned && requestedRows == 0) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
         SideEffect {
-            widgetState.widgetGrid = WidgetGrid(grid.cols, grid.rows, grid.cellW, grid.cellH, gap, turned)
-            layout.geometry = Triple(grid.cellW, grid.cellH, gap)
+            widgetState.widgetGrid = grid.widgetGrid
+            layout.geometry = Triple(grid.cellW, grid.cellH, grid.gap)
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
         }
@@ -395,7 +414,7 @@ internal fun HomeGrid(
             arrange.folder,
             motionOff,
             find = { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } },
-            geometry = { folder -> FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, gap, folder.apps.size, density, pad) },
+            geometry = { folder -> FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, grid.gap, folder.apps.size, density, pad) },
         )
         val currentSheet by rememberUpdatedState(sheet)
         Box(

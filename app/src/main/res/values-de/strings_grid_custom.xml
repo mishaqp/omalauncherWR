@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">zeilen</string>
+    <string name="grid_rows_kept">Belegte Zeilen bleiben sichtbar.</string>
+</resources>

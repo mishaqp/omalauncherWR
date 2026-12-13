@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">рядки</string>
+    <string name="grid_rows_kept">Зайняті рядки залишаться видимими.</string>
+</resources>

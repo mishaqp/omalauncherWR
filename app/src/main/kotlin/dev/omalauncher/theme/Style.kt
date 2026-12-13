@@ -47,10 +47,15 @@ sealed class Setting<T>(
         default: Int,
         val range: IntRange,
         doc: String,
+        val zeroIsAuto: Boolean = false,
     ) : Setting<Int>(key, default, doc) {
         override fun decode(value: Any): Int {
             val v = value as? Double
-            require(v != null && v == Math.rint(v) && v.toInt() in range) { "takes a whole number from ${range.first} to ${range.last}" }
+            if (zeroIsAuto && v == 0.0) return 0
+            require(v != null && v == Math.rint(v) && v.toInt() in range) {
+                val choices = "a whole number from ${range.first} to ${range.last}"
+                if (zeroIsAuto) "takes 0 or $choices" else "takes $choices"
+            }
             return v.toInt()
         }
     }
@@ -179,7 +184,8 @@ class Style(
         val PARALLAX = Setting.Flag("home.parallax", true, "The wallpaper slides a little as home's pages are swiped, the Android wallpaper too; false holds it still, centered.")
         val PAGE_TURN = Setting.Choice("home.page-turn", "flat", listOf("flat", "curl"), "How home's pages turn when swiped: \"flat\" slides them across, \"curl\" bends the sheet over a spine.")
         val HOME_PAGE = Setting.Count("home.home-page", 1, -99..99, "The page home opens on and Home returns to: 1 is the first page of tiles, 0 the face left of it, -1 the one left of that. A number with no page of its own takes the first page after it, or the last page when it is past them all.")
-        val COLUMNS = Setting.Count("home.columns", 6, 4..9, "Columns of home's grid. Fewer make bigger cells, and apps show their names under their icons once a cell is tall enough.")
+        val COLUMNS = Setting.Count("home.columns", 6, 4..12, "Columns of home's grid (4 to 12). Fewer make bigger cells, and apps show their names under their icons once a cell is tall enough.")
+        val ROWS = Setting.Count("home.rows", 0, 4..20, "Rows on the main grid (4 to 20, or 0 for automatic). Occupied rows are always kept.", zeroIsAuto = true)
         val FORCE_SINGLE_PAGE =
             Setting.Flag(
                 "home.single-page",
@@ -329,7 +335,7 @@ object StyleFile {
 
     val ALL: List<Setting<*>> =
         with(Style) {
-            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
+            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, ROWS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, SHORTCUT_GRADIENT, GRADIENT_TOP, GRADIENT_BOTTOM, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON) + GESTURES
         }

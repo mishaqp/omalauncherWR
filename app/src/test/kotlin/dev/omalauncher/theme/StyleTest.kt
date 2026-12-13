@@ -160,15 +160,37 @@ class StyleTest {
         assertEquals(2, StyleFile.decode(mapOf("widgets.border" to "none", "widgets.border-focused" to "none")).problems.size)
     }
 
-    @Test fun columnsAreAWholeNumberFromFourToNine() {
+    @Test fun columnsAreAWholeNumberFromFourToTwelve() {
         assertEquals(6, Style()[Style.COLUMNS])
         val five = Toml.parse("[home]\ncolumns = 5\n")
         assertEquals(5, StyleFile.decode(five).style[Style.COLUMNS])
         assertEquals("version = 1\n\n[home]\ncolumns = 5\n", Toml.write(StyleFile.encode(five, Style().with(Style.COLUMNS, 5)), ""))
-        for (bad in listOf(5.5, 3.0, 10.0)) {
+        for (count in 4..12) {
+            assertEquals(count, StyleFile.decode(mapOf("home.columns" to count.toDouble())).style[Style.COLUMNS])
+        }
+        for (bad in listOf(5.5, 3.0, 13.0)) {
             val decoded = StyleFile.decode(mapOf("home.columns" to bad), Style().with(Style.COLUMNS, 5))
             assertEquals(5, decoded.style[Style.COLUMNS])
-            assertEquals(listOf("home.columns: takes a whole number from 4 to 9; keeping 5"), decoded.problems)
+            assertEquals(listOf("home.columns: takes a whole number from 4 to 12; keeping 5"), decoded.problems)
+        }
+    }
+
+    @Test fun rowsDefaultToAutoAndKeepTheLastValidCountOnBadInput() {
+        val old = StyleFile.decode(Toml.parse("[home]\ncolumns = 9\n")).style
+        assertEquals(0, old[Style.ROWS])
+        val selected = old.with(Style.ROWS, 12)
+        for (bad in listOf(-1.0, 1.0, 2.0, 3.0, 4.5, 21.0, "4")) {
+            val result = StyleFile.decode(mapOf("home.rows" to bad), selected)
+            assertEquals(12, result.style[Style.ROWS])
+            assertEquals(1, result.problems.size)
+        }
+        for (rows in listOf(0) + (4..20)) {
+            val result = StyleFile.decode(mapOf("home.rows" to rows.toDouble()), selected)
+            assertTrue(result.problems.isEmpty())
+            assertEquals(rows, result.style[Style.ROWS])
+            val table = StyleFile.encode(mapOf("home.rows" to 12.0), result.style)
+            assertEquals(rows != 0, "home.rows" in table)
+            assertEquals(rows, StyleFile.decode(Toml.parse(Toml.write(table, ""))).style[Style.ROWS])
         }
     }
 

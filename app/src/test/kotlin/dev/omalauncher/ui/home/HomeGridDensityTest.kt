@@ -1,0 +1,58 @@
+package dev.omalauncher.ui.home
+
+import dev.omalauncher.widgets.AndroidWidgetItem
+import dev.omalauncher.widgets.Cell
+import dev.omalauncher.widgets.Shortcut
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HomeGridDensityTest {
+    private val none = GridPad(0, 0, 0, 0)
+
+    @Test fun automaticRowsStillUseTheOldSquareCellsAndPortraitCache() {
+        val grid = Grid(360, 720, 8, none, 6)
+        assertEquals(11, grid.rows)
+        assertEquals(368f / 6, grid.cellW, 0.001f)
+        assertEquals(728f / 11, grid.cellH, 0.001f)
+        assertEquals(8, grid.gap)
+        assertEquals(11, Grid(660, 360, 8, none, 6, turned = true, portraitRows = grid.rows).rows)
+        assertEquals(14, Grid(660, 360, 8, none, 6, turned = true, portraitRows = grid.rows, requestedRows = 14).rows)
+    }
+
+    @Test fun fewerRowsNeverClipOrRelocateAPreviouslyPlacedAndroidWidget() {
+        val widget = AndroidWidgetItem("widget", "app/.Clock", 0L, 3, 3 to 4, 2 to 2)
+        val cell = Cell(2, 8, 3, 4)
+        val used = occupiedRows(widget, cell)
+        val grid = Grid(360, 720, 6, none, 6, used = used, requestedRows = 4)
+        assertEquals(12, grid.rows)
+        assertEquals(cell, grid.fit(cell, widget))
+        assertEquals(720, grid.rect(widget, cell).bottom)
+        assertEquals(12, grid.widgetGrid.rows)
+        val turned = Grid(720, 360, 6, none, 6, turned = true, used = cell.bottom, requestedRows = 4)
+        assertEquals(cell, turned.fit(cell, widget))
+        assertEquals(grid.rect(cell).height, turned.rect(cell).width)
+        assertEquals(grid.rect(cell).width, turned.rect(cell).height)
+    }
+
+    @Test fun restoringAWidgetReservesItsHeightButOldShortcutsOnlyUseOneRow() {
+        val widget = AndroidWidgetItem("widget", "app/.Clock", 0L, 3, 3 to 7, 2 to 2)
+        assertEquals(7, occupiedRows(widget, null))
+        assertEquals(3, occupiedRows(Shortcut("shortcut", 1, "Clock"), Cell(2, 2, 2, 7)))
+    }
+
+    @Test fun tightGridsClampGapsAndReportTheSameGeometryToAndroidWidgets() {
+        val pad = GridPad(48, 48, 48, 48)
+        for (turned in listOf(false, true)) {
+            val grid = Grid(320, 500, 24, pad, 12, turned = turned, requestedRows = 20)
+            assertTrue(grid.gap in 1 until 24)
+            assertEquals(grid.gap, grid.widgetGrid.gap)
+            assertEquals(grid.cellW, grid.widgetGrid.cellW, 0f)
+            assertEquals(grid.cellH, grid.widgetGrid.cellH, 0f)
+            val last = grid.rect(Cell(11, 19, 1, 1))
+            assertTrue(last.width > 0 && last.height > 0)
+            assertEquals(320 - 48, last.right)
+            assertEquals(500 - 48, last.bottom)
+        }
+    }
+}

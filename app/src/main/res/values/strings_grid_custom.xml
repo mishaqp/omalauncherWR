@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">rows</string>
+    <string name="grid_rows_kept">Rows already in use stay visible.</string>
+</resources>

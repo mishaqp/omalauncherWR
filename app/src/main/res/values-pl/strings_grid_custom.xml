@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">wiersze</string>
+    <string name="grid_rows_kept">Zajęte wiersze pozostaną widoczne.</string>
+</resources>

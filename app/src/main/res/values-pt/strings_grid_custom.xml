@@ -1,0 +1,4 @@
+<resources>
+    <string name="grid_rows">linhas</string>
+    <string name="grid_rows_kept">As linhas ocupadas continuam visíveis.</string>
+</resources>
