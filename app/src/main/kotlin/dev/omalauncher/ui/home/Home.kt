@@ -437,7 +437,7 @@ fun HomeScreen(
             }
         val doubleTapChoice = runtime.gestures.doubleTap
         fun focusStrip() = !faceShowing && !terminals.typing && !state.homeOverlay &&
-            (side != null || runtime.dockActive || LauncherStyle.recentApps) && state.stripEntry.requestFocus()
+            (side != null || runtime.hasHomeStrip) && state.stripEntry.requestFocus()
         val doubleTap = remember(runtime, state, doubleTapChoice) { runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) } }
         LeftToRight {
         HomeGrid(
@@ -514,7 +514,7 @@ fun HomeScreen(
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
             room = (if (side == null) homeStripRoom(runtime, vertical = false) else 0.dp) +
-                (if (runtime.nowOptions?.home == true) STUDIO_NOW.dp else 0.dp),
+                homeNowRoom(runtime),
             turned = turned,
             side = side,
             per = per,

@@ -226,6 +226,7 @@ private fun DesktopScreen(
                     state.closeNow()
                     state.sharing = spec
                 },
+                openFolder = { index -> state.dockFolder = index },
                 removeOwl = { spec -> if (state.removingOwl == null) state.removingOwl = spec },
             )
         }
@@ -263,14 +264,14 @@ private fun DesktopScreen(
     val side = homeSide()
     val railShown = side != null && !panelShown
     if (side != null && railShown && !runtime.terminals.typing) {
-        if (runtime.nowOptions?.home == true) {
+        if (runtime.hasNowBar) {
             val width = sideWidth(runtime)
             Box(
                 Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding()
                     .absolutePadding(left = if (side == HomeSide.Left) width else 0.dp, right = if (side == HomeSide.Right) width else 0.dp),
                 contentAlignment = Alignment.BottomCenter,
             ) {
-                NowStrip(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                HomeNowBar(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
             }
         }
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
@@ -310,17 +311,17 @@ private fun DesktopScreen(
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
                     val showStrips = side == null && !drawerOpen && (!panelShown || !state.faceShowing)
                     if (showStrips) Column(Modifier.leavesWith(state, panelShown)) {
-                        if (runtime.nowOptions?.home == true) {
-                            NowStrip(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                        if (runtime.hasNowBar) {
+                            HomeNowBar(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                         }
                         // Compose's focus search doesn't go between the strip and home's tiles.
-                        if (runtime.dockActive || LauncherStyle.recentApps) {
+                        if (runtime.hasHomeStrip) {
                             val strip = Modifier
                                 .homeSwipe(runtime, state, enabled = !locked)
                                 .lockedTaps(locked)
                                 .focusRequester(state.stripEntry)
                                 .focusGroup()
-                            if (runtime.dockActive) FavoriteDock(runtime, state, strip)
+                            if (runtime.useNativeDock) FavoriteDock(runtime, state, strip)
                             else RecentStrip(runtime, strip, home = state.homeEntry)
                         }
                     }

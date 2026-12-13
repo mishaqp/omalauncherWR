@@ -207,7 +207,7 @@ internal fun sideWidth(runtime: Runtime): Dp {
     val strip = homeStripRoom(runtime, vertical = true)
     return with(LocalDensity.current) {
         val gap = HomeGap.roundToPx()
-        ((if (runtime.dockActive || LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
+        ((if (runtime.hasHomeStrip) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
     }
 }
 
@@ -223,11 +223,11 @@ internal fun SideRail(
         modifier.fillMaxHeight().padding(vertical = EdgeGap),
         horizontalArrangement = if (side == HomeSide.Left) Arrangement.Start else Arrangement.End,
     ) {
-        val alone = !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val alone = runtime.widgets.customBars.dock == null && !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
         val strip = @Composable {
-            if (runtime.dockActive) {
+            if (runtime.useNativeDock) {
                 FavoriteDock(runtime, state, Modifier.focusRequester(state.stripEntry).focusGroup(), vertical = true)
-            } else if (LauncherStyle.recentApps) {
+            } else if (runtime.hasHomeStrip) {
                 RecentStrip(
                     runtime,
                     if (alone) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup(),

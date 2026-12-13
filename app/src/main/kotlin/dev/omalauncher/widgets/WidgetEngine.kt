@@ -288,6 +288,16 @@ class WidgetEngine(
 
     fun stripInstance(): WidgetInstance? = stripSpec()?.let(::instance)
 
+    internal val customBars by derivedStateOf {
+        homePanels(activePage, itemsOn(activePage).any { it.isFace }) { name ->
+            instances[name]?.takeIf { it.program.kind == OwlKind.Strip && missing[name].isNullOrEmpty() }
+        }
+    }
+
+    internal var nowHeight by mutableIntStateOf(-1)
+    internal var dockHeight by mutableIntStateOf(-1)
+    internal var dockWidth by mutableIntStateOf(-1)
+
     var stripVertical by mutableStateOf(false)
 
     private val stripPrefs = LauncherData.prefs(context)
@@ -513,7 +523,7 @@ class WidgetEngine(
     }
 
     private fun forget(fileName: String) {
-        layout.remove(fileName)
+        if (homePanelKind(fileName) == null) layout.remove(fileName)
         File(stateDir, "$fileName.json").delete()
         File(stateDir, "$fileName.secret").delete()
         File(pickedDir, fileName).deleteRecursively()
@@ -698,7 +708,7 @@ class WidgetEngine(
             val inst =
                 WidgetInstance(
                     program,
-                    services,
+                    homePanelKind(name)?.let(services::forHomePanel) ?: services,
                     { message -> writeError(spec.file, message, append = true) },
                     File(stateDir, "$name.json"),
                     File(stateDir, "$name.secret"),
@@ -941,7 +951,12 @@ class WidgetEngine(
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
-        if (spec.kind == OwlKind.Strip) return !runtime.dockActive && LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+        if (spec.kind == OwlKind.Strip) {
+            val bars = customBars
+            val inst = instance(spec) ?: return false
+            if (bars.now === inst || bars.dock === inst) return true
+            return bars.dock == null && !runtime.dockActive && LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+        }
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
         if (!onHome(spec)) return false
@@ -962,6 +977,9 @@ class WidgetEngine(
         hashes[file.name] = hash
         return try {
             val p = Compiler.compile(text)
+            if (homePanelKind(file.name) != null && p.kind != OwlKind.Strip) {
+                return broken(file, previous, stamp, "OML home bars require a strip file", hash, OwlKind.Strip)
+            }
             writeError(file, null)
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
@@ -984,7 +1002,8 @@ class WidgetEngine(
     ): WidgetSpec {
         writeError(file, error)
         writeCheck(file, hash, "error")
-        return WidgetSpec(file, file.nameWithoutExtension, previous?.page ?: layout.pageOn(file.name, if (kind == OwlKind.Face) FACE_PAGE else 1), previous?.order ?: 999, null, error, previous?.size, previous?.minSize ?: (1 to 1), stamp, kind)
+        val actual = if (homePanelKind(file.name) != null) OwlKind.Strip else kind
+        return WidgetSpec(file, file.nameWithoutExtension, previous?.page ?: layout.pageOn(file.name, if (actual == OwlKind.Face) FACE_PAGE else 1), previous?.order ?: 999, null, error, previous?.size, previous?.minSize ?: (1 to 1), stamp, actual)
     }
 
     /** Error files are written in order: a clear must never land after the error that follows it. */

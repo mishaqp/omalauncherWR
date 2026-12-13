@@ -81,6 +81,7 @@ import dev.omalauncher.ui.home.AppHandlers
 import dev.omalauncher.ui.home.ShortcutMenu
 import dev.omalauncher.ui.home.initials
 import dev.omalauncher.ui.home.AppHit
+import dev.omalauncher.ui.home.resolveStudioApp
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.home.act
 import dev.omalauncher.ui.home.actionWords
@@ -153,6 +154,7 @@ private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 private const val DRAWER_EVERY_MS = 200L
 
 private const val STRIP_APPS = 20
+private const val FOLDER_PREFIX = "oml-folder:"
 
 private const val MAX_OFFERED = 64
 
@@ -498,7 +500,7 @@ class WidgetServices(
     private fun appValue(
         hit: AppHit,
         voice: Boolean,
-    ): Value {
+    ): Obj {
         val dot = hit.hasDot
         val tone = appIconOf(runtime, hit.key, false)?.let(::toneOfIconAt32px)
         return Obj(
@@ -525,13 +527,58 @@ class WidgetServices(
         )
     }
 
-    private fun strip(): Value {
-        val apps = if (runtime.appsListed) recentApps(runtime, STRIP_APPS) else emptyList()
+    internal fun forHomePanel(slot: PanelKind): Services = object : Services by this {
+        override fun android(name: String): Value =
+            if (name == "strip") strip(slot) else this@WidgetServices.android(name)
+
+        override fun androidUpdates(name: String): Flow<Value>? =
+            if (name == "strip") snapshotFlow { strip(slot) } else this@WidgetServices.androidUpdates(name)
+
+        override fun act(name: String, args: List<Value>, done: () -> Unit) {
+            val key = args.firstOrNull()?.textOrNull()
+            if (name == "open" && key != null && key.startsWith(FOLDER_PREFIX)) {
+                val dock = runtime.dockRecord?.current
+                if (dock != null && dock.active) {
+                    val index = dock.items.indexOfFirst { it.folder && FOLDER_PREFIX + it.keys.first() == key }
+                    if (index >= 0) appHandlers?.openFolder?.invoke(index)
+                }
+                done()
+            } else {
+                this@WidgetServices.act(name, args, done)
+            }
+        }
+    }
+
+    private fun favoriteValues(voice: Boolean): List<Value> {
+        val dock = runtime.dockRecord?.current?.takeIf { it.active } ?: return emptyList()
+        return dock.items.mapNotNull { item ->
+            val hit = item.keys.firstNotNullOfOrNull(runtime::resolveStudioApp) ?: return@mapNotNull null
+            val app = appValue(hit, voice)
+            if (!item.folder) app else Obj(
+                app.fields + mapOf(
+                    "key" to Str(FOLDER_PREFIX + item.keys.first()),
+                    "name" to Str(item.title),
+                    "label" to Str(item.title),
+                    "initials" to Str(initials(item.title)),
+                    "kind" to Str("folder"),
+                    "actions" to Lst(emptyList()),
+                    "paused" to bool(false),
+                    "hasIcon" to bool(false),
+                ),
+            )
+        }
+    }
+
+    private fun strip(slot: PanelKind? = null): Value {
         val voice = runtime.voice.canTalk
+        val favorites = if (slot == PanelKind.DOCK || slot == PanelKind.COMBINED) favoriteValues(voice) else emptyList()
+        val apps = favorites.ifEmpty {
+            if (runtime.appsListed) recentApps(runtime, STRIP_APPS).map { appValue(it, voice) } else emptyList()
+        }
         return Obj(
             mapOf(
-                "apps" to Lst(apps.map { appValue(it, voice) }),
-                "vertical" to bool(runtime.widgets.stripVertical),
+                "apps" to Lst(apps),
+                "vertical" to bool(slot != PanelKind.NOW && runtime.widgets.stripVertical),
                 "monochrome" to bool(LauncherStyle.monochromeIcons),
                 "bare" to bool(LauncherStyle.bareAppIcons),
                 "border" to Col(null, LauncherStyle.tileBorder.toArgb()),
