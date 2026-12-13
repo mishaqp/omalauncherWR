@@ -68,6 +68,11 @@ data class FolderEntry(
     val name: String? = null,
 )
 
+internal fun MutableList<Shortcut>.pinIfAbsent(shortcut: Shortcut, screen: Screen): Boolean {
+    if (any { it.key == shortcut.key }) return false
+    return add(if (screen == Screen.MAIN) shortcut else shortcut.copy(page = 1))
+}
+
 /** Folders are saved apart from the apps, so a launcher that predates them still reads its apps (each back on the grid on its own). */
 class Shortcuts(
     context: Context,
@@ -240,13 +245,9 @@ class Shortcuts(
     private fun keyOf(shortcut: AndroidShortcut) = "shortcut:" + shortcut.key
 
     private fun add(shortcut: Shortcut) {
-        items.removeAll { it.key == shortcut.key }
-        if (layout.screen == Screen.MAIN) {
-            items += shortcut
-        } else {
-            items += shortcut.copy(page = 1)
-            layout.setPage(shortcut.key, shortcut.page)
-        }
+        val screen = layout.screen
+        if (!items.pinIfAbsent(shortcut, screen)) return
+        if (screen != Screen.MAIN) layout.setPage(shortcut.key, shortcut.page, screen)
         tidy()
         save()
     }
