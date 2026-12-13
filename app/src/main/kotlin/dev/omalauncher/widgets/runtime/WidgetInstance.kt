@@ -785,6 +785,10 @@ class WidgetInstance(
             if (g !is Global.Source) return@forEachIndexed
             jobs +=
                 scope.launch {
+                    if (g.kind == "file" && g.optional) {
+                        observeOptionalFile(slot, g, active)
+                        return@launch
+                    }
                     var last: Value? = null
                     var lastAsked: List<Value>? = null
                     var lastAt = 0L
@@ -792,7 +796,7 @@ class WidgetInstance(
                     var due = true
                     while (isActive) {
                         snapshotFlow { active() }.first { it }
-                        if (g.optional && g.kind != "file" && !linux()) {
+                        if (g.optional && !linux()) {
                             write(slot, Null)
                             snapshotFlow { linux() }.first { it }
                             continue
@@ -824,29 +828,7 @@ class WidgetInstance(
                                 if (ended) delay(5000)
                             }
                             "ws" -> untilPaused(active, g) { listen(slot, g) }
-                            "file" ->
-                                untilPaused(active, g) {
-                                    snapshotFlow {
-                                        when {
-                                            !g.optional || linux() -> FileSource.Guest
-                                            localFilesWhenStopped() && g.arg?.const is Str -> FileSource.Local
-                                            else -> FileSource.Off
-                                        }
-                                    }.collectLatest { source ->
-                                        if (source == FileSource.Guest) {
-                                            snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
-                                                if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
-                                            }
-                                        } else {
-                                            write(slot, Null)
-                                            if (source == FileSource.Local) {
-                                                services.localFileUpdates((g.arg!!.const as Str).v)?.collect { text ->
-                                                    if (text == null) write(slot, Null) else set(slot, g, text)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            "file" -> untilPaused(active, g) { watchGuestFile(slot, g) }
                             else -> {
                                 if (g.arg?.const == Null) {
                                     paused[slot] = true
@@ -891,6 +873,43 @@ class WidgetInstance(
     }
 
     private enum class FileSource { Guest, Local, Off }
+
+    private suspend fun watchGuestFile(slot: Int, g: Global.Source) {
+        snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
+            if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
+        }
+    }
+
+    private suspend fun observeOptionalFile(slot: Int, g: Global.Source, active: () -> Boolean) {
+        val path = (g.arg?.const as? Str)?.v
+        var previous = FileSource.Guest
+        snapshotFlow {
+            val source =
+                when {
+                    linux() -> FileSource.Guest
+                    path != null && localFilesWhenStopped() -> FileSource.Local
+                    else -> FileSource.Off
+                }
+            source to (source != FileSource.Off && active())
+        }.collectLatest { (source, watching) ->
+            if (previous != source) write(slot, Null)
+            previous = source
+            if (!watching) return@collectLatest
+            try {
+                if (source == FileSource.Guest) {
+                    watchGuestFile(slot, g)
+                } else {
+                    services.localFileUpdates(path!!)?.collect { text ->
+                        if (text == null) write(slot, Null) else set(slot, g, text)
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                write(slot, Null)
+                report("${g.name}: ${e.message ?: e}")
+            }
+        }
+    }
 
     private suspend fun untilPaused(
         active: () -> Boolean,

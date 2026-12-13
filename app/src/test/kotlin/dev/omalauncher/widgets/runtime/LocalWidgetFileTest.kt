@@ -10,10 +10,10 @@ import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Str
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.yield
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +103,22 @@ class LocalWidgetFileTest {
         }
     }
 
+    private suspend fun expectSlot(inst: WidgetInstance, slot: Int, text: String?) {
+        val changes = Channel<Unit>(Channel.CONFLATED)
+        val observer = Snapshot.registerGlobalWriteObserver { changes.trySend(Unit) }
+        try {
+            withTimeout(3000) {
+                Snapshot.sendApplyNotifications()
+                while (inst.read(slot) != (text?.let(::Str) ?: Null)) {
+                    changes.receive()
+                    Snapshot.sendApplyNotifications()
+                }
+            }
+        } finally {
+            observer.dispose()
+        }
+    }
+
     @Test fun defaultsAndComputedPathsStayOffWhileStopped() = runBlocking {
         for (dynamic in listOf(false, true)) {
             val argument = if (dynamic) "location" else "\"$path\""
@@ -115,9 +131,7 @@ class LocalWidgetFileTest {
             inst.write(slot, Str("stale"))
             inst.start(this) { true }
             try {
-                withTimeout(3000) {
-                    while (inst.read(slot) != Null) yield()
-                }
+                expectSlot(inst, slot, null)
                 assertTrue(calls.isEmpty())
             } finally {
                 inst.stop()
@@ -130,12 +144,7 @@ class LocalWidgetFileTest {
         val setting = mutableStateOf(true)
         val program = Compiler.compile("widget {\n meta { owl: 12 }\n source note = file(\"$path\") optional\n Text { text: note } }")
         val inst = WidgetInstance(program, services, { error(it) }, linux = { linux.value }, localFilesWhenStopped = { setting.value })
-        suspend fun expect(value: String?) {
-            Snapshot.sendApplyNotifications()
-            withTimeout(3000) {
-                while (inst.read(0) != (value?.let(::Str) ?: Null)) yield()
-            }
-        }
+        suspend fun expect(value: String?) = expectSlot(inst, 0, value)
         inst.start(this) { true }
         try {
             expect("from local")
@@ -147,6 +156,79 @@ class LocalWidgetFileTest {
             linux.value = false
             expect("from local")
             assertEquals(listOf("local", "guest", "local"), calls)
+        } finally {
+            inst.stop()
+        }
+    }
+
+    @Test fun requiredFileAlwaysUsesTheGuestReader() = runBlocking {
+        val program = Compiler.compile("widget {\n meta { owl: 5 }\n source note = file(\"$path\")\n Text { text: note } }")
+        val inst = WidgetInstance(program, services, { error(it) }, linux = { false }, localFilesWhenStopped = { true })
+        inst.start(this) { true }
+        try {
+            expectSlot(inst, 0, "from guest")
+            assertEquals(listOf("guest"), calls)
+        } finally {
+            inst.stop()
+        }
+    }
+
+    @Test fun hiddenWidgetLosesAccessImmediatelyAndDoesNotReadAgainUntilVisible() = runBlocking {
+        val visible = mutableStateOf(true)
+        val linux = mutableStateOf(false)
+        val setting = mutableStateOf(true)
+        val program = Compiler.compile("widget {\n meta { owl: 5 }\n source note = file(\"$path\") optional\n Text { text: note } }")
+        val inst = WidgetInstance(program, services, { error(it) }, linux = { linux.value }, localFilesWhenStopped = { setting.value })
+        inst.start(this) { visible.value }
+        try {
+            expectSlot(inst, 0, "from local")
+            visible.value = false
+            setting.value = false
+            expectSlot(inst, 0, null)
+            linux.value = true
+            visible.value = true
+            expectSlot(inst, 0, "from guest")
+            visible.value = false
+            linux.value = false
+            setting.value = true
+            expectSlot(inst, 0, null)
+            assertEquals(listOf("local", "guest"), calls)
+            visible.value = true
+            expectSlot(inst, 0, "from local")
+            assertEquals(listOf("local", "guest", "local"), calls)
+        } finally {
+            inst.stop()
+        }
+    }
+
+    @Test fun resumingTheSameLocalFileNeverPublishesAnIntermediateNull() = runBlocking {
+        val events = Channel<String>(Channel.UNLIMITED)
+        val visible = mutableStateOf(true)
+        lateinit var inst: WidgetInstance
+        val observed = object : Services by services {
+            override fun localFileUpdates(path: String) = flow {
+                events.send(if (inst.read(0) == Null) "empty" else "retained")
+                try {
+                    emit("from local")
+                    awaitCancellation()
+                } finally {
+                    events.trySend("cancelled")
+                }
+            }
+        }
+        val program = Compiler.compile("widget {\n meta { owl: 5 }\n source note = file(\"$path\") optional\n Text { text: note } }")
+        inst = WidgetInstance(program, observed, { error(it) }, linux = { false }, localFilesWhenStopped = { true })
+        inst.start(this) { visible.value }
+        try {
+            withTimeout(3000) {
+                assertEquals("empty", events.receive())
+                visible.value = false
+                Snapshot.sendApplyNotifications()
+                assertEquals("cancelled", events.receive())
+                visible.value = true
+                Snapshot.sendApplyNotifications()
+                assertEquals("retained", events.receive())
+            }
         } finally {
             inst.stop()
         }

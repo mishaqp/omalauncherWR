@@ -175,7 +175,7 @@ widget "kernel" {
 `optional` works on `cmd`, `stream` and `file`. Keep such a widget's commands to base tools
 (coreutils, grep, sed, awk, bash, pacman): `requires` makes a widget need Linux again.
 
-OML users can opt in to reading launcher files while Arch is stopped. The setting is
+OML users can opt in to reading launcher files while Arch is stopped or still starting. The setting is
 `local-files-when-stopped = true` under `[widgets]` in `style.toml`. Only enable it if you trust
 the widgets you keep locally. It is off by default. It excludes bundled, store and shared
 widgets, generated agent and terminal tiles, and Workshop previews.
