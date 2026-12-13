@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -53,5 +54,20 @@ class PagerPagesTest {
     @Test fun homeBeyondThePagesIsTheLastOne() {
         assertEquals(2, homePageIn(listOf(1, 2), 9))
         assertEquals(0, homePageIn(listOf(-1, 0), 1))
+    }
+
+    @Test fun markTheChosenFaceAsHomeEvenWhenItDoesNotCompile() {
+        val home = homePageIn(listOf(-1, 0, 1), 0)
+        assertEquals(
+            listOf(R.string.pages_home, R.string.pages_face, R.string.pages_doesnt_compile),
+            pageLabels(0 == home, face = true, error = true),
+        )
+        assertEquals(emptyList<Int>(), pageLabels(1 == home, face = false, error = false))
+    }
+
+    @Test fun markOnlyThePageThatHomeActuallyOpensWhenTheConfiguredPageIsMissing() {
+        val home = homePageIn(listOf(-1, 0, 3), 1)
+        assertEquals(listOf(R.string.pages_home), pageLabels(3 == home, face = false, error = false))
+        assertEquals(listOf(R.string.pages_face), pageLabels(0 == home, face = true, error = false))
     }
 }

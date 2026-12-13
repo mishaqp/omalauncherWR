@@ -117,7 +117,7 @@
     </plurals>
 
     <string name="pages_title">halaman</string>
-    <string name="pages_intro">Halaman layar utama, dari kiri ke kanan. Seret lewat ≡ untuk memindahkannya, atau dengan keyboard angkat ≡ dengan Enter lalu pindahkan dengan tombol panah. Layar utama terbuka di halaman pertama yang berisi widget atau aplikasi; widget layar penuh sebelumnya berada di sebelah kirinya.</string>
+    <string name="pages_intro">Halaman layar utama, dari kiri ke kanan. Seret lewat ≡ untuk memindahkannya, atau dengan keyboard angkat ≡ dengan Enter lalu pindahkan dengan tombol panah.</string>
     <string name="pages_loading">memuat…</string>
     <string name="pages_remove_named">hapus %1$s?</string>
     <string name="pages_remove_page">hapus halaman ini?</string>

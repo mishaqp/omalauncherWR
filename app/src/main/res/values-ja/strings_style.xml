@@ -117,7 +117,7 @@
     </plurals>
 
     <string name="pages_title">ページ</string>
-    <string name="pages_intro">ホームのページを左から順に並べています。≡ をドラッグすると移動できます。キーボードでは、Enter で ≡ をつかみ、矢印キーで移動します。ホームは、タイルのある最初のページで開きます。それより前にある全画面ウィジェットは、その左側に並びます。</string>
+    <string name="pages_intro">ホームのページを左から順に並べています。≡ をドラッグすると移動できます。キーボードでは、Enter で ≡ をつかみ、矢印キーで移動します。</string>
     <string name="pages_loading">読み込み中…</string>
     <string name="pages_remove_named">%1$s を削除しますか？</string>
     <string name="pages_remove_page">このページを削除しますか？</string>

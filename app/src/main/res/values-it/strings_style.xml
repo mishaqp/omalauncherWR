@@ -119,7 +119,7 @@
     </plurals>
 
     <string name="pages_title">pagine</string>
-    <string name="pages_intro">Le pagine della home, da sinistra a destra. Trascinane una tenendo ≡ per spostarla, oppure con i tasti prendi ≡ con Invio e spostala con le frecce. La home si apre sulla prima pagina con dei riquadri; i widget a schermo intero prima di questa stanno alla sua sinistra.</string>
+    <string name="pages_intro">Le pagine della home, da sinistra a destra. Trascinane una tenendo ≡ per spostarla, oppure con i tasti prendi ≡ con Invio e spostala con le frecce.</string>
     <string name="pages_loading">caricamento…</string>
     <string name="pages_remove_named">rimuovere %1$s?</string>
     <string name="pages_remove_page">rimuovere questa pagina?</string>

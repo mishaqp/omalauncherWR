@@ -118,7 +118,7 @@
     </plurals>
 
     <string name="pages_title">seiten</string>
-    <string name="pages_intro">Die Seiten des Startbildschirms, von links nach rechts. Zieh eine an ≡, um sie zu verschieben, oder nimm ≡ per Tastatur mit Enter auf und verschieb sie mit den Pfeiltasten. Der Startbildschirm öffnet mit der ersten Seite mit Kacheln; Vollbild-Widgets davor liegen links davon.</string>
+    <string name="pages_intro">Die Seiten des Startbildschirms, von links nach rechts. Zieh eine an ≡, um sie zu verschieben, oder nimm ≡ per Tastatur mit Enter auf und verschieb sie mit den Pfeiltasten.</string>
     <string name="pages_loading">lädt…</string>
     <string name="pages_remove_named">%1$s entfernen?</string>
     <string name="pages_remove_page">diese seite entfernen?</string>

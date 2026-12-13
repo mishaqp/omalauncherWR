@@ -119,7 +119,7 @@
     </plurals>
 
     <string name="pages_title">pages</string>
-    <string name="pages_intro">Les pages de l’accueil, de gauche à droite. Fais-en glisser une par ≡ pour la déplacer, ou au clavier, prends ≡ avec Entrée et déplace-la avec les flèches. L’accueil s’ouvre sur la première page avec des tuiles ; les widgets plein écran placés avant sont à sa gauche.</string>
+    <string name="pages_intro">Les pages de l’accueil, de gauche à droite. Fais-en glisser une par ≡ pour la déplacer, ou au clavier, prends ≡ avec Entrée et déplace-la avec les flèches.</string>
     <string name="pages_loading">chargement…</string>
     <string name="pages_remove_named">retirer %1$s ?</string>
     <string name="pages_remove_page">retirer cette page ?</string>

@@ -119,7 +119,7 @@
     </plurals>
 
     <string name="pages_title">páginas</string>
-    <string name="pages_intro">As páginas do início, da esquerda para a direita. Arraste uma por ≡ para movê-la, ou pelo teclado pegue o ≡ com Enter e mova com as setas. O início abre na primeira com blocos; os widgets de tela cheia antes dela ficam à sua esquerda.</string>
+    <string name="pages_intro">As páginas do início, da esquerda para a direita. Arraste uma por ≡ para movê-la, ou pelo teclado pegue o ≡ com Enter e mova com as setas.</string>
     <string name="pages_loading">carregando…</string>
     <string name="pages_remove_named">remover %1$s?</string>
     <string name="pages_remove_page">remover esta página?</string>

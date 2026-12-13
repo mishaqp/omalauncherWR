@@ -144,7 +144,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">pages</string>
-    <string name="pages_intro">Home\'s pages, left to right. Drag one by ≡ to move it, or with keys pick ≡ up with Enter and move it with the arrows. Home opens on the first with tiles; full-screen widgets before it sit left of it.</string>
+    <string name="pages_intro">Home\'s pages, left to right. Drag one by ≡ to move it, or with keys pick ≡ up with Enter and move it with the arrows.</string>
     <string name="pages_loading">loading…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">remove %1$s?</string>

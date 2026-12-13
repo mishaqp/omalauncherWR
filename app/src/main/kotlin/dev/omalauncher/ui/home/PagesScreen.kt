@@ -59,6 +59,7 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
@@ -78,6 +79,7 @@ internal fun PagesScreen(
 ) {
     val engine = runtime.widgets
     val pages = engine.pages
+    val home = homePageIn(pages, LauncherStyle.homePage)
     // One state for good: the handles' gestures outlive compositions.
     var order by remember { mutableStateOf(pages) }
     var dragged by remember { mutableStateOf<Int?>(null) }
@@ -117,7 +119,7 @@ internal fun PagesScreen(
                     }
                     val lifted = dragged == page || grabbed != null && grabbed == pages.indexOf(page)
                     PageRow(
-                        page = page,
+                        home = page == home,
                         items = engine.itemsOn(page),
                         owner = engine.layout.owner(engine.itemsOn(page)) as? WidgetItem,
                         lifted = lifted,
@@ -227,10 +229,16 @@ private fun pageContents(items: List<HomeItem>): String {
     return (widgets + listOfNotNull(appCount)).joinToString(", ").ifEmpty { stringResource(R.string.pages_empty) }
 }
 
+internal fun pageLabels(home: Boolean, face: Boolean, error: Boolean): List<Int> = buildList {
+    if (home) add(R.string.pages_home)
+    if (face) add(R.string.pages_face)
+    if (error) add(R.string.pages_doesnt_compile)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PageRow(
-    page: Int,
+    home: Boolean,
     items: List<HomeItem>,
     owner: WidgetItem?,
     lifted: Boolean,
@@ -254,17 +262,18 @@ private fun PageRow(
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val spec = owner?.spec
-            Row(verticalAlignment = Alignment.Top) {
-                BasicText(spec?.name ?: pageContents(items), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                BasicText(
-                    when {
-                        spec?.error != null -> stringResource(R.string.pages_doesnt_compile)
-                        spec != null -> stringResource(R.string.pages_face)
-                        page == 1 -> stringResource(R.string.pages_home)
-                        else -> ""
-                    },
-                    style = Mono.copy(color = if (spec?.error != null) Palette.red else Palette.muted, fontSize = TextSize.Small),
-                )
+            BasicText(spec?.name ?: pageContents(items), style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (home || spec != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (label in pageLabels(home, spec != null, spec?.error != null)) {
+                        val color = when (label) {
+                            R.string.pages_home -> Palette.accent
+                            R.string.pages_doesnt_compile -> Palette.red
+                            else -> Palette.muted
+                        }
+                        BasicText(stringResource(label), style = Mono.copy(color = color, fontSize = TextSize.Small))
+                    }
+                }
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
