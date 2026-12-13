@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -231,31 +233,42 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
                 colorFilter = ColorFilter.tint(Palette.foreground),
             )
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(80.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(max = 432.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            items(folder.keys, key = { it }) { id ->
-                val app = studioApp(runtime, id)
-                val label = app?.spoken ?: stringResource(R.string.studio_missing)
-                Column(
-                    Modifier.dockAction(runtime, state, label, app?.hasDot == true) {
-                        dismiss()
-                        if (app != null) app.open(runtime) else state.editingDock = true
-                    }.padding(horizontal = 4.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 432.dp)) {
+            val columns = (maxWidth / 80.dp).toInt().coerceIn(1, 4)
+            val rows = ((maxHeight - 78.dp) / 86.dp).toInt().coerceIn(1, 4)
+            val pages = folder.keys.chunked(columns * rows)
+            val pager = rememberPagerState { pages.size }
+            val space = if (pages.size > 1) Modifier.padding(bottom = 22.dp).fillMaxHeight() else Modifier
+            HorizontalPager(pager, Modifier.fillMaxWidth().then(space), verticalAlignment = Alignment.Top) { page ->
+                val pageKeys = pages[page]
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { DockIcon(runtime, app, 42.dp) }
-                    BasicText(
-                        app?.label ?: label, Modifier.clearAndSetSemantics {},
-                        style = Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    items(pageKeys, key = { it }) { id ->
+                        val app = studioApp(runtime, id)
+                        val label = app?.spoken ?: stringResource(R.string.studio_missing)
+                        Column(
+                            Modifier.dockAction(runtime, state, label, app?.hasDot == true) {
+                                dismiss()
+                                if (app != null) app.open(runtime) else state.editingDock = true
+                            }.padding(horizontal = 4.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { DockIcon(runtime, app, 42.dp) }
+                            BasicText(
+                                app?.label ?: label, Modifier.clearAndSetSemantics {},
+                                style = Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) { DockQuickHint(runtime, folder) }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { DockQuickHint(runtime, folder) }
+            if (pages.size > 1) FolderDots(pager, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(22.dp))
         }
     }
 }
