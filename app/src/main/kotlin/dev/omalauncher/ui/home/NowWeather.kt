@@ -48,6 +48,8 @@ internal class NowWeatherClient(
         return searches.get(url) { cities(request(url)) }
     }
 
+    suspend fun refreshDelay(city: NowCity) = forecasts.remaining(city)
+
     suspend fun current(city: NowCity): NowWeather {
         if (city.name.isBlank() || city.name.length > MAX_CITY_NAME || city.name.any { it.isISOControl() } ||
             !validCoordinates(city.latitude, city.longitude)
@@ -141,6 +143,18 @@ private class WeatherCache<K, V : Any>(private val ttl: Long, private val now: (
 
     private val entries = LinkedHashMap<K, Entry<V>>(8, 0.75f, true)
 
+    private fun lifetime(entry: Entry<V>): Long {
+        val saved = entry.saved ?: return 0L
+        val age = now() - saved
+        val limit = if (entry.value == null) MINUTE_MS else ttl
+        return if (age in 0 until limit) limit - age else 0L
+    }
+
+    suspend fun remaining(key: K): Long {
+        val entry = synchronized(entries) { entries[key] } ?: return 0L
+        return entry.lock.withLock { lifetime(entry) }
+    }
+
     suspend fun get(key: K, load: suspend () -> V): V {
         currentCoroutineContext().ensureActive()
         val entry = synchronized(entries) {
@@ -150,10 +164,7 @@ private class WeatherCache<K, V : Any>(private val ttl: Long, private val now: (
             }
         }
         return entry.lock.withLock {
-            entry.saved?.let { saved ->
-                val lifetime = if (entry.value == null) MINUTE_MS else ttl
-                if (now() - saved in 0 until lifetime) return@withLock entry.value ?: throw IOException("Retry later")
-            }
+            if (lifetime(entry) > 0) return@withLock entry.value ?: throw IOException("Retry later")
             val fresh = try {
                 load()
             } catch (cancelled: CancellationException) {

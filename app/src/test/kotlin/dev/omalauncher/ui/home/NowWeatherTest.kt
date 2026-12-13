@@ -144,6 +144,18 @@ class NowWeatherTest {
         assertEquals(3, count.get())
     }
 
+    @Test fun reopeningDoesNotExtendTheForecastLifetime() = runBlocking {
+        val api = client { url -> Reply(url, snow) }
+        api.current(city)
+        time = 1_740_000
+        api.current(city)
+        assertEquals(60_000L, api.refreshDelay(city))
+        time += 60_000
+        assertEquals(0L, api.refreshDelay(city))
+        api.current(city)
+        assertEquals(1_800_000L, api.refreshDelay(city))
+    }
+
     @Test fun errorsThrottleOnlyTheFailedCityAndNeverReturnStaleWeather() = runBlocking {
         val count = AtomicInteger()
         val api = client { url -> Reply(url, snow, if (count.incrementAndGet() == 2) 503 else 200) }
