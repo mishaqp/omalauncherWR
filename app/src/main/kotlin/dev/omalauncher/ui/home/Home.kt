@@ -6,6 +6,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import android.app.WallpaperManager
+import android.os.SystemClock
+import android.view.View
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
@@ -145,6 +147,7 @@ fun HomeScreen(
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
     val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
+    val curl = remember(pager) { PageCurlStage(pager) }
     var showPage by remember { mutableStateOf<Int?>(null) }
     val currentSlots by rememberUpdatedState(slots)
     LaunchedEffect(showPage) {
@@ -273,30 +276,45 @@ fun HomeScreen(
     SideEffect {
         state.faceShowing = faceShowing
         state.statusBarAway = statusBarAway
-        state.homeMoving = { pager.isScrollInProgress }
         state.barShift = { barShift(fullSlots, pager.currentPage + pager.currentPageOffsetFraction) }
+    }
+    DisposableEffect(state, pager, curl, arrange) {
+        state.homeMoving = { pager.isScrollInProgress || curl.turning || arrange.holding || arrange.carry != null || arrange.folder != null }
+        onDispose { state.homeMoving = { false } }
     }
     // Android passes the wallpaper offsets on to our live wallpaper.
     val view = LocalView.current
+    var windowToken by remember(view) { mutableStateOf(view.windowToken) }
     DisposableEffect(engine, view) {
         engine.view = view
-        onDispose { if (engine.view === view) engine.view = null }
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { windowToken = v.windowToken }
+            override fun onViewDetachedFromWindow(v: View) { windowToken = null }
+        }
+        view.addOnAttachStateChangeListener(listener)
+        onDispose {
+            view.removeOnAttachStateChangeListener(listener)
+            if (engine.view === view) engine.view = null
+        }
     }
-    LaunchedEffect(pager, view) {
-        val wallpapers = WallpaperManager.getInstance(view.context)
+    val wallpaperToken = if (runtime.themes.liveWallpaperActive) windowToken else null
+    LaunchedEffect(pager, view, wallpaperToken) {
+        // A live wallpaper just picked starts out centered.
+        val live = wallpaperToken?.let { token ->
+            val wallpapers = WallpaperManager.getInstance(view.context)
+            LiveWallpaperOffsets(
+                setStep = { wallpapers.setWallpaperOffsetSteps(it, 1f) },
+                setOffset = { wallpapers.setWallpaperOffsets(token, it, .5f) },
+            )
+        }
         snapshotFlow {
-            val last = pager.pageCount - 1
-            val offset = if (last <= 0 || !LauncherStyle.parallax) 0.5f else ((pager.currentPage + pager.currentPageOffsetFraction) / last).coerceIn(0f, 1f)
-            // A live wallpaper just picked starts out centered.
-            offset to runtime.themes.liveWallpaperActive
-        }.collect { (offset, live) ->
-            state.wallpaperOffset = offset
-            if (live) {
-                view.windowToken?.let {
-                    wallpapers.setWallpaperOffsetSteps(if (pager.pageCount > 1) 1f / (pager.pageCount - 1) else 1f, 1f)
-                    wallpapers.setWallpaperOffsets(it, offset, 0.5f)
-                }
-            }
+            val pages = pager.pageCount
+            val parallax = pages > 1 && LauncherStyle.parallax
+            val position = if (parallax) pager.currentPage + pager.currentPageOffsetFraction else 0f
+            wallpaperPosition(pages, position, parallax, live != null && parallax && pager.isScrollInProgress)
+        }.collect { position ->
+            state.wallpaperOffset = position.offset
+            if (live != null && view.windowToken === wallpaperToken) live.update(position, SystemClock.uptimeMillis())
         }
     }
     LaunchedEffect(pager.currentPage) { terminals.deactivate() }
@@ -415,6 +433,7 @@ fun HomeScreen(
         LeftToRight {
         HomeGrid(
             pager = pager,
+            curl = curl,
             keepClear = keepClear,
             slots = slots,
             full = ::full,

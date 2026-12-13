@@ -280,6 +280,7 @@ internal fun nearestFirst(
 @Composable
 internal fun HomeGrid(
     pager: PagerState,
+    curl: PageCurlStage,
     keepClear: GridPad,
     slots: List<List<Int>>,
     full: (Int) -> Boolean,
@@ -725,7 +726,6 @@ internal fun HomeGrid(
                         }
                     }
                 }
-                val curl = remember(pager) { PageCurlStage(pager) }
                 curl.on = pagesCurl(LauncherStyle.pageTurn, reducedMotion())
                 curl.isSpread = { index -> (slots.getOrNull(index)?.size ?: 1) == 2 }
                 curl.backColor = Palette.background

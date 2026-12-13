@@ -208,12 +208,13 @@ internal fun PromptBar(
         }
         state.promptRequest = null
     }
-    LaunchedEffect(panelShown) {
+    val inputActive = panelShown && !state.drawerClosingBySwipe
+    LaunchedEffect(inputActive) {
         // Focusing the field can raise the soft keyboard.
-        if (panelShown && !speech.listening) {
+        if (inputActive && !speech.listening) {
             focus.requestFocus()
             if (runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
-        } else if (!panelShown && focused) {
+        } else if (!inputActive && focused) {
             focusManager.clearFocus()
             keyboard?.hide()
         }

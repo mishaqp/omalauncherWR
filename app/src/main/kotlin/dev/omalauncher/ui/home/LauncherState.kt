@@ -93,7 +93,10 @@ class LauncherState {
     ) = composeScope?.launch { drawer.animateTo(target, spring(stiffness = stiffness)) }
         ?: scope.launch { drawer.snapTo(target) }
 
-    fun open() = animate(1f, Spring.StiffnessMediumLow)
+    var drawerClosingBySwipe by mutableStateOf(false)
+        private set
+
+    fun open() = animate(1f, Spring.StiffnessMediumLow).also { drawerClosingBySwipe = false }
 
     fun close() = animate(0f, Spring.StiffnessMedium)
 
@@ -101,6 +104,7 @@ class LauncherState {
     fun closeNow() =
         scope.launch {
             drawer.snapTo(0f)
+            drawerClosingBySwipe = false
             if (pulled != null && pull.targetValue > 0.5f) {
                 pull.snapTo(1f)
             } else {
@@ -115,7 +119,9 @@ class LauncherState {
 
     fun dragBy(fraction: Float) = scope.launch {
         if (fraction != 0f) lastDragUp = fraction > 0
-        drawer.snapTo((drawer.value + fraction).coerceIn(0f, 1f)) }
+        if (fraction > 0f) drawerClosingBySwipe = false
+        drawer.snapTo((drawer.value + fraction).coerceIn(0f, 1f))
+    }
 
     val pull = Animatable(0f)
 
@@ -158,13 +164,12 @@ class LauncherState {
     }
 
     fun settle(velocity: Float) {
-        when {
-            velocity < -800f -> open()
-            velocity > 800f -> close()
-            // Compose sometimes reports 0 velocity for the first gesture after resuming.
-            velocity == 0f && drawer.value > 0.05f -> if (lastDragUp) open() else close()
-            drawer.value > 0.2f -> open()
-            else -> close()
+        // Compose sometimes reports 0 velocity for the first gesture after resuming.
+        if (drawerSettlesOpen(drawer.value, velocity, lastDragUp)) {
+            open()
+        } else {
+            drawerClosingBySwipe = true
+            close()
         }
     }
 }

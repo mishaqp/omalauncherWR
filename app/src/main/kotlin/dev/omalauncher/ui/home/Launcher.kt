@@ -10,8 +10,6 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -41,7 +39,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -257,15 +254,7 @@ private fun DesktopScreen(
                 }
             val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
             // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
-            var drawerKept by remember(drawer) { mutableStateOf(false) }
-            LaunchedEffect(drawer, panelShown) {
-                if (!panelShown) {
-                    delay(DRAWER_AHEAD_MS)
-                    snapshotFlow { state.homeMoving() }.first { !it }
-                }
-                drawerKept = true
-            }
-            if ((panelShown || drawerKept) && drawer != null) {
+            if (drawer != null && rememberDrawerReady(runtime, state, drawer, panelShown)) {
                 val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                 val hidden = remember(state) { { state.drawer.value <= 0.01f } }
                 CompositionLocalProvider(LocalMenuOpened provides release) {
@@ -331,8 +320,6 @@ private fun FileErrors(files: List<Pair<String, List<String>>>) {
 }
 
 private const val MAX_ERRORS = 3
-
-private const val DRAWER_AHEAD_MS = 3_000L
 
 @Composable
 private fun ThemesOverlay(
