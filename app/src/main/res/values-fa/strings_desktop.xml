@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">نسخه کامل شامل صفحه‌ها، پوشه‌ها، نوار برنامه‌ها، Studio، حرکت‌ها، ظاهر، فایل‌های OWL، داده‌های ویجت‌ها و عکس‌هاست. فایل ZIP رمزگذاری نشده است. آن را با دیگران به اشتراک نگذار. مجوزهای Android، لینوکس، Eta و مخزن اطلاعات محرمانه در این نسخه نیستند.</string>
+    <string name="desktop_export">ذخیره نسخه پشتیبان کامل (.zip)</string>
+    <string name="desktop_import">بازیابی نسخه پشتیبان کامل</string>
+    <string name="desktop_confirm">صفحه اصلی جایگزین شود؟</string>
+    <string name="desktop_detail">صفحه‌ها %1$d · فایل‌های OWL %2$d · فایل‌های رسانه‌ای %3$d</string>
+    <string name="desktop_warning">فقط نسخه پشتیبان خودت را که به آن اعتماد داری بازیابی کن. ویجت‌ها می‌توانند کد اجرا کنند. دفعه بعد که OML از ابتدا اجرا شود، صفحه اصلی فعلی جایگزین می‌شود. با نسخه محلی می‌توانی این تغییر را برگردانی. ممکن است لازم باشد برنامه‌های موجود در نسخه را که روی گوشی نیستند دوباره نصب و سنجاق کنی.</string>
+    <string name="desktop_pending">بازیابی در صف است. برای اعمال آن گوشی را راه‌اندازی مجدد کن. ممکن است تغییرات پیش از راه‌اندازی مجدد از دست بروند.</string>
+    <string name="desktop_cancel">لغو بازیابی در صف</string>
+    <string name="desktop_undo">بازیابی صفحه اصلی قبلی</string>
+    <string name="desktop_failed">بازیابی ناموفق بود. فضای خالی و فایل پشتیبان را بررسی کن.</string>
+    <string name="desktop_invalid">نسخه پشتیبان صفحه اصلی نامعتبر یا ناقص است یا پشتیبانی نمی‌شود.</string>
+    <string name="desktop_restored">صفحه اصلی بازیابی شد.</string>
+    <string name="desktop_saved">نسخه کامل ذخیره شد. پیش از فلش کردن گوشی آن را روی دستگاه دیگری کپی کن.</string>
+    <string name="desktop_layout">فقط چیدمان (.json)</string>
+</resources>

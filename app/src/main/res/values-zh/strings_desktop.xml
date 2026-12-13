@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">完整备份包含页面、文件夹、底栏、Studio、手势、外观、OWL 文件、微件数据和照片。ZIP 文件未加密，请勿分享。备份不含 Android 权限、Linux、Eta 和机密存储区。</string>
+    <string name="desktop_export">保存完整备份 (.zip)</string>
+    <string name="desktop_import">恢复完整备份</string>
+    <string name="desktop_confirm">要替换桌面吗？</string>
+    <string name="desktop_detail">%1$d 个页面 · %2$d 个 OWL 文件 · %3$d 个媒体文件</string>
+    <string name="desktop_warning">请仅恢复你自己创建且信任的备份。微件可以执行代码。下次冷启动 OML 时将替换当前桌面。你可以通过本地副本撤销更改。缺失的应用可能需要重新安装并固定到桌面。</string>
+    <string name="desktop_pending">恢复已排入队列。请重启手机以应用。重启前所做的更改可能会丢失。</string>
+    <string name="desktop_cancel">取消待执行的恢复</string>
+    <string name="desktop_undo">恢复之前的桌面</string>
+    <string name="desktop_failed">恢复失败。请检查剩余空间和备份文件。</string>
+    <string name="desktop_invalid">桌面备份无效、不完整或格式不受支持。</string>
+    <string name="desktop_restored">桌面已恢复。</string>
+    <string name="desktop_saved">完整备份已保存。刷机前请将备份复制到其他设备。</string>
+    <string name="desktop_layout">仅布局 (.json)</string>
+</resources>

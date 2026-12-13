@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">完全バックアップにはページ、フォルダ、ドック、Studio、ジェスチャー、外観、OWL ファイル、ウィジェットのデータ、写真が含まれます。ZIP は暗号化されていません。他の人と共有しないでください。Android の権限、Linux、Eta、機密情報の保管領域は対象外です。</string>
+    <string name="desktop_export">完全バックアップを保存 (.zip)</string>
+    <string name="desktop_import">完全バックアップから復元</string>
+    <string name="desktop_confirm">ホーム画面を置き換えますか？</string>
+    <string name="desktop_detail">ページ %1$d 枚 · OWL ファイル %2$d 件 · メディアファイル %3$d 件</string>
+    <string name="desktop_warning">自分で作成した信頼できるバックアップのみ復元してください。ウィジェットはコードを実行できます。次回 OML がコールドスタートすると、現在のホーム画面が置き換わります。端末内のコピーから元に戻せます。見つからないアプリは再インストールし、再度固定する必要がある場合があります。</string>
+    <string name="desktop_pending">復元を予約しました。スマートフォンを再起動すると適用されます。再起動前の変更は失われることがあります。</string>
+    <string name="desktop_cancel">復元の予約を取り消す</string>
+    <string name="desktop_undo">以前のホーム画面に戻す</string>
+    <string name="desktop_failed">復元できませんでした。空き容量とバックアップファイルを確認してください。</string>
+    <string name="desktop_invalid">ホーム画面のバックアップが無効、不完全、または未対応の形式です。</string>
+    <string name="desktop_restored">ホーム画面を復元しました。</string>
+    <string name="desktop_saved">完全バックアップを保存しました。端末のファームウェアを書き換える前に、別のデバイスにコピーしてください。</string>
+    <string name="desktop_layout">配置のみ (.json)</string>
+</resources>

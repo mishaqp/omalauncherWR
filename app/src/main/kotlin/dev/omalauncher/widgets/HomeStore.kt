@@ -2,6 +2,7 @@ package dev.omalauncher.widgets
 
 import android.content.Context
 import androidx.annotation.MainThread
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
@@ -9,6 +10,9 @@ import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** [WidgetLayout] and [Shortcuts] keep their own saved copies for a launcher before layout.toml; the file wins when they differ. */
 @MainThread
@@ -48,7 +52,17 @@ class HomeStore(
 
     suspend fun settle() = synced.settle()
 
-    fun loaded() {
+    fun loaded(scope: CoroutineScope) {
+        val transfer = prefs.getBoolean(TRANSFER, false)
+        if (transfer && !runtime.appsListed) {
+            scope.launch {
+                snapshotFlow { runtime.appsListed }.first { it }
+                open(transfer)
+            }
+        } else open(transfer)
+    }
+
+    private fun open(transfer: Boolean) {
         if (ready) return
         val text = synced.open()
         ready = true
@@ -60,14 +74,16 @@ class HomeStore(
                 synced.setProblems(emptyList())
                 synced.save()
             }
-            else -> read(text, atStart = true)
+            else -> read(text, atStart = true, transfer = transfer)
         }
+        if (transfer) prefs.edit { remove(TRANSFER) }
         synced.start { read(it, atStart = false) }
     }
 
     private fun read(
         text: String,
         atStart: Boolean,
+        transfer: Boolean = false,
     ) {
         if (text.isBlank()) {
             synced.readable = true
@@ -93,15 +109,23 @@ class HomeStore(
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
-        val gone = apply(decoded.layout, problems)
+        val screens = if (transfer) {
+            val available = HashMap<String, Boolean>()
+            decoded.screens.mapValues { (_, layout) ->
+                layout.withInstalledApps { name ->
+                    available.getOrPut(name) { shortcutKey(name)?.let(::newShortcut) != null }
+                }
+            }
+        } else decoded.screens
+        val gone = apply(screens.getValue(Screen.MAIN), problems)
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
-            val section = decoded.screens[screen]
+            val section = screens[screen]
             if (section != null) applyOn(screen, section, problems) else if (layout.has(screen)) layout.reset(screen)
         }
         if (atStart && gone) problems.removeAll { it.endsWith(MISSING) }
         synced.setProblems(problems)
-        if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
+        if (transfer || (atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
     }
 
     internal fun capture(): Map<Screen, HomeLayout>? {
@@ -396,7 +420,8 @@ class HomeStore(
 
         const val GUEST_DIR = ".config/omalauncher/home"
 
-        private const val WRITTEN = "home_layout_written"
+        internal const val TRANSFER = "home_desktop_restored"
+        internal const val WRITTEN = "home_layout_written"
         private const val MISSING = " isn't in widgets/; left out"
         private const val APP = "app:"
         private const val LINUX = "linux:"
@@ -407,3 +432,24 @@ class HomeStore(
 
     private fun hash(text: String) = sha256Hex(text.toByteArray())
 }
+
+internal fun HomeLayout.withInstalledApps(installed: (String) -> Boolean) = copy(
+    pages = pages.mapNotNull { page ->
+        if (page !is TilePage) return@mapNotNull page
+        val tiles = page.tiles.mapNotNull { tile ->
+            when (tile) {
+                is WidgetTile -> tile
+                is AppTile -> tile.takeIf { installed(it.app) }
+                is FolderTile -> {
+                    val apps = tile.apps.filter(installed)
+                    when (apps.size) {
+                        0 -> null
+                        1 -> AppTile(apps.single(), tile.cell)
+                        else -> tile.copy(apps = apps)
+                    }
+                }
+            }
+        }
+        if (tiles.isEmpty()) null else TilePage(tiles)
+    },
+)

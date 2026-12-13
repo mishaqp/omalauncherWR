@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Повна копія містить сторінки, папки, док, налаштування Studio, жести, оформлення, файли OWL, дані віджетів і фотографії. ZIP-архів не зашифровано. Не передавай його іншим. Дозволи Android, Linux, Eta та сховище секретів до копії не входять.</string>
+    <string name="desktop_export">Зберегти повну копію (.zip)</string>
+    <string name="desktop_import">Відновити з повної копії</string>
+    <string name="desktop_confirm">Замінити робочий стіл?</string>
+    <string name="desktop_detail">Сторінок %1$d · Файлів OWL %2$d · Медіафайлів %3$d</string>
+    <string name="desktop_warning">Відновлюй лише власну копію, якій довіряєш. Віджети можуть виконувати код. Робочий стіл буде замінено під час наступного запуску OML з нуля. Локальна копія дає змогу скасувати заміну. Відсутні застосунки, можливо, доведеться знову встановити й закріпити.</string>
+    <string name="desktop_pending">Відновлення заплановано. Перезавантаж телефон, щоб застосувати зміни. Правки, внесені до перезавантаження, можуть загубитися.</string>
+    <string name="desktop_cancel">Скасувати заплановане відновлення</string>
+    <string name="desktop_undo">Повернути попередній робочий стіл</string>
+    <string name="desktop_failed">Не вдалося відновити робочий стіл. Перевір вільне місце й файл копії.</string>
+    <string name="desktop_invalid">Копію робочого столу пошкоджено, збережено не повністю або її формат не підтримується.</string>
+    <string name="desktop_restored">Робочий стіл відновлено.</string>
+    <string name="desktop_saved">Повну копію збережено. Перед прошиванням скопіюй її з телефона на інший пристрій.</string>
+    <string name="desktop_layout">Лише розкладка (.json)</string>
+</resources>

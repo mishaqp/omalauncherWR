@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Pełna kopia obejmuje strony, foldery, dok, Studio, gesty, wygląd, pliki OWL, dane widżetów i zdjęcia. Plik ZIP nie jest zaszyfrowany. Nie udostępniaj go. Kopia nie zawiera uprawnień Androida, systemu Linux, aplikacji Eta ani magazynu sekretów.</string>
+    <string name="desktop_export">Zapisz pełną kopię (.zip)</string>
+    <string name="desktop_import">Przywróć pełną kopię</string>
+    <string name="desktop_confirm">Zastąpić ekran główny?</string>
+    <string name="desktop_detail">Strony %1$d · Pliki OWL %2$d · Multimedia %3$d</string>
+    <string name="desktop_warning">Przywracaj wyłącznie własną, zaufaną kopię. Widżety mogą uruchamiać kod. Ekran główny zostanie zastąpiony przy następnym pełnym uruchomieniu OML. Lokalna kopia pozwoli cofnąć zmianę. Brakujące aplikacje mogą wymagać ponownej instalacji i przypięcia.</string>
+    <string name="desktop_pending">Zaplanowano przywracanie. Uruchom telefon ponownie, aby zastosować zmiany. Zmiany wprowadzone przed ponownym uruchomieniem mogą zostać utracone.</string>
+    <string name="desktop_cancel">Anuluj zaplanowane przywracanie</string>
+    <string name="desktop_undo">Przywróć poprzedni ekran główny</string>
+    <string name="desktop_failed">Nie udało się przywrócić. Sprawdź wolne miejsce i plik kopii.</string>
+    <string name="desktop_invalid">Kopia ekranu głównego jest nieprawidłowa, niepełna lub nieobsługiwana.</string>
+    <string name="desktop_restored">Przywrócono ekran główny.</string>
+    <string name="desktop_saved">Zapisano pełną kopię. Przed wgraniem oprogramowania skopiuj ją na inne urządzenie.</string>
+    <string name="desktop_layout">Tylko układ (.json)</string>
+</resources>

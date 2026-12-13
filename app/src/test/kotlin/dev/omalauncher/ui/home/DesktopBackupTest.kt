@@ -1,0 +1,109 @@
+package dev.omalauncher.ui.home
+
+import dev.omalauncher.storage.DesktopArchive
+import dev.omalauncher.storage.DesktopSwap
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.FacePage
+import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.HomeLayout
+import dev.omalauncher.widgets.Screen
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class DesktopBackupTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val source by lazy { folder.newFolder() }
+    private val page = "Тодзи.owl"
+    private val target = StudioTarget(Screen.MAIN, page)
+    private val desktop = HomeBackup(
+        mapOf(Screen.MAIN to HomeLayout(6, listOf(FacePage(page)))),
+        DockLayout(true, listOf(DockItem("", listOf("a:pkg/.Phone")))),
+        mapOf(target to StudioLayout(now = true, dock = true)),
+    )
+    private val style = Style().with(Style.PAGE_TURN, "curl")
+    private val options = NowOptions(home = true)
+    private val gestures = DesktopGestures.encode(mapOf("gestures.swipe-up" to "system:recents"))
+    private val photo = "widget-picked/$page/0123456789abcdef.webp"
+    private fun File.put(key: String, data: String = key) = resolve(key).apply { parentFile?.mkdirs(); writeText(data) }
+
+    private suspend fun export(): File {
+        source.put("widgets/$page", """face "Toji" { meta { owl: 31 }; Text { text: "TOJI" } }""")
+        source.put("widgets/assets/toji/Eclipse.gif")
+        source.put("widget-state/$page.json", """{"v":1,"values":{"x":2,"photos":["picked:0123456789abcdef.webp"]}}""")
+        source.put(photo)
+        source.put("widget-picked/$page/2222222222222222.gif")
+        source.put("widget-state/$page.secret")
+        source.put("arch/root/.ssh/id_rsa")
+        source.put("widgets/.inbox/command.req")
+        source.put("widgets/assets/token.txt")
+        source.put("widgets/.removed/old.owl")
+        source.put("widgets/.preview/tile.png")
+        val dir = folder.newFolder()
+        DesktopBackup.capture(source, dir, desktop, style, options, gestures)
+        return dir
+    }
+
+    @Test fun transferToFreshInstallationRestoresLayoutPreferencesPhotosAndMedia() = runBlocking {
+        val dir = export()
+        assertFalse(dir.resolve("widget-state/$page.secret").exists())
+        assertFalse(dir.resolve("arch").exists())
+        assertFalse(dir.resolve("widget-picked/$page/2222222222222222.gif").exists())
+        assertEquals(setOf(page, "assets"), dir.resolve("widgets").list()!!.toSet())
+        assertFalse(dir.resolve("widgets/assets/token.txt").exists())
+        val zip = ByteArrayOutputStream()
+        DesktopArchive.write(dir, zip)
+        val stage = folder.newFolder()
+        DesktopArchive.read(zip.toByteArray().inputStream(), stage)
+        val candidate = DesktopBackup.prepare(stage)
+        assertEquals(1, candidate.pages)
+        assertEquals(1, candidate.widgets)
+        assertEquals(2, candidate.media)
+        val live = folder.newFolder()
+        var saved = ""
+        val swap = DesktopSwap(live, folder.newFolder(), { saved }) { saved = it }
+        candidate.queue(swap)
+        assertEquals(true, swap.start())
+        assertEquals(gestures, saved)
+        assertTrue(live.resolve(photo).isFile)
+        assertTrue(live.resolve("widgets/assets/toji/Eclipse.gif").isFile)
+        assertTrue(live.resolve("style/style.toml").readText().contains("curl"))
+        assertTrue(live.resolve("widget-state/$page.json").isFile)
+        assertEquals(options, NowStore(live.resolve("oml-now")).load())
+        assertEquals(desktop.dock, DockStore(live.resolve("oml-dock")).load().current)
+        assertEquals(desktop.studio[target], StudioStore(live.resolve("oml-studio")).load(target).current)
+        val decoded = HomeFile.decode(Toml.parse(live.resolve("home/layout.toml").readText()), 6)
+        assertEquals(desktop.screens, decoded.screens)
+    }
+
+    @Test fun verifiedZipCannotSmuggleSettingsSecretsOrScriptsOutsideOwl() = runBlocking {
+        for (bad in listOf("widget-state/$page.secret", "arch/run", "oml-dock/dock.json",
+            "widgets/.inbox/x.req", "widgets/assets/payload.sh", "widget-state/unknown.owl.json", "widgets/other.owl")) {
+            val stage = export()
+            stage.put(bad)
+            assertThrows(Exception::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+        }
+    }
+
+    @Test fun incompleteOrInvalidWidgetCannotReplaceTheLiveDesktop() = runBlocking {
+        for (bad in listOf(null, "unclosed {", """widget "wrong kind" { Text { text: "test" } }""")) {
+            val stage = export()
+            if (bad == null) stage.resolve("widgets/$page").delete() else stage.put("widgets/$page", bad)
+            assertThrows(Exception::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+        }
+    }
+
+    @Test fun backupDoesNotFollowLinksToOtherAppData() = runBlocking {
+        val sensitive = source.put("arch/secret")
+        source.resolve("widgets").mkdirs()
+        Files.createSymbolicLink(source.resolve("widgets/leak.owl").toPath(), sensitive.toPath())
+        val dir = export()
+        assertFalse(dir.resolve("widgets/leak.owl").exists())
+    }
+}

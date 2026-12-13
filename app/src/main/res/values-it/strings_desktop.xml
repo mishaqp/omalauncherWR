@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Il backup completo include pagine, cartelle, dock, Studio, gesti, aspetto, file OWL, dati dei widget e foto. Il file ZIP non è cifrato. Non condividerlo. Sono esclusi i permessi di Android, Linux, Eta e l’archivio dei segreti.</string>
+    <string name="desktop_export">Salva backup completo (.zip)</string>
+    <string name="desktop_import">Ripristina backup completo</string>
+    <string name="desktop_confirm">Sostituire la schermata iniziale?</string>
+    <string name="desktop_detail">%1$d pagine · %2$d file OWL · %3$d file multimediali</string>
+    <string name="desktop_warning">Ripristina solo un tuo backup attendibile. I widget possono eseguire codice. La schermata iniziale verrà sostituita al prossimo avvio a freddo di OML. Una copia locale ti permetterà di annullare la modifica. Potresti dover reinstallare e fissare di nuovo le app mancanti.</string>
+    <string name="desktop_pending">Ripristino programmato. Riavvia il telefono per applicarlo. Le modifiche apportate prima del riavvio potrebbero andare perse.</string>
+    <string name="desktop_cancel">Annulla ripristino programmato</string>
+    <string name="desktop_undo">Ripristina schermata iniziale precedente</string>
+    <string name="desktop_failed">Ripristino non riuscito. Controlla lo spazio libero e il file di backup.</string>
+    <string name="desktop_invalid">Backup della schermata iniziale non valido, incompleto o non supportato.</string>
+    <string name="desktop_restored">Schermata iniziale ripristinata.</string>
+    <string name="desktop_saved">Backup completo salvato. Copialo su un altro dispositivo prima di installare il firmware.</string>
+    <string name="desktop_layout">Solo disposizione (.json)</string>
+</resources>

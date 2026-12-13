@@ -151,7 +151,7 @@ class Gestures(
     companion object {
         const val NONE = "none"
         const val LOCK = "lock"
-        private const val SYSTEM_PREFIX = "system_action."
+        internal const val SYSTEM_PREFIX = "system_action."
         private const val OLD_SWIPE_UP = "gesture_swipe_up"
         private const val MOVED = "gestures_in_style"
     }

@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">تشمل النسخة الكاملة الصفحات والمجلدات وشريط التطبيقات وStudio والإيماءات والمظهر وملفات OWL وبيانات الأدوات والصور. ملف ZIP غير مشفّر. لا تشاركه مع الآخرين. لا تشمل النسخة أذونات Android أو Linux أو Eta أو مخزن الأسرار.</string>
+    <string name="desktop_export">حفظ نسخة كاملة (.zip)</string>
+    <string name="desktop_import">استعادة نسخة كاملة</string>
+    <string name="desktop_confirm">هل تريد استبدال الشاشة الرئيسية؟</string>
+    <string name="desktop_detail">الصفحات %1$d · ملفات OWL %2$d · ملفات الوسائط %3$d</string>
+    <string name="desktop_warning">لا تستعد إلا نسخة تملكها وتثق بها. يمكن للأدوات تشغيل تعليمات برمجية. ستُستبدل الشاشة الرئيسية الحالية عند تشغيل OML من الصفر في المرة القادمة. تتيح لك نسخة محلية التراجع عن ذلك. قد تحتاج إلى إعادة تثبيت التطبيقات المفقودة وتثبيتها على الشاشة الرئيسية مجددًا.</string>
+    <string name="desktop_pending">الاستعادة في الانتظار. أعد تشغيل الهاتف لتطبيقها. قد تفقد التغييرات التي تجريها قبل إعادة التشغيل.</string>
+    <string name="desktop_cancel">إلغاء الاستعادة المعلّقة</string>
+    <string name="desktop_undo">استعادة الشاشة الرئيسية السابقة</string>
+    <string name="desktop_failed">تعذّرت الاستعادة. تحقّق من المساحة المتاحة وملف النسخة الاحتياطية.</string>
+    <string name="desktop_invalid">نسخة الشاشة الرئيسية غير صالحة أو غير مكتملة أو غير مدعومة.</string>
+    <string name="desktop_restored">تمت استعادة الشاشة الرئيسية.</string>
+    <string name="desktop_saved">تم حفظ النسخة الكاملة. انسخها إلى جهاز آخر قبل تفليش الهاتف.</string>
+    <string name="desktop_layout">التخطيط فقط (.json)</string>
+</resources>

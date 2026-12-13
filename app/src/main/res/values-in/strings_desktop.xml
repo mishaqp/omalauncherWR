@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Cadangan lengkap mencakup halaman, folder, dok, Studio, gestur, tampilan, file OWL, data widget, dan foto. ZIP ini tidak terenkripsi. Jangan bagikan kepada siapa pun. Izin Android, Linux, Eta, dan penyimpanan rahasia tidak disertakan.</string>
+    <string name="desktop_export">Simpan cadangan lengkap (.zip)</string>
+    <string name="desktop_import">Pulihkan cadangan lengkap</string>
+    <string name="desktop_confirm">Ganti layar utama?</string>
+    <string name="desktop_detail">%1$d halaman · %2$d file OWL · %3$d file media</string>
+    <string name="desktop_warning">Pulihkan hanya cadangan milikmu yang tepercaya. Widget dapat menjalankan kode. Layar utama saat ini akan diganti saat OML berikutnya dimulai dari awal. Salinan lokal memungkinkanmu membatalkan perubahan. Aplikasi yang hilang mungkin perlu diinstal dan disematkan lagi.</string>
+    <string name="desktop_pending">Pemulihan dijadwalkan. Mulai ulang ponsel untuk menerapkannya. Perubahan sebelum ponsel dimulai ulang mungkin hilang.</string>
+    <string name="desktop_cancel">Batalkan pemulihan terjadwal</string>
+    <string name="desktop_undo">Pulihkan layar utama sebelumnya</string>
+    <string name="desktop_failed">Pemulihan gagal. Periksa ruang kosong dan file cadangan.</string>
+    <string name="desktop_invalid">Cadangan layar utama tidak valid, tidak lengkap, atau tidak didukung.</string>
+    <string name="desktop_restored">Layar utama dipulihkan.</string>
+    <string name="desktop_saved">Cadangan lengkap disimpan. Salin ke perangkat lain sebelum melakukan flashing ponsel.</string>
+    <string name="desktop_layout">Tata letak saja (.json)</string>
+</resources>

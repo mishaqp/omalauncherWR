@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">die vollständige sicherung enthält seiten, ordner, dock, Studio, gesten, design, OWL-dateien, widget-daten und fotos. die ZIP-datei ist nicht verschlüsselt. behalte sie für dich. Android-berechtigungen, Linux, Eta und der speicher für geheimnisse sind ausgenommen.</string>
+    <string name="desktop_export">vollständige sicherung speichern (.zip)</string>
+    <string name="desktop_import">vollständige sicherung wiederherstellen</string>
+    <string name="desktop_confirm">startbildschirm ersetzen?</string>
+    <string name="desktop_detail">%1$d seiten · %2$d OWL-dateien · %3$d mediendateien</string>
+    <string name="desktop_warning">stelle nur deine eigene vertrauenswürdige sicherung wieder her. widgets können code ausführen. beim nächsten kaltstart von OML wird dein startbildschirm ersetzt. mit einer lokalen kopie kannst du das rückgängig machen. fehlende apps musst du eventuell neu installieren und wieder anheften.</string>
+    <string name="desktop_pending">wiederherstellung vorgemerkt. starte dein smartphone neu, um sie anzuwenden. änderungen bis zum neustart können verloren gehen.</string>
+    <string name="desktop_cancel">geplante wiederherstellung abbrechen</string>
+    <string name="desktop_undo">vorherigen startbildschirm wiederherstellen</string>
+    <string name="desktop_failed">wiederherstellung fehlgeschlagen. prüfe den freien speicherplatz und die sicherungsdatei.</string>
+    <string name="desktop_invalid">die sicherung des startbildschirms ist ungültig, unvollständig oder wird nicht unterstützt.</string>
+    <string name="desktop_restored">startbildschirm wiederhergestellt.</string>
+    <string name="desktop_saved">vollständige sicherung gespeichert. kopiere sie vor dem flashen auf ein anderes gerät.</string>
+    <string name="desktop_layout">nur anordnung (.json)</string>
+</resources>

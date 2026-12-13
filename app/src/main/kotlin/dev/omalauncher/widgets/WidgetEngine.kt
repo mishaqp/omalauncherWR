@@ -709,7 +709,7 @@ class WidgetEngine(
         if (!allLoaded) {
             runtime.drawOwlIcons(parsed.filter { it.kind == OwlKind.App })
             allLoaded = true
-            home.loaded()
+            home.loaded(scope)
         }
         checkDependencies(parsed)
     }

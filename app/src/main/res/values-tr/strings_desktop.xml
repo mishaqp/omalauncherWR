@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Tam yedek sayfaları, klasörleri, uygulama çubuğunu, Studio’yu, hareketleri, görünümü, OWL dosyalarını, widget verilerini ve fotoğrafları içerir. ZIP dosyası şifreli değildir. Başkalarıyla paylaşma. Android izinleri, Linux, Eta ve gizli bilgi deposu yedeğe dahil edilmez.</string>
+    <string name="desktop_export">Tam yedeği kaydet (.zip)</string>
+    <string name="desktop_import">Tam yedekten geri yükle</string>
+    <string name="desktop_confirm">Ana ekran değiştirilsin mi?</string>
+    <string name="desktop_detail">%1$d sayfa · %2$d OWL dosyası · %3$d medya dosyası</string>
+    <string name="desktop_warning">Yalnızca kendine ait, güvendiğin bir yedeği geri yükle. Widget’lar kod çalıştırabilir. OML bir sonraki kez sıfırdan başlatıldığında mevcut ana ekran değişir. Yerel bir kopya sayesinde işlemi geri alabilirsin. Eksik uygulamaları yeniden yükleyip sabitlemen gerekebilir.</string>
+    <string name="desktop_pending">Geri yükleme sıraya alındı. Uygulamak için telefonu yeniden başlat. O zamana kadar yapılan değişiklikler kaybolabilir.</string>
+    <string name="desktop_cancel">Bekleyen geri yüklemeyi iptal et</string>
+    <string name="desktop_undo">Önceki ana ekranı geri yükle</string>
+    <string name="desktop_failed">Geri yüklenemedi. Boş alanı ve yedek dosyasını kontrol et.</string>
+    <string name="desktop_invalid">Ana ekran yedeği geçersiz, eksik veya desteklenmiyor.</string>
+    <string name="desktop_restored">Ana ekran geri yüklendi.</string>
+    <string name="desktop_saved">Tam yedek kaydedildi. Telefon yazılımını yüklemeden önce yedeği başka bir cihaza kopyala.</string>
+    <string name="desktop_layout">Yalnızca düzen (.json)</string>
+</resources>

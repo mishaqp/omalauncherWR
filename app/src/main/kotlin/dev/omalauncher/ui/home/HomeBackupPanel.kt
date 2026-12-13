@@ -21,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.App
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.storage.DesktopArchive
 import dev.omalauncher.system.readUpTo
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
@@ -33,12 +35,18 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.card
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private class DesktopConfirmation(val desktop: DesktopBackup?) {
+    val accepted = CompletableDeferred<Boolean>()
+}
 
 private data class RestorePreview(val before: HomeSnapshot, val after: HomeBackup)
 
@@ -71,12 +79,19 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     val service = remember(runtime, context) {
         HomeRestore(runtime.dock, runtime.studio, File(context.noBackupFilesDir, "oml-previous-home.json"))
     }
+    val swap = remember(context) { DesktopGestures.swap(context) }
+    var queued by remember { mutableStateOf(swap.queued) }
+    var previous by remember { mutableStateOf(swap.canUndo) }
+    var confirm by remember { mutableStateOf<DesktopConfirmation?>(null) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var applying by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<RestorePreview?>(null) }
-    var notice by remember { mutableStateOf<Int?>(null) }
+    var notice by remember {
+        val result = (context.applicationContext as? App)?.desktopResult
+        mutableStateOf(result?.let { if (it) R.string.desktop_restored else R.string.desktop_failed })
+    }
     LaunchedEffect(service) { undo = service.hasUndo() }
 
     fun run(block: suspend () -> Int?) {
@@ -98,6 +113,9 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                 }
             } finally {
                 applying = false
+                queued = swap.queued
+                previous = swap.canUndo
+                confirm = null
                 undo = service.hasUndo()
                 busy = false
             }
@@ -138,6 +156,69 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
         if (uri != null) prepare(uri)
     }
 
+    suspend fun stage(block: suspend (File) -> Int?): Int? {
+        val dir = Files.createTempDirectory(context.cacheDir.toPath(), "desktop-").toFile()
+        return try {
+            block(dir)
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+        }
+    }
+
+    suspend fun requestRestore(desktop: DesktopBackup?): Int? {
+        val prompt = DesktopConfirmation(desktop)
+        confirm = prompt
+        val accepted = prompt.accepted.await()
+        confirm = null
+        if (!accepted) return null
+        applying = true
+        withContext(NonCancellable + Dispatchers.IO) {
+            if (desktop == null) swap.undo() else desktop.queue(swap)
+        }
+        return null
+    }
+
+    val exportZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) run {
+            require(uri.scheme == "content")
+            val current = service.snapshot(runtime)
+            val style = runtime.style.style
+            val now = runtime.now.load()
+            val gestures = DesktopGestures.capture(context)
+            stage { dir ->
+                withContext(Dispatchers.IO) {
+                    DesktopBackup.capture(context.filesDir, dir, current.backup, style, now, gestures)
+                }
+                if (current != service.snapshot(runtime) || style != runtime.style.style || now != runtime.now.load() ||
+                    gestures != DesktopGestures.capture(context)) throw HomeChanged()
+                withContext(Dispatchers.IO) {
+                    val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
+                    stream.use { DesktopArchive.write(dir, it) }
+                }
+                R.string.desktop_saved
+            }
+        }
+    }
+    val importZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) run {
+            require(uri.scheme == "content")
+            stage { dir ->
+                val desktop = try {
+                    withContext(Dispatchers.IO) {
+                        val input = context.contentResolver.openInputStream(uri) ?: throw IOException()
+                        input.use { DesktopArchive.read(it, dir) }
+                        DesktopBackup.prepare(dir)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    return@stage R.string.desktop_invalid
+                }
+                requestRestore(desktop)
+            }
+        }
+    }
+
     fun pick(launch: () -> Unit) {
         try {
             launch()
@@ -149,10 +230,30 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     BackHandler { close() }
     OverlayPanel(stringResource(R.string.home_backup_title), ::close, contentWidth = ReadingWidth, onBack = null) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BasicText(stringResource(R.string.home_backup_scope), Modifier.card(), style = Mono.copy(color = Palette.muted))
+            BasicText(stringResource(R.string.desktop_scope), Modifier.card(), style = Mono.copy(color = Palette.muted))
+            notice?.let {
+                val ok = it in listOf(R.string.home_backup_saved, R.string.home_backup_restored, R.string.desktop_saved, R.string.desktop_restored)
+                BasicText(stringResource(it), style = Mono.copy(color = if (ok) Palette.accent else Palette.red))
+            }
             if (busy) {
                 BasicText(stringResource(R.string.pages_loading), style = Mono)
+            } else if (queued) {
+                BasicText(stringResource(R.string.desktop_pending), style = Mono.copy(color = Palette.accent))
+                BracketAction(stringResource(R.string.desktop_cancel), Palette.foreground) {
+                    run { withContext(Dispatchers.IO) { swap.cancel() }; null }
+                }
             } else {
+                BracketAction(stringResource(R.string.desktop_export), Palette.accent) {
+                    pick { exportZip.launch("OML-${LocalDate.now()}.zip") }
+                }
+                BracketAction(stringResource(R.string.desktop_import), Palette.accent) {
+                    pick { importZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+                }
+                if (previous) BracketAction(stringResource(R.string.desktop_undo), Palette.foreground) {
+                    run { requestRestore(null) }
+                }
+                BasicText(stringResource(R.string.desktop_layout), style = Mono)
+                BasicText(stringResource(R.string.home_backup_scope), Modifier.card(), style = Mono.copy(color = Palette.muted))
                 BracketAction(stringResource(R.string.home_backup_export), Palette.accent) {
                     pick { save.launch("OML-${LocalDate.now()}.json") }
                 }
@@ -160,12 +261,19 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                     pick { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 }
                 if (undo) BracketAction(stringResource(R.string.home_backup_undo), Palette.foreground) { prepare(null) }
-                notice?.let {
-                    val ok = it == R.string.home_backup_saved || it == R.string.home_backup_restored
-                    BasicText(stringResource(it), style = Mono.copy(color = if (ok) Palette.accent else Palette.red))
-                }
             }
         }
+    }
+    confirm?.let { prompt ->
+        val desktop = prompt.desktop
+        val detail = if (desktop == null) stringResource(R.string.desktop_undo)
+            else stringResource(R.string.desktop_detail, desktop.pages, desktop.widgets, desktop.media)
+        ConfirmDialog(
+            stringResource(R.string.desktop_confirm),
+            detail + "\n\n" + stringResource(R.string.desktop_warning),
+            stringResource(R.string.home_backup_apply),
+            { prompt.accepted.complete(false) },
+        ) { prompt.accepted.complete(true) }
     }
     preview?.let { pending ->
         val next = pending.after

@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">La copia completa incluye páginas, carpetas, dock, Studio, gestos, apariencia, archivos OWL, datos de widgets y fotos. El ZIP no está cifrado. No lo compartas. Quedan fuera los permisos de Android, Linux, Eta y el almacén de secretos.</string>
+    <string name="desktop_export">Guardar copia completa (.zip)</string>
+    <string name="desktop_import">Restaurar copia completa</string>
+    <string name="desktop_confirm">¿Reemplazar el escritorio?</string>
+    <string name="desktop_detail">%1$d páginas · %2$d archivos OWL · %3$d archivos multimedia</string>
+    <string name="desktop_warning">Restaura solo una copia propia y de confianza. Los widgets pueden ejecutar código. El escritorio actual se reemplazará en el próximo inicio en frío de OML. Una copia local te permitirá deshacer el cambio. Puede que tengas que reinstalar y volver a fijar las apps que falten.</string>
+    <string name="desktop_pending">Restauración programada. Reinicia el teléfono para aplicarla. Podrías perder los cambios realizados antes de reiniciar.</string>
+    <string name="desktop_cancel">Cancelar restauración programada</string>
+    <string name="desktop_undo">Recuperar el escritorio anterior</string>
+    <string name="desktop_failed">No se pudo restaurar el escritorio. Comprueba el espacio libre y el archivo de la copia.</string>
+    <string name="desktop_invalid">La copia del escritorio no es válida, está incompleta o no es compatible.</string>
+    <string name="desktop_restored">Escritorio restaurado.</string>
+    <string name="desktop_saved">Copia completa guardada. Cópiala en otro dispositivo antes de instalar el firmware.</string>
+    <string name="desktop_layout">Solo distribución (.json)</string>
+</resources>

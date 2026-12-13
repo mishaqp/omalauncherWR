@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_scope">Full backup includes pages, folders, dock, Studio, gestures, appearance, OWL files, widget data and photos. The ZIP is not encrypted. Keep it private. Android permissions, Linux, Eta and secret storage are excluded.</string>
+    <string name="desktop_export">Save full backup (.zip)</string>
+    <string name="desktop_import">Restore full backup</string>
+    <string name="desktop_confirm">Replace the desktop?</string>
+    <string name="desktop_detail">Pages %1$d · OWL files %2$d · Media files %3$d</string>
+    <string name="desktop_warning">Only restore your own trusted backup. Widgets can run code. This replaces the current desktop on the next cold start of OML. A local copy lets you undo it. Missing apps may need to be installed and pinned again.</string>
+    <string name="desktop_pending">Restore queued. Restart the phone to apply. Changes made before restarting may be lost.</string>
+    <string name="desktop_cancel">Cancel queued restore</string>
+    <string name="desktop_undo">Restore previous desktop</string>
+    <string name="desktop_failed">Restore failed. Check free space and the backup file.</string>
+    <string name="desktop_invalid">Invalid, incomplete or unsupported desktop backup.</string>
+    <string name="desktop_restored">Desktop restored.</string>
+    <string name="desktop_saved">Full backup saved. Copy it off the phone before flashing.</string>
+    <string name="desktop_layout">Layout only (.json)</string>
+</resources>
