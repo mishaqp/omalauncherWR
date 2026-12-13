@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
+import android.graphics.Canvas
+import android.graphics.drawable.AnimatedImageDrawable
+import androidx.compose.runtime.snapshots.Snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,6 +10,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetImageTest {
+    @Test
+    fun hiddenCopiesDrawWithoutObservingSharedFrameChanges() {
+        var draws = 0
+        val drawable = object : AnimatedImageDrawable() {
+            override fun draw(canvas: Canvas) { draws++ }
+        }
+        val image = WidgetImage.Animated(drawable, 10, 10)
+        val canvas = Canvas()
+        fun observesFrames(playing: Boolean): Boolean {
+            var observed = false
+            Snapshot.observe({ if (it === image.frame) observed = true }) {
+                drawAnimated(canvas, image, 0f, 0f, 10f, 10f, playing)
+            }
+            return observed
+        }
+
+        assertTrue(observesFrames(playing = true))
+        assertFalse(observesFrames(playing = false))
+        assertTrue(observesFrames(playing = true))
+        assertEquals(3, draws)
+    }
+
     @Test
     fun detectsAnimatedCandidatesByMagicBytes() {
         assertTrue(isMaybeAnimated("GIF89a\u0001\u0000".toByteArray(Charsets.US_ASCII)))

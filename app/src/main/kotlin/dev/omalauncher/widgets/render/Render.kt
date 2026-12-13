@@ -1421,7 +1421,7 @@ private fun AnimatedWidgetImage(
                 val factor = contentScale.computeScaleFactor(srcSize, size)
                 val w = srcSize.width * factor.scaleX
                 val h = srcSize.height * factor.scaleY
-                drawIntoCanvas { drawAnimated(it.nativeCanvas, image, (size.width - w) / 2f, (size.height - h) / 2f, w, h, filter) }
+                drawIntoCanvas { drawAnimated(it.nativeCanvas, image, (size.width - w) / 2f, (size.height - h) / 2f, w, h, playing, filter) }
             },
     )
 }

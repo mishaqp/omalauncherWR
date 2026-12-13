@@ -174,10 +174,11 @@ fun drawAnimated(
     y: Float,
     w: Float,
     h: Float,
+    playing: Boolean,
     filter: android.graphics.ColorFilter? = null,
 ) {
-    image.frame.intValue
     if (image.width <= 0 || image.height <= 0 || w <= 0f || h <= 0f) return
+    if (playing) image.frame.intValue
     val save = canvas.save()
     canvas.translate(x, y)
     canvas.scale(w / image.width, h / image.height)

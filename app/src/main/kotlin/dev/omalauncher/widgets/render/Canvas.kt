@@ -642,7 +642,7 @@ private class Painter(
                         }
                         drawIntoCanvas {
                             val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
-                            drawAnimated(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
+                            drawAnimated(it.nativeCanvas, image, v[1], v[2], v[3], v[4], playing = playback != null, filter = tint)
                         }
                     }
                 }
@@ -906,7 +906,7 @@ private class Textures(
         frames[image]?.let { return it }
         if (image.width <= 0 || image.height <= 0) return null
         val bitmap = createBitmap(image.width, image.height)
-        drawAnimated(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+        drawAnimated(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat(), playing = false)
         frames[image] = bitmap
         return bitmap
     }

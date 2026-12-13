@@ -7,11 +7,12 @@ import dev.omalauncher.ui.decodeSampled
 import dev.omalauncher.widgets.lang.Program
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 internal const val ANIMATED_IMAGE_LEVEL = 31
 
@@ -20,13 +21,14 @@ internal class WidgetImages(
     private val services: Services,
     private val report: (String) -> Unit,
     private val retract: (String) -> Unit = {},
+    private val uptime: () -> Long = android.os.SystemClock::uptimeMillis,
     private val pickedFile: (String) -> File? = { null },
 ) {
     var scope: CoroutineScope? = null
 
     private val images = mutableStateMapOf<String, WidgetImage?>()
 
-    private val stamps = ConcurrentHashMap<String, Long>()
+    private val stamps = HashMap<String, Long>()
 
     /** Main thread only. */
     private val requests = HashSet<String>()
@@ -79,7 +81,7 @@ internal class WidgetImages(
             mediaArt?.takeIf { it.first === art }?.let { return it.second }
             return WidgetImage.Raster(art.asImageBitmap()).also { mediaArt = art to it }
         }
-        used[src] = android.os.SystemClock.uptimeMillis()
+        used[src] = uptime()
         if (src !in requests) {
             // Not from inside a draw: that would write state while drawing.
             scope?.launch {
@@ -99,11 +101,11 @@ internal class WidgetImages(
         val vector = isVector(src)
         val kept = requests.filter { isVector(it) == vector }
         if (kept.size < if (vector) MAX_VECTORS else MAX_IMAGES) return true
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptime()
         if (used.size > 4 * MAX_VECTORS) used.keys.retainAll(requests + shown.keys)
         val unused = kept.filter { it !in shown && now - (used[it] ?: 0L) >= UNUSED_MS }.minByOrNull { used[it] ?: 0L }
         if (unused != null) {
-            forget { it == unused }
+            forget(unused)
             return true
         }
         if (!reportedFull) {
@@ -115,14 +117,12 @@ internal class WidgetImages(
 
     private fun isVector(src: String) = images[src]?.let { it is WidgetImage.Vector } ?: src.substringBefore('?').endsWith(".svg", ignoreCase = true)
 
-    private fun forget(which: (String) -> Boolean) {
-        val gone = requests.filter(which)
-        requests.removeAll(gone.toSet())
-        for (src in gone) {
-            (images.remove(src) as? WidgetImage.Animated)?.stopAll()
-            stamps.remove(src)
-            used.remove(src)
-        }
+    private fun forget(src: String) {
+        requests.remove(src)
+        loading.remove(src)?.cancel()
+        (images.remove(src) as? WidgetImage.Animated)?.stopAll()
+        stamps.remove(src)
+        used.remove(src)
     }
 
     /** Main thread only. */
@@ -131,16 +131,17 @@ internal class WidgetImages(
     private var checked = 0L
 
     /** Main thread only. */
-    private val loading = HashSet<String>()
+    private val loading = HashMap<String, Job>()
 
     private fun load(src: String) {
         val scope = scope ?: return
         scope.launch {
-            if (!loading.add(src)) return@launch
+            val job = coroutineContext.job
+            if (src !in requests || loading.putIfAbsent(src, job) != null) return@launch
             try {
                 loadNow(src)
             } finally {
-                loading.remove(src)
+                loading.remove(src, job)
             }
         }
     }
@@ -148,20 +149,20 @@ internal class WidgetImages(
     private suspend fun loadNow(src: String) {
         val remote = src.startsWith("https://")
         if (remote && images[src] != null) return
-        val decoded =
+        val previous = stamps[src]
+        val (stamp, image) =
             withContext(Dispatchers.IO) {
                 val file =
                     when {
                         src.startsWith("asset:") || remote -> null
-                        src.startsWith(PickedImages.PREFIX) -> pickedFile(src) ?: return@withContext Result.success(null)
+                        src.startsWith(PickedImages.PREFIX) -> pickedFile(src) ?: return@withContext null to null
                         else -> services.guestFile(src)
                     }
                 val stamp = file?.lastModified() ?: 0L
-                if (!remote && stamps[src] == stamp) return@withContext null
-                stamps[src] = stamp
-                Result.success(runCatching { decode(src, file) }.getOrNull())
+                if (!remote && previous == stamp) return@withContext null
+                stamp to runCatching { decode(src, file) }.getOrNull()
             } ?: return
-        val image = decoded.getOrNull()
+        if (!remote && stamp != null) stamps[src] = stamp
         val failure = if (remote) "image '$src' couldn't be downloaded, or isn't an image" else "image '$src' couldn't be loaded"
         if (image == null) report(failure) else retract(failure)
         (images.put(src, image) as? WidgetImage.Animated)?.stopAll()
