@@ -103,7 +103,7 @@
     <string name="settings_launcher_update_failed">Google Play couldn\'t update Omalauncher</string>
     <!-- The running version and the newer one on GitHub releases (GitHub builds). -->
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s on GitHub</string>
-    <string name="settings_update_all">update all</string>
+    <string name="settings_update_all">update Arch and OWL</string>
     <string name="settings_check">check</string>
     <string name="settings_update">update</string>
     <string name="settings_updating">updating…</string>

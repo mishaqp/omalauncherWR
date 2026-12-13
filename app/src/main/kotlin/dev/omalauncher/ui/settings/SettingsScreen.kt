@@ -60,6 +60,7 @@ import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BelowAnchorEnd
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ChoicePopup
@@ -279,14 +280,7 @@ private fun UpdatesBox(
     Column(
         Modifier.padding(bottom = 8.dp).card(),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val title =
-                when {
-                    linux -> R.string.settings_system_updates
-                    widgets -> R.string.settings_widget_updates
-                    else -> R.string.settings_launcher_updates
-                }
-            BasicText(stringResource(title), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
+        ActionsRow(actions = {
             when {
                 busy -> {}
                 linuxPending && ready.isNotEmpty() ->
@@ -302,6 +296,14 @@ private fun UpdatesBox(
                         engine.checkUpdates()
                     }
             }
+        }) {
+            val title =
+                when {
+                    linux -> R.string.settings_system_updates
+                    widgets -> R.string.settings_widget_updates
+                    else -> R.string.settings_launcher_updates
+                }
+            BasicText(stringResource(title), style = Mono.copy(fontSize = TextSize.Item))
         }
         if (linux) LinuxUpdatesRows(runtime)
         if (linux && widgets) BasicText(stringResource(R.string.settings_widget_updates), Modifier.padding(top = 8.dp), style = Mono.copy(fontSize = TextSize.Item))

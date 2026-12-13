@@ -92,7 +92,7 @@
     <string name="settings_launcher_update_available">в Google Play есть новая версия Omalauncher</string>
     <string name="settings_launcher_update_failed">Google Play не удалось обновить Omalauncher</string>
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s на GitHub</string>
-    <string name="settings_update_all">обновить всё</string>
+    <string name="settings_update_all">обновить Arch и OWL</string>
     <string name="settings_check">проверить</string>
     <string name="settings_update">обновить</string>
     <string name="settings_updating">обновление…</string>
