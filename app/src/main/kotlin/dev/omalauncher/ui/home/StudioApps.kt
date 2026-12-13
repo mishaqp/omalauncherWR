@@ -68,7 +68,7 @@ internal fun Runtime.resolveStudioApp(key: String): AppHit? {
             androidApps.pinned(component, profile)?.let(AppHit::Android)
         }
         "s" -> androidApps.shortcuts.firstOrNull { it.key == id }?.let(AppHit::Shortcut)
-        "l" -> linuxApps.apps.firstOrNull { it.id == id }?.let(AppHit::Linux)
+        "l" -> linuxApps.apps.firstOrNull { it.id == id }?.let { AppHit.Linux(it, linuxApps.removals[id]) }
         "o" -> widgets.specs.app(id)?.takeIf { it.program != null && !widgets.waitsForLinux(it) }?.let(AppHit::Owl)
         else -> null
     }

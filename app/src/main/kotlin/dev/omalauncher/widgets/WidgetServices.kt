@@ -86,6 +86,7 @@ import dev.omalauncher.ui.home.resolveStudioApp
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.home.act
 import dev.omalauncher.ui.home.actionWords
+import dev.omalauncher.ui.home.linuxHits
 import dev.omalauncher.ui.home.kind
 import dev.omalauncher.ui.home.profileKind
 import dev.omalauncher.ui.LauncherStyle
@@ -591,7 +592,7 @@ class WidgetServices(
     private fun drawer(): Value {
         val apps = runtime.androidApps
         val hits =
-            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } +
+            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + linuxHits(runtime) +
                 apps.shortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { !it.work }.map { AppHit.Android(it) } +
                 apps.shortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { it.work }.map { AppHit.Android(it) }
         val voice = runtime.voice.canTalk

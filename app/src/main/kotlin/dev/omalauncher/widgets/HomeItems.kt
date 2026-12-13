@@ -223,6 +223,8 @@ class Shortcuts(
         page: Int,
     ) = add(Shortcut("linux:" + app.id, page, app.name, linux = app))
 
+    fun removeLinux(id: String) = removeTarget("linux:$id")
+
     fun addAndroidShortcut(
         shortcut: AndroidShortcut,
         page: Int,

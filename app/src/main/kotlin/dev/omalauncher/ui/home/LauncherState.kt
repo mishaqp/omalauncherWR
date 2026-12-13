@@ -28,6 +28,8 @@ class LauncherState {
     fun show(page: SettingsPage = SettingsPage.Settings) = onSettings(page, currentPage)
 
     internal var removingOwl by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
+    var uninstalling by mutableStateOf<Pair<dev.omalauncher.linux.LinuxApp, dev.omalauncher.linux.AppRemoval>?>(null)
+
     var sharing by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
     var shared by mutableStateOf<String?>(null)

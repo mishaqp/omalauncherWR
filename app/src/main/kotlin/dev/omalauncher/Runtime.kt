@@ -23,9 +23,11 @@ import dev.omalauncher.eta.EtaChatActivity
 import dev.omalauncher.eta.EtaEntryOrigin
 import dev.omalauncher.eta.EtaHomeCapture
 import dev.omalauncher.eta.EtaLaunchContext
+import android.widget.Toast
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
+import dev.omalauncher.linux.AppRemoval
 import dev.omalauncher.linux.AudioBridge
 import dev.omalauncher.linux.Bootstrap
 import dev.omalauncher.linux.EDIT_COMMAND
@@ -560,6 +562,28 @@ class Runtime(
 
     suspend fun refreshApps() {
         if (linux) linuxApps.refresh()
+    }
+
+    fun uninstall(
+        app: LinuxApp,
+        removal: AppRemoval,
+    ) {
+        val sameRemoval = linuxApps.removals.filterValues { it == removal }.keys + app.id
+        scope.launch {
+            val removed =
+                when (removal) {
+                    is AppRemoval.Package -> pacman.remove(removal.name)
+                    is AppRemoval.Program -> withContext(Dispatchers.IO) { removal.file.delete() }
+                    is AppRemoval.Entry -> withContext(Dispatchers.IO) { removal.file.delete() }
+                }
+            refreshApps()
+            if (!removed) {
+                Toast.makeText(context, context.getString(R.string.linux_app_uninstall_failed, app.name), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val listed = linuxApps.apps.mapTo(HashSet()) { it.id }
+            for (id in sameRemoval - listed) widgets.shortcuts.removeLinux(id)
+        }
     }
 
     fun shortcutIcon(
