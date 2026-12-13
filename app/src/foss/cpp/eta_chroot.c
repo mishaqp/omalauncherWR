@@ -18,6 +18,10 @@
 
 #define DIR_FLAGS (O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY)
 #define FAILED 74
+#define PROBE_ARCH 81
+#define PROBE_ANDROID 82
+#define SHELL_EXIT_LITERAL(code) "exit " #code
+#define SHELL_EXIT(code) SHELL_EXIT_LITERAL(code)
 
 static int files, arch, lease;
 static struct stat owner, started;
@@ -138,15 +142,16 @@ static void mount_guest(const char *files_path, int count, char **pairs) {
     }
 }
 
-static bool verify_shell(char **env) {
+static int verify_shell(char **env) {
     pid_t pid = fork();
-    if (pid < 0) return false;
+    if (pid < 0) return FAILED;
     if (!pid) {
         int sink = open("/dev/null", O_RDWR | O_CLOEXEC);
         if (sink < 0 || dup2(sink, STDIN_FILENO) < 0 || dup2(sink, STDOUT_FILENO) < 0) _exit(FAILED);
         char *const args[] = {
             "sh", "-c",
-            "[ \"$(/usr/bin/id -u)\" = 0 ] && services=$(/system/bin/cmd -l) && [ -n \"$services\" ]",
+            "[ \"$(/usr/bin/id -u)\" = 0 ] || exit 1; "
+            "services=$(/system/bin/cmd -l) && [ -n \"$services\" ] || " SHELL_EXIT(PROBE_ANDROID),
             NULL,
         };
         execve("/bin/sh", args, env);
@@ -155,7 +160,7 @@ static bool verify_shell(char **env) {
     int status;
     pid_t result;
     do { result = waitpid(pid, &status, 0); } while (result < 0 && errno == EINTR);
-    return result == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    return result == pid && WIFEXITED(status) ? WEXITSTATUS(status) : FAILED;
 }
 
 static void enter(const char *files_path, bool probe, char *script, int count, char **pairs) {
@@ -164,8 +169,11 @@ static void enter(const char *files_path, bool probe, char *script, int count, c
     struct stat before, after;
     if (fstat(arch, &before) || fchdir(arch) || chroot(".") || chdir("/root") ||
         stat("/", &after) || after.st_dev != before.st_dev || after.st_ino != before.st_ino ||
-        geteuid() || access("/bin/sh", X_OK) || access("/system/bin/cmd", X_OK) || !present()) _exit(FAILED);
-    if (!verify_shell(pairs + 2 * count) || !present()) _exit(FAILED);
+        geteuid() || access("/bin/sh", X_OK) || !present()) _exit(FAILED);
+    if (access("/system/bin/cmd", X_OK)) _exit(probe ? PROBE_ANDROID : FAILED);
+    int check = verify_shell(pairs + 2 * count);
+    if (probe && check == PROBE_ANDROID) _exit(PROBE_ANDROID);
+    if (check || !present()) _exit(FAILED);
     if (write(STDOUT_FILENO, "OML-ETA-ROOT\n", 13) != 13) _exit(FAILED);
     if (probe) _exit(0);
     unsigned char go;
@@ -281,7 +289,7 @@ int main(int argc, char **argv) {
     struct stat root;
     if (arch < 0 || fstat(arch, &root) || root.st_uid != owner.st_uid ||
         lease < 0 || fstat(lease, &started) || !S_ISREG(started.st_mode) || started.st_uid != owner.st_uid || !present()) return FAILED;
-    if (unshare(CLONE_NEWPID)) return FAILED;
+    if (unshare(CLONE_NEWPID)) return probe ? PROBE_ARCH : FAILED;
     char prefix[96], name[NAME_MAX + 1];
     snprintf(prefix, sizeof prefix, ".eta-repair-%llu-%llu-", (unsigned long long)root.st_dev, (unsigned long long)root.st_ino);
     recover_repairs(prefix);
@@ -311,5 +319,6 @@ int main(int argc, char **argv) {
         usleep(50000);
     }
     if (marker >= 0) finish_repair(marker, name);
+    if (probe && WIFEXITED(status) && WEXITSTATUS(status) == FAILED) return PROBE_ARCH;
     return WIFEXITED(status) ? WEXITSTATUS(status) : FAILED;
 }

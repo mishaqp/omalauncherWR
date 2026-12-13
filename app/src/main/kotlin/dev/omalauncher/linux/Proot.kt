@@ -210,7 +210,7 @@ class Proot(
 
     internal val etaRootSupported get() = etaRoot.supported
 
-    internal fun checkEtaRoot(): Boolean = etaRoot.check()
+    internal fun checkEtaRoot(): EtaRootCheck = etaRoot.check()
 
     internal fun startEtaRoot(script: String): Process = etaRoot.start(script)
 

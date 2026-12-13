@@ -19,7 +19,7 @@ class EtaRootTest {
     private val files get() = folder.root
     private var stopped = false
 
-    private class Child(output: String, val code: Int? = null) : Process() {
+    private class Child(output: String, val code: Int? = null, val timedOut: Boolean = false) : Process() {
         val sent = ByteArrayOutputStream()
         private val received = output.byteInputStream()
         private val exit = CountDownLatch(if (code == null) 1 else 0)
@@ -28,7 +28,7 @@ class EtaRootTest {
         override fun getInputStream() = received
         override fun getErrorStream() = "".byteInputStream()
         override fun waitFor(): Int { exit.await(); return exitValue() }
-        override fun waitFor(timeout: Long, unit: TimeUnit) = exit.await(timeout, unit)
+        override fun waitFor(timeout: Long, unit: TimeUnit) = !timedOut && exit.await(timeout, unit)
         override fun isAlive() = exit.count != 0L
         override fun exitValue() = if (isAlive) throw IllegalThreadStateException() else code ?: 0
         override fun destroy() = exit.countDown()
@@ -44,7 +44,7 @@ class EtaRootTest {
         val backend = backend { error("Unexpected su") }
         assertTrue(backend.supported)
         stopped = true
-        assertFalse(backend.check())
+        assertEquals(EtaRootCheck.LinuxStopped, backend.check())
         assertTrue(runCatching { backend.start("unused") }.exceptionOrNull() is IOException)
     }
 
@@ -55,10 +55,35 @@ class EtaRootTest {
             assertTrue("'check' ''" in it)
             success
         }
-        assertTrue(root.check())
+        assertEquals(EtaRootCheck.Ready, root.check())
         assertEquals(0, success.sent.size())
-        assertFalse(backend { Child("0\n", 0) }.check())
-        assertFalse(backend { Child("OML-ETA-ROOT\n", 1) }.check())
+        assertEquals(EtaRootCheck.Unconfirmed, backend { Child("0\n", 0) }.check())
+        assertEquals(EtaRootCheck.Unconfirmed, backend { Child("OML-ETA-ROOT\n", 1) }.check())
+    }
+
+    @Test
+    fun rootCheckDistinguishesFailedStepsWithoutRetryingOrAssumingDenial() {
+        var requests = 0
+        val unavailable = backend { requests++; throw IOException("private failure") }
+        assertEquals(EtaRootCheck.StartFailed, unavailable.check())
+        assertEquals(1, requests)
+        assertEquals(EtaRootCheck.Unconfirmed, backend { Child("", 1) }.check())
+        assertEquals(EtaRootCheck.Unconfirmed, backend { Child("", 0) }.check())
+        assertEquals(EtaRootCheck.ArchFailed, backend { Child("", 81) }.check())
+        assertEquals(EtaRootCheck.AndroidFailed, backend { Child("", 82) }.check())
+        assertEquals(EtaRootCheck.TimedOut, backend { Child("OML-ETA-ROOT\n", 0, timedOut = true) }.check())
+    }
+
+    @Test
+    fun stoppedOrCancelledProbeCannotReportReady() {
+        val cancelled = backend { error("Unexpected su") }
+        Thread.currentThread().interrupt()
+        try {
+            assertEquals(EtaRootCheck.Cancelled, cancelled.check())
+        } finally {
+            Thread.interrupted()
+        }
+        assertEquals(EtaRootCheck.LinuxStopped, backend { stopped = true; Child("OML-ETA-ROOT\n", 0) }.check())
     }
 
     @Test

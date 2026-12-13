@@ -37,8 +37,11 @@ internal class EtaLocalCodexFailure(
 ) : IOException(reason)
 internal class EtaLocalCodexLimit(val reason: String, val partialAnswer: String, val continuation: String? = null) : IOException(reason)
 
+internal enum class EtaConsoleEnvironment(val wire: String) { Proot("proot"), Chroot("chroot") }
+
 internal data class EtaConsoleLaunch(
     val processMs: Long, val acquireMs: Long, val warm: Boolean, val fallback: Boolean,
+    val environment: EtaConsoleEnvironment? = null,
 )
 
 private fun elapsedMs(since: Long) = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - since)
@@ -250,7 +253,8 @@ internal class EtaLocalCodexRuntime(
         val acquiring = System.nanoTime()
         suspend fun launched(processMs: Long, warm: Boolean, fallback: Boolean) {
             if (onLaunch == null) return
-            val timing = EtaConsoleLaunch(processMs, elapsedMs(acquiring), warm, fallback)
+            val environment = if (mode.android) EtaConsoleEnvironment.Chroot else EtaConsoleEnvironment.Proot
+            val timing = EtaConsoleLaunch(processMs, elapsedMs(acquiring), warm, fallback, environment)
             withContext(caller) { onLaunch(timing) }
         }
         val coldRoute = if (resume == null) EtaCodexSessionOpen.ColdStart else EtaCodexSessionOpen.ColdResume

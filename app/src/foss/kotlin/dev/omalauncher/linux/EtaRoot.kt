@@ -16,24 +16,35 @@ internal class EtaRoot(
 ) {
     private val binary = File(nativeDir, "libeta-chroot.so")
     private val sessions = mutableSetOf<Session>()
+    private class CheckFailure(val result: EtaRootCheck) : IOException("Root unavailable")
 
     val supported get() = binary.canExecute()
 
-    fun check(): Boolean = try {
+    fun check(): EtaRootCheck = try {
         val probe = launch(null)
         try {
-            probe.waitFor(3, TimeUnit.SECONDS) && probe.exitValue() == 0
+            when {
+                !probe.waitFor(3, TimeUnit.SECONDS) -> EtaRootCheck.TimedOut
+                stopped() -> EtaRootCheck.LinuxStopped
+                probe.exitValue() != 0 -> EtaRootCheck.Unconfirmed
+                else -> EtaRootCheck.Ready
+            }
         } finally {
             if (probe.isAlive) probe.destroyForcibly()
             probe.outputStream.close()
             probe.inputStream.close()
             probe.errorStream.close()
         }
-    } catch (_: IOException) {
-        false
+    } catch (e: IOException) {
+        when {
+            stopped() -> EtaRootCheck.LinuxStopped
+            Thread.currentThread().isInterrupted -> EtaRootCheck.Cancelled
+            e is CheckFailure -> e.result
+            else -> EtaRootCheck.Failed
+        }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
-        false
+        EtaRootCheck.Cancelled
     }
 
     fun start(script: String): Process = launch(script)
@@ -46,7 +57,13 @@ internal class EtaRoot(
             val command = etaRootCommand(binary, filesDir, ticket, binds, environment(), script)
             val session = synchronized(sessions) {
                 if (stopped() || Thread.currentThread().isInterrupted) throw IOException("Linux stopped")
-                val process = launchSu(command)
+                val process = try {
+                    launchSu(command)
+                } catch (_: IOException) {
+                    throw CheckFailure(EtaRootCheck.StartFailed)
+                } catch (_: SecurityException) {
+                    throw CheckFailure(EtaRootCheck.StartFailed)
+                }
                 child = process
                 Session(process, ticket).also { sessions.add(it) }
             }
@@ -63,6 +80,7 @@ internal class EtaRoot(
             ticket.delete()
             child?.destroyForcibly()
             if (e is InterruptedException) Thread.currentThread().interrupt()
+            if (e is CheckFailure) throw e
             throw IOException("Root unavailable", e)
         }
     }
@@ -88,10 +106,19 @@ internal class EtaRoot(
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             for (byte in "OML-ETA-ROOT\n".toByteArray()) {
                 while (inputStream.available() == 0 && child.isAlive) {
-                    if (!ticket.isFile || System.nanoTime() >= deadline) throw IOException("Root check timed out")
+                    if (!ticket.isFile && child.isAlive) throw CheckFailure(EtaRootCheck.Cancelled)
+                    if (System.nanoTime() >= deadline) throw CheckFailure(EtaRootCheck.TimedOut)
                     Thread.sleep(25)
                 }
-                if (inputStream.read() != byte.toInt()) throw IOException("Root unavailable")
+                val received = inputStream.read()
+                if (received != byte.toInt()) {
+                    val code = if (received < 0 && !child.isAlive) child.exitValue() else null
+                    throw CheckFailure(when (code) {
+                        81 -> EtaRootCheck.ArchFailed
+                        82 -> EtaRootCheck.AndroidFailed
+                        else -> EtaRootCheck.Unconfirmed
+                    })
+                }
             }
         }
 

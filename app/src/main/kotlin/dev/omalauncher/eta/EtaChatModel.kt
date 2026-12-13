@@ -17,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.vendor.EtaRunLimitException
+import dev.omalauncher.linux.EtaRootCheck
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.widgets.BuildLimits
 import dev.omalauncher.widgets.WidgetItem
@@ -1199,13 +1200,20 @@ internal class EtaChatModel(
             try {
                 if (mode.android) {
                     val probe = async {
-                        archAvailable && runInterruptible(Dispatchers.IO) {
-                            etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(false)
+                        if (!archAvailable) EtaRootCheck.LinuxStopped else runInterruptible(Dispatchers.IO) {
+                            etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
                         }
                     }
                     accessProbe = probe
-                    if (!probe.await() || !archAvailable) {
-                        accessFailed(if (archAvailable) R.string.eta_access_check_failed else R.string.eta_console_linux_stopped)
+                    val result = try {
+                        probe.await().takeIf { archAvailable } ?: EtaRootCheck.LinuxStopped
+                    } catch (cancelled: CancellationException) {
+                        EtaDiagnostics.rootChecked(local.agent, EtaRootCheck.Cancelled)
+                        throw cancelled
+                    }
+                    EtaDiagnostics.rootChecked(local.agent, result)
+                    if (result != EtaRootCheck.Ready) {
+                        accessFailed(if (result == EtaRootCheck.LinuxStopped) R.string.eta_console_linux_stopped else R.string.eta_access_check_failed)
                         recordAccess(EtaAccessEvent.Denied, mode)
                         return@launch
                     }
@@ -1998,6 +2006,7 @@ internal class EtaChatModel(
             } == true && outgoing.none { it is EtaAttachment.Text })
             .put("checkpointImagesNotRestored", resuming && etaCheckpointImageRequest(contextWindow.rows) != null && sentImages.isEmpty())
         val initialTelemetry = EtaRunTelemetry(submittedAt,
+            access = runGrant.takeIf { originalLocal != null },
             image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() },
             codex = EtaCodexProgress().takeIf { localCodex })
         val diagnostic = EtaDiagnostics.start(attachmentContext, originalLocal?.agent, current?.provider, initialTelemetry)

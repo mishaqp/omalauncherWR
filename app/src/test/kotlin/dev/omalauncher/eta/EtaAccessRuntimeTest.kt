@@ -148,12 +148,17 @@ class EtaAccessRuntimeTest {
             withTimeout(8_000) {
                 runtime.warm(chat, null)
                 repeat(2) {
-                    assertEquals("done", runtime.send(EtaAccessMode.Android, started = { assertFalse(it.warm) }))
+                    assertEquals("done", runtime.send(EtaAccessMode.Android, started = {
+                        assertFalse(it.warm)
+                        assertEquals(EtaConsoleEnvironment.Chroot, it.environment)
+                    }))
                     assertFalse(ordinary.single().isAlive)
                     assertTrue(privileged.none { it.isAlive })
                 }
                 assertEquals(2, privileged.size)
-                assertEquals("done", runtime.send(EtaAccessMode.Arch))
+                assertEquals("done", runtime.send(EtaAccessMode.Arch, started = {
+                    assertEquals(EtaConsoleEnvironment.Proot, it.environment)
+                }))
                 assertEquals(2, ordinary.size)
                 assertFalse(ordinary.last().isAlive)
             }

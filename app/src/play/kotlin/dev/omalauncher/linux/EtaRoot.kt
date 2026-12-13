@@ -13,7 +13,7 @@ internal class EtaRoot(
 ) {
     val supported = false
 
-    fun check() = false
+    fun check() = EtaRootCheck.Failed
 
     fun start(script: String): Process = throw IOException("Root unavailable")
 
