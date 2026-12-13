@@ -121,8 +121,7 @@
     <string name="pages_loading">正在加载…</string>
     <string name="pages_remove_named">移除 %1$s？</string>
     <string name="pages_remove_page">移除这个页面？</string>
-    <string name="pages_remove_face_message">它的文件会移到小组件文件夹中的 .removed/。</string>
-    <string name="pages_remove_tiles_message">%1$s。它的小组件会移到小组件文件夹中的 .removed/；它的应用会从主屏幕移走，但仍保持安装。</string>
+    <string name="pages_remove_tiles_message">%1$s。将从此页移除这些项目。应用会保持安装状态。</string>
     <string name="pages_remove">移除</string>
     <plurals name="pages_apps">
         <item quantity="other">%1$d 个应用</item>

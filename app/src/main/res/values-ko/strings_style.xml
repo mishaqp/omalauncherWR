@@ -145,9 +145,8 @@
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">%1$s을(를) 삭제하시겠습니까?</string>
     <string name="pages_remove_page">이 페이지를 삭제하시겠습니까?</string>
-    <string name="pages_remove_face_message">파일은 위젯 폴더의 .removed/로 이동합니다.</string>
     <!-- %1$s is what's on the page, like "Weather, Clock, 3 apps". -->
-    <string name="pages_remove_tiles_message">%1$s. 위젯은 위젯 폴더의 .removed/로 이동하고, 앱은 홈에서 삭제되지만 설치된 상태로 유지됩니다.</string>
+    <string name="pages_remove_tiles_message">%1$s. 이 페이지에서 항목이 제거됩니다. 앱은 설치된 상태로 유지됩니다.</string>
     <string name="pages_remove">삭제</string>
     <!-- How many apps are on a page, after the names of its widgets. -->
     <plurals name="pages_apps">

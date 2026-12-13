@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
@@ -85,7 +88,7 @@ internal fun PagesScreen(
     var dragged by remember { mutableStateOf<Int?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val heights = remember { mutableStateMapOf<Int, Int>() }
-    var removing by remember { mutableStateOf<Int?>(null) }
+    var removing by remember { mutableStateOf<Pair<Int, List<HomeItem>>?>(null) }
     val haptics = LocalHapticFeedback.current
     val gap = with(LocalDensity.current) { RowGap.roundToPx() }
     val handles = remember { mutableStateMapOf<Int, FocusRequester>() }
@@ -126,7 +129,7 @@ internal fun PagesScreen(
                         onAgent = onAgent,
                         onShare = onShare,
                         onStudio = { onStudio(StudioTarget(engine.layout.screen, it.file.name)) },
-                        onRemove = { removing = page },
+                        onRemove = { removing = page to engine.itemsOn(page) },
                         modifier =
                                 Modifier
                                     .zIndex(if (lifted) 1f else 0f)
@@ -199,21 +202,24 @@ internal fun PagesScreen(
             }
         }
     }
-    removing?.let { page ->
-        val items = engine.itemsOn(page)
+    removing?.let { (page, items) ->
+        val context = LocalContext.current
         val owner = engine.layout.owner(items) as? WidgetItem
         ConfirmDialog(
             if (owner != null) stringResource(R.string.pages_remove_named, owner.spec.name) else stringResource(R.string.pages_remove_page),
-            if (owner != null) {
-                stringResource(R.string.pages_remove_face_message)
-            } else {
-                stringResource(R.string.pages_remove_tiles_message, pageContents(items))
-            },
+            listOfNotNull(
+                if (owner == null) stringResource(R.string.pages_remove_tiles_message, pageContents(items)) else null,
+                if (items.any { it is WidgetItem }) stringResource(R.string.owl_removal_warning) else null,
+                if (items.any { it is AndroidWidgetItem }) stringResource(R.string.android_widget_remove_notice) else null,
+            ).joinToString("\n\n"),
             stringResource(R.string.pages_remove),
             onDismiss = { removing = null },
         ) {
             removing = null
-            engine.removePage(page)
+            if (!engine.removePage(page, items)) {
+                val reason = if (engine.itemsOn(page) != items) R.string.files_failed else R.string.owl_remove_failed
+                Toast.makeText(context, reason, Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
@@ -223,7 +229,7 @@ private val RowGap = 8.dp
 @Composable
 private fun pageContents(items: List<HomeItem>): String {
     val widgets = items.filterIsInstance<WidgetItem>().map { it.spec.name } +
-        items.filterIsInstance<dev.omalauncher.widgets.AndroidWidgetItem>().map { it.provider.substringBefore('/') }
+        items.filterIsInstance<AndroidWidgetItem>().map { it.provider.substringBefore('/') }
     val apps = items.size - widgets.size
     val appCount = if (apps > 0) pluralStringResource(R.plurals.pages_apps, apps, apps) else null
     return (widgets + listOfNotNull(appCount)).joinToString(", ").ifEmpty { stringResource(R.string.pages_empty) }

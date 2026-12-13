@@ -100,4 +100,7 @@
     <string name="home_clear_text">xóa</string>
     <string name="home_diagnose_with_oml">chẩn đoán trong OML</string>
     <string name="home_widget_ai">AI</string>
+    <string name="owl_removal_warning">Các tệp OWL sẽ được chuyển vào .removed/. Các giá trị đã lưu, thông tin bí mật và bản sao cục bộ của ảnh đã chọn liên quan đến những tệp này sẽ bị xóa vĩnh viễn.</string>
+    <string name="owl_remove_failed">Không thể chuyển các tệp OWL vào .removed/. Hãy kiểm tra các tệp và dung lượng trống.</string>
+    <string name="android_widget_remove_notice">Bạn có thể cần thiết lập lại các tiện ích Android trên trang này nếu thêm lại.</string>
 </resources>

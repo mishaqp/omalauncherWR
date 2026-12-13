@@ -104,8 +104,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">%1$s을(를) 제거하시겠습니까?</string>
     <string name="store_remove_confirm">%1$s을(를) 삭제하시겠습니까?</string>
-    <string name="store_remove_file">파일은 위젯 폴더의 .removed/로 이동합니다.</string>
-    <string name="store_remove_files">파일은 위젯 폴더의 .removed/로 이동합니다.</string>
     <string name="store_changed_since_approval">승인한 버전 이후 명령이나 패키지가 변경되었습니다</string>
 
     <!-- Where one added went. -->

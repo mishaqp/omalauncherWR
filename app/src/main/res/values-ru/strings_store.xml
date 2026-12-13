@@ -85,8 +85,6 @@
     <string name="store_remove">убрать</string>
     <string name="store_uninstall_confirm">удалить %1$s?</string>
     <string name="store_remove_confirm">убрать %1$s?</string>
-    <string name="store_remove_file">Файл переместится в .removed/ в папке виджетов.</string>
-    <string name="store_remove_files">Файлы переместятся в .removed/ в папке виджетов.</string>
     <string name="store_changed_since_approval">команды или пакеты изменились с версии, которую вы одобрили</string>
 
     <string name="store_added_widget">✓ на главном экране</string>

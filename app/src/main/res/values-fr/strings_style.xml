@@ -123,8 +123,7 @@
     <string name="pages_loading">chargement…</string>
     <string name="pages_remove_named">retirer %1$s ?</string>
     <string name="pages_remove_page">retirer cette page ?</string>
-    <string name="pages_remove_face_message">Son fichier va dans .removed/ du dossier widgets.</string>
-    <string name="pages_remove_tiles_message">%1$s. Ses widgets vont dans .removed/ du dossier widgets ; ses applis quittent l’accueil mais restent installées.</string>
+    <string name="pages_remove_tiles_message">%1$s. Les éléments seront retirés de cette page. Les applis resteront installées.</string>
     <string name="pages_remove">retirer</string>
     <plurals name="pages_apps">
         <item quantity="one">%1$d appli</item>

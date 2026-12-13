@@ -78,4 +78,7 @@
     <string name="home_clear_text">очистить</string>
     <string name="home_diagnose_with_oml">разобрать в OML</string>
     <string name="home_widget_ai">ИИ</string>
+    <string name="owl_removal_warning">Файлы OWL переместятся в .removed/. Связанные с ними сохранённые значения, секреты и локальные копии выбранных фотографий будут удалены безвозвратно.</string>
+    <string name="owl_remove_failed">Не удалось переместить файлы OWL в .removed/. Проверьте файлы и свободное место.</string>
+    <string name="android_widget_remove_notice">Если снова добавить виджеты Android с этой страницы, их может потребоваться настроить заново.</string>
 </resources>

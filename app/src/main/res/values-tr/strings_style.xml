@@ -122,8 +122,7 @@
     <string name="pages_loading">yükleniyor…</string>
     <string name="pages_remove_named">%1$s kaldırılsın mı?</string>
     <string name="pages_remove_page">bu sayfa kaldırılsın mı?</string>
-    <string name="pages_remove_face_message">Dosyası widget klasöründeki .removed/ içine taşınır.</string>
-    <string name="pages_remove_tiles_message">%1$s. Widget’ları widget klasöründeki .removed/ içine taşınır; uygulamaları ana ekrandan kalkar ve yüklü kalır.</string>
+    <string name="pages_remove_tiles_message">%1$s. Öğeler bu sayfadan kaldırılacak. Uygulamalar yüklü kalacak.</string>
     <string name="pages_remove">kaldır</string>
     <plurals name="pages_apps">
         <item quantity="one">%1$d uygulama</item>

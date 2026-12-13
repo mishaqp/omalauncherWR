@@ -79,8 +79,6 @@
     <string name="store_remove">削除</string>
     <string name="store_uninstall_confirm">%1$s をアンインストールしますか？</string>
     <string name="store_remove_confirm">%1$s を削除しますか？</string>
-    <string name="store_remove_file">ファイルはウィジェットフォルダ内の .removed/ に移動されます。</string>
-    <string name="store_remove_files">ファイルはウィジェットフォルダ内の .removed/ に移動されます。</string>
     <string name="store_changed_since_approval">承認したバージョンから、コマンドまたはパッケージが変更されています</string>
 
     <string name="store_added_widget">✓ ホーム画面に追加しました</string>

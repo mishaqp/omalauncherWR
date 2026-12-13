@@ -84,8 +84,6 @@
     <string name="store_remove">quitar</string>
     <string name="store_uninstall_confirm">¿desinstalar %1$s?</string>
     <string name="store_remove_confirm">¿quitar %1$s?</string>
-    <string name="store_remove_file">Su archivo va a .removed/ en la carpeta de widgets.</string>
-    <string name="store_remove_files">Sus archivos van a .removed/ en la carpeta de widgets.</string>
     <string name="store_changed_since_approval">sus comandos o paquetes cambiaron desde la versión que aprobaste</string>
 
     <string name="store_added_widget">✓ en tu pantalla principal</string>

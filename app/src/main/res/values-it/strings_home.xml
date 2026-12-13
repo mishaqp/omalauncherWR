@@ -76,4 +76,7 @@
     <string name="home_clear_text">cancella</string>
     <string name="home_diagnose_with_oml">analizza in OML</string>
     <string name="home_widget_ai">IA</string>
+    <string name="owl_removal_warning">I file OWL verranno spostati in .removed/. I valori salvati, i segreti e le copie locali delle foto selezionate associati a questi file verranno eliminati definitivamente.</string>
+    <string name="owl_remove_failed">Impossibile spostare i file OWL in .removed/. Controlla i file e lo spazio libero.</string>
+    <string name="android_widget_remove_notice">Se aggiungi di nuovo i widget Android di questa pagina, potresti doverli riconfigurare.</string>
 </resources>

@@ -206,8 +206,11 @@ fun StoreScreen(
                             pick()
                             message = null
                             val file = market.installedVersion(e)?.file
-                            market.remove(e)
-                            if (market.kind == OwlKind.Panel && file != null) gestures?.forget(file)
+                            if (!market.remove(e)) {
+                                message = StoreMessage(R.string.owl_remove_failed)
+                            } else if (market.kind == OwlKind.Panel && file != null) {
+                                gestures?.forget(file)
+                            }
                         },
                     )
                 }
@@ -1090,11 +1093,7 @@ private fun Detail(
             if (confirming) {
                 ConfirmDialog(
                     stringResource(if (app) R.string.store_uninstall_confirm else R.string.store_remove_confirm, e.name),
-                    if (installed.pages.isEmpty()) {
-                        stringResource(R.string.store_remove_file)
-                    } else {
-                        stringResource(R.string.store_remove_files)
-                    },
+                    stringResource(R.string.owl_removal_warning),
                     word,
                     onDismiss = { confirming = false },
                 ) {

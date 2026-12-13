@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -71,6 +72,8 @@ import dev.omalauncher.widgets.render.Backdrop
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.render.LocalBackdrop
 import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
@@ -215,7 +218,7 @@ private fun DesktopScreen(
                     state.closeNow()
                     state.sharing = spec
                 },
-                removeOwl = { spec -> runtime.widgets.removeWidget(spec) },
+                removeOwl = { spec -> if (state.removingOwl == null) state.removingOwl = spec },
             )
         }
 
@@ -319,6 +322,20 @@ private fun DesktopScreen(
         }
     }
 
+    state.removingOwl?.let { spec ->
+        val app = spec.kind == OwlKind.App
+        ConfirmDialog(
+            stringResource(if (app) R.string.store_uninstall_confirm else R.string.store_remove_confirm, spec.name),
+            stringResource(R.string.owl_removal_warning),
+            stringResource(if (app) R.string.store_uninstall else R.string.home_remove),
+            onDismiss = { state.removingOwl = null },
+        ) {
+            state.removingOwl = null
+            if (!runtime.widgets.removeWidgets(listOf(spec))) {
+                Toast.makeText(context, R.string.owl_remove_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     HomeMenu(runtime, state)
     if (state.pickingWidget) AndroidWidgetPicker(runtime, state)
     state.studio?.let { StudioEditor(runtime, state, it) }

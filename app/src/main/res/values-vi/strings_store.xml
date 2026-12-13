@@ -104,8 +104,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">gỡ cài đặt %1$s?</string>
     <string name="store_remove_confirm">gỡ %1$s?</string>
-    <string name="store_remove_file">Tệp của nó được chuyển vào .removed/ trong thư mục tiện ích.</string>
-    <string name="store_remove_files">Các tệp của nó được chuyển vào .removed/ trong thư mục tiện ích.</string>
     <string name="store_changed_since_approval">lệnh hoặc gói của nó đã thay đổi so với phiên bản bạn đã phê duyệt</string>
 
     <!-- Where one added went. -->

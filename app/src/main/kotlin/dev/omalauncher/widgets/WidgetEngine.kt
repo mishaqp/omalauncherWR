@@ -389,17 +389,19 @@ class WidgetEngine(
         if (key in androidWidgetKeys) layout.remove(key)
     }
 
-    fun removePage(page: Int) {
-        if (!loaded) return
-        for (item in itemsOn(page)) {
+    internal fun removePage(page: Int, expected: List<HomeItem>): Boolean {
+        if (!loaded || expected != itemsOn(page)) return false
+        if (!removeWidgets(expected.filterIsInstance<WidgetItem>().map { it.spec })) return false
+        for (item in expected) {
             when (item) {
-                is WidgetItem -> removeWidget(item.spec)
+                is WidgetItem -> continue
                 is AndroidWidgetItem -> Unit
                 is Shortcut, is Folder -> shortcuts.remove(item.key)
             }
             layout.remove(item.key)
         }
         arrangePages(pages)
+        return true
     }
 
     fun moveToPage(
@@ -477,15 +479,22 @@ class WidgetEngine(
         autoInstall += fileName
     }
 
-    fun removeWidget(spec: WidgetSpec) {
-        val trash = File(dir, ".removed").apply { mkdirs() }
-        spec.file.renameTo(File(trash, spec.file.name))
-        instances.remove(spec.file.name)?.stop()
-        if (spec.kind == OwlKind.App) dropAppTasks(setOf(spec.file.name))
-        if (openScreen == spec.file.name) openScreen = null
-        shortcuts.removeOwl(spec)
-        specs.remove(spec)
-        forget(spec.file.name)
+    private var removalRevision = 0
+
+    internal fun removeWidgets(removing: List<WidgetSpec>): Boolean {
+        if (removing.isEmpty()) return true
+        if (!specs.containsAll(removing) || !moveOwlFilesToTrash(dir, removing)) return false
+        removalRevision++
+        for (spec in removing) {
+            instances.remove(spec.file.name)?.stop()
+            if (spec.kind == OwlKind.App) dropAppTasks(setOf(spec.file.name))
+            if (openScreen == spec.file.name) openScreen = null
+            shortcuts.removeOwl(spec)
+            specs.remove(spec)
+            forget(spec.file.name)
+        }
+        changes.trySend(true)
+        return true
     }
 
     /** Android keeps the Recents card of an app in the background until it's opened again. */
@@ -632,9 +641,10 @@ class WidgetEngine(
                 // Editors write in several steps (truncate, write, rename); let them finish.
                 if (written) delay(200)
                 changes.tryReceive()
+                val revision = removalRevision
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
-                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it) } }, complete = false)
-                reload(files)
+                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it) } }, revision, complete = false)
+                reload(files, revision)
             }
         }
     }
@@ -648,15 +658,19 @@ class WidgetEngine(
 
     private suspend fun reload(
         files: List<File>,
+        revision: Int,
         complete: Boolean = true,
     ) {
-        val relanguaged = phoneLanguage() != language
-        language = phoneLanguage()
+        if (revision != removalRevision) return
+        val currentLanguage = phoneLanguage()
+        val relanguaged = currentLanguage != language
         val old = specs.associateBy { it.file.name }
         val parsed =
             withContext(Dispatchers.IO) {
                 files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() } ?: compile(f, old[f.name]) } }.awaitAll()
             }
+        if (revision != removalRevision) return
+        language = currentLanguage
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
             val name = spec.file.name

@@ -148,9 +148,8 @@
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">usunąć %1$s?</string>
     <string name="pages_remove_page">usunąć tę stronę?</string>
-    <string name="pages_remove_face_message">Jego plik trafi do .removed/ w folderze widżetów.</string>
     <!-- %1$s is what's on the page, like "Weather, Clock, 3 apps". -->
-    <string name="pages_remove_tiles_message">%1$s. Jej widżety trafią do .removed/ w folderze widżetów; jej aplikacje znikną z ekranu głównego i pozostaną zainstalowane.</string>
+    <string name="pages_remove_tiles_message">%1$s. Elementy znikną z tej strony. Aplikacje pozostaną zainstalowane.</string>
     <string name="pages_remove">usuń</string>
     <!-- How many apps are on a page, after the names of its widgets. -->
     <plurals name="pages_apps">

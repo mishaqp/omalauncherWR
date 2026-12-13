@@ -104,8 +104,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">نصب ⁨%1$s⁩ حذف شود؟</string>
     <string name="store_remove_confirm">⁨%1$s⁩ برداشته شود؟</string>
-    <string name="store_remove_file">فایلش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌رود.</string>
-    <string name="store_remove_files">فایل‌هایش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌روند.</string>
     <string name="store_changed_since_approval">فرمان‌ها یا بسته‌هایش از نسخه‌ای که تأیید کردید عوض شده‌اند</string>
 
     <!-- Where one added went. -->

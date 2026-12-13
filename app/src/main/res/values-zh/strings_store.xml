@@ -80,8 +80,6 @@
     <string name="store_remove">移除</string>
     <string name="store_uninstall_confirm">卸载 %1$s？</string>
     <string name="store_remove_confirm">移除 %1$s？</string>
-    <string name="store_remove_file">它的文件会移到小组件文件夹中的 .removed/。</string>
-    <string name="store_remove_files">它的文件会移到小组件文件夹中的 .removed/。</string>
     <string name="store_changed_since_approval">它的命令或软件包与你批准的版本相比有变化</string>
 
     <string name="store_added_widget">✓ 已在你的主屏幕上</string>

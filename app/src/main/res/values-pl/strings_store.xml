@@ -110,8 +110,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">odinstalować %1$s?</string>
     <string name="store_remove_confirm">usunąć %1$s?</string>
-    <string name="store_remove_file">Plik trafi do .removed/ w folderze widżetów.</string>
-    <string name="store_remove_files">Pliki trafią do .removed/ w folderze widżetów.</string>
     <string name="store_changed_since_approval">polecenia lub pakiety zmieniły się od zatwierdzonej przez ciebie wersji</string>
 
     <!-- Where one added went. -->

@@ -106,8 +106,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">uninstall %1$s?</string>
     <string name="store_remove_confirm">remove %1$s?</string>
-    <string name="store_remove_file">Its file goes to .removed/ in the widgets folder.</string>
-    <string name="store_remove_files">Its files go to .removed/ in the widgets folder.</string>
     <string name="store_changed_since_approval">its commands or packages changed since the version you approved</string>
 
     <!-- Where one added went. -->

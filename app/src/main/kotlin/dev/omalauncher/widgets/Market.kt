@@ -178,10 +178,13 @@ class Market(
         return edited
     }
 
-    fun remove(e: CatalogEntry) {
-        val names = installedVersion(e)?.files?.map { it.file }?.toSet() ?: return
-        for (spec in engine.specs.filter { it.file.name in names }) engine.removeWidget(spec)
+    fun remove(e: CatalogEntry): Boolean {
+        val version = installedVersion(e) ?: return false
+        val names = version.files.map { it.file }.filter { File(engine.dir, it).exists() }.toSet()
+        val removing = engine.specs.filter { it.file.name in names }
+        if (names.isEmpty() || removing.size != names.size || !engine.removeWidgets(removing)) return false
         removals++
+        return true
     }
 
     fun changedSinceApproval(e: CatalogEntry) = installedVersion(e)?.let { it.commands != e.commands || it.requires != e.requires } == true

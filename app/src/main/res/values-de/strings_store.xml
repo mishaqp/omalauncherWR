@@ -103,8 +103,6 @@
     <!-- %1$s is its name. -->
     <string name="store_uninstall_confirm">%1$s deinstallieren?</string>
     <string name="store_remove_confirm">%1$s entfernen?</string>
-    <string name="store_remove_file">Die Datei landet in .removed/ im Widgets-Ordner.</string>
-    <string name="store_remove_files">Die Dateien landen in .removed/ im Widgets-Ordner.</string>
     <string name="store_changed_since_approval">befehle oder pakete haben sich seit der von dir freigegebenen version geändert</string>
 
     <!-- Where one added went. -->

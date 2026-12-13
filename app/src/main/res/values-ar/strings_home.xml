@@ -110,4 +110,7 @@
     <string name="home_clear_text">مسح</string>
     <string name="home_diagnose_with_oml">شخّص في OML</string>
     <string name="home_widget_ai">ذكاء</string>
+    <string name="owl_removal_warning">ستُنقل ملفات OWL إلى ‎.removed/‎. ستُحذف نهائيًا القيم المحفوظة والأسرار والنسخ المحلية من الصور المختارة المرتبطة بهذه الملفات.</string>
+    <string name="owl_remove_failed">تعذّر نقل ملفات OWL إلى ‎.removed/‎. تحقّق من الملفات والمساحة المتاحة.</string>
+    <string name="android_widget_remove_notice">قد تحتاج أدوات Android على هذه الصفحة إلى إعداد جديد إذا أضفتها مجددًا.</string>
 </resources>

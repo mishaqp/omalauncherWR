@@ -121,8 +121,7 @@
     <string name="pages_loading">memuat…</string>
     <string name="pages_remove_named">hapus %1$s?</string>
     <string name="pages_remove_page">hapus halaman ini?</string>
-    <string name="pages_remove_face_message">File-nya dipindahkan ke .removed/ di folder widget.</string>
-    <string name="pages_remove_tiles_message">%1$s. Widget-nya dipindahkan ke .removed/ di folder widget; aplikasinya hilang dari layar utama tapi tetap terinstal.</string>
+    <string name="pages_remove_tiles_message">%1$s. Item akan dihapus dari halaman ini. Aplikasi tetap terinstal.</string>
     <string name="pages_remove">hapus</string>
     <plurals name="pages_apps">
         <item quantity="other">%1$d aplikasi</item>

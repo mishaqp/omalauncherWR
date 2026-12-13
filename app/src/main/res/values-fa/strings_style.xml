@@ -146,9 +146,8 @@
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">⁨%1$s⁩ برداشته شود؟</string>
     <string name="pages_remove_page">این صفحه برداشته شود؟</string>
-    <string name="pages_remove_face_message">فایلش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌رود.</string>
     <!-- %1$s is what's on the page, like "Weather, Clock, 3 apps". -->
-    <string name="pages_remove_tiles_message">⁨%1$s⁩. ابزارک‌هایش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌روند؛ برنامه‌هایش از صفحه اصلی برداشته می‌شوند و نصب‌شده می‌مانند.</string>
+    <string name="pages_remove_tiles_message">%1$s. موارد از این صفحه برداشته می‌شوند. برنامه‌ها نصب می‌مانند.</string>
     <string name="pages_remove">برداشتن</string>
     <!-- How many apps are on a page, after the names of its widgets. -->
     <plurals name="pages_apps">

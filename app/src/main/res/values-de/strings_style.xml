@@ -122,8 +122,7 @@
     <string name="pages_loading">lädt…</string>
     <string name="pages_remove_named">%1$s entfernen?</string>
     <string name="pages_remove_page">diese seite entfernen?</string>
-    <string name="pages_remove_face_message">Die Datei landet in .removed/ im Widgets-Ordner.</string>
-    <string name="pages_remove_tiles_message">%1$s. Die Widgets der Seite landen in .removed/ im Widgets-Ordner; ihre Apps fliegen vom Startbildschirm, bleiben aber installiert.</string>
+    <string name="pages_remove_tiles_message">%1$s. Die Elemente werden von dieser Seite entfernt. Die Apps bleiben installiert.</string>
     <string name="pages_remove">entfernen</string>
     <plurals name="pages_apps">
         <item quantity="one">%1$d app</item>

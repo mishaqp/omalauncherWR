@@ -106,4 +106,7 @@
     <string name="home_clear_text">wyczyść</string>
     <string name="home_diagnose_with_oml">diagnozuj w OML</string>
     <string name="home_widget_ai">AI</string>
+    <string name="owl_removal_warning">Pliki OWL zostaną przeniesione do .removed/. Powiązane z nimi zapisane wartości, sekrety i lokalne kopie wybranych zdjęć zostaną trwale usunięte.</string>
+    <string name="owl_remove_failed">Nie udało się przenieść plików OWL do .removed/. Sprawdź pliki i ilość wolnego miejsca.</string>
+    <string name="android_widget_remove_notice">Po ponownym dodaniu widżetów Androida z tej strony może być konieczna ich ponowna konfiguracja.</string>
 </resources>

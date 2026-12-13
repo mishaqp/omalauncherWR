@@ -102,4 +102,7 @@
     <string name="home_clear_text">پاک کردن</string>
     <string name="home_diagnose_with_oml">عیب‌یابی در OML</string>
     <string name="home_widget_ai">هوش</string>
+    <string name="owl_removal_warning">فایل‌های OWL به ‎.removed/‎ منتقل می‌شوند. مقادیر ذخیره‌شده، اطلاعات محرمانه و نسخه‌های محلی عکس‌های انتخابی مربوط به این فایل‌ها برای همیشه حذف می‌شوند.</string>
+    <string name="owl_remove_failed">انتقال فایل‌های OWL به ‎.removed/‎ انجام نشد. فایل‌ها و فضای خالی را بررسی کنید.</string>
+    <string name="android_widget_remove_notice">اگر ویجت‌های Android این صفحه را دوباره اضافه کنید، ممکن است لازم باشد آن‌ها را دوباره تنظیم کنید.</string>
 </resources>

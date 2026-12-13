@@ -335,7 +335,10 @@ fun HomeScreen(
         state.editing = null
         when (item) {
             is AndroidWidgetItem -> return engine.removeAndroidWidget(item.key)
-            is WidgetItem -> engine.removeWidget(item.spec)
+            is WidgetItem -> {
+                state.removingOwl = item.spec
+                return
+            }
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
         }
         engine.layout.remove(item.key)

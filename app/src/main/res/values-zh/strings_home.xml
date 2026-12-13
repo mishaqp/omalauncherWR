@@ -73,4 +73,7 @@
     <string name="home_clear_text">清除</string>
     <string name="home_diagnose_with_oml">在 OML 中诊断</string>
     <string name="home_widget_ai">AI</string>
+    <string name="owl_removal_warning">OWL 文件将移至 .removed/。与这些文件关联的已保存值、机密信息和所选照片的本地副本将被永久删除。</string>
+    <string name="owl_remove_failed">无法将 OWL 文件移至 .removed/。请检查文件和可用空间。</string>
+    <string name="android_widget_remove_notice">如果重新添加此页上的 Android 小组件，可能需要重新设置。</string>
 </resources>

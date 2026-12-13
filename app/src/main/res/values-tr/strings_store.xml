@@ -81,8 +81,6 @@
     <string name="store_remove">kaldır</string>
     <string name="store_uninstall_confirm">%1$s yüklemesi kaldırılsın mı?</string>
     <string name="store_remove_confirm">%1$s kaldırılsın mı?</string>
-    <string name="store_remove_file">Dosyası, widget klasöründeki .removed/ klasörüne taşınır.</string>
-    <string name="store_remove_files">Dosyaları, widget klasöründeki .removed/ klasörüne taşınır.</string>
     <string name="store_changed_since_approval">komutları veya paketleri, onayladığın sürümden bu yana değişti</string>
 
     <string name="store_added_widget">✓ ana ekranında</string>

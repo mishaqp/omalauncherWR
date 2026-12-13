@@ -149,9 +149,8 @@
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">remove %1$s?</string>
     <string name="pages_remove_page">remove this page?</string>
-    <string name="pages_remove_face_message">Its file goes to .removed/ in the widgets folder.</string>
     <!-- %1$s is what's on the page, like "Weather, Clock, 3 apps". -->
-    <string name="pages_remove_tiles_message">%1$s. Its widgets go to .removed/ in the widgets folder; its apps come off home and stay installed.</string>
+    <string name="pages_remove_tiles_message">%1$s. The items will be removed from this page. Apps will stay installed.</string>
     <string name="pages_remove">remove</string>
     <!-- How many apps are on a page, after the names of its widgets. -->
     <plurals name="pages_apps">

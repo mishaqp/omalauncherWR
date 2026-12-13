@@ -75,4 +75,7 @@
     <string name="home_clear_text">leeren</string>
     <string name="home_diagnose_with_oml">in OML untersuchen</string>
     <string name="home_widget_ai">KI</string>
+    <string name="owl_removal_warning">Die OWL-Dateien werden nach .removed/ verschoben. Die zugehörigen gespeicherten Werte, Geheimnisse und lokalen Kopien ausgewählter Fotos werden dauerhaft gelöscht.</string>
+    <string name="owl_remove_failed">Die OWL-Dateien konnten nicht nach .removed/ verschoben werden. Prüfe die Dateien und den freien Speicherplatz.</string>
+    <string name="android_widget_remove_notice">Wenn du die Android-Widgets dieser Seite wieder hinzufügst, musst du sie eventuell neu einrichten.</string>
 </resources>

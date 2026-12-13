@@ -73,4 +73,7 @@
     <string name="home_clear_text">hapus</string>
     <string name="home_diagnose_with_oml">diagnosis di OML</string>
     <string name="home_widget_ai">AI</string>
+    <string name="owl_removal_warning">File OWL akan dipindahkan ke .removed/. Nilai yang tersimpan, data rahasia, dan salinan lokal foto pilihan yang terkait dengan file ini akan dihapus permanen.</string>
+    <string name="owl_remove_failed">File OWL tidak dapat dipindahkan ke .removed/. Periksa file dan ruang kosong.</string>
+    <string name="android_widget_remove_notice">Widget Android di halaman ini mungkin perlu disiapkan ulang jika ditambahkan kembali.</string>
 </resources>

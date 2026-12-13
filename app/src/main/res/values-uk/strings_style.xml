@@ -124,8 +124,7 @@
     <string name="pages_loading">завантаження…</string>
     <string name="pages_remove_named">прибрати %1$s?</string>
     <string name="pages_remove_page">прибрати цю сторінку?</string>
-    <string name="pages_remove_face_message">Файл переміститься в .removed/ у папці віджетів.</string>
-    <string name="pages_remove_tiles_message">%1$s. Віджети перемістяться в .removed/ у папці віджетів; додатки зникнуть з головного екрана, але залишаться встановленими.</string>
+    <string name="pages_remove_tiles_message">%1$s. Елементи зникнуть із цієї сторінки. Програми залишаться встановленими.</string>
     <string name="pages_remove">прибрати</string>
     <plurals name="pages_apps">
         <item quantity="one">%1$d додаток</item>
