@@ -89,7 +89,10 @@ class WidgetBindingsTest {
         store.consume()
         assertThrows(IllegalStateException::class.java) { store.begin(calendar, 42) }
         store.begin(calendar, 43)
+        assertFalse(store.hasUnusedBindings(setOf(clock.key)))
+        assertTrue(store.hasUnusedBindings(emptySet()))
         assertEquals(setOf(42), store.retain(emptySet()))
+        assertFalse(store.hasUnusedBindings(emptySet()))
         assertEquals(setOf(43), reload().ids)
         assertEquals(calendar, reload().pending?.item)
         assertTrue(reload().retain(setOf(calendar.key)).isEmpty())

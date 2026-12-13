@@ -10,13 +10,15 @@ import android.content.IntentSender
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.util.SizeF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.annotation.RequiresApi
 import kotlin.math.max
 
-internal fun AppWidgetProviderInfo.dimensions(): WidgetDimensions {
+internal fun AppWidgetProviderInfo.dimensions(context: Context): WidgetDimensions {
+    val padding = runCatching { AppWidgetHostView.getDefaultPaddingForWidget(context, provider, null) }.getOrNull()
     val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     return WidgetDimensions(
         minWidth, minHeight, minResizeWidth, minResizeHeight,
@@ -24,7 +26,7 @@ internal fun AppWidgetProviderInfo.dimensions(): WidgetDimensions {
         if (modern) targetCellWidth else 0, if (modern) targetCellHeight else 0,
         resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
         resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
-    )
+    ).withPadding(padding?.let { it.left + it.right } ?: 0, padding?.let { it.top + it.bottom } ?: 0)
 }
 
 internal class AndroidTileView(context: Context) : AppWidgetHostView(WidgetClickContext(context)) {
@@ -101,7 +103,7 @@ internal class AndroidTileView(context: Context) : AppWidgetHostView(WidgetClick
             } else {
                 updateAppWidgetSize(Bundle(), width.toInt(), height.toInt(), width.toInt(), height.toInt())
             }
-        }
+        }.onFailure { Log.w("widgets", "Unable to update widget dimensions", it) }
     }
 }
 

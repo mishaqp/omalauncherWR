@@ -86,6 +86,8 @@ internal class WidgetBindings(private val file: File) {
         if (current.pending?.stage == BindingStage.Ready) save(current.copy(pending = null))
     }
 
+    fun hasUnusedBindings(keys: Set<String>) = state?.bindings?.keys?.any { it !in keys } == true
+
     fun retain(keys: Set<String>): Set<Int> {
         val current = state ?: return emptySet()
         val removed = current.bindings.values.filter { it.key !in keys && it.key != current.pending?.item?.key }

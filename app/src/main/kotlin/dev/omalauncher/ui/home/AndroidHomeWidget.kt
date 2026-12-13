@@ -26,6 +26,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.appwidgets.AndroidTileView
 import dev.omalauncher.appwidgets.WidgetGrid
+import dev.omalauncher.appwidgets.WidgetSpans
 import dev.omalauncher.appwidgets.dimensions
 import dev.omalauncher.appwidgets.widgetDestination
 import dev.omalauncher.ui.LauncherStyle
@@ -37,25 +38,29 @@ import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.WidgetEngine
 
-private fun WidgetEngine.placeAndroidWidget(item: AndroidWidgetItem, grid: WidgetGrid): Int? {
+private fun WidgetEngine.placeAndroidWidget(item: AndroidWidgetItem, grid: WidgetGrid, spans: WidgetSpans): Int? {
     val screen = layout.screen
     val current = itemsByPageOn(screen)
     val existing = current.values.flatten().firstOrNull { it.key == item.key } as? AndroidWidgetItem
     if (existing != null) {
         if (existing.provider != item.provider || existing.profile != item.profile) return null
-        return existing.page
+        val before = layout.cell(existing.key) ?: return existing.page
+        val others = current[existing.page].orEmpty().filter { it.key != existing.key }.mapNotNull { layout.cell(it.key) }
+        val cell = grid.restoredCell(before, spans, others) ?: return null
+        val updated = existing.copy(size = cell.w to cell.h, minSize = spans.minimum)
+        if (before == cell && existing == updated) return existing.page
+        return existing.page.takeIf { addAndroidWidget(updated, cell, screen) }
     }
     val faces = current.filterValues { group -> group.any { it.isFace } }.keys
     val source = item.page
     val order = current.keys.sorted()
     val candidate = widgetDestination(source, order, faces, true).page
     val occupied = current[candidate].orEmpty().map { layout.cell(it.key) }
-    val size = minOf(grid.columns, item.size.first) to minOf(grid.rows, item.size.second)
-    if (size.first < item.minSize.first || size.second < item.minSize.second) return null
+    val size = spans.preferred
     val free = if (null in occupied) null else grid.freeCell(size, occupied.filterNotNull())
     val destination = widgetDestination(source, order, faces, free != null)
     val cell = free ?: Cell(0, 0, size.first, size.second)
-    if (!addAndroidWidget(item.copy(page = destination.page, size = size), cell, screen)) return null
+    if (!addAndroidWidget(item.copy(page = destination.page, size = size, minSize = spans.minimum), cell, screen)) return null
     destination.reorder?.let(::arrangePages)
     return layout.page(item.key) ?: destination.page
 }
@@ -72,15 +77,26 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
         host.failed = false
     }
     if (!engine.loaded || !engine.home.ready || grid == null || grid.columns != engine.layout.columns) return
+    if (state.backingUp || engine.home.errors.isNotEmpty()) return
     val keys = engine.androidWidgetKeys
-    LaunchedEffect(ready, keys, grid) {
+    LaunchedEffect(ready, keys, grid, if (ready != null) host.generation else 0) {
         if (ready != null && ready == host.ready) {
-            val page = engine.placeAndroidWidget(ready, grid)
-            host.ready = null
+            val dimensions = host.dimensions(ready)
+            val page = dimensions?.let(grid::fit)?.let { engine.placeAndroidWidget(ready, grid, it) }
+            host.consume()
             if (page != null) show(page)
-            else Toast.makeText(context, R.string.android_widget_too_large, Toast.LENGTH_LONG).show()
+            else {
+                val error = if (dimensions == null) R.string.android_widget_unavailable else R.string.android_widget_too_large
+                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            }
         }
-        host.reconcile(engine.androidWidgetKeys)
+        val live = engine.androidWidgetKeys
+        if (host.ready == null && host.hasUnusedBindings(live)) {
+            val undo = retainedWidgetKeys(context) ?: return@LaunchedEffect
+            if (engine.androidWidgetKeys == live && host.ready == null && !state.backingUp && engine.home.errors.isEmpty()) {
+                host.reconcile(live + undo)
+            }
+        }
     }
 }
 
@@ -116,7 +132,7 @@ internal fun AndroidHomeWidget(
     }
     key(view) {
         DisposableEffect(state, view) {
-            val dimensions = view.appWidgetInfo?.dimensions()
+            val dimensions = view.appWidgetInfo?.dimensions(context)
             if (dimensions != null) state.widgetSizes[item.key] = dimensions
             onDispose {
                 state.widgetSizes.remove(item.key, dimensions)

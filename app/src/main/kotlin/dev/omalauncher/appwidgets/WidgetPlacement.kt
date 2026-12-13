@@ -23,7 +23,16 @@ internal data class WidgetDimensions(
     val targetHeight: Int,
     val horizontal: Boolean,
     val vertical: Boolean,
-)
+) {
+    fun withPadding(x: Int, y: Int): WidgetDimensions {
+        fun Int.padded(padding: Int) = if (this <= 0) 0 else this.coerceAtMost(Int.MAX_VALUE - padding) + padding
+        return copy(
+            width = width.padded(x), height = height.padded(y),
+            minResizeWidth = minResizeWidth.padded(x), minResizeHeight = minResizeHeight.padded(y),
+            maxResizeWidth = maxResizeWidth.padded(x), maxResizeHeight = maxResizeHeight.padded(y),
+        )
+    }
+}
 
 internal data class WidgetSpans(
     val minimum: Pair<Int, Int>,
@@ -64,6 +73,14 @@ internal data class WidgetGrid(
         val h = axis(if (turned) columns else rows, cellH, info.height, info.targetHeight, info.minResizeHeight, info.maxResizeHeight, info.vertical) ?: return null
         fun pair(width: Int, height: Int) = if (turned) height to width else width to height
         return WidgetSpans(pair(w.first, h.first), pair(w.second, h.second), pair(w.third, h.third))
+    }
+
+    fun restoredCell(cell: Cell, spans: WidgetSpans, occupied: List<Cell>): Cell? {
+        val fit = spans.resize(cell, cell)
+        if (fit == cell) return cell
+        val anchored = Cell(fit.x.coerceIn(0, columns - fit.w), fit.y.coerceIn(0, rows - fit.h), fit.w, fit.h)
+        if (occupied.none(anchored::overlaps)) return anchored
+        return freeCell(fit.w to fit.h, occupied)
     }
 
     fun freeCell(size: Pair<Int, Int>, occupied: List<Cell>): Cell? {

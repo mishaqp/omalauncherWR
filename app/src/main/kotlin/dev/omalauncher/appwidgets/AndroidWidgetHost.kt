@@ -48,33 +48,33 @@ class AndroidWidgetHost(context: Context) {
         }
     }
 
-    private var started = false
+    private var starts = 0
     private var listening = false
     private var completed by mutableStateOf(bindings.ready)
     var generation by mutableIntStateOf(0)
         private set
     var failed by mutableStateOf(false)
-    var ready: AndroidWidgetItem?
-        get() = completed
-        set(value) {
-            require(value == null)
-            runCatching { bindings.consume() }.onFailure { failed = true }
-            completed = null
-        }
+    val ready: AndroidWidgetItem? get() = completed
+
+    fun consume() {
+        runCatching { bindings.consume() }
+            .onSuccess { completed = null }
+            .onFailure { failed = true }
+    }
 
     fun start() {
-        started = true
+        if (++starts > 1) return
         if (bindings.ids.isNotEmpty()) listen()
         generation++
     }
 
     private fun listen() {
-        if (!started || listening || manager == null) return
+        if (starts == 0 || listening || manager == null) return
         listening = runCatching { host.startListening() }.isSuccess
     }
 
     fun stop() {
-        started = false
+        if (starts == 0 || --starts > 0) return
         if (listening) runCatching { host.detach() }.onFailure { Log.w("widgets", "Unable to stop widget updates", it) }
         listening = false
         generation++
@@ -88,6 +88,8 @@ class AndroidWidgetHost(context: Context) {
             if (id !in known) delete(id)
         }
     }
+
+    fun hasUnusedBindings(keys: Set<String>) = bindings.hasUnusedBindings(keys)
 
     fun reconcile(keys: Set<String>) {
         runCatching { bindings.retain(keys) }
@@ -118,6 +120,11 @@ class AndroidWidgetHost(context: Context) {
         return info
     }
 
+    internal fun dimensions(item: AndroidWidgetItem): WidgetDimensions? {
+        val id = bindings.id(item) ?: return null
+        return runCatching { info(item, id).dimensions(app) }.getOrNull()
+    }
+
     fun view(context: Context, item: AndroidWidgetItem): AppWidgetHostView? {
         if (!listening) return null
         val id = bindings.id(item) ?: return null
@@ -126,7 +133,11 @@ class AndroidWidgetHost(context: Context) {
 
     @Suppress("DEPRECATION")
     fun bind(activity: Activity, item: AndroidWidgetItem) {
-        if (bindings.ready != null) return
+        if (bindings.ready != null) {
+            failed = true
+            generation++
+            return
+        }
         failed = false
         if (bindings.pending != null) cancel()
         var allocated = 0
@@ -138,12 +149,27 @@ class AndroidWidgetHost(context: Context) {
             check(service.getInstalledProvidersForPackage(component.packageName, user).any {
                 it.provider == component && it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
             })
+            val prior = bindings.id(item)
+            if (prior != null && prior in host.appWidgetIds) {
+                val current = service.getAppWidgetInfo(prior)
+                if (current != null && current.provider == component && current.profile == user) {
+                    listen()
+                    generation++
+                    failed = !listening
+                    return
+                }
+            }
             allocated = host.allocateAppWidgetId()
             val attempt = bindings.begin(item, allocated)
             val options = Bundle().apply {
                 putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
             }
-            if (service.bindAppWidgetIdIfAllowed(allocated, user, component, options)) {
+            val allowed = try {
+                service.bindAppWidgetIdIfAllowed(allocated, user, component, options)
+            } catch (_: SecurityException) {
+                false
+            }
+            if (allowed) {
                 advance(activity, attempt)
             } else {
                 val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)

@@ -37,7 +37,7 @@ class WidgetUndoTest {
 
     private fun layout(root: File, widget: AndroidWidgetTile) {
         val path = root.resolve("home/layout.toml")
-        path.parentFile.mkdirs()
+        path.parentFile?.mkdirs()
         path.writeText(Toml.write(HomeFile.encode(emptyMap(), backup(widget).main), HomeFile.HEADER))
     }
 
@@ -65,7 +65,7 @@ class WidgetUndoTest {
         assertNull(retainedWidgetKeys(folder.root))
         assertTrue(pending.delete())
         val toml = folder.root.resolve("oml-desktop/previous/inverse/tree/home/layout.toml")
-        toml.parentFile.mkdirs()
+        toml.parentFile?.mkdirs()
         for (text in listOf("[[page", "version = 1", "[[page]]\ntiles = [{ android_widget = \"broken\" }]", " ".repeat(1024 * 1024 + 1))) {
             toml.writeText(text)
             assertNull(retainedWidgetKeys(folder.root))

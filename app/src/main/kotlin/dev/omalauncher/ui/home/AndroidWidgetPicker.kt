@@ -70,9 +70,11 @@ private fun choices(context: Context): List<WidgetChoice> {
     val manager = context.getSystemService(AppWidgetManager::class.java) ?: return emptyList()
     val users = context.getSystemService(UserManager::class.java)
     val pm = context.packageManager
-    return users.userProfiles.flatMap { user ->
-        val serial = users.getSerialNumberForUser(user)
-        if (serial < 0 || !users.isUserUnlocked(user) || users.isQuietModeEnabled(user)) return@flatMap emptyList()
+    val profiles = runCatching { users.userProfiles }.getOrElse { listOf(Process.myUserHandle()) }
+    return profiles.flatMap { user ->
+        val serial = runCatching {
+            users.getSerialNumberForUser(user).takeIf { it >= 0 && users.isUserUnlocked(user) && !users.isQuietModeEnabled(user) }
+        }.getOrNull() ?: return@flatMap emptyList()
         val providers = runCatching { manager.getInstalledProvidersForProfile(user) }.getOrNull().orEmpty()
         providers.mapNotNull { info ->
             if (info.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN == 0 ||
@@ -80,7 +82,7 @@ private fun choices(context: Context): List<WidgetChoice> {
             ) return@mapNotNull null
             val app = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString() }.getOrNull() ?: info.provider.packageName
             val label = runCatching { info.loadLabel(pm).toString() }.getOrNull() ?: app
-            val profileApp = if (user == Process.myUserHandle()) app else pm.getUserBadgedLabel(app, user).toString()
+            val profileApp = if (user == Process.myUserHandle()) app else runCatching { pm.getUserBadgedLabel(app, user).toString() }.getOrNull() ?: return@mapNotNull null
             WidgetChoice(info, serial, profileApp, label)
         }
     }.distinctBy { it.key }.sortedWith(compareBy({ it.app.lowercase() }, { it.title.lowercase() }))
@@ -104,7 +106,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
         providers.orEmpty().filter { it.app.contains(token, true) || it.title.contains(token, true) || it.provider.contains(token, true) }
     }
     fun choose(choice: WidgetChoice) {
-        val spans = state.widgetGrid?.fit(choice.info.dimensions())
+        val spans = state.widgetGrid?.fit(choice.info.dimensions(context))
         if (spans == null || activity == null) {
             Toast.makeText(context, R.string.android_widget_too_large, Toast.LENGTH_SHORT).show()
             return
@@ -129,7 +131,8 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
         key(query) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalPanelScrollEnd.current) {
                 items(matches, key = { it.key }) { choice ->
-                    val span = state.widgetGrid?.fit(choice.info.dimensions())?.preferred
+                    val dimensions = remember(choice, context) { choice.info.dimensions(context) }
+                    val span = state.widgetGrid?.fit(dimensions)?.preferred
                     Row(
                         Modifier.fillMaxWidth().clip(LauncherStyle.shape(12.dp)).clickable { choose(choice) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

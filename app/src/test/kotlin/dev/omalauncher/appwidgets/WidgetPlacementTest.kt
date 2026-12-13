@@ -8,6 +8,26 @@ import org.junit.Test
 class WidgetPlacementTest {
     private val grid = WidgetGrid(6, 9, 100f, 90f, 8, false)
 
+    @Test fun accountsForProviderPaddingWithoutEnablingMissingResizeBounds() {
+        val info = WidgetDimensions(188, 80, 90, 0, 0, 0, 0, 0, true, false)
+        val padded = info.withPadding(16, 12)
+        assertEquals(0, padded.maxResizeWidth)
+        assertEquals(0, padded.minResizeHeight)
+        assertEquals(2 to 1, grid.fit(info)?.preferred)
+        assertEquals(3 to 2, grid.fit(padded)?.preferred)
+        assertEquals(2 to 2, grid.fit(padded)?.minimum)
+    }
+
+    @Test fun rebindClampsToTheCurrentGridWithoutDisplacingNeighbours() {
+        val spans = WidgetSpans(3 to 2, 4 to 2, 5 to 2)
+        val before = Cell(5, 0, 1, 1)
+        assertEquals(Cell(3, 0, 3, 2), grid.restoredCell(before, spans, emptyList()))
+        assertEquals(Cell(0, 0, 3, 2), grid.restoredCell(before, spans, listOf(Cell(4, 0, 1, 1))))
+        assertNull(grid.restoredCell(before, spans, listOf(Cell(0, 0, 5, 9))))
+        val valid = Cell(0, 2, 5, 2)
+        assertEquals(valid, grid.restoredCell(valid, spans, emptyList()))
+    }
+
     @Test fun fillsHolesWithoutTouchingOtherTiles() {
         val taken = listOf(Cell(0, 0, 4, 3), Cell(4, 0, 2, 1))
         assertEquals(Cell(4, 1, 2, 3), grid.freeCell(2 to 3, taken))
