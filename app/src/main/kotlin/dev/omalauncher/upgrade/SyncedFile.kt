@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.runtime.watchFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
 
 /** Never writes over an edit it hasn't read, or over a file that didn't parse. */
 @MainThread
@@ -138,6 +146,46 @@ class SyncedFile(
                     }
                 }
             }
+    }
+
+    internal suspend fun replace(text: String, current: () -> Boolean, apply: () -> Unit): Boolean {
+        val since = external
+        val pending = saving
+        pending?.join()
+        fun ready() = readable && saving === pending && since == external && current()
+        if (!ready()) return false
+        return withContext(NonCancellable) {
+            writing.withLock {
+                val path = file.toPath()
+                val staged = withContext(Dispatchers.IO) { Files.createTempFile(path.parent, ".restore-", ".tmp") }
+                var moved = false
+                try {
+                    val matches = withContext(Dispatchers.IO) {
+                        FileChannel.open(staged, WRITE, NOFOLLOW_LINKS).use { channel ->
+                            val buffer = ByteBuffer.wrap(text.encodeToByteArray(throwOnInvalidSequence = true))
+                            while (buffer.hasRemaining()) channel.write(buffer)
+                            channel.force(true)
+                        }
+                        Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
+                            it.readUpTo(1024 * 1024 + 1).decodeToString(throwOnInvalidSequence = true).trimEnd() == onDisk
+                        }
+                    }
+                    if (!matches || !ready()) return@withLock false
+                    Files.move(staged, path, ATOMIC_MOVE, REPLACE_EXISTING)
+                    moved = true
+                    synchronized(ours) {
+                        ours += text
+                        while (ours.size > MAX_OURS) ours.removeFirst()
+                    }
+                    onDisk = text.trimEnd()
+                    apply()
+                    onWritten(text)
+                    true
+                } finally {
+                    if (!moved) withContext(Dispatchers.IO) { Files.deleteIfExists(staged) }
+                }
+            }
+        }
     }
 
     fun setProblems(all: List<String>) {

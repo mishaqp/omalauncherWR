@@ -104,7 +104,35 @@ class HomeStore(
         if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
     }
 
-    private fun snapshot(screen: Screen): HomeLayout {
+    internal fun capture(): Map<Screen, HomeLayout>? {
+        if (!ready || !synced.readable || errors.isNotEmpty() || !runtime.appsListed) return null
+        return Screen.entries.filter { it == Screen.MAIN || layout.has(it) }.associateWith { snapshot(it, fullKeys = true) }
+    }
+
+    internal fun compatible(screens: Map<Screen, HomeLayout>, apps: Set<String>): Boolean {
+        if (screens.any { (screen, value) -> layout.columnsOf(screen) != value.columns }) return false
+        val known = shortcuts.items.mapTo(HashSet()) { it.key }
+        return (apps - known + (known - apps)).all { newShortcut(it) != null }
+    }
+
+    internal suspend fun restore(
+        base: Map<Screen, HomeLayout>,
+        next: Map<Screen, HomeLayout>,
+        apps: Set<String>,
+    ): Boolean {
+        val original = table
+        val text = Toml.write(HomeFile.encode(original, next.getValue(Screen.MAIN), next), HomeFile.HEADER)
+        if (text.toByteArray().size > 1024 * 1024) return false
+        val parsed = Toml.parse(text)
+        val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
+        if (decoded.problems.isNotEmpty() || decoded.screens.keys != next.keys) return false
+        return synced.replace(text, { table == original && capture() == base && compatible(next, apps) }) {
+            read(text, atStart = false)
+        }
+    }
+
+    private fun snapshot(screen: Screen, fullKeys: Boolean = false): HomeLayout {
+        fun appKey(key: String) = if (fullKeys) key else fileKey(key)
         val pages = ArrayList<PageEntry>()
         val byPage = engine.itemsByPageOn(screen)
         for (page in byPage.keys.sorted()) {
@@ -118,8 +146,8 @@ class HomeStore(
                         val cell = layout.cell(item.key, screen)
                         when (item) {
                             is WidgetItem -> WidgetTile(item.key, cell)
-                            is Shortcut -> AppTile(fileKey(item.key), cell)
-                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
+                            is Shortcut -> AppTile(appKey(item.key), cell)
+                            is Folder -> FolderTile(item.name, item.apps.map { appKey(it.key) }, cell)
                         }
                     }
             if (tiles.isNotEmpty()) pages += TilePage(tiles)
@@ -268,7 +296,8 @@ class HomeStore(
                             }
                             is FolderTile -> {
                                 val first = tile.apps.firstNotNullOfOrNull(::shortcutKey)
-                                val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
+                                val folder = first?.let { known[it] }?.folder?.takeUnless { id -> folders.any { it.key == id } }
+                                    ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
                                 val members = tile.apps.mapNotNull { app(it, page, folder, at) }
                                 if (members.isEmpty()) return@forEachIndexed
                                 folders += FolderEntry(folder, page, tile.name)
