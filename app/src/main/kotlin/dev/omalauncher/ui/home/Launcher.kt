@@ -297,8 +297,9 @@ private fun DesktopScreen(
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                    if (!drawerOpen) Column(Modifier.leavesWith(state, panelShown)) {
-                        if (side == null && runtime.nowOptions?.home == true) {
+                    val showStrips = side == null && !drawerOpen && (!panelShown || !state.faceShowing)
+                    if (showStrips) Column(Modifier.leavesWith(state, panelShown)) {
+                        if (runtime.nowOptions?.home == true) {
                             NowStrip(runtime, state, Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                         }
                         // Compose's focus search doesn't go between the strip and home's tiles.

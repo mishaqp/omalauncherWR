@@ -77,7 +77,8 @@ internal fun NowStrip(
                 else -> engine.layout.screen == target.screen && engine.layout.owner(engine.itemsOn(engine.activePage))?.key == target.file
             }
             selected && !runtime.terminals.locked && !runtime.terminals.typing && engine.openScreen == null &&
-                state.drawer.value < .5f && state.pulled == null && !state.homeCovered && !state.homeMenuOpen &&
+                (if (target == null) state.drawer.value < .5f else state.drawer.value <= .01f) &&
+                state.pulled == null && !state.homeCovered && !state.homeMenuOpen &&
                 !state.editingNow && !state.editingDock && state.dockFolder == null && state.editing == null &&
                 (preview || state.studio == null)
         }
