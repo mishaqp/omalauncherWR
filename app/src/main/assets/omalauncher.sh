@@ -62,6 +62,7 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   a request to a device this phone follows, as
                                   JSON (omalauncher-sync --help lists them)
        omalauncher version        {version, versionCode, commands}
+       omalauncher {icon} {list|set|export|reset}  per-app PNG overrides
        omalauncher {dock|now|combined} {export|preview|apply|reset|status}
                                   local OWL overrides, see the panel's --help
 
@@ -88,6 +89,79 @@ absolute() {
     *) printf '%s' "$PWD/$1" ;;
   esac
 }
+
+custom_icon() (
+  set -euo pipefail
+  umask 077
+  export LC_ALL=C
+  local widgets="$HOME/.config/omalauncher/widgets" op=${1-} pkg=${2-}
+  local dir="$widgets/assets/oml-icons"
+  help_icon() {
+    cat <<HELP
+usage: omalauncher icon list
+       omalauncher icon set PACKAGE FILE.png
+       omalauncher icon export PACKAGE > saved.png
+       omalauncher icon reset PACKAGE
+
+Overrides use static PNG files up to 2 MiB and 2048 pixels per side.
+They cover all activities and profiles of this package, including clones.
+List and export read only your overrides. Reset returns to the pack or app icon.
+HELP
+  }
+  fail() { printf 'omalauncher icon: %s\n' "$*" >&2; exit 1; }
+  invalid() { help_icon >&2; exit 2; }
+  case $op in
+    help|-h|--help) help_icon; exit 0 ;;
+    list) [[ $# == 1 ]] || invalid ;;
+    set) [[ $# == 3 ]] || invalid ;;
+    reset|export) [[ $# == 2 ]] || invalid ;;
+    *) invalid ;;
+  esac
+  valid() { [[ ${#1} -le 251 && $1 =~ ^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$ ]]; }
+  [[ $op == list ]] || valid "$pkg" || invalid
+  [[ -d $widgets && ! -L $widgets ]] || fail "missing or linked widgets directory"
+  if [[ $op == set ]]; then [[ -f $3 && ! -L $3 ]] || fail "expected a regular PNG file"; fi
+  local path target="$dir/$pkg.png"
+  for path in "$widgets/assets" "$dir"; do
+    if [[ ! -e $path && ! -L $path ]]; then
+      case $op in
+        reset|list) exit 0 ;;
+        export) fail "no override for $pkg" ;;
+        set) mkdir -- "$path" ;;
+      esac
+    fi
+    [[ -d $path && ! -L $path ]] || fail "not a regular directory: $path"
+  done
+  if [[ $op == list ]]; then
+    for path in "$dir"/*.png; do
+      [[ -f $path && ! -L $path ]] || continue
+      pkg=${path##*/}
+      valid "${pkg%.png}" && printf '%s\n' "${pkg%.png}"
+    done
+    exit 0
+  fi
+  exec 9<"$dir"
+  flock -n 9 || fail "another icon operation is running"
+  [[ ! -L $target && ( ! -e $target || -f $target ) ]] || fail "invalid destination"
+  case $op in
+    reset) if [[ -f $target ]]; then unlink "$target"; fi; exit 0 ;;
+    export) [[ -f $target ]] || fail "no override for $pkg"; cat -- "$target"; exit 0 ;;
+  esac
+  local tmp header size width height
+  tmp=$(mktemp "$dir/.new-icon.XXXXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  head -c 2097153 -- "$3" >"$tmp"
+  size=$(stat -c %s -- "$tmp")
+  (( size >= 57 && size <= 2097152 )) || fail "invalid PNG file size"
+  header=$(od -An -v -tx1 -N24 "$tmp" | tr -d '[:space:]')
+  [[ $header == 89504e470d0a1a0a0000000d49484452* &&
+    $(tail -c 12 "$tmp" | od -An -v -tx1 | tr -d '[:space:]') == 0000000049454e44ae426082 ]] || fail "invalid PNG"
+  width=$((16#${header:32:8}))
+  height=$((16#${header:40:8}))
+  (( width > 0 && width <= 2048 && height > 0 && height <= 2048 )) || fail "invalid PNG dimensions"
+  mv -T -- "$tmp" "$target"
+  printf '%s\n' "$target"
+)
 
 panel() (
   set -euo pipefail
@@ -257,6 +331,7 @@ EOF
 
 [ $# -ge 1 ] || usage
 case $1 in
+  icon) shift; custom_icon "$@"; exit $? ;;
   dock|now|combined) panel "$@"; exit $? ;;
   -h | --help | help) usage help ;;
   --version) set -- version ;;

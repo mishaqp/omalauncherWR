@@ -186,16 +186,20 @@ class OmalauncherScriptTest {
         assertEquals(0, inbox.listFiles().orEmpty().size)
     }
 
-    @Test fun homePanelsCheckPreviewsAndProtectEdits() {
+    @Test fun homePanelsCheckPreviewsAndProtectEdits() = localCommands("panels")
+
+    @Test fun iconsProtectPathsAndRejectInvalidInput() = localCommands("icons")
+
+    private fun localCommands(area: String) {
         assumeTrue(System.getProperty("os.name") == "Linux")
-        val log = File(dir, "panels.log")
+        val log = File(dir, "$area.log")
         val process =
-            ProcessBuilder(BASH!!, File("src/test/resources/oml-panels.sh").absolutePath, script.absolutePath)
+            ProcessBuilder(BASH!!, File("src/test/resources/oml-$area.sh").absolutePath, script.absolutePath)
                 .directory(dir)
                 .redirectErrorStream(true)
                 .redirectOutput(log)
                 .start()
-        assertTrue("panel checks hung", process.waitFor(30, TimeUnit.SECONDS))
+        assertTrue("$area checks hung", process.waitFor(30, TimeUnit.SECONDS))
         assertEquals(log.readText(), 0, process.exitValue())
     }
 
