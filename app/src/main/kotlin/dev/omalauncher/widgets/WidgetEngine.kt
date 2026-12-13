@@ -631,11 +631,11 @@ class WidgetEngine(
             runtime.androidApps.refreshIconDirectory()
             launch {
                 snapshotFlow { loaded }.first { it }
-                snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.MAIN).values.toList()) }
+                snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, ::itemsByPageOn) }
             }
             launch {
                 snapshotFlow { loaded }.first { it }
-                snapshotFlow { runtime.style.style[Style.UNFOLDED_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.UNFOLDED).values.toList(), Screen.UNFOLDED) }
+                snapshotFlow { runtime.style.style[Style.UNFOLDED_COLUMNS] }.collect { layout.regrid(it, ::itemsByPageOn, Screen.UNFOLDED) }
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
             context.registerComponentCallbacks(

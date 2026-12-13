@@ -75,6 +75,30 @@ fun seedUnfolded(
     }
 }
 
+internal fun regridCells(
+    cellsOf: Map<Screen, MutableMap<String, Cell>>,
+    screen: Screen,
+    from: Int,
+    to: Int,
+    itemsByPageOn: (Screen) -> Map<Int, List<HomeItem>>,
+) {
+    val affected = Screen.entries.filter { if (screen.ownColumns) it == screen else !it.ownColumns }
+    for (target in affected) {
+        val cells = cellsOf.getValue(target)
+        if (cells.isEmpty()) continue
+        val pages = itemsByPageOn(target).values
+        val minWidth = pages.flatten().associate { it.key to it.minSize.first }
+        for ((key, c) in cells.toMap()) cells[key] = c.rescaled(from, to, minWidth[key] ?: 1)
+        for (items in pages) {
+            val kept = ArrayList<Cell>()
+            for (item in items) {
+                val c = cells[item.key]?.let { if (item.resizable) it else it.copy(w = 1, h = 1) } ?: continue
+                if (kept.any { it.overlaps(c) }) cells.remove(item.key) else kept += c
+            }
+        }
+    }
+}
+
 private fun freeCellFor(size: Pair<Int, Int>?, others: List<Cell>, cols: Int, rows: Int): Cell? {
     val (pw, ph) = size ?: (cols / 2 to 3)
     val w = pw.coerceIn(1, cols)
@@ -237,26 +261,13 @@ class WidgetLayout(
 
     fun regrid(
         to: Int,
-        tiles: List<List<HomeItem>>,
+        itemsByPageOn: (Screen) -> Map<Int, List<HomeItem>>,
         screen: Screen = Screen.MAIN,
     ) {
         val from = columnsOf(screen)
         if (to == from) return
-        val minWidth = tiles.flatten().associate { it.key to it.minSize.first }
-        val on = Screen.entries.filter { if (screen.ownColumns) it == screen else !it.ownColumns }
-        for (s in on) {
-            val screenCells = cellsOf.getValue(s)
-            for ((key, c) in screenCells.toMap()) screenCells[key] = c.rescaled(from, to, minWidth[key] ?: 1)
-        }
+        regridCells(cellsOf, screen, from, to, itemsByPageOn)
         columnsBy[screen]?.let { it.intValue = to } ?: run { mainColumns = to }
-        val cells = cellsOf.getValue(screen)
-        for (items in tiles) {
-            val kept = ArrayList<Cell>()
-            for (item in items) {
-                val c = cells[item.key]?.let { if (item.resizable) it else it.copy(w = 1, h = 1) } ?: continue
-                if (kept.any { it.overlaps(c) }) cells.remove(item.key) else kept += c
-            }
-        }
         save()
     }
 
