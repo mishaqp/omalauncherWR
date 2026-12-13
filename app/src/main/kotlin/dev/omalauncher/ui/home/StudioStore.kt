@@ -77,8 +77,15 @@ internal class StudioStore(private val directory: File) {
         }
         val text = bytes.decodeToString(throwOnInvalidSequence = true)
         val reader = JSONTokener(text)
-        require((reader.nextValue() as JSONObject).opt("v") == VERSION && reader.nextClean() == '\u0000')
-        val data = Versioned.read(text, VERSION) as JSONObject
+        val version = (reader.nextValue() as JSONObject).get("v") as Int
+        require(version in 1..VERSION && reader.nextClean() == '\u0000')
+        val data = Versioned.read(text, VERSION) { from, raw ->
+            require(from == 1)
+            (raw as JSONObject).apply {
+                getJSONObject("current").put("dock", false)
+                getJSONObject("previous").put("dock", false)
+            }
+        } as JSONObject
         require(data.opt("file") == target.file && data.opt("screen") == target.screen.key)
         return StudioRecord(decode(data.getJSONObject("current")), decode(data.getJSONObject("previous")), sha256Hex(bytes))
     }
@@ -99,7 +106,7 @@ internal class StudioStore(private val directory: File) {
             pins.put(JSONObject().put("key", pin.key).put("x", pin.x.toDouble()).put("y", pin.y.toDouble())
                 .put("size", pin.size).put("opacity", pin.opacity).put("mono", pin.mono))
         }
-        return JSONObject().put("snap", layout.snap).put("pins", pins)
+        return JSONObject().put("snap", layout.snap).put("pins", pins).put("dock", layout.dock)
     }
 
     private fun decode(data: JSONObject): StudioLayout {
@@ -110,11 +117,11 @@ internal class StudioStore(private val directory: File) {
             StudioPin(pin.get("key") as String, (pin.get("x") as Number).toFloat(), (pin.get("y") as Number).toFloat(),
                 pin.get("size") as Int, pin.get("opacity") as Int, pin.get("mono") as Boolean)
         }
-        return StudioLayout(pins, data.get("snap") as Boolean).also(::validate)
+        return StudioLayout(pins, data.get("snap") as Boolean, data.get("dock") as Boolean).also(::validate)
     }
 
     private companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val MAX_BYTES = 1024 * 1024
         val lock = Any()
     }

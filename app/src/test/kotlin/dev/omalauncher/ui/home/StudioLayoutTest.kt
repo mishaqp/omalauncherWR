@@ -62,6 +62,29 @@ class StudioLayoutTest {
         assertTrue(StudioArea(40, 100, 1f).arrange(pins).isEmpty())
     }
 
+    @Test fun dockKeepsRoomForAllExistingPinsAcrossRotations() {
+        val small = StudioArea(336, 504, 3f)
+        assertTrue(small.fitsDock(4))
+        assertFalse(small.fitsDock(5))
+        assertFalse(StudioArea(504, 336, 3f).fitsDock(4))
+        assertFalse(StudioArea(336, 168, 3f).fitsDock(0))
+        assertTrue(phone.fitsDock(MAX_STUDIO_PINS))
+    }
+
+    @Test fun dockSettingSurvivesPinEditsAndCanBeUndoneIndependently() {
+        val base = StudioLayout(listOf(first))
+        assertFalse(base.dock)
+        val enabled = base.copy(dock = true)
+        val resized = enabled.update(first.copy(size = 48))
+        val empty = resized.copy(pins = emptyList(), snap = true)
+        assertTrue(resized.dock)
+        assertTrue(empty.dock)
+        val history = StudioHistory(base).edit(enabled).edit(resized).edit(empty)
+        assertTrue(history.undo().current.dock)
+        assertFalse(history.undo().undo().undo().current.dock)
+        assertEquals(enabled, history.undo().undo().undo().redo().current)
+    }
+
     @Test fun undoRedoAndDiscardOperateOnCompleteSnapshots() {
         val base = StudioLayout(listOf(first))
         val added = base.copy(pins = listOf(first, second))

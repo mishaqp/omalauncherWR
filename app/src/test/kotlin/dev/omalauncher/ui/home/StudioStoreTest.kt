@@ -40,6 +40,43 @@ class StudioStoreTest {
         assertEquals(restored, store.load(target))
     }
 
+    @Test fun versionOneLoadsBothLayoutsWithDockOffWithoutRewritingTheFile() = runBlocking {
+        val prior = layout.copy(pins = listOf(pin.copy(size = 48, mono = true)), snap = false)
+        val base = store.save(target, StudioRecord(), prior)
+        store.save(target, base, layout)
+        val legacy = JSONObject(file.readText()).put("v", 1)
+        legacy.getJSONObject("data").apply {
+            getJSONObject("current").remove("dock")
+            getJSONObject("previous").remove("dock")
+        }
+        val bytes = legacy.toString().encodeToByteArray()
+        file.writeBytes(bytes)
+        val loaded = store.load(target)
+        assertEquals(layout, loaded.current)
+        assertEquals(prior, loaded.previous)
+        assertEquals(loaded, store.save(target, loaded, loaded.current))
+        assertArrayEquals(bytes, file.readBytes())
+        val changed = store.save(target, loaded, loaded.current.copy(dock = true))
+        assertEquals(2, JSONObject(file.readText()).getInt("v"))
+        assertEquals(layout, changed.previous)
+        assertEquals(layout.copy(dock = true), changed.current)
+        assertEquals(changed, store.load(target))
+        val restored = store.save(target, changed, changed.previous!!)
+        assertEquals(layout, restored.current)
+        assertEquals(changed.current, store.load(target).previous)
+    }
+
+    @Test fun dockWithoutPinsPersistsOnlyOnTheChosenScreenAndFace() = runBlocking {
+        val dockOnly = StudioLayout(dock = true)
+        val enabled = store.save(target, StudioRecord(), dockOnly)
+        assertEquals(dockOnly, store.load(target).current)
+        assertFalse(store.load(target.copy(screen = Screen.COVER)).current.dock)
+        assertFalse(store.load(target.copy(file = "other.owl")).current.dock)
+        val off = store.save(target, enabled, StudioLayout())
+        assertEquals(dockOnly, off.previous)
+        assertEquals(off, store.load(target))
+    }
+
     @Test fun concurrentEditorsCannotReplaceEachOthersChanges() = runBlocking {
         val initial = store.load(target)
         val results = listOf(layout, layout.copy(snap = false)).map {
@@ -78,7 +115,10 @@ class StudioStoreTest {
         val malformed = JSONObject(text).apply {
             getJSONObject("data").getJSONObject("current").getJSONArray("pins").getJSONObject(0).put("size", "40")
         }
-        for (bad in listOf("", "{", JSONObject(text).put("v", 2).toString(), malformed.toString(),
+        val invalidDock = JSONObject(text).apply {
+            getJSONObject("data").getJSONObject("previous").put("dock", "true")
+        }
+        for (bad in listOf("", "{", JSONObject(text).put("v", 3).toString(), malformed.toString(), invalidDock.toString(),
             text.replace(target.file, "other.owl"), text.replace("main", "cover"))) {
             file.writeText(bad)
             assertThrows(IOException::class.java) { runBlocking { store.load(target) } }

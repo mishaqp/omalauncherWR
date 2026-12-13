@@ -12,7 +12,11 @@ internal data class StudioPin(
     val key: String, val x: Float, val y: Float, val size: Int = 40, val opacity: Int = 100, val mono: Boolean = false,
 )
 
-internal data class StudioLayout(val pins: List<StudioPin> = emptyList(), val snap: Boolean = false) {
+internal data class StudioLayout(
+    val pins: List<StudioPin> = emptyList(),
+    val snap: Boolean = false,
+    val dock: Boolean = false,
+) {
     fun update(pin: StudioPin) = copy(pins = pins.map { if (it.key == pin.key) pin else it })
 }
 
@@ -34,6 +38,8 @@ internal class StudioArea(val width: Int, val height: Int, density: Float) {
     val columns = (width / slot).coerceIn(1, 64)
     val rows = (height / slot).coerceIn(1, 64)
     val capacity = if (width < slot || height < slot) 0 else columns * rows
+
+    fun fitsDock(pinCount: Int) = width >= slot && rows > 1 && pinCount <= (rows - 1) * columns
 
     fun position(pin: StudioPin, x: Float, y: Float, snap: Boolean): StudioPin {
         fun value(fraction: Float, pixels: Int, count: Int): Float {
