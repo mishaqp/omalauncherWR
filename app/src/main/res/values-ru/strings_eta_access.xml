@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Отказ в доступе</string>
     <string name="eta_access_finished">Задача завершена</string>
     <string name="eta_access_blocked">Этот режим недоступен для текущего агента или сеанса. Выберите другие права.</string>
+    <string name="eta_access_wait_turn">Задача выполняется. Выберите права сейчас и подтвердите их после завершения или остановки задачи.</string>
+    <string name="eta_access_once_hint">После этой задачи права вернутся к настройкам по умолчанию.</string>
+    <string name="eta_access_review">Подтвердить или отменить выбор прав</string>
 </resources>

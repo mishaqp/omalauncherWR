@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Accesso negato</string>
     <string name="eta_access_finished">Attività terminata</string>
     <string name="eta_access_blocked">Questa modalità di accesso non è disponibile per l’agente o la sessione corrente. Scegli altre autorizzazioni.</string>
+    <string name="eta_access_wait_turn">È in corso un’attività. Scegli ora le autorizzazioni e confermale quando l’attività termina o la interrompi.</string>
+    <string name="eta_access_once_hint">Al termine di questa attività verranno ripristinate le autorizzazioni predefinite.</string>
+    <string name="eta_access_review">Conferma o annulla le modifiche ai permessi</string>
 </resources>

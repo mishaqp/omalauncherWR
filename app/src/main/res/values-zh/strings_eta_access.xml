@@ -26,4 +26,7 @@
     <string name="eta_access_denied">已拒绝访问</string>
     <string name="eta_access_finished">任务已结束</string>
     <string name="eta_access_blocked">此智能体或会话不支持该访问模式。请选择其他权限。</string>
+    <string name="eta_access_wait_turn">任务正在运行。可先选择权限，等任务完成或停止后再确认。</string>
+    <string name="eta_access_once_hint">本次任务结束后将恢复默认权限。</string>
+    <string name="eta_access_review">确认或取消权限更改</string>
 </resources>

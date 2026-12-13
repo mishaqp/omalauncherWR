@@ -138,16 +138,15 @@ internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: (
 internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
     val agent = model.consoleAgent ?: return
     val current = model.accessMode
-    val canChoose = model.canChangeArchAccess && !model.checkingAccess
-    var pending by remember(model.sessionId, agent, current, canChoose) { mutableStateOf<EtaAccessMode?>(null) }
+    val canChoose = model.canPrepareAccess
     var history by remember(model.sessionId, agent) { mutableStateOf(false) }
-    val choice = pending
+    val choice = model.accessSelection.pending
     val title = stringResource(R.string.eta_access_title, model.accessAgentLabel)
     EtaMobileSheet(
         title, onClose,
         onBack = when {
             history -> ({ history = false })
-            choice != null -> ({ pending = null })
+            choice != null && !model.saving -> model::discardAccessSelection
             else -> null
         },
     ) {
@@ -155,23 +154,24 @@ internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
             EtaPill(stringResource(if (model.running) R.string.eta_access_stop else R.string.eta_access_revoke),
                 icon = EtaIcon.Stop, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 model.revokeAccess()
-                onClose()
+                if (choice == null && model.running) onClose()
             }
         }
         if (history) EtaAccessLog(model.accessLog)
-        else key(choice) {
+        else key(choice?.mode) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (model.running) {
+                    EtaText(stringResource(R.string.eta_access_wait_turn), Modifier.padding(horizontal = 10.dp), size = 14)
+                }
+                model.accessSelection.error?.let {
+                    EtaText(stringResource(it), Modifier.padding(horizontal = 10.dp), size = 14, color = etaUi.danger)
+                }
                 when {
-                    choice != null -> EtaAccessDuration(choice, model) { scope ->
-                        if (model.canChangeArchAccess) {
-                            model.setAccess(choice, scope)
-                            onClose()
-                        }
-                    }
                     model.checkingAccess -> EtaText(stringResource(R.string.eta_access_checking))
+                    choice != null -> EtaAccessDuration(choice, model)
                     else -> {
                         Column(Modifier.fillMaxWidth().selectableGroup()) {
                             for (mode in EtaAccessMode.entries) {
@@ -179,10 +179,8 @@ internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
                                 val selected = current == mode
                                 val available = mode.supportedBy(agent, model.androidAccessSupported)
                                 EtaAccessRow(mode, selected, model.accessScope, available, canChoose) {
-                                    if (mode == EtaAccessMode.Default) {
-                                        if (!selected) model.setAccess(mode, EtaAccessScope.Task)
-                                        onClose()
-                                    } else pending = mode
+                                    if (mode == EtaAccessMode.Default && selected) onClose()
+                                    else model.prepareAccess(mode)
                                 }
                             }
                         }
@@ -220,9 +218,10 @@ private fun EtaAccessRow(
 }
 
 @Composable
-private fun EtaAccessDuration(mode: EtaAccessMode, model: EtaChatModel, onGrant: (EtaAccessScope) -> Unit) {
+private fun EtaAccessDuration(choice: EtaAccessGrant, model: EtaChatModel) {
     val colors = etaUi
-    var scope by remember { mutableStateOf(if (mode == model.accessMode) model.accessScope else EtaAccessScope.Task) }
+    val mode = choice.mode
+    val scope = choice.scope
     Column(
         Modifier.fillMaxWidth().background(colors.raised, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -234,16 +233,25 @@ private fun EtaAccessDuration(mode: EtaAccessMode, model: EtaChatModel, onGrant:
         EtaText(stringResource(mode.description), size = 14)
         if (mode.android) EtaText(stringResource(R.string.eta_access_warning), color = colors.accessColor(mode), size = 13)
     }
-    EtaText(stringResource(R.string.eta_access_scope), Modifier.padding(start = 4.dp).semantics { heading() }, size = 14, strong = true)
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        for (item in EtaAccessScope.entries) {
-            EtaPill(stringResource(item.label), selected = item == scope, modifier = Modifier.fillMaxWidth(),
-                icon = if (item == scope) EtaIcon.Check else null) { scope = item }
+    if (mode != EtaAccessMode.Default) {
+        EtaText(stringResource(R.string.eta_access_scope), Modifier.padding(start = 4.dp).semantics { heading() }, size = 14, strong = true)
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            for (item in EtaAccessScope.entries) {
+                EtaPill(stringResource(item.label), enabled = model.canPrepareAccess, selected = item == scope,
+                    modifier = Modifier.fillMaxWidth(), icon = if (item == scope) EtaIcon.Check else null) {
+                    model.prepareAccessScope(item)
+                }
+            }
+        }
+        if (scope == EtaAccessScope.Task) {
+            EtaText(stringResource(R.string.eta_access_once_hint), Modifier.padding(horizontal = 5.dp), color = colors.secondary, size = 13)
         }
     }
     EtaPill(stringResource(if (mode.full) R.string.eta_access_grant else R.string.eta_workspace_done),
-        primary = true, modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
-        icon = if (mode.full) EtaIcon.Alert else null) { onGrant(scope) }
+        enabled = model.canChangeArchAccess, primary = true, modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+        icon = if (mode.full) EtaIcon.Alert else null, onClick = model::confirmAccess)
+    EtaPill(stringResource(R.string.files_cancel), enabled = !model.saving, modifier = Modifier.fillMaxWidth(),
+        onClick = model::discardAccessSelection)
 }
 
 @Composable

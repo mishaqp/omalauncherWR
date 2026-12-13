@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Zugriff verweigert</string>
     <string name="eta_access_finished">Aufgabe beendet</string>
     <string name="eta_access_blocked">Dieser Zugriffsmodus ist für diesen Agenten oder diese Sitzung nicht verfügbar. Wähle andere Berechtigungen.</string>
+    <string name="eta_access_wait_turn">Eine Aufgabe läuft. Wähle die Berechtigungen jetzt aus und bestätige sie, sobald die Aufgabe beendet ist oder du sie stoppst.</string>
+    <string name="eta_access_once_hint">Nach dieser Aufgabe gelten wieder die Standardberechtigungen.</string>
+    <string name="eta_access_review">Geänderte Berechtigungen bestätigen oder verwerfen</string>
 </resources>

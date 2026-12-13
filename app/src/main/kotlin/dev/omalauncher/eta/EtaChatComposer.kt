@@ -91,11 +91,12 @@ internal fun EtaAgentChatInputBar(
     val showReport = status != null && detailsExpanded
     val usage = model.codexContext.percent?.takeIf { showReport || it >= 70 }
     val compacting = model.compactingInCodex
+    val reviewAccess = !model.running && !model.saving && !model.accessSelection.allowsSending
     val detailsScroll = rememberScrollState()
     val draftExtrasDp = (if (reuseReference) 74f else 0f) + (if (hasAttachments) 52f else 0f) +
         (if (showScreen) maxOf(48f, 14f + 20f * density.fontScale) else 0f) +
         (if (showAttachmentNotice) 22f * density.fontScale else 0f) + (if (model.steerNotice != null) 23f * density.fontScale else 0f) +
-        (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
+        (if (reviewAccess) 52f else 0f) + (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
         (if (usage != null) 22f * density.fontScale else 0f) +
         (if (importing || overLimit && editing) 24f * density.fontScale else 0f)
     val shape = RoundedCornerShape(22.dp)
@@ -108,7 +109,7 @@ internal fun EtaAgentChatInputBar(
         }
     }
 
-    LaunchedEffect(showReport, queued?.id) { detailsScroll.scrollTo(0) }
+    LaunchedEffect(showReport, queued?.id, reviewAccess) { detailsScroll.scrollTo(0) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val available = minOf(maxHeight.value, viewportDp)
@@ -123,6 +124,10 @@ internal fun EtaAgentChatInputBar(
                 .padding(horizontal = 4.dp, vertical = 2.dp),
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = detailsHeight.dp).verticalScroll(detailsScroll)) {
+                if (reviewAccess) {
+                    EtaPill(stringResource(R.string.eta_access_review), modifier = Modifier.fillMaxWidth(),
+                        icon = EtaIcon.Alert, onClick = onPermissions)
+                }
                 if (usage != null) {
                     EtaText(stringResource(R.string.eta_codex_context_used, usage),
                         Modifier.padding(start = 9.dp, top = 4.dp), size = 12,
@@ -255,7 +260,7 @@ internal fun EtaAgentChatInputBar(
                 }
                 if (compacting) {
                     EtaIconButton(EtaIcon.Stop, stringResource(R.string.files_cancel), onClick = model::cancelCodexCompaction)
-                } else EtaComposerSend(model, canInput, clarify)
+                } else EtaComposerSend(model, canInput && !reviewAccess, clarify)
             }
         }
     }

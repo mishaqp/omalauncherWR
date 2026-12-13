@@ -26,4 +26,7 @@
     <string name="eta_access_denied">دسترسی رد شد</string>
     <string name="eta_access_finished">کار پایان یافت</string>
     <string name="eta_access_blocked">این حالت دسترسی برای این عامل یا نشست در دسترس نیست. مجوزهای دیگری انتخاب کنید.</string>
+    <string name="eta_access_wait_turn">کاری در حال اجراست. مجوزها را اکنون انتخاب کنید و پس از پایان یا توقف کار، آن‌ها را تأیید کنید.</string>
+    <string name="eta_access_once_hint">پس از این کار، مجوزها به حالت پیش‌فرض برمی‌گردند.</string>
+    <string name="eta_access_review">تأیید یا لغو تغییر مجوزها</string>
 </resources>

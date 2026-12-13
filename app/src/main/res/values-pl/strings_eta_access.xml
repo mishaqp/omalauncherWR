@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Odmowa dostępu</string>
     <string name="eta_access_finished">Zakończono zadanie</string>
     <string name="eta_access_blocked">Ten tryb dostępu jest niedostępny dla tego agenta lub tej sesji. Wybierz inne uprawnienia.</string>
+    <string name="eta_access_wait_turn">Zadanie jest w toku. Wybierz uprawnienia teraz i potwierdź je po zakończeniu lub zatrzymaniu zadania.</string>
+    <string name="eta_access_once_hint">Po tym zadaniu zostaną przywrócone domyślne uprawnienia.</string>
+    <string name="eta_access_review">Potwierdź lub anuluj zmianę uprawnień</string>
 </resources>

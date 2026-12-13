@@ -26,4 +26,7 @@
     <string name="eta_access_denied">액세스 거부됨</string>
     <string name="eta_access_finished">작업 종료됨</string>
     <string name="eta_access_blocked">이 에이전트 또는 세션에서는 이 액세스 모드를 사용할 수 없습니다. 다른 권한을 선택하세요.</string>
+    <string name="eta_access_wait_turn">작업이 진행 중입니다. 지금 권한을 선택하고 작업이 끝나거나 중지된 후에 확정하세요.</string>
+    <string name="eta_access_once_hint">이 작업이 끝나면 권한이 기본값으로 돌아갑니다.</string>
+    <string name="eta_access_review">권한 변경 확인 또는 취소</string>
 </resources>

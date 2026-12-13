@@ -26,4 +26,7 @@
     <string name="eta_access_denied">アクセス拒否</string>
     <string name="eta_access_finished">タスクを終了</string>
     <string name="eta_access_blocked">このエージェントまたはセッションではこのアクセスモードを利用できません。別の権限を選択してください。</string>
+    <string name="eta_access_wait_turn">タスクを実行中です。今のうちに権限を選び、タスクが完了するか停止した後で確定してください。</string>
+    <string name="eta_access_once_hint">このタスクが終わると、権限はデフォルトに戻ります。</string>
+    <string name="eta_access_review">権限の変更を確定またはキャンセル</string>
 </resources>

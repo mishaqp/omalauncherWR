@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Denied</string>
     <string name="eta_access_finished">Task finished</string>
     <string name="eta_access_blocked">This access mode is unavailable for this agent or session. Select different permissions.</string>
+    <string name="eta_access_wait_turn">A task is running. Choose permissions now and confirm them once the task finishes or you stop it.</string>
+    <string name="eta_access_once_hint">Permissions return to their defaults after this task.</string>
+    <string name="eta_access_review">Confirm or cancel permission changes</string>
 </resources>

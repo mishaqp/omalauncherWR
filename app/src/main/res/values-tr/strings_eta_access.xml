@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Erişim reddedildi</string>
     <string name="eta_access_finished">Görev sona erdi</string>
     <string name="eta_access_blocked">Bu erişim modu bu ajan veya oturum için kullanılamıyor. Farklı izinler seç.</string>
+    <string name="eta_access_wait_turn">Bir görev çalışıyor. İzinleri şimdi seçin ve görev bittiğinde veya görevi durdurduğunuzda onaylayın.</string>
+    <string name="eta_access_once_hint">Bu görevden sonra izinler varsayılan ayarlara döner.</string>
+    <string name="eta_access_review">İzin değişikliklerini onayla veya iptal et</string>
 </resources>

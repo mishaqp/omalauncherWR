@@ -26,4 +26,7 @@
     <string name="eta_access_denied">У доступі відмовлено</string>
     <string name="eta_access_finished">Завдання завершено</string>
     <string name="eta_access_blocked">Цей режим доступу недоступний для цього агента чи сеансу. Виберіть інші дозволи.</string>
+    <string name="eta_access_wait_turn">Завдання виконується. Виберіть дозволи зараз і підтвердьте їх після завершення або зупинки завдання.</string>
+    <string name="eta_access_once_hint">Після цього завдання знову діятимуть типові дозволи.</string>
+    <string name="eta_access_review">Підтвердити або скасувати вибір дозволів</string>
 </resources>

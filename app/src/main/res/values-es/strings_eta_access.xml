@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Acceso denegado</string>
     <string name="eta_access_finished">Tarea finalizada</string>
     <string name="eta_access_blocked">Este modo de acceso no está disponible para este agente o sesión. Elige otros permisos.</string>
+    <string name="eta_access_wait_turn">Hay una tarea en curso. Elige los permisos ahora y confírmalos cuando termine la tarea o la detengas.</string>
+    <string name="eta_access_once_hint">Al terminar esta tarea se restablecerán los permisos predeterminados.</string>
+    <string name="eta_access_review">Confirmar o cancelar los cambios de permisos</string>
 </resources>

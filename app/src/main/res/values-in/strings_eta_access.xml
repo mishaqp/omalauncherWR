@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Akses ditolak</string>
     <string name="eta_access_finished">Tugas selesai</string>
     <string name="eta_access_blocked">Mode akses ini tidak tersedia untuk agen atau sesi ini. Pilih izin lain.</string>
+    <string name="eta_access_wait_turn">Tugas sedang berjalan. Pilih izin sekarang dan konfirmasikan setelah tugas selesai atau Anda hentikan.</string>
+    <string name="eta_access_once_hint">Izin akan kembali ke pengaturan default setelah tugas ini selesai.</string>
+    <string name="eta_access_review">Konfirmasi atau batalkan perubahan izin</string>
 </resources>

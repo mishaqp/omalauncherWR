@@ -26,4 +26,7 @@
     <string name="eta_access_denied">Accès refusé</string>
     <string name="eta_access_finished">Tâche terminée</string>
     <string name="eta_access_blocked">Ce mode d’accès est indisponible pour cet agent ou cette session. Choisissez d’autres autorisations.</string>
+    <string name="eta_access_wait_turn">Une tâche est en cours. Choisissez les autorisations maintenant et confirmez-les une fois la tâche terminée ou arrêtée.</string>
+    <string name="eta_access_once_hint">Les autorisations par défaut seront rétablies après cette tâche.</string>
+    <string name="eta_access_review">Confirmer ou annuler les changements d’autorisations</string>
 </resources>
