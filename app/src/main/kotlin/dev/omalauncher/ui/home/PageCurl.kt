@@ -102,6 +102,17 @@ private const val LONGEST_STEP_SECONDS = .034f
 private const val HELD_STILL_MS = 100
 private const val PI_F = PI.toFloat()
 
+internal class CurlFrameTime(refreshRate: Float?) {
+    private val first = 1f / (refreshRate?.takeIf { it.isFinite() && it > 0f } ?: 60f)
+    private var last = Long.MIN_VALUE
+
+    fun step(now: Long): Float {
+        val dt = if (last == Long.MIN_VALUE) first else (now - last) / 1e9f
+        last = now
+        return dt.coerceIn(SHORTEST_STEP_SECONDS, LONGEST_STEP_SECONDS)
+    }
+}
+
 private fun clamp01(x: Float) = if (x < 0f) 0f else if (x > 1f) 1f else x
 
 private fun smoothstep(
@@ -608,10 +619,64 @@ internal class CurlOutline {
     }
 }
 
+internal class CurlMesh {
+    val onPicture = FloatArray(MESH_POINTS * 2)
+    val triangles = ShortArray(MESH_COLUMNS * MESH_ROWS * 6)
+    private var width = -1f
+    private var height = -1f
+    private val lastFold = IntArray(MESH_ROWS + 1) { -1 }
+    private var lastBack = false
+    private var count = 0
+
+    fun resize(wide: Float, high: Float): Boolean {
+        if (width == wide && height == high) return false
+        width = wide
+        height = high
+        var k = 0
+        for (row in 0..MESH_ROWS) for (column in 0..MESH_COLUMNS) {
+            onPicture[k++] = column.toFloat() / MESH_COLUMNS * wide
+            onPicture[k++] = row.toFloat() / MESH_ROWS * high
+        }
+        return true
+    }
+
+    fun indexCount(fold: IntArray, back: Boolean): Int {
+        if (back == lastBack && lastFold.contentEquals(fold)) return count
+        lastBack = back
+        fold.copyInto(lastFold)
+        count = 0
+        for (row in 0 until MESH_ROWS) {
+            val upper = fold[row]
+            val lower = fold[row + 1]
+            val start = if (back) maxOf(0, minOf(upper, lower) - 1) else 0
+            val end = if (back) MESH_COLUMNS else maxOf(upper, lower)
+            val offset = row * MESH_COLUMNS
+            full.copyInto(triangles, count, (offset + start) * 6, (offset + end) * 6)
+            count += (end - start) * 6
+        }
+        return count
+    }
+
+    private companion object {
+        val full = ShortArray(MESH_COLUMNS * MESH_ROWS * 6).also { indices ->
+            var k = 0
+            for (row in 0 until MESH_ROWS) for (column in 0 until MESH_COLUMNS) {
+                val topLeft = row * (MESH_COLUMNS + 1) + column
+                val bottomLeft = topLeft + MESH_COLUMNS + 1
+                indices[k++] = topLeft.toShort()
+                indices[k++] = bottomLeft.toShort()
+                indices[k++] = (topLeft + 1).toShort()
+                indices[k++] = (topLeft + 1).toShort()
+                indices[k++] = bottomLeft.toShort()
+                indices[k++] = (bottomLeft + 1).toShort()
+            }
+        }
+    }
+}
+
 private class CurlPainter {
     private val outline = CurlOutline()
-    private val onPicture = FloatArray(MESH_POINTS * 2)
-    private val triangles = ShortArray(MESH_COLUMNS * MESH_ROWS * 6)
+    private val mesh = CurlMesh()
     private val picturePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val backPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val uncovered = Path()
@@ -631,11 +696,7 @@ private class CurlPainter {
         centerY: Float,
     ) {
         outline.project(sheet, spine, wide, centerX, centerY)
-        var k = 0
-        for (row in 0..MESH_ROWS) for (column in 0..MESH_COLUMNS) {
-            onPicture[k++] = column.toFloat() / MESH_COLUMNS * wide
-            onPicture[k++] = row.toFloat() / MESH_ROWS * high
-        }
+        mesh.resize(wide, high)
         val beyond = 2 * (centerX + wide)
         uncovered.rewind()
         uncovered.moveTo(beyond, -high)
@@ -689,7 +750,7 @@ private class CurlPainter {
         if (!outline.isFoldedInEveryRow()) canvas.clipOutPath(uncovered)
         if (!backHidesFront) canvas.clipOutPath(folded)
         for (row in 0..MESH_ROWS) if (outline.foldColumn[row] == MESH_COLUMNS) outline.onScreen[(row * (MESH_COLUMNS + 1) + MESH_COLUMNS) * 2] += EDGE_BLEED
-        mesh(canvas, frontShader!!) { upper, lower -> 0 until maxOf(upper, lower) }
+        drawMesh(canvas, frontShader!!, back = false)
         canvas.restoreToCount(saved)
     }
 
@@ -715,32 +776,16 @@ private class CurlPainter {
         matrix.postTranslate(wide + left, 0f)
         val saved = canvas.save()
         canvas.clipPath(folded)
-        mesh(canvas, backShader!!) { upper, lower -> maxOf(0, minOf(upper, lower) - 1) until MESH_COLUMNS }
+        drawMesh(canvas, backShader!!, back = true)
         canvas.restoreToCount(saved)
     }
 
-    private inline fun mesh(
-        canvas: Canvas,
-        shader: BitmapShader,
-        columnsBetween: (Int, Int) -> IntRange,
-    ) {
-        var count = 0
-        for (row in 0 until MESH_ROWS) {
-            for (column in columnsBetween(outline.foldColumn[row], outline.foldColumn[row + 1])) {
-                val topLeft = row * (MESH_COLUMNS + 1) + column
-                val bottomLeft = topLeft + MESH_COLUMNS + 1
-                triangles[count++] = topLeft.toShort()
-                triangles[count++] = bottomLeft.toShort()
-                triangles[count++] = (topLeft + 1).toShort()
-                triangles[count++] = (topLeft + 1).toShort()
-                triangles[count++] = bottomLeft.toShort()
-                triangles[count++] = (bottomLeft + 1).toShort()
-            }
-        }
+    private fun drawMesh(canvas: Canvas, shader: BitmapShader, back: Boolean) {
+        val count = mesh.indexCount(outline.foldColumn, back)
         if (count == 0) return
         shader.setLocalMatrix(matrix)
         picturePaint.shader = shader
-        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, MESH_POINTS * 2, outline.onScreen, 0, onPicture, 0, null, 0, triangles, 0, count, picturePaint)
+        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, MESH_POINTS * 2, outline.onScreen, 0, mesh.onPicture, 0, null, 0, mesh.triangles, 0, count, picturePaint)
         picturePaint.shader = null
     }
 
@@ -926,7 +971,11 @@ internal class PageCurlStage(private val pager: PagerState) {
 
     fun pixelsTo(target: Int): Float = (target - position) * (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing)
 
-    suspend fun run() =
+    private var turnHz: Float? = null
+
+    fun frameTime() = CurlFrameTime(turnHz)
+
+    suspend fun run(refreshRate: () -> Float?) =
         coroutineScope {
             launch {
                 pager.interactionSource.interactions.collect {
@@ -938,6 +987,7 @@ internal class PageCurlStage(private val pager: PagerState) {
             }
             while (true) {
                 snapshotFlow { on && !snapshotFailed && abs(pager.currentPageOffsetFraction) > .001f }.first { it }
+                turnHz = refreshRate()
                 turnOnce(this)
                 if (snapshotFailed) {
                     snapshotFlow { pager.isScrollInProgress || abs(pager.currentPageOffsetFraction) > .001f }.first { !it }
@@ -947,13 +997,11 @@ internal class PageCurlStage(private val pager: PagerState) {
         }
 
     private suspend fun turnOnce(scope: CoroutineScope) {
-        var last = 0L
+        val clock = frameTime()
         var idle = 0
         try {
             while (on && !snapshotFailed) {
-                val now = withFrameNanos { it }
-                val dt = if (last == 0L) 1f / 60 else (now - last) / 1e9f
-                last = now
+                val dt = clock.step(withFrameNanos { it })
                 val f = finger
                 val spine = spine()
                 val wide = sideWidth().coerceAtLeast(1f)
@@ -1009,14 +1057,12 @@ internal class CurlFling(
         onRemainingDistanceUpdated: (Float) -> Unit,
     ): Float {
         val target = stage.letGo(initialVelocity) ?: return with(usual) { performFling(initialVelocity, onRemainingDistanceUpdated) }
-        var last = 0L
+        val clock = stage.frameTime()
         while (true) {
             val left = stage.pixelsTo(target)
             onRemainingDistanceUpdated(left)
             if (abs(left) < .5f) break
-            val now = withFrameNanos { it }
-            val dt = if (last == 0L) 1f / 60 else ((now - last) / 1e9f).coerceIn(SHORTEST_STEP_SECONDS, LONGEST_STEP_SECONDS)
-            last = now
+            val dt = clock.step(withFrameNanos { it })
             val step = if (abs(left) < 2f) left else left * (1 - exp(-dt * PAGER_CATCH_UP_RATE))
             if (scrollBy(step) == 0f) break
         }

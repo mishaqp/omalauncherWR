@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -729,7 +730,8 @@ internal fun HomeGrid(
                 curl.on = pagesCurl(LauncherStyle.pageTurn, reducedMotion())
                 curl.isSpread = { index -> (slots.getOrNull(index)?.size ?: 1) == 2 }
                 curl.backColor = Palette.background
-                LaunchedEffect(curl) { curl.run() }
+                val view = LocalView.current
+                LaunchedEffect(curl, view) { curl.run { view.display?.refreshRate } }
                 val curlOver = remember(curl, curl.on) { curl.over() }
                 val flatFling = PagerDefaults.flingBehavior(pager)
                 val curlFling = remember(curl, flatFling) { CurlFling(curl, flatFling) }
