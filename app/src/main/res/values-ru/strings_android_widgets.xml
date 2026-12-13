@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">Виджет недоступен. Проверьте приложение и профиль.</string>
     <string name="android_widget_rebind">Подключить заново · %1$s</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">Виджеты Android · %1$d. После восстановления их может потребоваться подключить заново.</string>
 </resources>

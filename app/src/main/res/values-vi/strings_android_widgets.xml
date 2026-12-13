@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">Tiện ích không khả dụng. Kiểm tra ứng dụng và hồ sơ.</string>
     <string name="android_widget_rebind">Kết nối lại %1$s</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">Tiện ích Android · %1$d. Có thể bạn cần kết nối lại sau khi khôi phục.</string>
 </resources>

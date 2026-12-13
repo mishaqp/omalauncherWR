@@ -42,7 +42,7 @@ class AndroidWidgetBackupTest {
         assertEquals(home, decoded)
         assertTrue(decoded.widgets.isEmpty())
         assertTrue(decoded.apps.isEmpty())
-        DesktopBackup.prepare(copy)
+        assertEquals(1, DesktopBackup.prepare(copy).review.androidWidgets)
         val text = copy.resolve("home/layout.toml").readText()
         assertFalse(text.contains("appWidgetId"))
         assertEquals(home.screens, HomeFile.decode(Toml.parse(text), 6).screens)

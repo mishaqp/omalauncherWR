@@ -389,6 +389,9 @@ private fun DesktopConfirmationDialog(runtime: Runtime, desktop: DesktopBackup?,
                         BasicText(stringResource(R.string.desktop_checked), style = Mono.copy(color = Palette.accent))
                         BasicText(stringResource(R.string.desktop_detail, desktop.pages, desktop.widgets, desktop.media), style = Mono)
                         BasicText(stringResource(R.string.desktop_contents, review.folders, review.dock, review.pins), style = Mono)
+                        if (review.androidWidgets > 0) {
+                            BasicText(stringResource(R.string.android_widget_restore, review.androidWidgets), style = Mono)
+                        }
                     }
                 }
                 item { BasicText(stringResource(R.string.desktop_warning), style = Mono.copy(color = Palette.muted)) }

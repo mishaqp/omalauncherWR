@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">ウィジェットを利用できません。アプリとプロファイルを確認してください。</string>
     <string name="android_widget_rebind">%1$s を再接続</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">Android ウィジェット · %1$d 個。復元後に再接続が必要な場合があります。</string>
 </resources>

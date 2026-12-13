@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">Widget tidak tersedia. Periksa aplikasi dan profil.</string>
     <string name="android_widget_rebind">Hubungkan kembali %1$s</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">Widget Android · %1$d. Anda mungkin perlu menghubungkannya kembali setelah pemulihan.</string>
 </resources>

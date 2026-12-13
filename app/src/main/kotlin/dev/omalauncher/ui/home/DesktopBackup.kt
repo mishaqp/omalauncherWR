@@ -6,6 +6,7 @@ import dev.omalauncher.system.CountingInputStream
 import dev.omalauncher.theme.DesktopStyle
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.FolderTile
 import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.TilePage
@@ -30,6 +31,7 @@ internal class DesktopReview(
     private val owlApps: Set<String>,
     val linux: List<String>,
 ) {
+    val androidWidgets = home.main.pages.filterIsInstance<TilePage>().sumOf { page -> page.tiles.count { it is AndroidWidgetTile } }
     val folders = home.main.pages.filterIsInstance<TilePage>().sumOf { page -> page.tiles.count { it is FolderTile } } +
         home.dock.items.count { it.folder }
     val dock = home.dock.items.size

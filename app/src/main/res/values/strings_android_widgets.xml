@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">Widget unavailable. Check the app and profile.</string>
     <string name="android_widget_rebind">Reconnect %1$s</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">Android widgets · %1$d. You may need to reconnect them after restoring.</string>
 </resources>

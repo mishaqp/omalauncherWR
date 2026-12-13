@@ -4,4 +4,5 @@
     <string name="android_widget_unavailable">الأداة غير متاحة. تحقّق من التطبيق والملف الشخصي.</string>
     <string name="android_widget_rebind">إعادة ربط %1$s</string>
     <string name="android_widget_size">%1$d × %2$d</string>
+    <string name="android_widget_restore">أدوات Android · %1$d. قد تحتاج إلى إعادة ربطها بعد الاستعادة.</string>
 </resources>
