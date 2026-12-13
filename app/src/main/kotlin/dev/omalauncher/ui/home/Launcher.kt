@@ -203,6 +203,7 @@ private fun DesktopScreen(
                             is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, page)
                             is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, page)
                             is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, page)
+                            is AppHit.Store -> runtime.widgets.shortcuts.addStore(hit.label, page)
                         }
                     afterPin(page, added)
                 },

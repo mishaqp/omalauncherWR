@@ -114,6 +114,7 @@ private val AppHit.sourceName: String
         is AppHit.Shortcut -> shortcut.ref.packageName
         is AppHit.Owl -> spec.file.name
         is AppHit.Linux -> app.id
+        is AppHit.Store -> key
     }
 
 internal fun studioSearch(apps: List<AppHit>, query: String): List<AppHit> {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateListOf
 import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
+import dev.omalauncher.widgets.lang.STORE_APP
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,6 +50,8 @@ data class Shortcut(
     override val size get() = 1 to 1
     override val minSize get() = 1 to 1
     override val resizable get() = false
+
+    val isStore get() = shortcutTarget(key) == STORE_APP
 }
 
 data class Folder(
@@ -68,7 +71,7 @@ data class FolderEntry(
     val name: String? = null,
 )
 
-private val copiedShortcut = Regex("^copy:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:(?=(?:app|linux|owl|shortcut):.)")
+private val copiedShortcut = Regex("^copy:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:(?=(?:app|linux|owl|shortcut):.|${Regex.escape(STORE_APP)}\\z)")
 
 internal fun shortcutTarget(key: String) = if (key.startsWith("copy:")) key.replaceFirst(copiedShortcut, "") else key
 
@@ -229,6 +232,11 @@ class Shortcuts(
         spec: WidgetSpec,
         page: Int,
     ) = add(Shortcut(keyOf(spec), page, spec.name, owl = spec.file.name))
+
+    fun addStore(
+        label: String,
+        page: Int,
+    ) = add(Shortcut(STORE_APP, page, label))
 
     fun removeOwl(spec: WidgetSpec) = removeTarget(keyOf(spec))
 

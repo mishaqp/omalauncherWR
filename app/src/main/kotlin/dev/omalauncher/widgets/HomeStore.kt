@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
@@ -507,7 +508,7 @@ class HomeStore(
     private fun shortcutKey(name: String): String? {
         val n = name.trim()
         val target = shortcutTarget(n)
-        if (PREFIXES.any { target.startsWith(it) }) return n
+        if (target == STORE_APP || PREFIXES.any { target.startsWith(it) }) return n
         if ('/' in n) return APP + n
         runtime.androidApps.apps.firstOrNull { it.profile == null && it.component.packageName == n }?.let { return APP + it.key }
         return shortcuts.items.firstOrNull { it.key.startsWith(APP) && it.profile == null && it.component?.packageName == n }?.key
@@ -524,6 +525,7 @@ class HomeStore(
                 runtime.androidApps.shortcuts.firstOrNull { SHORTCUT + it.key == key }?.let {
                     Shortcut(key, 1, it.label, profile = it.profile, androidShortcut = it.ref)
                 }
+            key == STORE_APP -> Shortcut(key, 1, runtime.storeLabel)
             else -> null
         }
 
