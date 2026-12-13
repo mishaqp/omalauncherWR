@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -97,7 +98,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
         keyboard?.hide()
         state.pickingWidget = false
     }
-    val providers by produceState<List<WidgetChoice>?>(null, runtime.androidWidgets.generation) {
+    val providers by produceState<List<WidgetChoice>?>(null, runtime.androidWidgets.generation, LocalConfiguration.current) {
         value = withContext(Dispatchers.IO) { runCatching { choices(context) }.getOrDefault(emptyList()) }
     }
     var query by rememberSaveable { mutableStateOf("") }
@@ -156,7 +157,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
 @Composable
 private fun WidgetPreview(info: AppWidgetProviderInfo) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.densityDpi
+    val density = LocalConfiguration.current.densityDpi
     val bitmap by produceState<ImageBitmap?>(null, info, density) {
         value = withContext(Dispatchers.IO) {
             runCatching {
