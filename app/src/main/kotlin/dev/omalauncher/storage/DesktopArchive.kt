@@ -2,6 +2,7 @@ package dev.omalauncher.storage
 
 import dev.omalauncher.system.CountingInputStream
 import dev.omalauncher.system.readUpTo
+import java.io.DataOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -12,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.security.DigestInputStream
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -28,11 +30,46 @@ internal object DesktopArchive {
     private const val PREFIX = "files/"
     private const val INDEX = "inventory.sha256"
 
-    fun write(source: File, output: OutputStream) {
+    class LimitExceeded : IllegalArgumentException()
+
+    class Budget {
+        var files = 0
+            private set
+        private var total = 0L
+
+        fun add(size: Long) {
+            require(size >= 0)
+            if (files >= MAX_FILES || size > minOf(MAX_FILE, MAX_TOTAL - total)) throw LimitExceeded()
+            files++
+            total += size
+        }
+    }
+
+    class Receipt(private val size: Int, private val sha256: ByteArray) {
+        fun matches(input: InputStream): Boolean {
+            val sha = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var remaining = size
+            while (remaining > 0) {
+                val limit = minOf(remaining, buffer.size)
+                val read = input.read(buffer, 0, limit)
+                if (read !in 1..limit) return false
+                sha.update(buffer, 0, read)
+                remaining -= read
+            }
+            return input.read() == -1 && MessageDigest.isEqual(sha256, sha.digest())
+        }
+    }
+
+    fun write(source: File, output: OutputStream): Receipt {
         val root = source.toPath()
         require(Files.isDirectory(root, NOFOLLOW_LINKS))
         val inventory = Inventory()
-        ZipOutputStream(output.buffered()).use { zip ->
+        val sha = MessageDigest.getInstance("SHA-256")
+        val counted = object : DataOutputStream(DigestOutputStream(output, sha)) {
+            override fun close() = flush()
+        }
+        ZipOutputStream(counted.buffered()).use { zip ->
             Files.walk(root).use { paths ->
                 for (file in paths) {
                     if (Files.isDirectory(file, NOFOLLOW_LINKS)) continue
@@ -46,13 +83,16 @@ internal object DesktopArchive {
             zip.putNextEntry(ZipEntry(INDEX))
             zip.write(inventory.bytes())
         }
+        return Receipt(counted.size(), sha.digest())
     }
 
     fun read(input: InputStream, target: File) {
         require(Files.isDirectory(target.toPath(), NOFOLLOW_LINKS) && target.list()?.isEmpty() == true)
         val temp = File.createTempFile("desktop-", ".zip", target.absoluteFile.parentFile)
         try {
-            temp.outputStream().use { out -> CountingInputStream(input) { require(it <= MAX_INPUT) }.copyTo(out) }
+            temp.outputStream().use { out ->
+                CountingInputStream(input) { if (it > MAX_INPUT) throw LimitExceeded() }.copyTo(out)
+            }
             val entries = directory(temp)
             ZipInputStream(temp.inputStream().buffered()).use { extract(it, entries, target) }
         } finally {
@@ -90,8 +130,9 @@ internal object DesktopArchive {
         archive.seek(offset)
         archive.readFully(end.array())
         require(end.getInt(0) == 0x06054b50 && end.getInt(4) == 0 && end.getShort(20).toInt() == 0)
-        val count = end.getShort(10).toInt()
-        require(count in 2..MAX_FILES + 1 && end.getShort(8).toInt() == count)
+        val count = end.getShort(10).toInt() and 0xffff
+        require(count >= 2 && end.getShort(8) == end.getShort(10))
+        if (count > MAX_FILES + 1) throw LimitExceeded()
         val size = end.getInt(12)
         require(size in 1..5 * 1024 * 1024 && end.getInt(16) > 0 && end.getInt(16).toLong() + size == offset)
         archive.seek(offset - 20)
@@ -112,20 +153,18 @@ internal object DesktopArchive {
 
     private class Inventory {
         private val lines = StringBuilder("OML-DESKTOP 1\n")
-        private var files = 0
-        private var total = 0L
+        private val budget = Budget()
 
         fun copy(name: String, size: Long, input: InputStream, output: OutputStream) {
-            require(++files <= MAX_FILES && size in 0..minOf(MAX_FILE, MAX_TOTAL - total))
+            budget.add(size)
             val sha = MessageDigest.getInstance("SHA-256")
             val source = CountingInputStream(DigestInputStream(input, sha)) { require(it <= size) }
             require(source.copyTo(output) == size)
-            total += size
             lines.append(sha.digest().toHexString()).append('\t').append(size).append('\t').append(name).append('\n')
         }
 
         fun bytes(): ByteArray {
-            require(files > 0)
+            require(budget.files > 0)
             return lines.toString().encodeToByteArray()
         }
     }

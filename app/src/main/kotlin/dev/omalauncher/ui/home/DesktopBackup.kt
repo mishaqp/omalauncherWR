@@ -7,15 +7,20 @@ import dev.omalauncher.theme.DesktopStyle
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.runtime.PickedImages
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardOpenOption.CREATE_NEW
+
+internal class MissingDesktopPhoto(val widget: String) : IOException()
+internal class BrokenDesktopWidget(val widget: String, cause: CompileError) : IOException(cause)
 
 internal class DesktopBackup private constructor(
     private val tree: File,
@@ -60,14 +65,16 @@ internal class DesktopBackup private constructor(
         ) {
             val bytes = home.encode()
             require(HomeBackup.decode(bytes) == home)
+            val budget = DesktopArchive.Budget()
+            budget.add(bytes.size.toLong())
+            budget.add(gestures.encodeToByteArray().size.toLong())
             stage.resolve(HOME).writeBytes(bytes)
             stage.resolve(GESTURES).writeText(gestures)
             NowStore(stage.resolve("oml-now")).save(NowOptions(), now)
-            DesktopStyle.export(files, stage, style)
+            stage.resolve(NOW).takeIf { it.isFile }?.let { budget.add(it.length()) }
+            DesktopStyle.export(files, stage, style, budget)
             val names = mutableSetOf<String>()
             val pickedPhotos = mutableSetOf<String>()
-            var count = 0
-            var total = 0L
             for (root in listOf("widgets", "widget-state", "widget-picked")) {
                 val dir = files.resolve(root).toPath()
                 if (Files.notExists(dir, NOFOLLOW_LINKS)) continue
@@ -79,10 +86,8 @@ internal class DesktopBackup private constructor(
                         if (widget(path)) names.add(path.substringAfter('/'))
                         else if (!asset(path) && !auxiliary(path, names)) continue
                         if (root == "widget-picked" && path !in pickedPhotos) continue
-                        require(++count <= DesktopArchive.MAX_FILES)
                         val size = Files.size(file)
-                        require(size in 0..minOf(DesktopArchive.MAX_FILE, DesktopArchive.MAX_TOTAL - total))
-                        total += size
+                        budget.add(size)
                         val target = stage.resolve(path)
                         target.parentFile?.mkdirs()
                         val stamp = Files.getLastModifiedTime(file, NOFOLLOW_LINKS)
@@ -92,25 +97,26 @@ internal class DesktopBackup private constructor(
                             }
                         }
                         if (Files.getLastModifiedTime(file, NOFOLLOW_LINKS) != stamp) throw HomeChanged()
-                        if (root == "widget-state") {
-                            val widgetName = target.name.removeSuffix(".json")
-                            val values = savedValues(target)
-                            for (ref in PickedImages.mentioned(values.fields.values)) {
-                                pickedPhotos.add("widget-picked/" + widgetName + "/" + ref.removePrefix(PickedImages.PREFIX))
-                            }
-                        }
+                        if (root == "widget-state") collectPhotos(target, pickedPhotos)
                     }
                 }
             }
-            inspect(stage, home)
+            inspect(stage, home, pickedPhotos)
         }
 
-        private fun savedValues(file: File): Obj {
+        private fun collectPhotos(file: File, photos: MutableSet<String>) {
             val state = Json.parse(file.text(4 * 1024 * 1024)) as Obj
-            return state.fields.getValue("values") as Obj
+            val values = state.fields.getValue("values") as Obj
+            val widget = file.name.removeSuffix(".json")
+            for (ref in PickedImages.mentioned(values.fields.values)) {
+                val name = ref.removePrefix(PickedImages.PREFIX)
+                if (picked.matches(name)) photos.add("widget-picked/$widget/$name")
+                if (photos.size > DesktopArchive.MAX_FILES) throw DesktopArchive.LimitExceeded()
+            }
         }
 
-        private fun inspect(stage: File, home: HomeBackup): Set<String> {
+        private fun inspect(stage: File, home: HomeBackup, captured: Set<String>? = null): Set<String> {
+            val required = mutableSetOf<String>()
             val paths = Files.walk(stage.toPath()).use { stream ->
                 buildSet {
                     for (file in stream) {
@@ -128,15 +134,26 @@ internal class DesktopBackup private constructor(
                     path == HOME || path == GESTURES || path == NOW || DesktopStyle.accepts(path) || asset(path) -> Unit
                     widget(path) -> {
                         val src = file.text(8 * 1024 * 1024)
-                        val kind = Compiler.compile(src).kind
+                        val kind = try {
+                            Compiler.compile(src).kind
+                        } catch (e: CompileError) {
+                            throw BrokenDesktopWidget(file.name, e)
+                        }
                         if (kind == OwlKind.Widget || kind == OwlKind.Face) placed.add(file.name to (kind == OwlKind.Face))
                     }
-                    auxiliary(path, names) -> if (path.startsWith("widget-state/")) {
-                        savedValues(file)
+                    auxiliary(path, names) -> if (captured == null && path.startsWith("widget-state/")) {
+                        collectPhotos(file, required)
                     }
                     else -> throw InvalidHomeBackup()
                 }
             }
+            val photos = captured ?: required
+            for (path in photos) {
+                if (path !in paths || stage.resolve(path).length() == 0L) {
+                    throw MissingDesktopPhoto(path.substringAfter('/').substringBefore('/'))
+                }
+            }
+            require(paths.none { it.startsWith("widget-picked/") && it !in photos })
             require(placed == home.widgets)
             return paths
         }

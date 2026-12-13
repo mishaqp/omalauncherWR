@@ -1,5 +1,6 @@
 package dev.omalauncher.storage
 
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -16,6 +17,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +67,42 @@ class DesktopArchiveTest {
         assertEquals(0, File(target, "empty").readBytes().size)
         assertEquals(setOf("themes", "empty"), target.list()!!.toSet())
         assertEquals(setOf(source, target), tmp.root.listFiles()!!.toSet())
+    }
+
+    @Test fun receiptMatchesShortReadsAndLeavesClosingTheProviderToTheCaller() {
+        val source = tmp.newFolder()
+        File(source, "home").writeBytes(kotlin.random.Random(1).nextBytes(32_768))
+        val output = object : ByteArrayOutputStream() {
+            var closes = 0
+            override fun close() { closes++ }
+        }
+        val receipt = output.use { DesktopArchive.write(source, it) }
+        assertEquals(1, output.closes)
+        val input = object : ByteArrayInputStream(output.toByteArray()) {
+            var closes = 0
+            override fun close() { closes++ }
+            override fun read(b: ByteArray, off: Int, len: Int) = super.read(b, off, minOf(len, 7))
+        }
+        assertTrue(input.use { receipt.matches(it) })
+        assertEquals(1, input.closes)
+    }
+
+    @Test fun receiptCoversTheEntireZipAndStopsAfterOneExtraByte() {
+        val source = tmp.newFolder()
+        File(source, "home").writeText("abc")
+        val output = ByteArrayOutputStream()
+        val receipt = output.use { DesktopArchive.write(source, it) }
+        val bytes = output.toByteArray()
+        assertTrue(receipt.matches(bytes.inputStream()))
+        assertFalse(receipt.matches(bytes.copyOf(bytes.size - 1).inputStream()))
+        for (i in listOf(0, bytes.size / 2, bytes.lastIndex)) {
+            val corrupt = bytes.copyOf()
+            corrupt[i]++
+            assertFalse(receipt.matches(corrupt.inputStream()))
+        }
+        val longer = (bytes + ByteArray(100)).inputStream()
+        assertFalse(receipt.matches(longer))
+        assertEquals(99, longer.available())
     }
 
     @Test fun versionOneRequiresEveryPathSizeAndDigest() {
@@ -142,7 +180,7 @@ class DesktopArchiveTest {
     @Test fun limitsApplyToExpandedBytesInBothDirections() {
         val source = tmp.newFolder()
         RandomAccessFile(File(source, "large"), "rw").use { it.setLength(64L * 1024 * 1024 + 1) }
-        rejected { DesktopArchive.write(source, ByteArrayOutputStream()) }
+        assertThrows(DesktopArchive.LimitExceeded::class.java) { DesktopArchive.write(source, ByteArrayOutputStream()) }
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             zip.putNextEntry(ZipEntry("files/large"))
@@ -151,7 +189,27 @@ class DesktopArchiveTest {
             zip.putNextEntry(ZipEntry("inventory.sha256"))
         }
         val dir = tmp.newFolder()
-        rejected { DesktopArchive.read(bytes.toByteArray().inputStream(), dir) }
+        assertThrows(DesktopArchive.LimitExceeded::class.java) { DesktopArchive.read(bytes.toByteArray().inputStream(), dir) }
         assertTrue(File(dir, "large").length() <= 64L * 1024 * 1024)
+    }
+
+    @Test fun budgetAllowsExactLimitsAndRejectsNegativeSizesAsMalformed() {
+        val total = DesktopArchive.Budget()
+        val malformed = assertThrows(IllegalArgumentException::class.java) { total.add(-1) }
+        assertFalse(malformed is DesktopArchive.LimitExceeded)
+        repeat(8) { total.add(64L * 1024 * 1024) }
+        total.add(0)
+        assertThrows(DesktopArchive.LimitExceeded::class.java) { total.add(1) }
+        val files = DesktopArchive.Budget()
+        repeat(4096) { files.add(0) }
+        assertThrows(DesktopArchive.LimitExceeded::class.java) { files.add(0) }
+    }
+
+    @Test fun tooManyFilesFailBeforeExtraction() {
+        val files = Array(4097) { "files/$it" to "abc" }
+        val bytes = archive(*files, "inventory.sha256" to inventory)
+        val dir = tmp.newFolder()
+        assertThrows(DesktopArchive.LimitExceeded::class.java) { DesktopArchive.read(bytes.inputStream(), dir) }
+        assertTrue(dir.list()!!.isEmpty())
     }
 }

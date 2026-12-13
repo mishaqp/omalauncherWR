@@ -68,13 +68,13 @@ internal object DesktopStyle {
             }
         })
 
-    fun export(files: File, stage: File, style: Style) {
+    fun export(files: File, stage: File, style: Style, budget: DesktopArchive.Budget = DesktopArchive.Budget()) {
         require(Files.isDirectory(files.toPath(), NOFOLLOW_LINKS))
         require(stage.mkdirs() || Files.isDirectory(stage.toPath(), NOFOLLOW_LINKS))
         val text = encode(style)
         decode(text)
+        budget.add(text.encodeToByteArray().size.toLong())
         stage.write(STYLE, text)
-        val budget = Budget()
         fun backgrounds(dir: File) {
             for (file in dir.children()) {
                 if (!imageName(file.name) || !file.regular()) continue
@@ -101,7 +101,7 @@ internal object DesktopStyle {
             }
             val safe = raw?.let(::colors)
             if (!safe.isNullOrEmpty()) {
-                budget.add(safe.length.toLong())
+                budget.add(safe.encodeToByteArray().size.toLong())
                 stage.write("themes/${dir.name}/$COLORS", safe)
             }
             backgrounds(File(dir, "backgrounds"))
@@ -110,7 +110,7 @@ internal object DesktopStyle {
 
     fun validate(stage: File): Style {
         require(Files.isDirectory(stage.toPath(), NOFOLLOW_LINKS))
-        val budget = Budget()
+        val budget = DesktopArchive.Budget()
         var style: Style? = null
         for (root in listOf("style", "themes", "backgrounds")) {
             val dir = File(stage, root).toPath()
@@ -122,7 +122,10 @@ internal object DesktopStyle {
                     val path = file.relativeTo(stage).invariantSeparatorsPath
                     require(accepts(path) && file.regular())
                     when {
-                        path == STYLE -> style = decode(file.text())
+                        path == STYLE -> {
+                            budget.add(file.length())
+                            style = decode(file.text())
+                        }
                         file.name == COLORS -> {
                             val text = file.text()
                             require(text.isNotEmpty() && text == colors(ThemeColors.parse(text)))
@@ -134,16 +137,6 @@ internal object DesktopStyle {
             }
         }
         return requireNotNull(style)
-    }
-
-    private class Budget {
-        private var count = 0
-        private var bytes = 0L
-
-        fun add(size: Long) {
-            bytes += size
-            require(++count <= DesktopArchive.MAX_FILES && bytes <= DesktopArchive.MAX_TOTAL)
-        }
     }
 
     private fun File.children() =
@@ -169,9 +162,9 @@ internal object DesktopStyle {
 
     private fun File.write(path: String, text: String) = create(path).use { it.write(text.encodeToByteArray(throwOnInvalidSequence = true)) }
 
-    private fun File.image(budget: Budget, copy: ((ByteArray, CountingInputStream) -> Unit)? = null): Boolean {
+    private fun File.image(budget: DesktopArchive.Budget, copy: ((ByteArray, CountingInputStream) -> Unit)? = null): Boolean {
         val size = length()
-        require(size <= DesktopArchive.MAX_FILE)
+        if (size > DesktopArchive.MAX_FILE) throw DesktopArchive.LimitExceeded()
         Files.newInputStream(toPath(), NOFOLLOW_LINKS).use { input ->
             val head = input.readUpTo(12)
             if (head.size < 12 || !matches(extension.lowercase(), head)) return false

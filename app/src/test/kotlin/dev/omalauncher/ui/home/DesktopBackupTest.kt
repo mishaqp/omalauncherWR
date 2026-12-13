@@ -117,4 +117,44 @@ class DesktopBackupTest {
         val dir = export()
         assertFalse(dir.resolve("widgets/leak.owl").exists())
     }
+
+    @Test fun missingOrEmptyPickedPhotoDoesNotProduceASilentPartialBackup() {
+        for (remove in listOf(true, false)) {
+            val stage = runBlocking { export() }
+            for (tree in listOf(stage, source)) {
+                if (remove) tree.resolve(photo).delete() else tree.resolve(photo).writeBytes(byteArrayOf())
+            }
+            assertThrows(MissingDesktopPhoto::class.java) {
+                runBlocking { DesktopBackup.capture(source, folder.newFolder(), desktop, style, options, gestures) }
+            }
+            assertThrows(MissingDesktopPhoto::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+        }
+    }
+
+    @Test fun photosMustBelongToTheStateOfTheirOwnWidget() {
+        val stage = runBlocking { export() }
+        stage.put("widget-picked/$page/5555555555555555.webp")
+        assertThrows(Exception::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+    }
+
+    @Test fun plainTextStartingWithPickedIsNotATransferPath() = runBlocking {
+        val dir = export()
+        dir.put("widget-state/$page.json", """{"v":1,"values":{"x":"picked:../other","bg":"picked:0123456789abcdef.webp"}}""")
+        assertEquals(2, DesktopBackup.prepare(dir).media)
+    }
+
+    @Test fun twoWidgetsCannotUseTheSamePhotoFromAnotherWidgetsStorage() {
+        val stage = runBlocking { export() }
+        stage.put("widgets/other.owl", """panel "Menu" { meta { owl: 31 }; Text { text: "Menu" } }""")
+        stage.put("widget-state/other.owl.json", """{"v":1,"values":{"bg":"picked:0123456789abcdef.webp"}}""")
+        val error = assertThrows(MissingDesktopPhoto::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+        assertEquals("other.owl", error.widget)
+    }
+
+    @Test fun invalidOwlReportsTheAffectedFile() {
+        val stage = runBlocking { export() }
+        stage.put("widgets/$page", """face "Broken" {""")
+        val error = assertThrows(BrokenDesktopWidget::class.java) { runBlocking { DesktopBackup.prepare(stage) } }
+        assertEquals(page, error.widget)
+    }
 }
