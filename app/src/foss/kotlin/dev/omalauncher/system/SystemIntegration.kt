@@ -40,6 +40,7 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.SectionLabel
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.settings.SaverControl
 import dev.omalauncher.widgets.runtime.SystemPanels
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -99,6 +100,10 @@ internal object SystemIntegration {
                     ClockSettings(refresh)
                     AccessSettings()
                     SectionLabel(stringResource(R.string.integration_controls))
+                    if (SystemActions.selected == Provider.ROOT) {
+                        SaverControl(Saver.BATTERY, refresh)
+                        SaverControl(Saver.DATA, refresh)
+                    }
                     val connected = SystemActions.selected != null
                     Switch(Feature.DIRECT, R.string.integration_direct_hint, connected)
                     RadioControls(refresh)
@@ -189,6 +194,7 @@ private fun AccessSettings() {
         Column(Modifier.card()) {
             Title(provider.label)
             Hint(state.label())
+            if (provider == Provider.ROOT && current == null) Hint(R.string.power_root_hint)
             if (current == provider) {
                 BracketAction(stringResource(R.string.integration_disconnect), Palette.red) { SystemActions.disconnect() }
             } else if (current == null && (provider == Provider.ROOT || state != AccessState.MISSING)) {

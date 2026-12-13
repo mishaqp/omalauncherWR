@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Root-доступ дає змогу керувати енергозбереженням і економією трафіку. Якщо користуєшся KernelSU Next, спершу надай там дозвіл для OML.</string>
+    <string name="power_battery">Енергозбереження</string>
+    <string name="power_data">Економія трафіку</string>
+    <string name="power_turn_on">Увімкнути</string>
+    <string name="power_turn_off">Вимкнути</string>
+    <string name="power_check">Перевірити стан</string>
+    <string name="power_checked">Остання перевірка · %1$s</string>
+    <string name="power_battery_enable">Увімкнути енергозбереження на всьому пристрої? Android може знизити продуктивність і затримувати сповіщення.</string>
+    <string name="power_battery_disable">Вимкнути енергозбереження на всьому пристрої? Акумулятор може розряджатися швидше.</string>
+    <string name="power_data_enable">Увімкнути економію трафіку на всьому пристрої? У мережах із лімітом трафіку Android обмежить фонову передачу даних для більшості застосунків.</string>
+    <string name="power_data_disable">Вимкнути економію трафіку на всьому пристрої? Застосунки можуть витрачати більше мобільного трафіку у фоновому режимі.</string>
+    <string name="power_failed">Не вдалося підтвердити зміну. Перевір налаштування Android.</string>
+    <string name="power_data_failed">Не вдалося перевірити стан економії трафіку. Перевір root-доступ і спробуй ще раз.</string>
+</resources>

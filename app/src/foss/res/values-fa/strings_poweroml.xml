@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">دسترسی روت امکان کنترل ذخیره باتری و صرفه‌جویی در داده را می‌دهد. اگر از KernelSU Next استفاده می‌کنی، ابتدا در آن به OML دسترسی بده.</string>
+    <string name="power_battery">ذخیره باتری</string>
+    <string name="power_data">صرفه‌جویی در داده</string>
+    <string name="power_turn_on">روشن کردن</string>
+    <string name="power_turn_off">خاموش کردن</string>
+    <string name="power_check">بررسی وضعیت</string>
+    <string name="power_checked">آخرین بررسی · %1$s</string>
+    <string name="power_battery_enable">ذخیره باتری برای کل دستگاه روشن شود؟ ممکن است Android عملکرد را محدود کند و اعلان‌ها را با تأخیر نشان دهد.</string>
+    <string name="power_battery_disable">ذخیره باتری برای کل دستگاه خاموش شود؟ ممکن است شارژ باتری زودتر تمام شود.</string>
+    <string name="power_data_enable">صرفه‌جویی در داده برای کل دستگاه روشن شود؟ Android مصرف داده در پس‌زمینه را برای بیشتر برنامه‌ها در شبکه‌های دارای محدودیت حجم کاهش می‌دهد.</string>
+    <string name="power_data_disable">صرفه‌جویی در داده برای کل دستگاه خاموش شود؟ ممکن است برنامه‌ها در پس‌زمینه داده همراه بیشتری مصرف کنند.</string>
+    <string name="power_failed">تغییر تأیید نشد. تنظیمات Android را بررسی کن.</string>
+    <string name="power_data_failed">وضعیت صرفه‌جویی در داده خوانده نشد. دسترسی روت را بررسی کن و دوباره تلاش کن.</string>
+</resources>

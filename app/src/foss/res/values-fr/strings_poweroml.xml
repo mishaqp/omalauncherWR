@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">L’accès root permet de contrôler les économiseurs de batterie et de données. Si tu utilises KernelSU Next, accorde d’abord l’accès à OML dans cette appli.</string>
+    <string name="power_battery">Économiseur de batterie</string>
+    <string name="power_data">Économiseur de données</string>
+    <string name="power_turn_on">Activer</string>
+    <string name="power_turn_off">Désactiver</string>
+    <string name="power_check">Vérifier l’état</string>
+    <string name="power_checked">Dernière vérification · %1$s</string>
+    <string name="power_battery_enable">Activer l’économiseur de batterie sur tout l’appareil ? Android peut limiter les performances et retarder les notifications.</string>
+    <string name="power_battery_disable">Désactiver l’économiseur de batterie sur tout l’appareil ? La batterie risque de se décharger plus vite.</string>
+    <string name="power_data_enable">Activer l’économiseur de données sur tout l’appareil ? Sur les réseaux à consommation limitée, Android restreindra les données en arrière-plan pour la plupart des applis.</string>
+    <string name="power_data_disable">Désactiver l’économiseur de données sur tout l’appareil ? Les applis peuvent utiliser davantage de données mobiles en arrière-plan.</string>
+    <string name="power_failed">Impossible de confirmer la modification. Vérifie les paramètres Android.</string>
+    <string name="power_data_failed">Impossible de vérifier l’état de l’économiseur de données. Vérifie l’accès root et réessaie.</string>
+</resources>

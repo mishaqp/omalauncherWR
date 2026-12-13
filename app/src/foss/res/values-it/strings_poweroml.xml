@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Con i permessi di root puoi gestire il risparmio energetico e il risparmio dati. Se usi KernelSU Next, autorizza prima OML in quell’app.</string>
+    <string name="power_battery">Risparmio energetico</string>
+    <string name="power_data">Risparmio dati</string>
+    <string name="power_turn_on">Attiva</string>
+    <string name="power_turn_off">Disattiva</string>
+    <string name="power_check">Verifica stato</string>
+    <string name="power_checked">Ultima verifica · %1$s</string>
+    <string name="power_battery_enable">Attivare il risparmio energetico su tutto il dispositivo? Android potrebbe limitare le prestazioni e ritardare le notifiche.</string>
+    <string name="power_battery_disable">Disattivare il risparmio energetico su tutto il dispositivo? La batteria potrebbe scaricarsi più rapidamente.</string>
+    <string name="power_data_enable">Attivare il risparmio dati su tutto il dispositivo? Android limiterà i dati in background per la maggior parte delle app sulle reti a consumo.</string>
+    <string name="power_data_disable">Disattivare il risparmio dati su tutto il dispositivo? Le app potrebbero usare più dati mobili in background.</string>
+    <string name="power_failed">Impossibile confermare la modifica. Controlla le impostazioni di Android.</string>
+    <string name="power_data_failed">Impossibile verificare lo stato del risparmio dati. Controlla l’accesso root e riprova.</string>
+</resources>

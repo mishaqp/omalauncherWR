@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Akses root memungkinkan kontrol Penghemat Baterai dan Penghemat Data. Jika memakai KernelSU Next, beri OML akses di sana terlebih dahulu.</string>
+    <string name="power_battery">Penghemat Baterai</string>
+    <string name="power_data">Penghemat Data</string>
+    <string name="power_turn_on">Aktifkan</string>
+    <string name="power_turn_off">Nonaktifkan</string>
+    <string name="power_check">Periksa status</string>
+    <string name="power_checked">Pemeriksaan terakhir · %1$s</string>
+    <string name="power_battery_enable">Aktifkan Penghemat Baterai di seluruh perangkat? Android mungkin membatasi kinerja dan menunda notifikasi.</string>
+    <string name="power_battery_disable">Nonaktifkan Penghemat Baterai di seluruh perangkat? Baterai mungkin lebih cepat habis.</string>
+    <string name="power_data_enable">Aktifkan Penghemat Data di seluruh perangkat? Android akan membatasi data latar belakang untuk sebagian besar aplikasi di jaringan berkuota.</string>
+    <string name="power_data_disable">Nonaktifkan Penghemat Data di seluruh perangkat? Aplikasi mungkin memakai lebih banyak data seluler di latar belakang.</string>
+    <string name="power_failed">Perubahan tidak dapat dikonfirmasi. Periksa setelan Android.</string>
+    <string name="power_data_failed">Status Penghemat Data tidak dapat dibaca. Periksa akses root dan coba lagi.</string>
+</resources>

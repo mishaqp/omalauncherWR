@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Dostęp root pozwala sterować oszczędzaniem baterii i danych. Jeśli używasz KernelSU Next, najpierw przyznaj tam dostęp aplikacji OML.</string>
+    <string name="power_battery">Oszczędzanie baterii</string>
+    <string name="power_data">Oszczędzanie danych</string>
+    <string name="power_turn_on">Włącz</string>
+    <string name="power_turn_off">Wyłącz</string>
+    <string name="power_check">Sprawdź stan</string>
+    <string name="power_checked">Ostatnie sprawdzenie · %1$s</string>
+    <string name="power_battery_enable">Włączyć oszczędzanie baterii na całym urządzeniu? Android może ograniczyć wydajność i opóźniać powiadomienia.</string>
+    <string name="power_battery_disable">Wyłączyć oszczędzanie baterii na całym urządzeniu? Bateria może się szybciej rozładowywać.</string>
+    <string name="power_data_enable">Włączyć oszczędzanie danych na całym urządzeniu? W sieciach taryfowych Android ograniczy transmisję danych w tle dla większości aplikacji.</string>
+    <string name="power_data_disable">Wyłączyć oszczędzanie danych na całym urządzeniu? Aplikacje mogą zużywać więcej danych komórkowych w tle.</string>
+    <string name="power_failed">Nie udało się potwierdzić zmiany. Sprawdź ustawienia Androida.</string>
+    <string name="power_data_failed">Nie udało się sprawdzić stanu oszczędzania danych. Sprawdź dostęp root i spróbuj ponownie.</string>
+</resources>

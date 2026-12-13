@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Root unlocks Battery Saver and Data Saver. If you use KernelSU Next, grant OML access there first.</string>
+    <string name="power_battery">Battery Saver</string>
+    <string name="power_data">Data Saver</string>
+    <string name="power_turn_on">Turn on</string>
+    <string name="power_turn_off">Turn off</string>
+    <string name="power_check">Check status</string>
+    <string name="power_checked">Last check · %1$s</string>
+    <string name="power_battery_enable">Turn on Battery Saver for the whole device? Android may limit performance and delay notifications.</string>
+    <string name="power_battery_disable">Turn off Battery Saver for the whole device? The battery may drain faster.</string>
+    <string name="power_data_enable">Turn on Data Saver for the whole device? Android will restrict background data for most apps on metered networks.</string>
+    <string name="power_data_disable">Turn off Data Saver for the whole device? Apps may use more mobile data in the background.</string>
+    <string name="power_failed">Couldn’t verify the change. Check Android settings.</string>
+    <string name="power_data_failed">Couldn’t read Data Saver. Check root access and try again.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Quyền root cho phép điều khiển chế độ tiết kiệm pin và tiết kiệm dữ liệu. Nếu dùng KernelSU Next, trước tiên hãy cấp quyền cho OML trong ứng dụng đó.</string>
+    <string name="power_battery">Tiết kiệm pin</string>
+    <string name="power_data">Tiết kiệm dữ liệu</string>
+    <string name="power_turn_on">Bật</string>
+    <string name="power_turn_off">Tắt</string>
+    <string name="power_check">Kiểm tra trạng thái</string>
+    <string name="power_checked">Lần kiểm tra gần nhất · %1$s</string>
+    <string name="power_battery_enable">Bật chế độ tiết kiệm pin trên toàn thiết bị? Android có thể hạn chế hiệu năng và làm chậm thông báo.</string>
+    <string name="power_battery_disable">Tắt chế độ tiết kiệm pin trên toàn thiết bị? Pin có thể hết nhanh hơn.</string>
+    <string name="power_data_enable">Bật chế độ tiết kiệm dữ liệu trên toàn thiết bị? Android sẽ hạn chế dữ liệu nền của hầu hết ứng dụng trên mạng tính phí theo lưu lượng.</string>
+    <string name="power_data_disable">Tắt chế độ tiết kiệm dữ liệu trên toàn thiết bị? Các ứng dụng có thể dùng nhiều dữ liệu di động hơn khi chạy nền.</string>
+    <string name="power_failed">Không thể xác nhận thay đổi. Hãy kiểm tra phần cài đặt Android.</string>
+    <string name="power_data_failed">Không đọc được trạng thái tiết kiệm dữ liệu. Hãy kiểm tra quyền root rồi thử lại.</string>
+</resources>

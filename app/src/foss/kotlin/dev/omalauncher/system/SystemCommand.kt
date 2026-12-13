@@ -1,6 +1,7 @@
 package dev.omalauncher.system
 
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 internal enum class AccessState { MISSING, AVAILABLE, REQUESTING, GRANTED, DENIED, ERROR }
@@ -56,10 +57,19 @@ internal sealed class SystemCommand {
     }
 }
 
+internal fun commandReply(input: InputStream): String? {
+    val size = input.available()
+    if (size !in 1..128) return null
+    val bytes = ByteArray(size)
+    if (input.read(bytes) != size) return null
+    return bytes.toString(Charsets.UTF_8).trim().ifEmpty { null }
+}
+
 internal object CommandRunner {
     fun probe(): AccessState =
         try {
-            if (launch(listOf("su", "-c", "/system/bin/id -u"), true)) AccessState.GRANTED else AccessState.DENIED
+            val uid = launch(listOf("su", "-c", "/system/bin/id -u"), capture = true, seconds = 30)
+            if (uid == "0") AccessState.GRANTED else AccessState.DENIED
         } catch (_: java.io.IOException) {
             AccessState.MISSING
         } catch (_: Exception) {
@@ -67,20 +77,24 @@ internal object CommandRunner {
         }
 
     fun root(action: SystemCommand): Boolean = runCatching {
-        launch(listOf("su", "-c", action.argv().joinToString(" ")), false)
+        launch(listOf("su", "-c", action.argv().joinToString(" "))) != null
     }.getOrDefault(false)
 
-    fun shell(action: SystemCommand): Boolean = runCatching { launch(action.argv(), false) }.getOrDefault(false)
+    fun shell(action: SystemCommand): Boolean = runCatching { launch(action.argv()) != null }.getOrDefault(false)
 
-    private fun launch(argv: List<String>, probe: Boolean): Boolean {
+    fun saver(action: SaverCommand): String? = runCatching {
+        launch(listOf("su", "-c", action.command), capture = action == SaverCommand.DATA_STATUS)
+    }.getOrNull()
+
+    private fun launch(argv: List<String>, capture: Boolean = false, seconds: Long = 6): String? {
         val sink = File("/dev/null")
         val builder = ProcessBuilder(argv).redirectError(sink)
-        if (!probe) builder.redirectOutput(sink)
+        if (!capture) builder.redirectOutput(sink)
         val proc = builder.start()
         return try {
             proc.outputStream.close()
-            if (!proc.waitFor(if (probe) 30L else 6L, TimeUnit.SECONDS) || proc.exitValue() != 0) return false
-            if (probe) proc.inputStream.bufferedReader().use { it.readText().trim() == "0" } else true
+            if (!proc.waitFor(seconds, TimeUnit.SECONDS) || proc.exitValue() != 0) return null
+            if (capture) commandReply(proc.inputStream) else ""
         } finally {
             if (proc.isAlive) proc.destroyForcibly()
             proc.inputStream.close()

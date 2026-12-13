@@ -2,6 +2,7 @@ package dev.omalauncher.system
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.PowerManager
 import android.os.Process
 import android.os.UserHandle
 import android.provider.Settings
@@ -17,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -263,6 +265,30 @@ internal object SystemActions {
             val ok = ticket == generation && execute(context, Feature.DIRECT, action) && awaitState(context, radio, target)
             result(radio.label, ok)
             ok
+        }
+    }
+
+    fun batterySaver(context: Context): Boolean? =
+        runCatching { context.getSystemService(PowerManager::class.java)?.isPowerSaveMode }.getOrNull()
+
+    suspend fun checkDataSaver(context: Context) = withSavers(context) { checkData() }
+
+    suspend fun changeSaver(context: Context, saver: Saver, target: Boolean): Boolean {
+        val ok = withSavers(context) { change(saver, target) }
+        result(if (saver == Saver.BATTERY) R.string.power_battery else R.string.power_data, ok)
+        return ok
+    }
+
+    private suspend fun <T> withSavers(context: Context, action: suspend SaverControls.() -> T): T {
+        val ticket = generation
+        return commands.withLock {
+            withContext(Dispatchers.IO) {
+                SaverControls(
+                    allowed = { isActive && ticket == generation && selected == Provider.ROOT && !SystemSafety.disabled(context) },
+                    battery = { batterySaver(context) },
+                    execute = CommandRunner::saver,
+                ).action()
+            }
         }
     }
 

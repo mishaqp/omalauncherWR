@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">El acceso root permite controlar el ahorro de batería y de datos. Si usas KernelSU Next, concede primero acceso a OML allí.</string>
+    <string name="power_battery">Ahorro de batería</string>
+    <string name="power_data">Ahorro de datos</string>
+    <string name="power_turn_on">Activar</string>
+    <string name="power_turn_off">Desactivar</string>
+    <string name="power_check">Comprobar estado</string>
+    <string name="power_checked">Última comprobación · %1$s</string>
+    <string name="power_battery_enable">¿Activar el ahorro de batería en todo el dispositivo? Android puede limitar el rendimiento y retrasar las notificaciones.</string>
+    <string name="power_battery_disable">¿Desactivar el ahorro de batería en todo el dispositivo? La batería puede agotarse antes.</string>
+    <string name="power_data_enable">¿Activar el ahorro de datos en todo el dispositivo? Android restringirá los datos en segundo plano de la mayoría de las apps en redes de uso medido.</string>
+    <string name="power_data_disable">¿Desactivar el ahorro de datos en todo el dispositivo? Las apps pueden consumir más datos móviles en segundo plano.</string>
+    <string name="power_failed">No se pudo confirmar el cambio. Revisa los ajustes de Android.</string>
+    <string name="power_data_failed">No se pudo consultar el ahorro de datos. Comprueba el acceso root e inténtalo de nuevo.</string>
+</resources>

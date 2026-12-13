@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">O acesso root permite controlar a economia de bateria e de dados. Se você usa o KernelSU Next, primeiro autorize o OML por lá.</string>
+    <string name="power_battery">Economia de bateria</string>
+    <string name="power_data">Economia de dados</string>
+    <string name="power_turn_on">Ativar</string>
+    <string name="power_turn_off">Desativar</string>
+    <string name="power_check">Verificar status</string>
+    <string name="power_checked">Última verificação · %1$s</string>
+    <string name="power_battery_enable">Ativar a economia de bateria em todo o dispositivo? O Android pode limitar o desempenho e atrasar as notificações.</string>
+    <string name="power_battery_disable">Desativar a economia de bateria em todo o dispositivo? A bateria pode acabar mais rápido.</string>
+    <string name="power_data_enable">Ativar a economia de dados em todo o dispositivo? Em redes limitadas, o Android restringirá os dados em segundo plano para a maioria dos apps.</string>
+    <string name="power_data_disable">Desativar a economia de dados em todo o dispositivo? Os apps podem consumir mais dados móveis em segundo plano.</string>
+    <string name="power_failed">Não foi possível confirmar a alteração. Confira as configurações do Android.</string>
+    <string name="power_data_failed">Não foi possível verificar a economia de dados. Confira o acesso root e tente de novo.</string>
+</resources>

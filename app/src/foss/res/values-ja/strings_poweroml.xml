@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">root 権限があると、バッテリー セーバーとデータセーバーを操作できます。KernelSU Next を使っている場合は、先にそこで OML に権限を付与してください。</string>
+    <string name="power_battery">バッテリー セーバー</string>
+    <string name="power_data">データセーバー</string>
+    <string name="power_turn_on">オンにする</string>
+    <string name="power_turn_off">オフにする</string>
+    <string name="power_check">状態を確認</string>
+    <string name="power_checked">最終確認 · %1$s</string>
+    <string name="power_battery_enable">端末全体でバッテリー セーバーをオンにしますか？Android が性能を制限したり、通知を遅らせたりすることがあります。</string>
+    <string name="power_battery_disable">端末全体でバッテリー セーバーをオフにしますか？電池の消耗が早くなることがあります。</string>
+    <string name="power_data_enable">端末全体でデータセーバーをオンにしますか？従量制ネットワークでは、Android がほとんどのアプリのバックグラウンド通信を制限します。</string>
+    <string name="power_data_disable">端末全体でデータセーバーをオフにしますか？アプリのバックグラウンドでのモバイルデータ使用量が増えることがあります。</string>
+    <string name="power_failed">変更を確認できませんでした。Android の設定を確認してください。</string>
+    <string name="power_data_failed">データセーバーの状態を取得できませんでした。root 権限を確認し、もう一度お試しください。</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">يتيح الوصول إلى الجذر التحكم في توفير شحن البطارية وتوفير البيانات. إذا كنت تستخدم KernelSU Next، فامنح OML الإذن فيه أولاً.</string>
+    <string name="power_battery">توفير شحن البطارية</string>
+    <string name="power_data">توفير البيانات</string>
+    <string name="power_turn_on">تشغيل</string>
+    <string name="power_turn_off">إيقاف</string>
+    <string name="power_check">التحقق من الحالة</string>
+    <string name="power_checked">آخر تحقق · %1$s</string>
+    <string name="power_battery_enable">هل تريد تشغيل توفير شحن البطارية على الجهاز بالكامل؟ قد يحدّ Android من الأداء ويؤخر الإشعارات.</string>
+    <string name="power_battery_disable">هل تريد إيقاف توفير شحن البطارية على الجهاز بالكامل؟ قد تنفد البطارية بسرعة أكبر.</string>
+    <string name="power_data_enable">هل تريد تشغيل توفير البيانات على الجهاز بالكامل؟ سيقيّد Android استخدام البيانات في الخلفية لمعظم التطبيقات على الشبكات محدودة الاستهلاك.</string>
+    <string name="power_data_disable">هل تريد إيقاف توفير البيانات على الجهاز بالكامل؟ قد تستخدم التطبيقات المزيد من بيانات الجوّال في الخلفية.</string>
+    <string name="power_failed">تعذّر تأكيد التغيير. تحقّق من إعدادات Android.</string>
+    <string name="power_data_failed">تعذّرت قراءة حالة توفير البيانات. تحقّق من صلاحيات الجذر وحاول مجددًا.</string>
+</resources>

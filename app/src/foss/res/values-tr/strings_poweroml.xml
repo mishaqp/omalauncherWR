@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">Root erişimiyle pil ve veri tasarrufunu yönetebilirsin. KernelSU Next kullanıyorsan önce orada OML’ye izin ver.</string>
+    <string name="power_battery">Pil tasarrufu</string>
+    <string name="power_data">Veri tasarrufu</string>
+    <string name="power_turn_on">Aç</string>
+    <string name="power_turn_off">Kapat</string>
+    <string name="power_check">Durumu kontrol et</string>
+    <string name="power_checked">Son kontrol · %1$s</string>
+    <string name="power_battery_enable">Pil tasarrufu tüm cihazda açılsın mı? Android performansı sınırlayabilir ve bildirimleri geciktirebilir.</string>
+    <string name="power_battery_disable">Pil tasarrufu tüm cihazda kapatılsın mı? Pil daha hızlı tükenebilir.</string>
+    <string name="power_data_enable">Veri tasarrufu tüm cihazda açılsın mı? Android, kotalı ağlarda çoğu uygulamanın arka planda veri kullanımını sınırlayacak.</string>
+    <string name="power_data_disable">Veri tasarrufu tüm cihazda kapatılsın mı? Uygulamalar arka planda daha fazla mobil veri kullanabilir.</string>
+    <string name="power_failed">Değişiklik doğrulanamadı. Android ayarlarını kontrol et.</string>
+    <string name="power_data_failed">Veri tasarrufu durumu okunamadı. Root erişimini kontrol edip tekrar dene.</string>
+</resources>

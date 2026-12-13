@@ -1,0 +1,15 @@
+<resources>
+    <string name="power_root_hint">mit root-zugriff kannst du den energiesparmodus und den datensparmodus steuern. wenn du KernelSU Next nutzt, gewähre OML dort zuerst zugriff.</string>
+    <string name="power_battery">energiesparmodus</string>
+    <string name="power_data">datensparmodus</string>
+    <string name="power_turn_on">einschalten</string>
+    <string name="power_turn_off">ausschalten</string>
+    <string name="power_check">status prüfen</string>
+    <string name="power_checked">zuletzt geprüft · %1$s</string>
+    <string name="power_battery_enable">energiesparmodus für das ganze gerät einschalten? Android kann die leistung drosseln und benachrichtigungen verzögern.</string>
+    <string name="power_battery_disable">energiesparmodus für das ganze gerät ausschalten? der akku kann sich schneller entladen.</string>
+    <string name="power_data_enable">datensparmodus für das ganze gerät einschalten? Android beschränkt in getakteten netzwerken die hintergrunddaten der meisten apps.</string>
+    <string name="power_data_disable">datensparmodus für das ganze gerät ausschalten? apps können im hintergrund mehr mobile daten verbrauchen.</string>
+    <string name="power_failed">änderung nicht bestätigt. prüfe die Android-einstellungen.</string>
+    <string name="power_data_failed">status des datensparmodus nicht abrufbar. prüfe den root-zugriff und versuche es erneut.</string>
+</resources>
