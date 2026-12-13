@@ -114,10 +114,19 @@ internal fun studioSearch(apps: List<AppHit>, query: String): List<AppHit> {
 }
 
 @Composable
-internal fun StudioAppPicker(runtime: Runtime, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun StudioAppPicker(runtime: Runtime, onPick: (String) -> Unit, onDismiss: () -> Unit) =
+    StudioAppPicker(runtime, onlyAndroid = false, onPick = onPick, onDismiss = onDismiss)
+
+@Composable
+internal fun StudioAppPicker(runtime: Runtime, onlyAndroid: Boolean, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
-    val apps by remember(runtime) { derivedStateOf { allApps(runtime).distinctBy { it.key }.sortedBy { it.label.lowercase() } } }
+    val apps by remember(runtime, onlyAndroid) {
+        derivedStateOf {
+            val available = if (onlyAndroid) runtime.androidApps.apps.map { AppHit.Android(it) } else allApps(runtime)
+            available.distinctBy { it.key }.sortedBy { it.label.lowercase() }
+        }
+    }
     val matches = remember(apps, query) { studioSearch(apps, query) }
     val close = {
         keyboard?.hide()

@@ -19,7 +19,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
@@ -72,17 +75,21 @@ class Gestures(
     internal val context: Context,
     private val style: StyleStore,
 ) {
-    private val assignments = mutableStateMapOf<Setting.Text, SystemGesture>()
+    private val assignments = mutableStateMapOf<Setting.Text, GestureAction>()
     private val systemPrefs = SystemSafety.prefs(context)
 
     internal val systemEnabled: Boolean get() = canLock && !SystemSafety.disabled(context)
 
-    internal fun system(setting: Setting.Text): SystemGesture? = if (systemEnabled) assignments[setting] else null
+    internal fun action(setting: Setting.Text) = assignments[setting]?.enabled(systemEnabled)
 
-    private fun choice(setting: Setting.Text) = gestureChoice(setting, LauncherStyle.style[setting], system(setting))
+    private fun choice(setting: Setting.Text): String {
+        val action = action(setting)
+        if (action is GestureAction.App) return action.id
+        return gestureChoice(setting, LauncherStyle.style[setting], (action as? GestureAction.System)?.gesture)
+    }
 
     private fun panel(setting: Setting.Text, file: String) {
-        if (SystemGesture.named(file) != null) return
+        if (SystemGesture.named(file) != null || GestureAction.application(file) != null) return
         if (assignments.remove(setting) != null) systemPrefs.edit { remove(SYSTEM_PREFIX + setting.key) }
         style.update { it.with(setting, file) }
     }
@@ -90,8 +97,12 @@ class Gestures(
     internal fun select(setting: Setting.Text, choice: String) {
         val action = SystemGesture.named(choice) ?: return panel(setting, choice)
         if (!systemEnabled) return
+        assign(setting, GestureAction.System(action))
+    }
+
+    internal fun assign(setting: Setting.Text, action: GestureAction) {
         assignments[setting] = action
-        systemPrefs.edit { putString(SYSTEM_PREFIX + setting.key, action.id) }
+        systemPrefs.edit { putString(SYSTEM_PREFIX + setting.key, action.stored()) }
     }
 
     var swipeUp: String
@@ -107,11 +118,12 @@ class Gestures(
         set(choice) = panel(Style.DOUBLE_TAP, choice)
 
     val canLock: Boolean get() = ScreenLock.declared(context)
-    internal val usesService: Boolean get() = canLock && (doubleTap == LOCK || (systemEnabled && assignments.isNotEmpty()))
+    internal val usesService: Boolean get() = canLock && (doubleTap == LOCK || (systemEnabled && assignments.values.any { it is GestureAction.System }))
 
     internal fun actionLabel(choice: String): Int? =
         when {
             choice == NONE -> R.string.gestures_nothing
+            GestureAction.application(choice) != null -> R.string.gestures_app
             !canLock -> null
             choice == LOCK -> R.string.gestures_lock
             else -> SystemGesture.named(choice)?.title
@@ -130,11 +142,9 @@ class Gestures(
             if (prefs.getString(OLD_SWIPE_UP, null) == NONE) swipeUp = NONE
             prefs.edit { putBoolean(MOVED, true) }
         }
-        if (canLock) {
-            val saved = systemPrefs.all
-            for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
-                SystemGesture.named(saved[SYSTEM_PREFIX + setting.key] as? String)?.let { assignments[setting] = it }
-            }
+        val saved = systemPrefs.all
+        for (setting in listOf(Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP)) {
+            GestureAction.read(saved[SYSTEM_PREFIX + setting.key] as? String)?.let { assignments[setting] = it }
         }
     }
 
@@ -148,12 +158,13 @@ class Gestures(
 }
 
 internal fun gestureChoice(setting: Setting.Text, panel: String, assigned: SystemGesture?): String =
-    assigned?.id ?: if (SystemGesture.named(panel) == null) panel else setting.default
+    assigned?.id ?: if (SystemGesture.named(panel) == null && GestureAction.application(panel) == null) panel else setting.default
 
 internal fun Runtime.panelOf(choice: String) = choice.takeIf { it != Gestures.NONE }?.takeIf { widgets.panelInstance(it) != null }
 
 internal fun Runtime.gestureLabel(choice: String) =
-    gestures.actionLabel(choice)?.let { gestures.context.getString(it) }
+    GestureAction.application(choice)?.let { it.resolve(androidApps.byKey)?.spoken ?: gestures.context.getString(R.string.studio_missing) }
+        ?: gestures.actionLabel(choice)?.let { gestures.context.getString(it) }
         ?: widgets.panels().firstOrNull { it.file.name == choice }?.let(::panelName)
         ?: choice.removeSuffix(".owl")
 
@@ -169,23 +180,35 @@ internal fun Runtime.doubleTapAction(
     onLockOff: () -> Unit,
 ): (() -> Unit)? {
     val choice = gestures.doubleTap
-    val action = gestures.system(Style.DOUBLE_TAP)
+    val action = gestures.action(Style.DOUBLE_TAP)
     return when {
-        action != null -> ({ performGesture(action, state) })
+        action != null -> ({ performGesture(Style.DOUBLE_TAP, action, state) })
         choice == Gestures.NONE -> null
         choice == Gestures.LOCK -> if (gestures.canLock) ({ if (!ScreenLock.lock()) onLockOff() }) else null
         else -> ({ panelOf(choice)?.let(state::openPull) })
     }
 }
 
-private fun Runtime.performGesture(action: SystemGesture, state: LauncherState) {
+private fun Runtime.performGesture(setting: Setting.Text, action: GestureAction, state: LauncherState) {
     if (state.drawer.value != 0f || state.pulled != null || state.homeMenuOpen || state.homeCovered || state.editing != null) return
+    if (state.homeOverlay || state.homeMoving() || terminals.locked || gestures.action(setting) != action) return
     val context = gestures.context
-    when (ScreenLock.perform(context, action)) {
-        GestureResult.Done -> Unit
-        GestureResult.NeedsAccess -> state.show(SettingsPage.Gestures)
-        GestureResult.Disabled -> Toast.makeText(context, R.string.integration_safe, Toast.LENGTH_SHORT).show()
-        GestureResult.Unavailable -> Toast.makeText(context, R.string.gestures_unavailable, Toast.LENGTH_SHORT).show()
+    when (action) {
+        is GestureAction.App -> {
+            val app = action.resolve(androidApps.byKey)
+            if (app == null) {
+                Toast.makeText(context, R.string.studio_missing, Toast.LENGTH_SHORT).show()
+                state.show(SettingsPage.Gestures)
+            } else {
+                AppHit.Android(app).open(this)
+            }
+        }
+        is GestureAction.System -> when (ScreenLock.perform(context, action.gesture)) {
+            GestureResult.Done -> Unit
+            GestureResult.NeedsAccess -> state.show(SettingsPage.Gestures)
+            GestureResult.Disabled -> Toast.makeText(context, R.string.integration_safe, Toast.LENGTH_SHORT).show()
+            GestureResult.Unavailable -> Toast.makeText(context, R.string.gestures_unavailable, Toast.LENGTH_SHORT).show()
+        }
     }
 }
 
@@ -234,11 +257,11 @@ private class DragTrack {
 internal fun releasedSystemSwipe(firstY: Float, dx: Float, dy: Float, threshold: Float): Boolean =
     firstY * dy > 0f && abs(dy) >= threshold && abs(dy) > abs(dx)
 
-private fun Modifier.systemSwipes(
+private fun Modifier.actionSwipes(
     runtime: Runtime,
     state: LauncherState,
-    up: SystemGesture?,
-    down: SystemGesture?,
+    up: GestureAction?,
+    down: GestureAction?,
 ): Modifier = pointerInput(runtime, state, up, down) {
     val threshold = 48.dp.toPx()
     awaitEachGesture {
@@ -259,7 +282,7 @@ private fun Modifier.systemSwipes(
             if (!change.pressed) {
                 val action = if (firstY < 0f) up else down
                 if (action != null && releasedSystemSwipe(firstY, delta.x, delta.y, threshold)) {
-                    runtime.performGesture(action, state)
+                    runtime.performGesture(if (firstY < 0f) Style.SWIPE_UP else Style.SWIPE_DOWN, action, state)
                 }
                 break
             }
@@ -274,8 +297,8 @@ internal fun Modifier.homeSwipe(
     enabled: Boolean = true,
 ): Modifier {
     val gestures = runtime.gestures
-    val up = gestures.system(Style.SWIPE_UP)
-    val down = gestures.system(Style.SWIPE_DOWN)
+    val up = gestures.action(Style.SWIPE_UP)
+    val down = gestures.action(Style.SWIPE_DOWN)
     val drawerShown by remember(state) { derivedStateOf { state.drawer.value > 0f } }
     // Box is inline in Compose: reading whether the drawer shows here would recompose all of home each time it opens or closes.
     val drags = drawerShown || (up == null && gestures.swipeUp != Gestures.NONE) || (down == null && gestures.swipeDown != Gestures.NONE)
@@ -315,7 +338,7 @@ internal fun Modifier.homeSwipe(
             drag.kind = HomeDrag.Undecided
         },
     )
-    return if (enabled && !drawerShown && (up != null || down != null)) panels.systemSwipes(runtime, state, up, down) else panels
+    return if (enabled && !drawerShown && (up != null || down != null)) panels.actionSwipes(runtime, state, up, down) else panels
 }
 
 @Composable
@@ -370,27 +393,47 @@ fun GesturesScreen(
     val gestures = runtime.gestures
     val panels = runtime.widgets.panels().map { it.file.name to runtime.panelName(it).let { name -> if (it.program == null) stringResource(R.string.gestures_has_errors, name) else name } }
     val nothing = Gestures.NONE to stringResource(R.string.gestures_nothing)
-    val actions = if (gestures.systemEnabled) SystemGesture.entries.map { it.id to stringResource(it.title) } else emptyList()
+    val system = if (gestures.systemEnabled) SystemGesture.entries.map { it.id to stringResource(it.title) } else emptyList()
+    val actions = listOf(PICK_APP to stringResource(R.string.gestures_open_app)) + system
+    var picking by remember { mutableStateOf<Setting.Text?>(null) }
+    fun select(setting: Setting.Text, choice: String) {
+        if (choice == PICK_APP) picking = setting else gestures.select(setting, choice)
+    }
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
-        GestureRow(stringResource(R.string.gestures_swipe_up), panels + actions + nothing, gestures.swipeUp) { gestures.select(Style.SWIPE_UP, it) }
-        EditPanel(runtime, gestures.swipeUp, onAgent, onShare)
-        Spacer(Modifier.height(8.dp))
-        GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + actions + panels, gestures.swipeDown) { gestures.select(Style.SWIPE_DOWN, it) }
-        EditPanel(runtime, gestures.swipeDown, onAgent, onShare)
-        Spacer(Modifier.height(8.dp))
-        val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
-        GestureRow(stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + actions + panels, gestures.doubleTap) { gestures.select(Style.DOUBLE_TAP, it) }
-        EditPanel(runtime, gestures.doubleTap, onAgent, onShare)
-        if (gestures.usesService) ScreenLockRow(gestures.context)
-        Spacer(Modifier.height(8.dp))
-        BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
-        BasicText(
-            stringResource(R.string.gestures_hint),
-            Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            GestureRow(runtime, stringResource(R.string.gestures_swipe_up), panels + actions + nothing, gestures.swipeUp) { select(Style.SWIPE_UP, it) }
+            EditPanel(runtime, gestures.swipeUp, onAgent, onShare)
+            Spacer(Modifier.height(8.dp))
+            GestureRow(runtime, stringResource(R.string.gestures_swipe_down), listOf(nothing) + actions + panels, gestures.swipeDown) { select(Style.SWIPE_DOWN, it) }
+            EditPanel(runtime, gestures.swipeDown, onAgent, onShare)
+            Spacer(Modifier.height(8.dp))
+            val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
+            GestureRow(runtime, stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + actions + panels, gestures.doubleTap) { select(Style.DOUBLE_TAP, it) }
+            EditPanel(runtime, gestures.doubleTap, onAgent, onShare)
+            if (gestures.usesService) ScreenLockRow(gestures.context)
+            Spacer(Modifier.height(8.dp))
+            BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
+            BasicText(
+                stringResource(R.string.gestures_hint),
+                Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+    }
+    picking?.let { setting ->
+        StudioAppPicker(runtime, onlyAndroid = true, onPick = { key ->
+            val action = GestureAction.application(key)
+            if (action != null && action.resolve(runtime.androidApps.byKey) != null) {
+                gestures.assign(setting, action)
+                picking = null
+            } else {
+                Toast.makeText(gestures.context, R.string.studio_missing, Toast.LENGTH_SHORT).show()
+            }
+        }, onDismiss = { picking = null })
     }
 }
+
+private const val PICK_APP = "a:"
 
 @Composable
 private fun ScreenLockRow(context: Context) {
@@ -462,13 +505,16 @@ private fun PanelAction(
 
 @Composable
 private fun GestureRow(
+    runtime: Runtime,
     label: String,
     choices: List<Pair<String, String>>,
     current: String,
     onPick: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val picked = choices.firstOrNull { it.first == current } ?: (current to stringResource(R.string.gestures_missing, current))
+    val app = GestureAction.application(current) != null
+    val selected = if (app) PICK_APP else current
+    val picked = choices.firstOrNull { it.first == selected } ?: (current to stringResource(R.string.gestures_missing, current))
     Row(
         Modifier.card(onClick = { open = !open }),
         verticalAlignment = Alignment.CenterVertically,
@@ -476,7 +522,11 @@ private fun GestureRow(
         BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
         Box(Modifier.weight(1.35f), contentAlignment = Alignment.CenterEnd) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(picked.second, Modifier.weight(1f, fill = false), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
+                BasicText(
+                    if (app) runtime.gestureLabel(current) else picked.second, Modifier.weight(1f, fill = false),
+                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
                 Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
             }
             if (open) {
