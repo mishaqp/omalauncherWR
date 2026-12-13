@@ -324,6 +324,7 @@ private fun DesktopScreen(
     state.dockFolder?.let { DockFolder(runtime, state, it) }
     if (state.editingDock) DockEditor(runtime, state)
     if (state.editingNow) NowEditor(runtime, state)
+    if (state.backingUp) HomeBackupPanel(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())

@@ -126,6 +126,10 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.editingNow = true
         }
+        MenuItem(stringResource(R.string.home_backup_title)) {
+            state.homeMenuOpen = false
+            state.backingUp = true
+        }
         MenuItem(stringResource(R.string.eta_chat_title)) {
             state.homeMenuOpen = false
             runtime.openAiChat(EtaEntryOrigin.Home)

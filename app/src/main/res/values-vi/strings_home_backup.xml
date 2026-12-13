@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Sao lưu màn hình chính</string>
+    <string name="home_backup_scope">Tệp chứa thứ tự trang, lối tắt, thư mục, thanh dock và bố cục Studio. Tên thư mục và mã ứng dụng hiển thị trong tệp. Hãy sao lưu riêng các tệp tiện ích OWL, hình nền và dữ liệu ứng dụng.</string>
+    <string name="home_backup_export">Lưu vào tệp</string>
+    <string name="home_backup_import">Khôi phục từ tệp</string>
+    <string name="home_backup_undo">Khôi phục bố cục trước</string>
+    <string name="home_backup_confirm">Áp dụng bố cục này?</string>
+    <string name="home_backup_apply">Khôi phục</string>
+    <string name="home_backup_detail">Trang %1$d · Lối tắt Studio %2$d · Vị trí trên dock %3$d</string>
+    <string name="home_backup_replace">Trình khởi chạy sẽ lưu một bản sao bố cục hiện tại trên thiết bị trước khi thay thế. Chỉ khôi phục tệp của chính bạn.</string>
+    <string name="home_backup_saved">Đã lưu bản sao lưu</string>
+    <string name="home_backup_restored">Đã khôi phục bố cục</string>
+    <string name="home_backup_failed">Không thể đọc hoặc lưu bản sao lưu. Hãy kiểm tra tệp và dung lượng trống.</string>
+    <string name="home_backup_invalid">Bản sao lưu bị hỏng hoặc có định dạng không được hỗ trợ.</string>
+    <string name="home_backup_mismatch">Tiện ích hoặc ứng dụng đã thay đổi. Hãy kiểm tra xem các tiện ích và ứng dụng ban đầu còn dùng được không.</string>
+    <string name="home_backup_busy">Màn hình chính vẫn đang tải hoặc đã thay đổi. Hãy thử lại.</string>
+    <string name="home_backup_recovery">Không thể hoàn tất quá trình khôi phục. Hãy dùng bản sao đã lưu của bố cục trước.</string>
+</resources>

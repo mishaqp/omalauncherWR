@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Backup da tela inicial</string>
+    <string name="home_backup_scope">O arquivo contém a ordem das páginas, os atalhos, as pastas, o dock e o layout do Studio. Os nomes das pastas e os IDs dos apps ficam visíveis. Salve os arquivos dos widgets OWL, o papel de parede e os dados dos apps separadamente.</string>
+    <string name="home_backup_export">Salvar em arquivo</string>
+    <string name="home_backup_import">Restaurar de um arquivo</string>
+    <string name="home_backup_undo">Recuperar layout anterior</string>
+    <string name="home_backup_confirm">Aplicar este layout?</string>
+    <string name="home_backup_apply">Restaurar</string>
+    <string name="home_backup_detail">Páginas %1$d · Atalhos do Studio %2$d · Espaços no dock %3$d</string>
+    <string name="home_backup_replace">Antes de substituir o layout atual, o launcher salvará uma cópia no dispositivo. Restaure apenas seus próprios arquivos.</string>
+    <string name="home_backup_saved">Backup salvo</string>
+    <string name="home_backup_restored">Layout restaurado</string>
+    <string name="home_backup_failed">Não foi possível ler ou salvar o backup. Verifique o arquivo e o espaço disponível.</string>
+    <string name="home_backup_invalid">O backup está danificado ou o formato não é compatível.</string>
+    <string name="home_backup_mismatch">Os widgets ou apps mudaram. Confira se os originais estão disponíveis.</string>
+    <string name="home_backup_busy">A tela inicial ainda está carregando ou foi alterada. Tente novamente.</string>
+    <string name="home_backup_recovery">Não foi possível concluir a restauração. Use a cópia salva do layout anterior.</string>
+</resources>

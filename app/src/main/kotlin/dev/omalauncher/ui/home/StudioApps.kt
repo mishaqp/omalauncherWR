@@ -58,7 +58,7 @@ internal fun studioAndroidTarget(id: String): Pair<String, Long?>? {
     return component to profile
 }
 
-private fun Runtime.resolveStudioApp(key: String): AppHit? {
+internal fun Runtime.resolveStudioApp(key: String): AppHit? {
     val id = key.substringAfter(':', "")
     if (id.isEmpty()) return null
     return when (key.substringBefore(':')) {

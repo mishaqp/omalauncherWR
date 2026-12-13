@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Cadangan layar utama</string>
+    <string name="home_backup_scope">File berisi urutan halaman, pintasan, folder, dok, dan tata letak Studio. Nama folder dan ID aplikasi terlihat di dalamnya. Cadangkan file widget OWL, wallpaper, dan data aplikasi secara terpisah.</string>
+    <string name="home_backup_export">Simpan ke file</string>
+    <string name="home_backup_import">Pulihkan dari file</string>
+    <string name="home_backup_undo">Kembalikan tata letak sebelumnya</string>
+    <string name="home_backup_confirm">Terapkan tata letak ini?</string>
+    <string name="home_backup_apply">Pulihkan</string>
+    <string name="home_backup_detail">Halaman %1$d · Pintasan Studio %2$d · Slot dok %3$d</string>
+    <string name="home_backup_replace">Peluncur akan menyimpan salinan tata letak saat ini di perangkat sebelum menggantinya. Hanya pulihkan file milikmu sendiri.</string>
+    <string name="home_backup_saved">Cadangan disimpan</string>
+    <string name="home_backup_restored">Tata letak dipulihkan</string>
+    <string name="home_backup_failed">Cadangan tidak dapat dibaca atau disimpan. Periksa file dan ruang penyimpanan yang tersedia.</string>
+    <string name="home_backup_invalid">Cadangan rusak atau formatnya tidak didukung.</string>
+    <string name="home_backup_mismatch">Widget atau aplikasi telah berubah. Pastikan widget dan aplikasi asli tersedia.</string>
+    <string name="home_backup_busy">Layar utama masih dimuat atau telah berubah. Coba lagi.</string>
+    <string name="home_backup_recovery">Pemulihan tidak dapat diselesaikan. Gunakan salinan tata letak sebelumnya yang tersimpan.</string>
+</resources>

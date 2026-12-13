@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">主屏幕备份</string>
+    <string name="home_backup_scope">文件包含页面顺序、快捷方式、文件夹、底栏和 Studio 布局。文件夹名称和应用 ID 在文件中可见。请单独备份 OWL 小部件文件、壁纸和应用数据。</string>
+    <string name="home_backup_export">保存到文件</string>
+    <string name="home_backup_import">从文件恢复</string>
+    <string name="home_backup_undo">恢复上一次的布局</string>
+    <string name="home_backup_confirm">应用此布局？</string>
+    <string name="home_backup_apply">恢复</string>
+    <string name="home_backup_detail">%1$d 个页面 · %2$d 个 Studio 快捷方式 · %3$d 个底栏位置</string>
+    <string name="home_backup_replace">启动器会先在此设备上保存当前布局的副本，再替换布局。请仅恢复自己的文件。</string>
+    <string name="home_backup_saved">备份已保存</string>
+    <string name="home_backup_restored">布局已恢复</string>
+    <string name="home_backup_failed">无法读取或保存备份。请检查文件和可用存储空间。</string>
+    <string name="home_backup_invalid">备份已损坏或格式不受支持。</string>
+    <string name="home_backup_mismatch">小部件或应用已更改。请检查原有的小部件和应用是否可用。</string>
+    <string name="home_backup_busy">主屏幕仍在加载或已更改。请重试。</string>
+    <string name="home_backup_recovery">无法完成恢复。请使用之前保存的布局副本。</string>
+</resources>

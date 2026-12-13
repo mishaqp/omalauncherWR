@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">홈 화면 백업</string>
+    <string name="home_backup_scope">파일에는 페이지 순서, 바로가기, 폴더, 독, Studio 배치가 포함됩니다. 폴더 이름과 앱 ID도 파일에 표시됩니다. OWL 위젯 파일, 배경화면, 앱 데이터는 별도로 백업하세요.</string>
+    <string name="home_backup_export">파일로 저장</string>
+    <string name="home_backup_import">파일에서 복원</string>
+    <string name="home_backup_undo">이전 배치로 되돌리기</string>
+    <string name="home_backup_confirm">이 배치를 적용할까요?</string>
+    <string name="home_backup_apply">복원</string>
+    <string name="home_backup_detail">페이지 %1$d개 · Studio 바로가기 %2$d개 · 독 %3$d칸</string>
+    <string name="home_backup_replace">런처가 현재 배치를 교체하기 전에 이 기기에 사본을 저장합니다. 직접 만든 파일만 복원하세요.</string>
+    <string name="home_backup_saved">백업을 저장했습니다</string>
+    <string name="home_backup_restored">배치를 복원했습니다</string>
+    <string name="home_backup_failed">백업을 읽거나 저장할 수 없습니다. 파일과 남은 저장 공간을 확인하세요.</string>
+    <string name="home_backup_invalid">백업이 손상되었거나 지원하지 않는 형식입니다.</string>
+    <string name="home_backup_mismatch">위젯이나 앱이 변경되었습니다. 기존 위젯과 앱을 사용할 수 있는지 확인하세요.</string>
+    <string name="home_backup_busy">홈 화면을 불러오는 중이거나 홈 화면이 변경되었습니다. 다시 시도하세요.</string>
+    <string name="home_backup_recovery">복원을 완료하지 못했습니다. 저장된 이전 배치의 사본을 사용하세요.</string>
+</resources>

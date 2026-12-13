@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">نسخة احتياطية للشاشة الرئيسية</string>
+    <string name="home_backup_scope">يحتوي الملف على ترتيب الصفحات والاختصارات والمجلدات والشريط السفلي وتخطيط Studio. تظهر فيه أسماء المجلدات ومعرّفات التطبيقات. احفظ ملفات أدوات OWL والخلفية وبيانات التطبيقات بشكل منفصل.</string>
+    <string name="home_backup_export">حفظ في ملف</string>
+    <string name="home_backup_import">استعادة من ملف</string>
+    <string name="home_backup_undo">استعادة التخطيط السابق</string>
+    <string name="home_backup_confirm">هل تريد تطبيق هذا التخطيط؟</string>
+    <string name="home_backup_apply">استعادة</string>
+    <string name="home_backup_detail">الصفحات %1$d · اختصارات Studio %2$d · خانات الشريط السفلي %3$d</string>
+    <string name="home_backup_replace">سيحفظ المشغّل نسخة من التخطيط الحالي على هذا الجهاز قبل استبداله. لا تستعد إلا ملفاتك الخاصة.</string>
+    <string name="home_backup_saved">تم حفظ النسخة الاحتياطية</string>
+    <string name="home_backup_restored">تمت استعادة التخطيط</string>
+    <string name="home_backup_failed">تعذّرت قراءة النسخة الاحتياطية أو حفظها. تحقّق من الملف والمساحة المتاحة.</string>
+    <string name="home_backup_invalid">النسخة الاحتياطية تالفة أو تنسيقها غير مدعوم.</string>
+    <string name="home_backup_mismatch">تغيّرت الأدوات أو التطبيقات. تأكّد من توفّر الأدوات والتطبيقات الأصلية.</string>
+    <string name="home_backup_busy">لا تزال الشاشة الرئيسية قيد التحميل أو طرأ عليها تغيير. أعِد المحاولة.</string>
+    <string name="home_backup_recovery">تعذّر إكمال الاستعادة. استخدم النسخة المحفوظة من التخطيط السابق.</string>
+</resources>

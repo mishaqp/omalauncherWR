@@ -36,7 +36,8 @@ class LauncherState {
     internal var editingDock by mutableStateOf(false)
     internal var editingNow by mutableStateOf(false)
     internal var dockFolder by mutableStateOf<Int?>(null)
-    internal val homeOverlay get() = studio != null || editingDock || editingNow || dockFolder != null
+    internal var backingUp by mutableStateOf(false)
+    internal val homeOverlay get() = backingUp || studio != null || editingDock || editingNow || dockFolder != null
     internal val studioPages = mutableStateMapOf<StudioTarget, StudioRecord>()
 
     val homeCovered: Boolean

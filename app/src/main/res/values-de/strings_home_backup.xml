@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Startbildschirm sichern</string>
+    <string name="home_backup_scope">Die Datei enthält die Reihenfolge der Seiten, Verknüpfungen, Ordner, das Dock und das Studio-Layout. Ordnernamen und App-IDs sind sichtbar. Sichere OWL-Widgetdateien, Hintergrundbild und App-Daten separat.</string>
+    <string name="home_backup_export">In Datei speichern</string>
+    <string name="home_backup_import">Aus Datei wiederherstellen</string>
+    <string name="home_backup_undo">Vorheriges Layout wiederherstellen</string>
+    <string name="home_backup_confirm">Layout übernehmen?</string>
+    <string name="home_backup_apply">Wiederherstellen</string>
+    <string name="home_backup_detail">Seiten %1$d · Studio-Verknüpfungen %2$d · Dock-Plätze %3$d</string>
+    <string name="home_backup_replace">Bevor der Launcher dein aktuelles Layout ersetzt, speichert er eine Kopie auf diesem Gerät. Stelle nur deine eigenen Dateien wieder her.</string>
+    <string name="home_backup_saved">Sicherung gespeichert</string>
+    <string name="home_backup_restored">Layout wiederhergestellt</string>
+    <string name="home_backup_failed">Die Sicherung konnte nicht gelesen oder gespeichert werden. Prüfe die Datei und den freien Speicherplatz.</string>
+    <string name="home_backup_invalid">Die Sicherung ist beschädigt oder ihr Format wird nicht unterstützt.</string>
+    <string name="home_backup_mismatch">Die Widgets oder Apps haben sich geändert. Prüfe, ob die ursprünglichen Widgets und Apps verfügbar sind.</string>
+    <string name="home_backup_busy">Der Startbildschirm wird noch geladen oder hat sich geändert. Versuche es erneut.</string>
+    <string name="home_backup_recovery">Die Wiederherstellung konnte nicht abgeschlossen werden. Nutze die gespeicherte Kopie deines vorherigen Layouts.</string>
+</resources>

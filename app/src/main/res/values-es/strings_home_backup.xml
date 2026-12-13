@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Copia de seguridad de la pantalla de inicio</string>
+    <string name="home_backup_scope">El archivo contiene el orden de las páginas, los accesos directos, las carpetas, el dock y la distribución de Studio. Se ven los nombres de las carpetas y los identificadores de las aplicaciones. Guarda por separado los archivos de los widgets OWL, el fondo de pantalla y los datos de las aplicaciones.</string>
+    <string name="home_backup_export">Guardar en un archivo</string>
+    <string name="home_backup_import">Restaurar desde un archivo</string>
+    <string name="home_backup_undo">Recuperar la distribución anterior</string>
+    <string name="home_backup_confirm">¿Aplicar esta distribución?</string>
+    <string name="home_backup_apply">Restaurar</string>
+    <string name="home_backup_detail">Páginas %1$d · Accesos de Studio %2$d · Espacios del dock %3$d</string>
+    <string name="home_backup_replace">Antes de reemplazar la distribución actual, el lanzador guardará una copia en el dispositivo. Restaura solo tus propios archivos.</string>
+    <string name="home_backup_saved">Copia guardada</string>
+    <string name="home_backup_restored">Distribución restaurada</string>
+    <string name="home_backup_failed">No se pudo leer o guardar la copia. Comprueba el archivo y el espacio disponible.</string>
+    <string name="home_backup_invalid">La copia está dañada o su formato no es compatible.</string>
+    <string name="home_backup_mismatch">Han cambiado los widgets o las aplicaciones. Comprueba que los originales estén disponibles.</string>
+    <string name="home_backup_busy">La pantalla de inicio aún se está cargando o ha cambiado. Inténtalo de nuevo.</string>
+    <string name="home_backup_recovery">No se pudo completar la restauración. Usa la copia guardada de la distribución anterior.</string>
+</resources>

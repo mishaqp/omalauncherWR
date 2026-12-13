@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">ホーム画面のバックアップ</string>
+    <string name="home_backup_scope">ファイルにはページの順序、ショートカット、フォルダ、ドック、Studio の配置が含まれます。フォルダ名やアプリ ID も確認できます。OWL ウィジェットのファイル、壁紙、アプリのデータは別途バックアップしてください。</string>
+    <string name="home_backup_export">ファイルに保存</string>
+    <string name="home_backup_import">ファイルから復元</string>
+    <string name="home_backup_undo">以前の配置に戻す</string>
+    <string name="home_backup_confirm">この配置を適用しますか？</string>
+    <string name="home_backup_apply">復元</string>
+    <string name="home_backup_detail">ページ %1$d · Studio のショートカット %2$d · ドックの枠 %3$d</string>
+    <string name="home_backup_replace">現在の配置を置き換える前に、ランチャーがこの端末にコピーを保存します。自分で作成したファイルだけを復元してください。</string>
+    <string name="home_backup_saved">バックアップを保存しました</string>
+    <string name="home_backup_restored">配置を復元しました</string>
+    <string name="home_backup_failed">バックアップを読み込めないか、保存できません。ファイルと空き容量を確認してください。</string>
+    <string name="home_backup_invalid">バックアップが破損しているか、サポートされていない形式です。</string>
+    <string name="home_backup_mismatch">ウィジェットまたはアプリが変更されています。元のウィジェットとアプリが利用できるか確認してください。</string>
+    <string name="home_backup_busy">ホーム画面が読み込み中か、変更されました。もう一度お試しください。</string>
+    <string name="home_backup_recovery">復元を完了できませんでした。保存済みの以前の配置のコピーを使用してください。</string>
+</resources>

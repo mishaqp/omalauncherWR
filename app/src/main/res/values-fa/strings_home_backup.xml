@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">نسخهٔ پشتیبان صفحهٔ اصلی</string>
+    <string name="home_backup_scope">این فایل شامل ترتیب صفحه‌ها، میان‌برها، پوشه‌ها، داک و چیدمان Studio است. نام پوشه‌ها و شناسهٔ برنامه‌ها در آن دیده می‌شود. از فایل‌های ویجت‌های OWL، تصویر زمینه و داده‌های برنامه‌ها جداگانه نسخهٔ پشتیبان بگیر.</string>
+    <string name="home_backup_export">ذخیره در فایل</string>
+    <string name="home_backup_import">بازیابی از فایل</string>
+    <string name="home_backup_undo">بازگشت به چیدمان قبلی</string>
+    <string name="home_backup_confirm">این چیدمان اعمال شود؟</string>
+    <string name="home_backup_apply">بازیابی</string>
+    <string name="home_backup_detail">صفحه‌ها %1$d · میان‌برهای Studio %2$d · جایگاه‌های داک %3$d</string>
+    <string name="home_backup_replace">راه‌انداز پیش از جایگزینی چیدمان فعلی، یک نسخه از آن را روی دستگاه ذخیره می‌کند. فقط فایل‌های خودت را بازیابی کن.</string>
+    <string name="home_backup_saved">نسخهٔ پشتیبان ذخیره شد</string>
+    <string name="home_backup_restored">چیدمان بازیابی شد</string>
+    <string name="home_backup_failed">خواندن یا ذخیرهٔ نسخهٔ پشتیبان ممکن نشد. فایل و فضای خالی را بررسی کن.</string>
+    <string name="home_backup_invalid">نسخهٔ پشتیبان خراب است یا قالب آن پشتیبانی نمی‌شود.</string>
+    <string name="home_backup_mismatch">ویجت‌ها یا برنامه‌ها تغییر کرده‌اند. مطمئن شو ویجت‌ها و برنامه‌های اصلی در دسترس‌اند.</string>
+    <string name="home_backup_busy">صفحهٔ اصلی هنوز در حال بارگیری است یا تغییر کرده است. دوباره تلاش کن.</string>
+    <string name="home_backup_recovery">بازیابی کامل نشد. از نسخهٔ ذخیره‌شدهٔ چیدمان قبلی استفاده کن.</string>
+</resources>

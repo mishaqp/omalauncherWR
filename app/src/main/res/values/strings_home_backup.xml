@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Home screen backup</string>
+    <string name="home_backup_scope">The file includes page order, shortcuts, folders, the dock and the Studio layout. Folder names and app IDs are visible. Back up OWL widget files, wallpaper and app data separately.</string>
+    <string name="home_backup_export">Save to file</string>
+    <string name="home_backup_import">Restore from file</string>
+    <string name="home_backup_undo">Restore previous layout</string>
+    <string name="home_backup_confirm">Apply this layout?</string>
+    <string name="home_backup_apply">Restore</string>
+    <string name="home_backup_detail">Pages %1$d · Studio shortcuts %2$d · Dock slots %3$d</string>
+    <string name="home_backup_replace">The launcher will save a copy of your current layout on this device before replacing it. Only restore files you created.</string>
+    <string name="home_backup_saved">Backup saved</string>
+    <string name="home_backup_restored">Layout restored</string>
+    <string name="home_backup_failed">Couldn’t read or save the backup. Check the file and available storage.</string>
+    <string name="home_backup_invalid">The backup is damaged or its format is unsupported.</string>
+    <string name="home_backup_mismatch">The widgets or apps have changed. Check that the original widgets and apps are available.</string>
+    <string name="home_backup_busy">The home screen is still loading or has changed. Try again.</string>
+    <string name="home_backup_recovery">Restore couldn’t finish. Use the saved copy of your previous layout.</string>
+</resources>

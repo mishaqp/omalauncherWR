@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Резервна копія робочого столу</string>
+    <string name="home_backup_scope">У файлі зберігаються порядок сторінок, ярлики, папки, док і розкладка Studio. У ньому видно назви папок та ідентифікатори застосунків. Файли віджетів OWL, шпалери й дані застосунків зберігайте окремо.</string>
+    <string name="home_backup_export">Зберегти у файл</string>
+    <string name="home_backup_import">Відновити з файлу</string>
+    <string name="home_backup_undo">Повернути попередню розкладку</string>
+    <string name="home_backup_confirm">Застосувати розкладку?</string>
+    <string name="home_backup_apply">Відновити</string>
+    <string name="home_backup_detail">Сторінок %1$d · Ярликів Studio %2$d · Місць у доку %3$d</string>
+    <string name="home_backup_replace">Перш ніж замінити поточну розкладку, лаунчер збереже її копію на пристрої. Відновлюйте лише власні файли.</string>
+    <string name="home_backup_saved">Копію збережено</string>
+    <string name="home_backup_restored">Розкладку відновлено</string>
+    <string name="home_backup_failed">Не вдалося прочитати або зберегти копію. Перевірте файл і наявність вільного місця.</string>
+    <string name="home_backup_invalid">Копію пошкоджено або її формат не підтримується.</string>
+    <string name="home_backup_mismatch">Набір віджетів або застосунків змінився. Перевірте, чи доступні початкові віджети й застосунки.</string>
+    <string name="home_backup_busy">Робочий стіл ще завантажується або змінився. Повторіть спробу.</string>
+    <string name="home_backup_recovery">Не вдалося завершити відновлення. Скористайтеся збереженою копією попередньої розкладки.</string>
+</resources>

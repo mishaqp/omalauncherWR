@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Ana ekran yedeği</string>
+    <string name="home_backup_scope">Dosya sayfa sırasını, kısayolları, klasörleri, dock’u ve Studio düzenini içerir. Klasör adları ve uygulama kimlikleri dosyada görünür. OWL widget dosyalarını, duvar kâğıdını ve uygulama verilerini ayrıca yedekle.</string>
+    <string name="home_backup_export">Dosyaya kaydet</string>
+    <string name="home_backup_import">Dosyadan geri yükle</string>
+    <string name="home_backup_undo">Önceki düzene dön</string>
+    <string name="home_backup_confirm">Bu düzen uygulansın mı?</string>
+    <string name="home_backup_apply">Geri yükle</string>
+    <string name="home_backup_detail">Sayfa %1$d · Studio kısayolu %2$d · Dock yuvası %3$d</string>
+    <string name="home_backup_replace">Başlatıcı, mevcut düzeni değiştirmeden önce bu cihaza bir kopyasını kaydeder. Yalnızca kendi dosyalarını geri yükle.</string>
+    <string name="home_backup_saved">Yedek kaydedildi</string>
+    <string name="home_backup_restored">Düzen geri yüklendi</string>
+    <string name="home_backup_failed">Yedek okunamadı veya kaydedilemedi. Dosyayı ve boş alanı kontrol et.</string>
+    <string name="home_backup_invalid">Yedek bozuk veya biçimi desteklenmiyor.</string>
+    <string name="home_backup_mismatch">Widget’lar veya uygulamalar değişti. Özgün widget’ların ve uygulamaların kullanılabilir olduğunu kontrol et.</string>
+    <string name="home_backup_busy">Ana ekran hâlâ yükleniyor veya değişti. Tekrar dene.</string>
+    <string name="home_backup_recovery">Geri yükleme tamamlanamadı. Önceki düzenin kayıtlı kopyasını kullan.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Kopia zapasowa ekranu głównego</string>
+    <string name="home_backup_scope">Plik zawiera kolejność stron, skróty, foldery, dok i układ Studio. Widać w nim nazwy folderów i identyfikatory aplikacji. Pliki widżetów OWL, tapetę i dane aplikacji zapisz osobno.</string>
+    <string name="home_backup_export">Zapisz w pliku</string>
+    <string name="home_backup_import">Przywróć z pliku</string>
+    <string name="home_backup_undo">Przywróć poprzedni układ</string>
+    <string name="home_backup_confirm">Zastosować układ?</string>
+    <string name="home_backup_apply">Przywróć</string>
+    <string name="home_backup_detail">Strony %1$d · Skróty Studio %2$d · Miejsca w doku %3$d</string>
+    <string name="home_backup_replace">Przed zastąpieniem bieżącego układu launcher zapisze jego kopię na tym urządzeniu. Przywracaj tylko własne pliki.</string>
+    <string name="home_backup_saved">Zapisano kopię zapasową</string>
+    <string name="home_backup_restored">Przywrócono układ</string>
+    <string name="home_backup_failed">Nie udało się odczytać ani zapisać kopii. Sprawdź plik i ilość wolnego miejsca.</string>
+    <string name="home_backup_invalid">Kopia jest uszkodzona lub jej format nie jest obsługiwany.</string>
+    <string name="home_backup_mismatch">Zestaw widżetów lub aplikacji się zmienił. Sprawdź, czy pierwotne widżety i aplikacje są dostępne.</string>
+    <string name="home_backup_busy">Ekran główny nadal się ładuje lub uległ zmianie. Spróbuj ponownie.</string>
+    <string name="home_backup_recovery">Nie udało się dokończyć przywracania. Użyj zapisanej kopii poprzedniego układu.</string>
+</resources>

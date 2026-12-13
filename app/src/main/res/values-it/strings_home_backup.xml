@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Backup della schermata Home</string>
+    <string name="home_backup_scope">Il file contiene l’ordine delle pagine, le scorciatoie, le cartelle, il dock e la disposizione di Studio. I nomi delle cartelle e gli ID delle app sono visibili. Salva separatamente i file dei widget OWL, lo sfondo e i dati delle app.</string>
+    <string name="home_backup_export">Salva su file</string>
+    <string name="home_backup_import">Ripristina da file</string>
+    <string name="home_backup_undo">Ripristina la disposizione precedente</string>
+    <string name="home_backup_confirm">Applicare questa disposizione?</string>
+    <string name="home_backup_apply">Ripristina</string>
+    <string name="home_backup_detail">Pagine %1$d · Scorciatoie Studio %2$d · Posti nel dock %3$d</string>
+    <string name="home_backup_replace">Prima di sostituire la disposizione attuale, il launcher ne salverà una copia sul dispositivo. Ripristina solo i tuoi file.</string>
+    <string name="home_backup_saved">Backup salvato</string>
+    <string name="home_backup_restored">Disposizione ripristinata</string>
+    <string name="home_backup_failed">Impossibile leggere o salvare il backup. Controlla il file e lo spazio disponibile.</string>
+    <string name="home_backup_invalid">Il backup è danneggiato o il formato non è supportato.</string>
+    <string name="home_backup_mismatch">I widget o le app sono cambiati. Verifica che quelli originali siano disponibili.</string>
+    <string name="home_backup_busy">La schermata Home si sta ancora caricando o è cambiata. Riprova.</string>
+    <string name="home_backup_recovery">Impossibile completare il ripristino. Usa la copia salvata della disposizione precedente.</string>
+</resources>

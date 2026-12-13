@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_backup_title">Sauvegarde de l’écran d’accueil</string>
+    <string name="home_backup_scope">Le fichier contient l’ordre des pages, les raccourcis, les dossiers, le dock et la disposition de Studio. Les noms des dossiers et les identifiants des applications y sont visibles. Sauvegarde séparément les fichiers des widgets OWL, le fond d’écran et les données des applications.</string>
+    <string name="home_backup_export">Enregistrer dans un fichier</string>
+    <string name="home_backup_import">Restaurer depuis un fichier</string>
+    <string name="home_backup_undo">Rétablir la disposition précédente</string>
+    <string name="home_backup_confirm">Appliquer cette disposition ?</string>
+    <string name="home_backup_apply">Restaurer</string>
+    <string name="home_backup_detail">Pages %1$d · Raccourcis Studio %2$d · Places dans le dock %3$d</string>
+    <string name="home_backup_replace">Avant de remplacer la disposition actuelle, le lanceur en enregistrera une copie sur cet appareil. Ne restaure que tes propres fichiers.</string>
+    <string name="home_backup_saved">Sauvegarde enregistrée</string>
+    <string name="home_backup_restored">Disposition restaurée</string>
+    <string name="home_backup_failed">Impossible de lire ou d’enregistrer la sauvegarde. Vérifie le fichier et l’espace disponible.</string>
+    <string name="home_backup_invalid">La sauvegarde est endommagée ou son format n’est pas pris en charge.</string>
+    <string name="home_backup_mismatch">Les widgets ou les applications ont changé. Vérifie que ceux d’origine sont disponibles.</string>
+    <string name="home_backup_busy">L’écran d’accueil est encore en cours de chargement ou a changé. Réessaie.</string>
+    <string name="home_backup_recovery">La restauration a échoué. Utilise la copie enregistrée de la disposition précédente.</string>
+</resources>
