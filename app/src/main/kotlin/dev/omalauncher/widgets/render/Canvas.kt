@@ -105,7 +105,7 @@ private class Kept {
     val textures = Textures(unit = false)
 
     var playing = false
-    val animated = HashSet<WidgetImage.Animated>()
+    val animated = CanvasPlayback(WidgetImage.Animated::setPlaying)
 
     /** saveLayer copies its paint. */
     val layerPaint by lazy { Paint() }
@@ -141,6 +141,13 @@ private const val CHURN_FRAMES = 3
 private class Run(
     val layer: GraphicsLayer,
 ) {
+    var animated: ArrayList<WidgetImage.Animated>? = null
+
+    fun rememberImage(image: WidgetImage.Animated) {
+        val images = animated ?: ArrayList<WidgetImage.Animated>().also { animated = it }
+        if (image !in images) images.add(image)
+    }
+
     var end = -1
 
     var ops = 0
@@ -261,7 +268,6 @@ internal fun CanvasNode(
         runs.clear()
         runs.version.intValue++
         onDispose {
-            for (image in kept.animated) image.setPlaying(false)
             kept.animated.clear()
             kept.playing = false
         }
@@ -284,6 +290,7 @@ internal fun CanvasNode(
                 }
             }
         }
+        kept.animated.end()
         runs.animating = inst.timeReads != reads
         if (keeping) runs.end() else if (!runs.animating) runs.clear()
         inst.recordDraw(System.nanoTime() - started)
@@ -309,6 +316,7 @@ private class Painter(
     var ops = 0
 
     private var keptInside: (() -> Env)? = null
+    private var recording: Run? = null
 
     private var alpha = 1f
 
@@ -412,6 +420,7 @@ private class Painter(
         if (!run.stale && run.end == end) {
             if (ops + run.ops > MAX_OPS) return paintEach(nodes, start, end, env)
             ops += run.ops
+            if (kept.playing) kept.animated.replay(run.animated)
             drawLayer(run.layer)
             return
         }
@@ -427,6 +436,8 @@ private class Painter(
         val before = ops
         var failed: Throwable? = null
         run.recording = true
+        run.animated?.clear()
+        recording = run
         try {
             runs.observer.observeReads(run, runs.onStale) {
                 run.layer.record(drawContext.density, layoutDirection, IntSize(size.width.toInt(), size.height.toInt())) {
@@ -447,6 +458,7 @@ private class Painter(
                 }
             }
         } finally {
+            recording = null
             run.recording = false
         }
         run.ops = ops - before
@@ -623,7 +635,11 @@ private class Painter(
                             drawPicture(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
                         }
                     is WidgetImage.Animated -> {
-                        if (kept.playing && kept.animated.add(image)) image.setPlaying(true)
+                        if (v[3] <= 0f || v[4] <= 0f) return
+                        if (kept.playing) {
+                            kept.animated.draw(image)
+                            recording?.rememberImage(image)
+                        }
                         drawIntoCanvas {
                             val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
                             drawAnimated(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)

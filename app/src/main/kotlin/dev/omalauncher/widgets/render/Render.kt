@@ -1377,8 +1377,11 @@ internal fun playsWhile(seen: Boolean): Boolean {
         onStopOrDispose { started = false }
     }
     val homeCovered = LocalHomeCovered.current
-    val covered by remember(homeCovered) { derivedStateOf { homeCovered() } }
-    return seen && started && !covered
+    val screenHidden = LocalScreenHidden.current
+    val playing by remember(seen, homeCovered, screenHidden) {
+        derivedStateOf { imageShouldPlay(seen, started, homeCovered, screenHidden) }
+    }
+    return playing
 }
 
 @Composable
