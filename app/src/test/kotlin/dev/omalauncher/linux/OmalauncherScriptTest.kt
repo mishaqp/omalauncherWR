@@ -77,6 +77,27 @@ class OmalauncherScriptTest {
         return Run(p.exitValue(), p.inputStream.bufferedReader().readText(), p.errorStream.bufferedReader().readText())
     }
 
+    private fun exerciseHomeCommand(name: String) {
+        assumeTrue("needs Linux command line tools", System.getProperty("os.name") == "Linux")
+        val fixture = File("src/test/resources/$name.sh")
+        val log = dir.resolve("fixture.log")
+        val process = ProcessBuilder(BASH!!, fixture.absolutePath, script.absolutePath)
+            .directory(dir)
+            .redirectErrorStream(true)
+            .redirectOutput(log)
+            .start()
+        try {
+            assertTrue("$name timed out", process.waitFor(60, TimeUnit.SECONDS))
+            assertEquals(log.readText(), 0, process.exitValue())
+        } finally {
+            process.destroyForcibly()
+        }
+    }
+
+    @Test fun stageAndRestoreHomePanels() = exerciseHomeCommand("oml-panels")
+
+    @Test fun changeOnlyTheSelectedPackageIcon() = exerciseHomeCommand("oml-icons")
+
     @Test fun helpGoesToStdoutAndExitsZero() {
         for (h in listOf("--help", "-h", "help")) {
             val r = run(h)
