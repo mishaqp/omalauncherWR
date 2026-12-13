@@ -60,7 +60,7 @@ internal fun Flow<Value>.nowEventUpdates(privateTitles: Boolean): Flow<List<NowE
 }.nowValues(emptyList())
 
 internal fun nowEvents(runtime: Runtime, privateTitles: Boolean): Flow<List<NowEvent>> =
-    runtime.calendar.updates().nowEventUpdates(privateTitles)
+    runtime.calendar.summaryUpdates(privateTitles).nowEventUpdates(privateTitles)
 
 internal fun nextNowEvent(events: List<NowEvent>, nowMs: Long): NowEvent? {
     if (nowMs < 0) return null

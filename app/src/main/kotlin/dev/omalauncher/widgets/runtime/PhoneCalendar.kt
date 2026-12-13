@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.Cursor
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
@@ -35,6 +36,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Calendar
 import java.util.TimeZone
 import dev.omalauncher.system.hasPermission
@@ -73,13 +77,20 @@ class PhoneCalendar(
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
+    fun updates(): Flow<Value> = observe { events() }
+
+    internal fun summaryUpdates(privateTitles: Boolean): Flow<Value> = observe {
+        val summary = PhoneCalendarSummary(privateTitles)
+        query(summary.from, summary.until, summary.projection, MAX, summary::row)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun updates(): Flow<Value> =
+    private fun observe(load: () -> List<Value>): Flow<Value> =
         snapshotFlow { granted }.flatMapLatest { allowed ->
             if (!allowed) flowOf(value(false)) else changes().mapLatest {
                 // A provider query can block, and the grant can be taken back at any time.
                 try {
-                    withContext(Dispatchers.IO) { value(true, events()) }
+                    withContext(Dispatchers.IO) { value(true, load()) }
                 } catch (_: SecurityException) {
                     value(false)
                 }
@@ -149,10 +160,6 @@ class PhoneCalendar(
         }
         val from = day.timeInMillis
         day.add(Calendar.DAY_OF_YEAR, days)
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
-            ContentUris.appendId(it, from)
-            ContentUris.appendId(it, day.timeInMillis)
-        }.build()
         val projection =
             arrayOf(
                 CalendarContract.Instances.EVENT_ID,
@@ -164,6 +171,43 @@ class PhoneCalendar(
                 CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
                 CalendarContract.Instances.DISPLAY_COLOR,
             )
+        return query(from, day.timeInMillis, projection, max) { cursor ->
+            val eventId = cursor.getLong(0)
+            val begin = cursor.getLong(1)
+            val allDay = cursor.getInt(5) != 0
+            // An all-day event is stored from UTC midnight to UTC midnight, not the phone's: on its own, today's
+            // would end at 19:00 in New York and yesterday's at 02:00 in Berlin, and show on the day before there.
+            val start = if (allDay) here(begin) else begin
+            val end = if (allDay) here(cursor.getLong(2)) else cursor.getLong(2)
+            if (end <= now) return@query null
+            Triple(start, end, Obj(
+                mapOf(
+                    "id" to Str("$eventId-$begin"),
+                    "eventId" to Num(eventId.toDouble()),
+                    "title" to Str(cursor.getString(3) ?: ""),
+                    "start" to Num(start / 1000.0),
+                    "end" to Num(end / 1000.0),
+                    "allDay" to bool(allDay),
+                    "calendar" to Str(cursor.getString(6) ?: ""),
+                    // The event's own color where it has one, else its calendar's, as the calendar app shows it.
+                    "color" to Str("#%06x".format(cursor.getInt(7) and 0xffffff)),
+                    "location" to Str(cursor.getString(4) ?: ""),
+                ),
+            ))
+        }
+    }
+
+    private fun query(
+        from: Long,
+        until: Long,
+        projection: Array<String>,
+        max: Int,
+        row: (Cursor) -> Triple<Long, Long, Value>?,
+    ): List<Value> {
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, from)
+            ContentUris.appendId(it, until)
+        }.build()
         val rows = ArrayList<Triple<Long, Long, Value>>()
         context.contentResolver.query(
             uri, projection,
@@ -175,30 +219,7 @@ class PhoneCalendar(
             null,
             "${CalendarContract.Instances.BEGIN} ASC",
         )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val eventId = cursor.getLong(0)
-                val begin = cursor.getLong(1)
-                val allDay = cursor.getInt(5) != 0
-                // An all-day event is stored from UTC midnight to UTC midnight, not the phone's: on its own, today's
-                // would end at 19:00 in New York and yesterday's at 02:00 in Berlin, and show on the day before there.
-                val start = if (allDay) here(begin) else begin
-                val end = if (allDay) here(cursor.getLong(2)) else cursor.getLong(2)
-                if (end <= now) continue
-                rows += Triple(start, end, Obj(
-                    mapOf(
-                        "id" to Str("$eventId-$begin"),
-                        "eventId" to Num(eventId.toDouble()),
-                        "title" to Str(cursor.getString(3) ?: ""),
-                        "start" to Num(start / 1000.0),
-                        "end" to Num(end / 1000.0),
-                        "allDay" to bool(allDay),
-                        "calendar" to Str(cursor.getString(6) ?: ""),
-                        // The event's own color where it has one, else its calendar's, as the calendar app shows it.
-                        "color" to Str("#%06x".format(cursor.getInt(7) and 0xffffff)),
-                        "location" to Str(cursor.getString(4) ?: ""),
-                    ),
-                ))
-            }
+            while (cursor.moveToNext()) row(cursor)?.let(rows::add)
         }
         return rows.sortedWith(compareBy({ it.first }, { it.second })).take(max).map { it.third }
     }
@@ -219,5 +240,41 @@ class PhoneCalendar(
     private companion object {
         const val DAYS = 14
         const val MAX = 100
+    }
+}
+
+internal class PhoneCalendarSummary(
+    private val privateTitles: Boolean,
+    private val now: Long = System.currentTimeMillis(),
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) {
+    private val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val from = today.atStartOfDay(zone).toInstant().toEpochMilli()
+    val until = today.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
+    val projection = arrayOf(
+        CalendarContract.Instances.EVENT_ID,
+        CalendarContract.Instances.BEGIN,
+        CalendarContract.Instances.END,
+        CalendarContract.Instances.ALL_DAY,
+    ).let { if (privateTitles) it else it + CalendarContract.Instances.TITLE }
+
+    private fun midnight(utc: Long) =
+        Instant.ofEpochMilli(utc).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+
+    fun row(cursor: Cursor): Triple<Long, Long, Value>? {
+        val begin = cursor.getLong(1)
+        val finish = cursor.getLong(2)
+        val allDay = cursor.getInt(3) != 0
+        val start = if (allDay) midnight(begin) else begin
+        val end = if (allDay) midnight(finish) else finish
+        if (end <= now || start >= until || end <= start) return null
+        val fields = buildMap {
+            put("id", Str("${cursor.getLong(0)}-$begin"))
+            put("start", Num(start / 1000.0))
+            put("end", Num(end / 1000.0))
+            put("allDay", bool(allDay))
+            if (!privateTitles) put("title", Str(cursor.getString(4) ?: ""))
+        }
+        return Triple(start, end, Obj(fields))
     }
 }
