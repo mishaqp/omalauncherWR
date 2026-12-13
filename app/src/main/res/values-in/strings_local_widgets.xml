@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">baca file lokal saat Arch berhenti</string>
+    <string name="local_widget_files_info">izinkan widget OWL milikmu membaca file widget, tema, dan setelan peluncur meski Arch tidak berjalan.</string>
+</resources>

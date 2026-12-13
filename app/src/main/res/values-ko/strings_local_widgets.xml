@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">Arch가 중지된 동안에도 로컬 파일 읽기</string>
+    <string name="local_widget_files_info">Arch가 중지된 동안에도 내 OWL 위젯이 위젯, 테마, 런처 설정 파일을 읽도록 허용합니다.</string>
+</resources>

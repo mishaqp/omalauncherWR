@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">lokale dateien lesen, wenn Arch nicht läuft</string>
+    <string name="local_widget_files_info">erlaube deinen OWL-widgets, widget-dateien, designs und launcher-einstellungen zu lesen, auch wenn Arch nicht läuft.</string>
+</resources>

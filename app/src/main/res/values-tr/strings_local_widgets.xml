@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">Arch çalışmıyorken yerel dosyaları oku</string>
+    <string name="local_widget_files_info">Arch çalışmıyorken bile kendi OWL widget’larının widget, tema ve başlatıcı ayarları dosyalarını okumasına izin ver.</string>
+</resources>

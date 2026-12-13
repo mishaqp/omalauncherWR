@@ -194,6 +194,12 @@ fun StyleScreen(
             HomePreview(runtime)
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
             Heading(R.string.style_widgets)
+            Flag(R.string.local_widget_files, R.string.style_on, R.string.style_off, style, Style.LOCAL_FILES_WHEN_STOPPED)
+            BasicText(
+                stringResource(R.string.local_widget_files_info),
+                Modifier.padding(bottom = 8.dp),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
             Stepper(R.string.style_gaps_in, style, Style.GAPS_IN)
             Stepper(R.string.style_gaps_out, style, Style.GAPS_OUT)
             Stepper(R.string.style_border_width, style, Style.TILE_BORDER_WIDTH)

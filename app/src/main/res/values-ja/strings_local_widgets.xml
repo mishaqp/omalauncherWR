@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">Arch の停止中もローカルファイルを読み込む</string>
+    <string name="local_widget_files_info">Arch の停止中も、自分の OWL ウィジェットにウィジェット、テーマ、ランチャー設定のファイルの読み取りを許可します。</string>
+</resources>

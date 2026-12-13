@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">خواندن فایل‌های محلی هنگام توقف Arch</string>
+    <string name="local_widget_files_info">به ویجت‌های OWL خودت اجازه بده فایل‌های ویجت‌ها، پوسته‌ها و تنظیمات لانچر را حتی وقتی Arch متوقف است بخوانند.</string>
+</resources>

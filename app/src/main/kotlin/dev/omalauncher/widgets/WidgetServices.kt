@@ -110,6 +110,7 @@ import dev.omalauncher.widgets.runtime.Streams
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
 import dev.omalauncher.widgets.runtime.watchFile
+import dev.omalauncher.widgets.runtime.watchLocalFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -349,6 +350,8 @@ class WidgetServices(
 
     // Resolved again for every read, so a folder swapped for a link out of Linux isn't followed.
     override fun fileUpdates(path: String) = watchFile { guestFile(path) }
+
+    override fun localFileUpdates(path: String) = watchLocalFile { proot.localWidgetFile(path) }
 
     override fun guestFile(path: String): File? {
         val p = if (path.startsWith("~/")) Proot.GUEST_HOME + "/" + path.removePrefix("~/") else path

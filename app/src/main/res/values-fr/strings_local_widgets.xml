@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">lire les fichiers locaux quand Arch est arrêté</string>
+    <string name="local_widget_files_info">autoriser tes widgets OWL à lire les fichiers des widgets, des thèmes et des paramètres du lanceur même quand Arch est arrêté.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">ler arquivos locais com o Arch parado</string>
+    <string name="local_widget_files_info">permitir que seus widgets OWL leiam arquivos de widgets, temas e configurações do launcher mesmo quando o Arch estiver parado.</string>
+</resources>

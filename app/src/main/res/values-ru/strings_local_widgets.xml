@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">Чтение локальных файлов при остановленной Arch</string>
+    <string name="local_widget_files_info">Разрешить своим виджетам OWL читать файлы виджетов, тем и настроек лаунчера, даже когда Arch остановлена.</string>
+</resources>

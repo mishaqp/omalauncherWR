@@ -153,7 +153,7 @@ instead of running. Widgets with only `http`, `clock` and `android.*` sources wo
 Tapping `terminal(...)` or `app(...)` without Linux opens the install sheet, so those don't
 make a widget need it.
 
-A widget can also work both ways (owl 5). Mark its Linux sources `optional`: they stay `null`
+A widget can also work both ways (owl 5). By default, Linux sources marked `optional` stay `null`
 until Linux is installed and running, and `linux` says whether it is:
 
 ```owl
@@ -174,6 +174,19 @@ widget "kernel" {
 
 `optional` works on `cmd`, `stream` and `file`. Keep such a widget's commands to base tools
 (coreutils, grep, sed, awk, bash, pacman): `requires` makes a widget need Linux again.
+
+OML users can opt in to reading launcher files while Arch is stopped. The setting is
+`local-files-when-stopped = true` under `[widgets]` in `style.toml`. Only enable it if you trust
+the widgets you keep locally. It is off by default. It excludes bundled, store and shared
+widgets, generated agent and terminal tiles, and Workshop previews.
+
+For example, `source note = file("~/.config/omalauncher/widgets/note.txt") optional` can
+then read that file while `linux` remains false. The path must be constant, start with
+`~/` or `/root/`, and point inside one of the launcher's bound directories. Those are
+`.config/omalauncher/{widgets,home,style}`, `.config/omarchy/{themes,backgrounds}` and
+`.local/share/omarchy`. Use a regular file. Paths through links, hidden entries inside
+those directories and parent traversal are unavailable. Other optional Linux sources
+stay `null`. Starting Linux restores normal guest file handling.
 
 ## Text in more languages
 

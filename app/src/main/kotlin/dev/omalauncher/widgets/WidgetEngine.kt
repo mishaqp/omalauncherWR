@@ -672,6 +672,9 @@ class WidgetEngine(
                         }
                     },
                     linux = { linux },
+                    localFilesWhenStopped = {
+                        runtime.linuxStopped && LauncherStyle.style[Style.LOCAL_FILES_WHEN_STOPPED] && isOwnWidget(spec)
+                    },
                     foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
                     onRetract = { message -> retractError(spec.file, message) },
                     pickedDir = File(pickedDir, name),

@@ -178,6 +178,8 @@ interface Services {
 
     fun fileUpdates(path: String): Flow<String>
 
+    fun localFileUpdates(path: String): Flow<String?>? = null
+
     fun terminal(
         command: String?,
         fontSize: Double?,
@@ -203,6 +205,7 @@ class WidgetInstance(
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
     pickedDir: File? = null,
+    private val localFilesWhenStopped: () -> Boolean = { false },
 ) : Host {
     override val budget = Budget()
     val root = Env.root(this)
@@ -789,7 +792,7 @@ class WidgetInstance(
                     var due = true
                     while (isActive) {
                         snapshotFlow { active() }.first { it }
-                        if (g.optional && !linux()) {
+                        if (g.optional && g.kind != "file" && !linux()) {
                             write(slot, Null)
                             snapshotFlow { linux() }.first { it }
                             continue
@@ -823,8 +826,25 @@ class WidgetInstance(
                             "ws" -> untilPaused(active, g) { listen(slot, g) }
                             "file" ->
                                 untilPaused(active, g) {
-                                    snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
-                                        if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
+                                    snapshotFlow {
+                                        when {
+                                            !g.optional || linux() -> FileSource.Guest
+                                            localFilesWhenStopped() && g.arg?.const is Str -> FileSource.Local
+                                            else -> FileSource.Off
+                                        }
+                                    }.collectLatest { source ->
+                                        if (source == FileSource.Guest) {
+                                            snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
+                                                if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
+                                            }
+                                        } else {
+                                            write(slot, Null)
+                                            if (source == FileSource.Local) {
+                                                services.localFileUpdates((g.arg!!.const as Str).v)?.collect { text ->
+                                                    if (text == null) write(slot, Null) else set(slot, g, text)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             else -> {
@@ -869,6 +889,8 @@ class WidgetInstance(
                 }
         }
     }
+
+    private enum class FileSource { Guest, Local, Off }
 
     private suspend fun untilPaused(
         active: () -> Boolean,

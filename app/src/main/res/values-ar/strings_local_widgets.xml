@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">قراءة الملفات المحلية عند توقف Arch</string>
+    <string name="local_widget_files_info">السماح لأدوات OWL الخاصة بك بقراءة ملفات الأدوات والمظاهر وإعدادات المشغّل حتى عند توقف Arch.</string>
+</resources>

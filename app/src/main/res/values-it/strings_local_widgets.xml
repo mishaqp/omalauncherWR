@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_widget_files">leggi i file locali quando Arch è fermo</string>
+    <string name="local_widget_files_info">consenti ai tuoi widget OWL di leggere i file dei widget, dei temi e delle impostazioni del launcher anche quando Arch è fermo.</string>
+</resources>
