@@ -104,8 +104,18 @@ static void mount_proot_links(const char *files_path) {
     close(links);
 }
 
+static int same_directory_in_namespace(int previous, int current) {
+    struct stat before, after;
+    if (current < 0 || fstat(previous, &before) || fstat(current, &after) ||
+        before.st_dev != after.st_dev || before.st_ino != after.st_ino) _exit(FAILED);
+    close(previous);
+    return current;
+}
+
 static void mount_guest(const char *files_path, int count, char **pairs) {
     if (unshare(CLONE_NEWNS) || mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL)) _exit(FAILED);
+    files = same_directory_in_namespace(files, open(files_path, DIR_FLAGS));
+    arch = same_directory_in_namespace(arch, directory(files, "arch", false));
     mount_proot_links(files_path);
     mount_in_arch(NULL, "/proc", false);
     mount_in_arch("/sys", "/sys", false);
