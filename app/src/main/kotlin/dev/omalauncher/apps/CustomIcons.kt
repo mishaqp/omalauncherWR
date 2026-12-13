@@ -6,6 +6,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.FileObserver
 import android.view.Gravity
 import androidx.annotation.WorkerThread
+import androidx.core.graphics.drawable.toDrawable
 import dev.omalauncher.widgets.runtime.readLocalBytes
 import java.io.File
 import java.nio.ByteBuffer
@@ -62,7 +63,7 @@ internal fun customIcon(file: File, resources: Resources, size: Int): BitmapDraw
             decoder.setTargetSize((w * scale).roundToInt().coerceAtLeast(1), (h * scale).roundToInt().coerceAtLeast(1))
         }
         bitmap.density = resources.displayMetrics.densityDpi
-        BitmapDrawable(resources, bitmap).apply { gravity = Gravity.CENTER }
+        bitmap.toDrawable(resources).apply { gravity = Gravity.CENTER }
     } catch (_: Exception) {
         null
     }
