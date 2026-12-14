@@ -169,7 +169,8 @@ class AndroidWidgetHost(context: Context) {
             val component = requireNotNull(ComponentName.unflattenFromString(item.provider))
             val user = profile(item.profile)
             check(service.getInstalledProvidersForPackage(component.packageName, user).any {
-                it.provider == component && it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
+                it.provider == component && it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
+                    (plannedResult == null || it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
             })
             val prior = bindings.id(item)
             if (prior != null && prior in host.appWidgetIds) {

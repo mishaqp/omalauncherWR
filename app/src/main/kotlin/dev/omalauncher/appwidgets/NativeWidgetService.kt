@@ -185,12 +185,14 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
 
     private suspend fun apply(ticket: NativeWidgetTicket<Change>): JSONObject {
         if (ticket.state != PlacementState.Preview) return report(ticket)
+        engine.home.settle()
+        if (ticket.state != PlacementState.Preview) return report(ticket)
         val activity = requireNotNull(window?.takeIf { !it.isFinishing && !it.isDestroyed && it.hasWindowFocus() }) {
             "Bring the launcher or chat to the foreground before applying a widget."
         }
         val change = ticket.change
         currentCoroutineContext().ensureActive()
-        if (!ticket.start()) return report(ticket)
+        if (!plans.find(ticket.owner, ticket.token).start()) return report(ticket)
         try {
             when {
                 !change.current() -> ticket.finish(PlacementState.Stale)
@@ -231,11 +233,13 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
             val ticket = plans.find(owner, args.plan)
             return@withContext if (args.action == "status") report(ticket) else apply(ticket)
         }
+        engine.home.settle()
         val page = args.page ?: engine.activePage
         if (page !in pages() && args.action == "inspect" && args.page == null) {
             return@withContext JSONObject().put("grid_pages", JSONArray(pages())).put("active_grid", false)
         }
         val choices = withContext(Dispatchers.IO) { androidWidgetChoices(context, personalOnly = true) }
+        require(args.page != null || page == engine.activePage) { "The active page changed. Inspect it again." }
         val grid = geometry(page)
         when (args.action) {
             "inspect" -> inspect(page, grid, choices)

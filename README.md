@@ -69,13 +69,17 @@ omalauncher get Camera/IMG_1.jpg .          # copy from one into Linux
 omalauncher put report.pdf Documents        # and back
 omalauncher pick              # Android's file picker; what you pick is copied to ~/Downloads
 omalauncher devices          # the other phones and Omarchy computers that sync with this one
+omalauncher android-widgets inspect --page 1
+omalauncher android-widgets list --page 1 --query Clock
 omalauncher version           # the launcher's version and the commands it has
 ```
 
-It prints JSON and only uses what the launcher was already allowed: it never
-asks for a permission itself. Exit codes: 1 nothing to say (no location fix
-yet, no AirPods connected), 2 wrong arguments, 3 the launcher isn't allowed
-it, 4 the launcher isn't running or didn't answer. `omalauncher --help` has the details. The
+The bridge prints JSON and uses the launcher's current runtime permissions.
+For [Android widgets](app/src/main/assets/widgets/docs/home.md#android-widgets),
+preview placement and size before applying a plan in the foreground. Android
+can ask you to allow the widget and the app can open its setup screen.
+Exit code 1 means no result, 2 means invalid arguments, 3 means access was denied
+and 4 means the launcher was unavailable. `omalauncher --help` has the details. The
 coding agents are told about it, so you can ask one to tell you when a long
 task is done. `phone`, its name before 0.20, still works.
 

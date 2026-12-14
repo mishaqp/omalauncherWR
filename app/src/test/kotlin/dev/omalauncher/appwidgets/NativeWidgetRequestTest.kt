@@ -29,6 +29,25 @@ class NativeWidgetRequestTest {
         }
     }
 
+    @Test fun retriesCanOnlyObserveTheCompletedPlacement() {
+        val plans = NativeWidgetPlans<String> { 0 }
+        val first = plans.preview("chat", "one")
+        var installs = 0
+        repeat(3) {
+            val ticket = plans.find("chat", first.token)
+            if (ticket.start()) {
+                installs++
+                ticket.finish(PlacementState.Placed)
+            }
+        }
+        assertEquals(1, installs)
+        assertEquals(PlacementState.Placed, first.state)
+        val stale = plans.preview("chat", "two")
+        assertTrue(stale.start())
+        stale.finish(PlacementState.Stale)
+        assertFalse(stale.start())
+    }
+
     @Test fun issuedPlansArePrivateExpireAndCannotReplayEvenAfterCancellation() {
         var time = 0L
         val plans = NativeWidgetPlans<String> { time }

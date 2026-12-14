@@ -372,8 +372,9 @@ they cover, in `owl/src/test` or `app/src/test`.
   `OmalauncherScriptTest.commandsAgree` fails until the script, its usage and
   `PhoneBridge` list the same commands. Errors go back as `usage:`,
   `denied:` or `error:` answers, which the script turns into exit codes 2, 3
-  and 1; keep those meanings, since scripts depend on them. Commands never
-  ask for permissions.
+  and 1. Keep those meanings, since scripts depend on them. Commands use
+  existing runtime permissions. The foreground Android widget host handles
+  binding consent and provider setup for an approved placement plan.
 - **UI text**: `res/values/strings_<area>.xml` and the same key in each
   `values-*` folder.
 - **A message to users** (a contest, news): no app change. Edit

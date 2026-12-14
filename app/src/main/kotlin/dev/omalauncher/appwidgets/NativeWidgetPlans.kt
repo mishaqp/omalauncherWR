@@ -33,7 +33,12 @@ internal class NativeWidgetPlans<T>(private val clock: () -> Long) {
     fun preview(owner: String, change: T): NativeWidgetTicket<T> {
         val now = clock()
         plans.values.removeAll { it.expires <= now && it.state != PlacementState.Waiting }
-        if (plans.size >= 16) plans.remove(plans.values.first { it.state != PlacementState.Waiting }.token)
+        if (plans.size >= 16) {
+            val oldest = requireNotNull(plans.values.firstOrNull { it.state != PlacementState.Waiting }) {
+                "Finish the pending widget setup first."
+            }
+            plans.remove(oldest.token)
+        }
         val ticket = NativeWidgetTicket(owner, change, now + 300_000L)
         plans[ticket.token] = ticket
         return ticket
