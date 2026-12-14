@@ -227,8 +227,7 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
         return report(ticket)
     }
 
-    suspend fun execute(arguments: JSONObject, owner: String): JSONObject = withContext(Dispatchers.Main.immediate) {
-        val args = NativeWidgetRequest.parse(arguments)
+    suspend fun execute(args: NativeWidgetRequest, owner: String): JSONObject = withContext(Dispatchers.Main.immediate) {
         if (args.plan != null) {
             val ticket = plans.find(owner, args.plan)
             return@withContext if (args.action == "status") report(ticket) else apply(ticket)

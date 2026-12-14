@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import dev.omalauncher.appwidgets.NativeWidgetRequest
 import dev.omalauncher.eta.EtaChatActivity
 import dev.omalauncher.eta.EtaEntryOrigin
 import dev.omalauncher.eta.EtaHomeCapture
@@ -177,7 +178,7 @@ class Runtime(
     /** `omalauncher` in the guest; `phone` is its old name. */
     private val phoneBridge by lazy {
         PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, scope) {
-            nativeWidgets.execute(it, "cli")
+            nativeWidgets.execute(NativeWidgetRequest.parse(it), "cli")
         }
     }
 
