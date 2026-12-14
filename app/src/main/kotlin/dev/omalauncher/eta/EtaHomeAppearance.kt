@@ -1,0 +1,97 @@
+package dev.omalauncher.eta
+
+import androidx.annotation.MainThread
+import dev.omalauncher.Runtime
+import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.HomePanels
+import dev.omalauncher.widgets.isFacePage
+import org.json.JSONObject
+
+private val homeStyleKeys = with(Style) { listOf(GAPS_IN, GAPS_OUT, MONOCHROME_ICONS, SHORTCUT_GRADIENT) }
+private val iconGroups = with(Style) { listOf(HOME_ICONS, DOCK_ICONS, STUDIO_ICONS) }
+
+private val homeOptionalKeys = with(Style) {
+    listOf(GRADIENT_TOP, GRADIENT_BOTTOM, CORNER_SCALE, PROMPT_BACKGROUND, PROMPT_OPACITY, PROMPT_FOREGROUND,
+        PROMPT_MUTED, PROMPT_ACCENT, PROMPT_BORDER, PROMPT_BORDER_FOCUSED, PROMPT_BORDER_WIDTH, PROMPT_RADIUS)
+}
+
+internal data class EtaHomeAppearance(
+    val live: EtaLocalHomePageKey,
+    val style: Style,
+    val columns: Int,
+    val gridPage: Boolean,
+    val bars: HomePanels<String>,
+    val favorites: Boolean?,
+    val nativeNow: Boolean?,
+    val pngCount: Int,
+    val adjacentPage: Int? = null,
+) {
+    private val rows get() = if (live.screen.ownColumns) 0 else style[Style.ROWS]
+    private val enabled get() = style[Style.CUSTOM_BARS]
+
+    private fun selectedBars(): Map<String, String> {
+        if (!gridPage) return emptyMap()
+        if (enabled && bars.combined && bars.dock != null) return mapOf("combined" to bars.dock)
+        val dock = bars.dock?.takeIf { enabled } ?: when {
+            favorites == true -> "favorites"
+            favorites == null -> "unknown"
+            style[Style.RECENT_APPS] -> "recent"
+            else -> "hidden"
+        }
+        val now = bars.now?.takeIf { enabled } ?: when (nativeNow) {
+            true -> "native"
+            false -> "hidden"
+            null -> "unknown"
+        }
+        return mapOf("dock" to dock, "now" to now)
+    }
+
+    private fun settings() = homeStyleKeys + homeOptionalKeys.filter { style[it] != it.default }
+
+    fun json(): JSONObject {
+        val fields = JSONObject()
+        for (setting in settings()) fields.put(setting.key, style[setting])
+        for (group in iconGroups) for (key in group.all) fields.put(key.key, style[key])
+        val data = live.json().put("gridPage", gridPage).put("columns", columns)
+            .put("requestedRows", rows).put("pageTurn", style[Style.PAGE_TURN])
+            .put("customPanels", enabled).put("pngCount", pngCount).put("style", fields)
+        if (gridPage) data.putOpt("adjacentPage", adjacentPage)
+        for ((key, value) in selectedBars()) data.put(key, value)
+        return data
+    }
+
+    fun note() = buildString {
+        append("OML ").append(live.screen.key).append(" #").append(live.page)
+        if (gridPage && adjacentPage != null) append(" + #").append(adjacentPage)
+        if (!gridPage) append(" (face)")
+        append(" · ").append(columns).append('×').append(if (rows == 0) "auto" else rows.toString())
+        append(" · ").append(style[Style.PAGE_TURN])
+        if (!enabled) append(" · home.custom-panels=false")
+        for ((slot, value) in selectedBars()) append(" · ").append(slot).append('=').append(value)
+        for (group in iconGroups) {
+            append(" · ").append(group.scale.key.removeSuffix("-scale")).append('=')
+            append(style[group.scale]).append("%/").append(style[group.labels]).append('/').append(style[group.shape])
+        }
+        for (key in settings()) {
+            append(" · ").append(key.key).append('=').append(style[key])
+        }
+        if (pngCount > 0) append(" · PNG×").append(pngCount)
+    }
+}
+
+@MainThread
+internal fun captureEtaHomeAppearance(runtime: Runtime): EtaHomeAppearance? {
+    val engine = runtime.widgets
+    if (!engine.loaded) return null
+    val page = engine.activePage
+    val layout = engine.layout
+    val grid = !isFacePage(page) && layout.owner(engine.itemsOn(page)) == null
+    val bars = engine.customBars
+    val now = bars.now?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
+    val dock = bars.dock?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
+    return EtaHomeAppearance(
+        EtaLocalHomePageKey(layout.screen, page), runtime.style.style, layout.columns, grid,
+        HomePanels(now, dock, bars.combined), runtime.dockRecord?.current?.active, runtime.nowOptions?.home,
+        runtime.androidApps.customIconFileCount, engine.adjacentPage,
+    )
+}

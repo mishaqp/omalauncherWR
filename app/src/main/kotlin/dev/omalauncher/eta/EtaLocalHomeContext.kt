@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import androidx.annotation.MainThread
 import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.WidgetItem
@@ -35,7 +36,12 @@ internal data class EtaLocalHomeWidget(
         .putOpt("cell", cell?.let { JSONObject().put("x", it.x).put("y", it.y).put("columns", it.w).put("rows", it.h) })
 }
 
-internal data class EtaLocalHomePage(val key: EtaLocalHomePageKey, val kind: String, val widgets: List<EtaLocalHomeWidget>)
+internal data class EtaLocalHomePage(
+    val key: EtaLocalHomePageKey,
+    val kind: String,
+    val widgets: List<EtaLocalHomeWidget>,
+    val androidWidgetCount: Int = 0,
+)
 
 @MainThread
 internal fun captureEtaLocalHomeContext(runtime: Runtime, entry: EtaLaunchContext, workspace: String?): String {
@@ -64,10 +70,10 @@ internal fun captureEtaLocalHomeContext(runtime: Runtime, entry: EtaLaunchContex
                 cell.takeIf { placement == EtaLocalPlacement.GridCell }, owlBasename = item.key, compiled = item.spec.program != null,
                 automaticCandidate = !engine.isAgentWidget(item.spec))
         }
-        EtaLocalHomePage(EtaLocalHomePageKey(live.screen, number), kind, widgets)
+        EtaLocalHomePage(EtaLocalHomePageKey(live.screen, number), kind, widgets, items.count { it is AndroidWidgetItem })
     }
     val known = key != null && engine.specs.any { it.file.name == key && it.kind in EtaOwlFiles.HOME_KINDS }
-    return etaLocalHomeContextJson(entry, live, true, workspace, snapshots, known)
+    return etaLocalHomeContextJson(entry, live, true, workspace, snapshots, known, captureEtaHomeAppearance(runtime))
 }
 
 internal fun etaLocalHomeContextJson(
@@ -77,6 +83,7 @@ internal fun etaLocalHomeContextJson(
     workspace: String?,
     pages: List<EtaLocalHomePage>,
     knownTarget: Boolean = false,
+    appearance: EtaHomeAppearance? = null,
 ): String {
     val explicit = entry.target?.takeIf(::validLocalHomeTarget)
     val opening = entry.pageOnKnownScreen()
@@ -100,10 +107,12 @@ internal fun etaLocalHomeContextJson(
         .put("live", live.json()).put("focus", focus.json())
         .put("selection", JSONObject().put("status", status).putOpt("widget", matched?.second?.json()))
         .put("archWorkspace", workspace?.takeIf(EtaWorkspace::valid) ?: JSONObject.NULL).put("pages", array).put("truncated", false)
+    if (ready && appearance?.live == live) root.put("homeAppearance", appearance.json())
     val priority = sorted.sortedBy { it.key != focus }.take(4)
     val lists = if (!ready) emptyList() else priority.map { page ->
         val widgets = JSONArray()
         array.put(page.key.json().put("kind", page.kind).put("widgetCount", page.widgets.size)
+            .put("androidWidgetCount", page.androidWidgetCount)
             .put("eligibleOwlCount", page.widgets.count { it.automaticCandidate }).put("widgets", widgets))
         page.widgets.sortedWith(compareBy<EtaLocalHomeWidget> { it.target != explicit }
             .thenBy { !it.automaticCandidate }.thenBy { it.placement == EtaLocalPlacement.Known }) to widgets

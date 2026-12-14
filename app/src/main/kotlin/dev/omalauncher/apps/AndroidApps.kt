@@ -263,6 +263,7 @@ class AndroidAppCatalog(
     private val drawnWith = HashMap<String, String?>()
     private val overrides = CustomIcons(LauncherData.widgetsDir(context))
     private var iconFiles = emptyMap<String, File>()
+    internal val customIconFileCount get() = iconFiles.size
 
     internal fun refreshIconDirectory() = overrides.refresh()
 

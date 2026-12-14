@@ -1,0 +1,86 @@
+package dev.omalauncher.eta
+
+import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.HomePanels
+import dev.omalauncher.widgets.Screen
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class EtaHomeAppearanceTest {
+    private val live = EtaLocalHomePageKey(Screen.MAIN, 3)
+    private val style = Style().with(Style.COLUMNS, 9).with(Style.ROWS, 11)
+        .with(Style.PAGE_TURN, "curl").with(Style.DOCK_ICONS.scale, 125)
+        .with(Style.STUDIO_ICONS.shape, "circle").with(Style.HOME_ICONS.labels, "off")
+        .with(Style.PROMPT_RADIUS, 20.0).with(Style.PROMPT_ACCENT, "#abceff")
+        .with(Style.ICON_PACK, "private.package").with(Style.THEME, "private theme")
+    private val look = EtaHomeAppearance(live, style, 9, true, HomePanels("oml-now-p3.owl"), true, true, 4)
+
+    @Test fun activeBarsAndIconSettingsDescribeTheLiveGridWithoutDisclosingApps() {
+        val json = look.json()
+        assertEquals(9, json.getInt("columns"))
+        assertEquals(11, json.getInt("requestedRows"))
+        assertEquals("curl", json.getString("pageTurn"))
+        assertEquals("oml-now-p3.owl", json.getString("now"))
+        assertEquals("favorites", json.getString("dock"))
+        assertEquals(4, json.getInt("pngCount"))
+        val settings = json.getJSONObject("style")
+        assertEquals(125, settings.getInt("icons.dock-scale"))
+        assertEquals("circle", settings.getString("icons.studio-shape"))
+        assertEquals("off", settings.getString("icons.home-labels"))
+        assertEquals(20, settings.getInt("prompt.radius"))
+        assertEquals("#abceff", settings.getString("prompt.accent"))
+        assertFalse(json.toString().contains("private"))
+        assertFalse(look.note().contains("private"))
+        assertTrue(look.note().startsWith("OML"))
+        assertFalse(look.note().contains('\n'))
+        assertTrue(etaProjectMemoryTextValid(look.note()))
+        assertTrue("125" in look.note() && "oml-now-p3.owl" in look.note())
+    }
+
+    @Test fun savedLookDoesNotBecomeACommandOrShadowTheNextSnapshot() {
+        val saved = look.note()
+        val changed = look.copy(style = Style(), bars = HomePanels(dock = "oml-combined.owl", combined = true))
+        val current = changed.json()
+        assertEquals("oml-combined.owl", current.getString("combined"))
+        assertFalse(current.has("dock"))
+        assertFalse(current.has("now"))
+        assertEquals(0, current.getInt("requestedRows"))
+        assertFalse(current.toString().contains("oml-now-p3.owl"))
+        assertTrue(etaExtraTurnContext(null, saved, null).contains(JSONObject.quote(saved)))
+        assertFalse(etaExtraTurnContext(null, null, null).contains("oml-now-p3.owl"))
+    }
+
+    @Test fun disabledPanelsAndFullScreenFacesDoNotReportActiveOverrides() {
+        val disabled = look.copy(style = style.with(Style.CUSTOM_BARS, false), favorites = false)
+        assertEquals("recent", disabled.json().getString("dock"))
+        assertEquals("native", disabled.json().getString("now"))
+        assertFalse(disabled.note().contains("oml-now-p3.owl"))
+        val face = look.copy(gridPage = false)
+        assertFalse(face.json().getBoolean("gridPage"))
+        assertFalse(face.json().has("dock"))
+        assertFalse(face.json().has("now"))
+        val unfolded = look.copy(live = EtaLocalHomePageKey(Screen.UNFOLDED, 1), columns = 12)
+        assertEquals(12, unfolded.json().getInt("columns"))
+        assertEquals(0, unfolded.json().getInt("requestedRows"))
+    }
+
+    @Test fun contextRemainsBoundedPreservesFocusAndOmitsUnreadyData() {
+        val chosen = "first.owl"
+        val target = EtaLaunchContext(EtaEntryOrigin.Widget, chosen, "main", 2)
+        val items = (1..150).map {
+            val file = if (it == 150) chosen else "weather-$it.owl"
+            EtaLocalHomeWidget(file, "owl_widget", "星".repeat(120), EtaLocalPlacement.GridCell, owlBasename = file)
+        }
+        val pages = listOf(EtaLocalHomePage(live.copy(page = 2), "grid", items, androidWidgetCount = 2))
+        val data = etaLocalHomeContextJson(target, live, true, "/root", pages, appearance = look)
+        val root = JSONObject(data)
+        assertTrue(data.encodeToByteArray().size <= ETA_LOCAL_HOME_CONTEXT_BYTES)
+        assertEquals(3, root.getJSONObject("homeAppearance").getInt("page"))
+        assertEquals(2, root.getJSONObject("focus").getInt("page"))
+        assertEquals(2, root.getJSONArray("pages").getJSONObject(0).getInt("androidWidgetCount"))
+        assertEquals(chosen, root.getJSONObject("selection").getJSONObject("widget").getString("file"))
+        assertTrue(root.getBoolean("truncated"))
+        assertFalse(JSONObject(etaLocalHomeContextJson(target, live, false, "/root", pages, appearance = look)).has("homeAppearance"))
+    }
+}

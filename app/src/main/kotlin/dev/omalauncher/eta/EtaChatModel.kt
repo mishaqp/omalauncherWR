@@ -562,6 +562,8 @@ internal class EtaChatModel(
         codexCompactionJob?.cancel()
     }
 
+    fun currentHomeNote(): String? = captureEtaHomeAppearance(runtime)?.note()
+
     suspend fun loadProjectNotes(path: String): String =
         withinStore { projectNotes.load(path) }.getOrThrow()
 
@@ -2005,6 +2007,7 @@ internal class EtaChatModel(
                 (it.attachmentNames - it.imageAttachmentNames.toSet()).isNotEmpty()
             } == true && outgoing.none { it is EtaAttachment.Text })
             .put("checkpointImagesNotRestored", resuming && etaCheckpointImageRequest(contextWindow.rows) != null && sentImages.isEmpty())
+        if (originalLocal == null && !ephemeral) context.putOpt("homeAppearance", captureEtaHomeAppearance(runtime)?.json())
         val initialTelemetry = EtaRunTelemetry(submittedAt,
             access = runGrant.takeIf { originalLocal != null },
             image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() },
