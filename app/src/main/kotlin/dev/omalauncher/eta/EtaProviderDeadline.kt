@@ -26,17 +26,18 @@ internal suspend fun etaProviderProgress() {
     currentCoroutineContext()[EtaProviderProgress]?.mark()
 }
 
-internal data class EtaProviderBudget(val idleMs: Long, val readTimeoutMs: Int) {
+internal data class EtaProviderBudget(val idleMs: Long? = null, val readTimeoutMs: Int = 0) {
     suspend fun <T : Any> run(request: suspend () -> T): T {
         val progress = EtaProviderProgress(readTimeoutMs)
         return try {
             withContext(progress) {
+                val limit = idleMs ?: return@withContext request()
                 coroutineScope {
                     val watchdog = launch {
-                        var left = idleMs
+                        var left = limit
                         while (left > 0) {
                             delay(left)
-                            left = idleMs - progress.idleMillis()
+                            left = limit - progress.idleMillis()
                         }
                         throw EtaProviderTimeout()
                     }
@@ -53,10 +54,3 @@ internal data class EtaProviderBudget(val idleMs: Long, val readTimeoutMs: Int) 
         }
     }
 }
-
-internal fun etaProviderBudget(pageRequest: Boolean, hasImage: Boolean, effort: EtaReasoningEffort?): EtaProviderBudget =
-    if (pageRequest || hasImage && effort in setOf(EtaReasoningEffort.HIGH, EtaReasoningEffort.XHIGH, EtaReasoningEffort.MAX)) {
-        EtaProviderBudget(180_000, 180_000)
-    } else {
-        EtaProviderBudget(180_000, 60_000)
-    }

@@ -67,7 +67,7 @@ internal class EtaLocalCodexRuntime(
     private val start: (String) -> Process,
     private val stop: (Process) -> Unit,
     private val startupTimeoutMs: Long = 75_000,
-    private val turnIdleTimeoutMs: Long = 5 * 60_000L,
+    private val turnIdleTimeoutMs: Long? = null,
     private val compactionTimeoutMs: Long = 120_000L,
     private val warmIdleTimeoutMs: () -> Long = { CODEX_IDLE_MS },
     private val warmMemoryCheckMs: Long = 30_000L,
@@ -678,7 +678,7 @@ internal class EtaLocalCodexRuntime(
                 val timeout = when {
                     !protocol.promptSent -> startupTimeoutMs - elapsedMs(started)
                     awaitingApproval.isNotEmpty() -> null
-                    else -> turnIdleTimeoutMs - elapsedMs(lastProgress)
+                    else -> turnIdleTimeoutMs?.minus(elapsedMs(lastProgress))
                 }
                 val input = if (timeout == null) receive() else {
                     withTimeoutOrNull(timeout) { receive() }

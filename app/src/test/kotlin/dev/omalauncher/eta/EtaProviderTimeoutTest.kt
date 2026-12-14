@@ -12,15 +12,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EtaProviderTimeoutTest {
-    @Test fun pageWorkOrHighEffortImagesGetLongerNetworkReads() {
-        val short = etaProviderBudget(false, false, EtaReasoningEffort.HIGH)
-        assertEquals(180_000L, short.idleMs)
-        assertEquals(60_000, short.readTimeoutMs)
-        assertEquals(short, etaProviderBudget(false, true, EtaReasoningEffort.MEDIUM))
-        val longer = etaProviderBudget(true, false, null)
-        assertEquals(180_000L, longer.idleMs)
-        assertEquals(180_000, longer.readTimeoutMs)
-        assertEquals(longer, etaProviderBudget(false, true, EtaReasoningEffort.XHIGH))
+    @Test fun ordinaryRequestsAndImagesWaitForTheProviderUntilTheUserStops() = runBlocking {
+        val budget = EtaProviderBudget()
+        assertNull(budget.idleMs)
+        assertEquals(0, budget.readTimeoutMs)
+        val cancelled = runCatching { withTimeout(60) { budget.run { delay(1000); "late" } } }
+        assertTrue(cancelled.exceptionOrNull() is CancellationException)
     }
 
     @Test fun activeWorkSurvivesItsIdleDeadlineAndSilenceGetsATypedTimeout() = runBlocking {

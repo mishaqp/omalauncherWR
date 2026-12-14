@@ -34,6 +34,16 @@ class EtaArchToolsTest {
         } finally { dir.delete() }
     }
 
+    @Test fun archHonorsExplicitTimeoutsLongerThanTwoMinutes() = runBlocking {
+        val arch = tools()
+        val spec = arch.specs.single { it.name == "arch_run" }
+        val timeout = spec.parameters.getJSONObject("properties").getJSONObject("timeoutSeconds")
+        assertFalse(timeout.has("maximum"))
+        val result = arch.execute("arch_run", JSONObject().put("command", "printf ready").put("timeoutSeconds", 3600))
+        assertFalse(result.text, result.isError)
+        assertEquals("ready", JSONObject(result.text).getString("stdout"))
+    }
+
     @Test fun timeoutAndCancellationStopOnlyTheStartedProcess() = runBlocking {
         val sibling = ProcessBuilder("sleep", "20").start()
         try {

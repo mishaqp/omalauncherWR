@@ -4,6 +4,11 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.20.0-oml.48.2 (versionCode 180)
+
+- Keep waiting for an active API or console agent during silent work. A long Arch command can finish without a default timer. Respect an explicit timeout and the Stop button.
+- Continue through productive tool rounds without a fixed step count. Retain checks for repeated calls that make no progress.
+
 ## 1.20.0-oml.48.1 (versionCode 179)
 
 - Keep the stock 1.20.0 launcher and original agent prompts from OML .32.1. Back up your home screen before switching from the experimental builds. Their Android widget tiles and page settings are unsupported.

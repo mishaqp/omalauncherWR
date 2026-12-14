@@ -64,7 +64,11 @@ internal class EtaArchTools(
             val cwd = if (absoluteFile && requested == null) null else EtaWorkspace.cwd(workspace(), requested)
             require(name != "arch_search_files" || cwd != null) { "Select an Arch folder or supply cwd for the search." }
             val script = cwd?.let { enter(it) + command } ?: command
-            val timeout = arguments.integer("timeoutSeconds", 30, 1..120)
+            val timeout = when {
+                name != "arch_run" -> 30
+                !arguments.has("timeoutSeconds") -> null
+                else -> arguments.integer("timeoutSeconds", 0, 1..Int.MAX_VALUE)
+            }
             if (!running()) return etaError("The launcher's Arch session is not running.")
             val answer = when (name) {
                 "arch_run" -> packageLock.withLock { invoke(script, timeout) }
@@ -248,7 +252,7 @@ internal class EtaArchTools(
         """.trimIndent() + "\n" + commit
     }
 
-    private suspend fun invoke(script: String, timeoutSeconds: Int, stdoutLimit: Int = STDOUT_LIMIT): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun invoke(script: String, timeoutSeconds: Int?, stdoutLimit: Int = STDOUT_LIMIT): JSONObject = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
         if (!running()) throw IOException("The Arch session stopped.")
         val stdout = BoundedStream(stdoutLimit)
@@ -256,7 +260,7 @@ internal class EtaArchTools(
         val process = start(script)
         try {
             process.outputStream.close()
-            val exit = withTimeoutOrNull(timeoutSeconds * 1000L) {
+            suspend fun awaitExit(): Int {
                 val buffer = ByteArray(8192)
                 var code: Int? = null
                 while (code == null) {
@@ -268,8 +272,9 @@ internal class EtaArchTools(
                         if (exited) code = process.exitValue() else delay(15)
                     }
                 }
-                code
+                return code
             }
+            val exit = if (timeoutSeconds == null) awaitExit() else withTimeoutOrNull(timeoutSeconds * 1000L) { awaitExit() }
             val (output, outputBytes) = stdout.decode()
             JSONObject().put("exitCode", exit ?: JSONObject.NULL).put("timedOut", exit == null)
                 .put("stdout", output).put("stdoutBytes", outputBytes).put("stdoutTruncated", stdout.truncated)
@@ -319,7 +324,7 @@ internal class EtaArchTools(
             val field = when (key) {
                 "paths" -> JSONObject().put("type", "array").put("minItems", 2).put("maxItems", MAX_READS)
                     .put("uniqueItems", true).put("items", JSONObject().put("type", "string").put("minLength", 1).put("maxLength", 1024))
-                "timeoutSeconds" -> JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 120)
+                "timeoutSeconds" -> JSONObject().put("type", "integer").put("minimum", 1)
                 "forceRead" -> JSONObject().put("type", "boolean")
                 "offsetBytes" -> JSONObject().put("type", "integer").put("minimum", 0).put("maximum", MAX_FILE)
                 else -> JSONObject().put("type", "string")

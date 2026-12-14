@@ -115,7 +115,7 @@ internal class EtaAgent(
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
         val hasImage = attachments.any { it is EtaAttachment.Image }
         val pageRequest = confirmedHomeContinuation || etaRequestsNewHomePage(prompt) && (!etaPageReferencesImage(prompt) || hasImage)
-        val budget = etaProviderBudget(pageRequest, hasImage, config.effectiveReasoning)
+        val budget = EtaProviderBudget()
         val retry = AgentModelRetry()
         return AgentLoop(messages, tools, config.provider, { round, conversation, definitions ->
             var firstText = true
@@ -185,7 +185,7 @@ internal class EtaAgent(
                 http.instanceFollowRedirects = false
                 http.useCaches = false
                 http.connectTimeout = 15_000
-                http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000
+                http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 0
                 http.requestMethod = "POST"
                 http.doOutput = true
                 if (config.apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")

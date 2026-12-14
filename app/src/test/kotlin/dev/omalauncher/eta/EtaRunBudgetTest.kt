@@ -88,6 +88,13 @@ class EtaRunBudgetTest {
         assertEquals((1..99).toList(), replay.executed)
     }
 
+    @Test fun progressiveTasksDoNotNeedAContinueTapAcrossHundredsOfRounds() = runBlocking {
+        val replay = Replay { if (it == 251) final() else batch(it..it) }
+        assertEquals("All checks passed", replay.run())
+        assertEquals((1..250).toList(), replay.executed)
+        assertEquals(251, replay.rounds)
+    }
+
     @Test fun stopCanStillCancelLongWork() = runBlocking {
         val replay = Replay { if (it == 55) throw CancellationException() else batch(it..it) }
         assertTrue(runCatching { replay.run() }.exceptionOrNull() is CancellationException)
