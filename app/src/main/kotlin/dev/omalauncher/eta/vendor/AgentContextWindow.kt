@@ -5,9 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val HISTORY_BYTES = 224 * 1024
-private const val OMITTED =
-    "Some earlier messages or tool results were omitted to fit this request. " +
-    "Check the current state before repeating an action. Request large results in smaller parts."
 
 internal fun etaProviderWindow(messages: JSONArray): JSONArray {
     val newestFirst = messages.length() - 1 downTo 0
@@ -31,20 +28,9 @@ private fun String.isInstruction() = this == "system" || this == "developer"
 
 private fun JSONArray.omitBefore(keepFrom: Int, request: Int): JSONArray {
     val result = JSONArray()
-    var noted = false
     for (index in 0 until keepFrom) {
         val row = getJSONObject(index)
-        when {
-            row.getString("role") == "system" && row.optString("content") == OMITTED -> {
-                if (!noted) result.put(row)
-                noted = true
-            }
-            row.getString("role").isInstruction() || index == request -> result.put(row)
-            !noted -> {
-                result.put(JSONObject().put("role", "system").put("content", OMITTED))
-                noted = true
-            }
-        }
+        if (row.getString("role").isInstruction() || index == request) result.put(row)
     }
     for (index in keepFrom until length()) result.put(getJSONObject(index))
     return result
@@ -64,7 +50,7 @@ internal class EtaApiTranscript {
         val row = if (message.role == "tool" && batchBytes > HISTORY_BYTES && message.text.length > 1024) {
             val result = JSONObject(message.text)
             val compact = JSONObject().put("ok", result.optBoolean("ok")).put("omitted", true)
-                .put("result", "Large output omitted from history. Verify current state before retrying.").toString()
+                .put("result", "Large output omitted from history.").toString()
             val id = JSONObject(requireNotNull(message.providerMessage)).getString("tool_call_id")
             message.copy(text = compact, providerMessage = AgentConversationCodec.toolResultMessage(id, compact).toString())
         } else message

@@ -102,12 +102,6 @@ class EtaAgentTest {
         assertFalse(systemPrompt.contains(BuildLimits.NO_TEXTS))
         assertFalse(playPrompt.contains("kwgt_begin"))
         assertTrue(ETA_CLI_BRIDGE.contains(WidgetEngine.GUEST_GUIDE))
-        for (prompt in listOf(systemPrompt, playPrompt, ETA_CLI_BRIDGE)) {
-            assertTrue(prompt.contains("cannot host Android app widgets"))
-            assertFalse(prompt.contains("widget_gallery"))
-            assertFalse(prompt.contains("android_widgets"))
-        }
-        assertTrue(systemPrompt.contains("home_capture"))
     }
 
     @Test fun streamsARealTwoTurnRequestAndReturnsTheExactToolResultToTheProvider() = runBlocking {
@@ -179,6 +173,7 @@ class EtaAgentTest {
             api.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "match", "", listOf(image), {}, events::add)
             val sent = requests.single().getJSONArray("messages")
             val body = sent.getJSONObject(sent.length() - 1).getString("content")
+            assertTrue(body.startsWith("match\n\nAttached text file"))
             assertTrue(body.contains("local-palette"))
             assertFalse(sent.toString().contains("data:image/"))
             assertFalse(body.contains("screen.jpg"))

@@ -1,5 +1,14 @@
 package dev.omalauncher.eta
 
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal fun etaApiCheckpoint(rows: List<EtaMessage>, redact: (String) -> String): JSONObject? {
+    val request = etaInterruptedRequest(rows) ?: return null
+    return JSONObject().put("request", redact(request.savedRequestText()))
+        .put("clarifications", JSONArray(etaInterruptedClarifications(rows).map(redact)))
+}
+
 internal data class EtaOutgoingFiles(val items: List<EtaAttachment>, val includesReference: Boolean)
 
 internal fun etaResumeFiles(pending: List<EtaAttachment>, restored: List<EtaAttachment.Image>) =

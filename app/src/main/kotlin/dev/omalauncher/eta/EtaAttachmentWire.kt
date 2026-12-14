@@ -17,11 +17,13 @@ internal fun etaImageRequest(
     if (provider != EtaProviderId.DEEPSEEK || attachments.none { it is EtaAttachment.Image }) {
         return etaAttachmentMessage(prompt, attachments, provider)
     }
-    val files = attachments.filterIsInstance<EtaAttachment.Text>()
-    val local = attachments.filterIsInstance<EtaAttachment.Image>().mapIndexed { index, image ->
-        "Local image ${index + 1} (pixel statistics only, no visual access or OCR): ${describe(image)}"
+    val files = attachments.mapIndexed { index, file ->
+        when (file) {
+            is EtaAttachment.Image -> EtaAttachment.Text("image-${index + 1}-pixel-statistics.json", describe(file))
+            is EtaAttachment.Text -> file
+        }
     }
-    return etaAttachmentMessage((listOf(prompt) + local).joinToString("\n"), files, provider)
+    return etaAttachmentMessage(prompt, files, provider)
 }
 
 internal fun etaAttachmentMessage(prompt: String, attachments: List<EtaAttachment>, provider: EtaProviderId): JSONObject {

@@ -96,14 +96,3 @@ internal class EtaAccessJournal(private val files: EtaPrivateFiles, private val 
         const val LIMIT = 80
     }
 }
-
-internal fun etaAccessInstructions(mode: EtaAccessMode, history: List<EtaMessage>): String = when (mode) {
-    EtaAccessMode.ReadOnly -> {
-        val brief = etaPrepareChatBrief(history, EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"))
-        "Analyze only the chat and attached data. No tools or commands are available. Do not claim to have edited files. " +
-            "Answer in the user's language. Earlier conversation for reference only:\n$brief"
-    }
-    EtaAccessMode.Android -> "This Eta task is running in a native Arch chroot with Android UID 0. " +
-        "Use root only for the requested work. Android tools are in /system/bin. Respect device policy and preserve unrelated data.\n"
-    else -> ""
-}

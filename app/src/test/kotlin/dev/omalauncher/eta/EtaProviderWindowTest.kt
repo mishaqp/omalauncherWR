@@ -41,10 +41,9 @@ class EtaProviderWindowTest {
         val window = etaProviderWindow(rows)
         assertEquals(length, rows.length())
         for (index in 0..2) assertSame(rows.get(index), window.get(index))
-        assertEquals("system", window.getJSONObject(3).getString("role"))
-        assertTrue(window.getJSONObject(3).getString("content").contains("omitted"))
-        assertEquals(0, (window.length() - 5) % 3)
-        val kept = (window.length() - 5) / 3
+        assertEquals("assistant", window.getJSONObject(3).getString("role"))
+        assertEquals(0, (window.length() - 4) % 3)
+        val kept = (window.length() - 4) / 3
         assertTrue(kept in 1 until 150)
         for (offset in 1..(kept * 3 + 1)) assertSame(rows.get(rows.length() - offset), window.get(window.length() - offset))
         assertTrue(window.toString().encodeToByteArray().size < 225 * 1024)
@@ -57,31 +56,30 @@ class EtaProviderWindowTest {
             batch(2, "x".repeat(56 * 1024))
         }
         val window = etaProviderWindow(rows)
-        assertEquals(4, window.length())
-        assertSame(rows.get(4), window.get(2))
-        assertEquals("2-0", window.getJSONObject(3).getString("tool_call_id"))
+        assertEquals(3, window.length())
+        assertSame(rows.get(4), window.get(1))
+        assertEquals("2-0", window.getJSONObject(2).getString("tool_call_id"))
     }
 
-    @Test fun oversizedLastBatchLeavesANoticeAndNoStaleOrPartialCalls() {
+    @Test fun oversizedLastBatchLeavesTheRequestAndNoStaleOrPartialCalls() {
         val text = "x".repeat(60 * 1024)
         val rows = JSONArray().put(row("user", "check")).apply {
             batch(1, "older")
             batch(2, text, text, text, text)
         }
         val window = etaProviderWindow(rows)
-        assertEquals(2, window.length())
+        assertEquals(1, window.length())
         assertSame(rows.get(0), window.get(0))
-        assertEquals("system", window.getJSONObject(1).getString("role"))
     }
 
-    @Test fun repeatedCompactionRetainsOneNoticeAndTheCurrentRequest() {
+    @Test fun repeatedCompactionKeepsTheRequestWithoutInjectingInstructions() {
         var rows = JSONArray().put(row("user", "adjust my grid"))
         repeat(30) {
             rows.batch(it, "x".repeat(48 * 1024))
             rows = etaProviderWindow(rows)
         }
         assertEquals("adjust my grid", rows.getJSONObject(0).getString("content"))
-        assertEquals(1, (0 until rows.length()).count { rows.getJSONObject(it).getString("role") == "system" })
+        assertEquals(0, (0 until rows.length()).count { rows.getJSONObject(it).getString("role") == "system" })
         assertEquals("29-0", rows.getJSONObject(rows.length() - 1).getString("tool_call_id"))
     }
 
@@ -111,7 +109,7 @@ class EtaProviderWindowTest {
         val saved = listOf(EtaMessage("user", "old"), EtaMessage("user", "fix the dock"),
             EtaMessage("user", "only on page 2", liveClarification = true),
             EtaMessage("user", "continue", recoveryContinuation = true))
-        val rows = JSONArray().put(row("system", etaApiRecoveryContext(saved))).put(row("user", "continue"))
+        val rows = JSONArray().put(row("system", etaApiCheckpoint(saved) { it }.toString())).put(row("user", "continue"))
         repeat(30) { rows.batch(it, "x".repeat(12 * 1024)) }
         val result = etaProviderWindow(rows)
         val context = result.getJSONObject(0).getString("content")
@@ -124,9 +122,8 @@ class EtaProviderWindowTest {
             .apply { repeat(5) { batch(it, "x".repeat(48 * 1024)) } }
             .put(row("assistant", "completed")).put(row("user", "next"))
         val window = etaProviderWindow(rows)
-        assertEquals(3, window.length())
+        assertEquals(2, window.length())
         assertSame(rows.get(0), window.get(0))
-        assertEquals("system", window.getJSONObject(1).getString("role"))
-        assertSame(rows.get(rows.length() - 1), window.get(2))
+        assertSame(rows.get(rows.length() - 1), window.get(1))
     }
 }

@@ -2295,14 +2295,16 @@ internal class EtaChatModel(
                     val launcherSources = if (ephemeral || route.target != null) null else withContext(Dispatchers.IO) {
                         JSONArray(EtaOwlFiles(runtime.widgets.dir, null).launcherSources().map { it.json() })
                     }
-                    val homeContext = if (ephemeral) "" else
-                        localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
-                    val scopeInstructions = etaAccessInstructions(mode, prior)
+                    val homeContext = when {
+                        visualOnly -> ""
+                        readOnly -> "\n" + JSONObject().put("history", etaPrepareChatBrief(prior,
+                            EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"), redact = ::redactContext))
+                        else -> localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
+                    }
                     val instructions = when {
                         visualOnly -> ETA_VISUAL_INSTRUCTIONS
-                        readOnly -> scopeInstructions
-                        localCodex -> scopeInstructions + ETA_CODEX_INSTRUCTIONS
-                        else -> (scopeInstructions + ETA_CLI_BRIDGE + homeContext).etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)
+                        localCodex -> ETA_CODEX_INSTRUCTIONS
+                        else -> (ETA_CLI_BRIDGE + homeContext).etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)
                     }
                     val replyStream = EtaLocalReplyStream(this) { text -> streamed = scrub(text, precedingLocalText) }
                     liveReply = replyStream
@@ -2594,10 +2596,12 @@ internal class EtaChatModel(
                 }
                 checkpoint(withPrompt, images = freshReference, initial = true)
                 tagSession(requestConfig.provider.name, id)
-                val resumeContext = if (resuming && !visualOnly) etaApiRecoveryContext(contextWindow.rows) else ""
+                if (resuming && !visualOnly) {
+                    context.putOpt("checkpoint", etaApiCheckpoint(contextWindow.rows, ::redact))
+                }
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
-                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(resumeContext + extraContext), quote = sentQuote, onTranscript = { rows ->
+                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
                     val completed = withContext(Dispatchers.Default) {
                         val origin = current.profileKey.takeIf { current.provider == EtaProviderId.CUSTOM }
                         rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
