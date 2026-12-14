@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">OWL ウィジェットを挿入</string>
+    <string name="owl_bar_choose">このページのウィジェットとコピーの配置先を選んでください</string>
+    <string name="owl_bar_combined">両方のバーを置き換える</string>
+    <string name="owl_bar_install">挿入</string>
+    <string name="owl_bar_notice">コピーは独立して動作し、元のウィジェットはグリッドに残ります。同じ操作が二重に実行されることがあります。</string>
+    <string name="owl_bar_failed">ウィジェットを追加できませんでした。ページと OWL ファイルを確認してください。</string>
+    <string name="owl_bar_taken">ここにはすでに OWL バーがあります。置き換える前に保存するか、取り除いてください。</string>
+    <string name="owl_bar_disabled">スタイル設定でカスタム OWL バーを有効にしてください。</string>
+    <string name="owl_bar_remove">ウィジェットのコピーを削除</string>
+    <string name="owl_bar_confirm_remove">コピーとそのデータを削除します。元のウィジェットはそのまま残ります。</string>
+</resources>

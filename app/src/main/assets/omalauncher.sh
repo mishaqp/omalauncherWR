@@ -252,16 +252,17 @@ panel() {
   set -euo pipefail
   umask 077
   slot=$1 dir="$HOME/.config/omalauncher/widgets"
-  local action=${2-} page= file=
+  local action=${2-} page= file= widget= marker='// oml-panel-widget-v1'
   panel_usage() {
     cat <<EOF
 usage: omalauncher $slot export [--page N]
-       omalauncher $slot preview [file.owl] [--page N]
-       omalauncher $slot apply file.owl [--page N]
+       omalauncher $slot preview [file.owl [--widget]] [--page N]
+       omalauncher $slot apply file.owl [--widget] [--page N]
        omalauncher $slot reset [--page N]
        omalauncher $slot status [--page N]
 
-Use a trusted OWL strip. Preview runs the strip and prints a PNG path.
+Use a trusted OWL strip or pass --widget with an ordinary OWL widget file.
+Preview runs the code and prints a PNG path. Apply installs a separate copy.
 Export prints OWL, using the example when no override exists.
 Reset removes only the selected override. Export first to keep its source.
 N is the positive grid page number in home/layout.toml.
@@ -277,6 +278,7 @@ EOF
   esac
   while (( $# )); do
     case $1 in
+      --widget) [[ -z $widget ]] || invalid; widget=1 ;;
       --page)
         [[ -z $page && ${2-} =~ ^[1-9][0-9]{0,9}$ ]] && (( $2 <= 2147483647 )) || invalid
         page=$2
@@ -291,8 +293,8 @@ EOF
   done
   case $action in
     apply) [[ -n $file ]] || invalid ;;
-    preview) ;;
-    *) [[ -z $file ]] || invalid ;;
+    preview) [[ -z $widget || -n $file ]] || invalid ;;
+    *) [[ -z $file && -z $widget ]] || invalid ;;
   esac
 
   target="$dir/oml-$slot${page:+-p$page}.owl"
@@ -320,8 +322,9 @@ EOF
     status) printf 'target=%s\ninstalled=%s\nexport=%s\n' "$target" "${before:-none}" "$source"; exit 0 ;;
     export) regular "$source" || fail "cannot export $source"; cat -- "$source"; exit 0 ;;
   esac
-  if [[ -n $before && ( $action == reset || $action == apply ) ]]; then
-    LC_ALL=C awk '
+  panel_kind() {
+    LC_ALL=C awk -v marker="$marker" '
+      NR == 1 { marked = ($0 == marker) }
       {
         for (;;) {
           if (block) {
@@ -333,15 +336,20 @@ EOF
           sub(/^[[:space:]]+/, "")
           if ($0 == "" || substr($0, 1, 2) == "//") next
           if (!sub(/^\/\*/, "")) {
-            strip = /^strip([[:space:]]|"|$)/
+            if (!marked && /^strip([[:space:]"{]|$)/) print "strip"
+            if (/^widget([[:space:]"{]|$)/) print (marked ? "marked" : "widget")
             exit
           }
           block = 1
         }
       }
-      END { exit !strip }
-    ' "$target" ||
-      fail "the existing file is not a strip, move it first: $target"
+    ' < "$1"
+  }
+  if [[ -n $before && ( $action == reset || $action == apply ) ]]; then
+    case $(panel_kind "$target") in
+      strip|marked) ;;
+      *) fail "the existing file is not a strip or a marked panel widget, move it first: $target" ;;
+    esac
   fi
   exec 9<"$dir"
   flock -n 9 || fail "another panel operation is running, try again"
@@ -357,8 +365,9 @@ EOF
   fi
 
   source=${file:-$source}
-  local sub
-  hash=$(digest "$source")
+  local sub source_hash
+  source_hash=$(digest "$source")
+  hash=$source_hash
   [[ -d $dir/.check ]] || fail "missing .check, is OML running?"
   for sub in .check .errors .preview; do
     [[ ! -L $dir/$sub && ( ! -e $dir/$sub || -d $dir/$sub ) ]] || fail "invalid widgets/$sub"
@@ -392,7 +401,7 @@ EOF
       echo "omalauncher $slot: reverted failed installation" >&2
     fi
     rm -f -- "$draft" "$dir/.check/$name.txt" "$dir/.check/$name.want" "$dir/.errors/$name.txt" "$dir/.preview/$name.screen.png"
-    rm -f -- "$tmp/original" "$tmp/input" "$tmp/image" "$tmp/report"
+    rm -f -- "$tmp/original" "$tmp/input" "$tmp/panel" "$tmp/image" "$tmp/report"
     rmdir "$tmp"
     exit "$rc"
   }
@@ -425,11 +434,25 @@ EOF
     if [[ $report == *warning:* ]]; then sed -n '/warning:/p' <<<"$report" >&2; fi
   }
 
+  source_unchanged() {
+    [[ $(digest "$source") == "$source_hash" ]] || fail "source changed while checking"
+  }
   cp -P -- "$source" "$tmp/input"
-  [[ $(digest "$tmp/input") == "$hash" ]] || fail "source changed during copy"
+  [[ $(digest "$tmp/input") == "$source_hash" ]] || fail "source changed during copy"
+  case $(panel_kind "$tmp/input") in
+    strip) [[ -z $widget ]] || fail "--widget requires an OWL widget" ;;
+    marked) ;;
+    widget)
+      [[ -n $widget ]] || fail "pass --widget to use a widget as a panel"
+      { printf '%s\n' "$marker"; cat "$tmp/input"; } >"$tmp/panel"
+      hash=$(digest "$tmp/panel")
+      mv -T -- "$tmp/panel" "$tmp/input"
+      ;;
+    *) fail "expected an OWL strip or widget" ;;
+  esac
   mv -T -- "$tmp/input" "$draft"
   verify "$draft"
-  [[ $(digest "$source") == "$hash" ]] || fail "source changed while checking"
+  source_unchanged
   if [[ $action == preview ]]; then
     local output="$dir/.preview/oml-$slot.candidate.png"
     cp -P -- "$png" "$tmp/image"
@@ -450,6 +473,7 @@ EOF
     mv -T -- "$draft" "$target"
   fi
   verify "$target"
+  source_unchanged
   pending=
   printf '%s\n' "$target"
 }

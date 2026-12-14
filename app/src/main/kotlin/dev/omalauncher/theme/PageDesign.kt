@@ -12,6 +12,7 @@ internal data class PageDesign(
     val prompt: Boolean? = null,
     val dock: Boolean? = null,
     val now: Boolean? = null,
+    val panels: String = "auto",
 ) {
     fun table(): Map<String, Any> = buildMap {
         if (name.isNotBlank()) put("name", name)
@@ -21,11 +22,13 @@ internal data class PageDesign(
         prompt?.let { put("prompt", it) }
         dock?.let { put("dock", it) }
         now?.let { put("now", it) }
+        if (panels != "auto") put("panels", panels)
     }
 
     companion object {
         private val token = Regex("[a-f0-9]{64}")
-        private val fields = setOf("name", "wallpaper", "columns", "rows", "prompt", "dock", "now")
+        val panelModes = listOf("auto", "native", "separate", "combined")
+        private val fields = setOf("name", "wallpaper", "columns", "rows", "prompt", "dock", "now", "panels")
         fun validName(name: String) = name.length <= 64 && name.none { it.isISOControl() }
         fun parse(value: Any?): PageDesign {
             if (value == null) return PageDesign()
@@ -42,13 +45,16 @@ internal data class PageDesign(
             val columns = count("columns", Style.COLUMNS)
             val rows = count("rows", Style.ROWS)
             require((rows == null) == (columns == null)) { "set columns and rows together" }
-            return PageDesign(name, image, columns, rows, flag("prompt"), flag("dock"), flag("now"))
+            val panels = if ("panels" in value) text("panels") else "auto"
+            require(panels in panelModes) { "set panels to auto, native, separate or combined" }
+            return PageDesign(name, image, columns, rows, flag("prompt"), flag("dock"), flag("now"), panels)
         }
     }
 }
 
 internal object PageDesigns : Setting<Map<String, Any>>(
-    "home.page-styles", emptyMap(), "Grid pages by number. Example: { 1 = { name = \"Today\", columns = 4, rows = 6, prompt = false } }.",
+    "home.page-styles", emptyMap(), "Grid pages by number. Use auto, native, separate or combined for panels. " +
+        "For example, { 1 = { name = \"Today\", columns = 4, rows = 6, prompt = false, panels = \"native\" } }.",
 ) {
     override fun decode(value: Any): Map<String, Any> {
         require(value is Map<*, *> && value.size <= 128) { "expected at most 128 grid pages" }

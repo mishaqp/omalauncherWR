@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">thanh dưới</string>
+    <string name="owl_slots_native">mặc định</string>
+    <string name="owl_slots_separate">thanh OWL riêng</string>
+    <string name="owl_slots_combined">thanh OWL kết hợp</string>
+    <string name="owl_slots_hint">Các tệp OWL vẫn được giữ lại. Thanh mặc định sẽ thay cho thanh còn thiếu.</string>
+    <string name="owl_slots_off">Để dùng thanh OWL, hãy bật chúng trong phần Kiểu.</string>
+    <string name="owl_slots_hidden">Hiển thị cả thanh ứng dụng và phần tóm tắt để dùng thanh kết hợp.</string>
+</resources>

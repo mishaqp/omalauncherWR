@@ -20,10 +20,25 @@ class PageDesignTest {
         assertEquals(Style(), reload(next.withPageDesign(1, PageDesign()).withPageDesign(2, PageDesign())))
     }
 
+    @Test fun panelModesRoundTripAndDefaultIsAbsentFromOlderTables() {
+        assertEquals("auto", PageDesign.parse(custom.table()).panels)
+        assertFalse(PageDesign.parse(mapOf("panels" to "auto")).table().containsKey("panels"))
+        for (mode in listOf("native", "separate", "combined")) {
+            val modeDesign = custom.copy(panels = mode)
+            val style = reload(Style().withPageDesign(3, modeDesign))
+            assertEquals(modeDesign, style.pageDesign(3))
+            assertEquals("auto", style.pageDesign(2).panels)
+            assertEquals("auto", style.pageDesign(3, Screen.COVER).panels)
+            assertEquals(mode, reload(style.copyPageStyle(3, 5)).pageDesign(5).panels)
+            assertEquals(mode, reload(style.reorderPageStyles(mapOf(3 to 2))).pageDesign(2).panels)
+            assertEquals(custom.table(), reload(style.withPageDesign(3, custom)).pageDesign(3).table())
+        }
+    }
+
     @Test fun externalMistakesKeepPreviousDesigns() {
         val original = Style().withPageDesign(1, custom)
         for (invalid in listOf("0={}", "2={ wallpaper='../x' }", "1={ rows=1 }", "1={columns=4}", "2={rows=6,columns=4.5}",
-            "3={name='  '}", "4={dock=1}", "1={bogus=true}")) {
+            "3={name='  '}", "4={dock=1}", "1={bogus=true}", "1={panels=''}", "1={panels='both'}", "1={panels=false}")) {
             val result = StyleFile.decode(Toml.parse("home.page-styles = { $invalid }"), original)
             assertTrue(invalid, result.problems.isNotEmpty())
             assertEquals(original, result.style)

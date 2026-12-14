@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Wstaw widżet OWL</string>
+    <string name="owl_bar_choose">Wybierz widżet z tej strony i miejsce na jego kopię</string>
+    <string name="owl_bar_combined">Zastąp oba paski</string>
+    <string name="owl_bar_install">Wstaw</string>
+    <string name="owl_bar_notice">Kopia działa niezależnie. Oryginał pozostaje w siatce. Oba widżety mogą wykonywać te same czynności.</string>
+    <string name="owl_bar_failed">Nie udało się dodać widżetu. Sprawdź stronę i plik OWL.</string>
+    <string name="owl_bar_taken">Tu jest już pasek OWL. Zapisz go lub usuń przed zastąpieniem.</string>
+    <string name="owl_bar_disabled">Włącz własne paski OWL w ustawieniach stylu.</string>
+    <string name="owl_bar_remove">Usuń kopię widżetu</string>
+    <string name="owl_bar_confirm_remove">Kopia i jej dane zostaną usunięte. Oryginalny widżet pozostanie na miejscu.</string>
+</resources>

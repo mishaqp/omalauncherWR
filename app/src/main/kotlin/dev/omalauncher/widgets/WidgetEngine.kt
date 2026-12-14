@@ -28,6 +28,7 @@ import dev.omalauncher.linux.runJob
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.pageDesign
 import dev.omalauncher.theme.reorderPageStyles
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.home.HomeSide
@@ -72,10 +73,11 @@ class WidgetSpec(
     val minSize: Pair<Int, Int> = 1 to 1,
     val stamp: Long = 0,
     val kind: OwlKind = OwlKind.Widget,
+    internal val sourceHash: String? = null,
 ) {
     val isFace get() = kind == OwlKind.Face
 
-    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind)
+    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind, sourceHash)
 }
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
@@ -99,6 +101,8 @@ class WidgetEngine(
     private val previewDir get() = File(dir, ".preview")
 
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    internal fun compiledHash(spec: WidgetSpec) = spec.sourceHash?.takeIf { it == hashes[spec.file.name] && spec in specs }
 
     private val stateDir = File(context.filesDir, "widget-state")
     private val pickedDir = File(context.filesDir, "widget-picked")
@@ -292,17 +296,22 @@ class WidgetEngine(
 
     internal var adjacentPage by mutableStateOf<Int?>(null)
 
-    internal val hasCustomPanels by derivedStateOf {
-        specs.any { it.kind == OwlKind.Strip && homePanelKind(it.file.name) != null && !isPanelPreview(it.file.name) }
+    private val customPanelSpecs by derivedStateOf {
+        specs.filter { it.kind == OwlKind.Strip && homePanelKind(it.file.name) != null && !isPanelPreview(it.file.name) }
+            .associateBy { it.file.name }
     }
+
+    internal val hasCustomPanels get() = customPanelSpecs.isNotEmpty()
 
     internal val customBars by derivedStateOf { customBarsOn(activePage, adjacentPage) }
 
-    internal fun customBarsOn(page: Int?, adjacent: Int?): HomePanels<WidgetInstance> {
-        if (!LauncherStyle.style[Style.CUSTOM_BARS] || !hasCustomPanels) return HomePanels()
-        fun panel(name: String) = instances[name]?.takeIf { it.program.kind == OwlKind.Strip && missing[name].isNullOrEmpty() }
-        if (page == null) return globalHomePanels(::panel)
-        return homePanels(page, layout.owner(itemsOn(page))?.isFace == true, adjacent, ::panel)
+    internal fun customBarsOn(page: Int?, adjacent: Int?, mode: String? = null): HomePanels<WidgetInstance> {
+        val style = LauncherStyle.style
+        if (!style[Style.CUSTOM_BARS] || !hasCustomPanels) return HomePanels()
+        fun panel(name: String) = customPanelSpecs[name]?.let(::instance)?.takeIf { missing[name].isNullOrEmpty() }
+        if (page == null) return globalHomePanels(mode ?: "auto", ::panel)
+        val selection = mode ?: style.pageDesign(page, layout.screen).panels
+        return homePanels(page, layout.owner(itemsOn(page))?.isFace == true, adjacent, selection, ::panel)
     }
 
     internal var stripSide by mutableStateOf<HomeSide?>(null)
@@ -329,7 +338,8 @@ class WidgetEngine(
     fun screenInstance(): Pair<WidgetSpec, WidgetInstance>? {
         val name = openScreen ?: return null
         val spec = specs.firstOrNull { it.file.name == name } ?: return null
-        return instance(spec)?.takeIf { it.program.screen != null }?.let { spec to it }
+        return instance(spec)?.takeIf { it.program.screen != null && (it.program.kind == OwlKind.Widget || it.program.kind == OwlKind.Face) }
+            ?.let { spec to it }
     }
 
     var activePage by mutableIntStateOf(1)
@@ -459,6 +469,7 @@ class WidgetEngine(
     }
 
     fun isOwnWidget(spec: WidgetSpec): Boolean {
+        if (spec.kind == OwlKind.Strip && spec.program?.kind == OwlKind.Widget) return false
         val name = spec.file.name
         return name !in bundledFiles && !isAgentWidget(spec) && !name.startsWith(TERMINAL_PREFIX) && !name.startsWith(Shared.FILE_PREFIX) &&
             markets.none { m -> m.installed.values.any { i -> i.files.any { it.file == name } } }
@@ -734,7 +745,8 @@ class WidgetEngine(
             }
             prev?.stop()
             val name = spec.file.name
-            val panel = if (program.kind == OwlKind.Strip) homePanelKind(name) else null
+            val panel = if (spec.kind == OwlKind.Strip) homePanelKind(name) else null
+            val previewPanel = panel != null && isPanelPreview(name)
             val inst =
                 WidgetInstance(
                     program,
@@ -744,6 +756,7 @@ class WidgetEngine(
                     File(stateDir, "$name.secret"),
                     onScreen = { open ->
                         when {
+                            previewPanel -> Unit
                             program.kind == OwlKind.App -> if (!open) appCloses.tryEmit(name)
                             program.kind == OwlKind.Panel -> if (!open) panelCloses.tryEmit(name)
                             open -> openScreen = name
@@ -757,13 +770,13 @@ class WidgetEngine(
                     foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
                     onRetract = { message -> retractError(spec.file, message) },
                     pickedDir = File(pickedDir, name),
-                    panelSource = if (panel != null && !isPanelPreview(name)) spec.file to spec.stamp else null,
+                    panelSource = if (panel != null && !previewPanel) spec.file to spec.stamp else null,
                 )
             prev?.let(inst::adopt)
             instances[spec.file.name] = inst
             inst.start(scope) { isLive(specs.firstOrNull { it.file.name == name } ?: spec) }
         }
-        if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
+        if (screenInstance() == null) openScreen = null
         // Stopped first: stopping saves persisted values, which forget() then deletes.
         previous.values.forEach { it.stop() }
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
@@ -835,6 +848,7 @@ class WidgetEngine(
         hash: String,
     ) {
         val spec = specs.firstOrNull { it.file.name == name && it.program != null } ?: return
+        if (compiledHash(spec) != hash) return
         requestPreview(name)
         writeCheck(spec.file, hash, "ok").join()
     }
@@ -843,7 +857,7 @@ class WidgetEngine(
         queued.remove(name)
         val spec = specs.firstOrNull { it.file.name == name } ?: return
         val program = spec.program ?: return
-        val hash = hashes[name] ?: return
+        val hash = compiledHash(spec) ?: return
         val skip =
             when {
                 program.terminal -> "Terminal tiles aren't previewed"
@@ -982,13 +996,13 @@ class WidgetEngine(
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
+        if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Strip) {
             val bars = customBars
             val inst = instance(spec) ?: return false
             if (bars.now === inst || bars.dock === inst) return inst.stripUsers > 0
             return runtime.homeBars.recent && stripSpec()?.file?.name == spec.file.name
         }
-        if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
         if (!onHome(spec)) return false
         val pages = pages
@@ -1006,20 +1020,19 @@ class WidgetEngine(
         val text = String(bytes)
         val hash = sha256Hex(bytes)
         hashes[file.name] = hash
+        fun failedKind() = if (isPanelWidget(file.name, text)) OwlKind.Strip else OwlKind.of(text)
         return try {
             val p = Compiler.compile(text)
-            if (isPanelPreview(file.name) && p.kind != OwlKind.Strip) {
-                return broken(file, previous, stamp, "OML home bars require a strip file", hash, OwlKind.Strip)
-            }
+            val kind = p.launcherKind(file.name, text)
             writeError(file, null)
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
-            WidgetSpec(file, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
+            WidgetSpec(file, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, kind, hash)
         } catch (e: CompileError) {
-            broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
+            broken(file, previous, stamp, Source(text).format(e), hash, failedKind())
         } catch (e: RuntimeException) {
-            broken(file, previous, stamp, e.toString(), hash, OwlKind.of(text))
+            broken(file, previous, stamp, e.toString(), hash, failedKind())
         }
     }
 
@@ -1261,10 +1274,11 @@ class WidgetEngine(
             - oml-panels.md covers `omalauncher dock`, `omalauncher now` and `omalauncher combined`. Check the slot and page, export the source,
               review code before preview (it runs), inspect the PNG and apply only when requested. Use `--page N` for one
               grid. Omitting it sets the global bar. Check home.custom-panels and page overrides. See strip.md
-              for OWL syntax. Preserve strip.owl, the original recent-app strip, when changing OML bars.
+              for OWL syntax. Use --widget to insert an independent copy of a regular OWL widget. Preserve strip.owl,
+              the original recent-app strip, when changing OML bars.
             - oml-icons.md covers native grid rows, columns, spacing, icon styles and `omalauncher icon` PNG overrides.
             - oml-prompt.md covers the native search and agent bar in style.toml.
-            Keep existing placements, settings and unrelated pages intact. Check native changes on the device when possible.
+            Change placements and settings within the requested scope. Preserve other pages and existing data. Check native changes on the device when possible.
 
             After saving trusted OWL source, run `owl-check <file>`. It prints the errors
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/

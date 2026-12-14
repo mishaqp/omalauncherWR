@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">插入 OWL 小部件</string>
+    <string name="owl_bar_choose">选择此页上的小部件和副本的放置位置</string>
+    <string name="owl_bar_combined">替换两个栏</string>
+    <string name="owl_bar_install">插入</string>
+    <string name="owl_bar_notice">副本将独立运行，原小部件仍保留在网格中。两者可能会重复执行相同的操作。</string>
+    <string name="owl_bar_failed">无法添加小部件。请检查页面和 OWL 文件。</string>
+    <string name="owl_bar_taken">此处已有 OWL 栏。请先保存或移除该栏，再进行替换。</string>
+    <string name="owl_bar_disabled">请在外观设置中启用自定义 OWL 栏。</string>
+    <string name="owl_bar_remove">移除小部件副本</string>
+    <string name="owl_bar_confirm_remove">副本及其数据将被删除。原小部件将保留在原位。</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">OWL widget’ı ekle</string>
+    <string name="owl_bar_choose">Bu sayfadan bir widget ve kopyası için bir yer seç</string>
+    <string name="owl_bar_combined">Her iki çubuğun yerine</string>
+    <string name="owl_bar_install">Ekle</string>
+    <string name="owl_bar_notice">Kopya ayrı çalışır. Asıl widget ızgarada kalır. İkisi de aynı işlemleri yapabilir.</string>
+    <string name="owl_bar_failed">Widget eklenemedi. Sayfayı ve OWL dosyasını kontrol et.</string>
+    <string name="owl_bar_taken">Burada zaten bir OWL çubuğu var. Değiştirmeden önce kaydet veya kaldır.</string>
+    <string name="owl_bar_disabled">Görünüm ayarlarında özel OWL çubuklarını etkinleştir.</string>
+    <string name="owl_bar_remove">Widget kopyasını kaldır</string>
+    <string name="owl_bar_confirm_remove">Kopya ve ona ait veriler silinecek. Asıl widget yerinde kalacak.</string>
+</resources>

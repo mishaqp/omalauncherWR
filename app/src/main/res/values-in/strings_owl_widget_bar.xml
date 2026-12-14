@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Sisipkan widget OWL</string>
+    <string name="owl_bar_choose">Pilih widget di halaman ini dan tempat untuk salinannya</string>
+    <string name="owl_bar_combined">Ganti kedua bilah</string>
+    <string name="owl_bar_install">Sisipkan</string>
+    <string name="owl_bar_notice">Salinan berjalan secara terpisah. Widget asli tetap di kisi. Keduanya bisa menjalankan tindakan yang sama.</string>
+    <string name="owl_bar_failed">Gagal menambahkan widget. Periksa halaman dan file OWL.</string>
+    <string name="owl_bar_taken">Sudah ada bilah OWL di sini. Simpan atau hapus bilah itu sebelum menggantinya.</string>
+    <string name="owl_bar_disabled">Aktifkan bilah OWL kustom di setelan gaya.</string>
+    <string name="owl_bar_remove">Hapus salinan widget</string>
+    <string name="owl_bar_confirm_remove">Salinan beserta datanya akan dihapus. Widget asli tetap di tempatnya.</string>
+</resources>

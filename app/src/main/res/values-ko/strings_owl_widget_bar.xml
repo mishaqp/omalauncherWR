@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">OWL 위젯 삽입</string>
+    <string name="owl_bar_choose">이 페이지에서 위젯을 선택하고 복사본을 놓을 위치를 정하세요</string>
+    <string name="owl_bar_combined">두 바 모두 교체</string>
+    <string name="owl_bar_install">삽입</string>
+    <string name="owl_bar_notice">복사본은 독립적으로 실행되고 원본은 그리드에 남아요. 같은 작업이 두 번 실행될 수 있어요.</string>
+    <string name="owl_bar_failed">위젯을 추가할 수 없어요. 페이지와 OWL 파일을 확인하세요.</string>
+    <string name="owl_bar_taken">여기에 이미 OWL 바가 있어요. 교체하기 전에 기존 바를 저장하거나 제거하세요.</string>
+    <string name="owl_bar_disabled">스타일 설정에서 사용자 지정 OWL 바를 켜세요.</string>
+    <string name="owl_bar_remove">위젯 복사본 제거</string>
+    <string name="owl_bar_confirm_remove">복사본과 해당 데이터가 삭제돼요. 원본 위젯은 그대로 남아요.</string>
+</resources>

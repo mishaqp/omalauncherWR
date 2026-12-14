@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">dolne paski</string>
+    <string name="owl_slots_native">wbudowane</string>
+    <string name="owl_slots_separate">osobne paski OWL</string>
+    <string name="owl_slots_combined">wspólny pasek OWL</string>
+    <string name="owl_slots_hint">Pliki OWL pozostają na miejscu. W razie braku paska pojawi się pasek wbudowany.</string>
+    <string name="owl_slots_off">Aby korzystać z pasków OWL, włącz je w ustawieniach stylu.</string>
+    <string name="owl_slots_hidden">Aby korzystać ze wspólnego paska, pokaż dok i podsumowanie.</string>
+</resources>

@@ -14,6 +14,7 @@ import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.isPanelPreview
+import dev.omalauncher.widgets.launcherKind
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
@@ -212,12 +213,12 @@ internal class DesktopBackup private constructor(
                     path == HOME || path == GESTURES || path == NOW || DesktopStyle.accepts(path) || asset(path) -> Unit
                     widget(path) -> {
                         val src = file.text(8 * 1024 * 1024)
-                        val program = try {
-                            Compiler.compile(src)
+                        val (program, kind) = try {
+                            val compiled = Compiler.compile(src)
+                            compiled to compiled.launcherKind(file.name, src)
                         } catch (e: CompileError) {
                             throw BrokenDesktopWidget(file.name, e)
                         }
-                        val kind = program.kind
                         if (program.needsLinux) linux.add(file.name)
                         if (kind == OwlKind.App) apps.add(file.name)
                         if (kind == OwlKind.Widget || kind == OwlKind.Face) placed.add(file.name to (kind == OwlKind.Face))

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">درج ابزارک OWL</string>
+    <string name="owl_bar_choose">ابزارکی از این صفحه و محلی برای نسخهٔ کپی آن انتخاب کنید</string>
+    <string name="owl_bar_combined">جایگزینی هر دو نوار</string>
+    <string name="owl_bar_install">درج</string>
+    <string name="owl_bar_notice">نسخهٔ کپی جداگانه اجرا می‌شود و ابزارک اصلی در شبکه می‌ماند. ممکن است هر دو کارهای یکسانی را انجام دهند.</string>
+    <string name="owl_bar_failed">افزودن ابزارک ممکن نشد. صفحه و فایل OWL را بررسی کنید.</string>
+    <string name="owl_bar_taken">این‌جا از قبل یک نوار OWL وجود دارد. پیش از جایگزینی، آن را ذخیره یا حذف کنید.</string>
+    <string name="owl_bar_disabled">نوارهای سفارشی OWL را در تنظیمات ظاهر فعال کنید.</string>
+    <string name="owl_bar_remove">حذف کپی ابزارک</string>
+    <string name="owl_bar_confirm_remove">کپی و داده‌های خودش حذف می‌شوند. ابزارک اصلی در جای خود می‌ماند.</string>
+</resources>

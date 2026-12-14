@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">إدراج أداة OWL</string>
+    <string name="owl_bar_choose">اختر أداة من هذه الصفحة ومكانًا لنسختها</string>
+    <string name="owl_bar_combined">استبدال الشريطين</string>
+    <string name="owl_bar_install">إدراج</string>
+    <string name="owl_bar_notice">تعمل النسخة بشكل مستقل وتبقى الأداة الأصلية في الشبكة. قد ينفّذ كلاهما الإجراءات نفسها.</string>
+    <string name="owl_bar_failed">تعذّرت إضافة الأداة. تحقّق من الصفحة وملف OWL.</string>
+    <string name="owl_bar_taken">يوجد شريط OWL هنا بالفعل. احفظه أو أزِله قبل استبداله.</string>
+    <string name="owl_bar_disabled">فعّل أشرطة OWL المخصصة في إعدادات المظهر.</string>
+    <string name="owl_bar_remove">إزالة نسخة الأداة</string>
+    <string name="owl_bar_confirm_remove">ستُحذف النسخة وبياناتها الخاصة. ستبقى الأداة الأصلية في مكانها.</string>
+</resources>

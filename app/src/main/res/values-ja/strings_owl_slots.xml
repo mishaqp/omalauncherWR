@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">下部バー</string>
+    <string name="owl_slots_native">標準</string>
+    <string name="owl_slots_separate">個別の OWL バー</string>
+    <string name="owl_slots_combined">統合 OWL バー</string>
+    <string name="owl_slots_hint">OWL ファイルは保持されます。足りないバーには標準のバーを使用します。</string>
+    <string name="owl_slots_off">OWL バーを使用するには「スタイル」で有効にしてください。</string>
+    <string name="owl_slots_hidden">統合バーを使用するにはドックと概要の両方を表示してください。</string>
+</resources>

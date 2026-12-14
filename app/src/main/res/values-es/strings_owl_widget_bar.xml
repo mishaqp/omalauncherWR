@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Insertar widget de OWL</string>
+    <string name="owl_bar_choose">Elige un widget de esta página y dónde colocar su copia</string>
+    <string name="owl_bar_combined">Reemplazar ambas barras</string>
+    <string name="owl_bar_install">Insertar</string>
+    <string name="owl_bar_notice">La copia funciona por separado. El original sigue en la cuadrícula. Ambos pueden ejecutar las mismas acciones.</string>
+    <string name="owl_bar_failed">No se pudo agregar el widget. Revisa la página y el archivo OWL.</string>
+    <string name="owl_bar_taken">Ya hay una barra de OWL aquí. Guárdala o quítala antes de reemplazarla.</string>
+    <string name="owl_bar_disabled">Activa las barras OWL personalizadas en los ajustes de estilo.</string>
+    <string name="owl_bar_remove">Quitar la copia del widget</string>
+    <string name="owl_bar_confirm_remove">Se eliminarán la copia y sus datos. El widget original seguirá en su sitio.</string>
+</resources>

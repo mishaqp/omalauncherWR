@@ -14,6 +14,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
+import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.render.WidgetContent
 import dev.omalauncher.widgets.render.WidgetStrip
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.widgets.lang.Bool
@@ -263,6 +265,18 @@ internal fun appIconOf(
 
 val RecentStripHeight = 56.dp
 
+internal fun panelWidgetExtent(cells: Pair<Int, Int>, vertical: Boolean, unit: Int, limit: Int): Int {
+    val span = if (vertical) cells.first else cells.second
+    return minOf(limit.toLong(), unit.toLong() * span.coerceAtLeast(1)).toInt()
+}
+
+private fun WidgetInstance.stripRoom(vertical: Boolean, limit: Int, fallback: Int, unit: Int): Int {
+    val measured = if (vertical) stripWidth else stripHeight
+    if (measured >= 0) return minOf(limit, measured)
+    if (program.kind != OwlKind.Widget) return minOf(limit, fallback)
+    return panelWidgetExtent(program.size ?: program.minSize, vertical, unit, limit)
+}
+
 internal data class HomeBarMetrics(
     val vertical: Boolean,
     val edge: Int,
@@ -278,10 +292,7 @@ internal data class HomeBarMetrics(
     fun dockRoom(bars: HomeBars<WidgetInstance>): Int {
         val dock = bars.custom.dock
         return when {
-            dock != null -> {
-                val measured = if (vertical) dock.stripWidth else dock.stripHeight
-                minOf(dockLimit, if (measured >= 0) measured else fallback)
-            }
+            dock != null -> dock.stripRoom(vertical, dockLimit, fallback, fallback)
             bars.favorites == true -> favorites
             bars.recent -> if (recent >= 0) recent else fallback
             else -> 0
@@ -291,7 +302,7 @@ internal data class HomeBarMetrics(
     fun nowRoom(bars: HomeBars<WidgetInstance>): Int {
         val now = bars.custom.now
         return when {
-            now != null -> minOf(nowLimit, now.stripHeight.takeIf { it >= 0 } ?: summary)
+            now != null -> now.stripRoom(false, nowLimit, summary, fallback)
             bars.nativeNow == true -> summary
             else -> 0
         }
@@ -378,9 +389,10 @@ internal fun RecentStrip(
         }
     key(inst, runtime.usage.settled) {
         val limit = if (now) stripMax(false) / 2 else stripMax(vertical)
-        WidgetStrip(
+        HomeStripContent(
             inst,
             vertical,
+            limit,
             modifier
                 .then(if (vertical) Modifier.fillMaxHeight() else Modifier.padding(horizontal = EdgeGap).fillMaxWidth())
                 .then(if (vertical) Modifier.widthIn(max = limit) else Modifier.heightIn(max = limit))
@@ -395,6 +407,22 @@ internal fun RecentStrip(
                 .then(keys),
         )
     }
+}
+
+@Composable
+private fun HomeStripContent(inst: WidgetInstance, vertical: Boolean, limit: Dp, modifier: Modifier) {
+    val program = inst.program
+    if (program.kind != OwlKind.Widget) {
+        WidgetStrip(inst, vertical, modifier)
+        return
+    }
+    val cells = program.size ?: program.minSize
+    val extent = with(LocalDensity.current) {
+        panelWidgetExtent(cells, vertical, RecentStripHeight.roundToPx(), limit.roundToPx()).toDp()
+    }
+    val sized = if (vertical) modifier.width(extent) else modifier.height(extent)
+    val tap = program.onTap
+    WidgetContent(inst, if (tap == null) sized else sized.clickable { tap.run(inst.root, emptyList()) }, cells)
 }
 
 internal fun stripPreviewAlignment(slot: PanelKind?, side: HomeSide?): Alignment = when {
@@ -422,7 +450,7 @@ internal fun StripPreview(inst: WidgetInstance, slot: PanelKind?, side: HomeSide
     ) {
         val bar = if (vertical) Modifier.fillMaxHeight().widthIn(max = limit)
             else Modifier.padding(horizontal = EdgeGap).fillMaxWidth().then(if (slot == null) Modifier else Modifier.heightIn(max = limit))
-        WidgetStrip(inst, vertical, bar)
+        HomeStripContent(inst, vertical, limit, if (inst.program.kind == OwlKind.Widget) bar.clipToBounds() else bar)
     }
 }
 

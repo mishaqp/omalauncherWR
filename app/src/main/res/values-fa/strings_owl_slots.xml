@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">نوارهای پایین</string>
+    <string name="owl_slots_native">داخلی</string>
+    <string name="owl_slots_separate">نوارهای جداگانهٔ OWL</string>
+    <string name="owl_slots_combined">نوار ترکیبی OWL</string>
+    <string name="owl_slots_hint">فایل‌های OWL حفظ می‌شوند. اگر نواری موجود نباشد، نوار داخلی جای آن را می‌گیرد.</string>
+    <string name="owl_slots_off">برای استفاده از نوارهای OWL، آن‌ها را در تنظیمات ظاهر فعال کنید.</string>
+    <string name="owl_slots_hidden">برای استفاده از نوار ترکیبی، داک و خلاصه را هم‌زمان نمایش دهید.</string>
+</resources>

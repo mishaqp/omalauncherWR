@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">untere leisten</string>
+    <string name="owl_slots_native">integriert</string>
+    <string name="owl_slots_separate">getrennte OWL-Leisten</string>
+    <string name="owl_slots_combined">gemeinsame OWL-Leiste</string>
+    <string name="owl_slots_hint">Deine OWL-Dateien bleiben erhalten. Fehlende Leisten ersetzt der Launcher durch die integrierten.</string>
+    <string name="owl_slots_off">Aktiviere die OWL-Leisten unter Stil, um sie zu verwenden.</string>
+    <string name="owl_slots_hidden">Blende Dock und Übersicht ein, um die gemeinsame Leiste zu nutzen.</string>
+</resources>

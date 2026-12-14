@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">barre inferiori</string>
+    <string name="owl_slots_native">integrate</string>
+    <string name="owl_slots_separate">barre OWL separate</string>
+    <string name="owl_slots_combined">barra OWL combinata</string>
+    <string name="owl_slots_hint">I file OWL vengono conservati. Le barre integrate sostituiscono quelle mancanti.</string>
+    <string name="owl_slots_off">Per usare le barre OWL, attivale in Stile.</string>
+    <string name="owl_slots_hidden">Mostra il dock e il riepilogo per usare una barra combinata.</string>
+</resources>

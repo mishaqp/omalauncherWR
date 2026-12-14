@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">底部栏</string>
+    <string name="owl_slots_native">内置</string>
+    <string name="owl_slots_separate">独立 OWL 栏</string>
+    <string name="owl_slots_combined">合并 OWL 栏</string>
+    <string name="owl_slots_hint">保留现有 OWL 文件。缺少的栏将由内置栏替代。</string>
+    <string name="owl_slots_off">要使用 OWL 栏，请在「样式」中启用。</string>
+    <string name="owl_slots_hidden">要使用合并栏，请同时显示程序坞和摘要。</string>
+</resources>

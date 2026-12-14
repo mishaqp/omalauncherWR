@@ -10,6 +10,7 @@ import dev.omalauncher.widgets.FolderTile
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.HomeLayout
+import dev.omalauncher.widgets.PANEL_WIDGET_HEADER
 import dev.omalauncher.widgets.Screen
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -80,6 +81,25 @@ class DesktopBackupTest {
         assertFalse(dir.resolve("widgets/$scratch").exists())
         assertFalse(dir.resolve("widget-state/$scratch.json").exists())
         assertEquals(3, DesktopBackup.prepare(dir).media)
+    }
+
+    @Test fun widgetPanelsTransferWithoutASecondGridPlacement() = runBlocking {
+        val slot = "oml-now-p1.owl"
+        val body = """widget "Battery" { Text { text: 42 } }"""
+        source.put("widgets/$slot", PANEL_WIDGET_HEADER + body)
+        source.put("widget-state/$slot.json", """{"v":1,"values":{"compact":true}}""")
+        val dir = export()
+        val restored = DesktopBackup.prepare(dir)
+        assertEquals(2, restored.widgets)
+        assertEquals(PANEL_WIDGET_HEADER + body, dir.resolve("widgets/$slot").readText())
+        assertTrue(dir.resolve("widget-state/$slot.json").isFile)
+        val decoded = HomeFile.decode(Toml.parse(dir.resolve("home/layout.toml").readText()), 6)
+        assertEquals(desktop.screens, decoded.screens)
+        for (wrong in listOf(body, PANEL_WIDGET_HEADER + """widget { meta { owl: 24 }; Terminal { } }""")) {
+            val invalid = export()
+            invalid.put("widgets/$slot", wrong)
+            assertThrows(Exception::class.java) { runBlocking { DesktopBackup.prepare(invalid) } }
+        }
     }
 
     @Test fun transferToFreshInstallationRestoresLayoutPreferencesPhotosAndMedia() = runBlocking {

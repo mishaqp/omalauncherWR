@@ -57,6 +57,42 @@ class HomeBarsTest {
         }
     }
 
+    @Test fun perPageModesLeaveOtherPagesAndTheInstalledBarsAlone() {
+        val native = HomeBars<String>(true, favorites = true, nativeNow = true)
+        val style = Style().withPageDesign(1, PageDesign(panels = "native"))
+            .withPageDesign(2, PageDesign(panels = "separate"))
+            .withPageDesign(3, PageDesign(panels = "combined"))
+        for (installed in listOf(split, combined)) {
+            assertEquals(native, style.bars(1, panels = installed))
+            assertEquals(HomeBars(true, installed), style.bars(4, panels = installed))
+            assertEquals(HomeBars(true, installed), style.bars(1, Screen.COVER, panels = installed))
+            for (page in 1..4) {
+                assertEquals(native, style.bars(page))
+                assertEquals(native, style.with(Style.CUSTOM_BARS, false).bars(page, panels = installed))
+            }
+        }
+        assertEquals(HomeBars(true, split), style.bars(2, panels = split))
+        assertEquals(native, style.bars(2, panels = combined))
+        assertEquals(HomeBars(true, combined), style.bars(3, panels = combined))
+        assertEquals(native, style.bars(3, panels = split))
+        val dockOnly = HomePanels(dock = split.dock)
+        assertEquals(HomeBars(true, dockOnly, nativeNow = true), style.bars(2, panels = dockOnly))
+    }
+
+    @Test fun draftModeChangesThePreviewWithoutChangingTheLiveModeOrVisibilityFlags() {
+        val style = Style().withPageDesign(3, PageDesign(panels = "native"))
+        fun preview(mode: String, dock: Boolean? = null, now: Boolean? = null) =
+            style.homeBars(Screen.MAIN, 3, false, combined, true, true, draft = PageDesign(dock = dock, now = now, panels = mode))
+        assertEquals(HomeBars(true, combined), preview("combined"))
+        assertEquals(HomeBars(true, combined), preview("auto"))
+        assertEquals(HomeBars<String>(true), preview("combined", now = false))
+        assertEquals(HomeBars<String>(true, nativeNow = true), preview("native", dock = false))
+        assertEquals(HomeBars<String>(true, favorites = true, nativeNow = true), style.bars(panels = combined))
+        val noSummary = style.bars(panels = combined, nativeNow = null)
+        assertNull(noSummary.nativeNow)
+        assertTrue(noSummary.favorites == true)
+    }
+
     @Test fun showingNativePanelsPreservesSourceAndPermissionSettings() {
         val style = Style().with(Style.SHOW_HOME_PROMPT, false).with(Style.CUSTOM_BARS, false)
             .with(Style.RECENT_APPS, false).withPageDesign(3, PageDesign(prompt = true, dock = true, now = true))

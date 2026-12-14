@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">bottom bars</string>
+    <string name="owl_slots_native">built-in</string>
+    <string name="owl_slots_separate">separate OWL bars</string>
+    <string name="owl_slots_combined">combined OWL bar</string>
+    <string name="owl_slots_hint">Your OWL files stay in place. Built-in bars fill any missing slots.</string>
+    <string name="owl_slots_off">To use OWL bars, turn them on in Style.</string>
+    <string name="owl_slots_hidden">Show both the dock and the summary to use a combined bar.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Chèn tiện ích OWL</string>
+    <string name="owl_bar_choose">Chọn tiện ích trên trang này và vị trí đặt bản sao</string>
+    <string name="owl_bar_combined">Thay thế cả hai thanh</string>
+    <string name="owl_bar_install">Chèn</string>
+    <string name="owl_bar_notice">Bản sao hoạt động độc lập. Bản gốc vẫn ở trong lưới. Cả hai có thể thực hiện cùng một thao tác.</string>
+    <string name="owl_bar_failed">Không thể thêm tiện ích. Hãy kiểm tra trang và tệp OWL.</string>
+    <string name="owl_bar_taken">Ở đây đã có thanh OWL. Hãy lưu hoặc gỡ thanh đó trước khi thay thế.</string>
+    <string name="owl_bar_disabled">Bật thanh OWL tùy chỉnh trong phần cài đặt giao diện.</string>
+    <string name="owl_bar_remove">Gỡ bản sao tiện ích</string>
+    <string name="owl_bar_confirm_remove">Bản sao và dữ liệu riêng của nó sẽ bị xóa. Tiện ích gốc vẫn ở nguyên vị trí.</string>
+</resources>

@@ -47,6 +47,19 @@ class PagePlanTest {
         assertNull(GridUndoStore(file).load(before.copy(homePage = 0)))
     }
 
+    @Test fun changingPanelModeOnAnotherPagePreservesGridAndCanBeUndone() {
+        val draft = before.design(2).copy(panels = "native")
+        val edited = before.editPage(2, draft, original, before.homePage)!!
+        assertEquals(before.screens, edited.screens)
+        assertEquals(before.design(1), edited.design(1))
+        assertEquals(draft, edited.design(2))
+        assertTrue(edited.onlyPageChanged(before, 2))
+        val store = GridUndoStore(folder.newFile())
+        store.save(before, edited)
+        assertEquals(before, store.load(edited))
+        assertNull(before.editPage(2, draft.copy(panels = "unknown"), original, before.homePage))
+    }
+
     @Test fun sparseNumberingKeepsTheAgentOnTheSelectedPage() {
         val sparse = before.copy(pageIds = mapOf(Screen.MAIN to listOf(0, 3, 5)))
         val command = editGridPageCommand("codex", 3, true, sparse)

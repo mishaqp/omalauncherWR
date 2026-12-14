@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">нижні панелі</string>
+    <string name="owl_slots_native">стандартні</string>
+    <string name="owl_slots_separate">окремі панелі OWL</string>
+    <string name="owl_slots_combined">спільна панель OWL</string>
+    <string name="owl_slots_hint">Файли OWL зберігаються. Якщо потрібної панелі немає, з’явиться стандартна.</string>
+    <string name="owl_slots_off">Панелі OWL можна ввімкнути в розділі «Оформлення».</string>
+    <string name="owl_slots_hidden">Для спільної панелі ввімкніть показ дока та зведення.</string>
+</resources>

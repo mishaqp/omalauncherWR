@@ -1,0 +1,208 @@
+strip "Night City" {
+  meta { owl: 24; description: "Tap the date to fold or expand the dock. Tap the skyline for settings. Hold an icon for its menu."; version: "1.0"; category: "system" }
+
+  strings {
+    en { pin: "Add to home"; info: "App info"; edit: "Edit"; share: "Share" }
+    ru { pin: "На главный экран"; info: "О приложении"; edit: "Изменить"; share: "Поделиться" }
+  }
+
+  source dock = android.strip
+  source stamp = clock every 1m
+  source battery = android.battery
+  state expanded = true persist
+  state menu = ""
+
+  let ice = #b2d8ff
+  let pearl = #edf6ff
+  let rim = alpha(#99baff, 0.46)
+  let glass = linear(0, 0, 1, 0.75, [alpha(#161d34, 0.94), alpha(#0b1021, 0.89), alpha(#10152a, 0.93)])
+  let level = battery.level
+  let power = battery.charging ? #93f4d0 : (level ?? 100) < 20 ? #ffb993 : ice
+  let charge = level == null ? "…" : "${level}%"
+  let narrow = (screenWidth ?? 340) < 323
+  let day = fmtTime(stamp, narrow ? "d MMM" : "EEE, d MMM")
+  let shortDate = fmtTime(stamp, "dd.MM")
+  let actions = {pin: str.pin, info: str.info, edit: str.edit, share: str.share}
+  let apps = dock.apps ?? []
+  let cell = dock.vertical || !expanded || len(apps) > 5 ? 49 : 56
+  let glyph = cell * 0.67
+
+  component Horizon() {
+    Canvas {
+      width: 82; height: 28
+      circle(46, 11, 20, fill: radial(46, 11, 20, [alpha(#6a9fff, 0.4), transparent]))
+      circle(46, 11, 6, fill: #d6ebff)
+      circle(48, 9.2, 5.2, fill: #243457)
+      for star in [[9, 10], [19, 5], [37, 8], [62, 5], [76, 11]] {
+        circle(star[0], star[1], 0.68, fill: ice)
+      }
+      line(28, 4, 28, 13, stroke: #8cace5, width: 0.7)
+      circle(28, 4, 1, fill: pearl)
+      for tower in [[3, 5, 6], [10, 9, 7], [18, 12, 5], [24, 16, 8], [33, 10, 6], [40, 4, 8], [49, 7, 5], [55, 13, 6], [62, 9, 8], [71, 6, 8]] {
+        let tx = tower[0]
+        let top = 24 - tower[1]
+        rect(tx, top, tower[2], tower[1], fill: #1a284a)
+        line(tx, top, tx + tower[2] - 1, top, stroke: #6984ba, width: 0.7)
+      }
+      for lit in [[12, 17], [12, 20], [20, 14], [20, 19], [26, 10], [29, 10], [29, 13], [26, 16], [26, 19], [29, 19], [35, 18], [51, 19], [57, 13], [57, 16], [57, 21], [64, 17], [67, 20], [73, 20]] {
+        rect(lit[0], lit[1], 1.3, 1.5, fill: ice)
+      }
+      rect(0, 24, 82, 0.8, fill: linear(0, 0, 82, 0, [transparent, #637aa6, ice, #637aa6, transparent]))
+    }
+  }
+
+  component PowerBadge() {
+    Row {
+      align: center; gap: 5
+      Canvas {
+        visible: !narrow; width: 22; height: 12
+        rect(0.7, 0.8, 18.5, 10.4, radius: 2.8, stroke: alpha(power, 0.8), width: 1.1)
+        line(21, 4.5, 21, 7.5, width: 1.3, cap: round, stroke: power)
+        if level != null && level > 0 {
+          rect(2.6, 2.7, 14.7 * clamp(level / 100, 0, 1), 6.6, radius: 1.3, fill: power)
+        }
+      }
+      Text { text: charge; font: sans; fontSize: 13; fontWeight: 600; color: power; maxLines: 1 }
+    }
+  }
+
+  component FolderIcon() {
+    Canvas {
+      size: glyph
+      scale(width / 36, height / 36, 0, 0) {
+        path([[3, 12], [3, 8], [5, 6], [14, 6], [18, 10], [30, 10], [33, 13], [33, 27], [30, 30], [6, 30], [3, 27]], closed: true, fill: #344b74, stroke: ice, width: 1.5)
+        rect(3, 13, 30, 17, radius: 3, fill: #cee6ff)
+        for k in range(3) { rect(10 + k * 6, 19.5, 4, 4, radius: 1, fill: #43618e) }
+      }
+    }
+  }
+
+  component Entry(a) {
+    Box {
+      size: cell; align: center; radius: 18
+      background: menu == a.key ? alpha(ice, 0.18) : transparent
+      animate background: tween(150ms, "out")
+      opacity: a.paused ? 0.42 : 1
+      onTap: open(a.key)
+      onLongPress: { haptic(); menu = a.key }
+      Spacer { size: cell; background: radial(0.5, 0.5, 0.55, [alpha(#648dff, 0.2), transparent]) }
+      if a.kind == "folder" {
+        FolderIcon {}
+      } else if a.hasIcon {
+        Image { src: a.mask; tint: a.dot ? #bedfff : pearl; size: glyph; label: a.label }
+      } else {
+        Text { text: a.initials; color: ice; font: sans; fontWeight: 650; fontSize: 16; maxLines: 1; align: center }
+      }
+      if a.dot {
+        Spacer { size: 9; background: #83caff; radius: 5; border: 1.5; borderColor: #0a1021; offset: [cell * 0.31, -cell * 0.31] }
+      }
+      Popup {
+        visible: menu == a.key; onDismiss: menu = ""; position: above; width: 206; gap: 0
+        Text { text: a.label; color: accent; maxLines: 2; fill: width; padding: 14; onTap: { menu = ""; open(a.key) } }
+        for word in filter(a.actions, action => get(actions, action, null) != null) {
+          Text { text: get(actions, word, word); fill: width; padding: 14; onTap: { menu = ""; appAction(word, a.key) } }
+        }
+      }
+    }
+  }
+
+  component EmptyDock() {
+    Box {
+      size: 48; align: center; radius: 16; onTap: launcher("drawer")
+      Canvas {
+        size: 24
+        for i in range(9) { rect(2 + (i % 3) * 7.5, 2 + floor(i / 3) * 7.5, 5, 5, radius: 1.4, fill: pearl) }
+      }
+    }
+  }
+
+  component Compact() {
+    Column {
+      width: 60; height: 50; gap: 4; justify: center; align: center; radius: 16
+      onTap: { haptic(); expanded = true }
+      onLongPress: settings("battery")
+      Row {
+        gap: 4; align: center
+        Canvas {
+          size: 8
+          path([[0.7, 5.6], [4, 2.3], [7.3, 5.6]], stroke: ice, width: 1.3, cap: round)
+        }
+        Text { text: shortDate; font: sans; fontSize: 13; fontWeight: 600; color: pearl; maxLines: 1; align: center }
+      }
+      Box {
+        width: 40; height: 3; radius: 1.5; clip: true; background: alpha(ice, 0.16); align: start
+        if level != null && level > 0 {
+          Spacer { height: 3; width: 40 * clamp(level / 100, 0, 1); background: power; radius: 1.5 }
+        }
+      }
+    }
+  }
+
+  if dock.vertical {
+    Column {
+      width: 68; fill: height; align: center; gap: 4; padding: [4, 6]
+      background: glass; radius: 23; border: 0.8; borderColor: rim; clip: true
+      if expanded {
+        Column {
+          width: 60; padding: [0, 8]; align: center; gap: 3; radius: 18
+          onTap: { haptic(); expanded = false }
+          onLongPress: settings("battery")
+          Text { text: fmtTime(stamp, "EEE"); font: sans; fontSize: 13; color: ice; align: center; maxLines: 1 }
+          Text { text: shortDate; font: sans; fontSize: 14; fontWeight: 600; color: pearl; align: center; maxLines: 1 }
+          Ring {
+            size: 20; value: level ?? 0; max: 100; color: power; track: alpha(power, 0.2); thickness: 2.5
+            animate value: tween(240ms, "out")
+          }
+          Text { text: charge; font: sans; color: power; fontSize: 12; align: center; maxLines: 1 }
+        }
+      } else {
+        Compact {}
+      }
+      Spacer { width: 42; height: 1; background: alpha(ice, 0.24) }
+      Column {
+        weight: 1; scroll: true; gap: 0; align: center; justify: spaceEvenly
+        if len(apps) == 0 { EmptyDock {} }
+        for app in apps key app.key { Entry { a: app } }
+      }
+    }
+  } else {
+    Column {
+      fill: width; gap: 0; radius: 24; background: glass; border: 0.8; borderColor: rim; clip: true
+      if expanded {
+        Row {
+          height: 46; fill: width; align: center; padding: [narrow ? 10 : 17, 0]; gap: 4; radius: 22
+          onTap: { haptic(); expanded = false }
+          onLongPress: settings("battery")
+          Text { text: day; font: sans; fontSize: 14; fontWeight: 550; color: pearl; weight: 1; maxLines: 1 }
+          if (screenWidth ?? 340) >= 239 {
+            Box {
+              width: 82; height: 46; align: center; onTap: launcher("settings")
+              Horizon {}
+            }
+          }
+          Row {
+            weight: 1; gap: 12; justify: end; align: center
+            PowerBadge {}
+            Canvas {
+              size: 12
+              path([[1.5, 4], [6, 8.5], [10.5, 4]], stroke: ice, width: 1.5, cap: round)
+            }
+          }
+        }
+        Spacer { fill: width; height: 0.8; background: linear(0, 0, 1, 0, [transparent, alpha(ice, 0.3), alpha(ice, 0.12), alpha(ice, 0.3), transparent]) }
+      }
+      Row {
+        fill: width; height: expanded ? 65 : 60; align: center; padding: [8, 0]; gap: 4
+        if !expanded {
+          Compact {}
+          Spacer { width: 1; height: 25; background: alpha(ice, 0.22) }
+        }
+        Row {
+          weight: 1; scroll: true; gap: 0; align: center; justify: spaceEvenly
+          if len(apps) == 0 { EmptyDock {} }
+          for app in apps key app.key { Entry { a: app } }
+        }
+      }
+    }
+  }
+}

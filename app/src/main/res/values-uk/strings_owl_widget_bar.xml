@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Вставити віджет OWL</string>
+    <string name="owl_bar_choose">Виберіть віджет із цієї сторінки та місце для його копії</string>
+    <string name="owl_bar_combined">Замість обох панелей</string>
+    <string name="owl_bar_install">Вставити</string>
+    <string name="owl_bar_notice">Копія працюватиме окремо. Оригінал залишиться в сітці. Обидва віджети можуть виконувати ті самі дії.</string>
+    <string name="owl_bar_failed">Не вдалося додати віджет. Перевірте сторінку та файл OWL.</string>
+    <string name="owl_bar_taken">Тут уже є панель OWL. Збережіть або приберіть її перед заміною.</string>
+    <string name="owl_bar_disabled">У розділі «Оформлення» увімкніть «Панелі OWL на робочому столі».</string>
+    <string name="owl_bar_remove">Прибрати копію віджета</string>
+    <string name="owl_bar_confirm_remove">Копію та її власні дані буде видалено. Початковий віджет залишиться на місці.</string>
+</resources>

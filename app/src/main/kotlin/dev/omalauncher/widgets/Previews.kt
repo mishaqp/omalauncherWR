@@ -84,7 +84,7 @@ internal class Previews(
         ready: suspend () -> Unit,
     ): Boolean =
         draw(spec, widthPx, heightPx, out, ready) {
-            when (instance.program.kind) {
+            when (spec.kind) {
                 OwlKind.App -> OwlAppWindow(spec, instance)
                 OwlKind.Panel -> PanelPreview(instance)
                 OwlKind.Keybar -> KeybarPreview(instance)

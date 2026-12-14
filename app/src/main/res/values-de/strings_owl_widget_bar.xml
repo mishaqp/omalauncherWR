@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">OWL-Widget einfügen</string>
+    <string name="owl_bar_choose">Wähle ein Widget auf dieser Seite und einen Platz für seine Kopie</string>
+    <string name="owl_bar_combined">Beide Leisten ersetzen</string>
+    <string name="owl_bar_install">Einfügen</string>
+    <string name="owl_bar_notice">Die Kopie läuft unabhängig. Das Original bleibt im Raster. Beide können dieselben Aktionen ausführen.</string>
+    <string name="owl_bar_failed">Widget konnte nicht hinzugefügt werden. Prüfe die Seite und die OWL-Datei.</string>
+    <string name="owl_bar_taken">Hier ist schon eine OWL-Leiste. Speichere oder entferne sie, bevor du sie ersetzt.</string>
+    <string name="owl_bar_disabled">Aktiviere die eigenen OWL-Leisten in den Stileinstellungen.</string>
+    <string name="owl_bar_remove">Widget-Kopie entfernen</string>
+    <string name="owl_bar_confirm_remove">Die Kopie und ihre eigenen Daten werden gelöscht. Das ursprüngliche Widget bleibt an seinem Platz.</string>
+</resources>

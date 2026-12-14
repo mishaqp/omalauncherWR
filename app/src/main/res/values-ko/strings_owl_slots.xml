@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">하단 바</string>
+    <string name="owl_slots_native">기본</string>
+    <string name="owl_slots_separate">개별 OWL 바</string>
+    <string name="owl_slots_combined">통합 OWL 바</string>
+    <string name="owl_slots_hint">OWL 파일은 유지됩니다. 없는 바는 기본 바로 대체됩니다.</string>
+    <string name="owl_slots_off">OWL 바를 사용하려면 스타일에서 켜세요.</string>
+    <string name="owl_slots_hidden">통합 바를 사용하려면 독과 요약을 모두 표시하세요.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">alt çubuklar</string>
+    <string name="owl_slots_native">yerleşik</string>
+    <string name="owl_slots_separate">ayrı OWL çubukları</string>
+    <string name="owl_slots_combined">birleşik OWL çubuğu</string>
+    <string name="owl_slots_hint">OWL dosyalarınız korunur. Eksik çubukların yerine yerleşik çubuklar gösterilir.</string>
+    <string name="owl_slots_off">OWL çubuklarını kullanmak için Stil bölümünden etkinleştirin.</string>
+    <string name="owl_slots_hidden">Birleşik çubuğu kullanmak için uygulama çubuğunu ve özeti gösterin.</string>
+</resources>

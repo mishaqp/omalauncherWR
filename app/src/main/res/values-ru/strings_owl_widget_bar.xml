@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_bar_add">Вставить OWL-виджет</string>
+    <string name="owl_bar_choose">Выберите виджет с этой страницы и место для его копии</string>
+    <string name="owl_bar_combined">Вместо обеих панелей</string>
+    <string name="owl_bar_install">Вставить</string>
+    <string name="owl_bar_notice">Копия будет работать отдельно. Оригинал останется в сетке. Виджет может повторно выполнять свои действия.</string>
+    <string name="owl_bar_failed">Не удалось добавить виджет. Проверьте страницу и файл OWL.</string>
+    <string name="owl_bar_taken">Здесь уже есть OWL-панель. Сохраните или уберите её перед заменой.</string>
+    <string name="owl_bar_disabled">В разделе «Оформление» включите «Панели OWL на рабочем столе».</string>
+    <string name="owl_bar_remove">Убрать копию виджета</string>
+    <string name="owl_bar_confirm_remove">Копия и её собственные данные будут удалены. Исходный виджет останется на месте.</string>
+</resources>

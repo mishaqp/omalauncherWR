@@ -14,6 +14,7 @@ private const val CHECK =
 
 private const val OML_STRIP =
     "Read docs/oml-panels.md and docs/strip.md in the widgets folder. For an OML grid bar, identify the dock, now or combined slot and page. " +
+        "Use --widget to preview and apply a copy of an ordinary widget. Preserve an existing widget bar's first-line marker. " +
         "Use the omalauncher CLI to export a working copy outside the widgets folder. Review the code before preview because it runs. " +
         "Inspect the PNG before applying to the requested scope. Preserve strip.owl unless I specifically ask to edit the original recent-app strip. " +
         "See docs/oml-icons.md for grid and native icons and docs/oml-prompt.md for the search and agent bar."
@@ -207,7 +208,9 @@ internal fun editGridPageCommand(agentBin: String, page: Int, addWidget: Boolean
     val task = if (addWidget) {
         "Ask what OWL widget to add. Create a new widget file with page: $page and choose a size that fits available cells. $DEPENDENCIES $CHECK"
     } else {
-        "Ask what I want to change, then describe the proposed edits before writing. Use owl-check on any OWL files you change."
+        "Ask what I want to change. For a full redesign choose the composition, sizes, spacing and visual details yourself. " +
+            "Read docs/oml-home.md and docs/oml-panels.md for the bottom bars. Use --page $page for page-specific panels. " +
+            "Use owl-check on any OWL files you change. Inspect available previews and correct layout problems."
     }
     return agentCommand(
         agentBin,

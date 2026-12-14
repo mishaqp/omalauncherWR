@@ -1,5 +1,31 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.widgets.lang.CompileError
+import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.lang.Program
+
+internal const val PANEL_WIDGET_HEADER = "// oml-panel-widget-v1\n"
+
+internal fun isPanelWidget(name: String, text: String) = text.startsWith(PANEL_WIDGET_HEADER) && homePanelKind(name) != null
+
+internal fun Program.panelWidgetError(): String? = when {
+    kind != OwlKind.Widget -> "An OML widget bar requires a widget file"
+    terminal -> "OML widget bars cannot host Terminal nodes"
+    browser -> "OML widget bars cannot host Browser nodes"
+    else -> null
+}
+
+internal fun Program.launcherKind(name: String, text: String): OwlKind {
+    if (isPanelWidget(name, text)) {
+        panelWidgetError()?.let { throw CompileError(it, 0) }
+        return OwlKind.Strip
+    }
+    if (isPanelPreview(name) && kind != OwlKind.Strip) {
+        throw CompileError("OML home bars require a strip file or a marked widget", 0)
+    }
+    return kind
+}
+
 internal enum class PanelKind(val id: String) {
     DOCK("dock"),
     NOW("now"),
@@ -27,21 +53,25 @@ internal fun <T : Any> homePanels(
     page: Int,
     face: Boolean,
     adjacent: Int? = null,
+    mode: String = "auto",
     get: (String) -> T?,
 ): HomePanels<T> {
-    if (page <= 0 || face) return HomePanels()
+    if (page <= 0 || face || mode == "native") return HomePanels()
     for (number in listOfNotNull(page, adjacent?.takeIf { it > 0 })) {
-        get(PanelKind.COMBINED.file(number))?.let { return HomePanels(dock = it, combined = true) }
+        if (mode != "separate") get(PanelKind.COMBINED.file(number))?.let { return HomePanels(dock = it, combined = true) }
+        if (mode == "combined") continue
         val now = get(PanelKind.NOW.file(number))
         val dock = get(PanelKind.DOCK.file(number))
         if (now != null || dock != null) {
             return HomePanels(now ?: get(PanelKind.NOW.file()), dock ?: get(PanelKind.DOCK.file()))
         }
     }
-    return globalHomePanels(get)
+    return globalHomePanels(mode, get)
 }
 
-internal fun <T : Any> globalHomePanels(get: (String) -> T?): HomePanels<T> {
-    get(PanelKind.COMBINED.file())?.let { return HomePanels(dock = it, combined = true) }
+internal fun <T : Any> globalHomePanels(mode: String = "auto", get: (String) -> T?): HomePanels<T> {
+    if (mode == "native") return HomePanels()
+    if (mode != "separate") get(PanelKind.COMBINED.file())?.let { return HomePanels(dock = it, combined = true) }
+    if (mode == "combined") return HomePanels()
     return HomePanels(get(PanelKind.NOW.file()), get(PanelKind.DOCK.file()))
 }

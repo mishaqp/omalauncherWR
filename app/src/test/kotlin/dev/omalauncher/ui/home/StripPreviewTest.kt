@@ -7,6 +7,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StripPreviewTest {
+    @Test fun widgetBarsUseTheRequestedShortAxisAndClampBeforeConvertingToPixels() {
+        assertEquals(112, panelWidgetExtent(4 to 2, false, 56, 240))
+        assertEquals(224, panelWidgetExtent(4 to 2, true, 56, 240))
+        assertEquals(96, panelWidgetExtent(4 to 2, false, 56, 96))
+        assertEquals(150, panelWidgetExtent(Int.MAX_VALUE to 1, true, 168, 150))
+    }
+
     @Test fun staticDocksAndCombinedPanelsFollowThePhysicalRailWithoutAnAndroidSource() {
         for (slot in listOf(PanelKind.DOCK, PanelKind.COMBINED)) {
             assertEquals(AbsoluteAlignment.CenterLeft, stripPreviewAlignment(slot, HomeSide.Left))

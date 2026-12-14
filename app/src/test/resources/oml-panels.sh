@@ -14,7 +14,12 @@ name=${file##*/}
 dir=${file%/*}
 hash=$(sha256sum <"$file")
 hash=${hash%% *}
-grep -q '^strip "' "$file" || exit 1
+if [[ $(head -n 1 "$file") == '// oml-panel-widget-v1' ]]; then
+  grep -q '^widget "' "$file" || exit 1
+  [[ $(grep -cFx '// oml-panel-widget-v1' "$file") == 1 ]] || exit 1
+else
+  grep -q '^strip "' "$file" || exit 1
+fi
 pause_check() {
   touch "$HOME/checking"
   for ((i=0; i<200; i++)); do
@@ -29,11 +34,13 @@ case "$name" in
     if grep -q 'cancel-preview' "$file"; then pause_check; fi
     if grep -q 'conflict' "$file"; then echo 'strip "edited"' > "$dir/oml-dock.owl"; fi
     if grep -q 'changed' "$file"; then echo 'strip "modified"' > "$file"; fi
+    if grep -q 'edit-input' "$file"; then echo 'widget "edited"' > "$HOME/input.owl"; fi
     ;;
   *)
     if grep -q 'cancel-installed' "$file"; then pause_check; fi
     if grep -q 'second-edit' "$file"; then echo 'strip "edited after install"' > "$file"; exit 1; fi
     if grep -q 'second-failure' "$file"; then exit 1; fi
+    if grep -q 'edit-after-install' "$file"; then echo 'widget "edited"' > "$HOME/input.owl"; fi
     ;;
 esac
 if grep -q 'no-render' "$file"; then exit 0; fi
@@ -71,6 +78,43 @@ for panel in dock now combined; do
   test ! -e "$dir/oml-$panel.owl"
 done
 test "$(cat "$dir/strip.owl")" = original
+marker='// oml-panel-widget-v1'
+printf '/* widget example */\nwidget "clock" { }' >"clock source.owl"
+cp "clock source.owl" unmarked
+{ printf '%s\n' "$marker"; cat unmarked; } >marked
+marked_hash=$(sha256sum <marked)
+for panel in dock now combined; do
+  target="$dir/oml-$panel-p1.owl"
+  run "$panel" --help | grep -q -- --widget
+  reject "$panel" preview "clock source.owl" --page 1
+  reject "$panel" apply "clock source.owl" --page 1
+  png=$(run "$panel" preview "clock source.owl" --page 1 --widget)
+  grep -aqF "${marked_hash%% *}" "$png"
+  test ! -e "$target"
+  run "$panel" apply "clock source.owl" --page 1 --widget
+  cmp "$target" marked
+  cmp "clock source.owl" unmarked
+  run "$panel" export --page 1 >exported
+  cmp exported marked
+  run "$panel" preview --page 1
+  run "$panel" preview exported --page 1
+  run "$panel" apply exported --page 1
+  run "$panel" apply --widget --page 1 exported
+  cmp "$target" marked
+  run "$panel" apply "my file.owl" --page 1
+  cmp "$target" "my file.owl"
+  run "$panel" apply exported --page 1
+  run "$panel" reset --page 1
+  test ! -e "$target"
+  test ! -e "$dir/oml-$panel.owl"
+done
+reject dock status --widget
+reject dock export --widget
+reject dock reset --widget
+reject dock preview --widget
+reject dock apply --widget --widget unmarked
+reject dock apply --widget "my file.owl"
+reject dock apply --widget /dev/null
 for n in 0 007 -1 ../other 2147483648 42949672960000000000; do reject dock reset --page "$n"; done
 reject dock reset --page 1 --page 2
 reject now export extra
@@ -79,10 +123,15 @@ reject dock apply /dev/null
 reject dock apply --page
 reject combined reset anything
 dock="$dir/oml-dock.owl"
-echo 'widget "legacy"' >"$dock"
-reject dock reset
-reject dock apply "my file.owl"
-grep -Fxq 'widget "legacy"' "$dock"
+for header in '' "// moved"$'\n'"$marker" "$marker extra" " $marker" "$marker"$'\r'; do
+  printf '%swidget "legacy"\n' "${header:+$header$'\n'}" >"$dock"
+  cp "$dock" untouched
+  reject dock reset
+  reject dock apply "my file.owl"
+  reject dock apply --widget unmarked
+  reject dock apply marked
+  cmp untouched "$dock"
+done
 unlink "$dock"
 ln -s "strip.owl" "$dock"
 reject dock apply "my file.owl"
@@ -90,6 +139,14 @@ reject dock reset
 test -L "$dock"
 unlink "$dock"
 test "$(cat "$dir/strip.owl")" = original
+run dock apply --widget unmarked
+for error in stale no-render changed second-failure edit-input edit-after-install; do
+  echo "widget \"$error\"" >input.owl
+  reject dock apply --widget input.owl
+  cmp "$dock" marked
+done
+grep -Fxq 'widget "edited"' input.owl
+run dock reset
 echo 'strip "second-failure"' >candidate
 reject dock apply candidate
 test ! -e "$dock"
@@ -143,7 +200,8 @@ mv "$dir/.preview/oml-now.candidate.png" saved-now.png
 mkdir "$dir/.preview/oml-now.candidate.png"
 reject now preview candidate
 if grep -q 'unbound variable' stderr; then exit 1; fi
-for header in '/* strip "fake" */ widget "original"' '/* unfinished' '/* header */ stripExtra "original"'; do
+for header in '/* strip "fake" */ widget "original"' '/* unfinished' '/* header */ stripExtra "original"' \
+  "$marker"$'\nface "different kind"' "$marker"$'\nwidgetExtra "original"'; do
   echo "$header" >"$dock"
   reject dock reset
   reject dock apply candidate

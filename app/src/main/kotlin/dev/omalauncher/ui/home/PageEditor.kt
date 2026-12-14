@@ -99,8 +99,12 @@ private fun EditGridPage(
     val dirty = design != initial || tiles != original || start != before.homePage
     val gridChanged = initial.columns != design.columns || initial.rows != design.rows
     var reset by remember { mutableIntStateOf(0) }
-    val bars = runtime.homeBarsOn(engine.activePage, engine.adjacentPage, design.takeIf { engine.activePage == page })
-    val bounds = measured.viewport?.bounds(bars, state.barHeight, measured.bounds.portraitRows) ?: measured.bounds
+    fun draftBounds(): GridBounds {
+        val bars = if (engine.adjacentPage == page) runtime.homeBarsOn(engine.activePage, page)
+            else runtime.homeBarsOn(page, engine.adjacentPage.takeIf { engine.activePage == page }, design)
+        return measured.viewport?.bounds(bars, state.barHeight, measured.bounds.portraitRows) ?: measured.bounds
+    }
+    val bounds = draftBounds()
     val planKey = Triple(design.columns, design.rows, bounds)
     var plan by remember(planKey) { mutableStateOf<PagePlan?>(null) }
     var loading by remember(planKey) { mutableStateOf(true) }
@@ -112,7 +116,8 @@ private fun EditGridPage(
         loading = false
     }
     val preview = plan
-    val panelsChanged = design.dock != initial.dock || design.now != initial.now || design.prompt != initial.prompt
+    val panelsChanged = design.panels != initial.panels || design.dock != initial.dock ||
+        design.now != initial.now || design.prompt != initial.prompt
     val target = when {
         !gridChanged && !panelsChanged && tiles == original -> original
         else -> preview?.tiles
@@ -122,7 +127,7 @@ private fun EditGridPage(
         if (dirty) discard = true else close()
     }
     fun valid() = engine.layout.screen == Screen.MAIN && runtime.measuredGrids[Screen.MAIN] == measured &&
-        runtime.widgetMinimums() == minimums && state.editingPage == page
+        draftBounds() == bounds && runtime.widgetMinimums() == minimums && state.editingPage == page
     fun fresh() = valid() && home.gridSnapshot() == before && dimensions == runtime.widgetDimensions()
     fun perform(block: suspend () -> Boolean) {
         if (busy) return
@@ -214,9 +219,11 @@ private fun EditGridPage(
                 }
             }
             PageMediaControls(page, design, target ?: tiles, canExport = !loading && target != null) { design = design.copy(wallpaper = it) }
+            PagePanelMode(design, runtime.style.style[Style.CUSTOM_BARS]) { design = design.copy(panels = it) }
             PageVisibility(R.string.dock_title, design.dock) { design = design.copy(dock = it) }
             PageVisibility(R.string.page_summary, design.now) { design = design.copy(now = it) }
             PageVisibility(R.string.page_search, design.prompt) { design = design.copy(prompt = it) }
+            if (!dirty) PageOwlBar(runtime, page, ::fresh, ::perform)
             if (dirty) {
                 BracketAction(stringResource(R.string.page_revert), Palette.accent) {
                     tiles = original
@@ -290,6 +297,22 @@ private fun PageGridOptions(before: GridSnapshot, design: PageDesign, change: (P
         CountOption(R.string.style_columns, Style.COLUMNS, design.columns) { change(design.copy(columns = it)) }
         CountOption(R.string.grid_rows, Style.ROWS, design.rows ?: 0) { change(design.copy(rows = it)) }
     }
+}
+
+@Composable
+private fun PagePanelMode(design: PageDesign, enabled: Boolean, change: (String) -> Unit) {
+    val modes = PageDesign.panelModes
+    IconChoice(R.string.owl_slots_title, modes.indexOf(design.panels),
+        listOf(stringResource(R.string.style_pages_auto), stringResource(R.string.owl_slots_native),
+            stringResource(R.string.owl_slots_separate), stringResource(R.string.owl_slots_combined))) {
+        change(modes[it])
+    }
+    val hint = when {
+        !enabled && design.panels != "native" -> R.string.owl_slots_off
+        design.panels == "combined" && (design.now == false || design.dock == false) -> R.string.owl_slots_hidden
+        else -> R.string.owl_slots_hint
+    }
+    BasicText(stringResource(hint), style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted))
 }
 
 @Composable

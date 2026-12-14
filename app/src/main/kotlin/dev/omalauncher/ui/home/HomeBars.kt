@@ -31,9 +31,15 @@ internal fun <T> Style.homeBars(
     hasFavorites: Boolean? = favorites,
     draft: PageDesign? = null,
 ): HomeBars<T> {
-    val design = draft ?: editablePageDesign(screen, page, face)
+    val design = editablePageDesign(screen, page, face)?.let { draft ?: it }
     val prompt = design?.prompt ?: this[Style.SHOW_HOME_PROMPT]
-    val custom = if (this[Style.CUSTOM_BARS]) panels else HomePanels<T>()
+    val useOwl = this[Style.CUSTOM_BARS] && when (design?.panels) {
+        "native" -> false
+        "separate" -> !panels.combined
+        "combined" -> panels.combined
+        else -> true
+    }
+    val custom = if (useOwl) panels else HomePanels<T>()
     if (custom.combined) {
         return if (design?.dock == false || design?.now == false) HomeBars(prompt) else HomeBars(prompt, custom)
     }
@@ -61,7 +67,7 @@ internal fun <T> Style.homeBars(
 internal fun Runtime.homeBarsOn(page: Int?, adjacent: Int?, draft: PageDesign? = null) = style.style.homeBars(
     widgets.layout.screen, page,
     face = page != null && page > 0 && widgets.layout.owner(widgets.itemsOn(page)) != null,
-    panels = widgets.customBarsOn(page, adjacent),
+    panels = widgets.customBarsOn(page, adjacent, draft?.panels),
     favorites = dockRecord?.current?.active,
     nativeNow = nowOptions?.home,
     hasFavorites = dockRecord?.current?.items?.isNotEmpty(),

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">الأشرطة السفلية</string>
+    <string name="owl_slots_native">مدمجة</string>
+    <string name="owl_slots_separate">أشرطة OWL منفصلة</string>
+    <string name="owl_slots_combined">شريط OWL موحّد</string>
+    <string name="owl_slots_hint">تظل ملفات OWL محفوظة. تظهر الأشرطة المدمجة في مكان الأشرطة المفقودة.</string>
+    <string name="owl_slots_off">لاستخدام أشرطة OWL، فعّلها في إعدادات المظهر.</string>
+    <string name="owl_slots_hidden">أظهر شريط التطبيقات والملخص معًا لاستخدام شريط موحّد.</string>
+</resources>

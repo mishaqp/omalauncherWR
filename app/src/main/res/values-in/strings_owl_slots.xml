@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owl_slots_title">bilah bawah</string>
+    <string name="owl_slots_native">bawaan</string>
+    <string name="owl_slots_separate">bilah OWL terpisah</string>
+    <string name="owl_slots_combined">bilah OWL gabungan</string>
+    <string name="owl_slots_hint">File OWL tetap tersimpan. Bilah bawaan menggantikan bilah yang belum tersedia.</string>
+    <string name="owl_slots_off">Aktifkan bilah OWL di Gaya untuk menggunakannya.</string>
+    <string name="owl_slots_hidden">Tampilkan dok dan ringkasan untuk menggunakan bilah gabungan.</string>
+</resources>
