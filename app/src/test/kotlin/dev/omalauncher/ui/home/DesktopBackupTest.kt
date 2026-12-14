@@ -66,13 +66,16 @@ class DesktopBackupTest {
     @Test fun panelAndIconArePortableButPreviewAndItsStateAreTemporary() = runBlocking {
         val panel = "widgets/oml-dock-p2.owl"
         val icon = "widgets/assets/oml-icons/org.example.app.png"
-        val scratch = "oml-preview-now-abc.owl"
+        val scratch = "oml-preview-now-omltmp-01234abCDE.owl"
+        val personal = "widgets/oml-preview-dock-backup.owl"
+        source.put(personal, """strip "Mine" { meta { owl: 31 }; Text { text: "Backup" } }""")
         source.put(panel, """strip "Dock" { meta { owl: 31 }; Text { text: "Apps" } }""")
         source.put(icon)
         source.put("widgets/$scratch", "unfinished")
         source.put("widget-state/$scratch.json", "unfinished")
         val dir = export()
         assertTrue(dir.resolve(panel).isFile)
+        assertTrue(dir.resolve(personal).isFile)
         assertTrue(dir.resolve(icon).isFile)
         assertFalse(dir.resolve("widgets/$scratch").exists())
         assertFalse(dir.resolve("widget-state/$scratch.json").exists())

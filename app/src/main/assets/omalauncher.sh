@@ -248,10 +248,11 @@ PNG
   printf '%s\n' "$target"
 )
 
-panel() (
+panel() {
   set -euo pipefail
   umask 077
-  local slot=$1 action=${2-} page= file= dir="$HOME/.config/omalauncher/widgets"
+  slot=$1 dir="$HOME/.config/omalauncher/widgets"
+  local action=${2-} page= file=
   panel_usage() {
     cat <<EOF
 usage: omalauncher $slot export [--page N]
@@ -294,7 +295,8 @@ EOF
     *) [[ -z $file ]] || invalid ;;
   esac
 
-  local target="$dir/oml-$slot${page:+-p$page}.owl" global="$dir/oml-$slot.owl"
+  target="$dir/oml-$slot${page:+-p$page}.owl"
+  local global="$dir/oml-$slot.owl"
   [[ -d $dir && ! -L $dir ]] || fail "missing or linked widgets directory"
   regular() { [[ -f $1 && ! -L $1 ]]; }
   exists() { [[ -e $1 || -L $1 ]]; }
@@ -304,7 +306,8 @@ EOF
     sum=$(sha256sum < "$1") || fail "cannot read $1"
     printf '%s\n' "${sum%% *}"
   }
-  local before= source=$target
+  before=
+  local source=$target
   if exists "$target"; then
     before=$(digest "$target")
   elif exists "$global"; then
@@ -318,7 +321,26 @@ EOF
     export) regular "$source" || fail "cannot export $source"; cat -- "$source"; exit 0 ;;
   esac
   if [[ -n $before && ( $action == reset || $action == apply ) ]]; then
-    sed -n -E '/^[[:space:]]*(\/\/.*)?$/d; p; q' "$target" | grep -Eq '^[[:space:]]*strip([[:space:]]|"|$)' ||
+    LC_ALL=C awk '
+      {
+        for (;;) {
+          if (block) {
+            endAt = index($0, "*/")
+            if (!endAt) next
+            $0 = substr($0, endAt + 2)
+            block = 0
+          }
+          sub(/^[[:space:]]+/, "")
+          if ($0 == "" || substr($0, 1, 2) == "//") next
+          if (!sub(/^\/\*/, "")) {
+            strip = /^strip([[:space:]]|"|$)/
+            exit
+          }
+          block = 1
+        }
+      }
+      END { exit !strip }
+    ' "$target" ||
       fail "the existing file is not a strip, move it first: $target"
   fi
   exec 9<"$dir"
@@ -335,15 +357,16 @@ EOF
   fi
 
   source=${file:-$source}
-  local hash sub
+  local sub
   hash=$(digest "$source")
   [[ -d $dir/.check ]] || fail "missing .check, is OML running?"
   for sub in .check .errors .preview; do
     [[ ! -L $dir/$sub && ( ! -e $dir/$sub || -d $dir/$sub ) ]] || fail "invalid widgets/$sub"
   done
-  local tmp draft pending= png
+  local png
+  pending= checker=
   tmp=$(mktemp -d "$dir/.oml-stage.XXXXXXXXXX")
-  draft="$dir/oml-preview-$slot-${tmp##*.}.owl"
+  draft="$dir/oml-preview-$slot-omltmp-${tmp##*.}.owl"
   refresh_stamp() {
     touch -- "$1"
     if [[ $(date -r "$1" +%s%3N) == "$(date -r "$2" +%s%3N)" ]]; then
@@ -353,7 +376,12 @@ EOF
   }
   finish() {
     local rc=$? name=${draft##*/}
-    trap - EXIT INT TERM HUP
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [[ -n $checker ]]; then
+      kill -TERM "$checker" 2>/dev/null || :
+      wait "$checker" 2>/dev/null || :
+    fi
     if [[ -n $pending && -f $target && ! -L $target && $(digest "$target") == "$hash" ]]; then
       if [[ -n $before ]]; then
         refresh_stamp "$tmp/original" "$target"
@@ -364,13 +392,15 @@ EOF
       echo "omalauncher $slot: reverted failed installation" >&2
     fi
     rm -f -- "$draft" "$dir/.check/$name.txt" "$dir/.check/$name.want" "$dir/.errors/$name.txt" "$dir/.preview/$name.screen.png"
-    rm -f -- "$tmp/original" "$tmp/input" "$tmp/image"
+    rm -f -- "$tmp/original" "$tmp/input" "$tmp/image" "$tmp/report"
     rmdir "$tmp"
     exit "$rc"
   }
   if exists "$draft"; then rmdir "$tmp"; fail "preview name in use"; fi
   trap finish EXIT
-  trap 'exit 130' INT TERM HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
 
   verify() {
     local path=$1 name=${1##*/} check="$dir/.check/${1##*/}.txt" report
@@ -378,7 +408,13 @@ EOF
     png="$dir/.preview/$name.screen.png"
     [[ ! -L $check && ! -L $png && ! -L $dir/.check/$name.want && ! -L $dir/.errors/$name.txt ]] ||
       fail "linked preview files"
-    report=$(owl-check "$path" 2>&1) || fail "check failed for $name: $report"
+    local code=0
+    owl-check "$path" 9<&- >"$tmp/report" 2>&1 &
+    checker=$!
+    wait "$checker" || code=$?
+    checker=
+    report=$(<"$tmp/report")
+    (( code == 0 )) || fail "check failed for $name: $report"
     regular "$check" && mapfile -t lines <"$check" &&
       [[ ${lines[0]-} == "sha256 $hash" && ${lines[1]-} == "result ok" &&
         ${lines[2]-} == "preview-skipped $hash the strip has no tile" &&
@@ -416,7 +452,7 @@ EOF
   verify "$target"
   pending=
   printf '%s\n' "$target"
-)
+}
 
 [ $# -ge 1 ] || usage
 case $1 in

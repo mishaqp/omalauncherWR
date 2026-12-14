@@ -504,7 +504,7 @@ class WidgetEngine(
             if (openScreen == spec.file.name) openScreen = null
             shortcuts.removeOwl(spec)
             specs.remove(spec)
-            forget(spec.file.name)
+            forget(spec)
         }
         changes.trySend(true)
         return true
@@ -525,8 +525,11 @@ class WidgetEngine(
         }
     }
 
-    private fun forget(fileName: String) {
-        if (!isPanelPreview(fileName)) layout.remove(fileName)
+    private fun forget(spec: WidgetSpec) {
+        val fileName = spec.file.name
+        if (spec.kind != OwlKind.Strip || Screen.entries.any { layout.cell(fileName, it) != null || layout.page(fileName, it) != null }) {
+            layout.remove(fileName)
+        }
         File(stateDir, "$fileName.json").delete()
         File(stateDir, "$fileName.secret").delete()
         File(pickedDir, fileName).deleteRecursively()
@@ -743,7 +746,7 @@ class WidgetEngine(
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
         // An empty listing at startup must not wipe the layout.
         if (old.isNotEmpty() && files.isNotEmpty()) {
-            for (name in old.keys - parsed.map { it.file.name }.toSet()) forget(name)
+            for (name in old.keys - parsed.map { it.file.name }.toSet()) forget(old.getValue(name))
         }
         if (allLoaded) changed.forEach(::requestPreview)
         if (!loaded) {

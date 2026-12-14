@@ -15,12 +15,23 @@ dir=${file%/*}
 hash=$(sha256sum <"$file")
 hash=${hash%% *}
 grep -q '^strip "' "$file" || exit 1
+pause_check() {
+  touch "$HOME/checking"
+  for ((i=0; i<200; i++)); do
+    [[ -e "$HOME/resume" ]] && return 0
+    sleep 0.02
+  done
+  exit 1
+}
 case "$name" in
   oml-preview-*)
+    echo "$name" > "$HOME/preview-name"
+    if grep -q 'cancel-preview' "$file"; then pause_check; fi
     if grep -q 'conflict' "$file"; then echo 'strip "edited"' > "$dir/oml-dock.owl"; fi
     if grep -q 'changed' "$file"; then echo 'strip "modified"' > "$file"; fi
     ;;
   *)
+    if grep -q 'cancel-installed' "$file"; then pause_check; fi
     if grep -q 'second-edit' "$file"; then echo 'strip "edited after install"' > "$file"; exit 1; fi
     if grep -q 'second-failure' "$file"; then exit 1; fi
     ;;
@@ -100,4 +111,44 @@ test "$(cat "$dock")" = 'strip "edited"'
 echo 'strip "second-edit"' >candidate
 reject dock apply candidate
 test "$(cat "$dock")" = 'strip "edited after install"'
+for step in preview installed; do
+  rm -f checking resume
+  echo "strip \"cancel-$step\"" >candidate
+  bash "$script" dock apply candidate >stdout 2>stderr &
+  pid=$!
+  for ((i=0; i<200; i++)); do
+    [[ -e checking ]] && break
+    sleep 0.02
+  done
+  test -e checking
+  kill -TERM "$pid"
+  touch resume
+  rc=0
+  wait "$pid" || rc=$?
+  test "$rc" -eq 143
+  flock -w 5 "$dir" true
+  test "$(cat "$dock")" = 'strip "edited after install"'
+done
+printf '// heading\n /* a\n comment */ /**/ // another\nstrip "custom"\n' >candidate
+run dock apply candidate
+run dock apply "my file.owl"
+cmp "$dock" "my file.owl"
+run dock apply candidate
+run dock reset
+test ! -e "$dock"
+echo '/* header */ strip "custom"' >"$dock"
+run dock reset
+test ! -e "$dock"
+mv "$dir/.preview/oml-now.candidate.png" saved-now.png
+mkdir "$dir/.preview/oml-now.candidate.png"
+reject now preview candidate
+if grep -q 'unbound variable' stderr; then exit 1; fi
+for header in '/* strip "fake" */ widget "original"' '/* unfinished' '/* header */ stripExtra "original"'; do
+  echo "$header" >"$dock"
+  reject dock reset
+  reject dock apply candidate
+  test "$(cat "$dock")" = "$header"
+done
+grep -Eq '^oml-preview-now-omltmp-[a-zA-Z0-9]{10}\.owl$' preview-name
+test -z "$(find "$dir" -name '.oml-stage.*' -print -quit)"
 test -z "$(find "$dir" -name '*oml-preview-*' -print -quit)"

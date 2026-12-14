@@ -10,7 +10,7 @@ internal enum class PanelKind(val id: String) {
 }
 
 private val homePanelName = Regex("""oml-(dock|now|combined)(?:-p([1-9][0-9]{0,9}))?\.owl""")
-private val previewPanelName = Regex("""oml-preview-(dock|now|combined)-[a-zA-Z0-9_-]+\.owl""")
+private val previewPanelName = Regex("""oml-preview-(dock|now|combined)-omltmp-[a-zA-Z0-9]{10}\.owl""")
 
 internal fun isPanelPreview(name: String) = previewPanelName.matches(name)
 

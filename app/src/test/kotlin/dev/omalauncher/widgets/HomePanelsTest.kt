@@ -41,7 +41,11 @@ class HomePanelsTest {
             assertNull(file, homePanelKind(file))
         }
         assertEquals(PanelKind.DOCK, homePanelKind("oml-dock-p2147483647.owl"))
-        assertEquals(PanelKind.NOW, homePanelKind("oml-preview-now-123abC.owl"))
+        for (name in listOf("oml-preview-dock-backup.owl", "oml-preview-now-abcdefghij.owl", "oml-preview-dock-omltmp-title.owl")) {
+            assertFalse(isPanelPreview(name))
+            assertNull(homePanelKind(name))
+        }
+        assertEquals(PanelKind.NOW, homePanelKind("oml-preview-now-omltmp-123abC7890.owl"))
         assertEquals(PanelKind.COMBINED, homePanelKind("oml-combined.owl"))
     }
 

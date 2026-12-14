@@ -72,7 +72,7 @@ Replace `dock` with `now` or `combined` for the other panels. For example, `omal
 - `apply file.owl` checks the candidate under a temporary name, installs it and checks the installed file again. If the second check fails, the CLI restores the previous source unless a newer edit intervened. This does not undo external actions taken by the strip itself.
 - `reset` removes just the selected override file. Export its source before resetting if you may want it back. Removing an OWL file also clears that file's persisted data and private photo copies. The native dock, summary settings and original `strip.owl` remain intact.
 
-The override files are `oml-dock.owl`, `oml-now.owl` and `oml-combined.owl` in the widgets directory. A page file adds the number, for example `oml-now-p2.owl`. Leave `oml-preview-*` names to the launcher. Each command accepts `--help`.
+The override files are `oml-dock.owl`, `oml-now.owl` and `oml-combined.owl` in the widgets directory. A page file adds the number, for example `oml-now-p2.owl`. The launcher reserves `oml-preview-SLOT-omltmp-XXXXXXXXXX.owl` names for its temporary previews. Each command accepts `--help`.
 
 ## Which panels appear
 
