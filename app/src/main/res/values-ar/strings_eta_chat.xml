@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">انقطع الاتصال. راجع الإجراءات المنفذة قبل المتابعة.</string>
     <string name="eta_chat_incomplete_response">رد الخادم فارغ أو غير صالح. تحقق من عنوان API والنموذج.</string>
     <string name="eta_chat_large_response">الرد كبير جدًا. اطلب من النموذج تقسيم العمل إلى خطوات أصغر.</string>
+    <string name="eta_widgets_only">أدوات Android فقط</string>
+    <string name="eta_visual_local">يتلقى DeepSeek بيانات الألوان والتخطيط فقط. تبقى الصور على الجهاز.</string>
+    <string name="eta_share_frame">هل تريد مشاركة لقطة واحدة للشاشة الرئيسية مع مزوّد الذكاء الاصطناعي المحدد؟ قد تتضمن معلومات شخصية.</string>
 </resources>

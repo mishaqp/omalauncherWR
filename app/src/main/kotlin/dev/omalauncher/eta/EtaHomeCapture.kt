@@ -47,7 +47,7 @@ internal class EtaHomeCapture(private val context: Context) {
             window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
     } == true
 
-    suspend fun capture(origin: Activity): EtaAttachment.Image? = withContext(Dispatchers.Main.immediate) {
+    suspend fun capture(origin: Activity, current: () -> Boolean = { true }): EtaAttachment.Image? = withContext(Dispatchers.Main.immediate) {
         if (!origin.hasWindowFocus() || !captureLock.tryLock()) return@withContext null
         val task = origin.taskId
         try {
@@ -61,10 +61,10 @@ internal class EtaHomeCapture(private val context: Context) {
                 }
                 focused
             } ?: return@withContext null
-            if (!awaitFrame(window)) return@withContext null
+            if (!current() || !awaitFrame(window) || !current()) return@withContext null
             val image = copyFrame(window) ?: return@withContext null
             try {
-                withContext(Dispatchers.Default) { encode(image) }
+                if (current()) withContext(Dispatchers.Default) { encode(image) } else null
             } finally {
                 image.recycle()
             }

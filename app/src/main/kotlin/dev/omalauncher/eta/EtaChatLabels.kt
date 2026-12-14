@@ -30,9 +30,10 @@ internal fun EtaToolCard.activityOutput(): String? {
 internal fun EtaToolCard.activityLabel(): Int {
     when (name) {
         "webSearch" -> return R.string.eta_chat_tool_search
-        "imageView", "viewImage" -> return R.string.eta_activity_image
+        "imageView", "viewImage", "widget_gallery" -> return R.string.eta_activity_image
         "android_list_apps", "arch_list_apps" -> return R.string.eta_activity_apps
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
+        "home_capture" -> return R.string.eta_chat_live_capture
         "android_widgets" -> return R.string.android_widgets
         "launcher_state", "home_page" -> return R.string.eta_activity_launcher
     }

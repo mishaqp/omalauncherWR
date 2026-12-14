@@ -16,42 +16,80 @@ internal class LauncherEtaTools(
     private val context: Context,
     entry: EtaLaunchContext = EtaLaunchContext.Settings,
     private val canPresentWindows: () -> Boolean = { true },
+    private val captureHome: (suspend (Int) -> EtaAttachment.Image?)? = null,
 ) : EtaTools {
     private var entry = entry
     private val target get() = entry.target
     private var workspace: String? = null
     private val owl = EtaOwlTools(runtime, context, target)
     private val arch = EtaArchTools(runtime) { workspace }
-    private val grid = if (target == null) EtaHomePageTools(runtime) else null
+    private val grid = if (target == null) EtaHomePageTools(runtime, context) else null
     private val native = if (target == null) EtaAndroidWidgetTools(canPresentWindows,
         waitForWindow = { owner, plan -> runtime.nativeWidgets.awaitChatWindow(owner, plan, canPresentWindows) },
         run = { request, owner -> runtime.nativeWidgets.execute(request, owner, waitForSetup = true) }) else null
+    private var androidOnly = false
+    private var images = emptyList<EtaAttachment.Image>()
+    private var vision = false
+    private var captureDeclined = false
     private val modules = listOfNotNull(owl, arch, EtaAndroidAppTools(runtime, context), grid, native)
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
-    override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)
+    private val available = nativeSpecs() + modules.flatMap(EtaTools::specs) +
+        if (grid != null) visualHomeSpecs(captureHome != null) else emptyList()
+    private val androidSpecs by lazy { etaAndroidOnlySpecs(available) }
+    override val specs get() = if (androidOnly) androidSpecs else available
 
     suspend fun checkWorkspace(path: String): EtaWorkspaceCheck = arch.checkWorkspace(path)
 
-    fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?) {
+    fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?, photos: List<EtaAttachment.Image>,
+        acceptsImages: Boolean, onlyAndroid: Boolean) {
         require(value.target == target)
         entry = value
         workspace = selectedWorkspace
         arch.beginRequest()
-        grid?.beginRequest()
+        images = photos.map { it.copy(editSource = null) }
+        androidOnly = onlyAndroid
+        vision = acceptsImages
+        captureDeclined = false
+        grid?.beginRequest(images)
         owl.usePrompt(prompt)
     }
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
+        if (androidOnly && !etaAndroidOnlyAllows(name, arguments)) {
+            return@withContext etaError("Android widgets only. Use android_widgets, widget_gallery and home_page. Do not use OWL or Arch.")
+        }
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
             return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
         }
         when (name) {
+            "widget_gallery" -> if (grid == null) etaError("Use a general chat.") else try {
+                etaWidgetGallery(context, arguments, images, vision)
+            } catch (failure: IllegalArgumentException) {
+                etaError(failure.message ?: "Check provider_ids, reference and crop.")
+            }
+            "home_capture" -> capture(arguments)
             "launcher_state" -> if (arguments.length() == 0) launcherState() else etaError("launcher_state takes no arguments.")
             "arch_install_package" -> install(arguments)
             "arch_list_apps" -> listApps(arguments)
             "arch_open_app" -> openApp(arguments)
             else -> routed[name]?.execute(name, arguments) ?: etaError("Unknown Eta tool.")
         }
+    }
+
+    private suspend fun capture(arguments: JSONObject): EtaToolResult {
+        val page = arguments.opt("page") as? Int
+        if (grid == null || page == null || page <= 0 || !arguments.only("page") ||
+            !canPresentWindows() || page != runtime.widgets.activePage || captureDeclined) {
+            return etaError("Only a visible chat on the requested active grid can ask for one Home frame.")
+        }
+        val image = captureHome?.invoke(page)
+        if (image == null) {
+            captureDeclined = true
+            return etaError("Home frame unavailable or declined. Do not retry. Ask for a screenshot if needed.")
+        }
+        val output = withContext(Dispatchers.Default) { image.etaImageDetails() }
+        output.put("page", page).put("image_attached", vision)
+        return EtaToolResult(output.toString(), image = image.takeIf { vision })
     }
 
     private suspend fun launcherState(): EtaToolResult {

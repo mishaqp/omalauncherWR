@@ -22,9 +22,9 @@ import org.json.JSONObject
 private fun JSONObject.gridInt(key: String): Int =
     opt(key) as? Int ?: throw IllegalArgumentException("$key must be an integer.")
 
-internal fun etaPageDesign(initial: PageDesign, args: JSONObject): PageDesign {
-    require(args.only("action", "revision", "columns", "rows", "prompt", "dock", "now", "panels", "moves")) {
-        "Only grid size, bar visibility, panels and tile moves can be changed."
+internal fun etaPageDesign(initial: PageDesign, args: JSONObject, imageTokens: List<String> = emptyList()): PageDesign {
+    require(args.only("action", "revision", "columns", "rows", "prompt", "dock", "now", "panels", "moves", "wallpaper_image")) {
+        "Only grid size, bar visibility, wallpaper, panels and tile moves can be changed."
     }
     require(args.has("columns") == args.has("rows")) { "Set columns and rows together." }
     val table = initial.table().toMutableMap()
@@ -44,7 +44,11 @@ internal fun etaPageDesign(initial: PageDesign, args: JSONObject): PageDesign {
         require(mode is String && mode in PageDesign.panelModes) { "Choose one of ${PageDesign.panelModes}." }
         table["panels"] = mode
     }
-    return PageDesign.parse(table)
+    val design = PageDesign.parse(table)
+    if (!args.has("wallpaper_image")) return design
+    val index = args.gridInt("wallpaper_image")
+    require(index in 0..imageTokens.size) { "Select a current attachment image (1-based), or 0 to reset." }
+    return design.copy(wallpaper = if (index == 0) "" else imageTokens[index - 1])
 }
 
 private fun Tile.moved(cell: Cell): Tile = when (this) {
@@ -120,7 +124,7 @@ internal fun GridSnapshot.etaPageInfo(page: Int): JSONObject {
             .put("x", cell?.x ?: JSONObject.NULL).put("y", cell?.y ?: JSONObject.NULL)
             .put("w", cell?.w ?: JSONObject.NULL).put("h", cell?.h ?: JSONObject.NULL))
     }
-    return JSONObject().put("page", page).put("inherited", design.columns == null)
+    return JSONObject().put("page", page).put("inherited", design.columns == null).put("hasWallpaper", design.wallpaper.isNotEmpty())
         .put("columns", design.columns ?: columns).put("rows", design.rows ?: rows)
         .put("prompt", design.prompt ?: JSONObject.NULL).put("dock", design.dock ?: JSONObject.NULL)
         .put("now", design.now ?: JSONObject.NULL).put("panels", design.panels).put("tiles", entries)

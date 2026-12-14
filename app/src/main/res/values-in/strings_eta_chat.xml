@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Koneksi terputus. Periksa tindakan yang sudah selesai sebelum melanjutkan.</string>
     <string name="eta_chat_incomplete_response">Respons server kosong atau tidak valid. Periksa alamat API dan model.</string>
     <string name="eta_chat_large_response">Respons terlalu besar. Minta model membagi pekerjaan menjadi langkah yang lebih kecil.</string>
+    <string name="eta_widgets_only">Hanya widget Android</string>
+    <string name="eta_visual_local">DeepSeek hanya menerima data warna dan tata letak. Gambar tetap di perangkat ini.</string>
+    <string name="eta_share_frame">Bagikan satu tangkapan layar utama dengan penyedia AI pilihan? Gambar mungkin berisi data pribadi.</string>
 </resources>

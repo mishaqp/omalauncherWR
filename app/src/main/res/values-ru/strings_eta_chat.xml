@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Соединение прервалось. Перед продолжением проверьте, что уже сделано.</string>
     <string name="eta_chat_incomplete_response">Сервер прислал пустой или некорректный ответ. Проверьте адрес API и модель.</string>
     <string name="eta_chat_large_response">Ответ слишком большой. Попросите модель разбить работу на небольшие шаги.</string>
+    <string name="eta_widgets_only">Только Android-виджеты</string>
+    <string name="eta_visual_local">DeepSeek получит только данные о цветах и расположении элементов. Изображения останутся на телефоне.</string>
+    <string name="eta_share_frame">Отправить выбранному ИИ один снимок рабочего стола? На нём могут быть личные данные.</string>
 </resources>

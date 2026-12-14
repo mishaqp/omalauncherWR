@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">连接已中断。请先检查已完成的操作，再继续。</string>
     <string name="eta_chat_incomplete_response">服务器回复为空或无效。请检查 API 地址和模型。</string>
     <string name="eta_chat_large_response">回复过大。请让模型分成几个小步骤来完成任务。</string>
+    <string name="eta_widgets_only">仅使用 Android 小部件</string>
+    <string name="eta_visual_local">只向 DeepSeek 发送颜色和布局数据。图像保留在设备上。</string>
+    <string name="eta_share_frame">向所选 AI 提供商发送一张主屏幕截图吗？其中可能包含个人信息。</string>
 </resources>

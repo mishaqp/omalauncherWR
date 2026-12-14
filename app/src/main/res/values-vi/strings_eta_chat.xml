@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Đã mất kết nối. Hãy kiểm tra các thao tác đã hoàn tất trước khi tiếp tục.</string>
     <string name="eta_chat_incomplete_response">Máy chủ trả về phản hồi trống hoặc không hợp lệ. Hãy kiểm tra địa chỉ API và mô hình.</string>
     <string name="eta_chat_large_response">Phản hồi quá lớn. Hãy yêu cầu mô hình chia công việc thành các bước nhỏ hơn.</string>
+    <string name="eta_widgets_only">Chỉ tiện ích Android</string>
+    <string name="eta_visual_local">DeepSeek chỉ nhận dữ liệu màu sắc và bố cục. Hình ảnh vẫn ở trên thiết bị.</string>
+    <string name="eta_share_frame">Gửi một ảnh chụp màn hình chính cho nhà cung cấp AI đã chọn? Ảnh có thể chứa thông tin cá nhân.</string>
 </resources>

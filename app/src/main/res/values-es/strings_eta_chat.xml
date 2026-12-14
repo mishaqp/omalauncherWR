@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Se perdió la conexión. Revisa las acciones completadas antes de continuar.</string>
     <string name="eta_chat_incomplete_response">La respuesta del servidor está vacía o no es válida. Revisa la dirección de la API y el modelo.</string>
     <string name="eta_chat_large_response">La respuesta era demasiado grande. Pide al modelo que divida la tarea en pasos más pequeños.</string>
+    <string name="eta_widgets_only">Solo widgets de Android</string>
+    <string name="eta_visual_local">DeepSeek solo recibe datos de color y distribución. Las imágenes se quedan en el dispositivo.</string>
+    <string name="eta_share_frame">¿Compartir una captura de inicio con el proveedor de IA elegido? Puede contener datos personales.</string>
 </resources>

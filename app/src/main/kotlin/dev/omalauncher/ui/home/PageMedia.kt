@@ -79,7 +79,7 @@ private fun Context.pickWallpaper(uri: Uri): String {
     }
 }
 
-private suspend fun Context.pruneWallpapers(draft: String, picked: String) {
+internal suspend fun Context.pruneWallpapers(draft: String, picked: String) {
     val home = (applicationContext as? App)?.runtime?.widgets?.home ?: return
     val current = home.gridSnapshot() ?: return
     val undo = home.previousGrid(current)

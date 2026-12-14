@@ -1,13 +1,16 @@
 package dev.omalauncher.eta
 
+import android.content.Context
 import dev.omalauncher.Runtime
 import dev.omalauncher.appwidgets.WidgetDimensions
 import dev.omalauncher.theme.PageDesign
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.home.GridBounds
 import dev.omalauncher.ui.home.MeasuredGrid
+import dev.omalauncher.ui.home.PageWallpapers
 import dev.omalauncher.ui.home.homeBarsOn
 import dev.omalauncher.ui.home.onlyPageChanged
+import dev.omalauncher.ui.home.pruneWallpapers
 import dev.omalauncher.ui.home.tilesOn
 import dev.omalauncher.ui.settings.widgetDimensions
 import dev.omalauncher.ui.settings.widgetMinimums
@@ -18,6 +21,7 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.WidgetTile
 import dev.omalauncher.widgets.canCopyToPanel
 import dev.omalauncher.widgets.copyToPanel
+import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.widgets.showPanelWidget
 import java.nio.file.FileAlreadyExistsException
 import java.util.UUID
@@ -27,7 +31,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
+internal class EtaHomePageTools(private val runtime: Runtime, private val context: Context) : EtaTools {
     private val engine get() = runtime.widgets
     private var page: Int? = null
     private var inspection: Inspection? = null
@@ -47,7 +51,10 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
         val after: GridSnapshot, val bounds: GridBounds, val copy: Copy? = null, val id: String = UUID.randomUUID().toString(),
     )
 
-    fun beginRequest() {
+    private var images: List<EtaAttachment.Image> = emptyList()
+
+    fun beginRequest(attachments: List<EtaAttachment.Image>) {
+        images = attachments
         page = engine.activePage.takeIf { engine.layout.screen == Screen.MAIN && it > 0 }
         inspection = null
         proposal = null
@@ -56,12 +63,14 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
     override val specs = listOf(EtaToolSpec("home_page",
         "Edit the active main grid only. inspect lists anonymous tile IDs and a revision. preview with that revision computes a layout without saving. " +
             "Pass columns and rows together (0 rows = auto), optional bar visibility, panels mode and/or moves with zero-based x/y and optional w/h. " +
+            "For requested wallpaper on this page set wallpaper_image to a current image index (1-based), 0 resets to inherited. " +
             "For a separate preview of an OWL copy, pass only revision, widget_id and slot. Copies a local visual widget into a free page slot. " +
             "Review all positions including any reflow. Only for a requested change, apply the returned single-use plan. Inspect again after changes. " +
             "Existing shortcuts, folders and bindings stay on this page. Use android_widgets for Android widget additions or transfers.",
         JSONObject("""
         {"type":"object","additionalProperties":false,"required":["action"],"properties":{
           "action":{"type":"string","enum":["inspect","preview","apply"]},"revision":{"type":"string"},"plan":{"type":"string"},
+          "wallpaper_image":{"type":"integer","minimum":0,"maximum":2},
           "columns":{"type":"integer","minimum":4,"maximum":12},"rows":{"type":"integer","minimum":0,"maximum":20},
           "prompt":{"type":"boolean"},"now":{"type":"boolean"},"dock":{"type":"boolean"},
           "widget_id":{"type":"integer"},"slot":{"type":"string","enum":["now","dock","combined"]},
@@ -116,7 +125,7 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
                 else Inspection(before, measured, runtime.widgetMinimums(), runtime.widgetDimensions())
             inspection = current
             proposal = null
-            return before.etaPageInfo(number).put("revision", current.revision)
+            return before.etaPageInfo(number).put("revision", current.revision).put("image_count", images.size)
         }
         val current = requireNotNull(inspection) { "Inspect the page in this request first." }
         require(before == current.before && current.valid(number)) { "The page changed. Inspect it again." }
@@ -133,12 +142,13 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
                         .put("copy", copy.source.file.name).put("slot", copy.slot.id).put("panels", design.panels)
                         .put("preservesOriginal", true).put("changes", "A separate instance runs in the selected slot.")
                 }
-                val design = etaPageDesign(before.design(number), args)
+                val tokens = if (args.has("wallpaper_image")) images.map { sha256Hex(it.jpeg) } else emptyList()
+                val design = etaPageDesign(before.design(number), args, tokens)
                 val bounds = current.bounds(number, design)
                 val after = withContext(Dispatchers.Default) {
                     etaPlanHomePage(before, number, design, args, bounds, current.minimums, current.dimensions)
                 }
-                val info = after.etaPageInfo(number)
+                val info = after.etaPageInfo(number).putOpt("wallpaper_image", args.opt("wallpaper_image"))
                 if (before == after) return info.put("status", "unchanged")
                 require(before.onlyPageChanged(after, number)) { "Cannot change other pages." }
                 val next = Proposal(after, bounds)
@@ -162,12 +172,21 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
                     return JSONObject().put("page", number).put("status", "saved").put("file", copy.slot.file(number))
                         .put("render", "pending").put("undo", "Remove the copy in the page editor")
                 }
+                val wallpaper = next.after.design(number).wallpaper
+                val changed = wallpaper != before.design(number).wallpaper
+                if (changed && wallpaper.isNotEmpty()) {
+                    val image = requireNotNull(images.firstOrNull { sha256Hex(it.jpeg) == wallpaper })
+                    val token = withContext(Dispatchers.IO) { PageWallpapers.save(context.filesDir) { it.write(image.jpeg) } }
+                    require(token == wallpaper) { "The attachment changed. Inspect again." }
+                }
                 val saved = home.commitGrid(before, next.after, undo = false) {
                     job.ensureActive()
                     current.valid(number) && current.bounds(number, next.after.design(number)) == next.bounds
                 }
                 require(saved) { "Page not saved. Inspect the live grid before trying again." }
+                if (changed) context.pruneWallpapers(before.design(number).wallpaper, wallpaper)
                 return JSONObject().put("page", number).put("status", "saved").put("undo", "Page editor")
+                    .put("hasWallpaper", wallpaper.isNotEmpty())
             }
             else -> throw IllegalArgumentException("Use inspect, preview or apply.")
         }

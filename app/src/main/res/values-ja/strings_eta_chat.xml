@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">接続が切れました。続行する前に完了した操作を確認してください。</string>
     <string name="eta_chat_incomplete_response">サーバーの応答が空か無効です。API アドレスとモデルを確認してください。</string>
     <string name="eta_chat_large_response">応答が大きすぎます。作業を細かく分けるようモデルに依頼してください。</string>
+    <string name="eta_widgets_only">Android ウィジェットのみ</string>
+    <string name="eta_visual_local">DeepSeek には色と配置の情報だけを送信します。画像は端末に残ります。</string>
+    <string name="eta_share_frame">選択した AI プロバイダにホーム画面の画像を1枚送信しますか？個人情報が含まれる場合があります。</string>
 </resources>

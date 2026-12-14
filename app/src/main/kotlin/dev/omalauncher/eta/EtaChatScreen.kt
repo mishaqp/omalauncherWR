@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -234,7 +235,7 @@ internal fun EtaChatScreen(
         if (headerFits || moreOpen) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxWidth().then(mainSemantics).background(fade)) {
             EtaTopBarChatHeader(title, model.focusName, connection, canNavigate,
                 onHistory = { paneOpen = true }, onNew = newChat, onMore = { moreOpen = true },
-                onFocus = if (canEditSettings) ({ focusOpen = true }) else null,
+                onFocus = if (canEditSettings && !model.androidOnly) ({ focusOpen = true }) else null,
                 moreMenu = {
                     if (moreOpen) EtaChatMoreMenu(model, canNavigate, startScreen,
                         onDismiss = { moreOpen = false }, onActions = { workPanel = EtaWorkPanel.Actions },
@@ -280,16 +281,30 @@ internal fun EtaChatScreen(
         }
     }
 
+    model.pendingCapture?.let { request ->
+        val activity = LocalActivity.current
+        EtaMobileSheet(stringResource(R.string.eta_chat_live_capture), onClose = { request.complete(null) }) {
+            EtaText(stringResource(if (model.localImageAnalysis) R.string.eta_visual_local else R.string.eta_share_frame),
+                Modifier.padding(14.dp), size = 15)
+            EtaActionRow(stringResource(R.string.eta_chat_live_capture_still), EtaIcon.Frame,
+                prominent = true, enabled = activity != null) { request.complete(activity) }
+            EtaActionRow(stringResource(R.string.files_cancel), EtaIcon.Close) { request.complete(null) }
+        }
+    }
+
     EtaAttachmentPicker(
         visible = attachmentOpen && model.canEditAttachments,
         sessionId = sessionId,
-        visionAvailable = model.supportsImages,
+        visionAvailable = model.canAttachImages,
+        localAnalysis = model.localImageAnalysis,
+        androidOnly = model.androidOnly.takeIf { model.consoleAgent == null && model.focusTarget == null },
+        onAndroidOnly = model::toggleAndroidOnly.takeIf { canEditSettings && model.queuedMessage == null },
         archAvailable = model.archAvailable,
         archDirectory = model.workspace ?: EtaWorkspace.HOME,
         listArch = model::listArchAttachments,
         onPick = model::addAttachments,
         onArch = model::addArchAttachment,
-        onLiveCapture = onLiveCapture.takeIf { canEditSettings },
+        onLiveCapture = onLiveCapture.takeIf { model.canEditAttachments && model.pendingCapture == null },
         onSaveDraft = model::saveDraft,
         onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
         onForgetRecent = (model::forgetReference).takeIf { canEditSettings && model.referenceImages.isNotEmpty() },

@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Connessione interrotta. Verifica le azioni completate prima di continuare.</string>
     <string name="eta_chat_incomplete_response">Risposta del server vuota o non valida. Controlla l’indirizzo API e il modello.</string>
     <string name="eta_chat_large_response">Risposta troppo lunga. Chiedi al modello di suddividere il lavoro in passaggi più brevi.</string>
+    <string name="eta_widgets_only">Solo widget Android</string>
+    <string name="eta_visual_local">DeepSeek riceve solo dati su colori e disposizione. Le immagini restano sul dispositivo.</string>
+    <string name="eta_share_frame">Inviare una schermata della Home al fornitore IA scelto? Potrebbe contenere dati personali.</string>
 </resources>

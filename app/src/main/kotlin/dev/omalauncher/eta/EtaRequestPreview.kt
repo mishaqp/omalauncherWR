@@ -36,7 +36,7 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
     val references = remember(model.referenceImages) { model.referenceImages.associateBy(EtaAttachment.Image::name) }
     val imageIncluded = files.items.any { it is EtaAttachment.Image }
     val issue = model.requestFilesNotice(files)
-    val canEditImages = model.canEditAttachments && model.supportsImages
+    val canEditImages = model.canEditAttachments && model.canAttachImages
     val canRefreshOptions = model.canChooseOptions && model.archAvailable
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
     var notes by remember(model.sessionId, model.projectWorkspace) { mutableStateOf<String?>(null) }
@@ -101,6 +101,9 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
                 val saved = files.includesReference && index >= model.attachments.size
                 EtaRequestFileRow(file.name, stringResource(if (saved) R.string.eta_request_reused_image else type),
                     image = file as? EtaAttachment.Image, onOpen = { opened = it })
+            }
+            if (imageIncluded && model.localImageAnalysis) item {
+                EtaText(stringResource(R.string.eta_visual_local), size = 13, color = colors.secondary)
             }
             if (issue != null || imageIncluded && model.requestImageSupport == null && model.configured) item {
                 val label = issue ?: R.string.eta_request_vision_unverified

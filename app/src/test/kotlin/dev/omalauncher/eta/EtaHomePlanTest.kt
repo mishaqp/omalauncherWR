@@ -41,6 +41,28 @@ class EtaHomePlanTest {
         etaPlanHomePage(before, page, etaPageDesign(before.design(page), args), args, bounds,
             mapOf(owl.file to (2 to 2)), if (known) sizes else emptyMap())
 
+    @Test fun inspectReportsTheLocalWallpaperWithoutExposingTheTokenAndResetPreservesThePage() {
+        val info = before.etaPageInfo(1)
+        assertTrue(info.getBoolean("hasWallpaper"))
+        assertFalse(info.toString().contains(style.wallpaper))
+        val reset = etaPageDesign(style, JSONObject().put("wallpaper_image", 0))
+        assertEquals(style.copy(wallpaper = ""), reset)
+        assertTrue(runCatching { etaPageDesign(style, JSONObject().put("wallpaper_image", "/sdcard/foo.png")) }.isFailure)
+        assertTrue(runCatching { etaPageDesign(style, JSONObject().put("wallpaper_image", 1)) }.isFailure)
+    }
+
+    @Test fun applyingTheSecondPhotoOnlyUpdatesTheRequestedBackground() {
+        val token = "b".repeat(64)
+        val change = JSONObject().put("wallpaper_image", 2)
+        val design = etaPageDesign(style, change, listOf("c".repeat(64), token))
+        val after = etaPlanHomePage(before, 1, design, change, bounds, mapOf(owl.file to (2 to 2)), sizes)
+        assertEquals(style.copy(wallpaper = token), after.design(1))
+        assertTrue(before.onlyPageChanged(after, 1))
+        assertEquals(before.tilesOn(1), after.tilesOn(1))
+        assertThrows(IllegalArgumentException::class.java) { etaPageDesign(style, change, listOf(token)) }
+        assertThrows(IllegalArgumentException::class.java) { etaPageDesign(style, JSONObject().put("wallpaper", token)) }
+    }
+
     @Test fun compactsClockAndBatteryWithTwoRowsOfShortcutsWithoutTouchingOtherPages() {
         val clock = WidgetTile("clock.owl", Cell(0, 0, 4, 2))
         val power = WidgetTile("battery.owl", Cell(4, 0, 3, 2))

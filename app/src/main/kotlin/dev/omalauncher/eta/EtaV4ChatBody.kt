@@ -77,7 +77,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val pendingRequest = activeRequest.takeIf { model.running || approval != null || onReviewRecovery != null }
     val reportRows = remember(rows, visibleMessages, pendingRequest) { etaAnswerReportRows(rows, visibleMessages, pendingRequest) }
     val relocatedRequests = remember(reportRows) { reportRows.values.mapTo(HashSet()) { it.messageIndex } }
-    val canEditImages = model.canEditAttachments && model.supportsImages
+    val canEditImages = model.canEditAttachments && model.canAttachImages
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val dragging by state.interactionSource.collectIsDraggedAsState()

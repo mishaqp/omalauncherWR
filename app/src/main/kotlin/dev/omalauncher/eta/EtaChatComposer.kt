@@ -68,17 +68,17 @@ internal fun EtaAgentChatInputBar(
     val queued = model.queuedMessage
     val queueTitle = etaQueueTitle(model.queuedSending, model.queuedNeedsReview, model.queuedWaitingForNetwork)
     var reviewQueue by remember(model.sessionId, queued?.id) { mutableStateOf(false) }
-    val showScreen = model.designer.draft != null || model.designer.stage != null || model.designer.installed != null || model.designer.failed ||
-        (model.historyTarget == null && model.focusTarget == null && model.attachments.singleOrNull() is EtaAttachment.Image)
+    val showScreen = !model.androidOnly && (model.designer.draft != null || model.designer.stage != null || model.designer.installed != null || model.designer.failed ||
+        (model.historyTarget == null && model.focusTarget == null && model.supportsImages && model.attachments.singleOrNull() is EtaAttachment.Image))
     var reviewScreen by remember(model.sessionId, showScreen) { mutableStateOf(false) }
     val editing = focused || expanded
     val importing = model.importingAttachment
     val canInput = model.canEditAttachments
     val canAttach = model.canEditAttachments
-    val canEditImages = canAttach && model.supportsImages
+    val canEditImages = canAttach && model.canAttachImages
     val hasAttachments = model.attachments.isNotEmpty()
     val reuseReference = model.willReuseReference
-    val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
+    val clarify = !hasAttachments && model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
     val showAttachmentNotice = etaShowNextDraftNotice(model.running, hasAttachments || reuseReference, clarify, model.canQueueMessage)
     val run = model.telemetry
     var detailsExpanded by remember(model.sessionId, run?.began) { mutableStateOf(false) }
@@ -144,6 +144,9 @@ internal fun EtaAgentChatInputBar(
                         EtaActivityPanel(model.cards)
                         run?.let { EtaRunMetrics(it) }
                     }
+                }
+                if (model.localImageAnalysis && model.attachments.any { it is EtaAttachment.Image }) {
+                    EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 9.dp), size = 12, color = colors.secondary)
                 }
                 if (queued != null) {
                     EtaActionRow(stringResource(queueTitle), EtaIcon.Clock) {
@@ -238,7 +241,7 @@ internal fun EtaAgentChatInputBar(
                     EtaText(stringResource(R.string.eta_access_checking),
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
                 } else if (!model.running) EtaModelControl(model, Modifier.weight(1f), onConfigure)
-                if (editing && !compact && !model.checkingAccess && model.supportsImages && !model.running && !compacting) {
+                if (editing && !compact && !model.checkingAccess && model.canAttachImages && !compacting) {
                     EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
                 }
                 val compactSteer = compact && clarify && model.draft.isNotBlank()
@@ -310,7 +313,9 @@ private fun EtaComposerWorkStatus(
 private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean) {
     if (model.running) {
         EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = !clarify, onClick = model::cancel)
-        if (clarify && model.draft.isNotBlank()) {
+        if (model.canQueueMessage && model.attachments.isNotEmpty()) {
+            EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_queue_add), canInput, primary = true, onClick = model::queueMessage)
+        } else if (clarify && model.draft.isNotBlank()) {
             EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_console_steer), canInput && model.canSteer, primary = true, onClick = model::steer)
         }
     } else {

@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">The connection dropped. Check completed actions before continuing.</string>
     <string name="eta_chat_incomplete_response">The server returned an empty or invalid reply. Check the API address and model.</string>
     <string name="eta_chat_large_response">The reply was too large. Ask the model to split the work into smaller steps.</string>
+    <string name="eta_widgets_only">Android widgets only</string>
+    <string name="eta_visual_local">Only color and layout measurements go to DeepSeek. Images stay on this device.</string>
+    <string name="eta_share_frame">Share one current Home screen image with the selected AI provider? It may contain personal information.</string>
 </resources>

@@ -433,4 +433,7 @@
     <string name="eta_chat_stream_lost">Die Verbindung wurde unterbrochen. Prüfe vor dem Fortfahren die erledigten Schritte.</string>
     <string name="eta_chat_incomplete_response">Die Serverantwort war leer oder ungültig. Prüfe die API-Adresse und das Modell.</string>
     <string name="eta_chat_large_response">Die Antwort war zu groß. Bitte das Modell, die Arbeit in kleinere Schritte aufzuteilen.</string>
+    <string name="eta_widgets_only">nur android-widgets</string>
+    <string name="eta_visual_local">deepseek erhält nur farb- und layoutdaten. bilder bleiben auf diesem gerät.</string>
+    <string name="eta_share_frame">ein bild des aktuellen startbildschirms mit dem gewählten ki-anbieter teilen? es kann persönliche daten enthalten.</string>
 </resources>
