@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -265,6 +266,10 @@ private fun DesktopScreen(
     val side = homeSide()
     SideEffect { runtime.widgets.stripSide = side }
     val railShown = side != null && !panelShown
+    val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
+    if (needsPromptDrawer(showAtHome, panelShown, state.promptRequest)) {
+        LaunchedEffect(state) { state.open() }
+    }
     if (side != null && railShown && !runtime.terminals.typing) {
         if (runtime.hasNowBar) {
             val width = sideWidth(runtime)
@@ -327,7 +332,11 @@ private fun DesktopScreen(
                             else RecentStrip(runtime, strip, home = state.homeEntry)
                         }
                     }
-                    PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                    if (showPromptBar(showAtHome, panelShown)) {
+                        PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                    } else if (runtime.hasHomeStrip || runtime.hasNowBar) {
+                        Spacer(Modifier.height(EdgeGap))
+                    }
                 }
             }
         }

@@ -107,6 +107,18 @@ enum class PromptRequest { Type, Send, Listen, Release }
 
 val PromptBarHeight = 48.dp
 
+internal fun showPromptBar(showAtHome: Boolean, drawerShown: Boolean) = showAtHome || drawerShown
+
+internal fun needsPromptDrawer(showAtHome: Boolean, drawerShown: Boolean, request: PromptRequest?) =
+    !showPromptBar(showAtHome, drawerShown) && request == PromptRequest.Type
+
+internal fun homePromptSpace(showAtHome: Boolean, hasStrip: Boolean, edge: Int, gap: Int, height: Int, measured: Int): Int =
+    when {
+        !showAtHome -> if (hasStrip) edge else 0
+        measured > 0 -> measured
+        else -> edge + gap + height
+    }
+
 internal class PromptStyle(style: Style, palette: ThemePalette) {
     val foreground = palette.resolve(style[Style.PROMPT_FOREGROUND], palette.foreground)
     val muted = palette.resolve(style[Style.PROMPT_MUTED], palette.muted)

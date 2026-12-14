@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.theme.Style
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.EdgeGap
@@ -206,8 +207,10 @@ private val TWO_PAGES_MIN_WIDTH = 320.dp
 internal fun sideWidth(runtime: Runtime): Dp {
     val strip = homeStripRoom(runtime, vertical = true)
     return with(LocalDensity.current) {
-        val gap = HomeGap.roundToPx()
-        ((if (runtime.hasHomeStrip) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
+        val hasStrip = runtime.hasHomeStrip
+        val prompt = homePromptSpace(LauncherStyle.style[Style.SHOW_HOME_PROMPT], hasStrip, EdgeGap.roundToPx(),
+            if (hasStrip) HomeGap.roundToPx() else 0, PromptBarHeight.roundToPx(), 0)
+        (strip.roundToPx() + prompt).toDp()
     }
 }
 
@@ -219,11 +222,13 @@ internal fun SideRail(
     side: HomeSide,
     modifier: Modifier = Modifier,
 ) {
+    val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
+    if (!showAtHome && !runtime.hasHomeStrip) return
     Row(
         modifier.fillMaxHeight().padding(vertical = EdgeGap),
         horizontalArrangement = if (side == HomeSide.Left) Arrangement.Start else Arrangement.End,
     ) {
-        val alone = runtime.widgets.customBars.dock == null && !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val alone = showAtHome && runtime.widgets.customBars.dock == null && !runtime.dockActive && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
         val strip = @Composable {
             if (runtime.useNativeDock) {
                 FavoriteDock(runtime, state, Modifier.focusRequester(state.stripEntry).focusGroup(), vertical = true)
@@ -239,13 +244,17 @@ internal fun SideRail(
         }
         if (side == HomeSide.Left) {
             Spacer(Modifier.width(EdgeGap))
-            PromptRail(runtime, state, side, alone)
-            Spacer(Modifier.width(HomeGap))
+            if (showAtHome) {
+                PromptRail(runtime, state, side, alone)
+                Spacer(Modifier.width(HomeGap))
+            }
             strip()
         } else {
             strip()
-            Spacer(Modifier.width(HomeGap))
-            PromptRail(runtime, state, side, alone)
+            if (showAtHome) {
+                Spacer(Modifier.width(HomeGap))
+                PromptRail(runtime, state, side, alone)
+            }
             Spacer(Modifier.width(EdgeGap))
         }
     }

@@ -377,7 +377,11 @@ fun HomeScreen(
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
     val sideRoom = sideWidth(runtime)
-    val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
+    val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
+    val barRoom = with(density) {
+        homePromptSpace(showAtHome, runtime.hasHomeStrip || runtime.hasNowBar, EdgeGap.roundToPx(),
+            HomeGap.roundToPx(), PromptBarHeight.roundToPx(), state.barHeight)
+    }
     LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }
     Box(
         modifier
@@ -433,12 +437,12 @@ fun HomeScreen(
                     left = bars.getLeft(density, direction) + if (side == HomeSide.Left) sideRoom.roundToPx() else 0,
                     top = bars.getTop(density),
                     right = bars.getRight(density, direction) + if (side == HomeSide.Right) sideRoom.roundToPx() else 0,
-                    bottom = bars.getBottom(density) + if (side != null) 0 else barRoom.roundToPx(),
+                    bottom = bars.getBottom(density) + if (side != null) 0 else barRoom,
                 )
             }
         val doubleTapChoice = runtime.gestures.doubleTap
         fun focusStrip() = !faceShowing && !terminals.typing && !state.homeOverlay &&
-            (side != null || runtime.hasHomeStrip) && state.stripEntry.requestFocus()
+            state.drawer.value <= 0.01f && (side != null && showAtHome || runtime.hasHomeStrip) && state.stripEntry.requestFocus()
         val doubleTap = remember(runtime, state, doubleTapChoice) { runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) } }
         LeftToRight {
         HomeGrid(

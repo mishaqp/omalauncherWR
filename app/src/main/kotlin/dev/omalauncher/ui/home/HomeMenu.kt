@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.EtaEntryOrigin
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlCommand
 import kotlinx.coroutines.launch
@@ -116,6 +117,12 @@ fun HomeMenu(
             MenuItem(stringResource(R.string.studio_menu)) {
                 state.homeMenuOpen = false
                 state.studio = StudioRequest(StudioTarget(engine.layout.screen, face.key))
+            }
+        }
+        if (!runtime.style.style[Style.SHOW_HOME_PROMPT] && !state.faceShowing) {
+            MenuItem(stringResource(R.string.gestures_app_drawer)) {
+                state.homeMenuOpen = false
+                state.open()
             }
         }
         MenuItem(stringResource(R.string.android_widgets)) {
