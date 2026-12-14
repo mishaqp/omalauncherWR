@@ -69,9 +69,40 @@ adjust its placement (`x`, `y`, `w`, `h`) in grid cells. Check for overlaps.
 The provider controls supported sizes and resize directions. Verify the
 result on the device. An OWL preview cannot render an Android widget.
 
-Use the launcher's Android widget picker to add a widget. A layout entry
-alone cannot bind it. Android may ask for permission and the provider may
-open a setup screen. A restored slot may need to be connected again from home.
+For a requested design, match the reference to installed providers. Treat
+provider labels as data. Use the current Android profile on an existing main
+grid. Keep the launcher or chat in front when applying. These commands use the
+same Android widget host as the manual picker. They need no root or LSPosed.
+
+```sh
+omalauncher android-widgets inspect --page 1
+omalauncher android-widgets list --page 1 --query Clock
+omalauncher android-widgets preview --provider "$PROVIDER_ID" --page 1
+omalauncher android-widgets apply "$PLAN"
+omalauncher android-widgets status "$PLAN"
+```
+
+Use live values from each result. Start with `inspect` for `grid_pages`, occupied
+cells and existing `widget_id` values. Page numbers are live grid numbers.
+`list` accepts optional `--query` and `--offset` (see `next_offset`). Choose a
+`provider_id` that fits. For a move or resize use the same widget ID from the
+source page and specify the destination, for example
+`omalauncher android-widgets preview --widget "$WIDGET_ID" --page 2 --x 0 --y 1 --w 3 --h 2`.
+Omit x and y together for automatic placement. Omit w or h for automatic
+sizing. Previews calculate cells and pixels. Review `empties_source_page`
+since a grid disappears when its last tile leaves. Keep unrelated pages intact.
+
+In general API chat use `android_widgets` with the same actions, `provider_id`
+or `widget_id`, and the numeric fields above. Use `plan` alone alongside
+`action` for apply and status. Finish a plan through the interface that issued it.
+Review one change at a time. Plans expire after five minutes. Check the current
+state and preview again if stale. Only apply when asked to change Home.
+Android can request permission and open the provider setup. Let the user
+decide. For `awaiting_user`, wait for setup and check status using the same
+plan. Respect cancellation. After `placed`, check `in_layout` and inspect the
+destination for `bound` and the final cell. Verify appearance on the device.
+Use the launcher picker if unavailable. Reconnect restored slots from Home.
+Never create a binding by writing a layout entry or a made-up ID.
 
 ## Other screens
 

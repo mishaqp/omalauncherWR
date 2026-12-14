@@ -218,6 +218,7 @@ internal fun editGridPageCommand(agentBin: String, page: Int, addWidget: Boolean
             "Check ~/.config/omalauncher/home/layout.toml and ~/.config/omalauncher/style/style.toml. " +
             "$mapping " +
             "Preserve other pages, global preferences, app identities, folders and Android widget bindings. " +
-            "Do not replace this grid with a face. Use the launcher picker for new Android bindings. $task",
+            "Do not replace this grid with a face. For requested Android widgets use omalauncher android-widgets inspect, " +
+            "list, preview, apply and status following docs/home.md. Respect system approval and setup. $task",
     )
 }

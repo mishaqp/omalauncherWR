@@ -72,6 +72,7 @@ internal fun etaApiToolCategory(name: String, arguments: JSONObject? = null, cwd
         "arch_install_package" -> EtaToolClassification(EtaToolCategory.Install)
         "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
         "imageView", "viewImage" -> EtaToolClassification(EtaToolCategory.Preview)
+        "android_widgets" -> EtaToolClassification(widgetCategory(arguments.field("action")))
         "home_page" -> EtaToolClassification(when (arguments.field("action")) {
             "inspect" -> EtaToolCategory.Read
             "preview" -> EtaToolCategory.Preview
@@ -142,6 +143,12 @@ internal fun etaCodexToolCategory(item: JSONObject, cwd: String? = null, command
     return EtaToolClassification(category, parts.flatMap { it.readKeys }.distinct().take(MAX_ACTIONS))
 }
 
+private fun widgetCategory(action: String?) = when (action) {
+    "list", "inspect", "status" -> EtaToolCategory.Read
+    "preview" -> EtaToolCategory.Preview
+    else -> EtaToolCategory.Write
+}
+
 private fun commandCategory(command: String?, cwd: String?): EtaToolClassification {
     val unknown = EtaToolClassification(EtaToolCategory.Command)
     if (command == null || command.length > 16_384) return unknown
@@ -151,6 +158,7 @@ private fun commandCategory(command: String?, cwd: String?): EtaToolClassificati
     val tool = words.firstOrNull()?.substringAfterLast('/') ?: return unknown
     val args = words.drop(1)
     val category = when (tool) {
+        "omalauncher", "phone" -> if (args.firstOrNull() == "android-widgets") widgetCategory(args.getOrNull(1)) else EtaToolCategory.Command
         "cat", "bat", "nl", "less", "more" -> return read(args.filterNot { it.startsWith('-') }, cwd)
         "head", "tail" -> {
             val offset = when (args.firstOrNull()) {

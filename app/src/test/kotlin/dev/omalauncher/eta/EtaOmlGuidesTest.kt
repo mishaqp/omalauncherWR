@@ -62,6 +62,18 @@ class EtaOmlGuidesTest {
         assertTrue("Android widgets" in etaScreenGuide(""))
     }
 
+    @Test fun guidesGiveTheNativeWidgetRouteAndRequireLiveVerification() {
+        val api = etaApiSystemPrompt(BuildLimits(readsTexts = false, readsCallLog = false))
+        for (term in listOf("android_widgets", "provider_id", "widget_id", "awaiting_user", "in_layout", "bound")) {
+            assertTrue(term, term in api)
+        }
+        for (guide in listOf(ETA_CLI_BRIDGE, ETA_CODEX_INSTRUCTIONS, widgets.resolve("docs/home.md").readText())) {
+            for (term in listOf("omalauncher android-widgets", "--provider", "--widget", "status", "awaiting_user")) {
+                assertTrue(term, term in guide)
+            }
+        }
+    }
+
     @Test fun wholePageGuidanceUsesMeasuredCellsAndKeepsTheNativeEditorInApiChats() {
         val api = etaApiSystemPrompt(BuildLimits(readsTexts = false, readsCallLog = false))
         for (text in listOf(api, ETA_CLI_BRIDGE, ETA_CODEX_INSTRUCTIONS)) {

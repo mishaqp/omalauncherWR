@@ -58,7 +58,7 @@ internal class EtaHomePageTools(private val runtime: Runtime) : EtaTools {
             "Pass columns and rows together (0 rows = auto), optional bar visibility, panels mode and/or moves with zero-based x/y and optional w/h. " +
             "For a separate preview of an OWL copy, pass only revision, widget_id and slot. Copies a local visual widget into a free page slot. " +
             "Review all positions including any reflow. Only for a requested change, apply the returned single-use plan. Inspect again after changes. " +
-            "Existing shortcuts, folders and bindings stay on this page. Use the launcher to add Android widgets.",
+            "Existing shortcuts, folders and bindings stay on this page. Use android_widgets for Android widget additions or transfers.",
         JSONObject("""
         {"type":"object","additionalProperties":false,"required":["action"],"properties":{
           "action":{"type":"string","enum":["inspect","preview","apply"]},"revision":{"type":"string"},"plan":{"type":"string"},

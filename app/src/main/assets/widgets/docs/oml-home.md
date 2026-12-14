@@ -31,7 +31,7 @@ user's language. Avoid duplicating information across widgets and the summary.
 | Request | Where to work |
 |---|---|
 | An independent full-screen design | An OWL [face](faces.md) draws its own layout. Keep the existing pages and wallpaper unless the user asks to change them. |
-| A page mixing shortcuts, OWL tiles and Android widgets | Use a [grid](home.md). Move or resize existing widgets in the saved layout. Adding or connecting Android widgets uses the launcher and may require user input. |
+| A page mixing shortcuts, OWL tiles and Android widgets | On a [grid](home.md), use `android_widgets` when offered or `omalauncher android-widgets` in Arch. Inspect, list, preview, apply and verify after any system setup. |
 | The native favorites dock | See [dock appearance](oml-icons.md) for presets, spacing, colors and per-page overrides. |
 | A custom app row, summary, or both | Use [OML bars](oml-panels.md) with `dock`, `now` or `combined`. Use a `strip` or copy a `widget` with `--widget`. A [panel](panels.md) opens by gesture. |
 | Grid spacing, icon size, labels, shape or package PNG | See [grid and icons](oml-icons.md). Native styles apply by area. A PNG override applies to every profile of the package. |
