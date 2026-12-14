@@ -83,6 +83,8 @@ private fun EditGridPage(
     val expected = remember { engine.itemsOn(page) }
     val scope = rememberCoroutineScope()
     val label = gridLabels(runtime, before)
+    val owlTitle = stringResource(R.string.page_add_owl)
+    val agentTitle = stringResource(R.string.page_edit_ai)
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
     var design by remember { mutableStateOf(initial) }
     var tiles by remember { mutableStateOf(original) }
@@ -162,7 +164,7 @@ private fun EditGridPage(
     }
     fun agent(widget: Boolean) = leave {
         if (linux) {
-            val title = context.getString(if (widget) R.string.page_add_owl else R.string.page_edit_ai)
+            val title = if (widget) owlTitle else agentTitle
             state.withAgent(runtime, title) { editGridPageCommand(it, page, widget, before) }
         } else state.show(SettingsPage.Linux)
     }
@@ -198,6 +200,7 @@ private fun EditGridPage(
                     }
                 }
             }
+            BasicText(stringResource(R.string.page_customize), style = Mono.copy(fontSize = TextSize.Item))
             PageGridOptions(before, design) { design = it }
             when {
                 loading -> BasicText(stringResource(R.string.grid_reflow_loading), style = Mono)
@@ -228,9 +231,9 @@ private fun EditGridPage(
             } else {
                 FlowRow {
                     BracketAction(stringResource(R.string.page_add_android), Palette.accent) { leave { state.pickingWidgetPage = page } }
-                    BracketAction(stringResource(R.string.page_add_owl), Palette.accent) { leave { state.onSettings(SettingsPage.Store, page) } }
+                    BracketAction(owlTitle, Palette.accent) { leave { state.onSettings(SettingsPage.Store, page) } }
                     BracketAction(createWithLabel(runtime.agents.default?.name), Palette.accent) { agent(true) }
-                    BracketAction(stringResource(R.string.page_edit_ai), Palette.accent) { agent(false) }
+                    BracketAction(agentTitle, Palette.accent) { agent(false) }
                 }
                 BasicText(stringResource(R.string.page_widget_hint), style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted))
                 FlowRow {
