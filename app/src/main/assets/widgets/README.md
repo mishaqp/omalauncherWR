@@ -1,12 +1,19 @@
 # Home-screen widgets and apps
 
-Each `*.owl` file in this folder is a widget on the Android home screen,
-written in OWL, a small declarative language in the spirit of QML. Its first
-word says what it is: `widget "name" { }` is a home-screen tile, `face "name" { }` a face, a whole home page
-left of your first one (docs/faces.md), and `app "name" { }` an app in the app drawer that opens full screen
-(docs/apps.md). `panel "name" { }` is a view a swipe on home opens (docs/panels.md), and `keybar "name" { }` the terminal key bar
-over the keyboard while typing in a terminal (docs/keybar.md), and `strip "name" { }` a home bar (docs/strip.md and docs/oml-panels.md). Everything here and in docs/ is about widgets unless it says otherwise; the others are written
-the same way. Save a file and it appears within a second. Then run `owl-check <file>`:
+For an OML home screen, start with [docs/oml-home.md](docs/oml-home.md).
+It covers the grid, Android widgets, OWL pages, bars and icons.
+
+Each `*.owl` file here uses OWL, a small declarative language in the spirit of QML.
+The first word identifies the kind of file.
+
+- `widget "name" { }` draws a home-screen tile. A `face "name" { }` fills a page (docs/faces.md).
+- `app "name" { }` opens a full-screen app from the drawer (docs/apps.md).
+- `panel "name" { }` opens a view by gesture (docs/panels.md).
+- `keybar "name" { }` draws the terminal key bar (docs/keybar.md).
+- `strip "name" { }` draws a home bar (docs/strip.md and docs/oml-panels.md).
+
+Saving a widget here can run its sources. Review the code first. After saving a trusted
+widget, check the result with `owl-check <file>`.
 
 ```
 $ owl-check 50-memory.owl
@@ -29,12 +36,11 @@ you're done, since that's the tile on the user's home. Terminal and Browser tile
 aren't installed: owl-check says why. Errors also
 go to `.errors/<file>.txt`, and the tile shows them.
 
-Widgets sit on a grid of roughly square cells, 6 columns by default (a phone
-has about 12 rows), bordered like Omarchy windows and colored by the current
-Omarchy theme. Users move and resize them on the phone; where everything is
-lives in ~/.config/omalauncher/home/layout.toml, which you can edit too (see
-docs/home.md). The launcher puts a new file on home itself, by its `page:`, `order:` and `size:`:
-don't add it to layout.toml, move it there afterwards if it should be elsewhere.
+The grid defaults to six columns and automatic rows. Check the current screen
+and grid before choosing sizes (docs/oml-icons.md). Users can move and resize
+widgets on the phone. The launcher places a new OWL tile using its `page:`,
+`order:` and `size:`. For later moves, use the saved placement in
+`~/.config/omalauncher/home/layout.toml` (docs/home.md).
 
 ```owl
 widget "memory" {
@@ -112,6 +118,7 @@ sources and states it reads (`load`, `cpu`) declared there.
 | docs/panels.md | panels a swipe opens, the app drawer among them |
 | docs/keybar.md | the terminal key bar over the keyboard |
 | docs/strip.md | OWL strip syntax and the original recent-app strip |
+| docs/oml-home.md | choosing the right home surface and checking the live configuration before changing it |
 | docs/oml-icons.md | grid rows and columns, native icon styles and per-package PNGs with `omalauncher icon` |
 | docs/oml-prompt.md | OML home search and agent bar colors, opacity, border and corner radius in `style.toml` |
 | docs/oml-panels.md | OML home panels, page overrides and how to preview, apply or reset a dock, summary or combined strip in Arch |
@@ -176,8 +183,8 @@ and the message goes to `.errors/`.
 
 - One small, focused widget per file; name files `NN-name.owl` to order them.
 - Test commands in a terminal first. For several values, print JSON and use `json`.
-- The phone is portrait: 6 columns, ~12 rows. A full-width widget is `6xN`,
-  half-width `3xN`. Set `minSize` to what the layout still fits in. For the whole screen, write a face.
+- Match full-width tiles to the current column count. Set `minSize` to the
+  smallest usable size. Check how labels and controls fit when the phone turns.
 - Use `weight: 1` to fill leftover space and `fill: width` to stretch across.
 - A `Text` without `width`, `weight` or `fill` takes the full width, except in a `Row` or `Flow` since owl 10,
   where it's as wide as its text, or in an unsized Column in one since owl 11. Before owl 10, give the Texts next to a `weight: 1` one a `width`, or the

@@ -4,10 +4,15 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 
 ## Home's layout
 
-`~/.config/omalauncher/home/layout.toml` is home as it is: its pages left to
-right, and where each tile sits. Moving things on the phone rewrites it, and
-home follows your edits within a second. A widget's `page:`, `order:` and
-`size:` only place it the first time; after that, move it here.
+`~/.config/omalauncher/home/layout.toml` records pages in order and each tile's
+placement. Moving things on the phone rewrites it. Start from the current file
+and preserve unrelated entries, including other screens. The example below
+illustrates the format. Replacing a real layout with it could remove apps,
+folders and Android widgets.
+
+An OWL tile's `page:`, `order:` and `size:` determine its initial placement.
+For a later move or resize, edit its saved entry. For bars, icons and other
+settings, see [oml-home.md](oml-home.md).
 
 ```toml
 version = 1
@@ -25,8 +30,9 @@ tiles = [
 ]
 ```
 
-- Pages are `[[page]]` blocks in order: move a block to move the page. The
-  first one with tiles is page 1; faces before it are left of it.
+- Pages are `[[page]]` blocks in order. The first grid is page 1. Count every
+  subsequent page, including faces. The preceding pages count down from 0.
+  Moving a block can change which grid uses a numbered bar override.
   Home opens on page 1 and returns to it when Home is pressed with nothing
   open; `home.home-page` in ../style/style.toml picks another (0 is the face
   left of page 1).
@@ -40,11 +46,30 @@ tiles = [
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned
   from its long-press menu (leave those as they are: only the launcher knows the id). Adding one pins it;
   removing it takes it off home (it stays installed).
-- A widget file left out of the file stays where it is, and a new file goes by
-  its `page:`, `order:` and `size:`. To take a widget off home, move its file to
-  `.removed/`.
+- An OWL widget left out of the layout keeps its place. Moving the source to
+  `.removed/` removes the widget and can clear its persisted data and private photos.
 - What couldn't be read is in `errors.txt` next to it, and on the phone's home.
   A file that doesn't parse changes nothing, and isn't saved over until it's fixed.
+
+## Android widgets
+
+An Android app supplies the content. The layout records the slot as
+`android_widget`, a key starting with `native:`, together with the `provider`
+component and a quoted `profile` number. Preserve all three exactly across
+screens. Omitting a slot from the main grid removes it. Repeating a key on
+the same screen or changing its identity on another screen can invalidate
+the layout.
+
+For a requested move or resize of an existing slot, keep its identity and
+adjust its placement (`x`, `y`, `w`, `h`) in grid cells. Check for overlaps.
+The provider controls supported sizes and resize directions. Verify the
+result on the device. An OWL preview cannot render an Android widget.
+
+Use the launcher's Android widget picker to add a widget. A layout entry
+alone cannot bind it. Android may ask for permission and the provider may
+open a setup screen. A restored slot may need to be connected again from home.
+
+## Other screens
 
 On a foldable, the cover screen has pages of its own, under `[cover]`: the
 same tiles, placed for a screen a third as tall. The pages at the top say
