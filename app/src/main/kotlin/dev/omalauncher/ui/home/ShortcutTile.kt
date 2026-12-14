@@ -54,17 +54,29 @@ fun ShortcutTile(
     clone: Boolean = false,
     dot: Boolean = false,
 ) {
-    val mono = LauncherStyle.monochromeIcons
-    val bare = LauncherStyle.bareAppIcons
     val name = spokenLabel(label, shortcut.profile, clone)
     val spoken = if (dot) stringResource(R.string.home_app_has_notifications, name) else name
-    BoxWithConstraints(
+    ShortcutTileContent(
+        label, icon,
         modifier
             .alpha(if (paused) PausedAlpha else 1f)
             .tileFrame(focused)
-            .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
-            .iconPadding(),
-    ) {
+            .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) },
+        spoken, dot,
+    )
+}
+
+@Composable
+internal fun ShortcutTileContent(
+    label: String,
+    icon: ImageBitmap?,
+    modifier: Modifier,
+    spoken: String = label,
+    dot: Boolean = false,
+) {
+    val mono = LauncherStyle.monochromeIcons
+    val bare = LauncherStyle.bareAppIcons
+    BoxWithConstraints(modifier.iconPadding()) {
         val (iconSize, showLabel) = homeIconLayout()
         Column(
             Modifier.fillMaxSize(),

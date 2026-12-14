@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -33,8 +34,16 @@ import dev.omalauncher.ui.TextSize
 
 internal fun iconInset(width: Int, height: Int, requested: Int) = minOf(requested, minOf(width, height) / 8)
 
-internal fun Modifier.iconPadding(requested: Dp = 4.dp) = layout { measurable, constraints ->
-    val inset = iconInset(constraints.maxWidth, constraints.maxHeight, requested.roundToPx())
+internal fun Density.homeIconInset(width: Int, height: Int, style: Style): Int {
+    val padding = style[Style.HOME_ICON_PAD]
+    val pixels = padding.dp.roundToPx()
+    return if (padding <= Style.HOME_ICON_PAD.default) iconInset(width, height, pixels)
+    else minOf(pixels, minOf(width, height) / 4)
+}
+
+internal fun Modifier.iconPadding(requested: Dp? = null) = layout { measurable, constraints ->
+    val inset = if (requested == null) homeIconInset(constraints.maxWidth, constraints.maxHeight, LauncherStyle.style)
+    else iconInset(constraints.maxWidth, constraints.maxHeight, requested.roundToPx())
     val content = measurable.measure(constraints.offset(-2 * inset, -2 * inset))
     layout(content.width + 2 * inset, content.height + 2 * inset) { content.place(inset, inset) }
 }
@@ -51,13 +60,19 @@ internal fun IconOptions.fit(
     }
     val show = requested && width >= 18.dp && height >= labelSpace + 14.dp
     val space = minOf(width, if (show) height - labelSpace else height).coerceAtLeast(0.dp)
+    if (this === Style.HOME_ICONS && style[Style.HOME_ICON_DP] > 0) {
+        return IconLayout(minOf(space, style[Style.HOME_ICON_DP].dp), show)
+    }
     val natural = base ?: (space * if (bare) .95f else .85f)
     return IconLayout(minOf(space, natural * (style[scale] / 100f)), show)
 }
 
+internal fun Density.homeIconFit(style: Style, width: Dp, height: Dp, full: Boolean) =
+    Style.HOME_ICONS.fit(style, width, height, 14.sp.toDp() + 4.dp, bare = full)
+
 @Composable
 internal fun BoxWithConstraintsScope.homeIconLayout(full: Boolean = LauncherStyle.bareAppIcons) =
-    Style.HOME_ICONS.fit(LauncherStyle.style, maxWidth, maxHeight, with(LocalDensity.current) { 14.sp.toDp() } + 4.dp, bare = full)
+    LocalDensity.current.homeIconFit(LauncherStyle.style, maxWidth, maxHeight, full)
 
 internal fun Modifier.iconBacking(size: Dp, options: IconOptions): Modifier {
     val shape = LauncherStyle.style[options.shape]
