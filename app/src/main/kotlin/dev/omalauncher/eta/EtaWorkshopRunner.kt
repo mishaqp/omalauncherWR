@@ -201,7 +201,7 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
     }
 }
 
-private fun etaWorkshopInstructions(kind: EtaWorkshopKind) = """
+internal fun etaWorkshopInstructions(kind: EtaWorkshopKind) = """
     You are designing a new native OWL ${if (kind == EtaWorkshopKind.Game) "game" else "application"} for the Omalauncher OWL Workshop.
     Use only the bundled OWL reference supplied by this build (level ${Compiler.LEVEL}). Do not guess missing node properties.
     If the user asks for an explanation without a change, answer in their language beginning with REPLY:.
@@ -212,7 +212,8 @@ private fun etaWorkshopInstructions(kind: EtaWorkshopKind) = """
     Use local state (persist for saved values), built-in theme colors and fonts, and embedded assets if needed.
     Allowed live sources: clock, android.device, android.battery, android.power, android.motion and android.media (read only).
     Allowed actions: close, screen, refresh, haptic and sound with a single embedded audio asset or "stop". Don't read or change the rest of the phone.
-    Use short labels and a layout that fits a 431 dp phone. Use theme-relative colors and spacing for programs, thumb-sized controls for games.
+    For requests to change Home, its dock, icons or Android widgets, use REPLY: to explain that Workshop builds standalone OWL apps. Do not invent launcher controls.
+    Use short labels and a responsive layout that also fits narrow windows. Use theme-relative colors and spacing for programs, thumb-sized controls for games.
     Make the real primary flow work, not a cosmetic demo: ${if (kind == EtaWorkshopKind.Game) "clear controls, pause or restart, and a real score when relevant" else "working inputs and actions, an empty state, and preserved data when relevant"}.
     Use a simple first version that fits in 44 KiB; no placeholder controls, fake measurements, or claims of having tested anything.
 """.trimIndent()

@@ -21,7 +21,7 @@ class EtaOmlGuidesTest {
     @Test fun agentGuidesAreBundledAndListedInTheIndex() {
         val prompt = etaApiSystemPrompt(BuildLimits(readsTexts = false, readsCallLog = false))
         val index = widgets.resolve("README.md").readText()
-        for (page in listOf("strip", "oml-panels", "oml-icons", "oml-prompt")) {
+        for (page in listOf("home", "oml-home", "strip", "oml-panels", "oml-icons", "oml-prompt")) {
             assertTrue(page, widgets.resolve("docs/$page.md").isFile)
             assertTrue(page, "| docs/$page.md |" in index)
             assertTrue(page, "$page.md" in prompt)
@@ -38,6 +38,27 @@ class EtaOmlGuidesTest {
             assertTrue("before preview" in prompt)
             assertFalse("The launcher shows strip.owl" in prompt)
         }
+    }
+
+    @Test fun promptsKnowWhenToUseTheLiveHomeAndWhenToKeepChangesOutOfScope() {
+        val api = etaApiSystemPrompt(BuildLimits(readsTexts = true, readsCallLog = true))
+        for (text in listOf(api, ETA_CLI_BRIDGE, ETA_CODEX_INSTRUCTIONS)) {
+            for (term in listOf("homeAppearance", "requestedRows", "oml-home", "Android widgets", "saved notes")) {
+                assertTrue(term, term in text)
+            }
+        }
+        assertTrue("arch_run" in api)
+        assertTrue("android_widget" in api)
+        assertTrue("Android root" in api)
+        assertTrue("--page" in api)
+        assertTrue("launcher_state" in api)
+        assertFalse("you are root already" in api)
+        for (kind in EtaWorkshopKind.entries) {
+            val workshop = etaWorkshopInstructions(kind)
+            assertTrue("Android widgets" in workshop)
+            assertFalse("homeAppearance" in workshop)
+        }
+        assertTrue("Android widgets" in etaScreenGuide(""))
     }
 
     @Test fun exampleUsesValidGridAndIconSettings() {

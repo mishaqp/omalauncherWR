@@ -1179,22 +1179,22 @@ class WidgetEngine(
             """
             # omalauncher
 
-            This Linux runs inside an Android launcher, omalauncher, as Arch Linux ARM under proot. Before working on
-            the phone, its home screen, widgets or apps (`.owl` files), or on why something doesn't work in this Linux
-            (there is no systemd), read ~/$GUEST_GUIDE: the launcher keeps it up to date.
+            This is Arch Linux ARM inside OML, an Android launcher. Before working on this Linux, phone or launcher,
+            read the installed guide at ~/$GUEST_GUIDE. For Home, also read ~/$GUEST_DIR/docs/oml-home.md.
             """.trimIndent() + "\n"
 
         private val AGENT_GUIDE =
             """
             # omalauncher
 
-            This Arch system runs inside an Android launcher, omalauncher; its source is at
-            https://github.com/SimonSchubert/omalauncher, should you need to understand how the launcher works.
+            This is OML, an Omalauncher fork. Use this installed guide and the local defaults for supported features.
+            Earlier conversations and other builds can describe different capabilities. Respect current tool and access limits.
 
             ## This Linux
 
-            It's Arch Linux ARM under proot, not a booted system: you are root already (no sudo needed), and there is no
-            systemd (systemctl, services and timers don't work), no cron, no Docker and no kernel modules. A server, bot or
+            In the usual Arch Linux ARM session under PRoot, UID 0 is guest root only. Never infer Android root from it.
+            A separate native chroot may have explicit Android access. Home customization needs no Android root.
+            There is no systemd, cron or Docker in this guest. A server, bot or
             gateway keeps running in the background, but only as long as the terminal or window it was started in stays
             open, and nothing starts it again: run it in the foreground there. An agent's own scheduler is such a program:
             Hermes's cron jobs and messaging bots only run while a window with Hermes is open.
@@ -1217,7 +1217,10 @@ class WidgetEngine(
 
             ## Widgets, apps and panels
 
-            Home-screen widgets are `.owl` files in ~/$GUEST_DIR, written in a small declarative language documented in
+            For home design read ~/$GUEST_DIR/docs/oml-home.md. Check the current screen, page and grid.
+            Android widgets need a grid and native binding. Preserve existing android_widget, provider and quoted profile
+            fields in layout.toml. Never invent IDs or claim that drawing a lookalike binds a widget.
+            OWL widgets are `.owl` files in ~/$GUEST_DIR, written in a small declarative language documented in
             README.md there (and docs/ next to it); so are apps for the app drawer (`app "name" { }`) and panels that
             swiping up or down or a double tap on home opens (`panel "name" { }`, picked with gestures.swipe-up, gestures.swipe-down and gestures.double-tap in
             ~/${StyleStore.GUEST_DIR}/${StyleStore.FILE}). When the user asks for an app, a game or a tool for the phone,
@@ -1230,13 +1233,14 @@ class WidgetEngine(
 
             For OML grid pages, read these guides under ~/$GUEST_DIR/docs before editing.
             - oml-panels.md covers `omalauncher dock`, `omalauncher now` and `omalauncher combined`. Check the slot and page, export the source,
-              review the code before preview (it runs), inspect the PNG, then apply to the requested scope. See strip.md
+              review code before preview (it runs), inspect the PNG and apply only when requested. Use `--page N` for one
+              grid. Omitting it sets the global bar. Check home.custom-panels and page overrides. See strip.md
               for OWL syntax. Preserve strip.owl, the original recent-app strip, when changing OML bars.
             - oml-icons.md covers native grid rows, columns, spacing, icon styles and `omalauncher icon` PNG overrides.
             - oml-prompt.md covers the native search and agent bar in style.toml.
             Keep existing placements, settings and unrelated pages intact. Check native changes on the device when possible.
 
-            Saved files show up on the phone within a second. After saving, run `owl-check <file>`: it prints the errors
+            After saving trusted OWL source, run `owl-check <file>`. It prints the errors
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/
             holds more widgets to learn from or move up to use. Scripts and hooks can set a running widget's state or
             refresh it with `owl-send <file> set <state> <value>` and `owl-send <file> refresh`.
@@ -1259,7 +1263,7 @@ class WidgetEngine(
             (JSON; `omalauncher --help` says more), where the launcher was allowed them.
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
             know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for files, to send them on
-            with an app the user picks. `omalauncher version` prints the launcher's version and the commands it has.
+            with an app the user picks. `omalauncher version` prints the launcher version and bridge commands. Local bar and icon commands have their own `--help`.
 
             ## Other devices
 

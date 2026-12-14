@@ -323,6 +323,7 @@ internal class EtaScreenDesigner(
 
 internal fun etaScreenGuide(nodes: String): String = buildString {
     appendLine("A face needs OWL 10 or later. Omit page and order. The launcher places a new face on a free page.")
+    appendLine("This face draws its own layout. Android widgets and the native dock cannot be embedded. Preserve important faces and text when fitting a reference. Check both edges and gesture insets.")
     appendLine("Use (tileWidth ?? 380) and (tileHeight ?? 800) in dp. Keep the bottom clear with screenInset. Minimal example:")
     appendLine(ETA_SCREEN_EXAMPLE)
     appendLine(nodes.substringBefore("| `Image` |"))

@@ -231,7 +231,8 @@ private const val LOOP_REDIRECT =
 
 private const val PAGE_FOLLOW_THROUGH =
     "The current user asked to create a new Home page. Only successful inspection was performed. " +
-    "Complete that same request now with one owl_write for the exact creationFile returned by owl_list, " +
+    "If the request requires Android widgets or a native grid, explain the remaining launcher steps instead of substituting a face. " +
+    "For an independent OWL face, complete that same request now with one owl_write for the exact creationFile returned by owl_list, " +
     "using only file and source, or explain the specific blocker. Use the user's original design and attachments. " +
     "Do not replace an existing widget. Ground progress in actual tool results and distinguish saved source from placement."
 
