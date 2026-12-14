@@ -1,10 +1,18 @@
 package dev.omalauncher.theme
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.fail
 import org.junit.Test
 
 class TomlTest {
+    @Test fun limitsNestingRatherThanTheNumberOfPageDesigns() {
+        val pages = (1..128).associate { it.toString() to mapOf("name" to "[{]") }
+        assertEquals(pages, Toml.parse(Toml.write(mapOf("pages" to pages)))["pages"])
+        val nested = "a = " + "[{ b = ".repeat(33) + "0" + " }]".repeat(33)
+        assertThrows(Toml.Error::class.java) { Toml.parse(nested) }
+    }
+
     @Test fun readsArraysInlineTablesAndArraysOfTables() {
         val t =
             Toml.parse(

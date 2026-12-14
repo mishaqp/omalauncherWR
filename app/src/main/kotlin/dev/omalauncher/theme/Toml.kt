@@ -124,13 +124,14 @@ object Toml {
             }
         }
 
-        private fun value(): Any =
+        private fun value(depth: Int = 0): Any =
             when {
+                depth >= 64 && (peek() == '[' || peek() == '{') -> fail("arrays and tables nested too deeply")
                 text.startsWith("\"\"\"", i) || text.startsWith("'''", i) -> fail("multi-line strings aren't supported")
                 peek() == '"' -> basicString()
                 peek() == '\'' -> literalString()
-                peek() == '[' -> array()
-                peek() == '{' -> inlineTable()
+                peek() == '[' -> array(depth + 1)
+                peek() == '{' -> inlineTable(depth + 1)
                 else -> bare()
             }
 
@@ -147,7 +148,7 @@ object Toml {
             }
         }
 
-        private fun array(): List<Any> {
+        private fun array(depth: Int): List<Any> {
             next()
             val out = ArrayList<Any>()
             while (true) {
@@ -157,7 +158,7 @@ object Toml {
                     return out
                 }
                 if (peek() == null) fail("missing ]")
-                out += value()
+                out += value(depth)
                 gaps()
                 when (peek()) {
                     ',' -> next()
@@ -171,7 +172,7 @@ object Toml {
             }
         }
 
-        private fun inlineTable(): LinkedHashMap<String, Any> {
+        private fun inlineTable(depth: Int): LinkedHashMap<String, Any> {
             next()
             val out = LinkedHashMap<String, Any>()
             blanks()
@@ -183,7 +184,7 @@ object Toml {
                 blanks()
                 val k = key("=", "expected key = value, all on one line")
                 blanks()
-                put(out, k, value())
+                put(out, k, value(depth))
                 blanks()
                 when (peek()) {
                     ',' -> next()
