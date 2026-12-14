@@ -186,6 +186,9 @@ class Style(
         val PAGE_TURN = Setting.Choice("home.page-turn", "flat", listOf("flat", "curl"), "How home's pages turn when swiped: \"flat\" slides them across, \"curl\" bends the sheet over a spine.")
         val HOME_PAGE = Setting.Count("home.home-page", 1, -99..99, "The page home opens on and Home returns to: 1 is the first page of tiles, 0 the face left of it, -1 the one left of that. A number with no page of its own takes the first page after it, or the last page when it is past them all.")
         val COLUMNS = Setting.Count("home.columns", 6, 4..12, "Columns of home's grid (4 to 12). Fewer make bigger cells, and apps show their names under their icons once a cell is tall enough.")
+        val GRID_GAP_X = Setting.Count("home.gap-x", -1, -1..32, "Horizontal grid gap in dp. -1 follows widgets.gaps-in.")
+        val GRID_GAP_Y = Setting.Count("home.gap-y", -1, -1..32, "Vertical grid gap in dp. -1 follows widgets.gaps-in.")
+        val SHOW_HOME_PROMPT = Setting.Flag("home.show-prompt", true, "Show the search bar on grid pages. The app drawer keeps its search field.")
         val ROWS = Setting.Count("home.rows", 0, 4..20, "Rows on the main grid (4 to 20, or 0 for automatic). Occupied rows are always kept.", zeroIsAuto = true)
         val FORCE_SINGLE_PAGE =
             Setting.Flag(
@@ -236,6 +239,8 @@ class Style(
         val SHORTCUT_GRADIENT = Setting.Flag("icons.shortcut-gradient", false, "Shade favorite dock and Studio icons from top to bottom. Monochrome icons keep their silhouettes.")
         val GRADIENT_TOP = Setting.Color("icons.gradient-top", "Top of the shortcut gradient. Theme follows the foreground.")
         val GRADIENT_BOTTOM = Setting.Color("icons.gradient-bottom", "Bottom of the shortcut gradient. Theme follows the accent.")
+        val HOME_ICON_DP = Setting.Count("icons.home-dp", 0, 0..96, "Home shortcut size in dp, capped by its cell. Zero uses home-scale instead.")
+        val HOME_ICON_PAD = Setting.Count("icons.home-padding", 4, 0..16, "Inner padding in dp for home shortcuts and folders.")
         val HOME_ICONS = IconOptions("home", "Home grid", "shows labels in tall cells")
         val DOCK_ICONS = IconOptions("dock", "Favorite dock", "shows labels only inside folders")
         val STUDIO_ICONS = IconOptions("studio", "Studio shortcuts", "hides labels")
@@ -349,11 +354,12 @@ object StyleFile {
 
     val ALL: List<Setting<*>> =
         with(Style) {
-            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, CUSTOM_BARS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, ROWS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
+            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, CUSTOM_BARS, QUICK_SEARCH, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, ROWS, GRID_GAP_X, GRID_GAP_Y, SHOW_HOME_PROMPT, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LOCAL_FILES_WHEN_STOPPED, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, SHORTCUT_GRADIENT, GRADIENT_TOP, GRADIENT_BOTTOM) +
-                HOME_ICONS.all + DOCK_ICONS.all + STUDIO_ICONS.all + listOf(CORNER_SCALE) +
+                listOf(HOME_ICON_DP, HOME_ICON_PAD) + HOME_ICONS.all + DOCK_ICONS.all + STUDIO_ICONS.all + listOf(CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON) + GESTURES +
-                listOf(PROMPT_BACKGROUND, PROMPT_OPACITY, PROMPT_FOREGROUND, PROMPT_MUTED, PROMPT_ACCENT, PROMPT_BORDER, PROMPT_BORDER_FOCUSED, PROMPT_BORDER_WIDTH, PROMPT_RADIUS)
+                listOf(PROMPT_BACKGROUND, PROMPT_OPACITY, PROMPT_FOREGROUND, PROMPT_MUTED, PROMPT_ACCENT, PROMPT_BORDER, PROMPT_BORDER_FOCUSED, PROMPT_BORDER_WIDTH, PROMPT_RADIUS) +
+                listOf(DockSettings.appearance, DockSettings.pages)
         }
 
     private val byKey = ALL.associateBy { it.key }
