@@ -30,6 +30,7 @@ import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetLayout
+import dev.omalauncher.appwidgets.WidgetDimensions
 import dev.omalauncher.appwidgets.WidgetGrid
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -94,6 +95,10 @@ internal fun gridGapLimit(extent: Int, count: Int, minCell: Int): Int {
     return minOf(extent / (2 * count - 1), (extent - cell * count) / (count - 1))
 }
 
+internal fun WidgetDimensions.minimumRowPixels(turned: Boolean): Int =
+    if (turned) minResizeWidth.takeIf { horizontal && it > 0 } ?: width
+    else minResizeHeight.takeIf { vertical && it > 0 } ?: height
+
 @Immutable
 internal class Grid(
     val width: Int,
@@ -107,6 +112,7 @@ internal class Grid(
     val per: Int = 1,
     requestedRows: Int = 0,
     minCell: Int = 16,
+    rowMinimums: List<Pair<Int, Int>> = emptyList(),
 ) {
     private val across = (width - pad.left - pad.right).coerceAtLeast(1)
     private val down = (height - pad.top - pad.bottom).coerceAtLeast(1)
@@ -116,10 +122,26 @@ internal class Grid(
             turned -> portraitRows ?: squareRows(down + requestedGap, across + requestedGap, cols)
             else -> squareRows(across + requestedGap, down + requestedGap, cols)
         }
-    val rows = maxOf(used, preferredRows)
+    private fun gapFor(count: Int, requested: Int, min: Int) = minOf(
+        requested, gridGapLimit(across, if (turned) count else cols, min), gridGapLimit(down, if (turned) cols else count, min),
+    )
+
+    val rows = when {
+        requestedRows == 0 || preferredRows <= used || rowMinimums.isEmpty() -> maxOf(used, preferredRows)
+        else -> {
+            val floor = maxOf(used, Style.ROWS.range.first)
+            val extent = if (turned) across else down
+            (preferredRows downTo floor).firstOrNull { count ->
+                val spacing = gapFor(count, requestedGap, minCell)
+                rowMinimums.all { (span, pixels) ->
+                    (extent.toLong() + spacing) * span >= (pixels.toLong() + spacing) * count
+                }
+            } ?: floor
+        }
+    }
     private val horizontal = if (turned) rows else cols
     private val vertical = if (turned) cols else rows
-    val gap = minOf(requestedGap, gridGapLimit(across, horizontal, minCell), gridGapLimit(down, vertical, minCell))
+    val gap = gapFor(rows, requestedGap, minCell)
     val cellW = (across + gap) / horizontal.toFloat()
     val cellH = (down + gap) / vertical.toFloat()
     val widgetGrid = WidgetGrid(cols, rows, cellW, cellH, gap, turned)
@@ -375,10 +397,18 @@ internal fun HomeGrid(
         }
         val cols = layout.columns
         val requestedRows = if (layout.screen.ownColumns) 0 else LauncherStyle.style[Style.ROWS]
+        val minimums by remember(layout, widgetState, turned, requestedRows) {
+            derivedStateOf {
+                if (requestedRows == 0) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
+                    val span = layout.cell(key)?.h ?: return@mapNotNull null
+                    widgetState.widgetSizes[key]?.let { span to it.minimumRowPixels(turned) }
+                }
+            }
+        }
         val grid =
-            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows, minCell) {
+            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows, minCell, minimums) {
                 val portrait = if (turned && requestedRows == 0) layout.portraitRows(windowSize) else null
-                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell)
+                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell, minimums)
             }
         val wide =
             remember(grid, constraints.maxWidth) {

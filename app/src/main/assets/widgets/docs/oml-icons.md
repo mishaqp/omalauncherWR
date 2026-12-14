@@ -34,7 +34,9 @@ studio-shape = "original"
   count when only changing icons. Save `../home/layout.toml` too before
   changing columns. See [home.md](home.md) for restoring placements.
 - `rows` accepts 4–20 or 0 for automatic sizing, the default. Occupied rows
-  stay visible even when the requested number is smaller. A foldable's
+  stay visible even when the requested number is smaller. The grid can use
+  fewer rows to respect the minimum sizes of bound Android widgets when
+  space permits. The setting itself stays unchanged. A foldable's
   separate unfolded layout keeps automatic rows and uses `unfolded-columns`.
 - Under `[widgets]`, `gaps-in` accepts 0–24 dp and `gaps-out` accepts 0–48 dp.
   The grid reduces the inner gap when space is tight.

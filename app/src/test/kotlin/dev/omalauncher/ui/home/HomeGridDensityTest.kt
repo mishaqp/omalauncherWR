@@ -43,6 +43,27 @@ class HomeGridDensityTest {
         assertEquals(3, occupiedRows(Shortcut("shortcut", 1, "Clock"), Cell(2, 2, 2, 7)))
     }
 
+    @Test fun denseRowsRespectTheProvidersMinimumOnThePhysicalRowAxis() {
+        val fixed = dev.omalauncher.appwidgets.WidgetDimensions(280, 300, 160, 170, 0, 0, 0, 0, false, false)
+        val resizable = fixed.copy(horizontal = true, vertical = true)
+        val cell = Cell(0, 0, 2, 2)
+        for (turned in listOf(false, true)) {
+            val w = if (turned) 1960 else 1200
+            val h = if (turned) 1200 else 1960
+            fun grid(info: dev.omalauncher.appwidgets.WidgetDimensions, used: Int = 2, rows: Int = 20) =
+                Grid(w, h, 20, none, 6, turned, used = used, requestedRows = rows, minCell = 48,
+                    rowMinimums = listOf(2 to info.minimumRowPixels(turned)))
+            val constrained = grid(fixed)
+            assertEquals(if (turned) 13 else 12, constrained.rows)
+            assertTrue(constrained.rect(cell).height >= fixed.height)
+            assertTrue(constrained.rect(cell).width >= fixed.width)
+            assertEquals(20, grid(resizable).rows)
+            assertEquals(18, grid(fixed, used = 18).rows)
+            assertEquals(10, grid(fixed, rows = 10).rows)
+            assertEquals(Grid(w, h, 20, none, 6, turned).rows, grid(fixed, rows = 0).rows)
+        }
+    }
+
     @Test fun narrowGridLeavesRoomForIconsInBothOrientations() {
         val pad = GridPad(48, 48, 48, 48)
         val style = Style().with(Style.HOME_ICONS.scale, 50)

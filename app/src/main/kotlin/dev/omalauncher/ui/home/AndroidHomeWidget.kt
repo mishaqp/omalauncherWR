@@ -29,6 +29,7 @@ import dev.omalauncher.appwidgets.WidgetGrid
 import dev.omalauncher.appwidgets.WidgetSpans
 import dev.omalauncher.appwidgets.dimensions
 import dev.omalauncher.appwidgets.widgetDestination
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -79,6 +80,15 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
     if (!engine.loaded || !engine.home.ready || grid == null || grid.columns != engine.layout.columns) return
     if (state.backingUp || engine.home.errors.isNotEmpty()) return
     val keys = engine.androidWidgetKeys
+    if (keys.isNotEmpty() && !engine.layout.screen.ownColumns && LauncherStyle.style[Style.ROWS] != 0) {
+        LaunchedEffect(host, host.generation, keys) {
+            for (item in engine.layout.androidItems(engine.layout.screen)) {
+                if (item.key !in state.widgetSizes) {
+                    host.dimensions(item)?.let { state.widgetSizes[item.key] = it }
+                }
+            }
+        }
+    }
     LaunchedEffect(ready, keys, grid, if (ready != null) host.generation else 0) {
         if (ready != null && ready == host.ready) {
             val dimensions = host.dimensions(ready)
@@ -91,6 +101,7 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
             }
         }
         val live = engine.androidWidgetKeys
+        state.widgetSizes.keys.retainAll(live)
         if (host.ready == null && host.hasUnusedBindings(live)) {
             val undo = retainedWidgetKeys(context) ?: return@LaunchedEffect
             if (engine.androidWidgetKeys == live && host.ready == null && !state.backingUp && engine.home.errors.isEmpty()) {
@@ -116,6 +127,7 @@ internal fun AndroidHomeWidget(
         host.view(context, item) as? AndroidTileView
     }
     if (view == null) {
+        LaunchedEffect(state, item.key) { state.widgetSizes.remove(item.key) }
         Box(
             modifier.frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
                 .clickable(enabled = activity != null) { activity?.let { host.bind(it, item) } }
@@ -135,7 +147,6 @@ internal fun AndroidHomeWidget(
             val dimensions = view.appWidgetInfo?.dimensions(context)
             if (dimensions != null) state.widgetSizes[item.key] = dimensions
             onDispose {
-                state.widgetSizes.remove(item.key, dimensions)
                 view.cancelChild()
             }
         }

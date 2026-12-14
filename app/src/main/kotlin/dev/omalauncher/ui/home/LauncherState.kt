@@ -40,7 +40,7 @@ class LauncherState {
     internal var backingUp by mutableStateOf(false)
     internal var pickingWidget by mutableStateOf(false)
     internal var widgetGrid by mutableStateOf<dev.omalauncher.appwidgets.WidgetGrid?>(null)
-    internal val widgetSizes = mutableMapOf<String, dev.omalauncher.appwidgets.WidgetDimensions>()
+    internal val widgetSizes = mutableStateMapOf<String, dev.omalauncher.appwidgets.WidgetDimensions>()
     internal val homeOverlay get() = pickingWidget || backingUp || studio != null || editingDock || editingNow || dockFolder != null
     internal val studioPages = mutableStateMapOf<StudioTarget, StudioRecord>()
 
