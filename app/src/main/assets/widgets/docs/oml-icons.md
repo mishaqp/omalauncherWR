@@ -36,8 +36,12 @@ grid with ten rows and larger dock icons.
 [home]
 columns = 6
 rows = 10
+gap-x = 6
+gap-y = 8
 
 [icons]
+home-dp = 0
+home-padding = 4
 home-scale = 95
 home-labels = "auto"
 home-shape = "rounded"
@@ -58,8 +62,15 @@ studio-shape = "original"
   fewer rows to respect the minimum sizes of bound Android widgets when
   space permits. The setting itself stays unchanged. A foldable's
   separate unfolded layout keeps automatic rows and uses `unfolded-columns`.
+- `gap-x` and `gap-y` accept 0–32 dp. The default −1 inherits the widget
+  gap. Each axis is limited by available space and Android widget sizes.
 - Under `[widgets]`, `gaps-in` accepts 0–24 dp and `gaps-out` accepts 0–48 dp.
   The grid reduces the inner gap when space is tight.
+- For home shortcuts and folders use `icons.home-dp` (0–96) and
+  `icons.home-padding` (0–16 dp). A nonzero size replaces percentage
+  scaling. The cell, insets and label limit the actual icon size. Check the
+  measured grid and icon preview in Appearance before increasing the size.
+  When icons look small on a 4×6 grid, check the actual row count first.
 - Each `[icons]` prefix (`home-`, `dock-`, `studio-`) takes a whole-number
   `scale` of 50–150 percent, limited by available space. The default is 100.
   `labels` accepts `"on"` where labels fit, `"off"` or the default `"auto"`.
@@ -70,6 +81,44 @@ studio-shape = "original"
 Read the saved file back and check `~/.config/omalauncher/style/errors.txt`.
 Check actual home and dock spacing on the phone. OWL previews only show the
 OWL content. To undo, restore the previous values or remove the keys you added.
+
+## Native favorites dock
+
+Use Appearance → Dock appearance, or edit the corresponding keys in
+`style.toml`. A native design affects the enabled favorites dock only.
+An active OWL dock or combined panel takes priority. Keep existing folders,
+applications, OWL panels and unrelated style keys intact. These settings
+also apply to the side rail. A full-screen OWL face controls its own icons.
+
+```toml
+[dock]
+appearance = { preset = "neon", gap = 6, after = [2], extra = 20, center = false }
+pages = { 2 = { preset = "glass", gap = 8 }, 4 = { preset = "minimal" } }
+```
+
+Each page number with an override has a complete independent design.
+Changing the global style leaves these overrides in place. The first page in
+a two-page spread selects the design. Remove only the desired page entry
+to follow the global style. The native editor previews changes until Apply.
+Save or load a single design as TOML with `version = 1` and
+`[dock]` containing just `appearance`. This file has no app list.
+
+- `preset` is `classic` (default), `glass`, `neon`, `minimal` or `custom`.
+  Classic keeps the existing tile frame. Glass can blur a launcher wallpaper.
+- `gap` is extra space between targets (0–48 dp, −1 for automatic).
+  `align` takes `start`, `center`, `end` or `spread`. The latter distributes
+  spare space. Long docks scroll. Touch targets stay at least 48 dp.
+- `after` lists distinct one-based slots from 1 to 7 followed by `extra`
+  space (0–80 dp). For a larger gap between two pairs choose `after = [2]`.
+  `scales` accepts up to eight percentages from 60 to 150. These apply
+  by position on top of `icons.dock-scale` and are limited by the slot.
+- `center = true` highlights the middle app in an odd row. With an even
+  count it adds 20 dp in the middle. `animate` toggles a short ring animation.
+  `dots` toggles notification dots. Use `true` or `false` for these settings.
+- `tint` and `background` accept theme colors or hex colors such as
+  `"#648aff"`. Set `glow` and `opacity` from 0 to 100, `radius` from
+  0 to 56 dp and `border` from 0 to 6 dp. Choose a non-classic preset
+  to style the background. Use whole numbers throughout.
 
 ## Replace an Android app icon in Arch
 

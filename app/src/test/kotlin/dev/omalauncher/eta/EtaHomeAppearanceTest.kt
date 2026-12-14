@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.theme.DockAppearance
+import dev.omalauncher.theme.withDock
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.AndroidWidgetItem
@@ -39,6 +41,22 @@ class EtaHomeAppearanceTest {
         assertFalse(look.note().contains('\n'))
         assertTrue(etaProjectMemoryTextValid(look.note()))
         assertTrue("125" in look.note() && "oml-now-p3.owl" in look.note())
+    }
+
+    @Test fun measuredGridAndActiveDockExcludeUnrelatedPagesAndPackageKeys() {
+        val changed = look.copy(style = style.with(Style.ROWS, 6).with(Style.HOME_ICON_DP, 56).with(Style.SHOW_HOME_PROMPT, false)
+            .withDock(3, DockAppearance.preset("neon").copy(after = setOf(2)))
+            .withDock(4, DockAppearance.preset("glass")), measuredRows = 15)
+        val json = changed.json()
+        assertEquals(6, json.getInt("requestedRows"))
+        assertEquals(15, json.getInt("actualRows"))
+        assertEquals(56, json.getJSONObject("style").getInt("icons.home-dp"))
+        assertFalse(json.getJSONObject("style").getBoolean("home.show-prompt"))
+        assertTrue(json.getBoolean("pageDock"))
+        assertEquals("neon", json.getJSONObject("dockDesign").getString("preset"))
+        assertFalse("glass" in json.toString() || "private" in json.toString())
+        assertTrue("actualRows=15" in changed.note())
+        assertFalse(changed.copy(bars = HomePanels(dock = "oml-dock.owl")).json().has("dockDesign"))
     }
 
     @Test fun savedLookDoesNotBecomeACommandOrShadowTheNextSnapshot() {

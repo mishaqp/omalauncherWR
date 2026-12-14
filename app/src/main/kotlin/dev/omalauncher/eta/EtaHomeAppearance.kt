@@ -2,6 +2,8 @@ package dev.omalauncher.eta
 
 import androidx.annotation.MainThread
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.DockAppearance
+import dev.omalauncher.theme.hasDockOverride
 import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.HomePanels
 import org.json.JSONObject
@@ -10,7 +12,7 @@ private val homeStyleKeys = with(Style) { listOf(GAPS_IN, GAPS_OUT, MONOCHROME_I
 private val iconGroups = with(Style) { listOf(HOME_ICONS, DOCK_ICONS, STUDIO_ICONS) }
 
 private val homeOptionalKeys = with(Style) {
-    listOf(APP_TILES, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED,
+    listOf(GRID_GAP_X, GRID_GAP_Y, HOME_ICON_DP, HOME_ICON_PAD, SHOW_HOME_PROMPT, APP_TILES, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED,
         GRADIENT_TOP, GRADIENT_BOTTOM, CORNER_SCALE, PROMPT_BACKGROUND, PROMPT_OPACITY, PROMPT_FOREGROUND,
         PROMPT_MUTED, PROMPT_ACCENT, PROMPT_BORDER, PROMPT_BORDER_FOCUSED, PROMPT_BORDER_WIDTH, PROMPT_RADIUS)
 }
@@ -25,6 +27,7 @@ internal data class EtaHomeAppearance(
     val nativeNow: Boolean?,
     val pngCount: Int,
     val adjacentPage: Int? = null,
+    val measuredRows: Int? = null,
 ) {
     private val gridPage get() = kind == "grid"
     private val rows get() = if (live.screen.ownColumns) 0 else style[Style.ROWS]
@@ -56,8 +59,14 @@ internal data class EtaHomeAppearance(
         val data = live.json().put("kind", kind).put("gridPage", gridPage).put("columns", columns)
             .put("requestedRows", rows).put("pageTurn", style[Style.PAGE_TURN])
             .put("customPanels", enabled).put("pngCount", pngCount).put("style", fields)
-        if (gridPage) data.putOpt("adjacentPage", adjacentPage)
-        for ((key, value) in selectedBars()) data.put(key, value)
+        if (gridPage) data.putOpt("adjacentPage", adjacentPage).putOpt("actualRows", measuredRows)
+        val active = selectedBars()
+        for ((key, value) in active) data.put(key, value)
+        if (active["dock"] == "favorites") {
+            val dock = DockAppearance.from(style, live.page)
+            data.put("dockDesign", JSONObject(dock.table()).put("preset", dock.preset))
+                .put("pageDock", style.hasDockOverride(live.page))
+        }
         return data
     }
 
@@ -66,9 +75,18 @@ internal data class EtaHomeAppearance(
         if (gridPage && adjacentPage != null) append(" + #").append(adjacentPage)
         if (!gridPage) append(" (").append(kind).append(')')
         append(" · ").append(columns).append('×').append(if (rows == 0) "auto" else rows.toString())
+        if (gridPage && measuredRows != null && rows != measuredRows) append(" · actualRows=").append(measuredRows)
         append(" · ").append(style[Style.PAGE_TURN])
         if (!enabled) append(" · home.custom-panels=false")
-        for ((slot, value) in selectedBars()) append(" · ").append(slot).append('=').append(value)
+        val active = selectedBars()
+        for ((slot, value) in active) append(" · ").append(slot).append('=').append(value)
+        if (active["dock"] == "favorites") {
+            val dock = DockAppearance.from(style, live.page)
+            if (dock != DockAppearance() || style.hasDockOverride(live.page)) {
+                append(" · ").append(if (style.hasDockOverride(live.page)) "pageDock=" else "dockDesign=")
+                append(dock.preset).append("/gap=").append(dock.gap)
+            }
+        }
         for (group in iconGroups) {
             append(" · ").append(group.scale.key.removeSuffix("-scale")).append('=')
             append(style[group.scale]).append("%/").append(style[group.labels]).append('/').append(style[group.shape])
@@ -94,5 +112,6 @@ internal fun captureEtaHomeAppearance(runtime: Runtime): EtaHomeAppearance? {
         EtaLocalHomePageKey(layout.screen, page), runtime.style.style, layout.columns, kind,
         HomePanels(now, dock, bars.combined), runtime.dockRecord?.current?.active, runtime.nowOptions?.home,
         runtime.androidApps.customIconFileCount, engine.adjacentPage,
+        runtime.measuredGrids[layout.screen]?.takeIf { it.columns == layout.columns }?.rows,
     )
 }

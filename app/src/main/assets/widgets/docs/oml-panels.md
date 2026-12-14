@@ -2,7 +2,7 @@
 
 On a grid page, OML can show an OWL strip in place of the app row (`dock`), the date and battery summary (`now`), or both (`combined`). The commands below run in the phone's Arch terminal. They use the launcher's existing OWL compiler and renderer. Full-screen faces and Studio keep their own layout.
 
-For native grid spacing, labels, shapes and app PNGs, read [oml-icons.md](oml-icons.md).
+For native favorites dock presets, spacing, labels, shapes and app PNGs, read [oml-icons.md](oml-icons.md).
 For the search and agent input bar, read [oml-prompt.md](oml-prompt.md).
 Keep the original recent-app file `strip.owl` intact when changing OML panels.
 
