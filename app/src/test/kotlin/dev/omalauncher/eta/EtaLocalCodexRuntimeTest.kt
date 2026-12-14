@@ -561,8 +561,15 @@ class EtaLocalCodexRuntimeTest {
         val processes = mutableListOf<Process>()
         val runtime = driver { fixtureCodex(requests).also(processes::add) }
         try {
-            val first = """{"page":"first"}"""
-            val second = """{"page":"second"}"""
+            fun home(page: Int, columns: Int): String {
+                val live = EtaLocalHomePageKey(dev.omalauncher.widgets.Screen.MAIN, page)
+                val style = dev.omalauncher.theme.Style()
+                val look = EtaHomeAppearance(live, style, columns, "grid", dev.omalauncher.widgets.HomePanels(), true, false, 0)
+                return etaLocalHomeContextJson(EtaLaunchContext.Settings, live, true, "/root", emptyList(), appearance = look)
+            }
+            val first = home(1, 6)
+            val second = home(2, 9)
+            assertFalse(first == second)
             runtime.warm(chat, directory.path)
             assertEquals("check first", runtime.retainedTurn(directory, null, "check first", launcherContext = first))
             assertEquals("check second", runtime.retainedTurn(directory, thread, "check second", launcherContext = second))

@@ -111,7 +111,7 @@ internal class LauncherEtaTools(
     private fun nativeSpecs(): List<EtaToolSpec> {
         val string = JSONObject().put("type", "string")
         return listOf(
-            EtaToolSpec("launcher_state", "Read the current home screen, page, selected target, stock OWL layouts and guest state.", parameters()),
+            EtaToolSpec("launcher_state", "Read live screen, page, target, guest state, OWL placements and homeAppearance for the current page. Layout can be partial.", parameters()),
             EtaToolSpec("arch_install_package", "Install one explicitly requested package from the launcher's existing Arch repositories using pacman. No AUR, URLs or custom commands.", parameters("name" to string)),
             EtaToolSpec("arch_list_apps", "List installed Linux desktop entries by ID and name; optionally filter by a substring.", parameters("query" to string, required = emptyList())),
             EtaToolSpec("arch_open_app", "Request launch of an installed Linux desktop application by its exact ID from arch_list_apps.", parameters("id" to string)),

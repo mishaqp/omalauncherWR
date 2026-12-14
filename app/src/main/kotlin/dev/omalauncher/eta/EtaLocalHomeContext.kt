@@ -4,6 +4,7 @@ import androidx.annotation.MainThread
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
+import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.isFacePage
@@ -36,6 +37,14 @@ internal data class EtaLocalHomeWidget(
         .putOpt("cell", cell?.let { JSONObject().put("x", it.x).put("y", it.y).put("columns", it.w).put("rows", it.h) })
 }
 
+internal fun etaHomePageKind(page: Int, hasFace: Boolean) = when {
+    hasFace -> "face"
+    isFacePage(page) -> "face_without_owner"
+    else -> "grid"
+}
+
+internal fun etaNativeWidgetCount(items: List<HomeItem>) = items.count { it is AndroidWidgetItem }
+
 internal data class EtaLocalHomePage(
     val key: EtaLocalHomePageKey,
     val kind: String,
@@ -56,21 +65,20 @@ internal fun captureEtaLocalHomeContext(runtime: Runtime, entry: EtaLaunchContex
     val snapshots = nearby.map { number ->
         val items = engine.itemsOn(number)
         val owner = layout.owner(items)
-        val facePage = owner != null || isFacePage(number)
-        val kind = if (owner != null) "face" else if (facePage) "face_without_owner" else "grid"
+        val kind = etaHomePageKind(number, owner != null)
         val widgets = items.filterIsInstance<WidgetItem>().mapNotNull { item ->
             if (!EtaOwlFiles.validName(item.key) || item.spec.kind !in EtaOwlFiles.HOME_KINDS) return@mapNotNull null
             val cell = layout.cell(item.key, live.screen)
             val placement = when {
                 owner?.key == item.key -> EtaLocalPlacement.Face
-                !facePage && !item.isFace && cell != null -> EtaLocalPlacement.GridCell
+                kind == "grid" && !item.isFace && cell != null -> EtaLocalPlacement.GridCell
                 else -> return@mapNotNull null
             }
             EtaLocalHomeWidget(item.key, if (item.isFace) "owl_face" else "owl_widget", item.spec.name, placement,
                 cell.takeIf { placement == EtaLocalPlacement.GridCell }, owlBasename = item.key, compiled = item.spec.program != null,
                 automaticCandidate = !engine.isAgentWidget(item.spec))
         }
-        EtaLocalHomePage(EtaLocalHomePageKey(live.screen, number), kind, widgets, items.count { it is AndroidWidgetItem })
+        EtaLocalHomePage(EtaLocalHomePageKey(live.screen, number), kind, widgets, etaNativeWidgetCount(items))
     }
     val known = key != null && engine.specs.any { it.file.name == key && it.kind in EtaOwlFiles.HOME_KINDS }
     return etaLocalHomeContextJson(entry, live, true, workspace, snapshots, known, captureEtaHomeAppearance(runtime))

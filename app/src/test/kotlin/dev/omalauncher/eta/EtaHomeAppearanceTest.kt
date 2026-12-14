@@ -1,7 +1,9 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.HomePanels
+import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.Screen
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -14,7 +16,7 @@ class EtaHomeAppearanceTest {
         .with(Style.STUDIO_ICONS.shape, "circle").with(Style.HOME_ICONS.labels, "off")
         .with(Style.PROMPT_RADIUS, 20.0).with(Style.PROMPT_ACCENT, "#abceff")
         .with(Style.ICON_PACK, "private.package").with(Style.THEME, "private theme")
-    private val look = EtaHomeAppearance(live, style, 9, true, HomePanels("oml-now-p3.owl"), true, true, 4)
+    private val look = EtaHomeAppearance(live, style, 9, "grid", HomePanels("oml-now-p3.owl"), true, true, 4)
 
     @Test fun activeBarsAndIconSettingsDescribeTheLiveGridWithoutDisclosingApps() {
         val json = look.json()
@@ -56,13 +58,29 @@ class EtaHomeAppearanceTest {
         assertEquals("recent", disabled.json().getString("dock"))
         assertEquals("native", disabled.json().getString("now"))
         assertFalse(disabled.note().contains("oml-now-p3.owl"))
-        val face = look.copy(gridPage = false)
+        val face = look.copy(kind = "face")
         assertFalse(face.json().getBoolean("gridPage"))
         assertFalse(face.json().has("dock"))
         assertFalse(face.json().has("now"))
         val unfolded = look.copy(live = EtaLocalHomePageKey(Screen.UNFOLDED, 1), columns = 12)
         assertEquals(12, unfolded.json().getInt("columns"))
         assertEquals(0, unfolded.json().getInt("requestedRows"))
+    }
+
+    @Test fun anEmptyFaceSlotDoesNotBecomeARealFaceInMemory() {
+        val reserved = look.copy(live = live.copy(page = 0), kind = etaHomePageKind(0, false))
+        assertEquals("face_without_owner", reserved.json().getString("kind"))
+        assertFalse(reserved.note().contains("(face)"))
+        assertFalse(reserved.json().has("dock"))
+        assertEquals("face", etaHomePageKind(0, true))
+        assertEquals("grid", etaHomePageKind(1, false))
+    }
+
+    @Test fun androidSlotsCountWithoutBecomingEditableOwlTargets() {
+        val slot = AndroidWidgetItem("native:abcdef", "private.app/.Clock", 14L, 3, 2 to 2)
+        val shortcut = Shortcut("app:key", 3, "Private name")
+        assertEquals(0, etaNativeWidgetCount(listOf(shortcut)))
+        assertEquals(2, etaNativeWidgetCount(listOf(slot, shortcut, slot.copy(key = "native:other"))))
     }
 
     @Test fun contextRemainsBoundedPreservesFocusAndOmitsUnreadyData() {

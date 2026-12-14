@@ -4,7 +4,6 @@ import androidx.annotation.MainThread
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.HomePanels
-import dev.omalauncher.widgets.isFacePage
 import org.json.JSONObject
 
 private val homeStyleKeys = with(Style) { listOf(GAPS_IN, GAPS_OUT, MONOCHROME_ICONS, SHORTCUT_GRADIENT) }
@@ -19,13 +18,14 @@ internal data class EtaHomeAppearance(
     val live: EtaLocalHomePageKey,
     val style: Style,
     val columns: Int,
-    val gridPage: Boolean,
+    val kind: String,
     val bars: HomePanels<String>,
     val favorites: Boolean?,
     val nativeNow: Boolean?,
     val pngCount: Int,
     val adjacentPage: Int? = null,
 ) {
+    private val gridPage get() = kind == "grid"
     private val rows get() = if (live.screen.ownColumns) 0 else style[Style.ROWS]
     private val enabled get() = style[Style.CUSTOM_BARS]
 
@@ -52,7 +52,7 @@ internal data class EtaHomeAppearance(
         val fields = JSONObject()
         for (setting in settings()) fields.put(setting.key, style[setting])
         for (group in iconGroups) for (key in group.all) fields.put(key.key, style[key])
-        val data = live.json().put("gridPage", gridPage).put("columns", columns)
+        val data = live.json().put("kind", kind).put("gridPage", gridPage).put("columns", columns)
             .put("requestedRows", rows).put("pageTurn", style[Style.PAGE_TURN])
             .put("customPanels", enabled).put("pngCount", pngCount).put("style", fields)
         if (gridPage) data.putOpt("adjacentPage", adjacentPage)
@@ -63,7 +63,7 @@ internal data class EtaHomeAppearance(
     fun note() = buildString {
         append("OML ").append(live.screen.key).append(" #").append(live.page)
         if (gridPage && adjacentPage != null) append(" + #").append(adjacentPage)
-        if (!gridPage) append(" (face)")
+        if (!gridPage) append(" (").append(kind).append(')')
         append(" · ").append(columns).append('×').append(if (rows == 0) "auto" else rows.toString())
         append(" · ").append(style[Style.PAGE_TURN])
         if (!enabled) append(" · home.custom-panels=false")
@@ -85,12 +85,12 @@ internal fun captureEtaHomeAppearance(runtime: Runtime): EtaHomeAppearance? {
     if (!engine.loaded) return null
     val page = engine.activePage
     val layout = engine.layout
-    val grid = !isFacePage(page) && layout.owner(engine.itemsOn(page)) == null
+    val kind = etaHomePageKind(page, layout.owner(engine.itemsOn(page)) != null)
     val bars = engine.customBars
     val now = bars.now?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
     val dock = bars.dock?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
     return EtaHomeAppearance(
-        EtaLocalHomePageKey(layout.screen, page), runtime.style.style, layout.columns, grid,
+        EtaLocalHomePageKey(layout.screen, page), runtime.style.style, layout.columns, kind,
         HomePanels(now, dock, bars.combined), runtime.dockRecord?.current?.active, runtime.nowOptions?.home,
         runtime.androidApps.customIconFileCount, engine.adjacentPage,
     )
