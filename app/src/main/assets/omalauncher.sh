@@ -147,18 +147,103 @@ HELP
     reset) if [[ -f $target ]]; then unlink "$target"; fi; exit 0 ;;
     export) [[ -f $target ]] || fail "no override for $pkg"; cat -- "$target"; exit 0 ;;
   esac
-  local tmp header size width height
+  local tmp
   tmp=$(mktemp "$dir/.new-icon.XXXXXXXX")
   trap 'rm -f -- "$tmp"' EXIT
   head -c 2097153 -- "$3" >"$tmp"
-  size=$(stat -c %s -- "$tmp")
-  (( size >= 57 && size <= 2097152 )) || fail "invalid PNG file size"
-  header=$(od -An -v -tx1 -N24 "$tmp" | tr -d '[:space:]')
-  [[ $header == 89504e470d0a1a0a0000000d49484452* &&
-    $(tail -c 12 "$tmp" | od -An -v -tx1 | tr -d '[:space:]') == 0000000049454e44ae426082 ]] || fail "invalid PNG"
-  width=$((16#${header:32:8}))
-  height=$((16#${header:40:8}))
-  (( width > 0 && width <= 2048 && height > 0 && height <= 2048 )) || fail "invalid PNG dimensions"
+  command -v perl >/dev/null || fail "Perl is required to validate a PNG. The original icon was kept."
+  perl -MCompress::Raw::Zlib=crc32,Z_OK,Z_STREAM_END,Z_BUF_ERROR - "$tmp" <<'PNG' || fail "PNG validation failed. The original icon was kept."
+use strict;
+use warnings;
+open my $file, '<:raw', $ARGV[0] or exit 1;
+my $png = do { local $/; <$file> };
+exit 1 unless length($png) >= 57 && length($png) <= 2097152 && substr($png, 0, 16) eq "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR";
+my ($w, $h, $depth, $type, $compression, $filter, $interlace) = unpack('x16 N N C5', $png);
+exit 1 unless $w && $w <= 2048 && $h && $h <= 2048;
+my %channels = (0 => 1, 2 => 3, 3 => 1, 4 => 2, 6 => 4);
+exit 1 if !$channels{$type} || $compression || $filter || $interlace > 1;
+exit 1 unless $depth =~ /^(1|2|4|8|16)$/ && ($depth >= 8 || $type == 0 || $type == 3);
+exit 1 if $type == 3 && $depth == 16;
+my ($at, $idat, $palette, $data, $end) = (8, '', 0, 0, 0);
+while ($at + 12 <= length $png) {
+    my ($length, $name) = unpack('Na4', substr($png, $at, 8));
+    exit 1 if $at + 12 + $length > length $png || $name eq 'acTL';
+    exit 1 unless $name =~ /\A[A-Za-z]{2}[A-Z][A-Za-z]\z/;
+    $data = 2 if $data && $name ne 'IDAT';
+    my $block = substr($png, $at + 4, $length + 4);
+    exit 1 if crc32($block) != unpack('N', substr($png, $at + 8 + $length, 4));
+    if ($name eq 'IHDR') { exit 1 if $at != 8 || $length != 13 }
+    elsif ($name eq 'PLTE') {
+        exit 1 if $palette || $data || !$length || $length > 768 || $length % 3;
+        exit 1 if $type == 0 || $type == 4 || ($type == 3 && $length / 3 > 2 ** $depth);
+        $palette = $length / 3;
+    } elsif ($name eq 'IDAT') {
+        exit 1 if $data == 2;
+        $data = 1;
+        $idat .= substr($block, 4)
+    }
+    elsif ($name eq 'IEND') { $end = !$length && $at + 12 == length($png); last }
+    elsif ($name =~ /^[A-Z]/) { exit 1 }
+    $at += 12 + $length;
+}
+exit 1 unless $end && length($idat) && ($type != 3 || $palette);
+my @passes = $interlace ? ([0,0,8,8],[4,0,8,8],[0,4,4,8],[2,0,4,4],[0,2,2,4],[1,0,2,2],[0,1,1,2]) : ([0,0,1,1]);
+my ($expected, @rows) = (0);
+my $indexed = $type == 3 && $palette < 2 ** $depth;
+my ($paletteData, @indexedRows) = ('');
+for my $pass (@passes) {
+    my ($x, $y, $dx, $dy) = @$pass;
+    next if $w <= $x;
+    my $pixels = int(($w - $x + $dx - 1) / $dx);
+    my $bytes = 1 + int(($pixels * $channels{$type} * $depth + 7) / 8);
+    my $first = 1;
+    for (; $y < $h; $y += $dy) {
+        push @indexedRows, [$expected, $pixels, $bytes - 1, $first] if $indexed;
+        push @rows, $expected;
+        $expected += $bytes;
+        $first = 0;
+    }
+}
+my $inflate = Compress::Raw::Zlib::Inflate->new(-LimitOutput => 1, -Bufsize => 65536);
+my $offset = 0;
+while (1) {
+    my $part = '';
+    my $status = $inflate->inflate($idat, $part);
+    exit 1 if $offset + length($part) > $expected;
+    while (@rows && $rows[0] < $offset + length($part)) {
+        exit 1 if ord(substr($part, shift(@rows) - $offset, 1)) > 4;
+    }
+    $paletteData .= $part if $indexed;
+    $offset += length $part;
+    last if $status == Z_STREAM_END;
+    exit 1 unless length($part) && ($status == Z_OK || $status == Z_BUF_ERROR);
+}
+exit 1 if $offset != $expected || length($idat);
+my @prev;
+for my $row (@indexedRows) {
+    my ($start, $pixels, $size, $first) = @$row;
+    @prev = () if $first;
+    my ($mode, @line) = unpack('C*', substr($paletteData, $start, $size + 1));
+    for (my $i = 0; $i < $size; ++$i) {
+        my $left = $i ? $line[$i - 1] : 0;
+        my $up = $prev[$i] // 0;
+        my $base = 0;
+        if ($mode == 1) { $base = $left }
+        elsif ($mode == 2) { $base = $up }
+        elsif ($mode == 3) { $base = ($left + $up) >> 1 }
+        elsif ($mode == 4) {
+            my $corner = $i ? ($prev[$i - 1] // 0) : 0;
+            my ($a, $b, $c) = (abs($up - $corner), abs($left - $corner), abs($left + $up - 2 * $corner));
+            $base = $a <= $b && $a <= $c ? $left : $b <= $c ? $up : $corner;
+        }
+        $line[$i] = ($line[$i] + $base) & 255;
+        for (my $shift = 8 - $depth; $shift >= 0 && $pixels > 0; $shift -= $depth, --$pixels) {
+            exit 1 if (($line[$i] >> $shift) & ((1 << $depth) - 1)) >= $palette;
+        }
+    }
+    @prev = @line;
+}
+PNG
   mv -T -- "$tmp" "$target"
   printf '%s\n' "$target"
 )

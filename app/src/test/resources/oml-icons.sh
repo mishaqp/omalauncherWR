@@ -27,6 +27,27 @@ icon "$script" export org.chat > copy.png
 cmp copy.png "$target"
 echo 'some other file' > invalid.png
 bad set org.chat invalid.png
+{ head -c 33 copy.png; head -c 20 /dev/zero; tail -c 12 copy.png; } > empty.png
+bad set org.chat empty.png
+cmp copy.png "$target"
+cp copy.png corrupt.png
+printf '\x01' | dd of=corrupt.png bs=1 seek=46 conv=notrunc status=none
+bad set org.chat corrupt.png
+cmp copy.png "$target"
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAABElEQVR4nGNgs8N33AAAAAl0RVh0a2V5AHZhbHVlBL4ChAAAAAZJREFUAAAAAgABRHX9OAAAAABJRU5ErkJggg==' | base64 -d > split.png
+bad set org.chat split.png
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAAA3h4eHhhYmMI1nUzAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==' | base64 -d > badname.png
+bad set org.chat badname.png
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAAAyESAANhYmNiaHn4AAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==' | base64 -d > badbytes.png
+bad set org.chat badbytes.png
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAACVBMVEUiIiIiIiIiIiJ+UCTdAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==' | base64 -d > badpalettenum.png
+bad set org.chat badpalettenum.png
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAAE0lEQVR4nGNgAAAAAgABZXh0cmFkYXRhYldldgAAAABJRU5ErkJggg==' | base64 -d > badzstream.png
+bad set org.chat badzstream.png
+cmp copy.png "$target"
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAMAAAAoyzS7AAAAA1BMVEURVSKoMhxoAAAACklEQVR4nGMwBgAANQA0yrSZ7QAAAABJRU5ErkJggg==' | base64 -d > index.png
+bad set org.chat index.png
+cmp copy.png "$target"
 cp copy.png unbounded.png
 printf '\x00\x00\x08\x01' | dd of=unbounded.png bs=1 seek=16 conv=notrunc status=none
 bad set org.chat unbounded.png

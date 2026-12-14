@@ -53,7 +53,9 @@ OWL content. To undo, restore the previous values or remove the keys you added.
 
 Use the exact Android package name. An override affects **all activities and
 profiles of that package**, including clones. Pick a static PNG no larger
-than 2 MiB and 2048 pixels per side. Use regular files and directories.
+than 2 MiB and 2048 pixels per side. The command checks PNG chunks and
+compressed rows using Perl with Compress::Raw::Zlib in Arch. If validation
+fails the current override stays in place. Use regular files and directories.
 For example, to replace the Firefox icon, first run `omalauncher icon list`.
 It lists only existing overrides. If `org.mozilla.firefox` is listed, save its
 current PNG to a fresh destination before replacing it.
