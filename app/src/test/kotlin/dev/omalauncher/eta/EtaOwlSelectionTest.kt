@@ -49,6 +49,54 @@ class EtaOwlSelectionTest {
         assertTrue(allowed("сделай экран аккуратнее", available = listOf(clockChoice, calendarChoice.copy(automatic = false))))
     }
 
+    @Test fun anExplicitWholePageRedesignCoversEachVisibleOwlOnTheActivePage() {
+        for (request in listOf(
+            "Максимально кастомизируй этот экран", "Переделай всю страницу!",
+            "Измени все виджеты на этой странице", "Настрой этот рабочий стол целиком",
+            "Пожалуйста, переоформи текущую страницу под обои.",
+            "Redesign this home screen", "Restyle all OWL widgets on this page",
+        )) {
+            assertTrue(request, allowed(request, clock, multiple))
+            assertTrue(request, allowed(request, calendar, multiple))
+            assertFalse(request, allowed(request, neighbor, multiple))
+            assertFalse(request, allowed(request, clock, multiple, active = 3))
+            val covered = listOf(clockChoice, calendarChoice.copy(automatic = false))
+            assertFalse(request, allowed(request, calendar, covered))
+        }
+    }
+
+    @Test fun questionsProposalsAndPartialOrNegativeInstructionsCannotExpandOwlSelection() {
+        for (request in listOf(
+            "Как переделать всю страницу?", "Не переделай всю страницу", "Переделай всю страницу?",
+            "Переделай всю страницу, но виджеты не трогай", "Кастомизируй только часы на этом экране",
+            "Измени виджет на этой странице", "Покажи как переделать весь экран",
+            "Переоформи этот экран блокировки", "Переделай всю страницу 3",
+            "Redesign this home screen in a preview only", "Redesign this home screen except for the widgets",
+            "Redesign this home screen or page 3", "Could you redesign this home screen?",
+        )) {
+            assertFalse(request, allowed(request, clock, multiple))
+            assertFalse(request, allowed(request, calendar, multiple))
+        }
+    }
+
+    @Test fun aPageRedesignKeepsWidgetPinsAndRequiresEachReadInThisTurn() {
+        val request = "Переделай всю страницу"
+        val pinned = EtaOwlSelection(clock.file)
+        pinned.usePrompt(request, "main", 2)
+        assertThrows(IllegalArgumentException::class.java) { pinned.requireAccess(calendar, multiple) }
+        val scope = EtaOwlSelection(null)
+        scope.usePrompt(request, "main", 2)
+        val hash = "ab".repeat(32)
+        scope.recordRead(clock, hash)
+        assertThrows(IllegalArgumentException::class.java) { scope.requireRead(calendar, hash) }
+        scope.recordRead(calendar, hash)
+        scope.requireRead(clock, hash)
+        scope.requireRead(calendar, hash)
+        scope.usePrompt("Покажи виджеты", "main", 2)
+        assertThrows(IllegalArgumentException::class.java) { scope.requireRead(calendar, hash) }
+        assertThrows(IllegalArgumentException::class.java) { scope.requireAccess(calendar, multiple) }
+    }
+
     @Test fun anExplicitLegacyBasenameCannotChooseAnotherFile() {
         assertTrue(allowed("сделай крупнее «календарь дел.owl»", calendar, available = multiple))
         assertFalse(allowed("измени other-clock.owl"))

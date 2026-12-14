@@ -125,7 +125,12 @@ internal fun etaLocalHomeContextJson(
         page.widgets.sortedWith(compareBy<EtaLocalHomeWidget> { it.target != explicit }
             .thenBy { !it.automaticCandidate }.thenBy { it.placement == EtaLocalPlacement.Known }) to widgets
     }
+    val grid = root.optJSONObject("homeAppearance")?.optJSONObject("grid")
     var used = root.toString().encodeToByteArray().size
+    if (grid != null && used > ETA_LOCAL_HOME_CONTEXT_BYTES) {
+        grid.put("occupied", JSONArray()).put("partial", true)
+        used = root.toString().encodeToByteArray().size
+    }
     var count = 0
     choose@ for ((items, output) in lists) for (item in items) {
         val descriptor = item.json()
@@ -135,7 +140,7 @@ internal fun etaLocalHomeContextJson(
         count++
         used += bytes
     }
-    return root.put("truncated", ready && (priority.size < pages.size || count < pages.sumOf { it.widgets.size })).toString()
+    return root.put("truncated", ready && (grid?.optBoolean("partial") == true || priority.size < pages.size || count < pages.sumOf { it.widgets.size })).toString()
 }
 
 private fun EtaLaunchContext.pageOnKnownScreen(): EtaLocalHomePageKey? {

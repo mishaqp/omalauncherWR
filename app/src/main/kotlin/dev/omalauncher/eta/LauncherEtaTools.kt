@@ -22,7 +22,8 @@ internal class LauncherEtaTools(
     private var workspace: String? = null
     private val owl = EtaOwlTools(runtime, context, target)
     private val arch = EtaArchTools(runtime) { workspace }
-    private val modules = listOf(owl, arch, EtaAndroidAppTools(runtime, context))
+    private val grid = if (target == null) EtaHomePageTools(runtime) else null
+    private val modules = listOfNotNull(owl, arch, EtaAndroidAppTools(runtime, context), grid)
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
     override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)
 
@@ -33,6 +34,7 @@ internal class LauncherEtaTools(
         entry = value
         workspace = selectedWorkspace
         arch.beginRequest()
+        grid?.beginRequest()
         owl.usePrompt(prompt)
     }
 

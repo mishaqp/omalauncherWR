@@ -72,6 +72,11 @@ internal fun etaApiToolCategory(name: String, arguments: JSONObject? = null, cwd
         "arch_install_package" -> EtaToolClassification(EtaToolCategory.Install)
         "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
         "imageView", "viewImage" -> EtaToolClassification(EtaToolCategory.Preview)
+        "home_page" -> EtaToolClassification(when (arguments.field("action")) {
+            "inspect" -> EtaToolCategory.Read
+            "preview" -> EtaToolCategory.Preview
+            else -> EtaToolCategory.Write
+        })
         "launcher_state" -> EtaToolClassification(EtaToolCategory.Read)
         else -> EtaToolClassification(EtaToolCategory.Other)
     }

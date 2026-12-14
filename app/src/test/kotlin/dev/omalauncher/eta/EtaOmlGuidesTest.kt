@@ -62,6 +62,26 @@ class EtaOmlGuidesTest {
         assertTrue("Android widgets" in etaScreenGuide(""))
     }
 
+    @Test fun wholePageGuidanceUsesMeasuredCellsAndKeepsTheNativeEditorInApiChats() {
+        val api = etaApiSystemPrompt(BuildLimits(readsTexts = false, readsCallLog = false))
+        for (text in listOf(api, ETA_CLI_BRIDGE, ETA_CODEX_INSTRUCTIONS)) {
+            for (term in listOf("homeAppearance.grid", "actualRows", "page overrides", "contrast", "dockDesign", "--widget")) {
+                assertTrue(term, term in text)
+            }
+        }
+        for (term in listOf("home_page", "action=inspect", "action=preview", "action=apply",
+            "eligibleForAutomaticSelection", "base_sha256", "verify_file")) {
+            assertTrue(term, term in api)
+        }
+        assertFalse("home_page" in ETA_CLI_BRIDGE)
+        val guide = widgets.resolve("docs/oml-home.md").readText()
+        assertTrue("Fit the full guide in one owl_list response", guide.trimEnd().lines().size <= 60)
+        for (term in listOf("areaPx", "cellPx", "gapPx", "occupied", "partial", "turned", "home.page-styles",
+            "dock.pages", "home/errors.txt", "style/errors.txt")) {
+            assertTrue(term, term in guide)
+        }
+    }
+
     @Test fun pageExampleAffectsOnlyTheTwoSpecifiedGrids() {
         val guide = widgets.resolve("docs/oml-icons.md").readText().substringAfter("## Edit one ordinary page")
         val text = guide.substringAfter("```toml\n").substringBefore("```")

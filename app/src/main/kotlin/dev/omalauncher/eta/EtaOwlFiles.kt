@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.isPanelWidget
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
@@ -95,6 +96,9 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
         require(if (creating) program.isFace else program.kind in HOME_KINDS) { "Create a face, or edit the selected home widget or face in its original kind." }
         val baseline = if (creating) null else read(name).also {
             require(it.sha == expectedSha) { "The widget changed since owl_read. Read it again before editing." }
+            require(!isPanelWidget(name, it.text) && !isPanelWidget(name, source)) {
+                "Use the panel tools to manage a bottom bar. Keep an existing grid widget in its original slot."
+            }
             require(OwlKind.of(it.text) == program.kind) { "Keep the original OWL declaration type." }
         }
         val original = baseline?.let { old ->
@@ -223,10 +227,17 @@ internal class EtaOwlSelection(private val target: String?) {
             val described = local.filter { titleMentioned(it.title) }
             val onPage = local.filter { it.location.page == chosenPage }
             val chosen = if (described.isEmpty()) onPage.filter(EtaOwlCandidate::automatic) else described.filter { it in onPage }
+            if (described.isEmpty() && chosenPage == entryPage && chosen.any { it.location == location } && wholePageRequested()) return
             require(chosen.singleOrNull()?.location == location) {
                 "No single OWL widget matches that choice on this page. Ask using the displayed widget names, not generated filenames."
             }
         }
+    }
+
+    private fun wholePageRequested(): Boolean {
+        val text = prompt.trim().trimEnd('.', '!').lowercase().replace(WHITESPACE, " ")
+        val action = PAGE_ACTION.find(text) ?: return false
+        return text.substring(action.range.last + 1).replace(PAGE_STYLE, "") in PAGE_TARGETS
     }
 
     private fun titleMentioned(title: String): Boolean {
@@ -248,6 +259,17 @@ internal class EtaOwlSelection(private val target: String?) {
         val QUOTES = listOf("`" to "`", "\"" to "\"", "'" to "'", "«" to "»", "“" to "”")
         val WHITESPACE = Regex("\\s+")
         val FILE_REFERENCE = Regex("[\\p{L}\\p{N}_.-]\\.owl", RegexOption.IGNORE_CASE)
+        val PAGE_ACTION = Regex(
+            """^(?:(?:пожалуйста|please),? )?(?:(?:максимально|полностью) )?""" +
+                """(?:переделай|переоформи|настрой|измени|к[ао]ст[ао]мизируй|redesign|restyle|customi[sz]e) (?:(?:максимально|полностью) )?""",
+        )
+        val PAGE_TARGETS = setOf(
+            "этот экран", "весь экран", "текущий экран", "этот рабочий стол", "весь рабочий стол",
+            "эту страницу", "всю страницу", "текущую страницу", "все виджеты на этой странице", "все owl виджеты на этой странице",
+            "this page", "this screen", "this home screen", "the entire page", "the entire home screen",
+            "all widgets on this page", "all owl widgets on this page",
+        )
+        val PAGE_STYLE = Regex(""" (?:целиком|полностью|под обои|в одном стиле|в едином стиле|to match the wallpaper)$""")
         val PAGE_FIRST = Regex("""(?iu)(?:^|[^\p{L}\p{N}])(?:pages?|страниц[а-яё]*|стр\.)\s*[№#]?\s*(-?\d+)\b""")
         val PAGE_LAST = Regex("""(?iu)(?<![\p{L}\p{N}])(-?\d+)(?:-?(?:й|я|ю|ую|ой|ая|ою|st|nd|rd|th))?\s+(?:pages?|страниц[а-яё]*|стр\.)(?!\p{L})""")
     }

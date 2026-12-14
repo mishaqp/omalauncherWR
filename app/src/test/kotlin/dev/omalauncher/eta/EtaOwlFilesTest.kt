@@ -18,6 +18,18 @@ class EtaOwlFilesTest {
     }"""
     private val tile = """widget "Tile" { Text { text: "Hello" } }"""
 
+    @Test fun editingAnExistingTileCannotConvertItIntoABarOrReplaceABar() {
+        val name = "oml-now-p1.owl"
+        val file = File(dir, name).apply { writeText(tile) }
+        val files = EtaOwlFiles(dir, name)
+        val marked = dev.omalauncher.widgets.PANEL_WIDGET_HEADER + tile
+        assertThrows(IllegalArgumentException::class.java) { files.save(name, marked, files.read(name).sha) }
+        assertEquals(tile, file.readText())
+        file.writeText(marked)
+        assertThrows(IllegalArgumentException::class.java) { files.save(name, tile, files.read(name).sha) }
+        assertEquals(marked, file.readText())
+    }
+
     @Test fun genericChatReadsOnlyTheNamedLauncherSourcesWithStockFallback() {
         val files = EtaOwlFiles(dir, null)
         val drawer = File(dir, "drawer.owl").apply { writeText("my drawer") }

@@ -6,10 +6,17 @@ import dev.omalauncher.theme.withPageDesign
 import dev.omalauncher.theme.withDock
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
+import dev.omalauncher.ui.home.Grid
+import dev.omalauncher.ui.home.GridPad
 import dev.omalauncher.widgets.AndroidWidgetItem
+import dev.omalauncher.widgets.Cell
+import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomePanels
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.WidgetItem
+import dev.omalauncher.widgets.WidgetSpec
+import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -59,6 +66,62 @@ class EtaHomeAppearanceTest {
         assertFalse("glass" in json.toString() || "private" in json.toString())
         assertTrue("actualRows=15" in changed.note())
         assertFalse(changed.copy(bars = HomePanels(dock = "oml-dock.owl")).json().has("dockDesign"))
+    }
+
+    @Test fun measuredGridShowsWidgetProportionsAndEmptyRowsWithoutExposingApps() {
+        val grid = Grid(800, 1488, 10, GridPad(20, 40, 20, 60), 7, requestedRows = 7, requestedGapY = 12)
+        val clock = WidgetItem(WidgetSpec(File("private-time.owl"), "private clock", 3, 0, null))
+        val power = WidgetItem(WidgetSpec(File("private-battery.owl"), "private battery", 3, 1, null))
+        val shortcuts = List(14) { Shortcut("private:$it", 3, "private label") }
+        val cells = shortcuts.mapIndexed { i, app -> app.key to Cell(i % 7, 3 + i / 7, 1, 1) }.toMap() +
+            mapOf(clock.key to Cell(0, 0, 4, 2), power.key to Cell(4, 0, 3, 2))
+        val snapshot = EtaGridSnapshot(grid.widgetGrid, listOf(clock, power) + shortcuts, cells::get)
+        val current = look.copy(columns = 7, measuredRows = 7, grid = snapshot)
+        val data = current.json().getJSONObject("grid")
+        assertFalse(data.getBoolean("partial"))
+        assertFalse(data.getBoolean("turned"))
+        assertEquals("[760,1388]", data.getJSONArray("areaPx").toString())
+        assertEquals("[100,188]", data.getJSONArray("cellPx").toString())
+        assertEquals("[10,12]", data.getJSONArray("gapPx").toString())
+        val occupied = data.getJSONArray("occupied")
+        assertEquals(16, occupied.length())
+        assertEquals("""["owl",0,0,4,2,430,388]""", occupied.getJSONArray(0).toString())
+        assertEquals("""["owl",4,0,3,2,320,388]""", occupied.getJSONArray(1).toString())
+        assertEquals("""["shortcut",0,3,1,1]""", occupied.getJSONArray(2).toString())
+        assertEquals("""["shortcut",6,4,1,1]""", occupied.getJSONArray(15).toString())
+        assertFalse("private" in data.toString())
+        assertFalse(current.copy(kind = "face").json().has("grid"))
+        assertFalse(look.json().has("grid"))
+        assertEquals(current.copy(grid = null).note(), current.note())
+    }
+
+    @Test fun rotatedGridUsesPhysicalPixelSizesAndMarksUnresolvedCells() {
+        val grid = Grid(790, 388, 10, GridPad(0, 0, 0, 0), 4, turned = true, requestedRows = 8, requestedGapY = 12)
+        val widget = AndroidWidgetItem("private:id", "private.app/.Clock", 14L, 3, 3 to 2)
+        val folder = Folder("private:folder", 3, listOf(Shortcut("private", 3, "private")), "private")
+        val missing = Shortcut("missing", 3, "private")
+        val invalid = Shortcut("outside", 3, "private")
+        val cells = mapOf(widget.key to Cell(1, 2, 3, 2), folder.key to Cell(0, 0, 3, 2), invalid.key to Cell(6, 0, 1, 1))
+        val data = EtaGridSnapshot(grid.widgetGrid, listOf(widget, folder, missing, invalid), cells::get).json()
+        assertTrue(data.getBoolean("turned"))
+        assertTrue(data.getBoolean("partial"))
+        assertEquals("""[["android",1,2,3,2,190,288],["folder",0,0,1,1]]""", data.getJSONArray("occupied").toString())
+        assertFalse("private" in data.toString())
+    }
+
+    @Test fun oversizedGridMarksTheLiveContextPartialAndRespectsItsByteBudget() {
+        val grid = Grid(1000, 2000, 10, GridPad(0, 0, 0, 0), 10, requestedRows = 20)
+        val shortcuts = List(200) { Shortcut(it.toString(), 3, "private") }
+        val snapshot = EtaGridSnapshot(grid.widgetGrid, shortcuts) { Cell(it.toInt() % 10, it.toInt() / 10, 1, 1) }
+        val current = look.copy(columns = 10, measuredRows = 20, grid = snapshot)
+        val workspace = "/" + "a".repeat(EtaWorkspace.MAX_BYTES - 1)
+        val encoded = etaLocalHomeContextJson(EtaLaunchContext.Settings, live, true, workspace, emptyList(), appearance = current)
+        assertTrue(encoded.encodeToByteArray().size <= ETA_LOCAL_HOME_CONTEXT_BYTES)
+        val root = JSONObject(encoded)
+        assertTrue(root.getBoolean("truncated"))
+        val data = root.getJSONObject("homeAppearance").getJSONObject("grid")
+        assertTrue(data.getBoolean("partial"))
+        assertTrue(data.getJSONArray("occupied").length() in 1 until shortcuts.size)
     }
 
     @Test fun savedLookDoesNotBecomeACommandOrShadowTheNextSnapshot() {
