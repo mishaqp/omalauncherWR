@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.HomePanels
@@ -53,6 +54,26 @@ class EtaHomeAppearanceTest {
         assertFalse(etaExtraTurnContext(null, null, null).contains("oml-now-p3.owl"))
     }
 
+    @Test fun inheritedPromptAndTileSettingsDistinguishSnapshotsAndSavedNotes() {
+        val saved = look.note()
+        fun <T> checkOverride(key: Setting<T>, value: T) {
+            val current = look.copy(style = style.with(key, value))
+            val note = current.note()
+            val settings = current.json().getJSONObject("style")
+            assertFalse(look.json().getJSONObject("style").has(key.key))
+            assertEquals(value, settings.get(key.key))
+            assertTrue(note.contains("${key.key}=$value"))
+            assertEquals("$saved\n$note", etaAppendHomeNote(saved, note))
+            assertEquals(note, etaAppendHomeNote(note, note))
+        }
+        checkOverride(Style.APP_TILES, false)
+        checkOverride(Style.TILE_OPACITY, 0.1)
+        checkOverride(Style.TILE_FROST, true)
+        checkOverride(Style.TILE_BORDER_WIDTH, 1.5)
+        checkOverride(Style.TILE_BORDER, "#334455")
+        checkOverride(Style.TILE_BORDER_FOCUSED, "cyan")
+    }
+
     @Test fun disabledPanelsAndFullScreenFacesDoNotReportActiveOverrides() {
         val disabled = look.copy(style = style.with(Style.CUSTOM_BARS, false), favorites = false)
         assertEquals("recent", disabled.json().getString("dock"))
@@ -91,10 +112,19 @@ class EtaHomeAppearanceTest {
             EtaLocalHomeWidget(file, "owl_widget", "星".repeat(120), EtaLocalPlacement.GridCell, owlBasename = file)
         }
         val pages = listOf(EtaLocalHomePage(live.copy(page = 2), "grid", items, androidWidgetCount = 2))
-        val data = etaLocalHomeContextJson(target, live, true, "/root", pages, appearance = look)
+        val detailed = look.copy(style = style.with(Style.APP_TILES, false).with(Style.TILE_FROST, true)
+            .with(Style.TILE_OPACITY, 0.25).with(Style.TILE_BORDER_WIDTH, 1.5)
+            .with(Style.TILE_BORDER, "#334455").with(Style.TILE_BORDER_FOCUSED, "cyan"))
+        val note = detailed.note()
+        val draft = "a".repeat(ETA_PROJECT_MEMORY_LIMIT - note.encodeToByteArray().size - 1)
+        assertEquals("$draft\n$note", etaAppendHomeNote(draft, note))
+        assertNull(etaAppendHomeNote(draft + "a", note))
+        val workspace = "/" + "a".repeat(EtaWorkspace.MAX_BYTES - 1)
+        val data = etaLocalHomeContextJson(target, live, true, workspace, pages, appearance = detailed)
         val root = JSONObject(data)
         assertTrue(data.encodeToByteArray().size <= ETA_LOCAL_HOME_CONTEXT_BYTES)
         assertEquals(3, root.getJSONObject("homeAppearance").getInt("page"))
+        assertEquals("cyan", root.getJSONObject("homeAppearance").getJSONObject("style").getString("widgets.border-focused"))
         assertEquals(2, root.getJSONObject("focus").getInt("page"))
         assertEquals(2, root.getJSONArray("pages").getJSONObject(0).getInt("androidWidgetCount"))
         assertEquals(chosen, root.getJSONObject("selection").getJSONObject("widget").getString("file"))
