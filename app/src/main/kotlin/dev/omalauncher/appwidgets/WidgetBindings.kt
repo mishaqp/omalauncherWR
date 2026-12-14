@@ -23,6 +23,7 @@ internal data class BindingAttempt(
     val id: Int,
     val request: Int,
     val stage: BindingStage,
+    val planned: Boolean = false,
 ) {
     val binding get() = WidgetBinding(item.key, item.provider, item.profile, id)
     fun accepts(returnedId: Int?) = returnedId == null || returnedId == id
@@ -43,10 +44,11 @@ internal class WidgetBindings(private val file: File) {
 
     fun id(item: AndroidWidgetItem): Int? = state?.bindings?.get(item.key)?.takeIf { it.matches(item) }?.id
 
-    fun begin(item: AndroidWidgetItem, id: Int): BindingAttempt {
+    fun begin(item: AndroidWidgetItem, id: Int, planned: Boolean = false): BindingAttempt {
         val current = checkNotNull(state)
         check(item.valid() && current.pending == null && id > 0 && id !in ids)
-        return request(current, BindingAttempt(item, id, current.nextRequest, BindingStage.Bind))
+        check(!planned || item.key !in current.bindings)
+        return request(current, BindingAttempt(item, id, current.nextRequest, BindingStage.Bind, planned))
     }
 
     fun configure(): BindingAttempt {
@@ -69,8 +71,15 @@ internal class WidgetBindings(private val file: File) {
         val attempt = checkNotNull(current.pending)
         check(attempt.stage != BindingStage.Ready)
         val binding = attempt.binding
-        save(current.copy(bindings = current.bindings + (binding.key to binding), pending = attempt.copy(stage = BindingStage.Ready)))
+        save(current.copy(bindings = current.bindings + (binding.key to binding), pending = if (attempt.planned) null else attempt.copy(stage = BindingStage.Ready)))
         return current.bindings[binding.key]?.id
+    }
+
+    fun discard(binding: WidgetBinding): Int? {
+        val current = state ?: return null
+        if (current.bindings[binding.key] != binding || current.pending?.item?.key == binding.key) return null
+        save(current.copy(bindings = current.bindings - binding.key))
+        return binding.id
     }
 
     fun cancel(): Int? {
@@ -115,7 +124,9 @@ internal class WidgetBindings(private val file: File) {
             require(item.valid())
             val stage = BindingStage.valueOf(row.getString("stage"))
             if (stage == BindingStage.Ready) require(bindings[binding.key] == binding) else require(binding.id !in used)
-            BindingAttempt(item, binding.id, row.getInt("request").also { require(it in FIRST_REQUEST..LAST_REQUEST) }, stage)
+            val planned = row.optBoolean("planned", false)
+            require(!planned || stage != BindingStage.Ready && binding.key !in bindings)
+            BindingAttempt(item, binding.id, row.getInt("request").also { require(it in FIRST_REQUEST..LAST_REQUEST) }, stage, planned)
         } else null
         return State(bindings, pending, data.getInt("next").also { require(it in FIRST_REQUEST..LAST_REQUEST) })
     }
@@ -136,7 +147,7 @@ internal class WidgetBindings(private val file: File) {
                 "pending",
                 json(p.binding).put("page", item.page).put("w", item.size.first).put("h", item.size.second)
                     .put("minW", item.minSize.first).put("minH", item.minSize.second)
-                    .put("request", p.request).put("stage", p.stage.name),
+                    .put("request", p.request).put("stage", p.stage.name).put("planned", p.planned),
             )
         }
         Versioned.writeFile(file, VERSION, data)

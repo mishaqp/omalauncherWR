@@ -17,6 +17,33 @@ class WidgetBindingsTest {
     private val calendar = clock.copy(key = "native:29850cec-5c0c-4134-9112-fa365a720bc1", provider = "org.example/.Calendar")
     private fun reload() = WidgetBindings(file)
 
+    @Test fun plannedBindingNeverFallsThroughToManualPlacement() {
+        val bind = reload().begin(clock, 41, planned = true)
+        assertTrue(reload().awaiting(bind.request)!!.planned)
+        val configure = reload().configure()
+        assertTrue(reload().awaiting(configure.request)!!.planned)
+        reload().finish()
+        assertNull(reload().pending)
+        assertNull(reload().ready)
+        assertEquals(41, reload().id(clock))
+        assertTrue(runCatching { reload().begin(clock, 42, planned = true) }.isFailure)
+        assertNull(reload().discard(bind.binding.copy(id = 43)))
+        assertEquals(41, reload().discard(bind.binding))
+        assertNull(reload().id(clock))
+    }
+
+    @Test fun cancellingPlannedSetupDoesNotAffectManualWidgets() {
+        val store = reload()
+        store.begin(clock, 10)
+        store.finish()
+        store.consume()
+        store.begin(calendar, 11, planned = true)
+        store.configure()
+        assertEquals(11, reload().cancel())
+        assertNull(reload().id(calendar))
+        assertEquals(10, reload().id(clock))
+    }
+
     @Test fun resultResumesOnlyItsOwnStepAfterRecreation() {
         val bind = reload().begin(clock, 41)
         assertTrue(bind.request in 12001..65534)

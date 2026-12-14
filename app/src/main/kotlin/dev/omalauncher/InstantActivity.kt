@@ -59,7 +59,17 @@ abstract class InstantActivity : ComponentActivity() {
             finish()
             return
         }
+        if (this is dev.omalauncher.eta.EtaChatActivity || this is LinuxWindowActivity || this is SettingsActivity) {
+            runtime.nativeWidgets.track(this)
+        }
         create(savedInstanceState)
+    }
+
+    @Deprecated("Android widget configuration returns through AppWidgetHost")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (application is App && runtime.androidWidgets.result(this, requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     protected abstract fun create(savedInstanceState: Bundle?)

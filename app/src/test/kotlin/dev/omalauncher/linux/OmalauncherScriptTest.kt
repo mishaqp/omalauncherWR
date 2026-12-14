@@ -224,14 +224,27 @@ class OmalauncherScriptTest {
         assertEquals(log.readText(), 0, process.exitValue())
     }
 
+    @Test fun nativeWidgetCommandsPassLiteralArgumentsAndOnePlanThroughTheInbox() {
+        val query = "Clock * ; echo test"
+        answer = { "ok\n{}" }
+        assertEquals(0, run("android-widgets", "list", "--query", query).code)
+        assertEquals(listOf("android-widgets", "list", "--query", query), received)
+        val args = listOf("android-widgets", "preview", "--widget", "slot", "--page", "3", "--w", "4", "--x", "0", "--y", "2")
+        assertEquals(0, run(*args.toTypedArray()).code)
+        assertEquals(args, received)
+        assertEquals(0, run("android-widgets", "apply", "plan").code)
+        assertEquals(listOf("android-widgets", "apply", "plan"), received)
+        assertEquals(2, run("android-widgets", "remove").code)
+    }
+
     @Test fun commandsAgree() {
         val bridge = File("src/main/kotlin/dev/omalauncher/linux/PhoneBridge.kt").readText()
-        val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"(\\w+)\"").findAll(l).map { it.groupValues[1] }.toSet() }
-        val answered = Regex("""^\s+"(\w+)" -> """, RegexOption.MULTILINE).findAll(bridge.substringAfter("when (args[0])").substringBefore("else ->")).map { it.groupValues[1] }.toSet()
+        val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"([\\w-]+)\"").findAll(l).map { it.groupValues[1] }.toSet() }
+        val answered = Regex("""^\s+"([\w-]+)" -> """, RegexOption.MULTILINE).findAll(bridge.substringAfter("when (args[0])").substringBefore("else ->")).map { it.groupValues[1] }.toSet()
         val text = script.readText()
         val cases = text.substring(text.lastIndexOf("\ncase \$1 in\n")).substringBefore("\nesac")
-        val cased = Regex("""^  ([\w |]+)\)""", RegexOption.MULTILINE).findAll(cases).flatMap { it.groupValues[1].split('|').map(String::trim) }.toSet()
-        val usage = Regex("""omalauncher (\w+)""").findAll(text.substringAfter("<<USAGE").substringBefore("\nUSAGE")).map { it.groupValues[1] }.toSet()
+        val cased = Regex("""^  ([\w |-]+)\)""", RegexOption.MULTILINE).findAll(cases).flatMap { it.groupValues[1].split('|').map(String::trim) }.toSet()
+        val usage = Regex("""omalauncher ([\w-]+)""").findAll(text.substringAfter("<<USAGE").substringBefore("\nUSAGE")).map { it.groupValues[1] }.toSet()
         assertEquals("answered by PhoneBridge", listed, answered - "link")
         assertEquals("taken by the script", listed, cased - "*" - "link")
         assertEquals("in the usage", listed, usage)
@@ -239,7 +252,7 @@ class OmalauncherScriptTest {
 
     @Test fun guideNamesEveryCommand() {
         val bridge = File("src/main/kotlin/dev/omalauncher/linux/PhoneBridge.kt").readText()
-        val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"(\\w+)\"").findAll(l).map { it.groupValues[1] }.toList() }
+        val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"([\\w-]+)\"").findAll(l).map { it.groupValues[1] }.toList() }
         val guide = File("src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt").readText().substringAfter("val AGENT_GUIDE =").substringBefore("\"\"\".trimIndent()")
         val missing = listed.filter { cmd -> !Regex("""(omalauncher |`)$cmd\b""").containsMatchIn(guide) }
         assertTrue("not in the guide: $missing", missing.isEmpty())

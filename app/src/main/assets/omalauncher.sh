@@ -1,8 +1,8 @@
 #!/bin/bash
 # omalauncher: the phone's location, calendar, AirPods and battery as JSON,
 # notifications and Android's share sheet, and the phone folders the user let
-# Linux reach, for agents and scripts (see PhoneBridge.kt). Only what the launcher was already allowed; nothing here
-# asks. Drops a request into the launcher's inbox and waits.
+# Linux reach, for agents and scripts (see PhoneBridge.kt). Android may ask for widget binding or setup.
+# Drops a request into the launcher's inbox and waits.
 # /usr/local/bin/phone, its name until 0.20, runs this too.
 set -u
 inbox=${OMALAUNCHER_INBOX:-/run/user/0/phone}
@@ -62,6 +62,14 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   a request to a device this phone follows, as
                                   JSON (omalauncher-sync --help lists them)
        omalauncher version        {version, versionCode, commands}
+       omalauncher android-widgets inspect [--page N]
+       omalauncher android-widgets list [--page N] [--query TEXT] [--offset N]
+       omalauncher android-widgets preview (--provider ID | --widget ID)
+                                  [--page N] [--x X --y Y] [--w W] [--h H]
+       omalauncher android-widgets apply PLAN
+       omalauncher android-widgets status PLAN
+                                  Existing main grids. Apply in foreground.
+                                  Android may ask for permission or setup.
        omalauncher {icon} {list|set|export|reset}  per-app PNG overrides
        omalauncher {dock|now|combined} {export|preview|apply|reset|status}
                                   local OWL overrides, see the panel's --help
@@ -485,10 +493,18 @@ case $1 in
   -h | --help | help) usage help ;;
   --version) set -- version ;;
 esac
-# No command has options yet: one given is refused, so adding some later breaks no script.
 cmd=$1
 shift
 words=()
+if [[ $cmd == android-widgets ]]; then
+  case ${1-} in
+    -h|--help|help) usage help ;;
+    list|inspect|preview|apply|status) ;;
+    *) usage ;;
+  esac
+  words=("$@")
+  set --
+fi
 while [ $# -gt 0 ]; do
   case $1 in
     --)
@@ -545,6 +561,7 @@ case $1 in
     [ $# -eq 1 ] || set -- pick "$(absolute "$2")"
     ;;
   devices) [ $# -le 5 ] || usage ;;
+  android-widgets) [ $# -le 16 ] || usage ;;
   # A linked computer's request, from omalauncher-link (ComputerLink.kt); not for agents, so not in the usage.
   link) [ $# -ge 3 ] || usage ;;
   *) usage ;;

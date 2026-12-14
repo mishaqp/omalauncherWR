@@ -162,6 +162,7 @@ class Runtime(
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
     internal val homeBars: HomeBars<WidgetInstance> by derivedStateOf { homeBarsOn(widgets.activePage, widgets.adjacentPage) }
+    internal val nativeWidgets by lazy { dev.omalauncher.appwidgets.NativeWidgetService(this, context) }
     val androidWidgets by lazy { dev.omalauncher.appwidgets.AndroidWidgetHost(context) }
     internal val etaHomeCapture = EtaHomeCapture(context)
 
@@ -174,7 +175,11 @@ class Runtime(
     val phoneFolders = PhoneFolders(context)
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, scope) }
+    private val phoneBridge by lazy {
+        PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, scope) {
+            nativeWidgets.execute(it, "cli")
+        }
+    }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }

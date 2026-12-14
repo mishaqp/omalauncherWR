@@ -5,6 +5,8 @@ import android.os.FileObserver
 import android.util.Log
 import androidx.annotation.AnyThread
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.appwidgets.androidWidgetCommand
+import org.json.JSONObject
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.PickActivity
 import dev.omalauncher.R
@@ -47,7 +49,7 @@ import java.io.File
 private const val TAG = "phone"
 
 /**
- * Only what the launcher was already allowed: nothing here asks for a permission; a widget's tap does that. A
+ * Android may prompt for widget binding and configuration in a foreground launcher window. A
  * request is a file in the runtime dir's phone/ (<id>.req, the command and its arguments, each ended by a NUL, so a
  * text can span lines), the answer <id>.done: `ok` and then the JSON, or `usage: ...`, `denied: ...` or `error: ...`,
  * which the script tells apart by exit code; like owl-send's inbox. <id>.ack, made as soon as a request is seen,
@@ -63,6 +65,7 @@ class PhoneBridge(
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
     private val scope: CoroutineScope,
+    private val androidWidgets: suspend (JSONObject) -> JSONObject,
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
     private var observer: FileObserver? = null
@@ -106,6 +109,7 @@ class PhoneBridge(
                     "location" -> location()
                     "calendar" -> calendar(args.getOrNull(1))
                     "battery" -> battery()
+                    "android-widgets" -> widgets(args.drop(1))
                     "share" -> share(args.drop(1).filter { it.isNotEmpty() })
                     "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
                     "notify" -> notify(args.getOrNull(1).orEmpty(), args.getOrNull(2)?.takeIf { it.isNotEmpty() })
@@ -127,6 +131,12 @@ class PhoneBridge(
         withContext(Dispatchers.IO) {
             if (File(inbox, "$id.ack").exists()) runCatching { writeAtomically(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
         }
+    }
+
+    private suspend fun widgets(words: List<String>): Answer = try {
+        Answer.Widgets(androidWidgets(androidWidgetCommand(words)))
+    } catch (failure: IllegalArgumentException) {
+        Answer.Usage(failure.message ?: "Invalid Android widget request.")
     }
 
     private suspend fun location(): Answer {
@@ -285,6 +295,8 @@ class PhoneBridge(
     internal sealed class Answer(
         val text: String,
     ) {
+        class Widgets(result: JSONObject) : Answer("ok\n$result")
+
         class Ok(
             value: Value?,
         ) : Answer("ok" + (value?.let { "\n" + (Json.write(it) ?: "null") } ?: ""))
@@ -309,7 +321,7 @@ class PhoneBridge(
         const val COMMAND = "omalauncher"
         const val OLD_COMMAND = "phone"
         const val SCRIPT = "$COMMAND.sh"
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version", "android-widgets")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val LOCATION_MS = 10_000L

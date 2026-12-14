@@ -1257,8 +1257,10 @@ class WidgetEngine(
             ## Widgets, apps and panels
 
             For home design read ~/$GUEST_DIR/docs/oml-home.md. Check the current screen, page and grid.
-            Android widgets need a grid and native binding. Preserve existing android_widget, provider and quoted profile
-            fields in layout.toml. Never invent IDs or claim that drawing a lookalike binds a widget.
+            Android widgets need a grid and native binding. Use `omalauncher android-widgets inspect` and `list` on
+            the requested page. Follow docs/home.md to preview --provider for a new widget or --widget for an existing
+            one. Apply only a requested plan. Check status and inspect the page after system approval or setup.
+            Preserve android_widget, provider and quoted profile in layout.toml. Never invent IDs or imitate binding.
             OWL widgets are `.owl` files in ~/$GUEST_DIR, written in a small declarative language documented in
             README.md there (and docs/ next to it); so are apps for the app drawer (`app "name" { }`) and panels that
             swiping up or down or a double tap on home opens (`panel "name" { }`, picked with gestures.swipe-up, gestures.swipe-down and gestures.double-tap in

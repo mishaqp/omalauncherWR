@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.widgets.AndroidWidgetItem
 import java.io.File
 
+internal enum class PlanBinding { Bound, Cancelled, Failed }
+
 @MainThread
 class AndroidWidgetHost(context: Context) {
     private val app = context.applicationContext
@@ -48,6 +50,7 @@ class AndroidWidgetHost(context: Context) {
         }
     }
 
+    private var plannedResult: ((PlanBinding) -> Boolean)? = null
     private var starts = 0
     private var listening = false
     private var completed by mutableStateOf(bindings.ready)
@@ -82,7 +85,7 @@ class AndroidWidgetHost(context: Context) {
 
     fun recover(restoring: Boolean) {
         if (!bindings.readable || manager == null) return
-        if (!restoring) cancel()
+        if (plannedResult == null && (!restoring || bindings.pending?.planned == true)) cancel()
         val known = bindings.ids
         runCatching { host.appWidgetIds }.getOrNull()?.forEach { id ->
             if (id !in known) delete(id)
@@ -103,8 +106,11 @@ class AndroidWidgetHost(context: Context) {
         }.onFailure { Log.w("widgets", "Unable to release a widget ID", it) }
     }
 
-    private fun cancel() {
+    private fun cancel(reason: PlanBinding = PlanBinding.Cancelled) {
         runCatching { bindings.cancel() }.onSuccess { it?.let(::delete) }.onFailure { failed = true }
+        val report = plannedResult
+        plannedResult = null
+        report?.invoke(reason)
     }
 
     private fun profile(serial: Long): UserHandle {
@@ -131,15 +137,31 @@ class AndroidWidgetHost(context: Context) {
         return runCatching { host.createView(context, id, info(item, id)) }.getOrNull()
     }
 
-    @Suppress("DEPRECATION")
+    internal fun bindPlanned(activity: Activity, item: AndroidWidgetItem, result: (PlanBinding) -> Boolean) {
+        require(bindings.readable && bindings.pending == null && plannedResult == null && bindings.id(item) == null) {
+            "Finish the pending Android widget setup first."
+        }
+        plannedResult = result
+        begin(activity, item)
+    }
+
+    internal fun cancelPlanned(key: String) {
+        if (bindings.pending?.item?.key == key && plannedResult != null) cancel()
+    }
+
     fun bind(activity: Activity, item: AndroidWidgetItem) {
-        if (bindings.ready != null) {
+        if (bindings.ready != null || plannedResult != null) {
             failed = true
             generation++
             return
         }
-        failed = false
         if (bindings.pending != null) cancel()
+        begin(activity, item)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun begin(activity: Activity, item: AndroidWidgetItem) {
+        failed = false
         var allocated = 0
         try {
             val service = checkNotNull(manager)
@@ -160,7 +182,7 @@ class AndroidWidgetHost(context: Context) {
                 }
             }
             allocated = host.allocateAppWidgetId()
-            val attempt = bindings.begin(item, allocated)
+            val attempt = bindings.begin(item, allocated, planned = plannedResult != null)
             val options = Bundle().apply {
                 putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
             }
@@ -181,7 +203,7 @@ class AndroidWidgetHost(context: Context) {
             }
         } catch (_: Exception) {
             if (allocated > 0 && allocated !in bindings.ids) delete(allocated)
-            cancel()
+            cancel(PlanBinding.Failed)
             failed = true
         }
     }
@@ -189,7 +211,7 @@ class AndroidWidgetHost(context: Context) {
     fun result(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         val attempt = bindings.awaiting(requestCode) ?: return false
         try {
-            if (resultCode != Activity.RESULT_OK) {
+            if (resultCode != Activity.RESULT_OK || attempt.planned && plannedResult == null) {
                 cancel()
             } else {
                 val returnedId = data?.takeIf { it.hasExtra(AppWidgetManager.EXTRA_APPWIDGET_ID) }
@@ -198,7 +220,7 @@ class AndroidWidgetHost(context: Context) {
                 advance(activity, attempt)
             }
         } catch (_: Exception) {
-            cancel()
+            cancel(PlanBinding.Failed)
             failed = true
         }
         return true
@@ -214,6 +236,11 @@ class AndroidWidgetHost(context: Context) {
         bindings.finish()?.let(::delete)
         listen()
         generation++
-        completed = attempt.item
+        if (attempt.planned) {
+            val report = plannedResult
+            plannedResult = null
+            val placed = runCatching { report?.invoke(PlanBinding.Bound) == true }.getOrDefault(false)
+            if (!placed) bindings.discard(attempt.binding)?.let(::delete)
+        } else completed = attempt.item
     }
 }

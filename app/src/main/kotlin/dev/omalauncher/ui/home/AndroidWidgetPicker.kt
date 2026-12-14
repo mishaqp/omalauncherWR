@@ -1,10 +1,6 @@
 package dev.omalauncher.ui.home
 
-import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
-import android.content.Context
-import android.os.Process
-import android.os.UserManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -44,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.appwidgets.WidgetChoice
+import dev.omalauncher.appwidgets.androidWidgetChoices
 import dev.omalauncher.appwidgets.dimensions
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.LocalPanelScrollEnd
@@ -57,38 +55,6 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private data class WidgetChoice(
-    val info: AppWidgetProviderInfo,
-    val profile: Long,
-    val app: String,
-    val title: String,
-) {
-    val provider = info.provider.flattenToString()
-    val key = "$profile:$provider"
-}
-
-private fun choices(context: Context): List<WidgetChoice> {
-    val manager = context.getSystemService(AppWidgetManager::class.java) ?: return emptyList()
-    val users = context.getSystemService(UserManager::class.java)
-    val pm = context.packageManager
-    val profiles = runCatching { users.userProfiles }.getOrElse { listOf(Process.myUserHandle()) }
-    return profiles.flatMap { user ->
-        val serial = runCatching {
-            users.getSerialNumberForUser(user).takeIf { it >= 0 && users.isUserUnlocked(user) && !users.isQuietModeEnabled(user) }
-        }.getOrNull() ?: return@flatMap emptyList()
-        val providers = runCatching { manager.getInstalledProvidersForProfile(user) }.getOrNull().orEmpty()
-        providers.mapNotNull { info ->
-            if (info.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN == 0 ||
-                info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER != 0
-            ) return@mapNotNull null
-            val app = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString() }.getOrNull() ?: info.provider.packageName
-            val label = runCatching { info.loadLabel(pm).toString() }.getOrNull() ?: app
-            val profileApp = if (user == Process.myUserHandle()) app else runCatching { pm.getUserBadgedLabel(app, user).toString() }.getOrNull() ?: return@mapNotNull null
-            WidgetChoice(info, serial, profileApp, label)
-        }
-    }.distinctBy { it.key }.sortedWith(compareBy({ it.app.lowercase() }, { it.title.lowercase() }))
-}
-
 @Composable
 internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
     val page = state.pickingWidgetPage ?: return
@@ -101,7 +67,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
         state.pickingWidget = false
     }
     val providers by produceState<List<WidgetChoice>?>(null, runtime.androidWidgets.generation, LocalConfiguration.current) {
-        value = withContext(Dispatchers.IO) { runCatching { choices(context) }.getOrDefault(emptyList()) }
+        value = withContext(Dispatchers.IO) { runCatching { androidWidgetChoices(context) }.getOrDefault(emptyList()) }
     }
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(providers, query) {

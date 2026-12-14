@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         applySystemBars(this, Palette.isLight)
         runtime.start()
         runtime.androidWidgets.recover(savedInstanceState != null)
+        runtime.nativeWidgets.track(this)
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
