@@ -47,13 +47,16 @@ internal fun shortcutHex(text: String): String? =
 
 @Composable
 internal fun GradientColorRow(store: StyleStore, setting: Setting.Color, @StringRes label: Int, theme: Color) {
+    AppearanceColorRow(store.style[setting], label, theme) { value -> store.update { it.with(setting, value) } }
+}
+
+@Composable
+internal fun AppearanceColorRow(selected: String, @StringRes label: Int, theme: Color, choose: (String) -> Unit) {
     val title = stringResource(label)
-    val selected = store.style[setting]
     val current = shortcutTint(selected, theme, Palette.current)
     val hex = "#" + (current.toArgb() and 0xffffff).toString(16).padStart(6, '0')
     var editing by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
-    fun choose(value: String) = store.update { it.with(setting, value) }
 
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(title, Modifier.weight(1f), style = Mono.copy(color = Palette.muted))

@@ -52,6 +52,7 @@ import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.settings.DockAppearanceOption
 import dev.omalauncher.ui.settings.SwitchRow
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -243,6 +244,7 @@ private fun DockPanel(runtime: Runtime, draft: DockDraft, back: () -> Unit, save
                         { draft.edit(layout.copy(enabled = true)) }, { draft.edit(layout.copy(enabled = false)) },
                     )
                 }
+                if (parent == null && !draft.changed) item { DockAppearanceOption(runtime) }
                 item {
                     FlowRow(Modifier.fillMaxWidth()) {
                         BasicText("$count/$limit", Modifier.padding(vertical = 6.dp), style = Mono.copy(color = Palette.muted))

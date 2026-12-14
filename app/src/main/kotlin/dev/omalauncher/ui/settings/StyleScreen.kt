@@ -134,21 +134,19 @@ import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.decodeSampled
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.hexColor
+import dev.omalauncher.ui.home.FavoriteDockPreview
+import dev.omalauncher.theme.DockAppearance
 import dev.omalauncher.ui.home.IconBadge
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.SplashLoop
 import dev.omalauncher.ui.terminal.SplashThumbnail
 import dev.omalauncher.ui.home.StudioAppIcon
-import dev.omalauncher.ui.home.TileLabel
 import dev.omalauncher.ui.home.familiarApps
 import dev.omalauncher.ui.home.icons
 import dev.omalauncher.ui.home.initials
 import dev.omalauncher.ui.home.PinContent
 import dev.omalauncher.ui.home.gridGapLimit
-import dev.omalauncher.ui.home.homeIconLayout
 import dev.omalauncher.ui.home.iconPadding
-import dev.omalauncher.ui.home.iconBacking
-import dev.omalauncher.ui.home.tileFrame
 import dev.omalauncher.ui.keyStepped
 import dev.omalauncher.ui.menuLongPresses
 import dev.omalauncher.ui.passesKeys
@@ -184,6 +182,8 @@ fun StyleScreen(
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
             IconPackOption(style)
             IconAppearanceOptions(runtime)
+            DockAppearanceOption(runtime)
+            Flag(R.string.oml42_prompt, R.string.style_shown, R.string.style_hidden, style, Style.SHOW_HOME_PROMPT)
             Flag(R.string.shortcut_gradient, R.string.style_on, R.string.style_off, style, Style.SHORTCUT_GRADIENT)
             if (style.style[Style.SHORTCUT_GRADIENT]) ShortcutGradientOptions(runtime)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
@@ -211,6 +211,12 @@ fun StyleScreen(
                 }
             }
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
+            OptionHint(stringResource(R.string.oml42_spacing))
+            for ((label, option) in listOf(R.string.oml42_gap_x to Style.GRID_GAP_X, R.string.oml42_gap_y to Style.GRID_GAP_Y)) {
+                AppearanceSlider(label, style.style[option], option.range, firstLabel = stringResource(R.string.oml42_inherit)) { value ->
+                    style.update { it.with(option, value) }
+                }
+            }
             HomePreview(runtime)
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
             Heading(R.string.style_widgets)
@@ -629,10 +635,23 @@ private fun IconAppearanceOptions(runtime: Runtime) {
         R.string.icon_custom_area, area,
         listOf(stringResource(R.string.style_home_screen), stringResource(R.string.dock_title), stringResource(R.string.studio_title)),
     ) { area = it }
-    val scale = style[options.scale]
-    val steps = ((options.scale.range step 5).toList() + scale).distinct().sorted()
-    IconChoice(R.string.icon_custom_scale, steps.indexOf(scale), steps.map { "$it%" }) { i ->
-        store.update { it.with(options.scale, steps[i]) }
+    val home = options === Style.HOME_ICONS
+    if (home) {
+        AppearanceSlider(R.string.oml42_size, style[Style.HOME_ICON_DP], Style.HOME_ICON_DP.range,
+            firstLabel = stringResource(R.string.style_pages_auto)) { size ->
+            store.update { it.with(Style.HOME_ICON_DP, size) }
+        }
+        OptionHint(stringResource(R.string.oml42_scale_hint))
+        AppearanceSlider(R.string.oml42_inset, style[Style.HOME_ICON_PAD], Style.HOME_ICON_PAD.range) { pad ->
+            store.update { it.with(Style.HOME_ICON_PAD, pad) }
+        }
+    }
+    if (!home || style[Style.HOME_ICON_DP] == 0) {
+        val scale = style[options.scale]
+        val steps = ((options.scale.range step 5).toList() + scale).distinct().sorted()
+        IconChoice(R.string.icon_custom_scale, steps.indexOf(scale), steps.map { "$it%" }) { i ->
+            store.update { it.with(options.scale, steps[i]) }
+        }
     }
     ChoiceOption(
         R.string.icon_custom_labels,
@@ -645,32 +664,32 @@ private fun IconAppearanceOptions(runtime: Runtime) {
         listOf(stringResource(R.string.icon_custom_original), stringResource(R.string.icon_custom_rounded), stringResource(R.string.icon_custom_circle)),
     ) { i -> store.update { it.with(options.shape, shapes[i]) } }
     OptionHint(stringResource(R.string.icon_custom_hint))
-    val apps by remember(runtime) { derivedStateOf { familiarApps(runtime, 4) } }
-    if (apps.isNotEmpty()) {
-        val mono = LauncherStyle.monochromeIcons
-        PreviewScreen {
+    if (home) {
+        PreviewScreen { HomeIconPreview(runtime) }
+    } else if (options === Style.DOCK_ICONS) {
+        FavoriteDockPreview(runtime, DockAppearance.from(style, runtime.widgets.activePage))
+    } else {
+        val apps by remember(runtime) { derivedStateOf { familiarApps(runtime, 4) } }
+        if (apps.isNotEmpty()) PreviewScreen {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (app in apps) {
-                    if (options === Style.HOME_ICONS) {
-                        PreviewApp(app.label, app.icons(runtime).let { if (mono) it.second else it.first }, Modifier.size(76.dp))
-                    } else {
-                        PinContent(options, app.label, 40.dp, 56.dp, 56.dp, Modifier.size(56.dp)) { size ->
-                            StudioAppIcon(runtime, app, size, mono, options = options)
-                        }
+                    PinContent(options, app.label, 40.dp, 56.dp, 56.dp, Modifier) { size ->
+                        StudioAppIcon(runtime, app, size, LauncherStyle.monochromeIcons, options = options)
                     }
                 }
             }
         }
     }
-    if (options.all.any { style[it] != it.default }) {
+    val sizing = if (home) listOf(Style.HOME_ICON_DP, Style.HOME_ICON_PAD) else emptyList()
+    if (options.all.any { style[it] != it.default } || sizing.any { style[it] != it.default }) {
         BracketAction(stringResource(R.string.icon_custom_reset), Palette.muted, Modifier.padding(start = LabelWidth)) {
-            store.update(options::reset)
+            store.update { options.reset(it).with(sizing) { key -> key.default } }
         }
     }
 }
 
 @Composable
-private fun IconChoice(@StringRes label: Int, selected: Int, choices: List<String>, onPick: (Int) -> Unit) {
+internal fun IconChoice(@StringRes label: Int, selected: Int, choices: List<String>, onPick: (Int) -> Unit) {
     DropdownOption(
         stringResource(label),
         value = { BasicText(choices[selected], Modifier.weight(1f, fill = false), style = Mono, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -698,18 +717,12 @@ private fun ShortcutGradientOptions(runtime: Runtime) {
 
 @Composable
 private fun HomePreview(runtime: Runtime) {
-    val columns = runtime.style.style[Style.COLUMNS]
-    val apps = familiarApps(runtime, columns + 4)
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons
     PreviewScreen {
-        PreviewRow(columns) {
-            for (i in 0 until columns) {
-                val app = apps.getOrNull(i)
-                PreviewApp(app?.label ?: stringResource(R.string.style_preview_app), app?.icons(runtime)?.let { if (mono) it.second else it.first }, Modifier.weight(1f).aspectRatio(1f))
-            }
-        }
-        if (LauncherStyle.recentApps) {
+        HomeIconPreview(runtime)
+        if (LauncherStyle.recentApps && !runtime.dockActive && runtime.widgets.customBars.dock == null) {
+            val apps = familiarApps(runtime, 4)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -718,35 +731,14 @@ private fun HomePreview(runtime: Runtime) {
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (app in apps.drop(columns)) {
+                for (app in apps) {
                     Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         PreviewIcon(app.label, app.icons(runtime).let { if (mono) it.second else it.first }, 30.dp, strip = true)
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(32.dp).tile())
-    }
-}
-
-@Composable
-private fun PreviewApp(
-    label: String,
-    icon: ImageBitmap?,
-    modifier: Modifier,
-) {
-    BoxWithConstraints(modifier.tileFrame(focused = false).iconPadding()) {
-        val (iconSize, showLabel) = homeIconLayout()
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Box(Modifier.iconBacking(iconSize, Style.HOME_ICONS), contentAlignment = Alignment.Center) {
-                PreviewIcon(label, icon, iconSize)
-            }
-            if (showLabel) TileLabel(label)
-        }
+        if (LauncherStyle.style[Style.SHOW_HOME_PROMPT]) Box(Modifier.fillMaxWidth().height(32.dp).tile())
     }
 }
 
@@ -1113,7 +1105,7 @@ internal fun CountOption(
 }
 
 @Composable
-private fun StyleOption(
+internal fun StyleOption(
     @StringRes label: Int,
     options: List<String>,
     selected: Int,
