@@ -53,6 +53,17 @@ class StyleStore(
         synced.save()
     }
 
+    internal suspend fun replaceDock(previous: Style, next: Style): Boolean {
+        val original = table
+        val encoded = StyleFile.encode(original, next)
+        return synced.replace(Toml.write(encoded, StyleFile.HEADER), {
+            table == original && style == previous && errors.isEmpty()
+        }) {
+            table = encoded
+            style = next
+        }
+    }
+
     internal suspend fun replaceGrid(
         home: SyncedFile,
         text: String,

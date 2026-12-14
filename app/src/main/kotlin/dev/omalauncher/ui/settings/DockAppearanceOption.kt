@@ -14,12 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +40,7 @@ import dev.omalauncher.theme.hasDockOverride
 import dev.omalauncher.theme.withDock
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -58,10 +61,18 @@ internal fun DockAppearanceOption(runtime: Runtime) {
 }
 
 internal fun mergeDockAppearance(base: Style, edited: Style, current: Style): Style? {
-    if (base[DockSettings.appearance] != current[DockSettings.appearance] ||
-        base[DockSettings.pages] != current[DockSettings.pages]) return null
-    if (edited[DockSettings.pages].size > 128) return null
-    return current.with(DockSettings.appearance, edited[DockSettings.appearance]).with(DockSettings.pages, edited[DockSettings.pages])
+    if (base[DockSettings.appearance] != current[DockSettings.appearance]) return null
+    val before = base[DockSettings.pages]
+    val after = edited[DockSettings.pages]
+    val merged = current[DockSettings.pages].toMutableMap()
+    for (page in before.keys + after.keys) {
+        if (before[page] == after[page]) continue
+        if (merged[page] != before[page] && merged[page] != after[page]) return null
+        val value = after[page]
+        if (value == null) merged.remove(page) else merged[page] = value
+    }
+    if (merged.size > 128) return null
+    return current.with(DockSettings.appearance, edited[DockSettings.appearance]).with(DockSettings.pages, merged)
 }
 
 @Composable
@@ -76,18 +87,39 @@ private fun DockAppearanceEditor(runtime: Runtime, close: () -> Unit) {
     var conflict by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    val transferring = remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     fun dismiss() {
+        if (saving) return
         if (draft != base) discard = true else close()
     }
     fun apply() {
+        if (saving || transferring.value) return
         if (store.errors.isNotEmpty() || draft[DockSettings.pages].size > 128) {
             failed = true
             return
         }
-        val next = mergeDockAppearance(base, draft, store.style)
-        if (next == null) conflict = true else {
-            store.update { next }
-            close()
+        val previous = store.style
+        val next = mergeDockAppearance(base, draft, previous)
+        when {
+            next == null -> conflict = true
+            next == previous -> close()
+            else -> {
+                failed = false
+                saving = true
+                scope.launch {
+                    try {
+                        if (store.replaceDock(previous, next)) close() else failed = true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        failed = true
+                    } finally {
+                        saving = false
+                    }
+                }
+            }
         }
     }
     Dialog(::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -106,18 +138,20 @@ private fun DockAppearanceEditor(runtime: Runtime, close: () -> Unit) {
                     }
                     key(page) {
                         DockControls(design) { draft = draft.withDock(page, it) }
-                        DockFiles(design) { draft = draft.withDock(page, it) }
+                        DockFiles(design, transferring) { draft = draft.withDock(page, it) }
                         BracketAction(stringResource(R.string.oml42_defaults), Palette.muted) { draft = draft.withDock(page, DockAppearance()) }
                     }
                 }
                 if (failed) BasicText(stringResource(R.string.dock_failed), style = Mono.copy(color = Palette.red))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = ::dismiss)
-                    BracketAction(stringResource(R.string.studio_group_apply), Palette.accent, onClick = ::apply)
+                    if (transferring.value) DockNote(R.string.pages_loading)
+                    else BracketAction(stringResource(R.string.studio_group_apply), Palette.accent, onClick = ::apply)
                 }
             }
         }
     }
+    if (saving) DialogFrame({}) { DockNote(R.string.pages_loading) }
     if (discard) ConfirmDialog(
         stringResource(R.string.studio_discard), stringResource(R.string.editor_save_confirm_message),
         stringResource(R.string.studio_discard_action), { discard = false }, onConfirm = close,
@@ -193,17 +227,27 @@ private fun DockNote(@StringRes id: Int) {
 }
 
 @Composable
-private fun DockFiles(current: DockAppearance, edit: (DockAppearance) -> Unit) {
+private fun DockFiles(current: DockAppearance, transferring: MutableState<Boolean>, edit: (DockAppearance) -> Unit) {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var result by remember { mutableIntStateOf(0) }
-    var busy by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(current)
+    var busy by transferring
     fun transfer(@StringRes success: Int, @StringRes failure: Int, operation: () -> DockAppearance?) {
+        if (busy) return
         busy = true
+        result = 0
         scope.launch {
             result = try {
-                withContext(Dispatchers.IO) { operation() }?.let(edit)
-                success
+                val imported = withContext(Dispatchers.IO) { operation() }
+                when {
+                    imported == null -> success
+                    latest != current -> R.string.dock_failed
+                    else -> {
+                        edit(imported)
+                        success
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
