@@ -1,0 +1,115 @@
+package dev.omalauncher.ui.home
+
+import dev.omalauncher.appwidgets.WidgetDimensions
+import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.AndroidWidgetTile
+import dev.omalauncher.widgets.Cell
+import dev.omalauncher.widgets.GridLimit
+import dev.omalauncher.widgets.GridSnapshot
+import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.Tile
+import dev.omalauncher.widgets.TilePage
+import dev.omalauncher.widgets.WidgetTile
+import dev.omalauncher.widgets.gridIdentity
+import dev.omalauncher.widgets.gridTiles
+import dev.omalauncher.widgets.HomeLayout
+import dev.omalauncher.widgets.project
+import dev.omalauncher.widgets.reflowGrid
+
+internal data class MeasuredGrid(val bounds: GridBounds, val columns: Int, val rows: Int)
+
+internal data class GridBounds(
+    val width: Int,
+    val height: Int,
+    val gap: Int,
+    val minCell: Int,
+    val turned: Boolean,
+    val portraitRows: Int?,
+) {
+    fun grid(columns: Int, rows: Int, used: Int, minimums: List<Pair<Int, Int>> = emptyList()) = Grid(
+        width, height, gap, GridPad(0, 0, 0, 0), columns, turned, portraitRows,
+        used = used, requestedRows = rows, minCell = minCell, rowMinimums = minimums,
+    )
+
+    fun actualRows(layout: HomeLayout, rows: Int, dimensions: Map<String, WidgetDimensions>): Int {
+        val tiles = layout.gridTiles()
+        val minimums = tiles.filterIsInstance<AndroidWidgetTile>().mapNotNull { item ->
+            val h = item.cell?.h ?: return@mapNotNull null
+            dimensions[item.key]?.let { h to it.minimumRowPixels(turned) }
+        }
+        return grid(layout.columns, rows, tiles.usedRows(), minimums).rows
+    }
+}
+
+private fun List<Tile>.usedRows() = maxOfOrNull { it.cell?.bottom ?: 0 } ?: 0
+
+internal data class GridPlan(
+    val after: GridSnapshot,
+    val heights: Map<Screen, Int>,
+    val moved: Int,
+    val resized: Int,
+    val addedPages: Int,
+)
+
+internal fun planGrid(
+    before: GridSnapshot,
+    columns: Int,
+    rows: Int,
+    bounds: Map<Screen, GridBounds>,
+    owlMinimums: Map<String, Pair<Int, Int>>,
+    dimensions: Map<String, WidgetDimensions>,
+): GridPlan? {
+    if (columns !in Style.COLUMNS.range || (rows != 0 && rows !in Style.ROWS.range)) return null
+    val heights = mutableMapOf<Screen, Int>()
+    var moved = 0
+    var resized = 0
+    var added = 0
+    val plan = before.screens.mapValues { (screen, source) ->
+        if (screen.ownColumns) return@mapValues source
+        val area = bounds[screen] ?: return null
+        if (area.width < 1 || area.height < 1) return null
+        val tiles = source.gridTiles()
+        var grid = area.grid(columns, rows, if (rows == 0) tiles.usedRows() else 0)
+        var result: HomeLayout
+        while (true) {
+            val limits = mutableMapOf<Tile, GridLimit>()
+            for (tile in tiles) {
+                val old = tile.cell?.let { it.w to it.h }
+                limits[tile] = when (tile) {
+                    is WidgetTile -> {
+                        val min = owlMinimums[tile.file] ?: return null
+                        GridLimit(min, old ?: min, columns to grid.rows)
+                    }
+                    is AndroidWidgetTile -> {
+                        val info = dimensions[tile.key]
+                        if (info != null) grid.widgetGrid.fit(info) ?: return null
+                        else old?.let { GridLimit(it, it, it) } ?: return null
+                    }
+                    else -> continue
+                }
+            }
+            result = reflowGrid(source, columns, grid.rows, limits) ?: return null
+            val actual = area.actualRows(result, rows, dimensions)
+            if (actual == grid.rows) break
+            if (rows != 0 || actual >= grid.rows) return null
+            grid = area.grid(columns, rows, actual)
+        }
+        heights[screen] = grid.rows
+        val previous = mutableMapOf<Tile, Pair<Int, Cell?>>()
+        source.pages.forEachIndexed { index, page ->
+            if (page is TilePage) for (tile in page.tiles) previous[tile.gridIdentity()] = index to tile.cell
+        }
+        result.pages.forEachIndexed { index, page ->
+            if (page is TilePage) for (tile in page.tiles) {
+                val (pageIndex, old) = previous[tile.gridIdentity()] ?: return null
+                val next = tile.cell ?: return null
+                if (pageIndex != index || old?.x != next.x || old.y != next.y) moved++
+                if (old != null && (old.w != next.w || old.h != next.h)) resized++
+            }
+        }
+        added += result.pages.size - source.pages.size
+        result
+    }
+    val after = before.project(plan, rows) ?: return null
+    return GridPlan(after, heights, moved, resized, added)
+}
