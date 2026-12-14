@@ -7,8 +7,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DockPreviewTest {
+    @Test fun hidingDotsStopsAtFourIconsOnceThereIsAQuickTarget() {
+        val preview = DockPreview<String>(showDots = false)
+        assertFalse(preview.needsDot)
+        repeat(4) { preview.add("app$it", paused = true, hasDot = true) }
+        assertFalse(preview.dot)
+        assertFalse(preview.complete)
+        preview.add("camera", paused = false, hasDot = false)
+        assertEquals("camera", preview.quick)
+        assertEquals(listOf("camera", "app0", "app1", "app2"), preview.icons)
+        assertTrue(preview.complete)
+    }
+
     @Test fun firstAvailableAppIsAlsoFirstInThePreview() {
         val preview = DockPreview<String>()
+        assertTrue(preview.needsDot)
         preview.add(null, paused = false, hasDot = false)
         preview.add("work", paused = true, hasDot = false)
         preview.add("music", paused = false, hasDot = false)
@@ -18,6 +31,7 @@ class DockPreviewTest {
         assertEquals(listOf("music", null, "work", "chat"), preview.icons)
         assertFalse(preview.complete)
         preview.add("news", paused = false, hasDot = true)
+        assertFalse(preview.needsDot)
         assertTrue(preview.dot)
         assertTrue(preview.complete)
         assertEquals("music", preview.quick)

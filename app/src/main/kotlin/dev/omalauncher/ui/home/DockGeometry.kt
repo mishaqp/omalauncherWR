@@ -3,6 +3,7 @@ package dev.omalauncher.ui.home
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.DockAppearance
+import dev.omalauncher.theme.Style
 
 internal data class DockGeometry(
     val slots: List<Int>,
@@ -22,6 +23,7 @@ internal fun dockGeometry(
     density: Density,
     count: Int,
     appearance: DockAppearance,
+    iconScale: Int = Style.DOCK_ICONS.scale.default,
 ): DockGeometry = with(density) {
     require(count in 1..MAX_DOCK_ITEMS)
     val middle = count / 2
@@ -40,7 +42,8 @@ internal fun dockGeometry(
         List(count) { span }
     } else {
         List(count) { index ->
-            dockIconDp(appearance, index, highlight == index).coerceIn(48.dp, DockHeight).roundToPx()
+            val icon = dockIconDp(appearance, index, highlight == index) * (iconScale / 100f)
+            icon.coerceIn(48.dp, DockHeight).roundToPx()
         }
     }
     val remaining = available - slots.sum()

@@ -36,6 +36,16 @@ class DockGeometryTest {
         assertFalse(four.scroll)
     }
 
+    @Test fun explicitGapsSizeTargetsUsingBothTheDockAndPositionScales() {
+        val options = classic.copy(gap = 4, scales = listOf(150, 125, 100, 60))
+        val small = dockGeometry(204, Density(1f), 4, options, iconScale = 50)
+        assertEquals(listOf(48, 48, 48, 48), small.slots)
+        assertFalse(small.scroll)
+        val large = dockGeometry(400, Density(1f), 4, options, iconScale = 130)
+        assertEquals(listOf(56, 56, 52, 48), large.slots)
+        assertEquals(geometry(400, 4), dockGeometry(400, Density(1f), 4, classic, iconScale = 130))
+    }
+
     @Test fun oddCountsHighlightAnExistingSlotAndEvenCountsOpenTheMiddle() {
         val centered = classic.copy(gap = 2, center = true)
         val odd = geometry(420, 5, centered)

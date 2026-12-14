@@ -128,7 +128,10 @@ private fun DockStrip(
         val length = if (vertical) constraints.maxHeight else constraints.maxWidth
         val density = LocalDensity.current
         val count = items.size
-        val geometry = remember(length, density, count, appearance) { dockGeometry(length, density, count, appearance) }
+        val iconScale = LauncherStyle.style[Style.DOCK_ICONS.scale]
+        val geometry = remember(length, density, count, appearance, iconScale) {
+            dockGeometry(length, density, count, appearance, iconScale)
+        }
         val inset = with(density) { geometry.inset.toDp() }
         val strip = Modifier.dockDecoration(appearance)
             .onKeyEvent { event ->
@@ -163,12 +166,12 @@ private fun DockSlot(
     runtime: Runtime, state: LauncherState?, item: DockItem, index: Int, width: Dp, height: Dp,
     appearance: DockAppearance, highlight: Boolean,
 ) {
-    val preview = dockPreview(runtime, item)
+    val preview = dockPreview(runtime, item, appearance.dots)
     val first = preview.icons.firstOrNull()
     val quick = if (item.folder) preview.quick else null
     val label = if (item.folder) stringResource(R.string.home_folder_named, item.title) else first?.spoken ?: stringResource(R.string.studio_missing)
     val slot = Modifier.size(width, height)
-    val target = if (state == null) slot.clearAndSetSemantics {} else slot.dockAction(runtime, state, label, appearance.dots && preview.dot, quick) {
+    val target = if (state == null) slot.clearAndSetSemantics {} else slot.dockAction(runtime, state, label, preview.dot, quick) {
         when {
             item.folder -> state.dockFolder = index
             first != null -> first.open(runtime)
@@ -197,7 +200,7 @@ private fun DockArtwork(runtime: Runtime, item: DockItem, preview: DockPreview<A
     val mini = size * .38f
     val gap = size * .06f
     Column(
-        Modifier.size(size).notificationDot(dots && preview.dot).frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
+        Modifier.size(size).notificationDot(preview.dot).frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
             .clearAndSetSemantics {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
@@ -216,12 +219,12 @@ private fun DockArtwork(runtime: Runtime, item: DockItem, preview: DockPreview<A
 }
 
 @Composable
-private fun dockPreview(runtime: Runtime, item: DockItem, quickOnly: Boolean = false): DockPreview<AppHit> {
-    val preview = DockPreview<AppHit>()
+private fun dockPreview(runtime: Runtime, item: DockItem, dots: Boolean, quickOnly: Boolean = false): DockPreview<AppHit> {
+    val preview = DockPreview<AppHit>(showDots = dots && !quickOnly)
     for (id in item.keys) {
         val app = studioApp(runtime, id)
         val paused = preview.quick == null && app?.paused(runtime) == true
-        val hasDot = !quickOnly && !preview.dot && app?.hasDot == true
+        val hasDot = preview.needsDot && app?.hasDot == true
         preview.add(app, paused, hasDot)
         if (preview.complete || quickOnly && preview.quick != null) break
     }
@@ -229,13 +232,13 @@ private fun dockPreview(runtime: Runtime, item: DockItem, quickOnly: Boolean = f
 }
 
 @Composable
-internal fun DockQuickHint(runtime: Runtime, folder: DockItem) {
-    val app = dockPreview(runtime, folder, quickOnly = true).quick ?: return
+internal fun DockQuickHint(runtime: Runtime, folder: DockItem, dots: Boolean = true) {
+    val app = dockPreview(runtime, folder, dots, quickOnly = true).quick ?: return
     Row(
         Modifier.fillMaxWidth().padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        StudioAppIcon(runtime, app, 28.dp, LauncherStyle.monochromeIcons)
+        StudioAppIcon(runtime, app, 28.dp, LauncherStyle.monochromeIcons, showDot = dots)
         BasicText(stringResource(R.string.dock_quick_hint, app.spoken), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     }
 }
@@ -335,7 +338,7 @@ internal fun DockFolder(runtime: Runtime, state: LauncherState, index: Int) {
                             )
                         }
                     }
-                    item(span = { GridItemSpan(maxLineSpan) }) { DockQuickHint(runtime, folder) }
+                    item(span = { GridItemSpan(maxLineSpan) }) { DockQuickHint(runtime, folder, dots) }
                 }
             }
             if (pages.size > 1) FolderDots(pager, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(22.dp))
