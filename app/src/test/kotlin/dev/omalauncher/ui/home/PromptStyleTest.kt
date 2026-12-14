@@ -1,7 +1,10 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.DesktopStyle
 import dev.omalauncher.theme.Style
@@ -89,6 +92,23 @@ class PromptStyleTest {
         assertEquals(palette.background.copy(alpha = Style.GLASS.toFloat()), inherited.background)
         assertEquals(2.dp, inherited.borderWidth)
         assertEquals(palette.accent, inherited.accent)
+    }
+
+    @Test fun recordingLevelFitsInsideTheRoundedFocusedFrame() {
+        val style = Style().with(Style.PROMPT_RADIUS, 24.0).with(Style.PROMPT_BORDER_WIDTH, 8.0)
+        val prompt = PromptStyle(style, palette)
+        val size = Size(640f, 96f)
+        val full = prompt.recordingBounds(size, Density(2f), 1f)
+        assertEquals(Rect(48f, 74f, 592f, 80f), full)
+        val quiet = prompt.recordingBounds(size, Density(2f), 0f)
+        assertEquals(full.left, quiet.left, 0f)
+        assertEquals(full.width * .05f, quiet.width, .001f)
+        assertEquals(full, prompt.recordingBounds(size, Density(2f), 1.1f))
+    }
+
+    @Test fun squarePromptReservesOnlyTheFocusedBorder() {
+        val prompt = PromptStyle(Style().with(Style.PROMPT_RADIUS, 0.0).with(Style.PROMPT_BORDER_WIDTH, 0.0), palette)
+        assertEquals(Rect(2f, 43f, 318f, 46f), prompt.recordingBounds(Size(320f, 48f), Density(1f), 1f))
     }
 
     @Test fun rejectedOverridesKeepTheLastGoodValues() {

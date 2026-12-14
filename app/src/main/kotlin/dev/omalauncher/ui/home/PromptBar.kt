@@ -39,7 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -120,6 +121,14 @@ internal class PromptStyle(style: Style, palette: ThemePalette) {
     val radius = (style[Style.PROMPT_RADIUS].takeIf { it >= 0 } ?: (16 * style[Style.CORNER_SCALE])).toFloat()
     val shape = if (radius == 0f) RectangleShape else RoundedCornerShape(radius.dp)
     val frost = if (style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0
+
+    fun recordingBounds(size: Size, density: Density, level: Float): Rect = with(density) {
+        val border = kotlin.math.ceil(focusWidth.toPx()).coerceAtMost(size.minDimension / 2)
+        val start = maxOf(radius.dp.toPx(), border).coerceAtMost(size.minDimension / 2)
+        val bottom = size.height - border
+        val fraction = .05f + .95f * level.coerceIn(0f, 1f)
+        Rect(start, maxOf(border, bottom - 3.dp.toPx()), start + (size.width - 2 * start) * fraction, bottom)
+    }
 }
 
 @Composable
@@ -302,6 +311,12 @@ internal fun PromptBar(
                         prompt.background,
                         shape = prompt.shape,
                     )
+                    .drawBehind {
+                        if (listening) {
+                            val bar = prompt.recordingBounds(size, this, level.value)
+                            drawRect(prompt.accent, bar.topLeft, bar.size)
+                        }
+                    }
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -388,15 +403,6 @@ internal fun PromptBar(
                 )
             }
             if (agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
-            if (listening) {
-                val accent = prompt.accent
-                Box(
-                    Modifier.matchParentSize().drawBehind {
-                        val h = 3.dp.toPx()
-                        drawRect(accent, Offset(0f, size.height - h), Size(size.width * (0.05f + 0.95f * level.value), h))
-                    },
-                )
-            }
         }
     }
 }
