@@ -33,20 +33,24 @@ internal fun EtaToolCard.activityLabel(): Int {
         "imageView", "viewImage" -> return R.string.eta_activity_image
         "android_list_apps", "arch_list_apps" -> return R.string.eta_activity_apps
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
+        "home_capture" -> return R.string.eta_chat_live_capture
         "launcher_state" -> return R.string.eta_activity_launcher
     }
-    return when (category ?: cliCategory() ?: etaApiToolCategory(name).category) {
-        EtaToolCategory.Read -> R.string.eta_activity_read
-        EtaToolCategory.Search -> R.string.eta_activity_search
-        EtaToolCategory.ListFiles -> R.string.eta_activity_list
-        EtaToolCategory.Verify -> R.string.eta_activity_verify
-        EtaToolCategory.Write -> R.string.eta_chat_tool_files
-        EtaToolCategory.Preview -> R.string.eta_activity_preview
-        EtaToolCategory.Install -> R.string.eta_activity_install
-        EtaToolCategory.Docs -> R.string.eta_activity_docs
-        EtaToolCategory.Command -> R.string.eta_chat_tool_command
-        EtaToolCategory.Other -> R.string.eta_activity_other
-    }
+    return (category ?: cliCategory() ?: etaApiToolCategory(name).category).activityLabel()
+}
+
+@StringRes
+internal fun EtaToolCategory.activityLabel(): Int = when (this) {
+    EtaToolCategory.Read -> R.string.eta_activity_read
+    EtaToolCategory.Search -> R.string.eta_activity_search
+    EtaToolCategory.ListFiles -> R.string.eta_activity_list
+    EtaToolCategory.Verify -> R.string.eta_activity_verify
+    EtaToolCategory.Write -> R.string.eta_chat_tool_files
+    EtaToolCategory.Preview -> R.string.eta_activity_preview
+    EtaToolCategory.Install -> R.string.eta_activity_install
+    EtaToolCategory.Docs -> R.string.eta_activity_docs
+    EtaToolCategory.Command -> R.string.eta_chat_tool_command
+    EtaToolCategory.Other -> R.string.eta_activity_other
 }
 
 internal data class EtaActivityGroup(@StringRes val label: Int, val status: EtaToolStatus, val count: Int)

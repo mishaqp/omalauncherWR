@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Custom server (OpenAI-compatible)</string>
+    <string name="eta_api_base_url">API base URL</string>
+    <string name="eta_api_base_hint">Use a trusted HTTPS address such as https://example.com/v1. For a server on this phone, try http://127.0.0.1:8080/v1. The key is optional.</string>
+    <string name="eta_api_bad_url">Check the URL. Use HTTPS, or HTTP on this phone. Leave out keys and query parameters.</string>
+    <string name="eta_api_load_models">Load models</string>
+    <string name="eta_api_loading_models">Loading models…</string>
+    <string name="eta_api_no_models">The server returned no models. You can enter a model ID manually.</string>
+    <string name="eta_api_models_failed">Couldn’t load the list. Check the URL and connection or enter a model ID manually.</string>
+    <string name="eta_api_models_auth">Check the API key and access to the model list.</string>
+    <string name="eta_api_models_limit">The server is limiting requests. Try again later or enter a model ID manually.</string>
+    <string name="eta_api_saved_hosts">Saved servers</string>
+    <string name="eta_api_forget_host">Forget this server</string>
+    <string name="eta_api_no_progress">Task paused after several steps produced no new results. Check the last step before continuing.</string>
+</resources>

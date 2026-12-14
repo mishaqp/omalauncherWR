@@ -105,7 +105,7 @@ internal class EtaCodexProvider(
                 when (val status = it.responseCode) {
                     401 -> null
                     in 200..299 -> consume(it)
-                    else -> throw EtaHttpException(status)
+                    else -> throw etaHttpFailure(status, it)
                 }
             }
             if (result != null) return result

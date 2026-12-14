@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">سرور سفارشی (سازگار با OpenAI)</string>
+    <string name="eta_api_base_url">نشانی پایهٔ API</string>
+    <string name="eta_api_base_hint">از نشانی HTTPS معتبری مثل https://example.com/v1 استفاده کنید. برای سروری روی همین گوشی، http://127.0.0.1:8080/v1 را امتحان کنید. کلید اختیاری است.</string>
+    <string name="eta_api_bad_url">نشانی را بررسی کنید. از HTTPS استفاده کنید. فقط برای سرور روی همین گوشی می‌توانید از HTTP هم استفاده کنید. کلید یا پارامترهای پرس‌وجو را در نشانی نگذارید.</string>
+    <string name="eta_api_load_models">بارگیری مدل‌ها</string>
+    <string name="eta_api_loading_models">در حال بارگیری مدل‌ها…</string>
+    <string name="eta_api_no_models">سرور هیچ مدلی برنگرداند. می‌توانید شناسهٔ مدل را دستی وارد کنید.</string>
+    <string name="eta_api_models_failed">بارگیری فهرست ممکن نشد. نشانی و اتصال را بررسی کنید یا شناسهٔ مدل را دستی وارد کنید.</string>
+    <string name="eta_api_models_auth">کلید API و دسترسی به فهرست مدل‌ها را بررسی کنید.</string>
+    <string name="eta_api_models_limit">سرور تعداد درخواست‌ها را محدود کرده است. بعداً دوباره امتحان کنید یا شناسهٔ مدل را دستی وارد کنید.</string>
+    <string name="eta_api_saved_hosts">سرورهای ذخیره‌شده</string>
+    <string name="eta_api_forget_host">فراموش کردن این سرور</string>
+    <string name="eta_api_no_progress">کار موقتاً متوقف شد چون چند مرحلهٔ پیاپی نتیجهٔ تازه‌ای نداشت. پیش از ادامه، آخرین مرحله را بررسی کنید.</string>
+</resources>

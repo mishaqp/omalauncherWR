@@ -26,6 +26,15 @@ import java.lang.ref.WeakReference
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
+internal suspend fun awaitEtaCaptureFocus(available: () -> Boolean, focused: () -> Boolean): Boolean =
+    withTimeoutOrNull(2_000L) {
+        while (available()) {
+            if (focused()) return@withTimeoutOrNull true
+            delay(50L)
+        }
+        false
+    } == true
+
 internal class EtaHomeCapture(private val context: Context) {
     private val windows = mutableListOf<WeakReference<Window>>()
     private val captureLock = Mutex()
@@ -47,8 +56,14 @@ internal class EtaHomeCapture(private val context: Context) {
             window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
     } == true
 
-    suspend fun capture(origin: Activity): EtaAttachment.Image? = withContext(Dispatchers.Main.immediate) {
-        if (!origin.hasWindowFocus() || !captureLock.tryLock()) return@withContext null
+    suspend fun capture(
+        origin: Activity, chatVisible: () -> Boolean, current: () -> Boolean = { true },
+    ): EtaAttachment.Image? = withContext(Dispatchers.Main.immediate) {
+        val ready = awaitEtaCaptureFocus(
+            available = { chatVisible() && current() && !origin.isFinishing && !origin.isDestroyed },
+            focused = origin::hasWindowFocus,
+        )
+        if (!ready || !captureLock.tryLock()) return@withContext null
         val task = origin.taskId
         try {
             val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -61,10 +76,10 @@ internal class EtaHomeCapture(private val context: Context) {
                 }
                 focused
             } ?: return@withContext null
-            if (!awaitFrame(window)) return@withContext null
+            if (!current() || !awaitFrame(window) || !current()) return@withContext null
             val image = copyFrame(window) ?: return@withContext null
             try {
-                withContext(Dispatchers.Default) { encode(image) }
+                if (current()) withContext(Dispatchers.Default) { encode(image) } else null
             } finally {
                 image.recycle()
             }

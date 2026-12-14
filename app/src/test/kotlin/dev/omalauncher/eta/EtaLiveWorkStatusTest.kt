@@ -56,6 +56,22 @@ class EtaLiveWorkStatusTest {
         }
     }
 
+    @Test fun reconnectingIsVisibleOnlyUntilThisRequestProducesWork() {
+        val retry = EtaEvent.Progress(4, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.StreamInterrupted)
+        val reconnecting = imageRun.progress(retry, 2).progress(retry, 3)
+        val label = etaLiveWorkStatus(plan, reconnecting, emptyList(), false, false)
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_network_retry, 2), label)
+        val active = reconnecting.progress(EtaEvent.Progress(4, EtaPhase.Tools), 4)
+        assertEquals(0, active.apiRetry)
+        assertEquals(2, active.retryCount)
+        val next = active.progress(EtaEvent.Progress(5, EtaPhase.Requesting), 5).progress(retry.copy(round = 5), 6)
+        assertEquals(1, next.apiRetry)
+        assertEquals(3, next.retryCount)
+        val response = next.progress(EtaEvent.Progress(5, EtaPhase.FirstText), 7)
+        assertEquals(0, response.apiRetry)
+        assertEquals(7L, response.firstReply)
+    }
+
     @Test fun codexShowsItsActualStartupDeliveryAndModelWaitStages() {
         val starting = EtaRunTelemetry(began = 1, codex = EtaCodexProgress())
         val sending = starting.copy(agentReady = 2)

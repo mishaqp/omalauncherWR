@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">检查 KWGT 小组件</string>
     <string name="eta_chat_template_screen">按参考图新建页面</string>
     <string name="eta_console_qwen">Arch 中的 Qwen</string>
+    <string name="eta_console_opencode">Arch 中的 OpenCode</string>
     <string name="eta_console_options_title">智能体设置</string>
     <string name="eta_console_model_label">模型</string>
     <string name="eta_console_speed_title">速度</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">活动日志</string>
     <string name="eta_chat_profile_missing">此对话的模型已不可用。请选择一个模型。</string>
     <string name="eta_qwen_token_limit">Qwen 已达到回复长度上限。</string>
+    <string name="eta_opencode_token_limit">OpenCode 已达到回复长度上限。</string>
     <string name="eta_qwen_turn_limit">Qwen 已达到本轮请求次数上限。</string>
+    <string name="eta_opencode_turn_limit">OpenCode 已达到本轮请求次数上限。</string>
     <string name="eta_chat_answer_limit">应用已达到回复大小上限。已接收的部分仍然可见。</string>
     <string name="eta_chat_actions">对话操作</string>
     <string name="eta_context_goal">任务</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">调用工具</string>
     <string name="eta_activity_image">查看图片</string>
     <string name="eta_activity_start_qwen">正在启动 Qwen…</string>
+    <string name="eta_activity_start_opencode">正在启动 OpenCode…</string>
     <string name="eta_activity_calls">工具调用 · %1$d</string>
     <string name="eta_activity_repeats">重复读取 · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>
@@ -424,4 +428,9 @@
     <string name="eta_activity_qwen_reuse">在同一 Qwen 会话中继续</string>
     <string name="eta_screen_gallery_review">在启动器中检查</string>
     <string name="eta_screen_gallery_review_note">启动器将在添加副本前请求确认。请检查命令和依赖项。外部文件不会复制。</string>
+    <string name="eta_chat_stream_lost">连接已中断。请先检查已完成的操作，再继续。</string>
+    <string name="eta_chat_incomplete_response">服务器回复为空或无效。请检查 API 地址和模型。</string>
+    <string name="eta_chat_large_response">回复过大。请让模型分成几个小步骤来完成任务。</string>
+    <string name="eta_visual_local">只向 DeepSeek 发送颜色和布局数据。图像保留在设备上。</string>
+    <string name="eta_share_frame">向所选 AI 提供商发送一张主屏幕截图吗？其中可能包含个人信息。</string>
 </resources>

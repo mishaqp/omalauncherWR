@@ -7,6 +7,11 @@ internal fun JSONObject.only(vararg names: String) = keys().asSequence().all { i
 
 internal fun etaError(text: String) = EtaToolResult(text, isError = true)
 
+private val etaBasicReadCommands = setOf("pwd", "id -u", "whoami", "uname -m", "ls", "ls -l", "ls -a", "ls -la")
+
+internal fun etaBasicReadCommand(command: String?): Boolean =
+    command != null && command.removePrefix("/usr/bin/") in etaBasicReadCommands
+
 private val packageName = Regex("[a-z0-9@_+][a-z0-9@._+-]{0,127}")
 
 internal fun etaPackageInstallCommand(name: String): String? {

@@ -36,6 +36,13 @@ internal fun etaLiveWorkStatus(
     consoleAgent: EtaConsoleAgent? = null,
 ): EtaLiveWorkStatus {
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
+    if (run != null && run.apiRetry > 0 && run.ended == null) {
+        val label = when (run.retryIssue) {
+            EtaDiagnosticsIssue.Network, EtaDiagnosticsIssue.StreamInterrupted, EtaDiagnosticsIssue.TurnTimeout -> R.string.eta_codex_network_retry
+            else -> R.string.eta_codex_request_retry
+        }
+        return EtaLiveWorkStatus.Label(label, run.apiRetry)
+    }
     val codex = run?.codex
     if (codex?.checkingReply == true) return EtaLiveWorkStatus.Label(R.string.eta_codex_checking_reply)
     if (run != null && codex?.retrying == true) {
@@ -58,7 +65,8 @@ internal fun etaLiveWorkStatus(
             codex.firstModelActivity == null -> R.string.eta_codex_waiting_for_model
             else -> R.string.eta_chat_status_running
         }
-        consoleAgent == EtaConsoleAgent.Qwen || run?.qwenOpen != null -> when {
+        consoleAgent == EtaConsoleAgent.OpenCode && run?.agentReady == null -> R.string.eta_activity_start_opencode
+        consoleAgent == EtaConsoleAgent.Qwen || consoleAgent == EtaConsoleAgent.OpenCode || run?.qwenOpen != null -> when {
             run?.agentReady == null -> R.string.eta_activity_start_qwen
             run.firstCliActivity != null -> R.string.eta_chat_status_running
             run.turnSent == null -> R.string.eta_codex_sending

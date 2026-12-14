@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.vendor.EtaRunLimitException
+import dev.omalauncher.linux.EtaRootCheck
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.widgets.BuildLimits
 import dev.omalauncher.widgets.WidgetItem
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
@@ -94,9 +97,29 @@ internal class EtaChatModel(
     private var archivedProfileKey by mutableStateOf<String?>(null)
     private val codexAuth = EtaCodexAuth()
     private val codex = EtaCodexProvider(auth = codexAuth, currentSession = ::latestCodexSession, onRefreshed = ::replaceCodexSession)
-    private val tools = LauncherEtaTools(runtime, context, entry, canPresentWindows = { visible })
+    private val tools = LauncherEtaTools(runtime, attachmentContext, entry, canPresentWindows = { visible }, captureHome = ::requestHomeFrame)
+    var pendingCapture by mutableStateOf<CompletableDeferred<Activity?>?>(null)
+        private set
+
+    private suspend fun requestHomeFrame(page: Int): EtaAttachment.Image? {
+        fun current() = runtime.widgets.activePage == page &&
+            runtime.widgets.layout.screen == dev.omalauncher.widgets.Screen.MAIN &&
+            runtime.widgets.layout.owner(runtime.widgets.itemsOn(page)) == null
+        if (!visible || !current() || pendingCapture != null || capturingHome) return null
+        val request = CompletableDeferred<Activity?>()
+        pendingCapture = request
+        val activity = try {
+            withTimeoutOrNull(90_000L) { request.await() }
+        } finally {
+            pendingCapture = null
+            request.cancel()
+        } ?: return null
+        return runtime.etaHomeCapture.capture(activity, { visible }, ::current)?.takeIf { current() }
+    }
     private val systemPrompt = etaApiSystemPrompt(BuildLimits.of(attachmentContext))
-    private val agent = EtaAgent(tools, systemPrompt, codex = codex)
+    private fun chatAgent(module: EtaTools) = EtaAgent(module, systemPrompt, codex = codex,
+        describeLocalImage = { it.etaImageDetails().toString() })
+    private val agent = chatAgent(tools)
     private val visualAgent = EtaAgent(EtaVisualTools, ETA_VISUAL_INSTRUCTIONS, codex = codex)
     private val console = EtaLocalCodexRuntime(runtime, attachmentContext)
     private var runJob: Job? = null
@@ -111,11 +134,27 @@ internal class EtaChatModel(
     private data class ConsoleOptionsKey(val agent: EtaConsoleAgent, val cwd: String?, val preview: String?)
     private var consoleOptionsKey: ConsoleOptionsKey? = null
     private var codexTurnCatalogue: EtaConsoleCatalogue? = null
-    private var pendingAttachmentUris = emptyList<Uri>()
+    private var pendingAttachmentUris by mutableStateOf(emptyList<Uri>())
     private var transcript: List<EtaMessage> = emptyList()
     private var revision: String? = null
     private var signingInSession: EtaCodexSession? = null
     private var localChat by mutableStateOf<EtaLocalChat?>(null)
+    private val accessJournal = EtaAccessJournal(store.privateFiles("access-v1", perTarget = true), sessionId)
+    private var accessEntries by mutableStateOf<List<EtaAccessEntry>>(emptyList())
+    private val logWrites = Channel<List<EtaAccessEntry>>(Channel.CONFLATED)
+    private var temporaryGrant by mutableStateOf<EtaAccessGrant?>(null)
+    private val revocations = attachmentContext.getSharedPreferences("eta-revocations", Context.MODE_PRIVATE)
+    private val revocationKey = etaLegacyComposerKey(entry.target, sessionId)
+    private var revoked by mutableStateOf(revocations.contains(revocationKey))
+    var accessSelection by mutableStateOf(EtaAccessSelection())
+        private set
+    private var activeGrant: EtaAccessGrant? = null
+    private var revokeOnFinish = false
+    private var accessProbe: Job? = null
+    private var revokeAfterCheck = false
+    private var surfaceGeneration = 0L
+    var checkingAccess by mutableStateOf(false)
+        private set
     private var approvalDecision: CompletableDeferred<Boolean>? = null
     private var questionDecision: CompletableDeferred<Map<Int, String>?>? = null
     private var steeringChannel: Channel<EtaLocalSteerRequest>? = null
@@ -179,7 +218,8 @@ internal class EtaChatModel(
     val hasChatContext get() = activeConversationId != null && messages.any { it.role == "user" }
     val canCompactContext get() = canChooseOptions && hasChatContext && !hasInterruptedRun
     val hasCodexContext get() = hasChatContext && localChat?.let { it.agent == EtaConsoleAgent.Codex && it.threadId != null } == true
-    val canCompactInCodex get() = canCompactContext && hasCodexContext && archAvailable
+    val canCompactInCodex get() = canCompactContext && hasCodexContext && archAvailable &&
+        accessSelection.allowsSending && accessMode == EtaAccessMode.Default
     val contextBrief get() = etaContextWindow(transcript).brief
     val projectWorkspace get() = workspace ?: EtaWorkspace.HOME
     var activeConversationId by mutableStateOf<String?>(null)
@@ -234,7 +274,7 @@ internal class EtaChatModel(
         private set
 
     val canEvict get() = !visible && !designer.busy && !loading && !running && !saving && !importingAttachment &&
-        !draftLock.isLocked && (!composerReady || composerSnapshot() == savedDraft)
+        pendingAttachmentUris.isEmpty() && !draftLock.isLocked && (!composerReady || composerSnapshot() == savedDraft)
     val readFailed get() = !loading && !composerReady
     val canEditAttachments get() = composerReady && !designer.busy && !loading && !saving && !importingAttachment
     val hasUnsentChat by derivedStateOf { activeConversationId == null && composerSnapshot() != null }
@@ -250,7 +290,7 @@ internal class EtaChatModel(
         (consoleAgent == null && config != null && networkStatus == EtaNetworkStatus.Offline)
     val canRemoveQueuedMessage get() = canEditAttachments && !queuedSending
     val canEditQueuedMessage get() = canRemoveQueuedMessage && !steerPending && draft.isEmpty() && attachments.isEmpty() && quote == null
-    val canSendQueuedMessage get() = canChooseOptions && configured && queuedMessage?.let {
+    val canSendQueuedMessage get() = canChooseOptions && accessSelection.allowsSending && configured && queuedMessage?.let {
         it.stillPending(transcript) && (it.delivery != EtaQueueDelivery.OnReconnect ||
             consoleAgent == EtaConsoleAgent.Codex && archAvailable && networkStatus != EtaNetworkStatus.Offline)
     } == true
@@ -262,23 +302,31 @@ internal class EtaChatModel(
         val name = captureDisplayName(key)
         if (key.startsWith("kwgt:")) "${name ?: "KWGT"} · #${key.substringAfter(':')}" else name ?: key.removeSuffix(".owl")
     }
-    val canAnalyzeFrame get() = canChooseOptions && !hasInterruptedRun && configured && supportsImages && consoleAgent != EtaConsoleAgent.Codex
+    val canAnalyzeFrame get() = canChooseOptions && !hasInterruptedRun && configured && supportsImages && (consoleAgent == null || consoleAgent == EtaConsoleAgent.Qwen)
     val reviewCandidate get() = attachments.filterIsInstance<EtaAttachment.Image>().firstOrNull() ?: referenceImages.firstOrNull()
     val supportsImages get() = consoleAgent?.acceptsImages ?: (config?.provider != EtaProviderId.DEEPSEEK)
+    val localImageAnalysis get() = consoleAgent == null && config?.provider == EtaProviderId.DEEPSEEK
+    val canAttachImages get() = localImageAnalysis || (supportsImages && requestImageSupport != false)
     val requestImageSupport get() = when (consoleAgent) {
-        EtaConsoleAgent.Qwen -> consoleCatalogue?.imageInput
+        EtaConsoleAgent.Qwen, EtaConsoleAgent.OpenCode -> consoleCatalogue?.imageInput
         EtaConsoleAgent.Codex -> consoleCatalogue?.model(consoleSettings.model)?.imageInput
         null -> false.takeIf { config?.provider == EtaProviderId.DEEPSEEK }
     }
     val nextRequestFiles get() = requestFiles(hasInterruptedRun && etaReferenceContinuation(draft))
     val archAvailable get() = runtime.linuxRunning
-    val canOpenConsoleTerminal get() = canChooseOptions && consoleAgent != null
-    val fullArchAccess get() = localChat?.fullArchAccess == true
+    val canOpenConsoleTerminal get() = canChooseOptions && consoleAgent != null && accessMode != EtaAccessMode.ReadOnly
+    private val grant get() = if (revoked) EtaAccessGrant() else temporaryGrant ?: localChat?.savedAccess ?: EtaAccessGrant()
+    val accessMode get() = grant.mode
+    val accessScope get() = grant.scope
+    val accessAgentLabel get() = consoleAgent?.label.orEmpty()
+    val androidAccessSupported get() = runtime.proot.etaRootSupported
+    val accessLog get() = accessEntries.filter { it.agent == consoleAgent }
     val canChangeArchAccess get() = canChooseOptions && localChat != null
+    val canPrepareAccess get() = (running || canChangeArchAccess) && !checkingAccess && localChat != null
     val steerPending get() = pendingSteer != null
-    val canSteer get() = consoleAgent == EtaConsoleAgent.Codex && running && activeLocalTurn && !saving && !steerPending && localApproval == null
+    val canSteer get() = attachments.isEmpty() && consoleAgent == EtaConsoleAgent.Codex && running && activeLocalTurn && !saving && !steerPending && localApproval == null
     val canChangeWorkspace get() = canChooseOptions && localChat?.threadId == null
-    val canUseReference get() = canEditAttachments && supportsImages &&
+    val canUseReference get() = canEditAttachments && canAttachImages &&
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()
     val willReuseReference get() = canUseReference && if (hasInterruptedRun && (draft.isBlank() || etaReferenceContinuation(draft))) {
         referenceOverride ?: etaCheckpointReference(transcript, referenceImages)
@@ -291,10 +339,25 @@ internal class EtaChatModel(
         val reference: List<EtaAttachment.Image>,
         val checkpointImages: List<EtaAttachment.Image>,
         val composer: Result<EtaDraft?>,
+        val access: List<EtaAccessEntry>,
     )
 
     init {
+        viewModelScope.launch {
+            for (rows in logWrites) {
+                if (withinStore { accessJournal.save(rows) }.isFailure) notice = R.string.eta_chat_storage_error
+            }
+        }
         openChat(seed)
+        viewModelScope.launch {
+            snapshotFlow { if (canEditAttachments) pendingAttachmentUris else emptyList() }.collect { pending ->
+                if (pending.isNotEmpty() && canEditAttachments) {
+                    val files = pendingAttachmentUris
+                    pendingAttachmentUris = emptyList()
+                    addAttachments(files)
+                }
+            }
+        }
         viewModelScope.launch {
             snapshotFlow { composerSnapshot() }.conflate().collect {
                 if (composerReady) {
@@ -320,9 +383,10 @@ internal class EtaChatModel(
                 val history = store.archive.history(sessionId)
                 val references = readReference(sessionId)
                 Opened(settings, history, references, readCheckpointImages(sessionId, history, references),
-                    etaReadChatPart { store.draft(sessionId) })
+                    etaReadChatPart { store.draft(sessionId) }, etaReadChatPart(accessJournal::load).getOrDefault(emptyList()))
             }
-            saved.getOrNull()?.let { (settings, history, reference, checkpoint, draftRead) ->
+            saved.getOrNull()?.let { (settings, history, reference, checkpoint, draftRead, access) ->
+                accessEntries = access
                 if (EtaChatSessions.savedProfiles === currentProfiles) settings.onSuccess(::updateProfiles)
                 showSnapshot(sessionId, history, reference, checkpoint)
                 if (draftRead.isFailure || settings.isFailure) return@let
@@ -362,8 +426,7 @@ internal class EtaChatModel(
                 }
             }
             loading = false
-            if (composerReady) pendingAttachmentUris.also { pendingAttachmentUris = emptyList() }.let(::addAttachments)
-            else notice = R.string.eta_chat_read_retry
+            if (!composerReady) notice = R.string.eta_chat_read_retry
             refreshDirectory()
         }
     }
@@ -499,7 +562,7 @@ internal class EtaChatModel(
             var result = R.string.eta_context_codex_compact_unconfirmed
             try {
                 verifyHistory()
-                console.compactCodex(sessionId, thread, folder, local.restoreCliPermissions, local.fullArchAccess)
+                console.compactCodex(sessionId, thread, folder, local.restoreCliPermissions || revoked, fullAccess = false)
                 verifyHistory()
                 codexContext = codexContext.copy(percent = null)
                 result = R.string.eta_context_codex_compact_done
@@ -528,6 +591,7 @@ internal class EtaChatModel(
     fun cancelCodexCompaction() {
         codexCompactionJob?.cancel()
     }
+
 
     suspend fun loadProjectNotes(path: String): String =
         withinStore { projectNotes.load(path) }.getOrThrow()
@@ -572,7 +636,7 @@ internal class EtaChatModel(
 
     private fun reconnectCandidate(): EtaQueuedMessage? = queuedMessage?.takeIf {
         it.shouldSendOnReconnect(transcript, networkStatus, visible,
-            canStart = canSendQueuedMessage && !hasInterruptedRun && savedDraft?.queued == it)
+            canStart = accessMode == EtaAccessMode.Default && canSendQueuedMessage && !hasInterruptedRun && savedDraft?.queued == it)
     }
 
     private fun recoverSavedTurn(expected: EtaRestartRequest) {
@@ -646,7 +710,14 @@ internal class EtaChatModel(
     }
 
     fun closeSurface() {
+        surfaceGeneration++
+        accessProbe?.cancel()
         setSurfaceVisible(false)
+        val temporary = temporaryGrant
+        if (temporary != null) {
+            if (activeGrant != temporary) expireAccess()
+            else if (temporary.scope == EtaAccessScope.Chat) revokeAccess()
+        }
         handoffFiles.value = emptyList()
         cancelSignIn()
         cancelFavoriteLookup()
@@ -669,14 +740,14 @@ internal class EtaChatModel(
         }
     }
 
-    fun configure(provider: EtaProviderId, model: String, newKey: String, onSaved: () -> Unit) {
+    fun configure(provider: EtaProviderId, model: String, newKey: String, baseUrl: String?, onSaved: () -> Unit) {
         if (loading || saving || running || importingAttachment) return
         val editingSession = profiles.firstOrNull { it.provider == provider }?.codex
         updateSaved({ result ->
             if (localChat == null) boundProfileKey = result.active?.profileKey
             onSaved()
         }) { stored ->
-            stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession)
+            stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession, baseUrl)
                 ?: throw ProfileEditRejected(stored)
         }
     }
@@ -776,8 +847,8 @@ internal class EtaChatModel(
         }
     }
 
-    fun forgetProfile(provider: EtaProviderId, onSaved: () -> Unit) = updateSaved({ onSaved() }) { stored ->
-        val remaining = stored.profiles.filter { it.provider != provider }
+    fun forgetProfile(provider: EtaProviderId, baseUrl: String?, onSaved: () -> Unit) = updateSaved({ onSaved() }) { stored ->
+        val remaining = stored.profiles.filterNot { it.provider == provider && it.baseUrl == baseUrl }
         val selected = stored.selected?.takeIf { id -> remaining.any { it.profileKey == id } } ?: remaining.firstOrNull()?.profileKey
         EtaProfiles(selected, remaining)
     }
@@ -880,6 +951,8 @@ internal class EtaChatModel(
 
     private fun replaceConsole(selected: EtaConsoleAgent?, settings: EtaConsoleSettings = EtaConsoleSettings()) {
         discardWarmConsole()
+        expireAccess()
+        accessSelection = EtaAccessSelection()
         localChat = selected?.let { EtaLocalChat(agent = it, settings = settings) }
         codexContext = EtaCodexContext()
         notice = null
@@ -918,7 +991,7 @@ internal class EtaChatModel(
             try {
                 val catalogue = favoriteLookup.read {
                     previousLookup?.join()
-                    console.options(folder, agent, settings.model.takeIf { agent == EtaConsoleAgent.Qwen })
+                    console.options(folder, agent, settings.model.takeIf { agent != EtaConsoleAgent.Codex })
                 }
                 if (!catalogue.contains(settings)) throw EtaLocalCodexFailure("options_unavailable")
                 val codexCatalogue = catalogue.takeIf { agent == EtaConsoleAgent.Codex }
@@ -976,7 +1049,7 @@ internal class EtaChatModel(
     fun refreshConsoleOptions(preview: String? = consoleSettings.model, force: Boolean = false) {
         val selected = consoleAgent ?: return
         if (!canChooseOptions) return
-        val key = ConsoleOptionsKey(selected, workspace, preview.takeIf { selected == EtaConsoleAgent.Qwen })
+        val key = ConsoleOptionsKey(selected, workspace, preview.takeIf { selected != EtaConsoleAgent.Codex })
         if (!force && consoleOptionsKey == key && (consoleCatalogue != null || consoleOptionsLoading)) return
         val old = consoleOptionsJob
         val generation = ++consoleOptionsGeneration
@@ -1083,31 +1156,177 @@ internal class EtaChatModel(
         questionDecision?.complete(answers)
     }
 
-    fun setFullArchAccess(enabled: Boolean) {
-        val local = localChat ?: return
-        if (!canChangeArchAccess || local.fullArchAccess == enabled) return
+    private fun recordAccess(event: EtaAccessEvent, mode: EtaAccessMode = accessMode, category: EtaToolCategory? = null) {
+        val agent = consoleAgent ?: return
+        val row = EtaAccessEntry(System.currentTimeMillis(), mode, event, agent, category)
+        accessEntries = listOf(row) + accessEntries.take(EtaAccessJournal.LIMIT - 1)
+        logWrites.trySend(accessEntries)
+    }
+
+    private fun blockSavedGrant() {
+        revoked = true
+        revocations.edit { putBoolean(revocationKey, true) }
+    }
+
+    private fun clearBlock() {
+        revocations.edit { remove(revocationKey) }
+        revoked = false
+    }
+
+    private fun expireAccess() {
+        val previous = temporaryGrant ?: return
+        temporaryGrant = null
         discardWarmConsole()
-        val id = activeConversationId
-        if (id == null) {
-            localChat = local.copy(fullArchAccess = enabled, restoreCliPermissions = local.restoreCliPermissions || enabled)
+        recordAccess(EtaAccessEvent.Revoked, previous.mode)
+    }
+
+    fun prepareAccess(mode: EtaAccessMode) {
+        if (!canPrepareAccess) return
+        accessSelection = accessSelection.select(mode, grant, running)
+        if (mode == EtaAccessMode.Default && !running) confirmAccess()
+    }
+
+    fun prepareAccessScope(scope: EtaAccessScope) {
+        if (canPrepareAccess) accessSelection = accessSelection.withScope(scope)
+    }
+
+    fun discardAccessSelection() {
+        if (!saving) {
+            if (notice == accessSelection.error) notice = null
+            accessSelection = EtaAccessSelection()
+        }
+    }
+
+    fun confirmAccess() {
+        val next = accessSelection.confirmable(canChangeArchAccess) ?: return
+        setAccess(next)
+    }
+
+    private fun accessFailed(@StringRes message: Int) {
+        notice = message
+        accessSelection = accessSelection.finish(message)
+    }
+
+    private fun setAccess(next: EtaAccessGrant) {
+        val local = localChat ?: return
+        if (!canChangeArchAccess) return
+        val mode = next.mode
+        if (mode == EtaAccessMode.Default && temporaryGrant != null) {
+            expireAccess()
+            accessSelection = EtaAccessSelection()
             return
         }
-        val expected = revision
+        if (!next.validScope || !mode.supportedBy(local.agent, androidAccessSupported)) {
+            accessFailed(R.string.eta_access_blocked)
+            recordAccess(EtaAccessEvent.Denied, mode)
+            return
+        }
+        accessSelection = accessSelection.copy(error = null)
+        val generation = surfaceGeneration
+        discardWarmConsole()
         saving = true
+        checkingAccess = mode.android
+        notice = null
         viewModelScope.launch {
             try {
-                localChat = withinStore { store.archive.setLocalAccess(id, expected, enabled) }.getOrThrow()
-                notice = null
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: EtaHistoryConflict) {
-                refreshAfterConflict(id)
-            } catch (_: Exception) {
-                notice = R.string.eta_chat_storage_error
+                if (mode.android) {
+                    val probe = async {
+                        if (!archAvailable) EtaRootCheck.LinuxStopped else runInterruptible(Dispatchers.IO) {
+                            etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
+                        }
+                    }
+                    accessProbe = probe
+                    val result = try {
+                        probe.await().takeIf { archAvailable } ?: EtaRootCheck.LinuxStopped
+                    } catch (cancelled: CancellationException) {
+                        EtaDiagnostics.rootChecked(local.agent, EtaRootCheck.Cancelled)
+                        throw cancelled
+                    }
+                    EtaDiagnostics.rootChecked(local.agent, result)
+                    if (result != EtaRootCheck.Ready) {
+                        accessFailed(if (result == EtaRootCheck.LinuxStopped) R.string.eta_console_linux_stopped else R.string.eta_access_check_failed)
+                        recordAccess(EtaAccessEvent.Denied, mode)
+                        return@launch
+                    }
+                }
+                if (generation != surfaceGeneration) return@launch
+                if (localChat != local) {
+                    accessFailed(R.string.eta_chat_history_changed)
+                    return@launch
+                }
+                if (!saveAccess(next)) return@launch
+                accessSelection = accessSelection.finish(error = null)
+                val effective = next.afterSaving(generation != surfaceGeneration, revokeAfterCheck)
+                if (effective != next && !revokeAfterCheck) expireAccess()
             } finally {
+                accessProbe = null
+                checkingAccess = false
+                if (revokeAfterCheck) {
+                    revokeAfterCheck = false
+                    withContext(NonCancellable) {
+                        if (temporaryGrant != null) expireAccess()
+                        else if (localChat?.savedAccess?.mode != EtaAccessMode.Default) saveAccess(EtaAccessGrant())
+                        else recordAccess(EtaAccessEvent.Revoked, mode)
+                    }
+                }
                 saving = false
             }
         }
+    }
+
+    private suspend fun saveAccess(next: EtaAccessGrant): Boolean {
+        val local = localChat ?: return false
+        val previous = temporaryGrant ?: local.savedAccess
+        val expected = revision
+        if (previous.revokesBeforeSaving(next)) {
+            temporaryGrant = null
+            blockSavedGrant()
+        }
+        try {
+            if (expected == null) {
+                val updated = next.applyTo(local)
+                draftLock.withLock {
+                    if (localChat != local || revision != null) throw EtaHistoryConflict()
+                    val prior = savedDraft
+                    val snapshot = (prior ?: EtaDraft(workspace = workspace)).copy(localChat = updated)
+                    withinStore { store.saveDraft(sessionId, snapshot) }.getOrThrow()
+                    localChat = updated
+                    savedDraft = snapshot
+                }
+            } else {
+                localChat = withinStore { store.archive.setLocalAccess(sessionId, expected, next, local.agent) }.getOrThrow()
+            }
+            temporaryGrant = next.takeIf { it.temporary }
+            if (revoked) clearBlock()
+            if (previous.mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Revoked, previous.mode)
+            if (next.mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Granted)
+            return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: EtaHistoryConflict) {
+            refreshAfterConflict(sessionId)
+            accessFailed(notice ?: R.string.eta_chat_history_changed)
+        } catch (full: EtaHistoryFull) {
+            accessFailed(if (full.draftLimit) R.string.eta_chat_draft_limit else R.string.eta_chat_history_full)
+        } catch (_: Exception) {
+            accessFailed(R.string.eta_chat_storage_error)
+        }
+        return false
+    }
+
+    fun revokeAccess() {
+        if (checkingAccess) {
+            accessSelection = EtaAccessSelection()
+            revokeAfterCheck = true
+            surfaceGeneration++
+            accessProbe?.cancel()
+        } else if (running) {
+            revokeOnFinish = true
+            activeGrant = null
+            if (temporaryGrant != null) expireAccess()
+            else if (accessMode != EtaAccessMode.Default) blockSavedGrant()
+            cancel()
+        } else setAccess(EtaAccessGrant())
     }
 
     fun steer() {
@@ -1248,6 +1467,11 @@ internal class EtaChatModel(
                     }
                     directory.updateStatus(sessionId, null)
                     focusPrefs.edit().remove(sessionId).apply()
+                    temporaryGrant = null
+                    accessSelection = EtaAccessSelection()
+                    accessEntries = emptyList()
+                    clearBlock()
+                    logWrites.trySend(emptyList())
                     showSnapshot(null, EtaHistorySnapshot())
                     cards = emptyList()
                     latestRunJournal = null
@@ -1281,7 +1505,7 @@ internal class EtaChatModel(
 
     fun addAttachments(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (loading || readFailed) {
+        if (!canEditAttachments) {
             pendingAttachmentUris = (pendingAttachmentUris + uris).distinct().take(ETA_ATTACHMENT_COUNT)
             return
         }
@@ -1310,7 +1534,7 @@ internal class EtaChatModel(
         withinStore { store.archive.sentImages(id, setId) }.getOrDefault(emptyList())
 
     fun reattachImage(image: EtaAttachment.Image) {
-        if (canEditAttachments && supportsImages && attachments.none { it === image }) {
+        if (canEditAttachments && canAttachImages && attachments.none { it === image }) {
             importAttachments(listOf(suspend { image }))
         }
     }
@@ -1338,7 +1562,7 @@ internal class EtaChatModel(
         edit: suspend () -> EtaAttachment.Image, update: (EtaAttachment.Image) -> List<EtaAttachment>?,
     ): Int? {
         if (!canEditAttachments) return R.string.eta_chat_attach_importing
-        if (!supportsImages || requestImageSupport == false) return R.string.eta_request_no_image_support
+        if (!canAttachImages) return R.string.eta_request_no_image_support
         launchAttachmentImport(replaces = replaces) {
             try {
                 val next = update(edit())
@@ -1369,7 +1593,10 @@ internal class EtaChatModel(
         }))
     }
 
-    private fun focusedEntry() = focusOverride?.apply(entry) ?: entry
+    private fun focusedEntry(): EtaLaunchContext {
+        val scope = focusOverride?.apply(entry) ?: entry
+        return scope
+    }
 
     fun focusChoices(): List<EtaChatFocusChoice> {
         val engine = runtime.widgets
@@ -1399,8 +1626,8 @@ internal class EtaChatModel(
     }
 
     fun addLiveCapture(origin: Activity) {
-        if (running) return
-        if (!supportsImages) {
+        if (pendingCapture != null) return
+        if (!canAttachImages) {
             notice = R.string.eta_chat_attach_image_unavailable
             return
         }
@@ -1411,7 +1638,7 @@ internal class EtaChatModel(
             }
             capturingHome = true
             try {
-                val capture = runtime.etaHomeCapture.capture(origin)
+                val capture = runtime.etaHomeCapture.capture(origin, { visible })
                 if (capture == null) {
                     notice = R.string.eta_chat_live_capture_error
                     return@launchAttachmentImport
@@ -1439,14 +1666,15 @@ internal class EtaChatModel(
     }
 
     private fun prepareConsole(local: EtaLocalChat) {
+        if (accessMode != EtaAccessMode.Default || local.agent == EtaConsoleAgent.OpenCode) return
         val now = SystemClock.elapsedRealtime()
         if (consoleWarmJob?.isActive == true || consoleWarmAt?.let { now - it < 5_000L } == true) return
         consoleWarmAt = now
         val folder = workspace
-        val probeGuestPermissions = local.threadId != null && local.restoreCliPermissions && !local.fullArchAccess
+        val probeGuestPermissions = local.threadId != null && (local.restoreCliPermissions || revoked)
         consoleWarmJob = viewModelScope.launch {
             try {
-                console.warm(sessionId, folder, probeGuestPermissions = probeGuestPermissions, agent = local.agent)
+                console.warm(sessionId, folder, probeGuestPermissions = probeGuestPermissions, agent = local.agent, accessMode = accessMode)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -1685,7 +1913,7 @@ internal class EtaChatModel(
     private fun attachmentNotice(items: List<EtaAttachment>, provider: EtaProviderId?, credentials: List<EtaConfig>): Int? {
         val images = items.filterIsInstance<EtaAttachment.Image>()
         val texts = items.filterIsInstance<EtaAttachment.Text>()
-        if (images.isNotEmpty() && provider == EtaProviderId.DEEPSEEK) return R.string.eta_chat_attach_image_unavailable
+        if (images.isNotEmpty() && provider == EtaProviderId.DEEPSEEK && !localImageAnalysis) return R.string.eta_chat_attach_image_unavailable
         if (items.size > ETA_ATTACHMENT_COUNT || images.size > ETA_ATTACHMENT_IMAGE_COUNT) return R.string.eta_chat_attach_limit
         if (images.sumOf { it.jpeg.size } > ETA_ATTACHMENT_IMAGE_BYTES || texts.sumOf { it.content.encodeToByteArray().size } > ETA_ATTACHMENT_TEXT_BYTES) {
             return R.string.eta_chat_attach_too_large
@@ -1705,7 +1933,7 @@ internal class EtaChatModel(
     }
 
     fun requestFilesNotice(files: EtaOutgoingFiles): Int? {
-        if (files.items.any { it is EtaAttachment.Image } && requestImageSupport == false) return R.string.eta_request_no_image_support
+        if (files.items.any { it is EtaAttachment.Image } && !canAttachImages) return R.string.eta_request_no_image_support
         return attachmentNotice(files.items, config?.provider.takeIf { consoleAgent == null }, credentials)
     }
 
@@ -1715,6 +1943,11 @@ internal class EtaChatModel(
         val current = config
         if (originalLocal == null && current == null) return
         val visualOnly = visualImage != null
+        if (!visualOnly && !accessSelection.allowsSending) return
+        val runGrant = if (visualOnly || originalLocal == null) EtaAccessGrant() else grant
+        val mode = runGrant.mode
+        val readOnly = mode == EtaAccessMode.ReadOnly
+        val ephemeral = visualOnly || readOnly
         val consumeComposer = !resumeSaved && !visualOnly && queued == null
         val originalDraft = queued?.asDraft() ?: EtaDraft(text = draft, attachments = attachments, referenceOverride = referenceOverride, quote = quote)
         val prompt = when {
@@ -1724,23 +1957,29 @@ internal class EtaChatModel(
         }
         if (!canChooseOptions || (prompt.isEmpty() && originalDraft.attachments.isEmpty()) ||
             (queued != null && (queuedMessage != queued || !canSendQueuedMessage))) return
+        if (!runGrant.validScope || readOnly && hasInterruptedRun ||
+            originalLocal != null && !mode.supportedBy(originalLocal.agent, androidAccessSupported)) {
+            notice = R.string.eta_access_blocked
+            recordAccess(EtaAccessEvent.Denied)
+            return
+        }
         val sentQuote = originalDraft.quote.takeIf { consumeComposer || queued != null }
         val queueIdAtStart = queuedMessage?.id
         val wirePrompt = sentQuote?.promptWith(prompt) ?: prompt
         val submittedAt = SystemClock.elapsedRealtime()
         val previousReference = referenceImages
-        val resuming = queued == null && !visualOnly && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
+        val resuming = queued == null && !ephemeral && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
         val files = when {
             queued != null -> EtaOutgoingFiles(queued.attachments, false)
             resumeSaved -> {
-                val restored = checkpointImages.takeIf { supportsImages && requestImageSupport != false }.orEmpty()
-                EtaOutgoingFiles(restored, restored.isNotEmpty())
+                val restored = checkpointImages.takeIf { canAttachImages }.orEmpty()
+                etaResumeFiles(originalDraft.attachments, restored)
             }
             else -> requestFiles(resuming, visualImage)
         }
         val reusingReference = files.includesReference
         val freshReference = if (visualImage != null) visualImage.takeUnless { image -> previousReference.any { it === image } }?.let(::listOf)
-            else originalDraft.attachments.filterIsInstance<EtaAttachment.Image>().takeIf { (consumeComposer || queued != null) && it.isNotEmpty() }
+            else originalDraft.attachments.filterIsInstance<EtaAttachment.Image>().takeIf { (consumeComposer || resumeSaved || queued != null) && it.isNotEmpty() }
         val outgoing = files.items
         if (credentials.any { it.hasSecretIn(wirePrompt) }) {
             notice = R.string.eta_chat_key_in_message
@@ -1748,12 +1987,12 @@ internal class EtaChatModel(
         }
         requestFilesNotice(files)?.let { notice = it; return }
 
-        val localCodex = originalLocal?.agent == EtaConsoleAgent.Codex && !visualOnly
+        val localCodex = originalLocal?.agent == EtaConsoleAgent.Codex && !ephemeral
         val connection = if (localCodex) readNetworkStatus() else EtaNetworkStatus.Unknown
         if (reconnect && connection != EtaNetworkStatus.Available) return
         if (connection == EtaNetworkStatus.Offline) {
             when {
-                resuming -> notice = R.string.eta_codex_wait_to_continue
+                resuming || mode != EtaAccessMode.Default -> notice = R.string.eta_codex_wait_to_continue
                 queued?.delivery == EtaQueueDelivery.AfterRun -> changeQueue {
                     notice = null
                     queuedMessage = queued.copy(delivery = EtaQueueDelivery.OnReconnect)
@@ -1795,6 +2034,7 @@ internal class EtaChatModel(
         }
         val context = route.snapshot(runtime.widgets.layout.screen.key, runtime.widgets.activePage, runtime.themes.current?.title, runtime.linuxRunning, folder)
             .put("savedReferenceIncluded", reusingReference).put("continueExistingHomeRequest", confirmedHomeContinuation)
+            .put("images_local_only", localImageAnalysis)
             .put("resumingCheckpoint", resuming)
             .put("lastSavedStep", oldStep?.takeIf { resuming }?.let { JSONObject().put("name", it.label).put("completed", it.completed) })
             .put("checkpointFilesNotRestored", resuming && etaInterruptedRequest(contextWindow.rows)?.let {
@@ -1802,7 +2042,8 @@ internal class EtaChatModel(
             } == true && outgoing.none { it is EtaAttachment.Text })
             .put("checkpointImagesNotRestored", resuming && etaCheckpointImageRequest(contextWindow.rows) != null && sentImages.isEmpty())
         val initialTelemetry = EtaRunTelemetry(submittedAt,
-            image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() },
+            access = runGrant.takeIf { originalLocal != null },
+            image = EtaImageDelivery.Sending.takeIf { sentImages.isNotEmpty() && !localImageAnalysis },
             codex = EtaCodexProgress().takeIf { localCodex })
         val diagnostic = EtaDiagnostics.start(attachmentContext, originalLocal?.agent, current?.provider, initialTelemetry)
         var stopCause: EtaRunStopCause? = null
@@ -1816,14 +2057,16 @@ internal class EtaChatModel(
                 EtaDiagnosticsIssue.ServiceStart)
             return
         }
+        activeGrant = runGrant
+        if (mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Started, mode)
         val runAgent = if (visualOnly) visualAgent else if (originalLocal != null) agent else {
             if (route.target == entry.target) {
-                tools.prepare(route, prompt, folder)
+                tools.prepare(route, prompt, folder, supportsImages)
                 agent
             } else {
-                val scoped = LauncherEtaTools(runtime, attachmentContext, route, canPresentWindows = { visible })
-                scoped.prepare(route, prompt, folder)
-                EtaAgent(scoped, systemPrompt, codex = codex)
+                val scoped = LauncherEtaTools(runtime, attachmentContext, route, canPresentWindows = { visible }, captureHome = ::requestHomeFrame)
+                scoped.prepare(route, prompt, folder, supportsImages)
+                chatAgent(scoped)
             }
         }
         val steering = if (originalLocal != null) Channel<EtaLocalSteerRequest>(1) else null
@@ -1928,6 +2171,9 @@ internal class EtaChatModel(
                             archivedProfileKey = profile
                         }
                         if (sentImages.isNotEmpty() || !resuming) checkpointImages = sentImages.map { it.copy(editSource = null) }
+                        if (resumeSaved && originalDraft.attachments.isNotEmpty() && submission == null) {
+                            attachments = attachments.filter { file -> originalDraft.attachments.none { it === file } }
+                        }
                         if (consumeComposer && submission == null) {
                             applyComposer(etaConsumeSentDraft(originalDraft, composerSnapshot() ?: EtaDraft()))
                         }
@@ -2010,8 +2256,8 @@ internal class EtaChatModel(
                     stopCause = EtaRunStopCause.PromotionFailed
                     throw CancellationException("Android did not acknowledge Eta foreground work")
                 }
-                if (originalLocal != null && !visualOnly && visible && archAvailable) prepareConsole(originalLocal)
-                val projectMemory = if (visualOnly) null else withinStore {
+                if (originalLocal != null && !ephemeral && visible && archAvailable) prepareConsole(originalLocal)
+                val projectMemory = if (ephemeral) null else withinStore {
                     projectNotes.load(project)
                 }.getOrNull()?.let(::redactContext)
                 val recovery = if (resuming) withinStore {
@@ -2023,7 +2269,7 @@ internal class EtaChatModel(
                 val checkReport = if (resuming) {
                     recovery?.second?.let(::redactContext) ?: "The previous tool outcomes could not be verified."
                 } else null
-                val extraContext = if (visualOnly) "" else etaExtraTurnContext(contextWindow.brief?.let(::redactContext), projectMemory,
+                val extraContext = if (ephemeral) "" else etaExtraTurnContext(contextWindow.brief?.let(::redactContext), projectMemory,
                     checkReport)
                 if (originalLocal != null) {
                     val beforeDispatch = if (localCodex && (resuming || queued?.delivery == EtaQueueDelivery.OnReconnect)) {
@@ -2043,18 +2289,20 @@ internal class EtaChatModel(
                     val localProfiles = credentials
                     fun scrub(text: String, preceding: String = ""): String =
                         localProfiles.fold(text) { result, profile -> profile.redact(result, preceding) }
-                    val preparingFiles = if (visualOnly) null else async {
+                    val preparingFiles = if (ephemeral) null else async {
                         withinStore { undo.capture() }.getOrNull()
                     }
-                    val launcherSources = if (visualOnly || route.target != null) null else withContext(Dispatchers.IO) {
+                    val launcherSources = if (ephemeral || route.target != null) null else withContext(Dispatchers.IO) {
                         JSONArray(EtaOwlFiles(runtime.widgets.dir, null).launcherSources().map { it.json() })
                     }
-                    val homeContext = if (visualOnly) "" else
+                    val homeContext = if (ephemeral) "" else
                         localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
+                    val scopeInstructions = etaAccessInstructions(mode, prior)
                     val instructions = when {
                         visualOnly -> ETA_VISUAL_INSTRUCTIONS
-                        localCodex -> ETA_CODEX_INSTRUCTIONS
-                        else -> (ETA_CLI_BRIDGE + homeContext).etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)
+                        readOnly -> scopeInstructions
+                        localCodex -> scopeInstructions + ETA_CODEX_INSTRUCTIONS
+                        else -> (scopeInstructions + ETA_CLI_BRIDGE + homeContext).etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)
                     }
                     val replyStream = EtaLocalReplyStream(this) { text -> streamed = scrub(text, precedingLocalText) }
                     liveReply = replyStream
@@ -2077,7 +2325,7 @@ internal class EtaChatModel(
                         telemetry?.let { diagnostic.update(it) }
                     }
                     val startupBegan = System.nanoTime()
-                    val final = etaRunWithCodexRecovery(originalLocal, visualOnly, contextWindow,
+                    val final = etaRunWithCodexRecovery(originalLocal, ephemeral, contextWindow,
                         homeContext.takeIf { localCodex }?.let { scrub(it) }, { scrub(it) },
                         onEvent = { event, replacedThread ->
                             val previousTelemetry = telemetry
@@ -2097,11 +2345,11 @@ internal class EtaChatModel(
                                     val thread = event.threadId
                                     if (originalLocal.settings.model == null && event.modelId != null) consoleDefaultModel = event.modelId
                                     check(originalLocal.agent.validThreadId(thread) &&
-                                        (visualOnly || originalLocal.threadId == null || originalLocal.threadId == thread ||
+                                        (ephemeral || originalLocal.threadId == null || originalLocal.threadId == thread ||
                                             originalLocal.threadId == replacedThread))
                                     check(runRevision == null)
                                     checkpoint(withPrompt, images = freshReference, initial = true)
-                                    if (!visualOnly && localChat?.threadId != thread) {
+                                    if (!ephemeral && localChat?.threadId != thread) {
                                         withContext(NonCancellable) {
                                             archiveOperation {
                                                 if (replacedThread == null) {
@@ -2182,7 +2430,7 @@ internal class EtaChatModel(
                                     codexContext = codexContext.observe(event.percent)
                                     contextReported = true
                                 }
-                                is EtaLocalCodexEvent.PlanUpdated -> if (!visualOnly) {
+                                is EtaLocalCodexEvent.PlanUpdated -> if (!ephemeral) {
                                     val next = event.steps.takeIf { it.isNotEmpty() }?.let { steps ->
                                         EtaTurnPlan(steps.map { it.copy(text = scrub(it.text)) })
                                     }
@@ -2192,6 +2440,9 @@ internal class EtaChatModel(
                                     }
                                 }
                                 is EtaLocalCodexEvent.Activity -> {
+                                    if (mode != EtaAccessMode.Default && event.completed) {
+                                        recordAccess(EtaAccessEvent.Tool, mode, event.classification.category)
+                                    }
                                     imageReceived()
                                     val label = scrub(event.kind).etaTextPrefix(96).ifBlank { originalLocal.agent.bin }
                                     val detail = when {
@@ -2237,11 +2488,11 @@ internal class EtaChatModel(
                             }
                             telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
                         }) { resumeThread, requestContext, emit ->
-                        console.run(id, resumeThread, if (visualOnly) null else folder,
+                        console.run(id, resumeThread.takeUnless { ephemeral }, if (ephemeral) null else folder,
                             scrub(instructions), wirePrompt, outgoing,
-                            agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = originalLocal.restoreCliPermissions,
-                            fullAccess = originalLocal.fullArchAccess, settings = originalLocal.settings, visualOnly = visualOnly,
-                            retainSession = visible, catalogue = catalogue, launcherContext = requestContext,
+                            agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = !ephemeral && (originalLocal.restoreCliPermissions || revoked),
+                            fullAccess = mode.full, settings = originalLocal.settings, visualOnly = visualOnly, accessMode = mode,
+                            retainSession = visible && mode == EtaAccessMode.Default, catalogue = catalogue, launcherContext = requestContext,
                             startupStartedNanos = startupBegan,
                             onLaunch = { launch ->
                                 telemetry = telemetry?.copy(cliLaunch = launch)
@@ -2253,7 +2504,8 @@ internal class EtaChatModel(
                                     withinStore { restart.save(id, acceptedRevision, recoveryId, project, key) }
                                 }
                             },
-                            onEvent = emit, approve = { question ->
+                            onEvent = emit, approve = review@{ question ->
+                                if (readOnly || revokeOnFinish) return@review false
                                 val decision = CompletableDeferred<Boolean>()
                                 approvalDecision = decision
                                 localApproval = question
@@ -2327,7 +2579,7 @@ internal class EtaChatModel(
                 fun redact(text: String): String = latest.distinctCredentials.fold(text) { result, profile -> profile.redact(result) }
                 val providerHistory = if (visualOnly) emptyList() else withContext(Dispatchers.Default) {
                     retainEtaTranscript(contextWindow.rows.filter { it.role != "activity" }).mapNotNull { item ->
-                        if (item.providerOrigin == current.provider) item
+                        if (item.matchesProvider(current.provider, current.profileKey)) item
                         else if (item.role == "user" && (item.text.isNotBlank() || item.attachmentNames.isNotEmpty()) ||
                             item.role == "assistant" && item.text.isNotBlank()) item.copy(providerMessage = null)
                         else null
@@ -2342,14 +2594,17 @@ internal class EtaChatModel(
                 }
                 checkpoint(withPrompt, images = freshReference, initial = true)
                 tagSession(requestConfig.provider.name, id)
+                val resumeContext = if (resuming && !visualOnly) etaApiRecoveryContext(contextWindow.rows) else ""
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
-                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
-                    val completed = rows.drop(persisted.size - withPrompt.size).map {
-                        it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact), providerOrigin = current.provider)
+                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(resumeContext + extraContext), quote = sentQuote, onTranscript = { rows ->
+                    val completed = withContext(Dispatchers.Default) {
+                        val origin = current.profileKey.takeIf { current.provider == EtaProviderId.CUSTOM }
+                        rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
+                            providerOrigin = current.provider, providerProfileKey = origin) }
                     }
-                    checkpoint(persisted + completed)
-                    if (completed.any { it.role == "assistant" }) clearPreview()
+                    checkpoint(withPrompt + completed)
+                    if (completed.lastOrNull()?.role == "assistant") clearPreview()
                     showTranscript(persisted)
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
@@ -2360,9 +2615,7 @@ internal class EtaChatModel(
                             is EtaEvent.Progress -> telemetry = telemetry?.let { prior ->
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
                                 if (nextRound) clearPreview()
-                                prior.copy(round = event.round, phase = event.phase, toolCount = event.toolCount,
-                                    firstReply = if (event.phase == EtaPhase.FirstText) prior.firstReply ?: SystemClock.elapsedRealtime() else prior.firstReply,
-                                    summary = if (nextRound) "" else prior.summary)
+                                prior.progress(event, SystemClock.elapsedRealtime())
                             }
                             is EtaEvent.Summary -> {
                                 imageReceived()
@@ -2440,7 +2693,7 @@ internal class EtaChatModel(
                     is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
                     is EtaHttpException -> EtaDiagnosticsIssue.fromHttpStatus(failure.status)
                     is java.net.UnknownHostException, is java.net.SocketException -> EtaDiagnosticsIssue.Network
-                    else -> EtaDiagnosticsIssue.Other
+                    else -> if (originalLocal == null) EtaDiagnosticsIssue.fromProviderFailure(failure) else EtaDiagnosticsIssue.Other
                 }
                 when (failure) {
                     is EtaLocalCodexLimit -> {
@@ -2452,18 +2705,21 @@ internal class EtaChatModel(
                         if (failure.continuation != null || partial.isNotBlank()) streamed = partial.etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                         notice = when (failure.reason) {
                             ETA_TOOL_LOOP -> R.string.eta_tool_loop
-                            "max_tokens" -> R.string.eta_qwen_token_limit
-                            "max_turn_requests" -> R.string.eta_qwen_turn_limit
+                            "max_tokens" -> if (originalLocal?.agent == EtaConsoleAgent.OpenCode) R.string.eta_opencode_token_limit else R.string.eta_qwen_token_limit
+                            "max_turn_requests" -> if (originalLocal?.agent == EtaConsoleAgent.OpenCode) R.string.eta_opencode_turn_limit else R.string.eta_qwen_turn_limit
                             else -> R.string.eta_chat_answer_limit
                         }
                     }
                     is EtaRunLimitException -> {
                         outcome = EtaRunOutcome.Paused
-                        notice = if (failure.toolLoop) R.string.eta_tool_loop else R.string.eta_chat_tool_limit
+                        notice = if (failure.toolLoop) R.string.eta_tool_loop else R.string.eta_api_no_progress
                     }
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error
                     is EtaLocalCodexFailure -> {
+                        if (failure.reason == "root_unavailable" || failure.reason == "permission_unavailable") {
+                            recordAccess(EtaAccessEvent.Denied, mode)
+                        }
                         localFailure = failure.reason
                         if (localCodex && localChat?.threadId != null && localTiming?.acceptedNetworkInterruption == true) {
                             networkInterrupted = true
@@ -2539,7 +2795,7 @@ internal class EtaChatModel(
                     telemetry = telemetry?.copy(ended = endedAt, outcome = outcome, trace = timings,
                         toolActivity = EtaToolActivityTime(timings.toolsMs).takeIf { timings.toolCount > 0 } ?: telemetry?.toolActivity)
                     val issue = diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }
-                    if (hasInterruptedRun && !conflict && !visualOnly &&
+                    if (hasInterruptedRun && !conflict && !ephemeral &&
                         etaCodexLimitHandoff(originalLocal?.agent, current?.provider, issue, outcome)) {
                         codexLimitFiles = outgoing
                         codexLimitSteps = etaRecoveryForRequest(evidence, recoveryId)
@@ -2571,14 +2827,25 @@ internal class EtaChatModel(
                                     item.requestId == recoveryId && file?.expectedSha256 == etaRecoverySha256(item.after.toByteArray())
                                 }.associate { it.name to it.after }
                             }
-                            val artifactWorkspace = (folder ?: EtaWorkspace.HOME.takeIf { originalLocal != null }).takeUnless { visualOnly }
+                            val artifactWorkspace = (folder ?: EtaWorkspace.HOME.takeIf { originalLocal != null }).takeUnless { ephemeral }
                             val report = turnResponse.orEmpty().takeIf { outcome == EtaRunOutcome.Completed }.orEmpty()
                             artifactLibrary.collectCompleted(id, title, runRevision, artifactWorkspace, report, sentImages,
-                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && !visualOnly }, outputPaths, scope = sourceScope,
+                                runtime.proot.guestFs.takeIf { runtime.linuxRunning && !ephemeral }, outputPaths, scope = sourceScope,
                                 requestId = artifactTurnId, verifiedWidgets = widgets)
                         }
                     }
-                    val nextQueue = queuedMessage?.takeIf { it.shouldFollowRun(queueIdAtStart, outcome, visible) }
+                    if (mode != EtaAccessMode.Default) {
+                        val ended = if (outcome == EtaRunOutcome.Completed) EtaAccessEvent.Finished else EtaAccessEvent.Stopped
+                        recordAccess(ended, mode)
+                    }
+                    if (revokeOnFinish && revoked) saveAccess(EtaAccessGrant())
+                    else if (runGrant != runGrant.afterTask()) expireAccess()
+                    val nextQueue = queuedMessage?.takeIf {
+                        !revokeOnFinish && accessSelection.allowsSending && grant == runGrant &&
+                            it.shouldFollowRun(queueIdAtStart, outcome, visible)
+                    }
+                    activeGrant = null
+                    revokeOnFinish = false
                     dispatchingQueueId = null
                     outgoingImageSet = null
                     runSaved = false
@@ -2589,7 +2856,8 @@ internal class EtaChatModel(
                     lease.finish(outcome)
                     persistComposer(refresh = false)
                     refreshDirectory()
-                    if (nextQueue != null && visible && telemetry?.began == submittedAt &&
+                    if (nextQueue != null && visible && accessSelection.allowsSending && grant == runGrant &&
+                        telemetry?.began == submittedAt &&
                         queuedMessage == nextQueue && savedDraft?.queued == nextQueue) {
                         send(resumeSaved = false, queued = nextQueue)
                     } else if (localCodex && codexContext.shouldCompact(
@@ -2662,7 +2930,11 @@ internal class EtaChatModel(
         id: String?, snapshot: EtaHistorySnapshot, reference: List<EtaAttachment.Image> = emptyList(),
         checkpoint: List<EtaAttachment.Image> = emptyList(),
     ) {
-        if (workspace != snapshot.workspace || localChat != snapshot.localCodex) discardWarmConsole()
+        if (localChat?.agent != snapshot.localCodex?.agent) accessSelection = EtaAccessSelection()
+        if (workspace != snapshot.workspace || localChat != snapshot.localCodex) {
+            discardWarmConsole()
+            expireAccess()
+        }
         activeConversationId = id.takeIf { snapshot.revision != null }
         codexCompactionResult = null
         focusOverride = activeConversationId?.let { EtaChatFocus.decode(focusPrefs.getString(it, null)) }
@@ -2733,11 +3005,13 @@ internal class EtaChatModel(
         "images_not_supported" -> R.string.eta_chat_image_rejected
         "authentication_required" -> R.string.eta_console_sign_in_required
         "linux_stopped" -> R.string.eta_console_linux_stopped
-        "codex_missing", "qwen_missing", "agent_missing", "command_missing" -> R.string.eta_console_missing
+        "codex_missing", "qwen_missing", "opencode_missing", "agent_missing", "command_missing" -> R.string.eta_console_missing
         "resume_failed", "resume_mismatch", "invalid_thread", "thread_missing" -> R.string.eta_console_resume_failed
         "thread_busy" -> R.string.eta_console_busy
         "workspace_missing" -> R.string.eta_console_cwd_missing
-        "permission_unavailable" -> R.string.eta_console_permission_unavailable
+        "root_unavailable" -> R.string.eta_access_check_failed
+        "permission_unavailable" -> if (consoleAgent == EtaConsoleAgent.Codex) R.string.eta_console_permission_unavailable
+            else R.string.eta_access_blocked
         "options_unavailable" -> R.string.eta_console_options_unavailable
         "startup_timeout", "turn_timeout" -> R.string.eta_chat_provider_timeout
         else -> R.string.eta_console_failed
@@ -2761,6 +3035,11 @@ internal class EtaChatModel(
             failure is EtaProviderTimeout -> R.string.eta_chat_provider_timeout
             failure is EtaPageNotCreated -> R.string.eta_chat_page_not_created
             httpStatus != null -> R.string.eta_chat_http_error
+            failure is EtaResponseFailure && failure.issue == EtaDiagnosticsIssue.OutputLimit ->
+                if (streamed.isNotBlank()) R.string.eta_chat_answer_limit else R.string.eta_chat_large_response
+            failure is java.io.EOFException || failure is java.net.SocketException -> R.string.eta_chat_stream_lost
+            failure is org.json.JSONException || failure is EtaResponseFailure && failure.issue in
+                setOf(EtaDiagnosticsIssue.EmptyReply, EtaDiagnosticsIssue.Protocol) -> R.string.eta_chat_incomplete_response
             else -> R.string.eta_chat_run_error
         }
     }

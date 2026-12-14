@@ -91,6 +91,7 @@ class EtaChatActivity : InstantActivity() {
                     onWorkshop = {
                         focus.clearFocus(force = true)
                         keyboard?.hide()
+                        current.model.closeSurface()
                         workshopProject = ""
                     },
                     onLiveCapture = {
@@ -110,6 +111,7 @@ class EtaChatActivity : InstantActivity() {
         super.onNewIntent(intent)
         if (!intent.hasExtra(EXTRA_ORIGIN) || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(EXTRA_WORKSHOP)?.let {
+            surface?.model?.closeSurface()
             workshopProject = it
             if (surface == null) attach(intent.extras)
             return
@@ -129,6 +131,11 @@ class EtaChatActivity : InstantActivity() {
         started = false
         surface?.model?.setSurfaceVisible(false)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing && !isChangingConfigurations) surface?.model?.closeSurface()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

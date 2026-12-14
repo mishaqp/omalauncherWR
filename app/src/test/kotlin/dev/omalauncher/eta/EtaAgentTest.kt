@@ -54,6 +54,7 @@ class EtaAgentTest {
     private suspend fun mock(
         replies: List<String>,
         workshopEffort: EtaReasoningEffort? = null,
+        describe: ((EtaAttachment.Image) -> String)? = null,
         test: suspend (EtaAgent, List<JSONObject>) -> Unit,
     ) {
         val requests = mutableListOf<JSONObject>()
@@ -71,7 +72,7 @@ class EtaAgentTest {
         server.start()
         try {
             val url = URL("http://127.0.0.1:${server.address.port}/chat")
-            test(EtaAgent(tools, systemPrompt, openRouterReasoning = workshopEffort) { url.openConnection() as HttpURLConnection }, requests)
+            test(EtaAgent(tools, systemPrompt, openRouterReasoning = workshopEffort, describeLocalImage = describe) { url.openConnection() as HttpURLConnection }, requests)
             assertTrue(headers.all { it == "Bearer ${config.apiKey}" })
         } finally {
             server.stop(0)
@@ -101,6 +102,12 @@ class EtaAgentTest {
         assertFalse(systemPrompt.contains(BuildLimits.NO_TEXTS))
         assertFalse(playPrompt.contains("kwgt_begin"))
         assertTrue(ETA_CLI_BRIDGE.contains(WidgetEngine.GUEST_GUIDE))
+        for (prompt in listOf(systemPrompt, playPrompt, ETA_CLI_BRIDGE)) {
+            assertTrue(prompt.contains("cannot host Android app widgets"))
+            assertFalse(prompt.contains("widget_gallery"))
+            assertFalse(prompt.contains("android_widgets"))
+        }
+        assertTrue(systemPrompt.contains("home_capture"))
     }
 
     @Test fun streamsARealTwoTurnRequestAndReturnsTheExactToolResultToTheProvider() = runBlocking {
@@ -164,6 +171,18 @@ class EtaAgentTest {
             }
         }
         assertEquals(2, seen.size)
+    }
+
+    @Test fun deepSeekInLauncherChatReceivesOnlyLocalImageDetails() = runBlocking {
+        val image = EtaAttachment.Image("screen.jpg", byteArrayOf(-1,-40,1,-1,-39))
+        mock(listOf(chunk(JSONObject().put("content", "ok"), "stop")), describe = { "local-palette" }) { api, requests ->
+            api.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "match", "", listOf(image), {}, events::add)
+            val sent = requests.single().getJSONArray("messages")
+            val body = sent.getJSONObject(sent.length() - 1).getString("content")
+            assertTrue(body.contains("local-palette"))
+            assertFalse(sent.toString().contains("data:image/"))
+            assertFalse(body.contains("screen.jpg"))
+        }
     }
 
     @Test fun directDeepSeekRejectsImagesBeforeOpeningConnectionAndAcceptsTextOnly() = runBlocking {
@@ -264,6 +283,28 @@ class EtaAgentTest {
             assertFalse(payload.contains("signed-private-output"))
             assertFalse(payload.contains("private-call"))
             assertFalse(payload.contains("widget 42"))
+        }
+    }
+
+    @Test fun customEndpointsOnlyReceiveTheirOwnToolHistory() = runBlocking {
+        val a = config.copy(provider = EtaProviderId.CUSTOM, baseUrl = "https://example.test/a")
+        val b = a.copy(baseUrl = "https://example.test/b")
+        val history = listOf(
+            EtaMessage("user", "Inspect"),
+            EtaMessage("assistant", "", call("host-a", "inspect_home", "{}").put("role", "assistant").toString(),
+                a.provider, providerProfileKey = a.profileKey),
+            EtaMessage("tool", "endpoint-specific", """{"role":"tool","tool_call_id":"host-a"}""",
+                a.provider, providerProfileKey = a.profileKey),
+            EtaMessage("assistant", "Visible result", providerOrigin = a.provider, providerProfileKey = a.profileKey),
+        )
+        val answer = chunk(JSONObject().put("content", "Done"), "stop") + stop
+        mock(listOf(answer, answer)) { agent, requests ->
+            agent.run(a, history, "Same service", events::add)
+            agent.run(b, history, "Different service", events::add)
+            assertTrue(requests.first().toString().contains("endpoint-specific"))
+            assertTrue(requests.last().toString().contains("Visible result"))
+            assertFalse(requests.last().toString().contains("endpoint-specific"))
+            assertFalse(requests.last().toString().contains("host-a"))
         }
     }
 
@@ -392,6 +433,61 @@ class EtaAgentTest {
             assertEquals("later", success.getString("tool_call_id"))
             assertTrue(JSONObject(success.getString("content")).getBoolean("ok"))
             assertEquals(listOf(true, false), events.filterIsInstance<EtaEvent.ToolFinished>().map { it.result.isError })
+        }
+    }
+
+    @Test fun longFragmentedDeepSeekToolCallSurvivesLargeSseOverhead() = runBlocking {
+        val fragment = chunk(call(null, "", "word")).replace("{\"choices", "{\"model\":\"" + "x".repeat(220) + "\",\"choices")
+        val response = chunk(call("widget", "inspect_home", "{\"source\":\"")) +
+            fragment.repeat(3500) + chunk(call(null, "", "\"}"), "tool_calls") + stop
+        assertTrue(response.length > 1_048_576)
+        mock(listOf(response, chunk(JSONObject().put("content", "Done"), "stop"))) { agent, _ ->
+            val deepSeek = config.copy(provider = EtaProviderId.DEEPSEEK)
+            assertEquals("Done", agent.run(deepSeek, emptyList(), "Inspect", events::add))
+            assertEquals("word".repeat(3500), seen.single().getString("source"))
+        }
+    }
+
+    @Test fun interruptedStreamRetriesOnlyThePendingRequestAfterSixCompletedActions() = runBlocking {
+        val rounds = (1..6).map { callRound.replace("call-42", "call-$it") }
+        val truncated = chunk(call("next", "inspect_home", "{"))
+        mock(rounds + truncated + chunk(JSONObject().put("content", "Done"), "stop")) { agent, requests ->
+            assertEquals("Done", agent.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "Inspect", events::add))
+            assertEquals(6, seen.size)
+            assertEquals(8, requests.size)
+            assertEquals(requests[6].toString(), requests[7].toString())
+            assertEquals(listOf(EtaDiagnosticsIssue.StreamInterrupted), events.filterIsInstance<EtaEvent.Progress>().mapNotNull { it.retry })
+        }
+    }
+
+    @Test fun midEventDisconnectRetriesBeforeTextAndNeverExecutesTheBrokenCall() = runBlocking {
+        val partial = """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"argum"""
+        val answer = chunk(JSONObject().put("content", "Done"), "stop")
+        mock(listOf(partial, answer)) { agent, requests ->
+            assertEquals("Done", agent.run(config, emptyList(), "Inspect", events::add))
+            assertEquals(2, requests.size)
+            assertEquals(requests[0].toString(), requests[1].toString())
+        }
+        val started = chunk(JSONObject().put("content", "Beginning")) + partial
+        mock(listOf(started, answer)) { agent, requests ->
+            val error = runCatching { agent.run(config, emptyList(), "Inspect", events::add) }.exceptionOrNull()
+            assertTrue(error is java.io.EOFException)
+            assertEquals(1, requests.size)
+        }
+        assertTrue(seen.isEmpty())
+    }
+
+    @Test fun compatibleHostKeepsContextAfterTwentyThreeCallsAndADrop() = runBlocking {
+        val rounds = (1..23).map {
+            chunk(call("step-$it", "inspect_home", JSONObject().put("page", it).toString()), "tool_calls")
+        }
+        val interrupted = chunk(JSONObject().put("reasoning_content", "thinking"))
+        mock(rounds + interrupted + chunk(JSONObject().put("content", "Done"), "stop")) { agent, requests ->
+            val custom = config.copy(provider = EtaProviderId.CUSTOM, baseUrl = "https://example.invalid/v1")
+            assertEquals("Done", agent.run(custom, emptyList(), "Inspect", events::add))
+            assertEquals((1..23).toList(), seen.map { it.getInt("page") })
+            assertEquals(25, requests.size)
+            assertEquals(requests[23].toString(), requests[24].toString())
         }
     }
 

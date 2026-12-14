@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">Проверить виджет KWGT</string>
     <string name="eta_chat_template_screen">Новый экран по референсу</string>
     <string name="eta_console_qwen">Qwen из Arch</string>
+    <string name="eta_console_opencode">OpenCode из Arch</string>
     <string name="eta_console_options_title">Параметры агента</string>
     <string name="eta_console_model_label">Модель</string>
     <string name="eta_console_speed_title">Скорость</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Журнал действий</string>
     <string name="eta_chat_profile_missing">Модель этой беседы больше недоступна. Выберите модель.</string>
     <string name="eta_qwen_token_limit">Qwen достиг предела длины ответа.</string>
+    <string name="eta_opencode_token_limit">OpenCode достиг предела длины ответа.</string>
     <string name="eta_qwen_turn_limit">Qwen достиг лимита запросов за один ход.</string>
+    <string name="eta_opencode_turn_limit">OpenCode достиг лимита запросов за один ход.</string>
     <string name="eta_chat_answer_limit">Ответ достиг лимита размера в приложении. Полученная часть видна в чате.</string>
     <string name="eta_chat_actions">Действия чата</string>
     <string name="eta_context_goal">Задача</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Вызов инструмента</string>
     <string name="eta_activity_image">Просмотр изображения</string>
     <string name="eta_activity_start_qwen">Запускаю Qwen…</string>
+    <string name="eta_activity_start_opencode">Запускаю OpenCode…</string>
     <string name="eta_activity_calls">Вызовы инструментов · %1$d</string>
     <string name="eta_activity_repeats">Повторные чтения · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>
@@ -424,4 +428,9 @@
     <string name="eta_activity_qwen_reuse">Продолжение в той же сессии Qwen</string>
     <string name="eta_screen_gallery_review">Проверить в лаунчере</string>
     <string name="eta_screen_gallery_review_note">Лаунчер попросит подтвердить добавление копии. Проверьте команды и зависимости. Внешние файлы не копируются.</string>
+    <string name="eta_chat_stream_lost">Соединение прервалось. Перед продолжением проверьте, что уже сделано.</string>
+    <string name="eta_chat_incomplete_response">Сервер прислал пустой или некорректный ответ. Проверьте адрес API и модель.</string>
+    <string name="eta_chat_large_response">Ответ слишком большой. Попросите модель разбить работу на небольшие шаги.</string>
+    <string name="eta_visual_local">DeepSeek получит только данные о цветах и расположении элементов. Изображения останутся на телефоне.</string>
+    <string name="eta_share_frame">Отправить выбранному ИИ один снимок рабочего стола? На нём могут быть личные данные.</string>
 </resources>

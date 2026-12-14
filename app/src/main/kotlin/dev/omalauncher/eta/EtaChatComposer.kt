@@ -52,6 +52,7 @@ internal fun EtaAgentChatInputBar(
     model: EtaChatModel,
     viewportDp: Float,
     onConfigure: () -> Unit,
+    onPermissions: () -> Unit,
     onAttach: () -> Unit,
     onCapture: () -> Unit,
 ) {
@@ -67,17 +68,17 @@ internal fun EtaAgentChatInputBar(
     val queued = model.queuedMessage
     val queueTitle = etaQueueTitle(model.queuedSending, model.queuedNeedsReview, model.queuedWaitingForNetwork)
     var reviewQueue by remember(model.sessionId, queued?.id) { mutableStateOf(false) }
-    val showScreen = model.designer.draft != null || model.designer.stage != null || model.designer.installed != null || model.designer.failed ||
-        (model.historyTarget == null && model.focusTarget == null && model.attachments.singleOrNull() is EtaAttachment.Image)
+    val showScreen = (model.designer.draft != null || model.designer.stage != null || model.designer.installed != null || model.designer.failed ||
+        (model.historyTarget == null && model.focusTarget == null && model.supportsImages && model.attachments.singleOrNull() is EtaAttachment.Image))
     var reviewScreen by remember(model.sessionId, showScreen) { mutableStateOf(false) }
     val editing = focused || expanded
     val importing = model.importingAttachment
     val canInput = model.canEditAttachments
     val canAttach = model.canEditAttachments
-    val canEditImages = canAttach && model.supportsImages
+    val canEditImages = canAttach && model.canAttachImages
     val hasAttachments = model.attachments.isNotEmpty()
     val reuseReference = model.willReuseReference
-    val clarify = model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
+    val clarify = !hasAttachments && model.running && model.consoleAgent == EtaConsoleAgent.Codex && model.telemetry?.codex?.checkingReply != true
     val showAttachmentNotice = etaShowNextDraftNotice(model.running, hasAttachments || reuseReference, clarify, model.canQueueMessage)
     val run = model.telemetry
     var detailsExpanded by remember(model.sessionId, run?.began) { mutableStateOf(false) }
@@ -90,11 +91,12 @@ internal fun EtaAgentChatInputBar(
     val showReport = status != null && detailsExpanded
     val usage = model.codexContext.percent?.takeIf { showReport || it >= 70 }
     val compacting = model.compactingInCodex
+    val reviewAccess = !model.running && !model.saving && !model.accessSelection.allowsSending
     val detailsScroll = rememberScrollState()
     val draftExtrasDp = (if (reuseReference) 74f else 0f) + (if (hasAttachments) 52f else 0f) +
         (if (showScreen) maxOf(48f, 14f + 20f * density.fontScale) else 0f) +
         (if (showAttachmentNotice) 22f * density.fontScale else 0f) + (if (model.steerNotice != null) 23f * density.fontScale else 0f) +
-        (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
+        (if (reviewAccess) 52f else 0f) + (if (queued != null || model.canQueueMessage) 52f else 0f) + (if (model.quote != null) 48f else 0f) +
         (if (usage != null) 22f * density.fontScale else 0f) +
         (if (importing || overLimit && editing) 24f * density.fontScale else 0f)
     val shape = RoundedCornerShape(22.dp)
@@ -107,7 +109,7 @@ internal fun EtaAgentChatInputBar(
         }
     }
 
-    LaunchedEffect(showReport, queued?.id) { detailsScroll.scrollTo(0) }
+    LaunchedEffect(showReport, queued?.id, reviewAccess) { detailsScroll.scrollTo(0) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val available = minOf(maxHeight.value, viewportDp)
@@ -122,6 +124,10 @@ internal fun EtaAgentChatInputBar(
                 .padding(horizontal = 4.dp, vertical = 2.dp),
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = detailsHeight.dp).verticalScroll(detailsScroll)) {
+                if (reviewAccess) {
+                    EtaPill(stringResource(R.string.eta_access_review), modifier = Modifier.fillMaxWidth(),
+                        icon = EtaIcon.Alert, onClick = onPermissions)
+                }
                 if (usage != null) {
                     EtaText(stringResource(R.string.eta_codex_context_used, usage),
                         Modifier.padding(start = 9.dp, top = 4.dp), size = 12,
@@ -138,6 +144,9 @@ internal fun EtaAgentChatInputBar(
                         EtaActivityPanel(model.cards)
                         run?.let { EtaRunMetrics(it) }
                     }
+                }
+                if (model.localImageAnalysis && model.attachments.any { it is EtaAttachment.Image }) {
+                    EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 9.dp), size = 12, color = colors.secondary)
                 }
                 if (queued != null) {
                     EtaActionRow(stringResource(queueTitle), EtaIcon.Clock) {
@@ -222,14 +231,21 @@ internal fun EtaAgentChatInputBar(
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), canAttach, onClick = onAttach)
+                if (model.consoleAgent != null && !compacting) {
+                    EtaAccessButton(model, showLabel = false, onClick = onPermissions)
+                }
                 if (compacting) {
                     EtaText(stringResource(R.string.eta_context_codex_compact_running),
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
+                } else if (model.checkingAccess) {
+                    EtaText(stringResource(R.string.eta_access_checking),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
                 } else if (!model.running) EtaModelControl(model, Modifier.weight(1f), onConfigure)
-                if (editing && !compact && model.supportsImages && !model.running && !compacting) {
+                if (editing && !compact && !model.checkingAccess && model.canAttachImages && !compacting) {
                     EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
                 }
-                if (editing && (expanded || etaComposerLineLimit(available, density.fontScale, true, extras) > lines)) {
+                val compactSteer = compact && clarify && model.draft.isNotBlank()
+                if (editing && (expanded || !compactSteer && etaComposerLineLimit(available, density.fontScale, true, extras) > lines)) {
                     EtaIconButton(
                         if (expanded) EtaIcon.Chevron else EtaIcon.Expand,
                         stringResource(if (expanded) R.string.eta_chat_input_collapse else R.string.eta_chat_input_expand),
@@ -247,7 +263,7 @@ internal fun EtaAgentChatInputBar(
                 }
                 if (compacting) {
                     EtaIconButton(EtaIcon.Stop, stringResource(R.string.files_cancel), onClick = model::cancelCodexCompaction)
-                } else EtaComposerSend(model, canInput, clarify)
+                } else EtaComposerSend(model, canInput && !reviewAccess, clarify)
             }
         }
     }
@@ -297,13 +313,15 @@ private fun EtaComposerWorkStatus(
 private fun EtaComposerSend(model: EtaChatModel, canInput: Boolean, clarify: Boolean) {
     if (model.running) {
         EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = !clarify, onClick = model::cancel)
-        if (clarify && model.draft.isNotBlank()) {
+        if (model.canQueueMessage && model.attachments.isNotEmpty()) {
+            EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_queue_add), canInput, primary = true, onClick = model::queueMessage)
+        } else if (clarify && model.draft.isNotBlank()) {
             EtaIconButton(EtaIcon.Send, stringResource(R.string.eta_console_steer), canInput && model.canSteer, primary = true, onClick = model::steer)
         }
     } else {
         EtaIconButton(
             EtaIcon.Send, stringResource(R.string.voice_send),
-            canInput && model.configured && (model.draft.isNotBlank() || model.attachments.isNotEmpty()),
+            canInput && !model.checkingAccess && model.configured && (model.draft.isNotBlank() || model.attachments.isNotEmpty()),
             primary = true, onClick = model::send,
         )
     }

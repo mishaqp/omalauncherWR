@@ -11,6 +11,19 @@ internal const val ETA_ATTACHMENT_IMAGE_BYTES = 700 * 1024
 
 private const val MAX_USER_MESSAGE_BYTES = 1536 * 1024
 
+internal fun etaImageRequest(
+    prompt: String, attachments: List<EtaAttachment>, provider: EtaProviderId, describe: (EtaAttachment.Image) -> String,
+): JSONObject {
+    if (provider != EtaProviderId.DEEPSEEK || attachments.none { it is EtaAttachment.Image }) {
+        return etaAttachmentMessage(prompt, attachments, provider)
+    }
+    val files = attachments.filterIsInstance<EtaAttachment.Text>()
+    val local = attachments.filterIsInstance<EtaAttachment.Image>().mapIndexed { index, image ->
+        "Local image ${index + 1} (pixel statistics only, no visual access or OCR): ${describe(image)}"
+    }
+    return etaAttachmentMessage((listOf(prompt) + local).joinToString("\n"), files, provider)
+}
+
 internal fun etaAttachmentMessage(prompt: String, attachments: List<EtaAttachment>, provider: EtaProviderId): JSONObject {
     val message = JSONObject().put("role", "user")
     if (attachments.isEmpty()) return message.put("content", prompt)

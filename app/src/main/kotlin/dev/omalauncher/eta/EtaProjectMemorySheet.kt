@@ -32,7 +32,7 @@ internal fun EtaProjectMemorySheet(
     val colors = etaUi
     var text by remember(workspace, initial) { mutableStateOf(initial) }
     var rejected by remember(workspace, initial) { mutableStateOf(false) }
-    EtaMobileSheet(stringResource(R.string.eta_project_memory), onClose = onClose, onBack = onBack) {
+    EtaMobileSheet(stringResource(R.string.eta_project_memory), onClose = onClose, onBack = onBack, secure = true) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),

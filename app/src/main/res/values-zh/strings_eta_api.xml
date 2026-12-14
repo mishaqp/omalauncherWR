@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">自定义服务器（兼容 OpenAI）</string>
+    <string name="eta_api_base_url">API 基础 URL</string>
+    <string name="eta_api_base_hint">请输入可信的 HTTPS 地址，例如 https://example.com/v1。若服务器在本机运行，可尝试 http://127.0.0.1:8080/v1。密钥可选。</string>
+    <string name="eta_api_bad_url">请检查 URL。请使用 HTTPS，本机服务器也可使用 HTTP。请勿在 URL 中包含密钥或查询参数。</string>
+    <string name="eta_api_load_models">加载模型</string>
+    <string name="eta_api_loading_models">正在加载模型…</string>
+    <string name="eta_api_no_models">服务器未返回任何模型。你可以手动输入模型 ID。</string>
+    <string name="eta_api_models_failed">无法加载列表。请检查 URL 和网络连接，或手动输入模型 ID。</string>
+    <string name="eta_api_models_auth">请检查 API 密钥和模型列表的访问权限。</string>
+    <string name="eta_api_models_limit">服务器已限制请求频率。请稍后重试或手动输入模型 ID。</string>
+    <string name="eta_api_saved_hosts">已保存的服务器</string>
+    <string name="eta_api_forget_host">忘记此服务器</string>
+    <string name="eta_api_no_progress">任务已暂停。连续多个步骤未产生新结果，请检查最后一步再继续。</string>
+</resources>

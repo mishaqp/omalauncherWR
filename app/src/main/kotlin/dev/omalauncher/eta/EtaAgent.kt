@@ -25,7 +25,7 @@ import org.json.JSONObject
 
 internal class EtaPageNotCreated : IOException("The provider stopped without creating the requested Home page")
 
-internal class EtaHttpException(val status: Int) : IOException("Provider returned HTTP $status")
+internal class EtaHttpException(val status: Int, val retryAfterMs: Long? = null) : IOException("Provider returned HTTP $status")
 
 internal fun interface EtaProvider {
     suspend fun complete(
@@ -50,6 +50,7 @@ internal class EtaAgent(
     private val systemPrompt: String,
     private val codex: EtaProvider = EtaCodexProvider(),
     private val openRouterReasoning: EtaReasoningEffort? = null,
+    private val describeLocalImage: ((EtaAttachment.Image) -> String)? = null,
     private val connection: (() -> HttpURLConnection)? = null,
 ) {
     suspend fun run(
@@ -93,7 +94,7 @@ internal class EtaAgent(
         if (config.provider == EtaProviderId.CODEX) {
             require(config.codex != null) { "Sign in to Codex" }
         } else {
-            require(config.apiKey.isNotBlank() && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
+            require((config.provider == EtaProviderId.CUSTOM || config.apiKey.isNotBlank()) && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
         }
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT) { "Message is empty or too long" }
@@ -102,9 +103,13 @@ internal class EtaAgent(
             val rows = JSONArray().put(message("system", systemPrompt))
             if (systemContext.isNotBlank()) rows.put(message("system", systemContext.take(16 * 1024)))
             if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)))
-            AgentConversationCodec.restore(history, config.provider).forEach(rows::put)
+            AgentConversationCodec.restore(history, config.provider, config.profileKey).forEach(rows::put)
             val wirePrompt = quote?.promptWith(prompt) ?: prompt
-            rows.put(if (attachments.isEmpty()) message("user", wirePrompt) else etaAttachmentMessage(wirePrompt, attachments, config.provider))
+            rows.put(when {
+                attachments.isEmpty() -> message("user", wirePrompt)
+                describeLocalImage != null -> etaImageRequest(wirePrompt, attachments, config.provider, describeLocalImage)
+                else -> etaAttachmentMessage(wirePrompt, attachments, config.provider)
+            })
         }
 
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
@@ -136,7 +141,9 @@ internal class EtaAgent(
                         }
                         onEvent(EtaEvent.Text(delta))
                     }
-                }, hasVisibleSummary = { summaryLength > 0 })
+                }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error ->
+                    onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
+                })
             }
         }, onTranscript, onEvent, pageRequest).run()
     }
@@ -161,7 +168,7 @@ internal class EtaAgent(
 
     private suspend fun fetch(config: EtaConfig, request: JSONObject, onText: suspend (String) -> Unit): JSONObject = coroutineScope {
         val caller = currentCoroutineContext().minusKey(Job)
-        val http = connection?.invoke() ?: (URL(requireNotNull(config.provider.completionsUrl)).openConnection() as HttpURLConnection)
+        val http = connection?.invoke() ?: (URL(etaApiBase(config.provider, config.baseUrl) + "/chat/completions").openConnection() as HttpURLConnection)
         val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
@@ -172,21 +179,23 @@ internal class EtaAgent(
         try {
             withContext(Dispatchers.IO) {
                 val body = request.toString().toByteArray(Charsets.UTF_8)
-                require(body.size <= 2 * 1024 * 1024) { "Conversation exceeds the request size limit" }
+                if (body.size > 2 * 1024 * 1024) {
+                    throw EtaResponseFailure(EtaDiagnosticsIssue.InputLimit, "Conversation exceeds the request size limit")
+                }
                 http.instanceFollowRedirects = false
                 http.useCaches = false
                 http.connectTimeout = 15_000
                 http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000
                 http.requestMethod = "POST"
                 http.doOutput = true
-                http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+                if (config.apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
                 http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 http.setRequestProperty("Accept", "text/event-stream")
                 http.setFixedLengthStreamingMode(body.size)
                 http.outputStream.use { it.write(body) }
                 val status = http.responseCode
-                if (status !in 200..299) throw EtaHttpException(status)
-                readEtaTurn(http.inputStream) { delta -> withContext(caller) { onText(delta) } }
+                if (status !in 200..299) throw etaHttpFailure(status, http)
+                readEtaChatResponse(http.inputStream, http.contentType) { delta -> withContext(caller) { onText(delta) } }
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -208,7 +217,7 @@ internal fun etaChatHistoryMessage(stored: JSONObject, provider: EtaProviderId):
     if (stored.getString("role") != "assistant") return stored
     val privateKeys = when (provider) {
         EtaProviderId.DEEPSEEK -> deepSeekPrivate
-        EtaProviderId.OPENAI -> openAiPrivate
+        EtaProviderId.OPENAI, EtaProviderId.CUSTOM -> openAiPrivate
         else -> chatPrivate
     }
     if (privateKeys.none(stored::has)) return stored

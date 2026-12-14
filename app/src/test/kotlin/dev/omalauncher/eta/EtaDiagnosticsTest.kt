@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.linux.EtaRootCheck
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.UUID
@@ -15,6 +16,64 @@ import org.junit.Test
 class EtaDiagnosticsTest {
     private val request = EtaRunTelemetry(began = 1_000, image = EtaImageDelivery.Sending,
         summary = "private prompt at /home/person/incoming/file")
+
+    @Test fun apiRetriesAndFailureTypesSurviveTheExportWithoutPrivateData() {
+        val timing = request.progress(EtaEvent.Progress(3, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.StreamInterrupted), 1_200)
+        for (api in listOf(EtaProviderId.DEEPSEEK, EtaProviderId.CUSTOM)) {
+            val run = EtaDiagnosticRun.capture("1.20.0-oml.44", 174, 37, null, api,
+                timing.copy(ended = 2_500, outcome = EtaRunOutcome.Failed), EtaDiagnosticsIssue.OutputLimit)
+            val json = JSONObject(unpack(EtaDiagnosticExport(run, emptyList())).getValue("last-run.json"))
+            val decoded = checkNotNull(EtaDiagnosticRun.decode(json))
+            assertEquals(api, decoded.api)
+            assertEquals(EtaDiagnosticsIssue.OutputLimit, decoded.issue)
+            assertEquals(1, decoded.retryCount)
+            assertEquals(EtaDiagnosticsIssue.StreamInterrupted, decoded.retryIssue)
+            assertFalse(json.toString().contains("private"))
+        }
+    }
+
+    @Test fun accessMetadataIsAllowlistedAndOlderRunsStayUnknown() {
+        val raw = report(request.copy(cliLaunch = EtaConsoleLaunch(3, 5, warm = false, fallback = false))).json()
+        assertFalse(raw.has("cli_environment"))
+        assertFalse(raw.has("cli_access_mode"))
+        raw.put("cli_access_mode", "Android").put("cli_access_scope", "Always").put("cli_environment", "chroot")
+        val run = checkNotNull(EtaDiagnosticRun.decode(raw))
+        val data = JSONObject(unpack(EtaDiagnosticExport(run, emptyList())).getValue("last-run.json"))
+        assertEquals("Android", data.optString("cli_access_mode"))
+        assertEquals("Always", data.optString("cli_access_scope"))
+        assertEquals("chroot", data.optString("cli_environment"))
+        raw.put("cli_access_mode", "private").put("cli_access_scope", "private").put("cli_environment", "/private")
+        assertFalse(checkNotNull(EtaDiagnosticRun.decode(raw)).json().toString().contains("private"))
+    }
+
+    @Test fun rootChecksCanBeExportedEvenWhenNoPromptWasSent() {
+        val check = EtaRootDiagnostic(EtaConsoleAgent.Codex, EtaRootCheck.Cancelled)
+        val snapshot = EtaDiagnosticSnapshot(false, null, emptyList(), false, check)
+        val entries = unpack(snapshot.selected(false))
+        assertEquals(setOf("last-root-check.json"), entries.keys)
+        val data = JSONObject(entries.values.single())
+        assertEquals(setOf("schema", "agent_cli", "check_result"), data.keys().asSequence().toSet())
+        assertEquals("codex", data.getString("agent_cli"))
+        assertEquals("Cancelled", data.getString("check_result"))
+    }
+
+    @Test fun aRequestedGrantIsSeparateFromEvidenceOfStartingAProcess() {
+        val grant = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)
+        val run = report(request.copy(access = grant), EtaDiagnosticsIssue.Permission)
+        assertEquals(grant, run.access)
+        assertFalse(run.json().has("cli_environment"))
+        assertEquals(run, EtaDiagnosticRun.decode(run.json()))
+        val ordinary = report(request.copy(access = EtaAccessGrant(),
+            cliLaunch = EtaConsoleLaunch(20, 1, warm = true, fallback = false, environment = EtaConsoleEnvironment.Proot)))
+        val data = ordinary.json()
+        assertEquals("Default", data.getString("cli_access_mode"))
+        assertFalse(data.has("cli_access_scope"))
+        assertEquals("proot", data.getString("cli_environment"))
+        assertEquals(ordinary, EtaDiagnosticRun.decode(data))
+        data.remove("agent_cli")
+        assertNull(EtaDiagnosticRun.decode(data)!!.access)
+        assertNull(EtaDiagnosticRun.decode(data)!!.launch)
+    }
 
     @Test fun qwenKeepsLaunchAndPreparationMeasurementsWithoutCopyingUntrustedMetadata() {
         val raw = report(request.copy(ended = 2_500)).json()

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">أذونات %1$s</string>
+    <string name="eta_access_default">الأذونات الافتراضية</string>
+    <string name="eta_access_auto">المراجعة التلقائية</string>
+    <string name="eta_access_auto_detail">يوافق Eta تلقائيًا على طلبات القراءة البسيطة من واجهة سطر الأوامر ويعرض عليك طلبات الأذونات الأخرى.</string>
+    <string name="eta_access_read">للقراءة فقط</string>
+    <string name="eta_access_read_detail">تحليل المحادثة والمرفقات دون تشغيل أوامر أو تعديل ملفات.</string>
+    <string name="eta_access_android">صلاحيات الجذر في Android · KernelSU</string>
+    <string name="eta_access_android_detail">يمكن للوكيل تغيير إعدادات النظام وحذف البيانات دون طلب تأكيد آخر.</string>
+    <string name="eta_access_scope">مدة الإذن</string>
+    <string name="eta_access_task">لمهمة واحدة</string>
+    <string name="eta_access_chat">حتى مغادرة المحادثة</string>
+    <string name="eta_access_always">دائمًا في هذه المحادثة</string>
+    <string name="eta_access_grant">منح الإذن</string>
+    <string name="eta_access_revoke">سحب الإذن</string>
+    <string name="eta_access_stop">إيقاف وسحب الإذن</string>
+    <string name="eta_access_warning">قد يتعذّر التراجع عن التغييرات. سحب الإذن في Eta يُبقي صلاحيات الجذر الممنوحة لـ OML في KernelSU.</string>
+    <string name="eta_access_checking">جارٍ التحقق من KernelSU وArch…</string>
+    <string name="eta_access_check_failed">يتعذّر استخدام KernelSU أو Arch الأصلي. تحقّق من صلاحيات الجذر لتطبيق OML وشغّل Arch.</string>
+    <string name="eta_access_log">سجل الأذونات</string>
+    <string name="eta_access_granted">تم منح الإذن</string>
+    <string name="eta_access_started">بدأت المهمة</string>
+    <string name="eta_access_tool">استدعاء أداة</string>
+    <string name="eta_access_revoked">تم سحب الإذن</string>
+    <string name="eta_access_denied">رُفض الوصول</string>
+    <string name="eta_access_finished">انتهت المهمة</string>
+    <string name="eta_access_blocked">وضع الوصول هذا غير متاح لهذا الوكيل أو لهذه الجلسة. اختر أذونات أخرى.</string>
+    <string name="eta_access_wait_turn">هناك مهمة قيد التنفيذ. اختر الأذونات الآن وأكّدها بعد انتهاء المهمة أو إيقافها.</string>
+    <string name="eta_access_once_hint">تعود الأذونات إلى الإعدادات الافتراضية بعد هذه المهمة.</string>
+    <string name="eta_access_review">تأكيد تغييرات الأذونات أو إلغاؤها</string>
+</resources>

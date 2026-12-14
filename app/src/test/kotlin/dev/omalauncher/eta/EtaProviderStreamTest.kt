@@ -11,6 +11,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaProviderStreamTest {
+    @Test fun brokenStreamsAndSizeLimitsProduceSpecificDiagnostics() = runBlocking {
+        suspend fun issue(stream: String): EtaDiagnosticsIssue {
+            val error = runCatching { readEtaTurn(stream.byteInputStream()) {} }.exceptionOrNull() as Exception
+            return EtaDiagnosticsIssue.fromProviderFailure(error)
+        }
+        assertEquals(EtaDiagnosticsIssue.StreamInterrupted, issue("data: {}"))
+        assertEquals(EtaDiagnosticsIssue.EmptyReply, issue("data: [DONE]"))
+        assertEquals(EtaDiagnosticsIssue.ProviderRejected, issue("""data: {"choices":[{"finish_reason":"content_filter"}]}"""))
+        assertEquals(EtaDiagnosticsIssue.Protocol, issue("data: badjson"))
+        val cut = """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"argum"""
+        assertEquals(EtaDiagnosticsIssue.StreamInterrupted, issue(cut))
+        assertEquals(EtaDiagnosticsIssue.Protocol, issue("$cut\n\n"))
+        val refusal = """data: {"choices":[{"delta":{"refusal":"No"}}]}"""
+        assertEquals(EtaDiagnosticsIssue.ProviderRejected, issue("$refusal\n\n$cut"))
+        assertEquals(EtaDiagnosticsIssue.OutputLimit, issue("data: " + "x".repeat(1_048_576)))
+        val delta = """data: {"choices":[{"delta":{"reasoning_content":"${"x".repeat(20000)}"}}]}"""
+        assertEquals(EtaDiagnosticsIssue.OutputLimit, issue((delta + "\n\n").repeat(53)))
+    }
+
     @Test fun aChatRefusalWithNoContentIsShownOnceAndKeptInHistory() = runBlocking {
         val stream = """
             data: {"choices":[{"delta":{"content":null,"refusal":"Sorry, "}}]}

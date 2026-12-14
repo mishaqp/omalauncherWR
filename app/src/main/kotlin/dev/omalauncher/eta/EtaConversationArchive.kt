@@ -11,6 +11,10 @@ internal class EtaHistoryFull(val draftLimit: Boolean = false) : IOException("Th
 private val etaConversationUuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversationUuid.matches(id)
 
+private val customProfileKey = Regex("CUSTOM:[0-9a-f]{64}")
+private fun String?.archivedProfileKey(provider: EtaProviderId?) =
+    this?.takeIf { provider == EtaProviderId.CUSTOM && customProfileKey.matches(it) }
+
 internal fun etaProfileKeyValid(key: String) = key.length in 1..256 &&
     key.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(key)
 
@@ -20,6 +24,7 @@ internal data class EtaLocalChat(
     val restoreCliPermissions: Boolean = false,
     val fullArchAccess: Boolean = false,
     val settings: EtaConsoleSettings = EtaConsoleSettings(),
+    val savedPolicy: EtaAccessMode? = null,
 ) {
     init { require(threadId == null || agent.validThreadId(threadId)) }
 }
@@ -30,14 +35,21 @@ internal fun decodeEtaLocalChat(value: JSONObject?): EtaLocalChat? {
     val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
     val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
     if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
-    return EtaLocalChat(thread, agent, restoreCliPermissions = !value.optBoolean("cli_approval_by_default"),
-        fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")))
+    val policy = value.optJSONObject("access_v1")?.let { row ->
+        if (row.opt("agent") != agent.bin) throw IOException("Mismatched Eta agent")
+        EtaAccessMode.entries.firstOrNull { it.name == row.opt("mode") } ?: throw IOException("Invalid Eta access policy")
+    }
+    if (value.has("access_v1") && (policy == null || value.optBoolean("full_arch_access"))) throw IOException("Invalid Eta access")
+    return EtaLocalChat(thread, agent, restoreCliPermissions = policy != null || !value.optBoolean("cli_approval_by_default"),
+        fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")),
+        savedPolicy = policy?.takeUnless { it.android })
 }
 
 internal fun encodeEtaLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
-    .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions)
+    .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions && value.savedPolicy != EtaAccessMode.Android)
     .apply {
         if (value.fullArchAccess) put("full_arch_access", true)
+        value.savedPolicy?.takeUnless { it.android }?.let { put("access_v1", JSONObject().put("agent", value.agent.bin).put("mode", it.name)) }
         if (!value.settings.isEmpty) put("options_v1", value.settings.encode())
     }
 
@@ -126,7 +138,8 @@ internal class EtaConversationArchive(
                 requestId = row.optString("request_id").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 artifactTurnId = row.optString("artifact_turn").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 turnPlan = decodeEtaTurnPlan(row.optJSONObject("turn_plan")).takeIf { role == "user" },
-                quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" })
+                quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" },
+                providerProfileKey = row.optString("provider_profile").archivedProfileKey(provider))
         }
     }
 
@@ -331,14 +344,19 @@ internal class EtaConversationArchive(
         return encodeEtaLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId))
     }
 
-    fun setLocalAccess(id: String, expected: String?, enabled: Boolean): EtaLocalChat = synchronized(lock) {
+    fun setLocalAccess(id: String, expected: String?, enabled: Boolean): EtaLocalChat =
+        setLocalAccess(id, expected, if (enabled) EtaAccessGrant(EtaAccessMode.Arch, EtaAccessScope.Always) else EtaAccessGrant())
+
+    fun setLocalAccess(
+        id: String, expected: String?, grant: EtaAccessGrant, expectedAgent: EtaConsoleAgent? = null,
+    ): EtaLocalChat = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entries = index()
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expected) throw EtaHistoryConflict()
         val local = decodeEtaLocalChat(entry.localCodex) ?: throw EtaHistoryConflict()
-        val updated = local.copy(fullArchAccess = enabled,
-            restoreCliPermissions = local.restoreCliPermissions || local.fullArchAccess || enabled)
+        if (expectedAgent != null && local.agent != expectedAgent) throw EtaHistoryConflict()
+        val updated = grant.applyTo(local)
         if (updated != local) {
             write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(localCodex = encodeEtaLocalChat(updated)) else it }))
         }
@@ -410,6 +428,7 @@ internal class EtaConversationArchive(
                     .put("journal", encodeEtaRunJournal(message.journal))
                 JSONObject().put("role", message.role).put("text", message.text)
                     .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
+                    .putOpt("provider_profile", message.providerProfileKey.archivedProfileKey(message.providerOrigin))
                     .also { row ->
                         if (message.role == "user" && message.attachmentNames.isNotEmpty()) {
                             row.put("attachment_names", JSONArray(attachmentNames(message.attachmentNames)))

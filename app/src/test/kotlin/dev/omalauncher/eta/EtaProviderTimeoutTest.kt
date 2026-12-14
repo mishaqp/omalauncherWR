@@ -12,20 +12,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EtaProviderTimeoutTest {
-    @Test fun onlyExplicitPageWorkOrHighEffortImagesGetTheLongerProviderRound() {
+    @Test fun pageWorkOrHighEffortImagesGetLongerNetworkReads() {
         val short = etaProviderBudget(false, false, EtaReasoningEffort.HIGH)
-        assertEquals(180_000L, short.absoluteMs)
+        assertEquals(180_000L, short.idleMs)
         assertEquals(60_000, short.readTimeoutMs)
         assertEquals(short, etaProviderBudget(false, true, EtaReasoningEffort.MEDIUM))
         val longer = etaProviderBudget(true, false, null)
-        assertEquals(480_000L, longer.absoluteMs)
         assertEquals(180_000L, longer.idleMs)
         assertEquals(180_000, longer.readTimeoutMs)
         assertEquals(longer, etaProviderBudget(false, true, EtaReasoningEffort.XHIGH))
     }
 
     @Test fun activeWorkSurvivesItsIdleDeadlineAndSilenceGetsATypedTimeout() = runBlocking {
-        val budget = EtaProviderBudget(4000, 170, 170)
+        val budget = EtaProviderBudget(170, 170)
         val answer = budget.run {
             repeat(8) {
                 delay(35)
@@ -37,9 +36,9 @@ class EtaProviderTimeoutTest {
         assertTrue(runCatching { budget.run { delay(600); "late" } }.exceptionOrNull() is EtaProviderTimeout)
     }
 
-    @Test fun wallDeadlineStillLimitsActiveStreamsAndPreservesUserCancellation() = runBlocking {
-        val budget = EtaProviderBudget(190, 130, 130)
-        assertTrue(runCatching { budget.run { repeat(40) { delay(20); etaProviderProgress() }; "late" } }.exceptionOrNull() is EtaProviderTimeout)
+    @Test fun activeStreamsCanContinueUntilCancelledAndSocketFailuresKeepTheirCause() = runBlocking {
+        val budget = EtaProviderBudget(130, 130)
+        assertEquals("ready", budget.run { repeat(16) { delay(20); etaProviderProgress() }; "ready" })
         val outer = runCatching { withTimeout(20) { budget.run { delay(500); "late" } } }.exceptionOrNull()
         assertTrue(outer is CancellationException)
         val net = runCatching { budget.run<String> { throw SocketTimeoutException() } }.exceptionOrNull()

@@ -16,6 +16,18 @@ internal class EtaToolLoopGuard {
     private val lastError = mutableMapOf<String, String>()
     private val blocked = mutableSetOf<String>()
     private var blockedBatches = 0
+    private var unchangedBatches = 0
+    private val recent = ArrayDeque<Set<String>>()
+
+    fun observation(key: String, result: String) = key + ":" + sha256Hex(result.toByteArray())
+
+    fun stalled(results: Set<String>): Boolean {
+        val changed = results.any { sample -> recent.none { sample in it } }
+        if (recent.size == 8) recent.removeFirst()
+        recent.addLast(results)
+        unchangedBatches = if (changed) 0 else unchangedBatches + 1
+        return unchangedBatches >= 8
+    }
 
     fun blocked(key: String) = key in blocked
 

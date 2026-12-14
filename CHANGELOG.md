@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.20.0-oml.48 (versionCode 178)
+
+- Keep the stock 1.20.0 launcher from OML .32.1 and bring the agent up to date. Back up your home screen before switching from the experimental builds. Their Android widget tiles and page settings are unsupported.
+- Use OpenCode alongside Codex and Qwen, connect compatible API servers and load their model lists.
+- Attach files and screenshots as the conversation continues. Resume interrupted work and keep new attachments with the next request.
+- Choose permissions for the local agent and review its access history. Android root through KernelSU requires explicit approval for each task. Saved root grants from earlier builds are ignored.
+
 ## 1.20.0 (versionCode 56) – 2026-12-12
 
 - Home's pages can turn like paper: style › home screen › page turn › curl bends the sheet over as you swipe

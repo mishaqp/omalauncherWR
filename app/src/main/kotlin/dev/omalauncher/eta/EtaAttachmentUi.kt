@@ -61,6 +61,7 @@ internal fun EtaAttachmentPicker(
     visible: Boolean,
     sessionId: String,
     visionAvailable: Boolean,
+    localAnalysis: Boolean,
     archAvailable: Boolean,
     archDirectory: String,
     listArch: suspend (String) -> List<GuestEntry>,
@@ -75,11 +76,9 @@ internal fun EtaAttachmentPicker(
     onArchivePage: (suspend (EtaAttachment.Text) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
-    var pendingPick by remember { mutableStateOf<((List<Uri>) -> Unit)?>(null) }
     var pickerSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
-        val receive = pendingPick ?: onPick.takeIf { pickerSessionId == sessionId }
-        pendingPick = null
+        val receive = onPick.takeIf { pickerSessionId == sessionId }
         pickerSessionId = null
         if (files.isNotEmpty()) receive?.invoke(files)
     }
@@ -117,6 +116,10 @@ internal fun EtaAttachmentPicker(
         ) {
             when (page) {
                 EtaAttachPage.Menu -> {
+                    if (localAnalysis) item {
+                        EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 4.dp),
+                            size = 13, color = colors.secondary)
+                    }
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_live_capture), EtaIcon.Frame,
                             enabled = visionAvailable && onLiveCapture != null, prominent = true) { onDismiss(); onLiveCapture?.invoke() }
@@ -124,11 +127,9 @@ internal fun EtaAttachmentPicker(
                     item {
                         EtaActionRow(stringResource(R.string.eta_chat_android_files), EtaIcon.File, enabled = pickerSessionId == null) {
                             pickerSessionId = sessionId
-                            pendingPick = onPick
                             try {
                                 picker.launch(if (visionAvailable) imageTypes + textTypes else textTypes)
                             } catch (_: ActivityNotFoundException) {
-                                pendingPick = null
                                 pickerSessionId = null
                                 Toast.makeText(context, R.string.eta_chat_attach_picker_unavailable, Toast.LENGTH_SHORT).show()
                             }

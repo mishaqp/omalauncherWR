@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Permisos de %1$s</string>
+    <string name="eta_access_default">Permisos predeterminados</string>
+    <string name="eta_access_auto">Revisión automática</string>
+    <string name="eta_access_auto_detail">Eta aprueba las solicitudes de lectura sencillas de la CLI y te consulta las demás solicitudes de permiso.</string>
+    <string name="eta_access_read">Solo lectura</string>
+    <string name="eta_access_read_detail">Analiza el chat y los archivos adjuntos sin ejecutar comandos ni editar archivos.</string>
+    <string name="eta_access_android">Acceso root en Android · KernelSU</string>
+    <string name="eta_access_android_detail">El agente puede cambiar los ajustes del sistema y borrar datos sin volver a pedir permiso.</string>
+    <string name="eta_access_scope">Duración</string>
+    <string name="eta_access_task">Una tarea</string>
+    <string name="eta_access_chat">Hasta salir del chat</string>
+    <string name="eta_access_always">Siempre en este chat</string>
+    <string name="eta_access_grant">Conceder acceso</string>
+    <string name="eta_access_revoke">Revocar el acceso</string>
+    <string name="eta_access_stop">Detener y revocar el acceso</string>
+    <string name="eta_access_warning">Los cambios pueden ser irreversibles. Aunque revoques el acceso en Eta, OML conservará el acceso root en KernelSU.</string>
+    <string name="eta_access_checking">Comprobando KernelSU y Arch…</string>
+    <string name="eta_access_check_failed">KernelSU o Arch nativo no está disponible. Comprueba el acceso root de OML e inicia Arch.</string>
+    <string name="eta_access_log">Historial de permisos</string>
+    <string name="eta_access_granted">Acceso concedido</string>
+    <string name="eta_access_started">Tarea iniciada</string>
+    <string name="eta_access_tool">Llamada a herramienta</string>
+    <string name="eta_access_revoked">Acceso revocado</string>
+    <string name="eta_access_denied">Acceso denegado</string>
+    <string name="eta_access_finished">Tarea finalizada</string>
+    <string name="eta_access_blocked">Este modo de acceso no está disponible para este agente o sesión. Elige otros permisos.</string>
+    <string name="eta_access_wait_turn">Hay una tarea en curso. Elige los permisos ahora y confírmalos cuando termine la tarea o la detengas.</string>
+    <string name="eta_access_once_hint">Al terminar esta tarea se restablecerán los permisos predeterminados.</string>
+    <string name="eta_access_review">Confirmar o cancelar los cambios de permisos</string>
+</resources>

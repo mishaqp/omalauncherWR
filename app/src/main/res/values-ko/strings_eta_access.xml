@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">%1$s 권한</string>
+    <string name="eta_access_default">기본 권한</string>
+    <string name="eta_access_auto">자동 검토</string>
+    <string name="eta_access_auto_detail">Eta는 CLI의 간단한 읽기 요청을 자동으로 승인하고 그 외 권한 요청은 사용자에게 확인합니다.</string>
+    <string name="eta_access_read">읽기 전용</string>
+    <string name="eta_access_read_detail">명령을 실행하거나 파일을 수정하지 않고 채팅과 첨부 파일을 분석합니다.</string>
+    <string name="eta_access_android">Android 루트 권한 · KernelSU</string>
+    <string name="eta_access_android_detail">에이전트가 추가 확인 없이 시스템 설정을 변경하고 데이터를 삭제할 수 있습니다.</string>
+    <string name="eta_access_scope">허용 기간</string>
+    <string name="eta_access_task">한 작업만</string>
+    <string name="eta_access_chat">채팅을 나갈 때까지</string>
+    <string name="eta_access_always">이 채팅에서 항상</string>
+    <string name="eta_access_grant">권한 부여</string>
+    <string name="eta_access_revoke">권한 취소</string>
+    <string name="eta_access_stop">중지하고 권한 취소</string>
+    <string name="eta_access_warning">변경 사항을 되돌릴 수 없을 수도 있습니다. Eta에서 권한을 취소해도 KernelSU에서 OML의 루트 권한은 유지됩니다.</string>
+    <string name="eta_access_checking">KernelSU 및 Arch 확인 중…</string>
+    <string name="eta_access_check_failed">KernelSU 또는 네이티브 Arch를 사용할 수 없습니다. OML의 루트 권한을 확인하고 Arch를 시작하세요.</string>
+    <string name="eta_access_log">권한 기록</string>
+    <string name="eta_access_granted">액세스 허용됨</string>
+    <string name="eta_access_started">작업 시작됨</string>
+    <string name="eta_access_tool">도구 호출</string>
+    <string name="eta_access_revoked">액세스 취소됨</string>
+    <string name="eta_access_denied">액세스 거부됨</string>
+    <string name="eta_access_finished">작업 종료됨</string>
+    <string name="eta_access_blocked">이 에이전트 또는 세션에서는 이 액세스 모드를 사용할 수 없습니다. 다른 권한을 선택하세요.</string>
+    <string name="eta_access_wait_turn">작업이 진행 중입니다. 지금 권한을 선택하고 작업이 끝나거나 중지된 후에 확정하세요.</string>
+    <string name="eta_access_once_hint">이 작업이 끝나면 권한이 기본값으로 돌아갑니다.</string>
+    <string name="eta_access_review">권한 변경 확인 또는 취소</string>
+</resources>

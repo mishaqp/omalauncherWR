@@ -11,6 +11,7 @@ internal val EtaConsoleFavorite.isFast: Boolean
     get() = when (agent) {
         EtaConsoleAgent.Codex -> settings.speed == "priority"
         EtaConsoleAgent.Qwen -> settings.speed == "true"
+        EtaConsoleAgent.OpenCode -> false
     }
 
 internal data class EtaModelMatches(

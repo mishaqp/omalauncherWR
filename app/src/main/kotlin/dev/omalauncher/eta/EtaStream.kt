@@ -16,16 +16,35 @@ import java.io.InputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
-internal const val ETA_MAX_CALLS = 12
+internal const val ETA_MAX_CALLS = 128
 
-private class LimitedStream(stream: InputStream) : FilterInputStream(stream) {
+internal class EtaResponseFailure(val issue: EtaDiagnosticsIssue, message: String) : IOException(message)
+
+internal fun checkResponseSize(ok: Boolean) {
+    if (!ok) throw EtaResponseFailure(EtaDiagnosticsIssue.OutputLimit, "Provider response exceeded its size limit")
+}
+
+internal fun emptyChatReply(reason: String?, refused: Boolean): EtaResponseFailure {
+    val issue = when {
+        refused || reason in setOf("refusal", "content_filter") -> EtaDiagnosticsIssue.ProviderRejected
+        reason in setOf("length", "max_tokens", "max_output_tokens") -> EtaDiagnosticsIssue.OutputLimit
+        reason == null || reason in setOf("stop", "end_turn", "completed") -> EtaDiagnosticsIssue.EmptyReply
+        else -> EtaDiagnosticsIssue.Protocol
+    }
+    return EtaResponseFailure(issue, "Provider returned an empty answer")
+}
+
+private const val EVENT_LIMIT = 1_048_576
+
+private class LimitedStream(stream: InputStream, private val limit: Int) : FilterInputStream(stream) {
     private var bytes = 0
 
     private fun count(n: Int) {
         bytes += n
-        if (bytes > 1_048_576) throw IOException("Provider response exceeded 1 MiB")
+        checkResponseSize(bytes <= limit)
     }
 
     override fun read(): Int = super.read().also { if (it >= 0) count(1) }
@@ -33,35 +52,44 @@ private class LimitedStream(stream: InputStream) : FilterInputStream(stream) {
         super.read(buffer, offset, length).also { if (it > 0) count(it) }
 }
 
-internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String) -> Boolean) {
-    val dataLines = mutableListOf<String>()
+internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String) -> Boolean) =
+    readProviderSse(stream, EVENT_LIMIT) { payload, _ -> onEvent(payload) }
 
-    suspend fun dispatch(): Boolean {
+private suspend fun readProviderSse(stream: InputStream, limit: Int, onEvent: suspend (String, Boolean) -> Boolean) {
+    val dataLines = mutableListOf<String>()
+    var eventSize = 0
+
+    suspend fun dispatch(atEof: Boolean = false): Boolean {
         val payload = when (dataLines.size) {
             0 -> return true
             1 -> dataLines[0]
             else -> dataLines.joinToString("\n")
         }
         dataLines.clear()
+        eventSize = 0
         if (payload.isBlank()) return true
         currentCoroutineContext().ensureActive()
-        return onEvent(payload)
+        return onEvent(payload, atEof)
     }
 
-    LimitedStream(stream).bufferedReader(Charsets.UTF_8).use { reader ->
+    LimitedStream(stream, limit).bufferedReader(Charsets.UTF_8).use { reader ->
         var firstLine = true
         while (true) {
             currentCoroutineContext().ensureActive()
             val raw = reader.readLine()
             if (raw == null) {
-                dispatch()
+                dispatch(atEof = true)
                 break
             }
             val line = if (firstLine) raw.removePrefix("\uFEFF") else raw
             firstLine = false
             when {
                 line.isEmpty() -> if (!dispatch()) break
-                line.startsWith("data:") -> dataLines += line.substring(if (line.getOrNull(5) == ' ') 6 else 5)
+                line.startsWith("data:") -> {
+                    eventSize += line.length
+                    checkResponseSize(eventSize <= EVENT_LIMIT)
+                    dataLines += line.substring(if (line.getOrNull(5) == ' ') 6 else 5)
+                }
             }
         }
     }
@@ -94,40 +122,54 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
     var sawDone = false
     var refused = false
     var finishReason: String? = null
-    readProviderSse(stream) { data ->
+    var payloadBytes = 0
+    fun account(fragment: String) {
+        payloadBytes += fragment.encodeToByteArray().size
+        checkResponseSize(payloadBytes <= EVENT_LIMIT)
+    }
+    readProviderSse(stream, limit = 16 * EVENT_LIMIT) { data, atEof ->
         val payload = data.trim()
         if (payload == "[DONE]") {
             sawDone = true
             return@readProviderSse false
         }
-        val chunk = JSONObject(payload)
-        if (!chunk.isNull("error")) throw IOException("Provider reported a streaming error")
+        val chunk = try {
+            JSONObject(payload)
+        } catch (failure: JSONException) {
+            if (atEof && payload.startsWith('{')) return@readProviderSse false
+            throw failure
+        }
+        if (!chunk.isNull("error")) throw EtaResponseFailure(EtaDiagnosticsIssue.TurnFailed, "Provider reported a streaming error")
         val choice = chunk.optJSONArray("choices")?.optJSONObject(0) ?: return@readProviderSse true
         if (!choice.isNull("finish_reason")) finishReason = choice.getString("finish_reason")
         if (finishReason == "error" || finishReason == "content_filter") {
-            throw IOException("The provider stopped this response")
+            throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "The provider stopped this response")
         }
         val delta = choice.optJSONObject("delta") ?: return@readProviderSse finishReason == null
         if (!delta.isNull("refusal")) {
             refused = true
             (delta.opt("refusal") as? String)?.takeIf(String::isNotEmpty)?.let {
+                account(it)
                 refusalText.append(it)
-                require(refusalText.length <= 64 * 1024) { "Provider refusal exceeded 64 KiB" }
+                checkResponseSize(refusalText.length <= 64 * 1024)
                 etaProviderProgress()
             }
         }
         (delta.opt("content") as? String)?.takeIf(String::isNotEmpty)?.let {
+            account(it)
             content.append(it)
-            require(content.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
+            checkResponseSize(content.length <= 64 * 1024)
             onText(it)
         }
         val priorReasoningLength = reasoning.length
         (delta.opt("reasoning_content") as? String)?.let {
             reasoningKey = "reasoning_content"
+            account(it)
             reasoning.append(it)
-        } ?: (delta.opt("reasoning") as? String)?.let(reasoning::append)
+        } ?: (delta.opt("reasoning") as? String)?.let { account(it); reasoning.append(it) }
         val details = delta.optJSONArray("reasoning_details")
         if (details != null) {
+            account(details.toString())
             for (i in 0 until details.length()) reasoningDetails.put(details.getJSONObject(i))
         }
         if (reasoning.length > priorReasoningLength || details != null && details.length() > 0) etaProviderProgress()
@@ -139,29 +181,36 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
             val call = toolCalls.getOrPut(index) { StreamingToolCall() }
             if (!item.isNull("id")) {
                 val id = item.getString("id")
+                require(id.isNotBlank() && id.length <= 256) { "Invalid provider tool call ID" }
                 require(call.id == null || call.id == id) { "Provider changed a tool call ID" }
                 call.id = id
             }
             require(item.isNull("type") || item.getString("type") == "function") { "Unsupported Provider tool type" }
-            item.optJSONObject("extra_content")?.let { call.extraContent = it }
+            item.optJSONObject("extra_content")?.let { account(it.toString()); call.extraContent = it }
             val function = item.optJSONObject("function")
             (function?.opt("name") as? String)?.let(call.name::append)
             (function?.opt("arguments") as? String)?.let {
+                account(it)
                 call.arguments.append(it)
                 if (it.isNotEmpty()) etaProviderProgress()
             }
-            require(call.name.length <= 64 && call.arguments.length <= 96 * 1024) { "Provider tool call exceeded its size limit" }
+            checkResponseSize(call.name.length <= 64 && call.arguments.length <= 96 * 1024)
         }
         finishReason == null
     }
-    require(sawDone || finishReason != null) { "Provider stream ended before completion" }
+    if (!sawDone && finishReason == null) {
+        if (refused) throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "Incomplete provider refusal")
+        throw java.io.EOFException("Provider stream ended before completion")
+    }
     require(finishReason != "tool_calls" || toolCalls.isNotEmpty()) { "Provider returned an incomplete tool-call batch" }
     if (content.isBlank() && refusalText.isNotBlank()) {
-        require(content.length + refusalText.length <= 64 * 1024) { "Provider text exceeded 64 KiB" }
+        checkResponseSize(content.length + refusalText.length <= 64 * 1024)
         content.append(refusalText)
         onText(refusalText.toString())
     }
-    require(toolCalls.isNotEmpty() || content.isNotBlank()) { "Provider returned an empty answer" }
+    if (toolCalls.isEmpty() && content.isBlank()) {
+        throw emptyChatReply(finishReason, refused)
+    }
     return JSONObject().put("role", "assistant").put("content", content.toString())
         .put("finish_reason", finishReason ?: if (toolCalls.isEmpty()) "stop" else "unknown").also { message ->
         if (refused) message.put("refusal", true)

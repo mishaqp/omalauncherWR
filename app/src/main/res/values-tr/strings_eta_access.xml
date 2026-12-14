@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">%1$s izinleri</string>
+    <string name="eta_access_default">Varsayılan izinler</string>
+    <string name="eta_access_auto">Otomatik denetim</string>
+    <string name="eta_access_auto_detail">Eta, CLI tarafından gönderilen basit okuma isteklerini onaylar ve diğer izin isteklerini size sorar.</string>
+    <string name="eta_access_read">Salt okunur</string>
+    <string name="eta_access_read_detail">Sohbeti ve ekleri komut çalıştırmadan veya dosyaları düzenlemeden analiz eder.</string>
+    <string name="eta_access_android">Android root erişimi · KernelSU</string>
+    <string name="eta_access_android_detail">Ajan tekrar onay istemeden sistem ayarlarını değiştirebilir ve verileri silebilir.</string>
+    <string name="eta_access_scope">Süre</string>
+    <string name="eta_access_task">Tek görev</string>
+    <string name="eta_access_chat">Sohbetten çıkana kadar</string>
+    <string name="eta_access_always">Bu sohbette her zaman</string>
+    <string name="eta_access_grant">İzin ver</string>
+    <string name="eta_access_revoke">İzni geri al</string>
+    <string name="eta_access_stop">Durdur ve izni geri al</string>
+    <string name="eta_access_warning">Değişiklikler geri alınamayabilir. Eta’da izni geri alsan da OML’nin KernelSU’daki root erişimi devam eder.</string>
+    <string name="eta_access_checking">KernelSU ve Arch kontrol ediliyor…</string>
+    <string name="eta_access_check_failed">KernelSU veya yerel Arch kullanılamıyor. OML’nin root erişimini kontrol et ve Arch’ı başlat.</string>
+    <string name="eta_access_log">İzin geçmişi</string>
+    <string name="eta_access_granted">Erişim izni verildi</string>
+    <string name="eta_access_started">Görev başlatıldı</string>
+    <string name="eta_access_tool">Araç çağrısı</string>
+    <string name="eta_access_revoked">İzin geri alındı</string>
+    <string name="eta_access_denied">Erişim reddedildi</string>
+    <string name="eta_access_finished">Görev sona erdi</string>
+    <string name="eta_access_blocked">Bu erişim modu bu ajan veya oturum için kullanılamıyor. Farklı izinler seç.</string>
+    <string name="eta_access_wait_turn">Bir görev çalışıyor. İzinleri şimdi seçin ve görev bittiğinde veya görevi durdurduğunuzda onaylayın.</string>
+    <string name="eta_access_once_hint">Bu görevden sonra izinler varsayılan ayarlara döner.</string>
+    <string name="eta_access_review">İzin değişikliklerini onayla veya iptal et</string>
+</resources>

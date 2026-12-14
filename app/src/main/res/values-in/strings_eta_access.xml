@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Izin untuk %1$s</string>
+    <string name="eta_access_default">Izin default</string>
+    <string name="eta_access_auto">Pemeriksaan otomatis</string>
+    <string name="eta_access_auto_detail">Eta menyetujui permintaan baca sederhana dari CLI dan meminta Anda mengonfirmasi permintaan izin lainnya.</string>
+    <string name="eta_access_read">Hanya baca</string>
+    <string name="eta_access_read_detail">Analisis obrolan dan lampiran tanpa menjalankan perintah atau mengedit file.</string>
+    <string name="eta_access_android">Akses root Android · KernelSU</string>
+    <string name="eta_access_android_detail">Agen dapat mengubah setelan sistem dan menghapus data tanpa meminta konfirmasi lagi.</string>
+    <string name="eta_access_scope">Durasi</string>
+    <string name="eta_access_task">Satu tugas</string>
+    <string name="eta_access_chat">Hingga keluar dari obrolan</string>
+    <string name="eta_access_always">Selalu di obrolan ini</string>
+    <string name="eta_access_grant">Berikan akses</string>
+    <string name="eta_access_revoke">Cabut akses</string>
+    <string name="eta_access_stop">Hentikan dan cabut akses</string>
+    <string name="eta_access_warning">Perubahan mungkin tidak dapat diurungkan. Jika akses di Eta dicabut, OML tetap memiliki akses root di KernelSU.</string>
+    <string name="eta_access_checking">Memeriksa KernelSU dan Arch…</string>
+    <string name="eta_access_check_failed">KernelSU atau Arch native tidak tersedia. Periksa akses root untuk OML dan jalankan Arch.</string>
+    <string name="eta_access_log">Riwayat izin</string>
+    <string name="eta_access_granted">Akses diberikan</string>
+    <string name="eta_access_started">Tugas dimulai</string>
+    <string name="eta_access_tool">Pemanggilan alat</string>
+    <string name="eta_access_revoked">Akses dicabut</string>
+    <string name="eta_access_denied">Akses ditolak</string>
+    <string name="eta_access_finished">Tugas selesai</string>
+    <string name="eta_access_blocked">Mode akses ini tidak tersedia untuk agen atau sesi ini. Pilih izin lain.</string>
+    <string name="eta_access_wait_turn">Tugas sedang berjalan. Pilih izin sekarang dan konfirmasikan setelah tugas selesai atau Anda hentikan.</string>
+    <string name="eta_access_once_hint">Izin akan kembali ke pengaturan default setelah tugas ini selesai.</string>
+    <string name="eta_access_review">Konfirmasi atau batalkan perubahan izin</string>
+</resources>

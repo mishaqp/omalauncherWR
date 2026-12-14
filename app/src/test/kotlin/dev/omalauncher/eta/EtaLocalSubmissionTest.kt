@@ -26,7 +26,8 @@ class EtaLocalSubmissionTest {
             var ready = false
             val runtime = EtaLocalCodexRuntime({ true }, { ProcessBuilder("sh", "-c", "exit 75").start() }, { it.destroyForcibly() })
             val failure = runCatching {
-                runtime.run(chat, thread, null, "Help", draft.text, draft.attachments, agent = agent, approve = { false },
+                val resume = if (agent == EtaConsoleAgent.OpenCode) "ses_1234567890abABCDEFGHIJKLMN" else thread
+                runtime.run(chat, resume, null, "Help", draft.text, draft.attachments, agent = agent, approve = { false },
                     onEvent = {
                         if (it is EtaLocalCodexEvent.Ready) ready = true
                         current = submission.consume(it, current) ?: current

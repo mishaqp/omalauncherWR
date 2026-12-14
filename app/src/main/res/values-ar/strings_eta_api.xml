@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">خادم مخصّص (متوافق مع OpenAI)</string>
+    <string name="eta_api_base_url">عنوان URL الأساسي لواجهة API</string>
+    <string name="eta_api_base_hint">استخدم عنوان HTTPS موثوقًا مثل https://example.com/v1. إذا كان الخادم على هذا الهاتف، فجرّب http://127.0.0.1:8080/v1. المفتاح اختياري.</string>
+    <string name="eta_api_bad_url">تحقّق من العنوان. استخدم HTTPS أو HTTP على هذا الهاتف فقط. لا تُضف مفاتيح أو معلمات طلب البحث إلى العنوان.</string>
+    <string name="eta_api_load_models">تحميل النماذج</string>
+    <string name="eta_api_loading_models">جارٍ تحميل النماذج…</string>
+    <string name="eta_api_no_models">لم يُرجع الخادم أي نماذج. يمكنك إدخال معرّف النموذج يدويًا.</string>
+    <string name="eta_api_models_failed">تعذّر تحميل القائمة. تحقّق من العنوان والاتصال أو أدخل معرّف النموذج يدويًا.</string>
+    <string name="eta_api_models_auth">تحقّق من مفتاح API وإذن الوصول إلى قائمة النماذج.</string>
+    <string name="eta_api_models_limit">فرض الخادم حدًا على عدد الطلبات. حاول لاحقًا أو أدخل معرّف النموذج يدويًا.</string>
+    <string name="eta_api_saved_hosts">الخوادم المحفوظة</string>
+    <string name="eta_api_forget_host">نسيان هذا الخادم</string>
+    <string name="eta_api_no_progress">توقفت المهمة مؤقتًا لعدم ظهور نتائج جديدة بعد عدة خطوات متتالية. راجع الخطوة الأخيرة قبل المتابعة.</string>
+</resources>

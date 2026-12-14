@@ -47,7 +47,7 @@ internal data class EtaArchRequest(
     val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings,
 )
 
-internal fun etaArchAgent(agent: String?) = EtaConsoleAgent.entries.firstOrNull { it.bin == agent }
+internal fun etaArchAgent(agent: String?) = EtaConsoleAgent.entries.firstOrNull { it.supportsNoTools && it.bin == agent }
 
 internal fun EtaConsoleCatalogue.etaArchReasoningLevels(): List<String> =
     (sessionReasoning ?: model(null)?.reasoning.orEmpty()).asSequence().map(EtaConsoleChoice::id)

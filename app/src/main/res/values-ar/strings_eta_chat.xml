@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">فحص أداة KWGT</string>
     <string name="eta_chat_template_screen">صفحة جديدة من مرجع</string>
     <string name="eta_console_qwen">Qwen من Arch</string>
+    <string name="eta_console_opencode">OpenCode من Arch</string>
     <string name="eta_console_options_title">إعدادات الوكيل</string>
     <string name="eta_console_model_label">النموذج</string>
     <string name="eta_console_speed_title">السرعة</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">سجل النشاط</string>
     <string name="eta_chat_profile_missing">لم يعد نموذج هذه المحادثة متاحًا. اختر نموذجًا.</string>
     <string name="eta_qwen_token_limit">بلغ Qwen الحد الأقصى لطول الرد.</string>
+    <string name="eta_opencode_token_limit">بلغ OpenCode الحد الأقصى لطول الرد.</string>
     <string name="eta_qwen_turn_limit">بلغ Qwen الحد الأقصى للطلبات في هذه الجولة.</string>
+    <string name="eta_opencode_turn_limit">بلغ OpenCode الحد الأقصى للطلبات في هذه الجولة.</string>
     <string name="eta_chat_answer_limit">بلغ التطبيق الحد الأقصى لحجم الرد. لا يزال الجزء المستلَم ظاهرًا.</string>
     <string name="eta_chat_actions">إجراءات المحادثة</string>
     <string name="eta_context_goal">المهمة</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">استدعاء أداة</string>
     <string name="eta_activity_image">مراجعة الصورة</string>
     <string name="eta_activity_start_qwen">جارٍ تشغيل Qwen…</string>
+    <string name="eta_activity_start_opencode">جارٍ تشغيل OpenCode…</string>
     <string name="eta_activity_calls">استدعاءات الأدوات · %1$d</string>
     <string name="eta_activity_repeats">القراءات المتكررة · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>
@@ -424,4 +428,9 @@
     <string name="eta_activity_qwen_reuse">المتابعة في جلسة Qwen نفسها</string>
     <string name="eta_screen_gallery_review">المراجعة في المشغّل</string>
     <string name="eta_screen_gallery_review_note">يطلب المشغّل التأكيد قبل إضافة نسخة. تحقق من الأوامر والتبعيات. لا تُنسخ ملفات الموارد المنفصلة.</string>
+    <string name="eta_chat_stream_lost">انقطع الاتصال. راجع الإجراءات المنفذة قبل المتابعة.</string>
+    <string name="eta_chat_incomplete_response">رد الخادم فارغ أو غير صالح. تحقق من عنوان API والنموذج.</string>
+    <string name="eta_chat_large_response">الرد كبير جدًا. اطلب من النموذج تقسيم العمل إلى خطوات أصغر.</string>
+    <string name="eta_visual_local">يتلقى DeepSeek بيانات الألوان والتخطيط فقط. تبقى الصور على الجهاز.</string>
+    <string name="eta_share_frame">هل تريد مشاركة لقطة واحدة للشاشة الرئيسية مع مزوّد الذكاء الاصطناعي المحدد؟ قد تتضمن معلومات شخصية.</string>
 </resources>

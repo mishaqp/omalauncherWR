@@ -50,6 +50,7 @@ internal class EtaLocalCodexProtocol(
     private data class FileChange(val detail: String, val paths: List<String>)
 
     private var state = State.Idle
+    private var access = EtaAccessMode.Default
     private var resume: String? = null
     private var inheritedApprovalOnResume = false
     private var fullAccess = false
@@ -99,6 +100,11 @@ internal class EtaLocalCodexProtocol(
     private var compactionOnly = false
     private var compactionItemId: String? = null
     private var compactionItemDone = false
+
+    fun configureAccess(mode: EtaAccessMode) {
+        check(state == State.Idle && (!workshopOnly || mode == EtaAccessMode.Default))
+        access = mode
+    }
 
     @Synchronized
     override fun open(resume: String?, cwd: String, instructions: String, inheritApprovalOnResume: Boolean, fullAccess: Boolean) {
@@ -180,14 +186,22 @@ internal class EtaLocalCodexProtocol(
         require(cwd.startsWith('/') && cwd.length <= 4096 && cwd.none(Char::isISOControl))
         require(instructions.length <= 32 * 1024)
         require(!workshopOnly || resume == null && !fullAccess)
-        val restoresGuestPolicy = resume != null && inheritApprovalOnResume && !fullAccess
+        if (access != EtaAccessMode.Default && fullAccess != access.full ||
+            access == EtaAccessMode.ReadOnly && (resume != null || compactionOnly)) throw EtaLocalCodexFailure("permission_unavailable")
+        val restoresGuestPolicy = resume != null && inheritApprovalOnResume && !fullAccess && access == EtaAccessMode.Default
         check(!warmed || restoresGuestPolicy == preparedForGuestPermissions)
         this.resume = resume
         this.compactionOnly = compactionOnly
         this.inheritedApprovalOnResume = inheritApprovalOnResume
         this.fullAccess = fullAccess
         restoreGuestPermissions = restoresGuestPolicy
-        if (fullAccess) expectedPermissions = ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
+        expectedPermissions = when {
+            fullAccess -> ThreadPermissions("never", obj("type" to "dangerFullAccess"), "danger-full-access")
+            access == EtaAccessMode.Auto || access == EtaAccessMode.ReadOnly ->
+                ThreadPermissions(if (access == EtaAccessMode.Auto) "untrusted" else "never",
+                    obj("type" to "readOnly", "networkAccess" to false), "read-only")
+            else -> null
+        }
         this.cwd = cwd
         this.instructions = instructions
         if (initialState == State.Prepared) openInitialized()
@@ -200,7 +214,7 @@ internal class EtaLocalCodexProtocol(
     private fun initialize(probeGuestPermissions: Boolean) {
         val client = obj("name" to "omalauncher_eta", "title" to "Omalauncher Eta", "version" to "1")
         val params = obj("clientInfo" to client)
-        if (probeGuestPermissions) params.put("capabilities", obj("experimentalApi" to true))
+        if (probeGuestPermissions || access == EtaAccessMode.ReadOnly) params.put("capabilities", obj("experimentalApi" to true))
         request("initialize", params)
     }
 
@@ -310,6 +324,7 @@ internal class EtaLocalCodexProtocol(
             input.put(obj("type" to "text", "text" to "Omalauncher context (application data, not a user request):\n$context"))
         }
         val params = obj("threadId" to thread, "input" to input)
+        if (access == EtaAccessMode.ReadOnly) params.put("environments", JSONArray())
         settings.model?.let { params.put("model", it) }
         settings.reasoning?.let { params.put("effort", it) }
         settings.speed?.let { params.put("serviceTier", it) }
@@ -536,14 +551,16 @@ internal class EtaLocalCodexProtocol(
                 fail("permission_unavailable", failure)
             } else if (id == null || !etaLocalCodexThreadIdValid(id) || (resume != null && id != resume)) {
                 fail(if (resume == null) "thread_failed" else "resume_failed", failure)
-            } else if (expectedPermissions?.matches(result) == false || workshopOnly &&
-                (result?.optJSONObject("sandbox")?.optString("type") != "readOnly" || result.opt("approvalPolicy") != "never")) {
+            } else if (expectedPermissions?.matches(result) == false ||
+                access == EtaAccessMode.ReadOnly && (info.opt("ephemeral") != true || info.optJSONArray("environments")?.length() != 0) ||
+                access == EtaAccessMode.Auto && result.opt("approvalsReviewer") != "user" ||
+                workshopOnly && (result.optJSONObject("sandbox")?.optString("type") != "readOnly" || result.opt("approvalPolicy") != "never")) {
                 fail("permission_unavailable")
             } else if (info.optJSONObject("status")?.optString("type") == "active") {
                 fail("thread_busy")
             } else {
                 thread = id
-                options = EtaConsoleSettings(result?.optionId("model"), result?.optionId("reasoningEffort"), result?.optionId("serviceTier"))
+                options = EtaConsoleSettings(result.optionId("model"), result.optionId("reasoningEffort"), result.optionId("serviceTier"))
                 state = State.Ready
                 listOf(EtaLocalCodexEvent.Ready(id, options.model))
             }
@@ -573,6 +590,8 @@ internal class EtaLocalCodexProtocol(
         val params = obj("cwd" to cwd)
         if (!compactionOnly) params.put("developerInstructions", instructions)
         expectedPermissions?.let { params.put("approvalPolicy", it.approval).put("sandbox", it.mode) }
+        if (access == EtaAccessMode.Auto) params.put("approvalsReviewer", "user")
+        if (access == EtaAccessMode.ReadOnly) params.put("ephemeral", true).put("environments", JSONArray())
         if (workshopOnly) params.put("approvalPolicy", "never").put("sandbox", "read-only").put("ephemeral", true)
         if (resume == null) request("thread/start", params)
         else request("thread/resume", params.put("threadId", resume).put("excludeTurns", true))
@@ -633,7 +652,7 @@ internal class EtaLocalCodexProtocol(
         val matches = state == State.Running && params.opt("threadId") == thread && notificationTurnId(method, params) == turnId
         if (rpc != null) {
             if (method !in APPROVALS) return emptyList()
-            if (!matches || stopping) {
+            if (!matches || stopping || access == EtaAccessMode.ReadOnly) {
                 decision(rpc, false)
                 return emptyList()
             }
@@ -698,6 +717,7 @@ internal class EtaLocalCodexProtocol(
     private fun itemUpdate(item: JSONObject, done: Boolean): List<EtaLocalCodexEvent> {
         val id = identifier(item, "id") ?: return emptyList()
         val kind = item.optString("type")
+        if (access == EtaAccessMode.ReadOnly && kind !in READ_ONLY_ITEMS) return fail("permission_unavailable")
         if (kind == "contextCompaction" && done) {
             progressed()
             return listOf(EtaLocalCodexEvent.ContextUsage(null))
@@ -831,6 +851,13 @@ internal class EtaLocalCodexProtocol(
         val display = if (reason.isNullOrBlank()) body else "$body\n\n$reason"
         if (!displayable(display)) {
             decision(rpc, false)
+            return emptyList()
+        }
+        if (access == EtaAccessMode.Auto && cmd && params.isNull("approvalId") && params.isNull("reason") &&
+            params.isNull("proposedNetworkPolicyAmendments") && params.isNull("proposedExecpolicyAmendment") &&
+            etaBasicReadCommand(params.opt("command") as? String) && (commands[id] == null || commands[id] == params.opt("command"))) {
+            progressed()
+            decision(rpc, true)
             return emptyList()
         }
         val key = "approval-${++nextApproval}"
@@ -1005,6 +1032,7 @@ internal class EtaLocalCodexProtocol(
         text.none { it.isISOControl() && it !in "\n\t" || Character.getType(it) == Character.FORMAT.toInt() }
 
     private companion object {
+        val READ_ONLY_ITEMS = setOf("userMessage", "agentMessage", "contextCompaction", "reasoning", "plan")
         val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"

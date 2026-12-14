@@ -8,6 +8,7 @@ package dev.omalauncher.eta.vendor
 import dev.omalauncher.eta.ETA_MAX_CALLS
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
+import dev.omalauncher.eta.matchesProvider
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -59,16 +60,25 @@ internal object AgentConversationCodec {
         return EtaMessage(message.getString("role"), text, message.toString(), provider)
     }
 
-    fun restore(history: List<EtaMessage>, provider: EtaProviderId): List<JSONObject> {
+    fun restore(history: List<EtaMessage>, provider: EtaProviderId, profileKey: String? = null): List<JSONObject> {
         var remaining = 128 * 1024
         val retained = mutableListOf<JSONObject>()
-        for (row in history.takeLast(48).asReversed()) {
+        val latestUser = history.indexOfLast { it.role == "user" }
+        val request = history.indexOfLast { it.role == "user" && !it.liveClarification && !it.recoveryContinuation }
+        val clarification = history.indexOfLast { it.role == "user" && it.liveClarification }
+        for (index in history.indices.reversed()) {
+            val row = history[index]
+            val pinned = index == request || index == latestUser || index == clarification && index > request
+            if (!pinned && (remaining < 0 || retained.size >= 48)) {
+                if (index < request || latestUser == -1) break
+                continue
+            }
             if (row.role !in setOf("user", "assistant", "tool")) continue
-            val foreign = row.providerOrigin != null && row.providerOrigin != provider
+            val foreign = !row.matchesProvider(provider, profileKey)
             if (foreign && (row.role == "tool" || (row.role == "assistant" && row.text.isBlank()))) continue
             val wire = if (foreign) null else row.providerMessage
             remaining -= wire?.length ?: row.text.length
-            if (remaining < 0) break
+            if (remaining < 0 && !pinned) continue
             val raw = if (wire == null) null else try { JSONObject(wire) } catch (_: JSONException) { null }
             val message = when {
                 row.role == "user" -> {

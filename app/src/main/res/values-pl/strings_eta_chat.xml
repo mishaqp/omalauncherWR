@@ -160,6 +160,7 @@
     <string name="eta_chat_template_inspect">Sprawdź widżet KWGT</string>
     <string name="eta_chat_template_screen">Nowa strona według wzoru</string>
     <string name="eta_console_qwen">Qwen z Arch</string>
+    <string name="eta_console_opencode">OpenCode z Arch</string>
     <string name="eta_console_options_title">Ustawienia agenta</string>
     <string name="eta_console_model_label">Model</string>
     <string name="eta_console_speed_title">Szybkość</string>
@@ -266,7 +267,9 @@
     <string name="eta_chat_activity_log">Dziennik działań</string>
     <string name="eta_chat_profile_missing">Model używany w tym czacie nie jest już dostępny. Wybierz inny model.</string>
     <string name="eta_qwen_token_limit">Qwen osiągnął limit długości odpowiedzi.</string>
+    <string name="eta_opencode_token_limit">OpenCode osiągnął limit długości odpowiedzi.</string>
     <string name="eta_qwen_turn_limit">Qwen osiągnął limit żądań w tej turze.</string>
+    <string name="eta_opencode_turn_limit">OpenCode osiągnął limit żądań w tej turze.</string>
     <string name="eta_chat_answer_limit">Aplikacja osiągnęła limit rozmiaru odpowiedzi. Otrzymana część jest nadal widoczna.</string>
     <string name="eta_chat_actions">Działania na czacie</string>
     <string name="eta_context_goal">Zadanie</string>
@@ -397,6 +400,7 @@
     <string name="eta_activity_other">Wywołanie narzędzia</string>
     <string name="eta_activity_image">Analiza obrazu</string>
     <string name="eta_activity_start_qwen">Uruchamiam Qwen…</string>
+    <string name="eta_activity_start_opencode">Uruchamiam OpenCode…</string>
     <string name="eta_activity_calls">Wywołania narzędzi · %1$d</string>
     <string name="eta_activity_repeats">Powtórne odczyty · %1$d</string>
     <string name="eta_activity_group">%1$s × %2$d</string>
@@ -424,4 +428,9 @@
     <string name="eta_activity_qwen_reuse">Kontynuacja w tej samej sesji Qwen</string>
     <string name="eta_screen_gallery_review">Sprawdź w launcherze</string>
     <string name="eta_screen_gallery_review_note">Launcher poprosi o potwierdzenie przed dodaniem kopii. Sprawdź polecenia i zależności. Osobne pliki zasobów nie zostaną skopiowane.</string>
+    <string name="eta_chat_stream_lost">Połączenie zostało przerwane. Przed kontynuacją sprawdź wykonane czynności.</string>
+    <string name="eta_chat_incomplete_response">Serwer zwrócił pustą lub nieprawidłową odpowiedź. Sprawdź adres API i model.</string>
+    <string name="eta_chat_large_response">Odpowiedź była za duża. Poproś model o podzielenie pracy na mniejsze kroki.</string>
+    <string name="eta_visual_local">DeepSeek otrzymuje tylko dane o kolorach i układzie. Obrazy pozostają na urządzeniu.</string>
+    <string name="eta_share_frame">Wysłać zrzut ekranu głównego do wybranego dostawcy AI? Może zawierać dane osobowe.</string>
 </resources>
