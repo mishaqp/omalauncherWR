@@ -2,6 +2,9 @@ package dev.omalauncher.eta
 
 internal data class EtaOutgoingFiles(val items: List<EtaAttachment>, val includesReference: Boolean)
 
+internal fun etaResumeFiles(pending: List<EtaAttachment>, restored: List<EtaAttachment.Image>) =
+    if (pending.isNotEmpty()) EtaOutgoingFiles(pending, false) else EtaOutgoingFiles(restored, restored.isNotEmpty())
+
 internal fun etaOutgoingFiles(
     pending: List<EtaAttachment>, reference: List<EtaAttachment.Image>, reuseReference: Boolean,
     review: EtaAttachment.Image? = null,

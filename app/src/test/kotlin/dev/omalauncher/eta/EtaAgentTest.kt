@@ -54,6 +54,7 @@ class EtaAgentTest {
     private suspend fun mock(
         replies: List<String>,
         workshopEffort: EtaReasoningEffort? = null,
+        describe: ((EtaAttachment.Image) -> String)? = null,
         test: suspend (EtaAgent, List<JSONObject>) -> Unit,
     ) {
         val requests = mutableListOf<JSONObject>()
@@ -71,7 +72,7 @@ class EtaAgentTest {
         server.start()
         try {
             val url = URL("http://127.0.0.1:${server.address.port}/chat")
-            test(EtaAgent(tools, systemPrompt, openRouterReasoning = workshopEffort) { url.openConnection() as HttpURLConnection }, requests)
+            test(EtaAgent(tools, systemPrompt, openRouterReasoning = workshopEffort, describeLocalImage = describe) { url.openConnection() as HttpURLConnection }, requests)
             assertTrue(headers.all { it == "Bearer ${config.apiKey}" })
         } finally {
             server.stop(0)
@@ -164,6 +165,18 @@ class EtaAgentTest {
             }
         }
         assertEquals(2, seen.size)
+    }
+
+    @Test fun deepSeekInLauncherChatReceivesOnlyLocalImageDetails() = runBlocking {
+        val image = EtaAttachment.Image("screen.jpg", byteArrayOf(-1,-40,1,-1,-39))
+        mock(listOf(chunk(JSONObject().put("content", "ok"), "stop")), describe = { "local-palette" }) { api, requests ->
+            api.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "match", "", listOf(image), {}, events::add)
+            val sent = requests.single().getJSONArray("messages")
+            val body = sent.getJSONObject(sent.length() - 1).getString("content")
+            assertTrue(body.contains("local-palette"))
+            assertFalse(sent.toString().contains("data:image/"))
+            assertFalse(body.contains("screen.jpg"))
+        }
     }
 
     @Test fun directDeepSeekRejectsImagesBeforeOpeningConnectionAndAcceptsTextOnly() = runBlocking {

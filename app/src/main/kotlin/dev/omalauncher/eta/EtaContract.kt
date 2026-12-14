@@ -127,7 +127,7 @@ internal fun String.etaTextPrefix(limit: Int): String {
 
 internal data class EtaToolSpec(val name: String, val description: String, val parameters: JSONObject)
 
-internal data class EtaToolResult(val text: String, val isError: Boolean = false)
+internal data class EtaToolResult(val text: String, val isError: Boolean = false, val image: EtaAttachment.Image? = null)
 
 internal interface EtaTools {
     val specs: List<EtaToolSpec>

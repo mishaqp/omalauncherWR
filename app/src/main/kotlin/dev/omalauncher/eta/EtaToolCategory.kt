@@ -71,7 +71,7 @@ internal fun etaApiToolCategory(name: String, arguments: JSONObject? = null, cwd
         "arch_write_file", "owl_write", "fileChange" -> EtaToolClassification(EtaToolCategory.Write)
         "arch_install_package" -> EtaToolClassification(EtaToolCategory.Install)
         "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
-        "imageView", "viewImage" -> EtaToolClassification(EtaToolCategory.Preview)
+        "imageView", "viewImage", "home_capture", "widget_gallery" -> EtaToolClassification(EtaToolCategory.Preview)
         "android_widgets" -> EtaToolClassification(widgetCategory(arguments.field("action")))
         "home_page" -> EtaToolClassification(when (arguments.field("action")) {
             "inspect" -> EtaToolCategory.Read

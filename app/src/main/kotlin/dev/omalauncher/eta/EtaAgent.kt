@@ -50,6 +50,7 @@ internal class EtaAgent(
     private val systemPrompt: String,
     private val codex: EtaProvider = EtaCodexProvider(),
     private val openRouterReasoning: EtaReasoningEffort? = null,
+    private val describeLocalImage: ((EtaAttachment.Image) -> String)? = null,
     private val connection: (() -> HttpURLConnection)? = null,
 ) {
     suspend fun run(
@@ -104,7 +105,11 @@ internal class EtaAgent(
             if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)))
             AgentConversationCodec.restore(history, config.provider, config.profileKey).forEach(rows::put)
             val wirePrompt = quote?.promptWith(prompt) ?: prompt
-            rows.put(if (attachments.isEmpty()) message("user", wirePrompt) else etaAttachmentMessage(wirePrompt, attachments, config.provider))
+            rows.put(when {
+                attachments.isEmpty() -> message("user", wirePrompt)
+                describeLocalImage != null -> etaImageRequest(wirePrompt, attachments, config.provider, describeLocalImage)
+                else -> etaAttachmentMessage(wirePrompt, attachments, config.provider)
+            })
         }
 
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
