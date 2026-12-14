@@ -26,7 +26,7 @@ internal fun retainedWidgetKeys(root: File): Set<String>? = try {
         }
 
         for (name in listOf("oml-previous-home.json.pending", "oml-previous-home.json")) {
-            root.undoBytes(name, MAX_HOME_BACKUP)?.let { retain(HomeBackup.decode(it).main) }
+            root.undoBytes(name, MAX_HOME_BACKUP)?.let { addAll(HomeBackup.retainedSlots(it)) }
         }
         root.undoBytes("oml-desktop/previous/inverse/tree/home/layout.toml", 1024 * 1024)?.let {
             val table = Toml.parse(it.decodeToString(throwOnInvalidSequence = true))

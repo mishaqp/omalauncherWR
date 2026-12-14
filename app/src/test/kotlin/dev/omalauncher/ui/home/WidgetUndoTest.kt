@@ -1,7 +1,10 @@
 package dev.omalauncher.ui.home
 
 import dev.omalauncher.storage.DesktopSwap
+import dev.omalauncher.theme.PageDesign
+import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.theme.withPageDesign
 import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.HomeFile
@@ -24,6 +27,14 @@ class WidgetUndoTest {
     private fun backup(tile: AndroidWidgetTile) = HomeBackup(
         mapOf(Screen.MAIN to HomeLayout(6, listOf(TilePage(listOf(tile))))), DockLayout(), emptyMap(),
     )
+
+    @Test fun retrievesBindingsForAWideGridEvenIfTheUserAlreadyResetTheStyle() {
+        val style = Style().withPageDesign(1, PageDesign(columns = 9, rows = 6))
+        val wide = clock.copy(cell = Cell(7, 0, 2, 1))
+        saved.writeBytes(backup(wide).encode(style))
+        assertEquals(setOf(clock.key), retainedWidgetKeys(folder.root))
+        assertThrows(InvalidHomeBackup::class.java) { HomeBackup.decode(saved.readBytes()) }
+    }
 
     @Test fun keepsBothCheckpointsUntilThePendingSaveIsCommitted() {
         assertEquals(emptySet<String>(), retainedWidgetKeys(folder.root))

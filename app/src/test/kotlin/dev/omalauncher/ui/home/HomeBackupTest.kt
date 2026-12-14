@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.theme.PageDesign
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.withPageDesign
 import dev.omalauncher.widgets.AppTile
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.FacePage
@@ -81,5 +84,21 @@ class HomeBackupTest {
     @Test fun emptyLayoutsAreNotConfusedWithTruncatedInput() {
         val empty = HomeBackup(mapOf(Screen.MAIN to HomeLayout(6, emptyList())), DockLayout(), emptyMap())
         assertEquals(empty, HomeBackup.decode(empty.encode()))
+    }
+
+    @Test fun localWidthsApplyOnlyToTheCorrespondingMainGrid() {
+        val wide = TilePage(listOf(AppTile("app:pkg/.News", Cell(8, 0, 1, 1)), WidgetTile("mail.owl", Cell(6, 1, 3, 2))))
+        val main = HomeLayout(6, listOf(face, tiles, wide))
+        val backup = original.copy(screens = mapOf(Screen.MAIN to main))
+        val design = PageDesign(columns = 9, rows = 6)
+        val style = Style().withPageDesign(2, design)
+        val encoded = backup.encode(style)
+        assertEquals(backup, HomeBackup.decode(encoded, style))
+        assertThrows(InvalidHomeBackup::class.java) { HomeBackup.decode(encoded) }
+        assertThrows(IllegalArgumentException::class.java) { backup.encode(Style().withPageDesign(1, design)) }
+        assertThrows(IllegalArgumentException::class.java) { backup.encode(style.withPageDesign(2, design.copy(columns = 8))) }
+        assertThrows(IllegalArgumentException::class.java) {
+            backup.copy(screens = backup.screens + (Screen.COVER to main)).encode(style)
+        }
     }
 }

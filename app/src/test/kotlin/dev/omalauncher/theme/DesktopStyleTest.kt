@@ -22,6 +22,13 @@ class DesktopStyleTest {
 
     private fun source(path: String) = File(files, path).apply { parentFile?.mkdirs() }
 
+    @Test fun manySiblingPageDesignsStayPortable() {
+        val designs = (1..128).associate { it.toString() to PageDesign("[$it]", columns = 8, rows = 9).table() }
+        val style = Style().with(Style.PAGE_DESIGNS, designs)
+        DesktopStyle.export(files, stage, style)
+        assertEquals(style, DesktopStyle.validate(stage))
+    }
+
     @Test fun defaultsAndPageCurlRoundTripWithoutAnyThemeFiles() {
         for (style in listOf(Style(), Style().with(Style.PAGE_TURN, "curl"))) {
             val backup = tmp.newFolder()

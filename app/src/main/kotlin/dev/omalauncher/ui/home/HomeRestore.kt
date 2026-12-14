@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import dev.omalauncher.system.readUpTo
+import dev.omalauncher.theme.Style
 import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.HomeLayout
 import dev.omalauncher.widgets.Screen
@@ -29,15 +30,15 @@ internal class HomeRestore(private val dock: DockStore, private val studio: Stud
 
     suspend fun hasUndo() = withContext(Dispatchers.IO) { Files.isRegularFile(recoveryFile().toPath(), NOFOLLOW_LINKS) }
 
-    suspend fun previous() = withContext(Dispatchers.IO) {
+    suspend fun previous(style: Style = Style()) = withContext(Dispatchers.IO) {
         val path = recoveryFile().toPath()
         if (!Files.isRegularFile(path, NOFOLLOW_LINKS)) throw IOException()
-        Files.newInputStream(path, NOFOLLOW_LINKS).use { HomeBackup.decode(it.readUpTo(MAX_HOME_BACKUP + 1)) }
+        Files.newInputStream(path, NOFOLLOW_LINKS).use { HomeBackup.decode(it.readUpTo(MAX_HOME_BACKUP + 1), style) }
     }
 
-    private suspend fun checkpoint(backup: HomeBackup) = withContext(Dispatchers.IO) {
-        val bytes = backup.encode()
-        require(HomeBackup.decode(bytes) == backup)
+    private suspend fun checkpoint(backup: HomeBackup, style: Style) = withContext(Dispatchers.IO) {
+        val bytes = backup.encode(style)
+        require(HomeBackup.decode(bytes, style) == backup)
         val temp = File(pending.parentFile, ".${pending.name}.tmp")
         for (file in listOf(undo, pending, temp)) {
             val path = file.toPath()
@@ -60,13 +61,13 @@ internal class HomeRestore(private val dock: DockStore, private val studio: Stud
         HomeSnapshot(screens, record, targets.associateWith { studio.load(it) })
     }
 
-    suspend fun apply(base: HomeSnapshot, next: HomeBackup, replacePages: suspend () -> Boolean): HomeSnapshot =
+    suspend fun apply(base: HomeSnapshot, next: HomeBackup, style: Style = Style(), replacePages: suspend () -> Boolean): HomeSnapshot =
         lock.withLock {
             if (next.widgets != base.backup.widgets) throw HomeMismatch()
             if (capture(base.screens) != base) throw HomeChanged()
             if (base.backup == next) return@withLock base
             withContext(NonCancellable) {
-                checkpoint(base.backup)
+                checkpoint(base.backup, style)
                 val written = linkedMapOf<StudioTarget, StudioRecord>()
                 var changed: DockRecord? = null
                 try {

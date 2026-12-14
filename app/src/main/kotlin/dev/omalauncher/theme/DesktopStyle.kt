@@ -55,7 +55,7 @@ internal object DesktopStyle {
     }
 
     private fun decode(text: String): Style {
-        require(text.count { it == '[' || it == '{' } <= 64)
+        require(text.encodeToByteArray().size <= MAX_TEXT)
         val decoded = StyleFile.decode(Toml.parse(text))
         require(decoded.problems.isEmpty() && text == encode(decoded.style))
         return decoded.style

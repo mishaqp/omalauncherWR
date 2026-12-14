@@ -71,7 +71,7 @@ private suspend fun HomeRestore.snapshot(runtime: Runtime): HomeSnapshot {
 private fun RestorePreview.check(runtime: Runtime) {
     val home = runtime.widgets.home
     if (home.capture() != before.screens) throw HomeChanged()
-    if (before.backup.widgets != after.widgets || !home.compatible(after.screens, after.apps)) throw HomeMismatch()
+    if (before.backup.widgets != after.widgets || !after.fits(runtime.style.style) || !home.compatible(after.screens, after.apps)) throw HomeMismatch()
     val existing = before.backup.shortcuts
     val incoming = after.shortcuts
     if ((incoming - existing + (existing - incoming)).any { runtime.resolveStudioApp(it) == null }) throw HomeMismatch()
@@ -148,11 +148,12 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     }
 
     fun prepare(uri: Uri?) = run {
-        val candidate = if (uri == null) service.previous() else withContext(Dispatchers.IO) {
+        val style = runtime.style.style
+        val candidate = if (uri == null) service.previous(style) else withContext(Dispatchers.IO) {
             require(uri.scheme == "content")
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readUpTo(MAX_HOME_BACKUP + 1) }
                 ?: throw IOException()
-            HomeBackup.decode(bytes)
+            HomeBackup.decode(bytes, style)
         }
         val pending = RestorePreview(service.snapshot(runtime), candidate)
         pending.check(runtime)
@@ -163,10 +164,11 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) run {
             val current = service.snapshot(runtime)
+            val style = runtime.desktopStyle(current.backup)
             withContext(Dispatchers.IO) {
                 require(uri.scheme == "content")
-                val bytes = current.backup.encode()
-                require(HomeBackup.decode(bytes) == current.backup)
+                val bytes = current.backup.encode(style)
+                require(HomeBackup.decode(bytes, style) == current.backup)
                 val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
                 stream.use { it.write(bytes) }
             }
@@ -208,14 +210,14 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
             require(uri.scheme == "content")
             phase = R.string.desktop_collecting
             val current = service.snapshot(runtime)
-            val style = runtime.style.style
+            val style = runtime.desktopStyle(current.backup)
             val now = runtime.now.load()
             val gestures = DesktopGestures.capture(context)
             stage { dir ->
                 withContext(Dispatchers.IO) {
                     DesktopBackup.capture(context.filesDir, dir, current.backup, style, now, gestures)
                 }
-                if (current != service.snapshot(runtime) || style != runtime.style.style || now != runtime.now.load() ||
+                if (current != service.snapshot(runtime) || style != runtime.desktopStyle(current.backup) || now != runtime.now.load() ||
                     gestures != DesktopGestures.capture(context)) throw HomeChanged()
                 phase = R.string.desktop_writing
                 val receipt = withContext(Dispatchers.IO) {
@@ -345,7 +347,7 @@ internal fun HomeBackupPanel(runtime: Runtime, state: LauncherState) {
                 applying = true
                 withContext(NonCancellable) {
                     try {
-                        val saved = service.apply(pending.before, next) {
+                        val saved = service.apply(pending.before, next, runtime.desktopStyle(pending.before.backup)) {
                             pending.check(runtime)
                             runtime.widgets.home.restore(pending.before.screens, next.screens, next.apps)
                         }

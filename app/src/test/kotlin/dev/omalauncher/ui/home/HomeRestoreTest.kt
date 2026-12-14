@@ -1,8 +1,14 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.theme.PageDesign
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.withPageDesign
+import dev.omalauncher.widgets.AppTile
+import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.FacePage
 import dev.omalauncher.widgets.HomeLayout
 import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.TilePage
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
@@ -46,6 +52,15 @@ class HomeRestoreTest {
         assertTrue(result.exceptionOrNull() is HomeChanged)
         assertEquals(old, service.capture(pages).backup)
         assertFalse(service.hasUndo())
+    }
+
+    @Test fun checkpointPreservesTheOuterCellsOfAWiderCustomPage() = runBlocking {
+        val page = TilePage(listOf(AppTile("app:pkg/.Map", Cell(8, 1, 1, 1))))
+        val style = Style().withPageDesign(1, PageDesign(columns = 9, rows = 5))
+        val saved = service.capture(mapOf(Screen.MAIN to HomeLayout(6, listOf(page))))
+        val target = saved.backup.copy(dock = DockLayout(true).add("a:pkg/.Phone"))
+        service.apply(saved, target, style) { true }
+        assertEquals(saved.backup, service.previous(style))
     }
 
     @Test fun refusedUndoRetainsTheOriginalRecoveryPoint() = runBlocking {

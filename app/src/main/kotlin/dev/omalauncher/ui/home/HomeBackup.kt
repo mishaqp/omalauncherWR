@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.pageDesign
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.AppTile
@@ -12,6 +14,7 @@ import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.WidgetTile
 import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.widgets.shortcutTarget
 import dev.omalauncher.widgets.validWidgetSlot
 import java.io.IOException
 import org.json.JSONArray
@@ -43,10 +46,23 @@ internal data class HomeBackup(
 
     private val inventory by lazy { Inventory(main) }
 
-    private fun validate() {
+    fun fits(style: Style): Boolean {
+        val numbers = HomeFile.numbers(main.pages)
+        return main.pages.withIndex().all { (i, page) ->
+            if (page !is TilePage) return@all true
+            val columns = style.pageDesign(numbers[i]).columns ?: main.columns
+            page.tiles.all { tile ->
+                val cell = tile.cell
+                cell == null || cell.x in 0 until columns && cell.w in 1..columns - cell.x
+            }
+        }
+    }
+
+    private fun validate(style: Style?) {
         require(Screen.MAIN in screens)
-        for ((_, layout) in screens) {
-            val check = Inventory(layout)
+        if (style != null) require(fits(style))
+        for ((screen, layout) in screens) {
+            val check = if (screen == Screen.MAIN) inventory else Inventory(layout, layout.columns)
             require(check.androidWidgets == inventory.androidWidgets)
             require(check.widgets == inventory.widgets && check.apps == inventory.apps && check.folders == inventory.folders)
         }
@@ -57,8 +73,8 @@ internal data class HomeBackup(
         }
     }
 
-    fun encode(): ByteArray {
-        validate()
+    fun encode(style: Style = Style()): ByteArray {
+        validate(style)
         val faces = JSONArray()
         for ((target, layout) in studio) {
             faces.put(JSONObject().put("screen", target.screen.key).put("file", target.file)
@@ -75,7 +91,11 @@ internal data class HomeBackup(
     companion object {
         private const val VERSION = 1
 
-        fun decode(bytes: ByteArray): HomeBackup = try {
+        fun decode(bytes: ByteArray, style: Style = Style()) = read(bytes, style)
+
+        fun retainedSlots(bytes: ByteArray) = read(bytes, null).inventory.androidWidgets.keys
+
+        private fun read(bytes: ByteArray, style: Style?): HomeBackup = try {
             require(bytes.size in 1..MAX_HOME_BACKUP)
             val text = bytes.decodeToString(throwOnInvalidSequence = true)
             require(document(text).opt("v") == VERSION)
@@ -96,7 +116,7 @@ internal data class HomeBackup(
                 val target = StudioTarget(screen, face.get("file") as String)
                 require(studio.put(target, StudioStore.decode(face.getJSONObject("layout"))) == null)
             }
-            HomeBackup(decoded.screens.mapValues { it.value.fixedCells() }, DockStore.decode(body.getJSONObject("dock")), studio).also { it.validate() }
+            HomeBackup(decoded.screens.mapValues { it.value.fixedCells() }, DockStore.decode(body.getJSONObject("dock")), studio).also { it.validate(style) }
         } catch (_: Exception) {
             throw InvalidHomeBackup()
         }
@@ -150,7 +170,7 @@ internal data class HomeBackup(
     }
 }
 
-private class Inventory(layout: HomeLayout) {
+private class Inventory(layout: HomeLayout, columns: Int = 20) {
     val widgets = mutableMapOf<String, Boolean>()
     val androidWidgets = mutableMapOf<String, Pair<String, Long>>()
     val apps = mutableSetOf<String>()
@@ -179,7 +199,7 @@ private class Inventory(layout: HomeLayout) {
                     }
                     val cell = tile.cell ?: continue
                     val c = if (tile is WidgetTile || tile is AndroidWidgetTile) cell else cell.copy(w = 1, h = 1)
-                    require(c.x in 0 until layout.columns && c.w in 1..layout.columns - c.x)
+                    require(c.x in 0 until columns && c.w in 1..columns - c.x)
                     require(c.y in 0..4095 && c.h in 1..4096 - c.y && used.none { it.overlaps(c) })
                     used += c
                 }
@@ -195,7 +215,8 @@ private class Inventory(layout: HomeLayout) {
 
     private fun app(key: String) {
         require(key.length in 3..2048 && key.none(Char::isISOControl) && key.trim() == key)
-        require(key.substringBefore(':') in setOf("app", "shortcut", "owl", "linux") && key.substringAfter(':', "").isNotBlank())
+        val target = shortcutTarget(key)
+        require(target.substringBefore(':') in setOf("app", "shortcut", "owl", "linux") && target.substringAfter(':', "").isNotBlank())
         require(apps.add(key) && apps.size <= 2048)
     }
 }
