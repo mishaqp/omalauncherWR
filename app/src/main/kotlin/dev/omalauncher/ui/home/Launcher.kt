@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -262,7 +263,7 @@ private fun DesktopScreen(
     }
     val locked = runtime.terminals.locked
     val side = homeSide()
-    LaunchedEffect(runtime, side) { runtime.widgets.stripVertical = side != null }
+    SideEffect { runtime.widgets.stripSide = side }
     val railShown = side != null && !panelShown
     if (side != null && railShown && !runtime.terminals.typing) {
         if (runtime.hasNowBar) {

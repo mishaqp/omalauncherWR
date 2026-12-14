@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -341,13 +343,25 @@ internal fun RecentStrip(
     }
 }
 
+internal fun stripPreviewAlignment(slot: PanelKind?, side: HomeSide?): Alignment = when {
+    slot == null || slot == PanelKind.NOW || side == null -> Alignment.BottomCenter
+    side == HomeSide.Left -> AbsoluteAlignment.CenterLeft
+    else -> AbsoluteAlignment.CenterRight
+}
+
 @Composable
-internal fun StripPreview(inst: WidgetInstance, slot: PanelKind?) {
-    val vertical = slot != null && slot != PanelKind.NOW && ((inst.androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool)?.v == true
+internal fun StripPreview(inst: WidgetInstance, slot: PanelKind?, side: HomeSide?) {
+    val alignment = stripPreviewAlignment(slot, side)
+    val vertical = alignment != Alignment.BottomCenter
     val limit = if (slot == PanelKind.NOW) stripMax(false) / 2 else stripMax(vertical)
+    val prompt = PromptBarHeight + HomeGap + EdgeGap
+    val inset = if (vertical) Modifier.padding(vertical = EdgeGap).absolutePadding(
+        left = if (side == HomeSide.Left) prompt else 0.dp,
+        right = if (side == HomeSide.Right) prompt else 0.dp,
+    ) else Modifier.padding(bottom = prompt)
     Box(
-        Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(bottom = if (vertical) 0.dp else PromptBarHeight + HomeGap + EdgeGap),
-        contentAlignment = if (vertical) Alignment.CenterEnd else Alignment.BottomCenter,
+        Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().then(inset),
+        contentAlignment = alignment,
     ) {
         val bar = if (vertical) Modifier.fillMaxHeight().widthIn(max = limit)
             else Modifier.padding(horizontal = EdgeGap).fillMaxWidth().then(if (slot == null) Modifier else Modifier.heightIn(max = limit))

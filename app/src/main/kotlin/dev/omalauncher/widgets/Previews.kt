@@ -28,6 +28,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.KeybarPreview
+import dev.omalauncher.ui.home.HomeSide
 import dev.omalauncher.ui.home.StripPreview
 import dev.omalauncher.ui.home.LocalOffscreen
 import dev.omalauncher.ui.home.OwlAppWindow
@@ -47,6 +48,7 @@ import java.io.File
 
 internal class Previews(
     private val context: Context,
+    private val stripSide: () -> HomeSide? = { null },
 ) {
     @MainThread
     suspend fun render(
@@ -86,7 +88,7 @@ internal class Previews(
                 OwlKind.App -> OwlAppWindow(spec, instance)
                 OwlKind.Panel -> PanelPreview(instance)
                 OwlKind.Keybar -> KeybarPreview(instance)
-                OwlKind.Strip -> StripPreview(instance, homePanelKind(spec.file.name))
+                OwlKind.Strip -> StripPreview(instance, homePanelKind(spec.file.name), stripSide())
                 else -> WidgetScreenPanel(spec, instance, onDismiss = {})
             }
         }

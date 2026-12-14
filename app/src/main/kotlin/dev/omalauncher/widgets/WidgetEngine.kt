@@ -29,6 +29,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.home.HomeSide
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.writeAtomically
@@ -301,7 +302,8 @@ class WidgetEngine(
         }
     }
 
-    var stripVertical by mutableStateOf(false)
+    internal var stripSide by mutableStateOf<HomeSide?>(null)
+    val stripVertical get() = stripSide != null
 
     private val stripPrefs = LauncherData.prefs(context)
 
@@ -797,7 +799,7 @@ class WidgetEngine(
     var allLoaded by mutableStateOf(false)
         private set
 
-    private val previews = Previews(context)
+    private val previews = Previews(context) { stripSide }
     private val previewQueue = Channel<String>(Channel.UNLIMITED)
     private val queued = HashSet<String>()
 
