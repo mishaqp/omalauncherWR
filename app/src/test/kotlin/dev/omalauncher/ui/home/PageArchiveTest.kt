@@ -78,6 +78,19 @@ class PageArchiveTest {
         assertEquals(setOf("page.json"), archive().keys)
     }
 
+    @Test fun exportsStoreWithoutLocalCopyIdsAndRejectsOtherLauncherActions() {
+        val store = "launcher:store"
+        val page = TilePage(listOf(AppTile(store), FolderTile("Tools", listOf("copy:$id:$store", "linux:foot"))))
+        val text = archive(page = page).getValue("page.json").decodeToString()
+        val layout = (Versioned.read(text, 1) as JSONObject).getJSONArray("tiles")
+        assertEquals(store, layout.getJSONObject(0).getString("app"))
+        assertEquals(store, layout.getJSONObject(1).getJSONArray("apps").getString(0))
+        assertFalse(id in text)
+        for (key in listOf("launcher:settings", "launcher:store:extra", "copy:$id:launcher:other", "copy:bad:$store")) {
+            assertThrows(IllegalArgumentException::class.java) { archive(page = TilePage(listOf(AppTile(key)))) }
+        }
+    }
+
     @Test fun rejectsTraversalLinksCorruptionAndExcessiveSizes() {
         for (invalid in listOf("../secret", token.uppercase(), "f".repeat(64))) {
             assertThrows(Exception::class.java) { archive(PageDesign(wallpaper = invalid)) }

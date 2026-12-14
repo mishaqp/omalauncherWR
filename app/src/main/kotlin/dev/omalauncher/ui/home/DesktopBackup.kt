@@ -19,6 +19,7 @@ import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.runtime.PickedImages
 import dev.omalauncher.widgets.shortcutTarget
 import java.io.File
@@ -57,7 +58,9 @@ internal class DesktopReview(
     val dock = home.dock.items.size
     val pins = home.pinCount
     private val exact = buildSet {
-        for (app in home.apps.map(::shortcutTarget)) add(app.first() + ":" + app.substringAfter(':'))
+        for (app in home.apps.map(::shortcutTarget)) {
+            if (app != STORE_APP) add(app.first() + ":" + app.substringAfter(':'))
+        }
         for (action in gestures.values) (GestureAction.read(action) as? GestureAction.App)?.let { add(it.id) }
     }
     private val targets = (exact + home.shortcuts).sorted()

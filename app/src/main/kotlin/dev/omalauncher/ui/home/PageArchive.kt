@@ -9,6 +9,7 @@ import dev.omalauncher.widgets.FolderTile
 import dev.omalauncher.widgets.Tile
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.WidgetTile
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.widgets.shortcutTarget
 import dev.omalauncher.widgets.validWidgetSlot
@@ -159,6 +160,7 @@ internal class PageArchive(
     private fun app(key: String): String {
         require(key.length in 1..2048)
         val target = shortcutTarget(key)
+        if (target == STORE_APP) return STORE_APP
         val id = target.substringAfter(':', "")
         return when (target.substringBefore(':')) {
             "app" -> "app:" + id.substringBefore('@').also { require(component.matches(it)) }

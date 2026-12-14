@@ -34,6 +34,18 @@ class PageCopyTest {
         assertFalse(second.apps.toMutableList().pinIfAbsent(work, Screen.MAIN))
     }
 
+    @Test fun storeCopiesStillOpenTheBuiltInStoreAndNeedNoInstalledApp() {
+        val store = Shortcut("launcher:store", 1, "Store")
+        val copy = store.pageCopy(2).pageCopy(3) as Shortcut
+        assertTrue(copy.isStore)
+        assertFalse(copy.copy(key = copy.key + ":extra").isStore)
+        assertFalse(mutableListOf(copy).pinIfAbsent(store, Screen.MAIN))
+        val pages = listOf(store, copy).map { TilePage(listOf(AppTile(it.key))) }
+        val home = HomeBackup(mapOf(Screen.MAIN to HomeLayout(6, pages)), DockLayout(), emptyMap())
+        val review = DesktopReview(HomeBackup.decode(home.encode()), emptyMap(), emptySet(), emptyList())
+        assertTrue(review.missing(emptySet(), emptySet(), emptySet()).isEmpty())
+    }
+
     @Test fun backupKeepsBothPinsButChecksAvailabilityOfOneProfileTarget() {
         val copy = work.pageCopy(5)
         val pages = listOf(work, copy).map { TilePage(listOf(AppTile(it.key))) }

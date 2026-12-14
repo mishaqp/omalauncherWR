@@ -36,6 +36,25 @@ class HomeBackupTest {
         assertEquals(setOf(phone, "shortcut:pkg/chat", "linux:chat.desktop"), copy.apps)
     }
 
+    @Test fun preservesStoreAndItsCopyAsDistinctShortcuts() {
+        val store = "launcher:store"
+        val copy = "copy:04123123-0000-0000-0000-000000000000:$store"
+        val page = TilePage(listOf(AppTile(store), FolderTile("Tools", listOf(copy, phone))))
+        val backup = HomeBackup(mapOf(Screen.MAIN to HomeLayout(6, listOf(page))), DockLayout(), emptyMap())
+        val restored = HomeBackup.decode(backup.encode())
+        assertEquals(backup, restored)
+        assertEquals(setOf(store, copy, phone), restored.apps)
+    }
+
+    @Test fun refusesOtherLauncherActionsAndMalformedCopies() {
+        val prefix = "copy:04123123-0000-0000-0000-000000000000:"
+        for (key in listOf("launcher:settings", "launcher:store:extra", "${prefix}launcher:other", "copy:bad:launcher:store")) {
+            val page = TilePage(listOf(AppTile(key)))
+            val backup = HomeBackup(mapOf(Screen.MAIN to HomeLayout(6, listOf(page))), DockLayout(), emptyMap())
+            assertThrows(IllegalArgumentException::class.java) { backup.encode() }
+        }
+    }
+
     @Test fun checksEnvelopeAndDigestBeforeOpening() {
         val text = original.encode().decodeToString()
         for (invalid in listOf(text.dropLast(1), text + "{}", text.replace("Чаты", "новое"),
@@ -56,6 +75,12 @@ class HomeBackupTest {
         rejects { it.getJSONObject("home").getJSONArray("page").put(JSONObject()) }
         rejects { it.getJSONObject("home").remove("cover.columns") }
         rejects { it.getJSONObject("home").put("other.page", 1) }
+        rejects {
+            val home = it.getJSONObject("home")
+            for ((pages, index) in listOf("page" to 1, "cover.page" to 0)) {
+                home.getJSONArray(pages).getJSONObject(index).getJSONArray("tiles").getJSONObject(0).put("app", "launcher:store:extra")
+            }
+        }
         rejects { it.getJSONArray("studio").apply { put(get(0)) } }
         rejects { it.getJSONArray("studio").getJSONObject(0).put("screen", "unknown") }
         rejects { it.getJSONObject("dock").getJSONArray("items").getJSONObject(0).getJSONArray("keys").put("s:app#chat") }

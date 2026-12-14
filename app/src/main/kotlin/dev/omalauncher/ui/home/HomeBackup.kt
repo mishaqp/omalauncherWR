@@ -13,6 +13,7 @@ import dev.omalauncher.widgets.HomeLayout
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.TilePage
 import dev.omalauncher.widgets.WidgetTile
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.widgets.shortcutTarget
 import dev.omalauncher.widgets.validWidgetSlot
@@ -216,7 +217,9 @@ private class Inventory(layout: HomeLayout, columns: Int = 20) {
     private fun app(key: String) {
         require(key.length in 3..2048 && key.none(Char::isISOControl) && key.trim() == key)
         val target = shortcutTarget(key)
-        require(target.substringBefore(':') in setOf("app", "shortcut", "owl", "linux") && target.substringAfter(':', "").isNotBlank())
+        if (target != STORE_APP) {
+            require(target.substringBefore(':') in setOf("app", "shortcut", "owl", "linux") && target.substringAfter(':', "").isNotBlank())
+        }
         require(apps.add(key) && apps.size <= 2048)
     }
 }
