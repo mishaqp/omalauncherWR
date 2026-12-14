@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Власний сервер (сумісний з OpenAI)</string>
+    <string name="eta_api_base_url">Базова URL-адреса API</string>
+    <string name="eta_api_base_hint">Вкажіть надійну HTTPS-адресу, наприклад https://example.com/v1. Для сервера на цьому телефоні підійде http://127.0.0.1:8080/v1. Ключ необов’язковий.</string>
+    <string name="eta_api_bad_url">Перевірте адресу. Використовуйте HTTPS, а для сервера на цьому телефоні можна й HTTP. Не додавайте до адреси ключ і параметри запиту.</string>
+    <string name="eta_api_load_models">Завантажити моделі</string>
+    <string name="eta_api_loading_models">Завантажую моделі…</string>
+    <string name="eta_api_no_models">Сервер не повернув список моделей. Можна ввести ID моделі вручну.</string>
+    <string name="eta_api_models_failed">Не вдалося завантажити список. Перевірте адресу та з’єднання або введіть ID моделі вручну.</string>
+    <string name="eta_api_models_auth">Перевірте ключ API та доступ до списку моделей.</string>
+    <string name="eta_api_models_limit">Сервер обмежив частоту запитів. Спробуйте пізніше або введіть ID моделі вручну.</string>
+    <string name="eta_api_saved_hosts">Збережені сервери</string>
+    <string name="eta_api_forget_host">Забути цей сервер</string>
+    <string name="eta_api_no_progress">Завдання призупинено. Кілька кроків поспіль не дали нового результату. Перевірте останній крок, перш ніж продовжити.</string>
+</resources>

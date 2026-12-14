@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Özel sunucu (OpenAI uyumlu)</string>
+    <string name="eta_api_base_url">API temel URL’si</string>
+    <string name="eta_api_base_hint">https://example.com/v1 gibi güvenilir bir HTTPS adresi kullan. Bu telefondaki bir sunucu için http://127.0.0.1:8080/v1 adresini dene. Anahtar isteğe bağlıdır.</string>
+    <string name="eta_api_bad_url">URL’yi kontrol et. HTTPS veya bu telefonda HTTP kullan. URL’ye anahtar ya da sorgu parametresi ekleme.</string>
+    <string name="eta_api_load_models">Modelleri yükle</string>
+    <string name="eta_api_loading_models">Modeller yükleniyor…</string>
+    <string name="eta_api_no_models">Sunucu model döndürmedi. Model kimliğini elle girebilirsin.</string>
+    <string name="eta_api_models_failed">Liste yüklenemedi. Adresi ve bağlantıyı kontrol et veya model kimliğini elle gir.</string>
+    <string name="eta_api_models_auth">API anahtarını ve model listesine erişimi kontrol et.</string>
+    <string name="eta_api_models_limit">Sunucu istekleri sınırladı. Daha sonra tekrar dene veya model kimliğini elle gir.</string>
+    <string name="eta_api_saved_hosts">Kayıtlı sunucular</string>
+    <string name="eta_api_forget_host">Bu sunucuyu unut</string>
+    <string name="eta_api_no_progress">Görev duraklatıldı. Art arda birkaç adımda yeni sonuç alınamadı. Devam etmeden önce son adımı kontrol et.</string>
+</resources>

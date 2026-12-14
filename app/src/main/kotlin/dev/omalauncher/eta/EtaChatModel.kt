@@ -711,14 +711,14 @@ internal class EtaChatModel(
         }
     }
 
-    fun configure(provider: EtaProviderId, model: String, newKey: String, onSaved: () -> Unit) {
+    fun configure(provider: EtaProviderId, model: String, newKey: String, baseUrl: String?, onSaved: () -> Unit) {
         if (loading || saving || running || importingAttachment) return
         val editingSession = profiles.firstOrNull { it.provider == provider }?.codex
         updateSaved({ result ->
             if (localChat == null) boundProfileKey = result.active?.profileKey
             onSaved()
         }) { stored ->
-            stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession)
+            stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession, baseUrl)
                 ?: throw ProfileEditRejected(stored)
         }
     }
@@ -818,8 +818,8 @@ internal class EtaChatModel(
         }
     }
 
-    fun forgetProfile(provider: EtaProviderId, onSaved: () -> Unit) = updateSaved({ onSaved() }) { stored ->
-        val remaining = stored.profiles.filter { it.provider != provider }
+    fun forgetProfile(provider: EtaProviderId, baseUrl: String?, onSaved: () -> Unit) = updateSaved({ onSaved() }) { stored ->
+        val remaining = stored.profiles.filterNot { it.provider == provider && it.baseUrl == baseUrl }
         val selected = stored.selected?.takeIf { id -> remaining.any { it.profileKey == id } } ?: remaining.firstOrNull()?.profileKey
         EtaProfiles(selected, remaining)
     }

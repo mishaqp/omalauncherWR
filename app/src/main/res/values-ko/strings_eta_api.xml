@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">사용자 지정 서버(OpenAI 호환)</string>
+    <string name="eta_api_base_url">API 기본 URL</string>
+    <string name="eta_api_base_hint">https://example.com/v1 같은 신뢰할 수 있는 HTTPS 주소를 입력하세요. 이 휴대전화에서 실행 중인 서버에는 http://127.0.0.1:8080/v1 주소도 사용할 수 있어요. 키는 선택 사항이에요.</string>
+    <string name="eta_api_bad_url">URL을 확인하세요. HTTPS를 사용하세요. 이 휴대전화의 서버에는 HTTP도 사용할 수 있어요. URL에 키나 쿼리 매개변수를 넣지 마세요.</string>
+    <string name="eta_api_load_models">모델 불러오기</string>
+    <string name="eta_api_loading_models">모델 불러오는 중…</string>
+    <string name="eta_api_no_models">서버가 모델을 반환하지 않았어요. 모델 ID를 직접 입력할 수 있어요.</string>
+    <string name="eta_api_models_failed">목록을 불러올 수 없어요. URL과 연결을 확인하거나 모델 ID를 직접 입력하세요.</string>
+    <string name="eta_api_models_auth">API 키와 모델 목록 접근 권한을 확인하세요.</string>
+    <string name="eta_api_models_limit">서버에서 요청 횟수를 제한했어요. 나중에 다시 시도하거나 모델 ID를 직접 입력하세요.</string>
+    <string name="eta_api_saved_hosts">저장한 서버</string>
+    <string name="eta_api_forget_host">이 서버 지우기</string>
+    <string name="eta_api_no_progress">여러 단계에서 연달아 새 결과가 나오지 않아 작업을 일시 중지했어요. 계속하기 전에 마지막 단계를 확인하세요.</string>
+</resources>

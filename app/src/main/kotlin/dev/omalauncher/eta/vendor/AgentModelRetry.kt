@@ -32,16 +32,18 @@ internal class AgentModelRetry(
                 }
             } catch (failure: Exception) {
                 currentCoroutineContext().ensureActive()
-                val retryable = when (failure) {
-                    is EtaHttpException -> failure.status in TRANSIENT_STATUS
-                    is SocketTimeoutException, is ConnectException -> true
-                    else -> false
+                if (emittedText || hasVisibleSummary() || retries == MAX_RETRIES) throw failure
+                val minimumDelay = when (failure) {
+                    is EtaHttpException -> when (failure.status) {
+                        429 -> failure.retryAfterMs ?: throw failure
+                        in TRANSIENT_STATUS -> 0L
+                        else -> throw failure
+                    }
+                    is SocketTimeoutException, is ConnectException -> 0L
+                    else -> throw failure
                 }
-                if (!retryable || emittedText || hasVisibleSummary() || retries == MAX_RETRIES) throw failure
+                waitBeforeRetry(maxOf(BASE_DELAY_MS shl retries, minimumDelay))
                 retries += 1
-                val delayMs = BASE_DELAY_MS shl (retries - 1)
-                waitBeforeRetry(delayMs)
-                currentCoroutineContext().ensureActive()
             }
         }
     }

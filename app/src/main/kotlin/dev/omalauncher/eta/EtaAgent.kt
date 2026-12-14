@@ -25,7 +25,7 @@ import org.json.JSONObject
 
 internal class EtaPageNotCreated : IOException("The provider stopped without creating the requested Home page")
 
-internal class EtaHttpException(val status: Int) : IOException("Provider returned HTTP $status")
+internal class EtaHttpException(val status: Int, val retryAfterMs: Long? = null) : IOException("Provider returned HTTP $status")
 
 internal fun interface EtaProvider {
     suspend fun complete(
@@ -93,7 +93,7 @@ internal class EtaAgent(
         if (config.provider == EtaProviderId.CODEX) {
             require(config.codex != null) { "Sign in to Codex" }
         } else {
-            require(config.apiKey.isNotBlank() && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
+            require((config.provider == EtaProviderId.CUSTOM || config.apiKey.isNotBlank()) && config.apiKey.none(Char::isISOControl)) { "Enter a valid provider API key" }
         }
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT) { "Message is empty or too long" }
@@ -161,7 +161,7 @@ internal class EtaAgent(
 
     private suspend fun fetch(config: EtaConfig, request: JSONObject, onText: suspend (String) -> Unit): JSONObject = coroutineScope {
         val caller = currentCoroutineContext().minusKey(Job)
-        val http = connection?.invoke() ?: (URL(requireNotNull(config.provider.completionsUrl)).openConnection() as HttpURLConnection)
+        val http = connection?.invoke() ?: (URL(etaApiBase(config.provider, config.baseUrl) + "/chat/completions").openConnection() as HttpURLConnection)
         val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
@@ -179,14 +179,14 @@ internal class EtaAgent(
                 http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 60_000
                 http.requestMethod = "POST"
                 http.doOutput = true
-                http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+                if (config.apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
                 http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 http.setRequestProperty("Accept", "text/event-stream")
                 http.setFixedLengthStreamingMode(body.size)
                 http.outputStream.use { it.write(body) }
                 val status = http.responseCode
-                if (status !in 200..299) throw EtaHttpException(status)
-                readEtaTurn(http.inputStream) { delta -> withContext(caller) { onText(delta) } }
+                if (status !in 200..299) throw etaHttpFailure(status, http)
+                readEtaChatResponse(http.inputStream, http.contentType) { delta -> withContext(caller) { onText(delta) } }
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -208,7 +208,7 @@ internal fun etaChatHistoryMessage(stored: JSONObject, provider: EtaProviderId):
     if (stored.getString("role") != "assistant") return stored
     val privateKeys = when (provider) {
         EtaProviderId.DEEPSEEK -> deepSeekPrivate
-        EtaProviderId.OPENAI -> openAiPrivate
+        EtaProviderId.OPENAI, EtaProviderId.CUSTOM -> openAiPrivate
         else -> chatPrivate
     }
     if (privateKeys.none(stored::has)) return stored

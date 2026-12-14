@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Server personalizzato (compatibile con OpenAI)</string>
+    <string name="eta_api_base_url">URL di base dell’API</string>
+    <string name="eta_api_base_hint">Usa un indirizzo HTTPS affidabile come https://example.com/v1. Per un server su questo telefono, prova http://127.0.0.1:8080/v1. La chiave è facoltativa.</string>
+    <string name="eta_api_bad_url">Controlla l’URL. Usa HTTPS o, su questo telefono, HTTP. Non includere chiavi o parametri di query.</string>
+    <string name="eta_api_load_models">Carica modelli</string>
+    <string name="eta_api_loading_models">Caricamento dei modelli…</string>
+    <string name="eta_api_no_models">Il server non ha restituito modelli. Puoi inserire l’ID del modello manualmente.</string>
+    <string name="eta_api_models_failed">Impossibile caricare l’elenco. Controlla l’URL e la connessione o inserisci l’ID del modello manualmente.</string>
+    <string name="eta_api_models_auth">Controlla la chiave API e l’accesso all’elenco dei modelli.</string>
+    <string name="eta_api_models_limit">Il server limita le richieste. Riprova più tardi o inserisci l’ID del modello manualmente.</string>
+    <string name="eta_api_saved_hosts">Server salvati</string>
+    <string name="eta_api_forget_host">Dimentica questo server</string>
+    <string name="eta_api_no_progress">Attività in pausa dopo diversi passaggi senza nuovi risultati. Verifica l’ultimo passaggio prima di continuare.</string>
+</resources>

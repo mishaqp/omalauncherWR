@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONObject
 
 internal enum class EtaProviderId(val label: String, val completionsUrl: String?) {
@@ -7,6 +8,7 @@ internal enum class EtaProviderId(val label: String, val completionsUrl: String?
     DEEPSEEK("DeepSeek", "https://api.deepseek.com/chat/completions"),
     OPENAI("OpenAI API", "https://api.openai.com/v1/chat/completions"),
     CODEX("Codex (ChatGPT)", null),
+    CUSTOM("OpenAI-compatible", null),
 }
 
 internal data class EtaCodexSession(val accountId: String, val subject: String, val accessToken: String, val refreshToken: String, val expiresAt: Long) {
@@ -32,12 +34,18 @@ internal data class EtaConfig(
     val codexReasoning: EtaReasoningOptions? = null,
     val reasoningEffort: EtaReasoningEffort? = null,
     val displayName: String? = null,
+    val baseUrl: String? = null,
 ) {
-    val modelLabel: String get() = displayName?.takeIf(String::isNotBlank) ?: model
+    val modelLabel: String = if (provider == EtaProviderId.CUSTOM && baseUrl != null) {
+        val server = baseUrl.substringAfter("://").substringBefore('/').take(60)
+        "$model · $server #${sha256Hex(baseUrl.toByteArray()).take(8)}"
+    } else displayName?.takeIf(String::isNotBlank) ?: model
     val availableReasoning: List<EtaReasoningEffort> get() =
         codexReasoning?.takeIf { provider == EtaProviderId.CODEX && it.model == model }?.levels.orEmpty().distinct()
     val effectiveReasoning: EtaReasoningEffort? get() = reasoningEffort?.takeIf { it in availableReasoning }
-    val profileKey get() = "${provider.name}:$model"
+    val profileKey = if (provider == EtaProviderId.CUSTOM) {
+        "${provider.name}:${sha256Hex("$baseUrl\u0000$model".toByteArray())}"
+    } else "${provider.name}:$model"
     fun redact(text: String, precedingText: String = ""): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
         .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret ->
             val overlap = secret.length - 1

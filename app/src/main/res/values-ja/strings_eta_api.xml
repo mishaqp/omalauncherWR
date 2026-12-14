@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">カスタムサーバー（OpenAI 互換）</string>
+    <string name="eta_api_base_url">API のベース URL</string>
+    <string name="eta_api_base_hint">https://example.com/v1 など信頼できる HTTPS アドレスを入力してください。この端末上のサーバーなら http://127.0.0.1:8080/v1 も使えます。キーは任意です。</string>
+    <string name="eta_api_bad_url">URL を確認してください。HTTPS を使い、この端末上のサーバーに限り HTTP も使えます。URL にキーやクエリパラメータを含めないでください。</string>
+    <string name="eta_api_load_models">モデルを読み込む</string>
+    <string name="eta_api_loading_models">モデルを読み込み中…</string>
+    <string name="eta_api_no_models">サーバーからモデルが返されませんでした。モデル ID は手動でも入力できます。</string>
+    <string name="eta_api_models_failed">一覧を読み込めませんでした。URL と接続を確認するか、モデル ID を手動で入力してください。</string>
+    <string name="eta_api_models_auth">API キーとモデル一覧へのアクセス権を確認してください。</string>
+    <string name="eta_api_models_limit">サーバーがリクエストを制限しています。後で再試行するか、モデル ID を手動で入力してください。</string>
+    <string name="eta_api_saved_hosts">保存済みのサーバー</string>
+    <string name="eta_api_forget_host">このサーバーの登録を解除</string>
+    <string name="eta_api_no_progress">複数のステップで続けて新しい結果が得られなかったため、タスクを一時停止しました。最後のステップを確認してから続行してください。</string>
+</resources>

@@ -52,29 +52,99 @@ internal fun EtaProfiles.withCodexCatalog(session: EtaCodexSession, models: List
     return EtaProfiles(selected?.takeIf { selection -> candidates.any { it.profileKey == selection } } ?: options.first().profileKey, all)
 }
 
+private fun validModelId(model: String) = model.length in 1..ETA_MODEL_ID_LIMIT &&
+    model.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(model)
+
+private fun validCustomProfile(url: String, model: String, key: String) = validModelId(model) &&
+    key.length <= ETA_KEY_LIMIT && key.all { it.code in 33..126 } &&
+    (key.isEmpty() || key !in model && key !in url)
+
 internal fun EtaProfiles.withConfiguredModel(
     provider: EtaProviderId,
     model: String,
     newKey: String,
     editingSession: EtaCodexSession?,
+    baseUrl: String? = null,
 ): EtaProfiles? {
-    if (model.length !in 1..ETA_MODEL_ID_LIMIT || model.any { it.isWhitespace() || it.isISOControl() }) return null
-    val existing = profiles.firstOrNull { it.provider == provider }
+    val url = if (provider == EtaProviderId.CUSTOM) etaNormalizeBaseUrl(baseUrl.orEmpty()) ?: return null else null
+    fun sameEndpoint(profile: EtaConfig) = profile.provider == provider && profile.baseUrl == url
+    val existing = profiles.firstOrNull(::sameEndpoint)
     val session = if (provider == EtaProviderId.CODEX) {
         val current = existing?.codex ?: return null
         if (editingSession?.accountId != current.accountId || editingSession.subject != current.subject) return null
         current
     } else null
     val key = if (session != null) "" else newKey.ifEmpty { existing?.apiKey.orEmpty() }
-    if (session == null && (key.length !in 12..ETA_KEY_LIMIT || key.any { it.isWhitespace() || it.isISOControl() })) return null
-    val known = profiles.firstOrNull { it.provider == provider && it.model == model }
+    if (url != null) {
+        if (!validCustomProfile(url, model, key)) return null
+        if (distinctCredentials.any { it.hasSecretIn(url) || it.hasSecretIn(model) }) return null
+        if (key.isNotEmpty() && profiles.any { sameEndpoint(it) && key in it.model }) return null
+    } else {
+        if (!validModelId(model)) return null
+        if (session == null && (key.length !in 12..ETA_KEY_LIMIT || key.any { it.isWhitespace() || it.isISOControl() })) return null
+    }
+    val known = profiles.firstOrNull { sameEndpoint(it) && it.model == model }
     val profile = EtaConfig(key, model, provider, session, codexSummaries = session != null && known?.codexSummaries == true,
         codexReasoning = known?.codexReasoning?.takeIf { session != null },
-        reasoningEffort = known?.effectiveReasoning, displayName = known?.displayName)
+        reasoningEffort = known?.effectiveReasoning, displayName = known?.displayName, baseUrl = url)
     val others = profiles.filter { it.profileKey != profile.profileKey }.map {
-        if (it.provider == provider && session == null) it.copy(apiKey = key) else it
+        if (sameEndpoint(it) && session == null) it.copy(apiKey = key) else it
     }
     return EtaProfiles(profile.profileKey, listOf(profile) + others)
+}
+
+internal object EtaProfilesCodec {
+    fun decode(text: String): EtaProfiles {
+        val data = JSONObject(text)
+        val rows = data.getJSONArray("items")
+        val values = (0 until rows.length().coerceAtMost(MAX_PROFILES)).mapNotNull { i ->
+            val row = rows.getJSONObject(i)
+            val provider = runCatching { EtaProviderId.valueOf(row.getString("provider")) }.getOrNull() ?: return@mapNotNull null
+            if (provider == EtaProviderId.CUSTOM) {
+                val model = row.opt("model") as? String ?: return@mapNotNull null
+                val key = row.opt("key") as? String ?: return@mapNotNull null
+                val url = (row.opt("base_url") as? String)?.let(::etaNormalizeBaseUrl) ?: return@mapNotNull null
+                if (!validCustomProfile(url, model, key)) return@mapNotNull null
+                return@mapNotNull EtaConfig(key, model, provider, baseUrl = url)
+            }
+            val codex = row.optJSONObject("codex")?.let {
+                EtaCodexSession(it.getString("account"), it.getString("subject"), it.getString("access"), it.getString("refresh"), it.getLong("expires"))
+            }
+            if (provider == EtaProviderId.CODEX && codex == null) return@mapNotNull null
+            val model = row.getString("model")
+            val levels = row.optJSONArray("codex_reasoning_levels")?.let { values ->
+                (0 until minOf(values.length(), EtaReasoningEffort.entries.size)).mapNotNull { index ->
+                    EtaReasoningEffort.fromWire(values.opt(index) as? String)
+                }.distinct()
+            }.orEmpty().takeIf { codex != null && it.isNotEmpty() }
+            EtaConfig(row.getString("key"), model, provider, codex,
+                codexSummaries = codex != null && row.optBoolean("codex_summaries"),
+                codexReasoning = levels?.let { EtaReasoningOptions(model, it) },
+                reasoningEffort = EtaReasoningEffort.fromWire(row.opt("reasoning_effort") as? String)?.takeIf { it in levels.orEmpty() },
+                displayName = (row.opt("display_name") as? String)?.take(200))
+        }
+        return EtaProfiles(data.optString("selected").ifBlank { null }, values)
+    }
+
+    fun encode(config: EtaProfiles): String {
+        require(config.profiles.size <= MAX_PROFILES) { "Eta profile limit reached" }
+        val values = config.profiles.map { profile ->
+            if (profile.provider == EtaProviderId.CUSTOM) {
+                val url = requireNotNull(profile.baseUrl)
+                require(etaNormalizeBaseUrl(url) == url && validCustomProfile(url, profile.model, profile.apiKey))
+            } else require(profile.baseUrl == null)
+            val session = profile.codex?.let {
+                JSONObject().put("account", it.accountId).put("subject", it.subject).put("access", it.accessToken)
+                    .put("refresh", it.refreshToken).put("expires", it.expiresAt)
+            }
+            JSONObject().put("provider", profile.provider.name).put("model", profile.model).put("key", profile.apiKey)
+                .put("base_url", profile.baseUrl)
+                .put("codex", session).put("codex_summaries", profile.codexSummaries)
+                .put("codex_reasoning_levels", profile.availableReasoning.takeIf { it.isNotEmpty() }?.let { levels -> JSONArray(levels.map { it.wire }) })
+                .put("reasoning_effort", profile.effectiveReasoning?.wire).put("display_name", profile.displayName)
+        }
+        return JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values)).toString()
+    }
 }
 
 internal data class EtaConversationSummary(val id: String, val title: String, val preview: String, val pinned: Boolean = false)
@@ -245,43 +315,11 @@ internal class EtaChatStore(context: Context, private val target: String?) {
     fun profiles(): EtaProfiles {
         val text = read(profilesFile, 1024 * 1024)
             ?: return legacyConfig().let { config -> EtaProfiles(config?.profileKey, listOfNotNull(config)) }
-        val data = JSONObject(text)
-        val rows = data.getJSONArray("items")
-        val values = (0 until rows.length().coerceAtMost(MAX_PROFILES)).mapNotNull { i ->
-            val row = rows.getJSONObject(i)
-            val provider = runCatching { EtaProviderId.valueOf(row.getString("provider")) }.getOrNull() ?: return@mapNotNull null
-            val codex = row.optJSONObject("codex")?.let {
-                EtaCodexSession(it.getString("account"), it.getString("subject"), it.getString("access"), it.getString("refresh"), it.getLong("expires"))
-            }
-            if (provider == EtaProviderId.CODEX && codex == null) return@mapNotNull null
-            val model = row.getString("model")
-            val levels = row.optJSONArray("codex_reasoning_levels")?.let { values ->
-                (0 until minOf(values.length(), EtaReasoningEffort.entries.size)).mapNotNull { index ->
-                    EtaReasoningEffort.fromWire(values.opt(index) as? String)
-                }.distinct()
-            }.orEmpty().takeIf { codex != null && it.isNotEmpty() }
-            EtaConfig(row.getString("key"), model, provider, codex,
-                codexSummaries = codex != null && row.optBoolean("codex_summaries"),
-                codexReasoning = levels?.let { EtaReasoningOptions(model, it) },
-                reasoningEffort = EtaReasoningEffort.fromWire(row.opt("reasoning_effort") as? String)?.takeIf { it in levels.orEmpty() },
-                displayName = (row.opt("display_name") as? String)?.take(200))
-        }
-        return EtaProfiles(data.optString("selected").ifBlank { null }, values)
+        return EtaProfilesCodec.decode(text)
     }
 
     fun saveProfiles(config: EtaProfiles) {
-        require(config.profiles.size <= MAX_PROFILES) { "Eta profile limit reached" }
-        val values = config.profiles.map { profile ->
-            val session = profile.codex?.let {
-                JSONObject().put("account", it.accountId).put("subject", it.subject).put("access", it.accessToken)
-                    .put("refresh", it.refreshToken).put("expires", it.expiresAt)
-            }
-            JSONObject().put("provider", profile.provider.name).put("model", profile.model).put("key", profile.apiKey)
-                .put("codex", session).put("codex_summaries", profile.codexSummaries)
-                .put("codex_reasoning_levels", profile.availableReasoning.takeIf { it.isNotEmpty() }?.let { levels -> JSONArray(levels.map { it.wire }) })
-                .put("reasoning_effort", profile.effectiveReasoning?.wire).put("display_name", profile.displayName)
-        }
-        write(profilesFile, JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values)).toString())
+        write(profilesFile, EtaProfilesCodec.encode(config))
         delete(configFile)
     }
 

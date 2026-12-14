@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Server kustom (kompatibel dengan OpenAI)</string>
+    <string name="eta_api_base_url">URL dasar API</string>
+    <string name="eta_api_base_hint">Gunakan alamat HTTPS tepercaya seperti https://example.com/v1. Untuk server di ponsel ini, coba http://127.0.0.1:8080/v1. Kunci bersifat opsional.</string>
+    <string name="eta_api_bad_url">Periksa URL. Gunakan HTTPS atau HTTP untuk server di ponsel ini. Jangan sertakan kunci atau parameter kueri.</string>
+    <string name="eta_api_load_models">Muat model</string>
+    <string name="eta_api_loading_models">Memuat model…</string>
+    <string name="eta_api_no_models">Server tidak mengembalikan model. Masukkan ID model secara manual.</string>
+    <string name="eta_api_models_failed">Gagal memuat daftar. Periksa URL dan koneksi atau masukkan ID model secara manual.</string>
+    <string name="eta_api_models_auth">Periksa kunci API dan akses ke daftar model.</string>
+    <string name="eta_api_models_limit">Server membatasi permintaan. Coba lagi nanti atau masukkan ID model secara manual.</string>
+    <string name="eta_api_saved_hosts">Server tersimpan</string>
+    <string name="eta_api_forget_host">Lupakan server ini</string>
+    <string name="eta_api_no_progress">Tugas dijeda setelah beberapa langkah berturut-turut tidak memberikan hasil baru. Periksa langkah terakhir sebelum melanjutkan.</string>
+</resources>

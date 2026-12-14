@@ -425,10 +425,17 @@ private fun EtaChatMoreRow(label: Int, icon: EtaIcon, enabled: Boolean = true, o
 private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit) {
     val colors = etaUi
     var provider by remember { mutableStateOf(model.config?.provider ?: EtaProviderId.OPENROUTER) }
-    val selected = model.config?.takeIf { it.provider == provider } ?: model.profiles.firstOrNull { it.provider == provider }
-    var modelId by remember(provider) { mutableStateOf(selected?.model.orEmpty()) }
-    var keyDraft by remember(provider) { mutableStateOf("") }
+    val initial = model.config?.takeIf { it.provider == provider } ?: model.profiles.firstOrNull { it.provider == provider }
+    val custom = provider == EtaProviderId.CUSTOM
     val codex = provider == EtaProviderId.CODEX
+    var address by remember(provider) { mutableStateOf(initial?.baseUrl.orEmpty()) }
+    val base = if (custom) etaNormalizeBaseUrl(address) else null
+    val selected = if (custom) initial?.takeIf { it.baseUrl == base }
+        ?: model.profiles.firstOrNull { it.provider == provider && it.baseUrl == base } else initial
+    var keyDraft by remember(provider, address) { mutableStateOf("") }
+    var modelId by remember(provider, base) { mutableStateOf(selected?.model.orEmpty()) }
+    val validServer = !custom || base != null && model.profiles.none { it.hasSecretIn(base) }
+    val keyValue = keyDraft.trim().ifEmpty { selected?.apiKey.orEmpty() }
     EtaMobileSheet(stringResource(R.string.eta_chat_settings), onClose = onDismiss, secure = true) {
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
@@ -451,10 +458,8 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                     if (codex && selected == null) {
                         EtaPill(stringResource(R.string.eta_chat_codex_login), !model.saving, primary = true, onClick = onCodexLogin)
                     } else {
-                        val modelLabel = stringResource(R.string.eta_chat_model)
-                        EtaText(modelLabel, size = 13, color = colors.secondary)
-                        LeftToRight {
-                            EtaField(modelId, { if (it.length <= ETA_MODEL_ID_LIMIT) modelId = it }, modelLabel, enabled = !model.saving)
+                        if (custom) {
+                            EtaServerAddress(address, model.profiles.mapNotNull { it.baseUrl }.distinct(), !model.saving) { address = it }
                         }
                         if (!codex) {
                             val keyLabel = stringResource(R.string.eta_chat_key)
@@ -462,7 +467,17 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                             LeftToRight {
                                 EtaField(keyDraft, { if (it.length <= ETA_KEY_LIMIT) keyDraft = it }, keyLabel, enabled = !model.saving, password = true)
                             }
-                            if (selected != null) EtaText(stringResource(R.string.eta_chat_key_saved), size = 13, color = colors.secondary)
+                            if (!selected?.apiKey.isNullOrEmpty()) EtaText(stringResource(R.string.eta_chat_key_saved), size = 13, color = colors.secondary)
+                            key(provider, address, keyValue) {
+                                EtaApiModels(provider, base, keyValue,
+                                    autoLoad = validServer && selected != null && keyDraft.isEmpty() && address == initial?.baseUrl.orEmpty(),
+                                    enabled = validServer && !model.saving, current = modelId) { modelId = it }
+                            }
+                        }
+                        val modelLabel = stringResource(R.string.eta_chat_model)
+                        EtaText(modelLabel, size = 13, color = colors.secondary)
+                        LeftToRight {
+                            EtaField(modelId, { if (it.length <= ETA_MODEL_ID_LIMIT) modelId = it }, modelLabel, enabled = !model.saving)
                         }
                     }
                     val notice = model.notice
@@ -470,8 +485,8 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                         EtaText(stringResource(notice), size = 13, color = colors.danger)
                     }
                     if (!codex || selected != null) {
-                        EtaPill(stringResource(R.string.eta_chat_save), !model.saving && modelId.isNotBlank(), primary = true, modifier = Modifier.fillMaxWidth()) {
-                            model.configure(provider, modelId, keyDraft, onSaved)
+                        EtaPill(stringResource(R.string.eta_chat_save), !model.saving && validServer && modelId.isNotBlank(), primary = true, modifier = Modifier.fillMaxWidth()) {
+                            model.configure(provider, modelId, keyDraft, base, onSaved)
                         }
                     }
                 }
@@ -479,8 +494,8 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                     if (codex) {
                         EtaPill(stringResource(R.string.eta_chat_codex_reconnect), !model.saving, onClick = onCodexLogin)
                     }
-                    EtaPill(stringResource(if (codex) R.string.eta_chat_codex_disconnect else R.string.eta_chat_forget), !model.saving) {
-                        model.forgetProfile(provider, onSaved)
+                    EtaPill(stringResource(if (codex) R.string.eta_chat_codex_disconnect else if (custom) R.string.eta_api_forget_host else R.string.eta_chat_forget), !model.saving) {
+                        model.forgetProfile(provider, base, onSaved)
                     }
                 }
             }
@@ -501,7 +516,7 @@ private fun EtaProviderChoice(provider: EtaProviderId, connected: Boolean, selec
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            EtaText(provider.label, size = 15, strong = selected, maxLines = 1)
+            EtaText(if (provider == EtaProviderId.CUSTOM) stringResource(R.string.eta_api_custom) else provider.label, size = 15, strong = selected, maxLines = 2)
             EtaText(stringResource(if (connected) R.string.eta_chat_provider_connected else R.string.eta_chat_provider_not_configured),
                 size = 12, color = if (connected) colors.success else colors.secondary, maxLines = 1)
         }
