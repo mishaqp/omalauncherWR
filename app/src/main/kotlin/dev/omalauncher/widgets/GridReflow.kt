@@ -53,9 +53,10 @@ private fun request(tile: Tile, limit: GridLimit, columns: Int, rows: Int): Requ
     val maxW = minOf(columns, limit.maximum.first)
     val maxH = minOf(rows, limit.maximum.second)
     if (min.first !in 1..maxW || min.second !in 1..maxH) return null
-    val anchor = tile.cell?.let { if (tile is AppTile || tile is FolderTile) it.copy(w = 1, h = 1) else it }
-        ?.takeIf { it.w in min.first..maxW && it.h in min.second..maxH && it.x in 0..columns - it.w && it.y in 0..rows - it.h }
-    val desired = if (anchor != null) anchor.w to anchor.h else
+    val sized = tile.cell?.let { if (tile is AppTile || tile is FolderTile) it.copy(w = 1, h = 1) else it }
+        ?.takeIf { it.w in min.first..maxW && it.h in min.second..maxH }
+    val anchor = sized?.takeIf { it.x in 0..columns - it.w && it.y in 0..rows - it.h }
+    val desired = if (sized != null) sized.w to sized.h else
         limit.preferred.first.coerceIn(min.first, maxW) to limit.preferred.second.coerceIn(min.second, maxH)
     return Request(tile, anchor, desired, min)
 }

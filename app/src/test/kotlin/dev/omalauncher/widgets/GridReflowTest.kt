@@ -41,6 +41,15 @@ class GridReflowTest {
         assertEquals(source, reflowGrid(source, 4, 4, mapOf(meter to limit, native to limit)))
     }
 
+    @Test fun removingAColumnKeepsTheUsersWidgetSizeWhenOnlyItsPositionMustChange() {
+        val native = weather.copy(cell = Cell(4, 0, 2, 2))
+        val icon = AppTile("mail", Cell(3, 3, 1, 1))
+        val source = HomeLayout(6, listOf(TilePage(listOf(native, icon))))
+        val limit = GridLimit(1 to 1, 4 to 4, 4 to 4)
+        val moved = native.copy(cell = Cell(0, 0, 2, 2))
+        assertEquals(grid(listOf(moved, icon)), reflowGrid(source, 4, 4, mapOf(native to limit)))
+    }
+
     @Test fun compactingFourWidgetsAndThreeIconsFitsInFourRows() {
         val forecast = WidgetTile("forecast.owl", Cell(0, 0, 2, 5))
         val native = weather.copy(cell = Cell(0, 7, 3, 3))

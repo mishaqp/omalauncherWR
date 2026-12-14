@@ -187,14 +187,17 @@ class HomeStore(
         if (before == after || !before.hasSameGridItems(after) || !gridLock.tryLock()) return false
         try {
             settle()
-            fun current() = valid() && gridSnapshot() == before
+            fun widgetPages() = engine.specs.filter { engine.onHome(it) && !it.isFace }
+                .associate { it.file.name to (it.program?.page ?: 1) }
+            val defaults = widgetPages()
+            fun current() = valid() && gridSnapshot() == before && widgetPages() == defaults
             if (!current()) return false
             val original = table
             val entries = HomeFile.encode(original, after.screens.getValue(Screen.MAIN), after.screens)
             val text = Toml.write(entries, HomeFile.HEADER)
             val icons = shortcuts.onGrid(Screen.MAIN)
             val folders = icons.filterIsInstance<Folder>().associate { folder -> folder.apps.map { it.key } to folder.key }
-            val positions = after.positions(folders)
+            val positions = after.positions(folders, defaults)
             val iconKeys = icons.mapTo(mutableSetOf()) { it.key }
             val main = positions.getValue(Screen.MAIN)
             if (!main.keys.containsAll(iconKeys) || text.toByteArray().size > 1024 * 1024) return false

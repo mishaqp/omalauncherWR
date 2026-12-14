@@ -45,7 +45,10 @@ internal fun GridSnapshot.project(screens: Map<Screen, HomeLayout>, rows: Int): 
 
 internal data class GridPosition(val page: Int, val cell: Cell?, val inherit: Boolean)
 
-internal fun GridSnapshot.positions(folderKeys: Map<List<String>, String>): Map<Screen, Map<String, GridPosition>> =
+internal fun GridSnapshot.positions(
+    folderKeys: Map<List<String>, String>,
+    widgetPages: Map<String, Int>,
+): Map<Screen, Map<String, GridPosition>> =
     screens.mapValues { (screen, layout) ->
         val ids = pageIds.getValue(screen)
         buildMap {
@@ -58,7 +61,8 @@ internal fun GridSnapshot.positions(folderKeys: Map<List<String>, String>): Map<
                         is AppTile -> tile.app
                         is FolderTile -> folderKeys.getValue(tile.apps)
                     }
-                    val inherited = tile is WidgetTile && key in implicit[screen].orEmpty()
+                    val inherited = tile is WidgetTile && key in implicit[screen].orEmpty() &&
+                        (screen != Screen.MAIN || widgetPages[key] == ids[i])
                     require(put(key, GridPosition(ids[i], tile.cell, inherited)) == null)
                 }
             }
