@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">사본을 추가하기 전에 런처가 확인을 요청합니다. 명령어와 종속 항목을 확인하세요. 별도의 리소스 파일은 복사되지 않습니다.</string>
     <string name="eta_project_memory_add_home">현재 홈 화면 스타일 추가</string>
     <string name="eta_project_memory_home_present">현재 홈 화면 스타일이 이미 메모에 있습니다.</string>
+    <string name="eta_chat_stream_lost">연결이 끊겼습니다. 계속하기 전에 완료된 작업을 확인하세요.</string>
+    <string name="eta_chat_incomplete_response">서버 응답이 비어 있거나 유효하지 않습니다. API 주소와 모델을 확인하세요.</string>
+    <string name="eta_chat_large_response">응답이 너무 큽니다. 모델에 작업을 작은 단계로 나눠 달라고 요청하세요.</string>
 </resources>

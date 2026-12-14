@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">The launcher asks before adding a copy. Check commands and dependencies. Separate assets are not copied.</string>
     <string name="eta_project_memory_add_home">Add current home appearance</string>
     <string name="eta_project_memory_home_present">The current home appearance is already in your notes.</string>
+    <string name="eta_chat_stream_lost">The connection dropped. Check completed actions before continuing.</string>
+    <string name="eta_chat_incomplete_response">The server returned an empty or invalid reply. Check the API address and model.</string>
+    <string name="eta_chat_large_response">The reply was too large. Ask the model to split the work into smaller steps.</string>
 </resources>

@@ -2579,11 +2579,7 @@ internal class EtaChatModel(
                             is EtaEvent.Progress -> telemetry = telemetry?.let { prior ->
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
                                 if (nextRound) clearPreview()
-                                prior.copy(round = event.round, phase = event.phase, toolCount = event.toolCount,
-                                    retryCount = prior.retryCount + if (event.retry != null) 1 else 0,
-                                    retryIssue = event.retry ?: prior.retryIssue,
-                                    firstReply = if (event.phase == EtaPhase.FirstText) prior.firstReply ?: SystemClock.elapsedRealtime() else prior.firstReply,
-                                    summary = if (nextRound) "" else prior.summary)
+                                prior.progress(event, SystemClock.elapsedRealtime())
                             }
                             is EtaEvent.Summary -> {
                                 imageReceived()
@@ -3002,10 +2998,12 @@ internal class EtaChatModel(
                 R.string.eta_chat_codex_reconnect_notice
             failure is EtaProviderTimeout -> R.string.eta_chat_provider_timeout
             failure is EtaPageNotCreated -> R.string.eta_chat_page_not_created
-            failure is java.io.EOFException -> R.string.eta_run_interrupted
-            failure is EtaResponseFailure && failure.issue == EtaDiagnosticsIssue.OutputLimit && streamed.isNotBlank() ->
-                R.string.eta_chat_answer_limit
             httpStatus != null -> R.string.eta_chat_http_error
+            failure is EtaResponseFailure && failure.issue == EtaDiagnosticsIssue.OutputLimit ->
+                if (streamed.isNotBlank()) R.string.eta_chat_answer_limit else R.string.eta_chat_large_response
+            failure is java.io.EOFException || failure is java.net.SocketException -> R.string.eta_chat_stream_lost
+            failure is org.json.JSONException || failure is EtaResponseFailure && failure.issue in
+                setOf(EtaDiagnosticsIssue.EmptyReply, EtaDiagnosticsIssue.Protocol) -> R.string.eta_chat_incomplete_response
             else -> R.string.eta_chat_run_error
         }
     }

@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">Der Launcher fragt vor dem Hinzufügen nach. Prüfe Befehle und Abhängigkeiten. Externe Dateien werden nicht kopiert.</string>
     <string name="eta_project_memory_add_home">Aktuelles Startbildschirmdesign hinzufügen</string>
     <string name="eta_project_memory_home_present">Das aktuelle Startbildschirmdesign steht schon in deinen Notizen.</string>
+    <string name="eta_chat_stream_lost">Die Verbindung wurde unterbrochen. Prüfe vor dem Fortfahren die erledigten Schritte.</string>
+    <string name="eta_chat_incomplete_response">Die Serverantwort war leer oder ungültig. Prüfe die API-Adresse und das Modell.</string>
+    <string name="eta_chat_large_response">Die Antwort war zu groß. Bitte das Modell, die Arbeit in kleinere Schritte aufzuteilen.</string>
 </resources>

@@ -5,7 +5,9 @@
  */
 package dev.omalauncher.eta.vendor
 
+import dev.omalauncher.eta.EtaDiagnosticsIssue
 import dev.omalauncher.eta.EtaHttpException
+import dev.omalauncher.eta.EtaResponseFailure
 import java.io.EOFException
 import java.net.SocketException
 import java.net.UnknownHostException
@@ -42,6 +44,7 @@ internal class AgentModelRetry(
                         in TRANSIENT_STATUS -> 0L
                         else -> throw failure
                     }
+                    is EtaResponseFailure -> if (failure.issue == EtaDiagnosticsIssue.EmptyReply && retries == 0) 0L else throw failure
                     is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
                     else -> throw failure
                 }

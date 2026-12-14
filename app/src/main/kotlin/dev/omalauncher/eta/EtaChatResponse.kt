@@ -63,7 +63,7 @@ private fun chatResponse(json: String): JSONObject {
     val calls = AgentConversationCodec.parseToolCalls(source)
     require(source.isNull("tool_calls") || source.optJSONArray("tool_calls") != null) { "Invalid provider tool calls" }
     require(calls.isNotEmpty() || reason !in setOf("tool_calls", "tool_use")) { "Provider returned an incomplete tool-call batch" }
-    if (calls.isEmpty() && text.isBlank()) throw EtaResponseFailure(EtaDiagnosticsIssue.EmptyReply, "Provider returned an empty answer")
+    if (calls.isEmpty() && text.isBlank()) throw emptyChatReply(reason, refusal)
     val message = JSONObject().put("role", "assistant").put("content", text).put("finish_reason", reason)
     if (refusal) message.put("refusal", true)
     if (calls.isNotEmpty()) {

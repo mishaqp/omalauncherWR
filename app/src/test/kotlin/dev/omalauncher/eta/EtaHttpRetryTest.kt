@@ -84,6 +84,37 @@ class EtaHttpRetryTest {
         }
     }
 
+    @Test fun emptyResponseGetsOneRetryAndRefusalsOrTruncationNeverDo() = runBlocking {
+        for ((failure, count) in listOf(
+            emptyChatReply("stop", false) to 2, emptyChatReply("stop", true) to 1,
+            emptyChatReply("content_filter", false) to 1, emptyChatReply("max_tokens", false) to 1,
+            emptyChatReply("unknown", false) to 1,
+        )) {
+            var attempts = 0
+            val result = runCatching {
+                AgentModelRetry {}.complete(request = { attempts++; throw failure }, onText = {})
+            }.exceptionOrNull()
+            assertSame(failure, result)
+            assertEquals(count, attempts)
+        }
+    }
+
+    @Test fun droppedTransportAfterVisibleTextOrSummaryNeverReplaysTheRequest() = runBlocking {
+        for (summary in listOf(false, true)) {
+            var attempts = 0
+            val failure = java.io.EOFException()
+            val result = runCatching {
+                AgentModelRetry {}.complete(request = { emit ->
+                    attempts++
+                    if (!summary) emit("visible")
+                    throw failure
+                }, onText = {}, hasVisibleSummary = { summary })
+            }.exceptionOrNull()
+            assertSame(failure, result)
+            assertEquals(1, attempts)
+        }
+    }
+
     @Test fun cancellationDuringBackoffStopsTheNextRequest() = runBlocking {
         var attempts = 0
         val waiting = CompletableDeferred<Unit>()

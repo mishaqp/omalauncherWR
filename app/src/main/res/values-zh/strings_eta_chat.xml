@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">启动器将在添加副本前请求确认。请检查命令和依赖项。外部文件不会复制。</string>
     <string name="eta_project_memory_add_home">添加当前主屏幕样式</string>
     <string name="eta_project_memory_home_present">笔记中已有当前主屏幕样式。</string>
+    <string name="eta_chat_stream_lost">连接已中断。请先检查已完成的操作，再继续。</string>
+    <string name="eta_chat_incomplete_response">服务器回复为空或无效。请检查 API 地址和模型。</string>
+    <string name="eta_chat_large_response">回复过大。请让模型分成几个小步骤来完成任务。</string>
 </resources>

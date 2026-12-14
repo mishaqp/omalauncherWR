@@ -26,6 +26,16 @@ internal fun checkResponseSize(ok: Boolean) {
     if (!ok) throw EtaResponseFailure(EtaDiagnosticsIssue.OutputLimit, "Provider response exceeded its size limit")
 }
 
+internal fun emptyChatReply(reason: String?, refused: Boolean): EtaResponseFailure {
+    val issue = when {
+        refused || reason in setOf("refusal", "content_filter") -> EtaDiagnosticsIssue.ProviderRejected
+        reason in setOf("length", "max_tokens", "max_output_tokens") -> EtaDiagnosticsIssue.OutputLimit
+        reason == null || reason in setOf("stop", "end_turn", "completed") -> EtaDiagnosticsIssue.EmptyReply
+        else -> EtaDiagnosticsIssue.Protocol
+    }
+    return EtaResponseFailure(issue, "Provider returned an empty answer")
+}
+
 private const val EVENT_LIMIT = 1_048_576
 
 private class LimitedStream(stream: InputStream, private val limit: Int) : FilterInputStream(stream) {
@@ -130,12 +140,14 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
         if (!delta.isNull("refusal")) {
             refused = true
             (delta.opt("refusal") as? String)?.takeIf(String::isNotEmpty)?.let {
+                account(it)
                 refusalText.append(it)
                 checkResponseSize(refusalText.length <= 64 * 1024)
                 etaProviderProgress()
             }
         }
         (delta.opt("content") as? String)?.takeIf(String::isNotEmpty)?.let {
+            account(it)
             content.append(it)
             checkResponseSize(content.length <= 64 * 1024)
             onText(it)
@@ -160,6 +172,7 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
             val call = toolCalls.getOrPut(index) { StreamingToolCall() }
             if (!item.isNull("id")) {
                 val id = item.getString("id")
+                require(id.isNotBlank() && id.length <= 256) { "Invalid provider tool call ID" }
                 require(call.id == null || call.id == id) { "Provider changed a tool call ID" }
                 call.id = id
             }
@@ -187,8 +200,7 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
         onText(refusalText.toString())
     }
     if (toolCalls.isEmpty() && content.isBlank()) {
-        val issue = if (finishReason == "length") EtaDiagnosticsIssue.OutputLimit else EtaDiagnosticsIssue.EmptyReply
-        throw EtaResponseFailure(issue, "Provider returned an empty answer")
+        throw emptyChatReply(finishReason, refused)
     }
     return JSONObject().put("role", "assistant").put("content", content.toString())
         .put("finish_reason", finishReason ?: if (toolCalls.isEmpty()) "stop" else "unknown").also { message ->

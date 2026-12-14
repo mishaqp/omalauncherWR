@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">پیش از افزودن کپی، راه‌انداز تأیید می‌خواهد. دستورها و وابستگی‌ها را بررسی کنید. فایل‌های جانبی کپی نمی‌شوند.</string>
     <string name="eta_project_memory_add_home">افزودن ظاهر فعلی صفحهٔ اصلی</string>
     <string name="eta_project_memory_home_present">ظاهر فعلی صفحهٔ اصلی از قبل در یادداشت‌هایت هست.</string>
+    <string name="eta_chat_stream_lost">ارتباط قطع شد. پیش از ادامه، کارهای انجام‌شده را بررسی کنید.</string>
+    <string name="eta_chat_incomplete_response">پاسخ سرور خالی یا نامعتبر است. نشانی API و مدل را بررسی کنید.</string>
+    <string name="eta_chat_large_response">پاسخ بیش از حد بزرگ بود. از مدل بخواهید کار را به مراحل کوچک‌تر تقسیم کند.</string>
 </resources>

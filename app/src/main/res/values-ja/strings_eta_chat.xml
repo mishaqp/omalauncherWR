@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">ランチャーでコピーの追加を確認します。コマンドと依存関係を確認してください。外部ファイルはコピーされません。</string>
     <string name="eta_project_memory_add_home">現在のホーム画面のデザインを追加</string>
     <string name="eta_project_memory_home_present">現在のホーム画面のデザインはすでにメモにあります。</string>
+    <string name="eta_chat_stream_lost">接続が切れました。続行する前に完了した操作を確認してください。</string>
+    <string name="eta_chat_incomplete_response">サーバーの応答が空か無効です。API アドレスとモデルを確認してください。</string>
+    <string name="eta_chat_large_response">応答が大きすぎます。作業を細かく分けるようモデルに依頼してください。</string>
 </resources>

@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">Başlatıcı kopya eklemeden önce onay ister. Komutları ve bağımlılıkları kontrol edin. Harici dosyalar kopyalanmaz.</string>
     <string name="eta_project_memory_add_home">Mevcut ana ekran görünümünü ekle</string>
     <string name="eta_project_memory_home_present">Mevcut ana ekran görünümü zaten notlarında var.</string>
+    <string name="eta_chat_stream_lost">Bağlantı kesildi. Devam etmeden önce tamamlanan işlemleri kontrol edin.</string>
+    <string name="eta_chat_incomplete_response">Sunucu boş veya geçersiz bir yanıt döndürdü. API adresini ve modeli kontrol edin.</string>
+    <string name="eta_chat_large_response">Yanıt çok büyük. Modelden işi daha küçük adımlara bölmesini isteyin.</string>
 </resources>

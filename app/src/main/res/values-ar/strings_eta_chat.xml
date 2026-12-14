@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">يطلب المشغّل التأكيد قبل إضافة نسخة. تحقق من الأوامر والتبعيات. لا تُنسخ ملفات الموارد المنفصلة.</string>
     <string name="eta_project_memory_add_home">إضافة مظهر الشاشة الرئيسية الحالي</string>
     <string name="eta_project_memory_home_present">مظهر الشاشة الرئيسية الحالي موجود في ملاحظاتك بالفعل.</string>
+    <string name="eta_chat_stream_lost">انقطع الاتصال. راجع الإجراءات المنفذة قبل المتابعة.</string>
+    <string name="eta_chat_incomplete_response">رد الخادم فارغ أو غير صالح. تحقق من عنوان API والنموذج.</string>
+    <string name="eta_chat_large_response">الرد كبير جدًا. اطلب من النموذج تقسيم العمل إلى خطوات أصغر.</string>
 </resources>

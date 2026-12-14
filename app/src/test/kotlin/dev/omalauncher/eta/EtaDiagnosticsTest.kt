@@ -17,6 +17,21 @@ class EtaDiagnosticsTest {
     private val request = EtaRunTelemetry(began = 1_000, image = EtaImageDelivery.Sending,
         summary = "private prompt at /home/person/incoming/file")
 
+    @Test fun apiRetriesAndFailureTypesSurviveTheExportWithoutPrivateData() {
+        val timing = request.progress(EtaEvent.Progress(3, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.StreamInterrupted), 1_200)
+        for (api in listOf(EtaProviderId.DEEPSEEK, EtaProviderId.CUSTOM)) {
+            val run = EtaDiagnosticRun.capture("1.20.0-oml.44", 174, 37, null, api,
+                timing.copy(ended = 2_500, outcome = EtaRunOutcome.Failed), EtaDiagnosticsIssue.OutputLimit)
+            val json = JSONObject(unpack(EtaDiagnosticExport(run, emptyList())).getValue("last-run.json"))
+            val decoded = checkNotNull(EtaDiagnosticRun.decode(json))
+            assertEquals(api, decoded.api)
+            assertEquals(EtaDiagnosticsIssue.OutputLimit, decoded.issue)
+            assertEquals(1, decoded.retryCount)
+            assertEquals(EtaDiagnosticsIssue.StreamInterrupted, decoded.retryIssue)
+            assertFalse(json.toString().contains("private"))
+        }
+    }
+
     @Test fun accessMetadataIsAllowlistedAndOlderRunsStayUnknown() {
         val raw = report(request.copy(cliLaunch = EtaConsoleLaunch(3, 5, warm = false, fallback = false))).json()
         assertFalse(raw.has("cli_environment"))

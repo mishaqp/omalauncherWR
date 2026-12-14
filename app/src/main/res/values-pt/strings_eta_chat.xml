@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">O lançador pede confirmação antes de adicionar uma cópia. Confira os comandos e dependências. Arquivos externos não são copiados.</string>
     <string name="eta_project_memory_add_home">Adicionar o visual atual da tela inicial</string>
     <string name="eta_project_memory_home_present">O visual atual da tela inicial já está nas suas notas.</string>
+    <string name="eta_chat_stream_lost">A conexão caiu. Verifique as ações concluídas antes de continuar.</string>
+    <string name="eta_chat_incomplete_response">O servidor enviou uma resposta vazia ou inválida. Verifique o endereço da API e o modelo.</string>
+    <string name="eta_chat_large_response">A resposta era grande demais. Peça ao modelo para dividir o trabalho em etapas menores.</string>
 </resources>

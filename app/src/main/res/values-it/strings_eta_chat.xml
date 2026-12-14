@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">Il launcher chiede conferma prima di aggiungere una copia. Verifica comandi e dipendenze. I file esterni non vengono copiati.</string>
     <string name="eta_project_memory_add_home">Aggiungi lo stile attuale della schermata Home</string>
     <string name="eta_project_memory_home_present">Lo stile attuale della schermata Home è già nelle tue note.</string>
+    <string name="eta_chat_stream_lost">Connessione interrotta. Verifica le azioni completate prima di continuare.</string>
+    <string name="eta_chat_incomplete_response">Risposta del server vuota o non valida. Controlla l’indirizzo API e il modello.</string>
+    <string name="eta_chat_large_response">Risposta troppo lunga. Chiedi al modello di suddividere il lavoro in passaggi più brevi.</string>
 </resources>

@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">Launcher poprosi o potwierdzenie przed dodaniem kopii. Sprawdź polecenia i zależności. Osobne pliki zasobów nie zostaną skopiowane.</string>
     <string name="eta_project_memory_add_home">Dodaj obecny wygląd ekranu głównego</string>
     <string name="eta_project_memory_home_present">Obecny wygląd ekranu głównego jest już w notatkach.</string>
+    <string name="eta_chat_stream_lost">Połączenie zostało przerwane. Przed kontynuacją sprawdź wykonane czynności.</string>
+    <string name="eta_chat_incomplete_response">Serwer zwrócił pustą lub nieprawidłową odpowiedź. Sprawdź adres API i model.</string>
+    <string name="eta_chat_large_response">Odpowiedź była za duża. Poproś model o podzielenie pracy na mniejsze kroki.</string>
 </resources>

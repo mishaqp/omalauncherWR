@@ -430,4 +430,7 @@
     <string name="eta_screen_gallery_review_note">Лаунчер попросить підтвердити додавання копії. Перевірте команди й залежності. Зовнішні файли не копіюються.</string>
     <string name="eta_project_memory_add_home">Додати поточне оформлення</string>
     <string name="eta_project_memory_home_present">Поточне оформлення вже є в нотатках.</string>
+    <string name="eta_chat_stream_lost">Зв’язок перервався. Перед продовженням перевірте виконані дії.</string>
+    <string name="eta_chat_incomplete_response">Сервер надіслав порожню або некоректну відповідь. Перевірте адресу API й модель.</string>
+    <string name="eta_chat_large_response">Відповідь завелика. Попросіть модель розбити роботу на менші кроки.</string>
 </resources>

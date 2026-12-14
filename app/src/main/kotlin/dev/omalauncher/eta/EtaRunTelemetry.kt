@@ -42,7 +42,17 @@ internal data class EtaRunTelemetry(
     val trace: EtaTraceSnapshot? = null,
     val sessionTag: String? = null,
     val access: EtaAccessGrant? = null,
-)
+    val apiRetry: Int = 0,
+) {
+    fun progress(event: EtaEvent.Progress, now: Long) = copy(
+        round = event.round, phase = event.phase, toolCount = event.toolCount,
+        apiRetry = if (event.retry == null) 0 else apiRetry + 1,
+        retryCount = retryCount + if (event.retry == null) 0 else 1,
+        retryIssue = event.retry ?: retryIssue,
+        firstReply = if (event.phase == EtaPhase.FirstText) firstReply ?: now else firstReply,
+        summary = if (event.round != round && event.phase == EtaPhase.Requesting) "" else summary,
+    )
+}
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
     fun millisAt(now: Long): Long = elapsedMillis + (activeSince?.let { (now - it).coerceAtLeast(0) } ?: 0L)
