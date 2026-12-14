@@ -17,7 +17,8 @@ class HomeGridDensityTest {
         assertEquals(11, grid.rows)
         assertEquals(368f / 6, grid.cellW, 0.001f)
         assertEquals(728f / 11, grid.cellH, 0.001f)
-        assertEquals(8, grid.gap)
+        assertEquals(8, grid.gapX)
+        assertEquals(8, grid.gapY)
         assertEquals(11, Grid(660, 360, 8, none, 6, turned = true, portraitRows = grid.rows).rows)
         assertEquals(14, Grid(660, 360, 8, none, 6, turned = true, portraitRows = grid.rows, requestedRows = 14).rows)
     }
@@ -93,8 +94,10 @@ class HomeGridDensityTest {
         val pad = GridPad(48, 48, 48, 48)
         for (turned in listOf(false, true)) {
             val grid = Grid(320, 500, 24, pad, 12, turned = turned, requestedRows = 20)
-            assertTrue(grid.gap in 1 until 24)
-            assertEquals(grid.gap, grid.widgetGrid.gap)
+            assertTrue(grid.gapX in 1 until 24)
+            assertEquals(grid.gapX, grid.gapY)
+            assertEquals(grid.gapX, grid.widgetGrid.gapX)
+            assertEquals(grid.gapY, grid.widgetGrid.gapY)
             assertEquals(grid.cellW, grid.widgetGrid.cellW, 0f)
             assertEquals(grid.cellH, grid.widgetGrid.cellH, 0f)
             val last = grid.rect(Cell(11, 19, 1, 1))

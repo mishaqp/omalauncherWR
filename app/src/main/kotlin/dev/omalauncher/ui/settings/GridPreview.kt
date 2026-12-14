@@ -49,6 +49,8 @@ import dev.omalauncher.ui.MonoLtr
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.home.Grid
+import dev.omalauncher.ui.home.GridBounds
 import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.HomeFile
@@ -89,9 +91,13 @@ internal fun GridPreview(
     before: HomeLayout, after: HomeLayout, rows: Int, label: (Tile) -> String,
     beforeIds: List<Int> = HomeFile.numbers(before.pages),
     afterIds: List<Int> = HomeFile.numbers(after.pages),
+    bounds: GridBounds? = null,
 ) {
     val pages = remember(after, afterIds) { after.numberedGrids(afterIds) }
     if (pages.isEmpty() || rows < 1 || after.columns < 1) return
+    val grid = remember(bounds, after.columns, rows) {
+        bounds?.takeIf { it.gapX != null || it.gapY != null }?.grid(after.columns, rows, 0)
+    }
     val previous = remember(before, beforeIds) {
         buildMap {
             for (page in before.numberedGrids(beforeIds)) {
@@ -132,7 +138,7 @@ internal fun GridPreview(
                     value = { "${it * ROWS_PER_VIEW + 1}–${minOf((it + 1) * ROWS_PER_VIEW, rows)} / $rows" },
                 ) { section = it }
             }
-            PreviewCells(visible, after.columns, count, start, choice, label) { choice = it }
+            PreviewCells(visible, after.columns, count, start, choice, grid, label) { choice = it }
             val item = visible.getOrNull(choice)
             if (item != null) {
                 BasicText(label(item.tile), style = Mono.copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -172,7 +178,7 @@ private fun PreviewPager(
 
 @Composable
 private fun PreviewCells(
-    items: List<GridItem>, columns: Int, rows: Int, start: Int, choice: Int, label: (Tile) -> String, choose: (Int) -> Unit,
+    items: List<GridItem>, columns: Int, rows: Int, start: Int, choice: Int, grid: Grid?, label: (Tile) -> String, choose: (Int) -> Unit,
 ) {
     BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
         val density = LocalDensity.current
@@ -180,15 +186,18 @@ private fun PreviewCells(
         val line = with(density) { TextSize.Small.toDp() * 1.3f }
         val stepX = maxWidth / columns
         val stepY = minOf(stepX, 36.dp, window * .42f / rows).coerceAtLeast(14.dp)
+        val insetX = if (grid == null) 1.dp else stepX * (if (grid.turned) grid.gapY / grid.cellH else grid.gapX / grid.cellW) / 2
+        val insetY = if (grid == null) 1.dp else stepY * (if (grid.turned) grid.gapX / grid.cellW else grid.gapY / grid.cellH) / 2
         val empty = Palette.foreground.copy(alpha = .12f)
         Box(
             Modifier.fillMaxWidth().height(stepY * rows).drawBehind {
                 val w = size.width / columns
                 val h = size.height / rows
-                val gap = 1.dp.toPx()
-                if (w > gap * 2 && h > gap * 2) {
+                val dx = insetX.toPx()
+                val dy = insetY.toPx()
+                if (w > dx * 2 && h > dy * 2) {
                     for (y in 0 until rows) for (x in 0 until columns) {
-                        drawRoundRect(empty, Offset(x * w + gap, y * h + gap), Size(w - gap * 2, h - gap * 2), CornerRadius(3.dp.toPx()))
+                        drawRoundRect(empty, Offset(x * w + dx, y * h + dy), Size(w - dx * 2, h - dy * 2), CornerRadius(3.dp.toPx()))
                     }
                 }
             },
@@ -206,18 +215,18 @@ private fun PreviewCells(
                 }
                 val active = index == choice
                 Box(
-                    Modifier.offset(stepX * cell.x, stepY * y).size(width, height).padding(1.dp)
+                    Modifier.offset(stepX * cell.x, stepY * y).size(width, height).padding(insetX, insetY)
                         .frame(if (active) 2.dp else 1.dp, color.copy(alpha = if (active || item.changed) 1f else .5f),
                             color.copy(alpha = if (active) .26f else .1f), radius = 5.dp)
                         .clickable(role = Role.Button) { choose(index) }
                         .semantics { selected = active; contentDescription = "$title · ${item.detail}" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (height >= line + 4.dp && width >= line + 6.dp) {
+                    if (height - insetY * 2 >= line + 2.dp && width - insetX * 2 >= line + 4.dp) {
                         BasicText(
                             title, Modifier.padding(horizontal = 3.dp).clearAndSetSemantics {},
                             style = Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center),
-                            maxLines = if (height >= line * 2 + 4.dp) 2 else 1, overflow = TextOverflow.Ellipsis,
+                            maxLines = if (height - insetY * 2 >= line * 2 + 2.dp) 2 else 1, overflow = TextOverflow.Ellipsis,
                         )
                     } else Box(Modifier.size(5.dp).background(color))
                 }

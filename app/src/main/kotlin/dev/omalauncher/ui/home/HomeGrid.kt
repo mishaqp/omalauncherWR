@@ -99,6 +99,16 @@ internal fun WidgetDimensions.minimumRowPixels(turned: Boolean): Int =
     if (turned) minResizeWidth.takeIf { horizontal && it > 0 } ?: width
     else minResizeHeight.takeIf { vertical && it > 0 } ?: height
 
+private fun widgetGap(requested: Int, extent: Int, count: Int, limits: List<Pair<Int, Int>>): Int {
+    var gap = requested
+    for ((span, pixels) in limits) {
+        if (span !in 1 until count || pixels <= 0) continue
+        val room = extent.toLong() * span - pixels.toLong() * count
+        gap = minOf(gap.toLong(), room.coerceAtLeast(0L) / (count - span)).toInt()
+    }
+    return gap
+}
+
 @Immutable
 internal class Grid(
     val width: Int,
@@ -112,7 +122,10 @@ internal class Grid(
     val per: Int = 1,
     requestedRows: Int = 0,
     minCell: Int = 16,
-    rowMinimums: List<Pair<Int, Int>> = emptyList(),
+    private val rowMinimums: List<Pair<Int, Int>> = emptyList(),
+    private val requestedGapX: Int? = null,
+    private val requestedGapY: Int? = null,
+    private val columnMinimums: List<Pair<Int, Int>> = emptyList(),
 ) {
     private val across = (width - pad.left - pad.right).coerceAtLeast(1)
     private val down = (height - pad.top - pad.bottom).coerceAtLeast(1)
@@ -122,9 +135,18 @@ internal class Grid(
             turned -> portraitRows ?: squareRows(down + requestedGap, across + requestedGap, cols)
             else -> squareRows(across + requestedGap, down + requestedGap, cols)
         }
-    private fun gapFor(count: Int, requested: Int, min: Int) = minOf(
-        requested, gridGapLimit(across, if (turned) count else cols, min), gridGapLimit(down, if (turned) cols else count, min),
-    )
+    private fun gapsFor(count: Int, requested: Int, min: Int): IntSize {
+        val xLimit = gridGapLimit(across, if (turned) count else cols, min)
+        val yLimit = gridGapLimit(down, if (turned) cols else count, min)
+        val inherited = minOf(requested, xLimit, yLimit)
+        val x = requestedGapX?.let {
+            widgetGap(minOf(it, xLimit), across, if (turned) count else cols, if (turned) rowMinimums else columnMinimums)
+        }
+        val y = requestedGapY?.let {
+            widgetGap(minOf(it, yLimit), down, if (turned) cols else count, if (turned) columnMinimums else rowMinimums)
+        }
+        return IntSize(x ?: inherited, y ?: inherited)
+    }
 
     val rows = when {
         requestedRows == 0 || preferredRows <= used || rowMinimums.isEmpty() -> maxOf(used, preferredRows)
@@ -132,7 +154,8 @@ internal class Grid(
             val floor = maxOf(used, Style.ROWS.range.first)
             val extent = if (turned) across else down
             (preferredRows downTo floor).firstOrNull { count ->
-                val spacing = gapFor(count, requestedGap, minCell)
+                val gaps = gapsFor(count, requestedGap, minCell)
+                val spacing = if (turned) gaps.width else gaps.height
                 rowMinimums.all { (span, pixels) ->
                     (extent.toLong() + spacing) * span >= (pixels.toLong() + spacing) * count
                 }
@@ -141,10 +164,12 @@ internal class Grid(
     }
     private val horizontal = if (turned) rows else cols
     private val vertical = if (turned) cols else rows
-    val gap = gapFor(rows, requestedGap, minCell)
-    val cellW = (across + gap) / horizontal.toFloat()
-    val cellH = (down + gap) / vertical.toFloat()
-    val widgetGrid = WidgetGrid(cols, rows, cellW, cellH, gap, turned)
+    private val gaps = gapsFor(rows, requestedGap, minCell)
+    val gapX get() = gaps.width
+    val gapY get() = gaps.height
+    val cellW = (across + gapX) / horizontal.toFloat()
+    val cellH = (down + gapY) / vertical.toFloat()
+    val widgetGrid = WidgetGrid(cols, rows, cellW, cellH, gapX, turned, gapY)
 
     fun rect(c: Cell) =
         if (turned) {
@@ -166,8 +191,8 @@ internal class Grid(
     ) = IntRect(
         (pad.left + x0 * cellW).roundToInt(),
         (pad.top + y0 * cellH).roundToInt(),
-        (pad.left + x1 * cellW - gap).roundToInt(),
-        (pad.top + y1 * cellH - gap).roundToInt(),
+        (pad.left + x1 * cellW - gapX).roundToInt(),
+        (pad.top + y1 * cellH - gapY).roundToInt(),
     )
 
     fun fit(
@@ -179,14 +204,15 @@ internal class Grid(
         return Cell(c.x.coerceIn(0, cols - w), c.y.coerceIn(0, rows - h), w, h)
     }
 
-    fun colLine(p: Offset) = (if (turned) line(p.y, pad.top, cellH) else line(p.x, pad.left, cellW)).coerceIn(0, cols)
+    fun colLine(p: Offset) = (if (turned) line(p.y, pad.top, cellH, gapY) else line(p.x, pad.left, cellW, gapX)).coerceIn(0, cols)
 
-    fun rowLine(p: Offset) = (if (turned) line(p.x, pad.left, cellW) else line(p.y, pad.top, cellH)).coerceIn(0, rows)
+    fun rowLine(p: Offset) = (if (turned) line(p.x, pad.left, cellW, gapX) else line(p.y, pad.top, cellH, gapY)).coerceIn(0, rows)
 
     private fun line(
         px: Float,
         start: Int,
         cell: Float,
+        gap: Int,
     ) = ((px - start + gap / 2f) / cell).roundToInt()
 
     fun side(p: Offset) = (p.x / width).toInt().coerceIn(0, per - 1)
@@ -379,6 +405,8 @@ internal fun HomeGrid(
         val height = constraints.maxHeight
         val width = constraints.maxWidth / per
         val gap = with(density) { HomeGap.roundToPx() }
+        val gapX = with(density) { LauncherStyle.style[Style.GRID_GAP_X].takeIf { it >= 0 }?.dp?.roundToPx() }
+        val gapY = with(density) { LauncherStyle.style[Style.GRID_GAP_Y].takeIf { it >= 0 }?.dp?.roundToPx() }
         val minCell = with(density) { 16.dp.roundToPx() }
         val extra = with(density) { room.roundToPx() }
         val outer = with(density) { EdgeGap.roundToPx() }
@@ -398,34 +426,45 @@ internal fun HomeGrid(
         }
         val cols = layout.columns
         val requestedRows = if (layout.screen.ownColumns) 0 else LauncherStyle.style[Style.ROWS]
-        val minimums by remember(layout, widgetState, turned, requestedRows) {
+        val rowGap = if (turned) gapX else gapY
+        val colGap = if (turned) gapY else gapX
+        val minimums by remember(layout, widgetState, turned, requestedRows, rowGap) {
             derivedStateOf {
-                if (requestedRows == 0) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
+                if (requestedRows == 0 && rowGap == null) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
                     val span = layout.cell(key)?.h ?: return@mapNotNull null
                     widgetState.widgetSizes[key]?.let { span to it.minimumRowPixels(turned) }
                 }
             }
         }
+        val colMinimums by remember(layout, widgetState, turned, colGap) {
+            derivedStateOf {
+                if (colGap == null) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
+                    val span = layout.cell(key)?.w ?: return@mapNotNull null
+                    widgetState.widgetSizes[key]?.let { span to it.minimumRowPixels(!turned) }
+                }
+            }
+        }
         val grid =
-            remember(width, height, gap, pad, cols, turned, windowSize, used, per, requestedRows, minCell, minimums) {
+            remember(width, height, gap, gapX, gapY, pad, cols, turned, windowSize, used, per, requestedRows, minCell, minimums, colMinimums) {
                 val portrait = if (turned && requestedRows == 0) layout.portraitRows(windowSize) else null
-                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell, minimums)
+                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell, minimums, gapX, gapY, colMinimums)
             }
         val wide =
             remember(grid, constraints.maxWidth) {
-                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows, minCell = minCell)
+                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows,
+                    minCell = minCell, requestedGapX = gapX, requestedGapY = gapY)
             }
         if (!turned && requestedRows == 0) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
         SideEffect {
             onMeasured(
                 GridBounds(width - pad.left - pad.right, height - pad.top - pad.bottom, gap, minCell, turned,
-                    if (turned) layout.portraitRows(windowSize) else null),
+                    if (turned) layout.portraitRows(windowSize) else null, gapX, gapY,
+                    gapX?.let { grid.gapX }, gapY?.let { grid.gapY }),
                 grid.cols, grid.rows,
             )
             widgetState.widgetGrid = grid.widgetGrid
-            layout.geometry = Triple(grid.cellW, grid.cellH, grid.gap)
+            layout.geometry = grid.widgetGrid
             layout.pageSize = wide.width to wide.height
-            layout.turned = turned
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
@@ -461,7 +500,9 @@ internal fun HomeGrid(
             arrange.folder,
             motionOff,
             find = { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } },
-            geometry = { folder -> FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, grid.gap, folder.apps.size, density, pad) },
+            geometry = { folder ->
+                FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, grid.gapX, folder.apps.size, density, pad, grid.gapY)
+            },
         )
         val currentSheet by rememberUpdatedState(sheet)
         Box(
@@ -1041,7 +1082,7 @@ private fun TiledPage(
                     val below = r.bottom + barGap
                     return when {
                         above >= grid.pad.top -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), above)
-                        below + size.height <= grid.height - grid.pad.bottom + grid.gap -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), below)
+                        below + size.height <= grid.height - grid.pad.bottom + grid.gapY -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), below)
                         else -> IntOffset(r.center.x - size.width / 2, r.top + inset)
                     }
                 }

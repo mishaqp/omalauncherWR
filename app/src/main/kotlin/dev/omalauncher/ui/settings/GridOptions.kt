@@ -228,7 +228,7 @@ private fun GridResult(runtime: Runtime, before: GridSnapshot, result: GridPlan)
     }
     BasicText("${after.columns} × $rows", style = Mono.copy(color = Palette.accent))
     GridPreview(before.screens.getValue(screen), after, rows, labels,
-        before.pageIds.getValue(screen), result.after.pageIds.getValue(screen))
+        before.pageIds.getValue(screen), result.after.pageIds.getValue(screen), runtime.measuredGrids[screen]?.bounds)
     BasicText(stringResource(R.string.grid_reflow_counts, result.moved, result.resized, result.addedPages),
         style = Mono.copy(fontSize = TextSize.Small))
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import dev.omalauncher.appwidgets.WidgetGrid
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
 import org.json.JSONObject
@@ -444,24 +445,20 @@ class WidgetLayout(
         save()
     }
 
-    @Volatile var geometry: Triple<Float, Float, Int>? = null
+    @Volatile internal var geometry: WidgetGrid? = null
 
     @Volatile var pageSize: Pair<Int, Int>? = null
 
-    @Volatile var turned = false
+    val turned get() = geometry?.turned == true
 
     fun tilePx(
         cells: Pair<Int, Int>,
         metrics: android.util.DisplayMetrics,
     ): Pair<Int, Int> {
-        val (cellW, cellH, gap) =
-            geometry ?: run {
-                val gap = Math.round(6 * metrics.density)
-                val cell = (metrics.widthPixels - gap) / columns.toFloat()
-                Triple(cell, cell, gap)
-            }
-        val (across, down) = if (turned) cells.second to cells.first else cells
-        return (across * cellW).toInt() - gap to (down * cellH).toInt() - gap
+        geometry?.let { return it.tilePx(cells) }
+        val gap = Math.round(6 * metrics.density)
+        val cell = (metrics.widthPixels - gap) / columns.toFloat()
+        return (cells.first * cell).toInt() - gap to (cells.second * cell).toInt() - gap
     }
 
     fun pagePx(metrics: android.util.DisplayMetrics) = pageSize ?: (metrics.widthPixels to (metrics.heightPixels * 0.8f).toInt())

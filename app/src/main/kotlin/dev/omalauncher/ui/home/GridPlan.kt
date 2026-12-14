@@ -25,10 +25,17 @@ internal data class GridBounds(
     val minCell: Int,
     val turned: Boolean,
     val portraitRows: Int?,
+    val gapX: Int? = null,
+    val gapY: Int? = null,
+    val liveGapX: Int? = null,
+    val liveGapY: Int? = null,
 ) {
+    fun liveGrid(columns: Int, rows: Int) =
+        copy(gapX = liveGapX ?: gapX, gapY = liveGapY ?: gapY).grid(columns, rows, 0)
+
     fun grid(columns: Int, rows: Int, used: Int, minimums: List<Pair<Int, Int>> = emptyList()) = Grid(
         width, height, gap, GridPad(0, 0, 0, 0), columns, turned, portraitRows,
-        used = used, requestedRows = rows, minCell = minCell, rowMinimums = minimums,
+        used = used, requestedRows = rows, minCell = minCell, rowMinimums = minimums, requestedGapX = gapX, requestedGapY = gapY,
     )
 
     fun actualRows(layout: HomeLayout, rows: Int, dimensions: Map<String, WidgetDimensions>): Int {

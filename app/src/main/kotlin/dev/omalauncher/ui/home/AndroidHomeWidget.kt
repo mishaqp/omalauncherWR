@@ -80,7 +80,10 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
     if (!engine.loaded || !engine.home.ready || grid == null || grid.columns != engine.layout.columns) return
     if (state.backingUp || engine.home.errors.isNotEmpty()) return
     val keys = engine.androidWidgetKeys
-    if (keys.isNotEmpty() && !engine.layout.screen.ownColumns && LauncherStyle.style[Style.ROWS] != 0) {
+    val needsDimensions = with(LauncherStyle.style) {
+        this[Style.GRID_GAP_X] >= 0 || this[Style.GRID_GAP_Y] >= 0 || (!engine.layout.screen.ownColumns && this[Style.ROWS] != 0)
+    }
+    if (keys.isNotEmpty() && needsDimensions) {
         LaunchedEffect(host, host.generation, keys) {
             for (item in engine.layout.androidItems(engine.layout.screen)) {
                 if (item.key !in state.widgetSizes) {

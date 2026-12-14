@@ -3,6 +3,7 @@ package dev.omalauncher.appwidgets
 import dev.omalauncher.widgets.Cell
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 internal enum class DragAxis { Pending, Horizontal, Vertical }
 
@@ -56,21 +57,33 @@ internal data class WidgetGrid(
     val rows: Int,
     val cellW: Float,
     val cellH: Float,
-    val gap: Int,
+    val gapX: Int,
     val turned: Boolean,
+    val gapY: Int = gapX,
 ) {
+    private val horizontal = if (turned) rows else columns
+    private val vertical = if (turned) columns else rows
+    private val across = (horizontal * cellW).roundToInt()
+    private val down = (vertical * cellH).roundToInt()
+
+    fun tilePx(cells: Pair<Int, Int>): Pair<Int, Int> {
+        val (w, h) = if (turned) cells.second to cells.first else cells
+        return (w.toLong() * across / horizontal).toInt() - gapX to (h.toLong() * down / vertical).toInt() - gapY
+    }
+
     fun fit(info: WidgetDimensions): WidgetSpans? {
-        fun span(pixels: Int, step: Float) = ceil((pixels.toDouble() + gap) / step).toInt().coerceAtLeast(1)
-        fun axis(count: Int, step: Float, px: Int, target: Int, low: Int, high: Int, canResize: Boolean): Triple<Int, Int, Int>? {
-            if (step <= 0 || count <= 0) return null
-            val min = span(if (canResize && low > 0) low else px, step)
+        fun axis(count: Int, extent: Int, gap: Int, px: Int, target: Int, low: Int, high: Int, canResize: Boolean): Triple<Int, Int, Int>? {
+            if (extent <= 0 || count <= 0) return null
+            fun cells(pixels: Int) = (pixels.toDouble() + gap) * count / extent
+            fun span(pixels: Int) = ceil(cells(pixels)).toInt().coerceAtLeast(1)
+            val min = span(if (canResize && low > 0) low else px)
             if (min > count) return null
-            val max = if (canResize && high > 0) ((high.toDouble() + gap) / step).toInt().coerceIn(min, count) else count
-            val preferred = (if (target > 0) target else span(px, step)).coerceIn(min, max)
+            val max = if (canResize && high > 0) cells(high).toInt().coerceIn(min, count) else count
+            val preferred = (if (target > 0) target else span(px)).coerceIn(min, max)
             return if (canResize) Triple(min, preferred, max) else Triple(preferred, preferred, preferred)
         }
-        val w = axis(if (turned) rows else columns, cellW, info.width, info.targetWidth, info.minResizeWidth, info.maxResizeWidth, info.horizontal) ?: return null
-        val h = axis(if (turned) columns else rows, cellH, info.height, info.targetHeight, info.minResizeHeight, info.maxResizeHeight, info.vertical) ?: return null
+        val w = axis(horizontal, across, gapX, info.width, info.targetWidth, info.minResizeWidth, info.maxResizeWidth, info.horizontal) ?: return null
+        val h = axis(vertical, down, gapY, info.height, info.targetHeight, info.minResizeHeight, info.maxResizeHeight, info.vertical) ?: return null
         fun pair(width: Int, height: Int) = if (turned) height to width else width to height
         return WidgetSpans(pair(w.first, h.first), pair(w.second, h.second), pair(w.third, h.third))
     }
