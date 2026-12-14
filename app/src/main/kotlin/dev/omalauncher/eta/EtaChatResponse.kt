@@ -14,8 +14,23 @@ import org.json.JSONTokener
 private const val MAX_CHAT_RESPONSE = 1_048_576
 
 internal suspend fun readEtaChatResponse(stream: InputStream, contentType: String?, onText: suspend (String) -> Unit): JSONObject {
-    if (!contentType?.substringBefore(';')?.trim().equals("application/json", ignoreCase = true)) return readEtaTurn(stream, onText)
-    val bytes = stream.use { it.readUpTo(MAX_CHAT_RESPONSE + 1) }
+    val bytes = stream.buffered().use { input ->
+        input.mark(512)
+        var first = input.read()
+        if (first == 0xef && input.read() == 0xbb && input.read() == 0xbf) first = input.read()
+        var skipped = 0
+        while (first in 0..32 && skipped++ < 500) first = input.read()
+        input.reset()
+        val json = when (first) {
+            '{'.code -> true
+            ':'.code, 'd'.code, 'e'.code, 'i'.code, 'r'.code -> false
+            -1 -> throw java.io.EOFException("Provider stream was empty")
+            '<'.code -> throw EtaResponseFailure(EtaDiagnosticsIssue.Protocol, "Expected a chat response")
+            else -> contentType?.substringBefore(';')?.trim().equals("application/json", ignoreCase = true)
+        }
+        if (!json) return readEtaTurn(input, onText)
+        input.readUpTo(MAX_CHAT_RESPONSE + 1)
+    }
     currentCoroutineContext().ensureActive()
     checkResponseSize(bytes.size <= MAX_CHAT_RESPONSE)
     val message = try {

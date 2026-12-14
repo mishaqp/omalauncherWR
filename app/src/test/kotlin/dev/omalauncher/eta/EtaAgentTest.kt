@@ -441,6 +441,20 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun compatibleHostKeepsContextAfterTwentyThreeCallsAndADrop() = runBlocking {
+        val rounds = (1..23).map {
+            chunk(call("step-$it", "inspect_home", JSONObject().put("page", it).toString()), "tool_calls")
+        }
+        val interrupted = chunk(JSONObject().put("reasoning_content", "thinking"))
+        mock(rounds + interrupted + chunk(JSONObject().put("content", "Done"), "stop")) { agent, requests ->
+            val custom = config.copy(provider = EtaProviderId.CUSTOM, baseUrl = "https://example.invalid/v1")
+            assertEquals("Done", agent.run(custom, emptyList(), "Inspect", events::add))
+            assertEquals((1..23).toList(), seen.map { it.getInt("page") })
+            assertEquals(25, requests.size)
+            assertEquals(requests[23].toString(), requests[24].toString())
+        }
+    }
+
     @Test fun repeatedIdsNeverReplayACompletedAction() = runBlocking {
         mock(listOf(callRound, callRound)) { agent, requests ->
             val failure = runCatching { agent.run(config, emptyList(), "Inspect", events::add) }.exceptionOrNull()

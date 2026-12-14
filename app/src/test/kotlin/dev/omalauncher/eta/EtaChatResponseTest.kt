@@ -70,6 +70,21 @@ class EtaChatResponseTest {
         }
     }
 
+    @Test fun customHostsCanReturnJsonOrSseWithAnIncorrectMediaType() = runBlocking {
+        val body = "  " + response(JSONObject().put("content", "done"))
+        for (type in listOf(null, "text/plain", "text/event-stream")) {
+            val text = mutableListOf<String>()
+            val result = readEtaChatResponse(body.byteInputStream(), type) { text += it }
+            assertEquals("done", result.getString("content"))
+            assertEquals(listOf("done"), text)
+        }
+        val stream = """data: {"choices":[{"delta":{"content":"yes"},"finish_reason":"stop"}]}"""
+        assertEquals("yes", readEtaChatResponse(stream.byteInputStream(), "application/json") {}.getString("content"))
+        val failure = runCatching { readEtaChatResponse("<html>private".byteInputStream(), "text/html") {} }.exceptionOrNull()
+        assertEquals(EtaDiagnosticsIssue.Protocol, (failure as EtaResponseFailure).issue)
+        assertFalse(failure.message.orEmpty().contains("private"))
+    }
+
     @Test fun keepsTheStreamPathWhenTheMediaTypeIsMissingOrSse() = runBlocking {
         val stream = """data: {"choices":[{"delta":{"content":"yes"},"finish_reason":"stop"}]}"""
         for (contentType in listOf(null, "text/event-stream; charset=utf-8")) {
