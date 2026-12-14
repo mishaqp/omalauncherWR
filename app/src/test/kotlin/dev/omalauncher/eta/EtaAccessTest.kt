@@ -22,11 +22,8 @@ class EtaAccessTest {
         }
     }
 
-    @Test fun temporaryModesNeverLeakIntoSavedChatsOrRestoreAnOlderRootGrant() {
-        val permanent = base.copy(savedPolicy = EtaAccessMode.Android)
-        val restored = decodeEtaLocalChat(encodeEtaLocalChat(permanent))!!
-        assertEquals(EtaAccessGrant(), restored.savedAccess)
-        assertTrue(restored.restoreCliPermissions)
+    @Test fun temporaryModesClearAPreviouslySavedRootGrant() {
+        val permanent = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always).applyTo(base)
         for (scope in listOf(EtaAccessScope.Task, EtaAccessScope.Chat)) {
             for (mode in EtaAccessMode.entries) {
                 val local = EtaAccessGrant(mode, scope).applyTo(permanent)
@@ -55,13 +52,20 @@ class EtaAccessTest {
         assertFalse(arch.revokesBeforeSaving(arch))
     }
 
-    @Test fun androidRootCannotBeKeptAcrossTasksOrRestoredFromEarlierVersions() {
-        for (scope in EtaAccessScope.entries) {
+    @Test fun onlyExplicitPermanentRootSurvivesTasksAndReopening() {
+        val persistent = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)
+        assertTrue(persistent.validScope)
+        assertFalse(persistent.temporary)
+        assertEquals(persistent, persistent.afterTask().afterTask().afterLeaving())
+        for (scope in listOf(EtaAccessScope.Task, EtaAccessScope.Chat)) {
             val root = EtaAccessGrant(EtaAccessMode.Android, scope)
             assertEquals(EtaAccessGrant(), root.afterTask())
             assertEquals(EtaAccessGrant(), root.afterLeaving())
             assertEquals(EtaAccessGrant(), root.applyTo(base).savedAccess)
         }
+    }
+
+    @Test fun olderOrIncompleteRootGrantsNeverActivate() {
         for (agent in EtaConsoleAgent.entries) {
             val thread = if (agent == EtaConsoleAgent.OpenCode) "ses_123456789abcABCDEFGHIJKLMN" else other
             val data = JSONObject().put("agent", agent.bin).put("thread_id", thread)
@@ -71,7 +75,13 @@ class EtaAccessTest {
             assertTrue(local.restoreCliPermissions)
             assertEquals(thread, local.threadId)
             assertFalse(encodeEtaLocalChat(local).has("access_v1"))
-            assertFalse(encodeEtaLocalChat(local.copy(savedPolicy = EtaAccessMode.Android)).has("access_v1"))
+            for (badScope in listOf("Task", "Chat", "always", "", true)) {
+                data.getJSONObject("access_v1").put("scope", badScope)
+                assertEquals(EtaAccessGrant(), decodeEtaLocalChat(data)!!.savedAccess)
+            }
+            data.getJSONObject("access_v1").put("scope", "Always")
+            data.put("agent", EtaConsoleAgent.entries.first { it != agent }.bin)
+            assertThrows(IOException::class.java) { decodeEtaLocalChat(data) }
         }
     }
 
@@ -84,12 +94,12 @@ class EtaAccessTest {
 
     @Test fun permanentModesKeepTheirAgentAndCannotMigrateBetweenAgents() {
         for (agent in EtaConsoleAgent.entries) {
-            for (mode in EtaAccessMode.entries - EtaAccessMode.Default - EtaAccessMode.Android) {
+            for (mode in EtaAccessMode.entries - EtaAccessMode.Default) {
                 if (!mode.supportedBy(agent, nativeRoot = true)) continue
                 val grant = EtaAccessGrant(mode, EtaAccessScope.Always)
                 val json = encodeEtaLocalChat(grant.applyTo(EtaLocalChat(agent = agent)))
                 assertEquals(grant, decodeEtaLocalChat(json)!!.savedAccess)
-                if (mode == EtaAccessMode.Auto) {
+                if (mode == EtaAccessMode.Auto || mode.android) {
                     assertFalse(json.has("full_arch_access"))
                     json.put("agent", EtaConsoleAgent.entries.first { it != agent }.bin)
                     assertThrows(IOException::class.java) { decodeEtaLocalChat(json) }
@@ -121,6 +131,26 @@ class EtaAccessTest {
         store().setLocalAccess(chat, revision, EtaAccessGrant())
         assertEquals(base.copy(restoreCliPermissions = true), store().history(chat).localCodex)
         assertEquals(rows, store().history(chat).messages)
+    }
+
+    @Test fun persistentRootSurvivesAnotherTurnButNotRevocationOrANewChat() {
+        val text = mutableMapOf<String, String>()
+        fun store() = EtaConversationArchive("history.bin", { key, _ -> text[key] },
+            { key, value -> text[key] = value }, { text.remove(it) })
+        val rows = listOf(EtaMessage("user", "question"), EtaMessage("assistant", "reply"))
+        val revision = store().save(chat, null, rows, localCodex = base).revision
+        store().save(other, null, rows, localCodex = base)
+        val grant = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)
+        assertThrows(EtaHistoryConflict::class.java) { store().setLocalAccess(chat, revision, grant, EtaConsoleAgent.Qwen) }
+        store().setLocalAccess(chat, revision, grant, base.agent)
+        assertEquals(grant, store().history(chat).localCodex!!.savedAccess)
+        val next = store().save(chat, revision, rows + rows, localCodex = base).revision
+        val active = store().history(chat).localCodex!!
+        assertEquals(grant, active.savedAccess)
+        assertEquals(base, store().history(other).localCodex)
+        store().setLocalAccess(chat, next, EtaAccessGrant(), base.agent)
+        store().save(chat, next, rows + rows + rows, localCodex = active)
+        assertEquals(base.copy(restoreCliPermissions = true), store().history(chat).localCodex)
     }
 
     @Test fun journalKeepsBoundedMetadataSeparatelyPerChat() {

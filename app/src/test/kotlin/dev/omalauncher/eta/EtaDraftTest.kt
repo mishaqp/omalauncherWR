@@ -40,6 +40,19 @@ class EtaDraftTest {
     }
 
     @Test
+    fun persistentRootStaysInTheConfirmedDraftUntilRevoked() {
+        val files = Files()
+        val grant = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)
+        val local = EtaLocalChat(agent = EtaConsoleAgent.Qwen)
+        files.open().save(id, EtaDraft(localChat = grant.applyTo(local)))
+        val reopened = files.open().load(id)!!.localChat!!
+        assertEquals(grant, reopened.savedAccess)
+        assertNull(files.open().load(second))
+        files.open().save(id, EtaDraft(localChat = EtaAccessGrant().applyTo(reopened)))
+        assertEquals(EtaAccessGrant(), files.open().load(id)!!.localChat!!.savedAccess)
+    }
+
+    @Test
     fun reopenedDraftRestoresPendingFilesEditableSourceAndConsoleChoices() {
         val files = Files()
         val original = byteArrayOf(2, 4, 6, 8)

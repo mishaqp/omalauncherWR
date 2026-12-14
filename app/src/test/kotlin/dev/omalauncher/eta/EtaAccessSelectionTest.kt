@@ -6,15 +6,30 @@ import org.junit.Test
 class EtaAccessSelectionTest {
     private val saved = EtaAccessGrant(EtaAccessMode.Arch, EtaAccessScope.Always)
     private val once = EtaAccessGrant(EtaAccessMode.Android)
+    private val permanent = once.copy(scope = EtaAccessScope.Always)
 
     @Test fun canPreparePermissionsDuringATurnButOnlyConfirmWhenIdle() {
         val editing = EtaAccessSelection().select(EtaAccessMode.Android, EtaAccessGrant(), running = true)
         assertEquals(EtaAccessGrant(EtaAccessMode.Android), editing.pending)
         val chosen = editing.withScope(EtaAccessScope.Always)
         assertNull(chosen.confirmable(canChange = false))
-        assertEquals(once, chosen.confirmable(canChange = true))
+        assertEquals(permanent, chosen.confirmable(canChange = true))
         assertEquals(once, editing.withScope(EtaAccessScope.Chat).pending)
-        assertNull(EtaAccessSelection(once.copy(scope = EtaAccessScope.Always)).confirmable(true))
+        assertNull(EtaAccessSelection(once.copy(scope = EtaAccessScope.Chat)).confirmable(true))
+        assertEquals(once, chosen.withScope(EtaAccessScope.Task).confirmable(true))
+    }
+
+    @Test fun rootIsOnlyPermanentAfterSelectingAndConfirmingAlways() {
+        val choice = EtaAccessSelection().select(EtaAccessMode.Android, saved, running = false)
+        assertEquals(once, choice.pending)
+        val pending = choice.withScope(EtaAccessScope.Always)
+        assertFalse(pending.allowsSending)
+        assertNull(pending.confirmable(false))
+        assertEquals(permanent, pending.finish(error = 23).pending)
+        assertEquals(permanent, pending.confirmable(true))
+        assertEquals(permanent, pending.select(EtaAccessMode.Android, permanent, running = true).pending)
+        assertEquals(permanent, permanent.afterSaving(left = true, revoked = false))
+        assertEquals(EtaAccessGrant(), permanent.afterSaving(left = false, revoked = true))
     }
 
     @Test fun aFailedCheckKeepsTheChoiceAndDurationForAnExplicitRetry() {

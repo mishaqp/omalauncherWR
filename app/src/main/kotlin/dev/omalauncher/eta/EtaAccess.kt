@@ -21,10 +21,10 @@ internal data class EtaAccessGrant(
     val mode: EtaAccessMode = EtaAccessMode.Default,
     val scope: EtaAccessScope = EtaAccessScope.Task,
 ) {
-    val temporary get() = mode.android || scope != EtaAccessScope.Always && mode != EtaAccessMode.Default
-    val validScope get() = !mode.android || scope == EtaAccessScope.Task
+    val temporary get() = scope != EtaAccessScope.Always && mode != EtaAccessMode.Default
+    val validScope get() = !mode.android || scope != EtaAccessScope.Chat
 
-    fun afterTask() = if (mode.android || scope == EtaAccessScope.Task) EtaAccessGrant() else this
+    fun afterTask() = if (!validScope || scope == EtaAccessScope.Task) EtaAccessGrant() else this
     fun afterLeaving() = if (temporary) EtaAccessGrant() else this
 
     fun revokesBeforeSaving(next: EtaAccessGrant): Boolean = when {
@@ -49,7 +49,6 @@ internal data class EtaAccessGrant(
 
 internal val EtaLocalChat.savedAccess: EtaAccessGrant
     get() = when {
-        savedPolicy == EtaAccessMode.Android -> EtaAccessGrant()
         savedPolicy != null -> EtaAccessGrant(savedPolicy, EtaAccessScope.Always)
         fullArchAccess -> EtaAccessGrant(EtaAccessMode.Arch, EtaAccessScope.Always)
         else -> EtaAccessGrant()

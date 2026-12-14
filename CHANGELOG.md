@@ -4,6 +4,10 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.20.0-oml.48.3 (versionCode 181)
+
+- Keep KernelSU access for a local agent in a chosen chat until you revoke it. Select “Always in this chat” and confirm once. New chats and older saved permissions do not enable root automatically.
+
 ## 1.20.0-oml.48.2 (versionCode 180)
 
 - Keep waiting for an active API or console agent during silent work. A long Arch command can finish without a default timer. Respect an explicit timeout and the Stop button.

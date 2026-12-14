@@ -12,7 +12,7 @@ internal data class EtaAccessSelection(
     }
 
     fun withScope(scope: EtaAccessScope) = EtaAccessSelection(
-        pending?.let { if (it.mode.android) EtaAccessGrant(it.mode) else it.copy(scope = scope) },
+        pending?.copy(scope = scope)?.let { if (it.validScope) it else EtaAccessGrant(it.mode) },
     )
 
     fun confirmable(canChange: Boolean) = pending?.takeIf { canChange && it.validScope }

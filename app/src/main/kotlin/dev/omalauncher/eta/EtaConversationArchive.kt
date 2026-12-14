@@ -35,21 +35,28 @@ internal fun decodeEtaLocalChat(value: JSONObject?): EtaLocalChat? {
     val agent = EtaConsoleAgent.entries.firstOrNull { it.bin == engine } ?: throw IOException("Unknown local Eta agent")
     val thread = if (value.isNull("thread_id")) null else value.opt("thread_id") as? String ?: throw IOException("Invalid Eta thread ID")
     if (thread != null && !agent.validThreadId(thread)) throw IOException("Invalid Eta thread ID")
-    val policy = value.optJSONObject("access_v1")?.let { row ->
+    val access = value.optJSONObject("access_v1")
+    val policy = access?.let { row ->
         if (row.opt("agent") != agent.bin) throw IOException("Mismatched Eta agent")
         EtaAccessMode.entries.firstOrNull { it.name == row.opt("mode") } ?: throw IOException("Invalid Eta access policy")
     }
     if (value.has("access_v1") && (policy == null || value.optBoolean("full_arch_access"))) throw IOException("Invalid Eta access")
     return EtaLocalChat(thread, agent, restoreCliPermissions = policy != null || !value.optBoolean("cli_approval_by_default"),
         fullArchAccess = value.optBoolean("full_arch_access"), settings = EtaConsoleSettings.decode(value.optJSONObject("options_v1")),
-        savedPolicy = policy?.takeUnless { it.android })
+        savedPolicy = policy?.takeUnless {
+            it.android && (value.opt("agent") != agent.bin || access.opt("scope") != EtaAccessScope.Always.name)
+        })
 }
 
 internal fun encodeEtaLocalChat(value: EtaLocalChat): JSONObject = JSONObject().put("agent", value.agent.bin)
     .put("thread_id", value.threadId).put("cli_approval_by_default", !value.restoreCliPermissions && value.savedPolicy != EtaAccessMode.Android)
     .apply {
         if (value.fullArchAccess) put("full_arch_access", true)
-        value.savedPolicy?.takeUnless { it.android }?.let { put("access_v1", JSONObject().put("agent", value.agent.bin).put("mode", it.name)) }
+        value.savedPolicy?.let { policy ->
+            val access = JSONObject().put("agent", value.agent.bin).put("mode", policy.name)
+            if (policy.android) access.put("scope", EtaAccessScope.Always.name)
+            put("access_v1", access)
+        }
         if (!value.settings.isEmpty) put("options_v1", value.settings.encode())
     }
 
