@@ -234,29 +234,23 @@ class SyncedFile(
         val since = external
         val pending = saving
         pending?.join()
-        fun ready() = readable && saving === pending && since == external && current()
+        val expected = onDisk
+        fun ready() = readable && saving === pending && since == external && onDisk == expected && current()
         if (!ready()) return false
         return withContext(NonCancellable) {
             writing.withLock {
-                val path = file.toPath()
-                val staged = withContext(Dispatchers.IO) { Files.createTempFile(path.parent, ".restore-", ".tmp") }
-                var moved = false
+                val staged = StagedFile(file.toPath().toAbsolutePath())
                 try {
-                    val matches = withContext(Dispatchers.IO) {
-                        writeStaged(staged, text.encodeToByteArray(throwOnInvalidSequence = true))
-                        Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
-                            it.readUpTo(MAX_FILE_BYTES + 1).decodeToString(throwOnInvalidSequence = true).trimEnd() == onDisk
-                        }
+                    val prepared = withContext(Dispatchers.IO) {
+                        tryFile { staged.prepare(expected, text, keepOriginal = false) }
                     }
-                    if (!matches || !ready()) return@withLock false
-                    Files.move(staged, path, ATOMIC_MOVE, REPLACE_EXISTING)
-                    moved = true
+                    if (!prepared || !ready() || !staged.install()) return@withLock false
                     remember(text)
                     apply()
                     onWritten(text)
                     true
                 } finally {
-                    if (!moved) withContext(Dispatchers.IO) { Files.deleteIfExists(staged) }
+                    withContext(Dispatchers.IO) { staged.discard() }
                 }
             }
         }

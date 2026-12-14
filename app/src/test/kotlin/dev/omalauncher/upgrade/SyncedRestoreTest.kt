@@ -33,6 +33,19 @@ class SyncedRestoreTest {
         assertEquals(listOf(file), folder.root.listFiles()!!.toList())
     }
 
+    @Test fun anEditDuringTheFinalCatalogCheckSurvivesRestore() = runBlocking {
+        val file = folder.newFile("layout.toml").apply { writeText("original") }
+        val state = synced(file)
+        state.onWritten = { fail() }
+        var checks = 0
+        assertFalse(state.replace("new", {
+            if (++checks == 2) file.writeText("external edit")
+            true
+        }) { fail() })
+        assertEquals("external edit", file.readText())
+        assertEquals(listOf(file), folder.root.listFiles()!!.toList())
+    }
+
     @Test fun publishesOnlyAfterAnAtomicReplacementAndKeepsUnrelatedFiles() = runBlocking {
         val file = folder.newFile("layout.toml").apply { writeText("original") }
         val other = folder.newFile("private").apply { writeText("safe") }
