@@ -20,20 +20,19 @@ import dev.omalauncher.eta.etaExpectedWrite
 import dev.omalauncher.eta.etaToolFingerprint
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
-internal class EtaRunLimitException(val toolLoop: Boolean = false) : IOException("The work limit for this request was reached")
-
-private const val MAX_PROVIDER_ROUNDS = 16
-private const val MAX_REQUESTED_CALLS = 24
+internal class EtaRunLimitException(val toolLoop: Boolean) : IOException("The tools stopped making progress")
 
 internal class AgentLoop(
-    private val messages: JSONArray,
+    private var messages: JSONArray,
     private val tools: EtaTools,
     private val providerId: EtaProviderId,
     private val provider: suspend (Int, JSONArray, JSONArray) -> JSONObject,
@@ -45,7 +44,7 @@ internal class AgentLoop(
     private var creationFile: String? = null
     private var correctionFile: String? = null
     private var finalOnly = false
-    private val transcript = mutableListOf<EtaMessage>()
+    private val transcript = EtaApiTranscript()
     private val seenIds = mutableSetOf<String>()
     private val loopGuard = EtaToolLoopGuard()
     private val availableToolNames = tools.specs.mapTo(mutableSetOf()) { it.name }
@@ -59,16 +58,15 @@ internal class AgentLoop(
     private suspend fun appendMessages(batch: List<JSONObject>) {
         for (message in batch) {
             messages.put(message)
-            transcript += AgentConversationCodec.transcriptMessage(message, providerId)
+            transcript.add(AgentConversationCodec.transcriptMessage(message, providerId))
         }
-        onTranscript(transcript.toList())
+        onTranscript(transcript.snapshot())
     }
 
     suspend fun run(): String {
         for (i in 0 until messages.length()) {
             AgentConversationCodec.parseToolCalls(messages.getJSONObject(i)).forEach { seenIds += it.id }
         }
-        var requested = 0
         var round = 1
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -79,6 +77,7 @@ internal class AgentLoop(
                     .single { it.getJSONObject("function").getString("name") == "owl_write" })
                 else -> definitions
             }
+            messages = withContext(Dispatchers.Default) { etaProviderWindow(messages) }
             val input = if (correctionFile == null) messages else JSONArray().apply {
                 for (i in 0 until messages.length()) put(messages.get(i))
                 put(JSONObject().put("role", "system").put("content", PAGE_FOLLOW_THROUGH))
@@ -93,16 +92,10 @@ internal class AgentLoop(
             }
             val toolCalls = AgentConversationCodec.parseToolCalls(assistantMessage)
             if (toolCalls.isNotEmpty()) {
+                if (!assistantMessage.isNull("refusal")) throw IOException("The provider declined the action")
                 if (finalOnly) throw IOException("The follow-up did not return a final explanation")
                 toolCalls.forEach { check(seenIds.add(it.id)) { "Provider repeated a tool call ID" } }
                 val request = AgentConversationCodec.assistantHistoryMessage(assistantMessage, toolCalls)
-                if (round == MAX_PROVIDER_ROUNDS || requested + toolCalls.size > MAX_REQUESTED_CALLS) {
-                    val refusal = JSONObject().put("ok", false).put("code", "RUN_LIMIT")
-                        .put("result", "This entire batch was skipped at the work limit. None of its calls ran.").toString()
-                    appendMessages(listOf(request) + toolCalls.map { AgentConversationCodec.toolResultMessage(it.id, refusal) })
-                    throw EtaRunLimitException()
-                }
-                requested += toolCalls.size
                 appendMessages(listOf(request))
                 onEvent(EtaEvent.Progress(round, EtaPhase.Tools, toolCalls.size))
                 executeToolBatch(toolCalls, stopReason)
@@ -114,7 +107,7 @@ internal class AgentLoop(
             if (correctionFile != null && !finalOnly && promisesNewPage(content)) throw EtaPageNotCreated()
             val final = AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())
             if (observingHome && creationFile != null && "owl_write" in availableToolNames &&
-                round <= MAX_PROVIDER_ROUNDS - 2 && requested < MAX_REQUESTED_CALLS && promisesNewPage(content)) {
+                promisesNewPage(content)) {
                 observingHome = false
                 correctionFile = creationFile
                 messages.put(final)
@@ -130,6 +123,7 @@ internal class AgentLoop(
     private suspend fun executeToolBatch(calls: List<ToolCall>, stopReason: String) {
         val file = correctionFile
         var skipped = 0
+        val results = mutableSetOf<String>()
         for (call in calls) {
             currentCoroutineContext().ensureActive()
             val outcome = when {
@@ -159,6 +153,7 @@ internal class AgentLoop(
             onEvent(EtaEvent.ToolStarted(call.name, expectedWrite, etaApiToolCategory(call.name, arguments)))
             val (result, code) = outcome ?: executeTool(call.name, arguments)
             currentCoroutineContext().ensureActive()
+            if (key != null && !result.isError) results += loopGuard.observation(key, result.text)
             val payload = jsonValue(result.text)
             if (observingHome) observeHomeRead(call.name, result, payload as? JSONObject)
             if (file != null) {
@@ -174,6 +169,7 @@ internal class AgentLoop(
             onEvent(EtaEvent.ToolFinished(call.name, result))
         }
         if (loopGuard.stopAfterBatch(skipped == calls.size)) throw EtaRunLimitException(toolLoop = true)
+        if (loopGuard.stalled(results)) throw EtaRunLimitException(toolLoop = false)
     }
 
     private fun observeHomeRead(name: String, result: EtaToolResult, data: JSONObject?) {

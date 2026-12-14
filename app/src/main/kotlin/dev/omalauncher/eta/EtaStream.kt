@@ -18,7 +18,7 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val ETA_MAX_CALLS = 12
+internal const val ETA_MAX_CALLS = 128
 
 private class LimitedStream(stream: InputStream) : FilterInputStream(stream) {
     private var bytes = 0

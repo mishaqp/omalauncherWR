@@ -102,7 +102,7 @@ internal class EtaAgent(
             val rows = JSONArray().put(message("system", systemPrompt))
             if (systemContext.isNotBlank()) rows.put(message("system", systemContext.take(16 * 1024)))
             if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)))
-            AgentConversationCodec.restore(history, config.provider).forEach(rows::put)
+            AgentConversationCodec.restore(history, config.provider, config.profileKey).forEach(rows::put)
             val wirePrompt = quote?.promptWith(prompt) ?: prompt
             rows.put(if (attachments.isEmpty()) message("user", wirePrompt) else etaAttachmentMessage(wirePrompt, attachments, config.provider))
         }

@@ -547,6 +547,57 @@ class EtaConversationArchiveTest {
         assertEquals(turns, etaDisplayHistory(reloaded.messages))
     }
 
+    @Test fun changingTheChatProfileKeepsTheOriginalHostOnEachToolRow() {
+        val files = Files()
+        val a = EtaConfig("secret-a", "model", EtaProviderId.CUSTOM, baseUrl = "https://a.example/v1")
+        val b = a.copy(apiKey = "secret-b", baseUrl = "https://b.example/v1")
+        fun turn(profile: EtaConfig, id: String) = listOf(
+            EtaMessage("user", "Inspect $id"),
+            EtaMessage("assistant", "Checking $id",
+                """{"role":"assistant","content":"Checking $id","tool_calls":[{"id":"$id","function":{"name":"read","arguments":"{}"}}]}""",
+                profile.provider, providerProfileKey = profile.profileKey),
+            EtaMessage("tool", "private-$id", AgentConversationCodec.toolResultMessage(id, "private-$id").toString(),
+                profile.provider, providerProfileKey = profile.profileKey),
+        )
+        val first = files.open().save(id, null, turn(a, "first"), profileKey = a.profileKey)
+        val both = files.open().history(id).messages + turn(b, "second")
+        files.open().save(id, first.revision, both, profileKey = b.profileKey)
+        val reopened = files.open().history(id)
+        assertEquals(b.profileKey, reopened.profileKey)
+        assertEquals(both, reopened.messages)
+        assertTrue(files.contents.values.none { "https" in it || "secret-" in it })
+        fun restored(profile: String?) = AgentConversationCodec.restore(reopened.messages, b.provider, profile)
+        assertEquals(listOf("private-second"), restored(b.profileKey).filter { it.getString("role") == "tool" }.map { it.getString("content") })
+        assertEquals(listOf("private-first"), restored(a.profileKey).filter { it.getString("role") == "tool" }.map { it.getString("content") })
+        assertTrue(restored(null).none { it.has("tool_calls") || it.has("tool_call_id") })
+        assertTrue(restored(b.profileKey).any { it.getString("content") == "Checking first" && !it.has("tool_calls") })
+    }
+
+    @Test fun malformedOrMissingCustomProfileNeverAuthorizesPrivateHistory() {
+        val files = Files()
+        val profile = EtaConfig("", "model", EtaProviderId.CUSTOM, baseUrl = "https://a.example/v1")
+        val row = EtaMessage("assistant", "Visible", """{"role":"assistant","content":"Visible","reasoning":"private"}""",
+            profile.provider, providerProfileKey = "invalid-host")
+        files.open().save(id, null, listOf(row, row.copy(providerProfileKey = profile.profileKey)))
+        assertTrue(files.contents.values.none { "invalid-host" in it })
+        files.contents.replaceAll { _, value -> value.replace(profile.profileKey, "invalid-host") }
+        val reopened = files.open().history(id).messages
+        assertTrue(reopened.all { it.providerProfileKey == null })
+        assertTrue(AgentConversationCodec.restore(reopened, profile.provider, profile.profileKey).none { it.has("reasoning") })
+    }
+
+    @Test fun longRecoveryKeepsItsOwnRequestAndLatestClarification() {
+        for (filler in listOf(List(60) { EtaMessage("assistant", "Step $it") }, listOf(EtaMessage("assistant", "x".repeat(132 * 1024))))) {
+            val rows = firstTurn + EtaMessage("user", "Earlier detail", liveClarification = true) +
+                EtaMessage("user", "Current request") + EtaMessage("user", "Latest detail", liveClarification = true) +
+                EtaMessage("user", "Continue", recoveryContinuation = true) + filler + EtaMessage("assistant", "Last step")
+            val restored = AgentConversationCodec.restore(rows, EtaProviderId.DEEPSEEK)
+            assertEquals(listOf("Current request", "Latest detail", "Continue"),
+                restored.filter { it.getString("role") == "user" }.map { it.getString("content") })
+            assertEquals("Last step", restored.last().getString("content"))
+        }
+    }
+
     @Test
     fun keepsFullCliReplyAndOnlyBoundedDisplayActivityAfterReopenAndFollowUp() {
         val files = Files()

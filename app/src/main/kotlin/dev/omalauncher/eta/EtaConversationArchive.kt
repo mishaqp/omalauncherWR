@@ -11,6 +11,10 @@ internal class EtaHistoryFull(val draftLimit: Boolean = false) : IOException("Th
 private val etaConversationUuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversationUuid.matches(id)
 
+private val customProfileKey = Regex("CUSTOM:[0-9a-f]{64}")
+private fun String?.archivedProfileKey(provider: EtaProviderId?) =
+    this?.takeIf { provider == EtaProviderId.CUSTOM && customProfileKey.matches(it) }
+
 internal fun etaProfileKeyValid(key: String) = key.length in 1..256 &&
     key.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(key)
 
@@ -134,7 +138,8 @@ internal class EtaConversationArchive(
                 requestId = row.optString("request_id").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 artifactTurnId = row.optString("artifact_turn").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 turnPlan = decodeEtaTurnPlan(row.optJSONObject("turn_plan")).takeIf { role == "user" },
-                quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" })
+                quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" },
+                providerProfileKey = row.optString("provider_profile").archivedProfileKey(provider))
         }
     }
 
@@ -423,6 +428,7 @@ internal class EtaConversationArchive(
                     .put("journal", encodeEtaRunJournal(message.journal))
                 JSONObject().put("role", message.role).put("text", message.text)
                     .put("message", message.providerMessage).put("provider", message.providerOrigin?.name)
+                    .putOpt("provider_profile", message.providerProfileKey.archivedProfileKey(message.providerOrigin))
                     .also { row ->
                         if (message.role == "user" && message.attachmentNames.isNotEmpty()) {
                             row.put("attachment_names", JSONArray(attachmentNames(message.attachmentNames)))

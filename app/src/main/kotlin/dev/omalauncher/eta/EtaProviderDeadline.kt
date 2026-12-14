@@ -12,7 +12,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal class EtaProviderTimeout(cause: Throwable? = null) : IOException("The provider timed out", cause)
 
@@ -27,29 +26,27 @@ internal suspend fun etaProviderProgress() {
     currentCoroutineContext()[EtaProviderProgress]?.mark()
 }
 
-internal data class EtaProviderBudget(val absoluteMs: Long, val idleMs: Long, val readTimeoutMs: Int) {
+internal data class EtaProviderBudget(val idleMs: Long, val readTimeoutMs: Int) {
     suspend fun <T : Any> run(request: suspend () -> T): T {
         val progress = EtaProviderProgress(readTimeoutMs)
         return try {
-            withTimeoutOrNull(absoluteMs) {
-                withContext(progress) {
-                    coroutineScope {
-                        val watchdog = if (idleMs >= absoluteMs) null else launch {
-                            var left = idleMs
-                            while (left > 0) {
-                                delay(left)
-                                left = idleMs - progress.idleMillis()
-                            }
-                            throw EtaProviderTimeout()
+            withContext(progress) {
+                coroutineScope {
+                    val watchdog = launch {
+                        var left = idleMs
+                        while (left > 0) {
+                            delay(left)
+                            left = idleMs - progress.idleMillis()
                         }
-                        try {
-                            request()
-                        } finally {
-                            watchdog?.cancel()
-                        }
+                        throw EtaProviderTimeout()
+                    }
+                    try {
+                        request()
+                    } finally {
+                        watchdog.cancel()
                     }
                 }
-            } ?: throw EtaProviderTimeout()
+            }
         } catch (failure: SocketTimeoutException) {
             currentCoroutineContext().ensureActive()
             throw EtaProviderTimeout(failure)
@@ -59,7 +56,7 @@ internal data class EtaProviderBudget(val absoluteMs: Long, val idleMs: Long, va
 
 internal fun etaProviderBudget(pageRequest: Boolean, hasImage: Boolean, effort: EtaReasoningEffort?): EtaProviderBudget =
     if (pageRequest || hasImage && effort in setOf(EtaReasoningEffort.HIGH, EtaReasoningEffort.XHIGH, EtaReasoningEffort.MAX)) {
-        EtaProviderBudget(480_000, 180_000, 180_000)
+        EtaProviderBudget(180_000, 180_000)
     } else {
-        EtaProviderBudget(180_000, 180_000, 60_000)
+        EtaProviderBudget(180_000, 60_000)
     }

@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import dev.omalauncher.eta.vendor.AgentConversationCodec
 import dev.omalauncher.eta.vendor.AgentLoop
 import dev.omalauncher.eta.vendor.EtaRunLimitException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,7 +27,7 @@ class EtaRunBudgetTest {
             }
         }
 
-        suspend fun run() = AgentLoop(messages, tools, EtaProviderId.OPENROUTER,
+        suspend fun run(provider: EtaProviderId = EtaProviderId.OPENROUTER) = AgentLoop(messages, tools, provider,
             { _, _, _ -> reply(++rounds) }, checkpoints::add, events::add).run()
     }
 
@@ -58,41 +59,60 @@ class EtaRunBudgetTest {
         assertEquals(3, replay.rounds)
     }
 
-    @Test fun skipsEntireOversizeFinalBatchAndCheckpointsConfirmedAndSkippedOperations() = runBlocking {
+    @Test fun longTaskPassesOldRoundAndBatchLimitsAndCheckpointsEachCallOnce() = runBlocking {
         val replay = Replay { when (it) {
             1 -> batch(1..12)
             2 -> batch(13..23)
             3 -> batch(24..26)
-            else -> error("no extra provider call allowed")
+            in 4..70 -> batch(it + 23..it + 23)
+            else -> final()
         } }
-        val error = runCatching { replay.run() }.exceptionOrNull()
-        assertTrue(error is EtaRunLimitException)
-        assertEquals((1..23).toList(), replay.executed)
-        assertEquals(3, replay.rounds)
-        assertEquals(23, replay.events.filterIsInstance<EtaEvent.ToolStarted>().size)
+        assertEquals("All checks passed", replay.run())
+        assertEquals((1..93).toList(), replay.executed)
+        assertEquals(93, replay.events.filterIsInstance<EtaEvent.ToolStarted>().size)
         val rows = replay.checkpoints.last()
-        val roundtrip = AgentConversationCodec.restore(rows, EtaProviderId.OPENROUTER)
-        val results = roundtrip.filter { it.getString("role") == "tool" }.associateBy { it.getString("tool_call_id") }
-        for (i in 1..23) assertTrue(JSONObject(results.getValue("step-$i").getString("content")).getBoolean("ok"))
-        for (i in 24..26) {
-            val result = JSONObject(results.getValue("step-$i").getString("content"))
-            assertFalse(result.getBoolean("ok"))
-            assertEquals("RUN_LIMIT", result.getString("code"))
-        }
-        assertEquals(23, replay.checkpoints.dropLast(1).last().count { it.role == "tool" })
+        assertEquals(93, rows.count { it.role == "tool" })
+        val restored = AgentConversationCodec.restore(rows, EtaProviderId.OPENROUTER)
+        val completed = restored.filter { it.getString("role") == "tool" }
+        assertEquals("step-93", completed.last().getString("tool_call_id"))
+        assertTrue(completed.all { JSONObject(it.getString("content")).getBoolean("ok") })
     }
 
-    @Test fun roundSixteenCannotMutateOrAskProviderAgain() = runBlocking {
-        val replay = Replay { batch(it..it) }
-        val error = runCatching { replay.run() }.exceptionOrNull()
-        assertTrue(error is EtaRunLimitException)
-        assertEquals(16, replay.rounds)
-        assertEquals((1..15).toList(), replay.executed)
-        assertEquals("RUN_LIMIT", JSONObject(replay.checkpoints.last().last().text).getString("code"))
+    @Test fun deepSeekCanFinishAllFourPreviouslyInterruptedSegmentsInOneRun() = runBlocking {
+        val counts = listOf(24, 24, 21, 22, 8)
+        val replay = Replay { round ->
+            val start = counts.take(round - 1).sum() + 1
+            if (round > counts.size) final() else batch(start until start + counts[round - 1])
+        }
+        assertEquals("All checks passed", replay.run(EtaProviderId.DEEPSEEK))
+        assertEquals((1..99).toList(), replay.executed)
+    }
+
+    @Test fun stopCanStillCancelLongWork() = runBlocking {
+        val replay = Replay { if (it == 55) throw CancellationException() else batch(it..it) }
+        assertTrue(runCatching { replay.run() }.exceptionOrNull() is CancellationException)
+        assertEquals((1..54).toList(), replay.executed)
+    }
+
+    @Test fun repeatedUnchangedResultsAndMalformedBatchesStopWithoutAnEndlessBill() = runBlocking {
+        for (invalid in listOf(false, true)) {
+            val replay = Replay { round ->
+                check(round <= 14)
+                batch(1..1).also {
+                    val call = it.getJSONArray("tool_calls").getJSONObject(0)
+                    call.put("id", "id-$round")
+                    if (invalid) call.getJSONObject("function").put("arguments", "{")
+                }
+            }
+            val error = runCatching { replay.run() }.exceptionOrNull()
+            assertTrue(error is EtaRunLimitException && !error.toolLoop)
+            assertTrue(replay.rounds in 4..14)
+            if (invalid) assertTrue(replay.executed.isEmpty())
+        }
     }
 
     @Test fun perResponseLimitAndDuplicateProtectionRemainIndependent() = runBlocking {
-        val oversized = Replay { batch(1..13) }
+        val oversized = Replay { batch(1..(ETA_MAX_CALLS + 1)) }
         assertTrue(runCatching { oversized.run() }.exceptionOrNull() is IllegalArgumentException)
         assertTrue(oversized.executed.isEmpty())
         val duplicate = Replay { batch(1..1) }

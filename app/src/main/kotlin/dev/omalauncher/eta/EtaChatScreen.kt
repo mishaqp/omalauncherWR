@@ -170,7 +170,7 @@ internal fun EtaChatScreen(
                             stringResource(notice, model.config?.provider?.label.orEmpty(), httpStatus)
                         } else stringResource(notice)
                         val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed ||
-                            notice == R.string.eta_chat_tool_limit || notice == R.string.eta_run_interrupted || notice == R.string.eta_chat_draft_saved
+                            notice == R.string.eta_api_no_progress || notice == R.string.eta_run_interrupted || notice == R.string.eta_chat_draft_saved
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),

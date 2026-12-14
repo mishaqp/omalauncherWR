@@ -2543,7 +2543,7 @@ internal class EtaChatModel(
                 fun redact(text: String): String = latest.distinctCredentials.fold(text) { result, profile -> profile.redact(result) }
                 val providerHistory = if (visualOnly) emptyList() else withContext(Dispatchers.Default) {
                     retainEtaTranscript(contextWindow.rows.filter { it.role != "activity" }).mapNotNull { item ->
-                        if (item.providerOrigin == current.provider) item
+                        if (item.matchesProvider(current.provider, current.profileKey)) item
                         else if (item.role == "user" && (item.text.isNotBlank() || item.attachmentNames.isNotEmpty()) ||
                             item.role == "assistant" && item.text.isNotBlank()) item.copy(providerMessage = null)
                         else null
@@ -2558,14 +2558,17 @@ internal class EtaChatModel(
                 }
                 checkpoint(withPrompt, images = freshReference, initial = true)
                 tagSession(requestConfig.provider.name, id)
+                val resumeContext = if (resuming && !visualOnly) etaApiRecoveryContext(contextWindow.rows) else ""
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
-                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
-                    val completed = rows.drop(persisted.size - withPrompt.size).map {
-                        it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact), providerOrigin = current.provider)
+                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(resumeContext + extraContext), quote = sentQuote, onTranscript = { rows ->
+                    val completed = withContext(Dispatchers.Default) {
+                        val origin = current.profileKey.takeIf { current.provider == EtaProviderId.CUSTOM }
+                        rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
+                            providerOrigin = current.provider, providerProfileKey = origin) }
                     }
-                    checkpoint(persisted + completed)
-                    if (completed.any { it.role == "assistant" }) clearPreview()
+                    checkpoint(withPrompt + completed)
+                    if (completed.lastOrNull()?.role == "assistant") clearPreview()
                     showTranscript(persisted)
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
@@ -2675,7 +2678,7 @@ internal class EtaChatModel(
                     }
                     is EtaRunLimitException -> {
                         outcome = EtaRunOutcome.Paused
-                        notice = if (failure.toolLoop) R.string.eta_tool_loop else R.string.eta_chat_tool_limit
+                        notice = if (failure.toolLoop) R.string.eta_tool_loop else R.string.eta_api_no_progress
                     }
                     is EtaHistoryFull -> notice = R.string.eta_chat_history_full
                     is ArchiveFailure -> notice = R.string.eta_chat_storage_error

@@ -75,7 +75,11 @@ internal data class EtaMessage(
     val turnPlan: EtaTurnPlan? = null,
     val quote: EtaQuote? = null,
     val artifactTurnId: String? = null,
+    val providerProfileKey: String? = null,
 )
+
+internal fun EtaMessage.matchesProvider(provider: EtaProviderId, profileKey: String?) =
+    providerOrigin == provider && (provider != EtaProviderId.CUSTOM || profileKey != null && providerProfileKey == profileKey)
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
     .firstOrNull { it.role == "user" && !it.recoveryContinuation && !it.liveClarification }

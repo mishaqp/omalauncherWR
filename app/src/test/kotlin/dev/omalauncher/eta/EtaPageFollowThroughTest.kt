@@ -150,10 +150,12 @@ class EtaPageFollowThroughTest {
         }
     }
 
-    @Test fun noKickAtBudgetAfterRefusalOrAfterSecondPromise() = runBlocking {
+    @Test fun longInspectionCanFinishButRefusalsAndSecondPromisesStopFollowThrough() = runBlocking {
         val full = Fixture()
-        val run = (1..14).map { call("r$it", "owl_list") } + answer(promise)
-        assertEquals(promise, full.run(replies = run))
+        val run = (1..24).map { call("r$it", "owl_list", JSONObject().put("page", it)) } +
+            listOf(answer(promise), call("write", "owl_write", writeArgs()), answer("Готово"))
+        assertEquals("Готово", full.run(replies = run))
+        assertEquals(1, full.executed.count { it == "owl_write" })
         val refused = Fixture()
         assertEquals(promise, refused.run(replies = listOf(call("list", "owl_list"), answer(promise).put("refusal", true))))
         val once = Fixture()

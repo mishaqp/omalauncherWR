@@ -267,6 +267,28 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun customEndpointsOnlyReceiveTheirOwnToolHistory() = runBlocking {
+        val a = config.copy(provider = EtaProviderId.CUSTOM, baseUrl = "https://example.test/a")
+        val b = a.copy(baseUrl = "https://example.test/b")
+        val history = listOf(
+            EtaMessage("user", "Inspect"),
+            EtaMessage("assistant", "", call("host-a", "inspect_home", "{}").put("role", "assistant").toString(),
+                a.provider, providerProfileKey = a.profileKey),
+            EtaMessage("tool", "endpoint-specific", """{"role":"tool","tool_call_id":"host-a"}""",
+                a.provider, providerProfileKey = a.profileKey),
+            EtaMessage("assistant", "Visible result", providerOrigin = a.provider, providerProfileKey = a.profileKey),
+        )
+        val answer = chunk(JSONObject().put("content", "Done"), "stop") + stop
+        mock(listOf(answer, answer)) { agent, requests ->
+            agent.run(a, history, "Same service", events::add)
+            agent.run(b, history, "Different service", events::add)
+            assertTrue(requests.first().toString().contains("endpoint-specific"))
+            assertTrue(requests.last().toString().contains("Visible result"))
+            assertFalse(requests.last().toString().contains("endpoint-specific"))
+            assertFalse(requests.last().toString().contains("host-a"))
+        }
+    }
+
     @Test fun aTransientProviderRetryReusesThePreviousToolReplyAndDoesNotRerunIt() = runBlocking {
         var tries = 0
         val requests = mutableListOf<String>()
