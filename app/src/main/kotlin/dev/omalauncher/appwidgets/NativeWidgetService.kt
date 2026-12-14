@@ -18,6 +18,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,7 +102,7 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
                 val info = host.dimensions(item)
                 tile.put("widget_id", id(item.key)).put("bound", info != null).sizes(info?.let(grid::fit))
                 byKey[key]?.let {
-                    tile.put("provider_id", id(key)).put("app", label(it.app)).put("title", label(it.title))
+                    tile.put("provider_id", it.id).put("app", label(it.app)).put("title", label(it.title))
                 }
             }
             tile
@@ -110,15 +111,13 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
     }
 
     private fun list(page: Int, grid: WidgetGrid, catalog: List<WidgetChoice>, args: NativeWidgetRequest): JSONObject {
-        val matches = catalog.filter {
-            it.app.contains(args.query, true) || it.title.contains(args.query, true) || it.provider.contains(args.query, true)
-        }
+        val matches = catalog.filter { it.matches(args.query) }
         val taken = occupied(page)
         val start = args.offset.coerceAtMost(matches.size)
         val choices = matches.drop(start).take(20).map { choice ->
             val info = choice.info.dimensions(context)
             val free = planNativeWidget(grid, info, taken)
-            JSONObject().put("provider_id", id(choice.key)).put("app", label(choice.app)).put("title", label(choice.title))
+            JSONObject().put("provider_id", choice.id).put("app", label(choice.app)).put("title", label(choice.title))
                 .put("configure", choice.info.configure != null).sizes(grid.fit(info)).put("fits", free != null)
                 .putOpt("suggested", free?.json())
         }
@@ -135,7 +134,7 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
                 it.profile == profile && id(it.key) == key && it.page in pages()
             }) { "Use widget_id from android_widgets inspect on the source page." }
         }
-        val choice = if (source == null) requireNotNull(catalog.singleOrNull { id(it.key) == args.provider }) {
+        val choice = if (source == null) requireNotNull(catalog.singleOrNull { it.id == args.provider }) {
             "Use provider_id from android_widgets list."
         } else null
         val dimensions = choice?.info?.dimensions(context) ?: requireNotNull(source?.let(host::dimensions)) {
@@ -183,11 +182,23 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
         return if (saved) PlacementState.Placed else PlacementState.Failed
     }
 
-    private suspend fun apply(ticket: NativeWidgetTicket<Change>): JSONObject {
+    private fun focusedActivity() = window?.takeIf { !it.isFinishing && !it.isDestroyed && it.hasWindowFocus() }
+
+    suspend fun awaitChatWindow(owner: String, token: String, visible: () -> Boolean): Boolean =
+        withContext(Dispatchers.Main.immediate) {
+            val ticket = plans.forForeground(owner, token)
+            if (ticket.state != PlacementState.Preview) return@withContext true
+            withTimeoutOrNull(WIDGET_FOREGROUND_WAIT_MS) {
+                while (!visible() || focusedActivity() == null) delay(200)
+                plans.find(owner, token) === ticket
+            } == true
+        }
+
+    private suspend fun apply(ticket: NativeWidgetTicket<Change>, waitForSetup: Boolean): JSONObject {
         if (ticket.state != PlacementState.Preview) return report(ticket)
         engine.home.settle()
         if (ticket.state != PlacementState.Preview) return report(ticket)
-        val activity = requireNotNull(window?.takeIf { !it.isFinishing && !it.isDestroyed && it.hasWindowFocus() }) {
+        val activity = requireNotNull(focusedActivity()) {
             "Bring the launcher or chat to the foreground before applying a widget."
         }
         val change = ticket.change
@@ -212,7 +223,7 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
                         val timeout = Runnable { host.cancelPlanned(change.target.key) }
                         handler.postDelayed(timeout, 300_000L)
                         ticket.done.invokeOnCompletion { handler.removeCallbacks(timeout) }
-                        withTimeoutOrNull(45_000L) { ticket.done.await() }
+                        if (waitForSetup) ticket.done.await() else withTimeoutOrNull(45_000L) { ticket.done.await() }
                     }
                 }
             }
@@ -227,23 +238,24 @@ internal class NativeWidgetService(private val runtime: Runtime, private val con
         return report(ticket)
     }
 
-    suspend fun execute(args: NativeWidgetRequest, owner: String): JSONObject = withContext(Dispatchers.Main.immediate) {
-        if (args.plan != null) {
-            val ticket = plans.find(owner, args.plan)
-            return@withContext if (args.action == "status") report(ticket) else apply(ticket)
+    suspend fun execute(args: NativeWidgetRequest, owner: String, waitForSetup: Boolean = false): JSONObject =
+        withContext(Dispatchers.Main.immediate) {
+            if (args.plan != null) {
+                val ticket = plans.find(owner, args.plan)
+                return@withContext if (args.action == "status") report(ticket) else apply(ticket, waitForSetup)
+            }
+            engine.home.settle()
+            val page = args.page ?: engine.activePage
+            if (page !in pages() && args.action == "inspect" && args.page == null) {
+                return@withContext JSONObject().put("grid_pages", JSONArray(pages())).put("active_grid", false)
+            }
+            val choices = withContext(Dispatchers.IO) { androidWidgetChoices(context, personalOnly = true) }
+            require(args.page != null || page == engine.activePage) { "The active page changed. Inspect it again." }
+            val grid = geometry(page)
+            when (args.action) {
+                "inspect" -> inspect(page, grid, choices)
+                "list" -> list(page, grid, choices, args)
+                else -> preview(page, grid, choices, args, owner)
+            }
         }
-        engine.home.settle()
-        val page = args.page ?: engine.activePage
-        if (page !in pages() && args.action == "inspect" && args.page == null) {
-            return@withContext JSONObject().put("grid_pages", JSONArray(pages())).put("active_grid", false)
-        }
-        val choices = withContext(Dispatchers.IO) { androidWidgetChoices(context, personalOnly = true) }
-        require(args.page != null || page == engine.activePage) { "The active page changed. Inspect it again." }
-        val grid = geometry(page)
-        when (args.action) {
-            "inspect" -> inspect(page, grid, choices)
-            "list" -> list(page, grid, choices, args)
-            else -> preview(page, grid, choices, args, owner)
-        }
-    }
 }

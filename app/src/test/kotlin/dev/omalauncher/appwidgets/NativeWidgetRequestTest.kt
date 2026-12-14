@@ -7,6 +7,21 @@ import org.junit.Test
 class NativeWidgetRequestTest {
     private fun cli(vararg args: String) = NativeWidgetRequest.parse(androidWidgetCommand(args.toList()))
 
+    @Test fun waitingForTheChatMayExtendOnlyItsOwnUnexpiredPreviewOnce() {
+        var now = 0L
+        val plans = NativeWidgetPlans<String> { now }
+        val ticket = plans.preview("chat", "one")
+        val unrelated = plans.preview("another", "two")
+        now = 298_000
+        assertTrue(runCatching { plans.forForeground("another", ticket.token) }.isFailure)
+        assertSame(ticket, plans.forForeground("chat", ticket.token))
+        now += 60_000
+        assertSame(ticket, plans.forForeground("chat", ticket.token))
+        assertTrue(runCatching { plans.forForeground("another", unrelated.token) }.isFailure)
+        now += 70_000
+        assertTrue(runCatching { plans.find("chat", ticket.token) }.isFailure)
+    }
+
     @Test fun cliAndApiShareStrictWidgetParameters() {
         val fromShell = cli("preview", "--page", "3", "--widget", "slot", "--x", "0", "--y", "2", "--w", "4")
         assertEquals(NativeWidgetRequest.parse(JSONObject("""{"action":"preview","page":3,"widget_id":"slot","x":0,"y":2,"w":4}""")), fromShell)

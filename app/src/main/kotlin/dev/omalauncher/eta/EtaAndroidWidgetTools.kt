@@ -8,6 +8,7 @@ import org.json.JSONObject
 
 internal class EtaAndroidWidgetTools(
     private val foreground: () -> Boolean,
+    private val waitForWindow: (suspend (String, String) -> Boolean)? = null,
     private val run: suspend (NativeWidgetRequest, String) -> JSONObject,
 ) : EtaTools {
     private val owner = UUID.randomUUID().toString()
@@ -40,8 +41,11 @@ internal class EtaAndroidWidgetTools(
                 .put("examples", examples).put("hint", "No action ran. Use integer page and cell values. Omit unused fields, including nulls. " +
                     "The examples read the active grid when page is omitted. For apply or status send only action and plan.").toString())
         }
-        if (request.action == "apply" && !foreground()) return etaError("Bring this chat to the foreground before applying.")
         return try {
+            if (request.action == "apply") {
+                val ready = waitForWindow?.invoke(owner, requireNotNull(request.plan)) ?: foreground()
+                if (!ready || !foreground()) return etaError("Reopen this chat and check status before applying. No new action started.")
+            }
             val result = run(request, owner)
             val page = result.opt("page") as? Int
             val next = when {

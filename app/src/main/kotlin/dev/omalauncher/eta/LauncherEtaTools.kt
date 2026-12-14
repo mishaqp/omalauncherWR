@@ -23,7 +23,9 @@ internal class LauncherEtaTools(
     private val owl = EtaOwlTools(runtime, context, target)
     private val arch = EtaArchTools(runtime) { workspace }
     private val grid = if (target == null) EtaHomePageTools(runtime) else null
-    private val native = if (target == null) EtaAndroidWidgetTools(canPresentWindows, runtime.nativeWidgets::execute) else null
+    private val native = if (target == null) EtaAndroidWidgetTools(canPresentWindows,
+        waitForWindow = { owner, plan -> runtime.nativeWidgets.awaitChatWindow(owner, plan, canPresentWindows) },
+        run = { request, owner -> runtime.nativeWidgets.execute(request, owner, waitForSetup = true) }) else null
     private val modules = listOfNotNull(owl, arch, EtaAndroidAppTools(runtime, context), grid, native)
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
     override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs)

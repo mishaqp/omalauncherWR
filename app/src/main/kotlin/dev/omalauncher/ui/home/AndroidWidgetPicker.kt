@@ -72,7 +72,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(providers, query) {
         val token = query.trim()
-        providers.orEmpty().filter { it.app.contains(token, true) || it.title.contains(token, true) || it.provider.contains(token, true) }
+        providers.orEmpty().filter { it.matches(token) }
     }
     fun choose(choice: WidgetChoice) {
         val spans = grid()?.fit(choice.info.dimensions(context))

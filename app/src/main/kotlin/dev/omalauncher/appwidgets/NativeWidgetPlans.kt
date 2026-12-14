@@ -3,11 +3,23 @@ package dev.omalauncher.appwidgets
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 
+internal const val WIDGET_FOREGROUND_WAIT_MS = 120_000L
+
 internal enum class PlacementState(val wire: String) {
     Preview("preview"), Waiting("awaiting_user"), Placed("placed"), Cancelled("cancelled"), Failed("failed"), Stale("stale"),
 }
 
-internal class NativeWidgetTicket<T>(val owner: String, val change: T, val expires: Long) {
+internal class NativeWidgetTicket<T>(val owner: String, val change: T, expires: Long) {
+    var expires = expires
+        private set
+    private var extended = false
+
+    fun reserveWindow(now: Long) {
+        if (extended || state != PlacementState.Preview) return
+        extended = true
+        expires = maxOf(expires, now + WIDGET_FOREGROUND_WAIT_MS + 5_000L)
+    }
+
     val token = UUID.randomUUID().toString()
     val done = CompletableDeferred<Unit>()
     var state = PlacementState.Preview
@@ -43,6 +55,8 @@ internal class NativeWidgetPlans<T>(private val clock: () -> Long) {
         plans[ticket.token] = ticket
         return ticket
     }
+
+    fun forForeground(owner: String, token: String) = find(owner, token).also { it.reserveWindow(clock()) }
 
     fun find(owner: String, token: String): NativeWidgetTicket<T> =
         requireNotNull(plans[token]?.takeIf { it.owner == owner && (it.expires > clock() || it.state == PlacementState.Waiting) }) {

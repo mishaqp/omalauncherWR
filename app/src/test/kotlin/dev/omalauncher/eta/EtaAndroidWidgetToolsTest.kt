@@ -7,6 +7,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EtaAndroidWidgetToolsTest {
+    @Test fun anApplyWaitsForVisibilityBeforeCallingTheHostOnce() = runBlocking {
+        var visible = false
+        var checks = 0
+        var calls = 0
+        val tool = EtaAndroidWidgetTools({ visible }, waitForWindow = { _, plan ->
+            assertEquals("plan-1", plan)
+            checks++
+            visible = true
+            true
+        }) { _, _ ->
+            assertTrue(visible)
+            calls++
+            JSONObject().put("status","placed").put("page",1)
+        }
+        val result = tool.execute("android_widgets", JSONObject("""{"action":"apply","plan":"plan-1"}"""))
+        assertFalse(result.isError)
+        assertEquals(1, checks)
+        assertEquals(1, calls)
+        val hidden = EtaAndroidWidgetTools({ false }, waitForWindow = { _, _ -> false }) { _, _ ->
+            error("do not start the host on timeout")
+        }
+        assertTrue(hidden.execute("android_widgets", JSONObject("""{"action":"apply","plan":"plan-1"}""")).isError)
+    }
+
     @Test fun rejectedWidgetArgumentsGiveUsableReadExamplesWithoutRunningAnAction() = runBlocking {
         val called = mutableListOf<String>()
         val tool = EtaAndroidWidgetTools({ true }) { request, _ ->
