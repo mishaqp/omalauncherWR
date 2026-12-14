@@ -1,5 +1,6 @@
 package dev.omalauncher.storage
 
+import dev.omalauncher.apps.customIconFiles
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.strings
 import java.io.File
@@ -82,6 +83,7 @@ internal class DesktopSwap(
                         paths.add("widgets/" + file.name)
                     }
                 }
+                customIconFiles(widgets).values.mapTo(paths) { it.relativeTo(files).invariantSeparatorsPath }
             }
             val staged = Tree(pending.resolve("tree"))
             val desktop = Tree(files)

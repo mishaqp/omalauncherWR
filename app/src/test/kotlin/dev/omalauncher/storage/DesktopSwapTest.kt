@@ -95,14 +95,70 @@ class DesktopSwapTest {
         assertEquals("unrelated", files.resolve(asset).readText())
     }
 
+    @Test fun restoringWithoutOverridesRemovesOnlyLivePackageIconsAndUndoBringsThemBack() {
+        val dir = "widgets/assets/oml-icons"
+        queue()
+        val icon = files.put("$dir/org.example.chat.png", "custom")
+        val unrelated = listOf("widgets/assets/org.example.chat.png", "$dir/in-progress.tmp", "$dir/bad-name.png",
+            "$dir/sub/org.example.other.png", "$dir/org.example.chat.svg").map { files.put(it) }
+        val outside = folder.newFile().apply { writeText("outside") }
+        val link = Files.createSymbolicLink(files.resolve("$dir/org.example.link.png").toPath(), outside.toPath())
+        repeat(3) { i ->
+            if (i > 0) swap.undo()
+            assertEquals(true, swap.start())
+            if (i == 1) assertEquals("custom", icon.readText()) else assertFalse(icon.exists())
+            assertTrue(unrelated.all { it.isFile })
+            assertTrue(Files.isSymbolicLink(link))
+            assertEquals("outside", outside.readText())
+        }
+    }
+
+    @Test fun restoreAndUndoReplaceTheCompleteSetOfIconOverrides() {
+        val dir = "widgets/assets/oml-icons"
+        val common = "$dir/org.example.chat.png"
+        val added = "$dir/org.example.maps.png"
+        val removed = files.put("$dir/org.example.music.png")
+        files.put(common, "old")
+        val tree = stage().apply { put(common, "new"); put(added) }
+        swap.queue(tree, setOf("home/layout.toml", "widgets/new.owl", "widget-state", common, added), "new")
+        assertEquals(true, swap.start())
+        assertEquals("new", files.resolve(common).readText())
+        assertTrue(files.resolve(added).isFile)
+        assertFalse(removed.exists())
+        swap.undo()
+        assertEquals(true, swap.start())
+        assertEquals("old", files.resolve(common).readText())
+        assertFalse(files.resolve(added).exists())
+        assertTrue(removed.isFile)
+    }
+
+    @Test fun anExternalIconDirectoryIsNeverScannedOrUsedAsARestoreTarget() {
+        val path = "widgets/assets/oml-icons"
+        val name = "org.example.chat.png"
+        val outside = folder.newFolder()
+        val icon = outside.put(name, "outside")
+        queue()
+        val link = Files.createSymbolicLink(files.resolve(path).toPath(), outside.toPath())
+        assertEquals(true, swap.start())
+        assertTrue(Files.isSymbolicLink(link))
+        val tree = folder.newFolder().apply { put("$path/$name", "replacement") }
+        swap.queue(tree, setOf("$path/$name"), "new")
+        assertEquals(false, swap.start())
+        assertTrue(Files.isSymbolicLink(link))
+        assertEquals("outside", icon.readText())
+    }
+
     @Test fun interruptedCommitRollsBackOnNextLaunch() {
         queue()
+        val icon = files.put("widgets/assets/oml-icons/org.example.chat.png", "custom")
         val broken = DesktopSwap(files, work, { gestures }) {
             gestures = it
             throw Interrupted()
         }
         assertThrows(Interrupted::class.java) { broken.start() }
+        assertFalse(icon.exists())
         assertEquals(false, swap.start())
+        assertEquals("custom", icon.readText())
         assertTrue(files.resolve("widgets/old.owl").isFile)
         assertFalse(files.resolve("widgets/new.owl").exists())
         assertEquals("old", files.resolve("home/layout.toml").readText())
