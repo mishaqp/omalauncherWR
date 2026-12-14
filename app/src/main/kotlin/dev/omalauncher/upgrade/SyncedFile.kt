@@ -19,13 +19,95 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
+
+private const val MAX_FILE_BYTES = 1024 * 1024
+
+private fun writeStaged(path: Path, bytes: ByteArray) {
+    FileChannel.open(path, WRITE, NOFOLLOW_LINKS).use { channel ->
+        val buffer = ByteBuffer.wrap(bytes)
+        while (buffer.hasRemaining()) channel.write(buffer)
+        channel.force(true)
+    }
+}
+
+private inline fun tryFile(action: () -> Boolean): Boolean = try {
+    action()
+} catch (_: IOException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
+
+private class StagedFile(private val path: Path) {
+    private var staged: Path? = null
+    private var backup: Path? = null
+    private lateinit var original: Map<String, Any>
+    private lateinit var replacement: Map<String, Any>
+    private lateinit var backupStamp: Map<String, Any>
+
+    private fun bytes(file: Path) = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readUpTo(MAX_FILE_BYTES + 1) }
+
+    private fun stamp(file: Path): Map<String, Any> {
+        if ("unix" in file.fileSystem.supportedFileAttributeViews()) {
+            return Files.readAttributes(file, "unix:dev,ino,ctime,lastModifiedTime,size,isRegularFile", NOFOLLOW_LINKS)
+        }
+        val basic = Files.readAttributes(file, "basic:fileKey,lastModifiedTime,size,isRegularFile", NOFOLLOW_LINKS)
+        if (basic["isRegularFile"] != true || basic["size"] as Long > MAX_FILE_BYTES) return basic
+        return basic + ("content" to ByteBuffer.wrap(bytes(file)))
+    }
+
+    fun prepare(expected: String?, text: String, keepOriginal: Boolean): Boolean {
+        original = stamp(path)
+        if (original["isRegularFile"] != true || original["size"] as Long > MAX_FILE_BYTES) return false
+        val bytes = bytes(path)
+        if (bytes.size > MAX_FILE_BYTES || bytes.decodeToString(throwOnInvalidSequence = true).trimEnd() != expected) return false
+        val next = text.encodeToByteArray(throwOnInvalidSequence = true)
+        if (next.size > MAX_FILE_BYTES) return false
+        val temp = Files.createTempFile(path.parent, ".restore-", ".tmp")
+        staged = temp
+        writeStaged(temp, next)
+        replacement = stamp(temp)
+        if (replacement["isRegularFile"] != true) return false
+        if (keepOriginal) {
+            val saved = Files.createTempFile(path.parent, ".restore-", ".bak")
+            backup = saved
+            writeStaged(saved, bytes)
+            backupStamp = stamp(saved)
+            if (backupStamp["isRegularFile"] != true) return false
+        }
+        return true
+    }
+
+    fun install() = tryFile {
+        val source = checkNotNull(staged)
+        if (stamp(source) != replacement || stamp(path) != original) return@tryFile false
+        Files.move(source, path, ATOMIC_MOVE, REPLACE_EXISTING)
+        staged = null
+        true
+    }
+
+    fun restore(text: String) {
+        val saved = checkNotNull(backup)
+        backup = null
+        if (stamp(path) - "ctime" != replacement - "ctime" || !bytes(path).contentEquals(text.toByteArray())) return
+        if (stamp(saved) != backupStamp) throw IOException("Changed backup: $saved")
+        Files.move(saved, path, ATOMIC_MOVE, REPLACE_EXISTING)
+    }
+
+    fun discard() {
+        staged?.let(Files::deleteIfExists)
+        backup?.let(Files::deleteIfExists)
+    }
+}
 
 /** Never writes over an edit it hasn't read, or over a file that didn't parse. */
 @MainThread
@@ -161,28 +243,84 @@ class SyncedFile(
                 var moved = false
                 try {
                     val matches = withContext(Dispatchers.IO) {
-                        FileChannel.open(staged, WRITE, NOFOLLOW_LINKS).use { channel ->
-                            val buffer = ByteBuffer.wrap(text.encodeToByteArray(throwOnInvalidSequence = true))
-                            while (buffer.hasRemaining()) channel.write(buffer)
-                            channel.force(true)
-                        }
+                        writeStaged(staged, text.encodeToByteArray(throwOnInvalidSequence = true))
                         Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
-                            it.readUpTo(1024 * 1024 + 1).decodeToString(throwOnInvalidSequence = true).trimEnd() == onDisk
+                            it.readUpTo(MAX_FILE_BYTES + 1).decodeToString(throwOnInvalidSequence = true).trimEnd() == onDisk
                         }
                     }
                     if (!matches || !ready()) return@withLock false
                     Files.move(staged, path, ATOMIC_MOVE, REPLACE_EXISTING)
                     moved = true
-                    synchronized(ours) {
-                        ours += text
-                        while (ours.size > MAX_OURS) ours.removeFirst()
-                    }
-                    onDisk = text.trimEnd()
+                    remember(text)
                     apply()
                     onWritten(text)
                     true
                 } finally {
                     if (!moved) withContext(Dispatchers.IO) { Files.deleteIfExists(staged) }
+                }
+            }
+        }
+    }
+
+    private fun remember(text: String) {
+        synchronized(ours) {
+            ours += text
+            while (ours.size > MAX_OURS) ours.removeFirst()
+        }
+        onDisk = text.trimEnd()
+    }
+
+    internal suspend fun replaceTogether(
+        text: String,
+        other: SyncedFile,
+        otherText: String,
+        current: () -> Boolean,
+        apply: () -> Unit,
+    ): Boolean {
+        val path = file.toPath().toAbsolutePath().normalize()
+        val otherPath = other.file.toPath().toAbsolutePath().normalize()
+        if (path == otherPath) return false
+        val since = external
+        val otherSince = other.external
+        val pending = saving
+        val otherPending = other.saving
+        pending?.join()
+        otherPending?.join()
+        val expected = onDisk
+        val otherExpected = other.onDisk
+        fun ready() = readable && other.readable && since == external && otherSince == other.external &&
+            saving === pending && other.saving === otherPending && onDisk == expected && other.onDisk == otherExpected && current()
+        if (!ready()) return false
+        val (first, second) = if (path < otherPath) writing to other.writing else other.writing to writing
+        return withContext(NonCancellable) {
+            first.withLock {
+                second.withLock commit@{
+                    val home = StagedFile(path)
+                    val style = StagedFile(otherPath)
+                    try {
+                        val prepared = withContext(Dispatchers.IO) {
+                            tryFile {
+                                home.prepare(expected, text, keepOriginal = true) &&
+                                    style.prepare(otherExpected, otherText, keepOriginal = false) && !Files.isSameFile(path, otherPath)
+                            }
+                        }
+                        if (!prepared || !ready() || !home.install()) return@commit false
+                        if (!style.install()) {
+                            home.restore(text)
+                            return@commit false
+                        }
+                        remember(text)
+                        other.remember(otherText)
+                        apply()
+                        onWritten(text)
+                        other.onWritten(otherText)
+                        true
+                    } finally {
+                        withContext(Dispatchers.IO) {
+                            home.discard()
+                            style.discard()
+                        }
+                    }
                 }
             }
         }
