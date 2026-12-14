@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Продолжение в той же сессии Qwen</string>
     <string name="eta_screen_gallery_review">Проверить в лаунчере</string>
     <string name="eta_screen_gallery_review_note">Лаунчер попросит подтвердить добавление копии. Проверьте команды и зависимости. Внешние файлы не копируются.</string>
+    <string name="eta_project_memory_add_home">Добавить текущее оформление</string>
+    <string name="eta_project_memory_home_present">Текущее оформление уже есть в заметках.</string>
 </resources>

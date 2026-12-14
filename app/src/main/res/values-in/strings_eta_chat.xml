@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Dilanjutkan di sesi Qwen yang sama</string>
     <string name="eta_screen_gallery_review">Tinjau di peluncur</string>
     <string name="eta_screen_gallery_review_note">Peluncur meminta konfirmasi sebelum menambah salinan. Periksa perintah dan dependensi. Aset terpisah tidak disalin.</string>
+    <string name="eta_project_memory_add_home">Tambahkan tampilan layar utama saat ini</string>
+    <string name="eta_project_memory_home_present">Tampilan layar utama saat ini sudah ada di catatan Anda.</string>
 </resources>

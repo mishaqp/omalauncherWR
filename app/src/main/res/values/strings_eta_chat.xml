@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Continued in the same Qwen session</string>
     <string name="eta_screen_gallery_review">Review in launcher</string>
     <string name="eta_screen_gallery_review_note">The launcher asks before adding a copy. Check commands and dependencies. Separate assets are not copied.</string>
+    <string name="eta_project_memory_add_home">Add current home appearance</string>
+    <string name="eta_project_memory_home_present">The current home appearance is already in your notes.</string>
 </resources>

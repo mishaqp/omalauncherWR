@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">同じ Qwen セッションで続行</string>
     <string name="eta_screen_gallery_review">ランチャーで確認</string>
     <string name="eta_screen_gallery_review_note">ランチャーでコピーの追加を確認します。コマンドと依存関係を確認してください。外部ファイルはコピーされません。</string>
+    <string name="eta_project_memory_add_home">現在のホーム画面のデザインを追加</string>
+    <string name="eta_project_memory_home_present">現在のホーム画面のデザインはすでにメモにあります。</string>
 </resources>

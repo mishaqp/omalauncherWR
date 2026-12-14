@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Tiếp tục trong cùng phiên Qwen</string>
     <string name="eta_screen_gallery_review">Xem xét trong trình khởi chạy</string>
     <string name="eta_screen_gallery_review_note">Trình khởi chạy yêu cầu xác nhận trước khi thêm bản sao. Hãy kiểm tra lệnh và phần phụ thuộc. Các tệp ngoài không được sao chép.</string>
+    <string name="eta_project_memory_add_home">Thêm giao diện màn hình chính hiện tại</string>
+    <string name="eta_project_memory_home_present">Giao diện màn hình chính hiện tại đã có trong ghi chú của bạn.</string>
 </resources>

@@ -19,12 +19,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 
+internal fun etaAppendHomeNote(draft: String, note: String?): String? {
+    if (note.isNullOrBlank() || '\n' in note || '\r' in note) return null
+    if (draft.lineSequence().any { it == note }) return draft
+    val separator = if (draft.isEmpty() || draft.endsWith('\n')) "" else "\n"
+    return (draft + separator + note).takeIf(::etaProjectMemoryTextValid)
+}
+
 @Composable
 internal fun EtaProjectMemorySheet(
     workspace: String,
     initial: String,
     saving: Boolean,
     problem: Int?,
+    currentHomeNote: () -> String?,
     onSave: (String) -> Unit,
     onClose: () -> Unit,
     onBack: () -> Unit,
@@ -32,6 +40,7 @@ internal fun EtaProjectMemorySheet(
     val colors = etaUi
     var text by remember(workspace, initial) { mutableStateOf(initial) }
     var rejected by remember(workspace, initial) { mutableStateOf(false) }
+    var noteMessage by remember(workspace, initial) { mutableStateOf<Int?>(null) }
     EtaMobileSheet(stringResource(R.string.eta_project_memory), onClose = onClose, onBack = onBack) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -44,6 +53,7 @@ internal fun EtaProjectMemorySheet(
                 EtaField(
                     value = text,
                     onChange = { next ->
+                        noteMessage = null
                         rejected = !etaProjectMemoryTextValid(next)
                         if (!rejected) text = next
                     },
@@ -53,11 +63,29 @@ internal fun EtaProjectMemorySheet(
                     multiline = true,
                 )
             }
+            item {
+                EtaPill(stringResource(R.string.eta_project_memory_add_home), enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+                    val note = currentHomeNote()
+                    val updated = etaAppendHomeNote(text, note)
+                    noteMessage = when {
+                        note.isNullOrBlank() -> R.string.home_backup_busy
+                        updated == null -> R.string.eta_project_memory_limit
+                        updated == text -> R.string.eta_project_memory_home_present
+                        else -> null
+                    }
+                    if (updated != null) {
+                        text = updated
+                        rejected = false
+                    }
+                }
+            }
             item { EtaText(stringResource(R.string.eta_project_memory_hint), size = 12, color = colors.secondary) }
-            if (rejected || problem != null) item {
-                val message = if (rejected) stringResource(R.string.eta_project_memory_limit, ETA_PROJECT_MEMORY_LIMIT)
-                    else stringResource(requireNotNull(problem))
-                EtaText(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 13, color = colors.danger)
+            val feedback = if (rejected) R.string.eta_project_memory_limit else noteMessage ?: problem
+            if (feedback != null) item {
+                val message = if (feedback == R.string.eta_project_memory_limit) stringResource(feedback, ETA_PROJECT_MEMORY_LIMIT)
+                    else stringResource(feedback)
+                EtaText(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 13,
+                    color = if (feedback == R.string.eta_project_memory_home_present) colors.secondary else colors.danger)
             }
         }
         EtaPill(
@@ -65,6 +93,9 @@ internal fun EtaProjectMemorySheet(
             enabled = !saving && !rejected && text != initial && etaProjectMemoryTextValid(text),
             primary = true,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        ) { onSave(text) }
+        ) {
+            noteMessage = null
+            onSave(text)
+        }
     }
 }

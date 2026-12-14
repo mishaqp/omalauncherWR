@@ -223,7 +223,7 @@ private fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBac
                 if (error == null) EtaWorkHint(R.string.settings_checking) else EtaWorkProblem(error)
             }
         }
-    } else EtaProjectMemorySheet(path, loaded, saving, error, onSave = { value ->
+    } else EtaProjectMemorySheet(path, loaded, saving, error, model::currentHomeNote, onSave = { value ->
         saving = true
         model.saveProjectNotes(path, value) { problem ->
             saving = false

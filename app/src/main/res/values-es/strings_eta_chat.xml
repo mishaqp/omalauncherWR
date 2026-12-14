@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Se continuó en la misma sesión de Qwen</string>
     <string name="eta_screen_gallery_review">Revisar en el lanzador</string>
     <string name="eta_screen_gallery_review_note">El lanzador pide confirmación para añadir una copia. Revisa los comandos y las dependencias. Los recursos externos no se copian.</string>
+    <string name="eta_project_memory_add_home">Añadir el diseño actual de la pantalla de inicio</string>
+    <string name="eta_project_memory_home_present">El diseño actual de la pantalla de inicio ya está en tus notas.</string>
 </resources>

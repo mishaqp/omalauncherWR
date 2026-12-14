@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">ادامه در همان نشست Qwen</string>
     <string name="eta_screen_gallery_review">بررسی در راه‌انداز</string>
     <string name="eta_screen_gallery_review_note">پیش از افزودن کپی، راه‌انداز تأیید می‌خواهد. دستورها و وابستگی‌ها را بررسی کنید. فایل‌های جانبی کپی نمی‌شوند.</string>
+    <string name="eta_project_memory_add_home">افزودن ظاهر فعلی صفحهٔ اصلی</string>
+    <string name="eta_project_memory_home_present">ظاهر فعلی صفحهٔ اصلی از قبل در یادداشت‌هایت هست.</string>
 </resources>

@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">같은 Qwen 세션에서 계속</string>
     <string name="eta_screen_gallery_review">런처에서 검토</string>
     <string name="eta_screen_gallery_review_note">사본을 추가하기 전에 런처가 확인을 요청합니다. 명령어와 종속 항목을 확인하세요. 별도의 리소스 파일은 복사되지 않습니다.</string>
+    <string name="eta_project_memory_add_home">현재 홈 화면 스타일 추가</string>
+    <string name="eta_project_memory_home_present">현재 홈 화면 스타일이 이미 메모에 있습니다.</string>
 </resources>

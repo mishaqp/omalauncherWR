@@ -428,4 +428,6 @@
     <string name="eta_activity_qwen_reuse">Suite dans la même session Qwen</string>
     <string name="eta_screen_gallery_review">Vérifier dans le lanceur</string>
     <string name="eta_screen_gallery_review_note">Le lanceur demande confirmation avant l’ajout. Vérifiez les commandes et dépendances. Les fichiers externes ne sont pas copiés.</string>
+    <string name="eta_project_memory_add_home">Ajouter le style actuel de l’accueil</string>
+    <string name="eta_project_memory_home_present">Le style actuel de l’accueil figure déjà dans tes notes.</string>
 </resources>
