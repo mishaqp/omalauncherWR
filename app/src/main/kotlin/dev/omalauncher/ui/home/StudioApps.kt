@@ -89,10 +89,11 @@ internal fun StudioAppIcon(
     modifier: Modifier = Modifier,
     styled: Boolean = true,
     options: IconOptions? = null,
+    showDot: Boolean = true,
 ) {
     val icon = if (app is AppHit.Owl) runtime.owlIcon(app.spec, mono) else appIconOf(runtime, app.key, mono)
     Box(
-        modifier.size(size).alpha(if (app.paused(runtime)) PausedAlpha else 1f).notificationDot(app.hasDot)
+        modifier.size(size).alpha(if (app.paused(runtime)) PausedAlpha else 1f).notificationDot(showDot && app.hasDot)
             .then(if (options == null) Modifier else Modifier.iconBacking(size, options)),
         contentAlignment = Alignment.Center,
     ) {
