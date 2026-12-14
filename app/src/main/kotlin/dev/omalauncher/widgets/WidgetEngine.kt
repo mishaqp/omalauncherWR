@@ -1261,6 +1261,8 @@ class WidgetEngine(
 
             For home design read ~/$GUEST_DIR/docs/oml-home.md. Check the current screen, page and grid.
             For requested Android widgets, use an existing main grid. Never substitute OWL drawings without asking.
+            A provider name or size preview cannot confirm an exact design. Use installed samples when available.
+            Never download APKs or search mirrors for widget previews. Ask for a picker screenshot if needed.
             In Arch use `omalauncher android-widgets inspect --page N` for placed widgets and `list --page N` for
             installed providers. Follow next_offset with --offset. Check the unfiltered catalog before reporting a
             missing widget. A provider with fits=false may just lack free cells. See docs/home.md for sizing.

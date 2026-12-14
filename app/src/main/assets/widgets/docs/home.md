@@ -101,10 +101,19 @@ Omit x and y together for automatic placement. Omit w or h for automatic
 sizing. Previews calculate cells and pixels. Review `empties_source_page`
 since a grid disappears when its last tile leaves. Keep unrelated pages intact.
 
+In general API chat, compare installed widget samples with `widget_gallery`
+when appearance matters. Use a short query or up to eight `provider_ids` from
+the catalog. With an attached reference, use its 1-based image number and crop
+one widget at a time in thousandths, ordered left, top, right, bottom.
+Lower distance indicates a closer match in color, proportions and layout.
+A name, a sample or a size preview cannot confirm a preset. Never download
+APKs or search mirrors for widget art. If samples are missing, use the system
+picker or ask for a screenshot. Respect Android-only mode and keep OWL intact.
+
 In API chat use `android_widgets`. Pass `action` and just the fields it needs.
 Use integers for page, offset and cells. For apply and status send only
 `action` and `plan`. Finish a plan in the same tool session that issued it.
-If discovery fails on arguments, correct the call. If needed and authorized,
+If discovery fails on arguments, correct the call. Outside Android-only mode, if authorized,
 restart discovery through the CLI in Arch. Never switch tools to replay an apply.
 
 Apply one reviewed change at a time with the launcher or chat in front, only
@@ -113,6 +122,10 @@ check status on that plan. Respect cancellation. After a timeout check status
 and inspect before any retry. Refresh a stale or expired plan from the live grid.
 After `placed`, check `in_layout`, then inspect the destination for the same
 `widget_id`, `bound=true` and final cell. Report each app, widget and size.
+API chat can wait for the user to return and complete setup. For a requested
+visual check use `home_capture` with the active grid number and consent for
+each frame. Respect a refusal. Text-only measurements cannot confirm text,
+individual icons or an exact match.
 If the host is unavailable, use the launcher picker. Reconnect restored slots
 from Home. Never create a binding by writing a layout entry or a made-up ID.
 

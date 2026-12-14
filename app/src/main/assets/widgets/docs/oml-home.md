@@ -31,7 +31,7 @@ align edges and check long labels, touch targets and contrast in the user's lang
 | Request | Where to work |
 |---|---|
 | An independent full-screen OWL design | An OWL [face](faces.md) draws its own layout. It cannot host Android widgets. |
-| A background on one grid | Use Choose wallpaper in that page's editor. Preserve the wallpaper token. Never write an image path there or bake working controls into the wallpaper. |
+| A background on one grid | Use Choose wallpaper in the page editor or preview `wallpaper_image` in `home_page` in API chat (1-based image or 0 to reset). Use only a photo chosen as wallpaper. Never set a path or invent a token. |
 | A page mixing shortcuts, OWL tiles and Android widgets | On a [grid](home.md), use `android_widgets` when offered or `omalauncher android-widgets` in Arch. Inspect, list, preview, apply and verify after any system setup. |
 | The native favorites dock | See [dock appearance](oml-icons.md) for presets, spacing, colors and per-page overrides. |
 | A custom app row, summary, or both | Use [OML bars](oml-panels.md) with `dock`, `now` or `combined`. Use a `strip` or copy a `widget` with `--widget`. A [panel](panels.md) opens by gesture. |
