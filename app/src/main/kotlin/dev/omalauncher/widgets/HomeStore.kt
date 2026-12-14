@@ -17,6 +17,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+internal fun Cell.imported(size: Pair<Int, Int>, from: Int, to: Int, resizable: Boolean): Cell {
+    val sized = if (resizable && (w <= 0 || h <= 0)) copy(w = size.first, h = size.second) else this
+    return sized.rescaled(from, to, resizable = resizable)
+}
+
 /** [WidgetLayout] and [Shortcuts] keep their own saved copies for a launcher before layout.toml; the file wins when they differ. */
 @MainThread
 class HomeStore(
@@ -42,6 +47,7 @@ class HomeStore(
     private val prefs = LauncherData.prefs(context)
 
     init {
+        layout.restoreShortcutSizes(shortcuts.onGrid(Screen.MAIN))
         synced.onWritten = { text -> prefs.edit { putString(WRITTEN, hash(text)) } }
     }
 
@@ -385,24 +391,13 @@ class HomeStore(
         at: String,
         problems: MutableList<String>,
     ): Cell? {
-        val c = cell?.let { rescaled(it, size, from, to, resizable) }
+        val c = cell?.imported(size, from, to, resizable)
         return when {
             c == null -> null
             c.x + c.w > to -> null.also { problems += "$at: off the grid's $to columns; it took the first free spot" }
             taken.any { it.overlaps(c) } -> null.also { problems += "$at: overlaps a tile before it; it took the first free spot" }
             else -> c.also { taken += it }
         }
-    }
-
-    private fun rescaled(
-        c: Cell,
-        size: Pair<Int, Int>,
-        from: Int,
-        to: Int,
-        resizable: Boolean,
-    ): Cell {
-        val sized = if (!resizable) c.copy(w = 1, h = 1) else if (c.w <= 0 || c.h <= 0) c.copy(w = size.first, h = size.second) else c
-        return sized.rescaled(from, to)
     }
 
     private fun fileKey(key: String): String {

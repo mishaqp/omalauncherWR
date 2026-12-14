@@ -26,7 +26,9 @@ data class Cell(
         from: Int,
         to: Int,
         minWidth: Int = 1,
+        resizable: Boolean = true,
     ): Cell {
+        if (!resizable) return Cell(if (from == to) x else minOf(x * to / from, to - 1), y, 1, 1)
         if (from == to) return this
         val x = x * to / from
         // A tile in layout.toml can start past its own columns, so x can be at or past the new edge.
@@ -75,6 +77,26 @@ fun seedUnfolded(
     }
 }
 
+internal fun rescaleCells(
+    cells: MutableMap<String, Cell>,
+    from: Int,
+    to: Int,
+    items: List<HomeItem>,
+) {
+    if (cells.isEmpty()) return
+    val byKey = buildMap {
+        for (item in items) {
+            put(item.key, item)
+            if (item is Folder) for (app in item.apps) put(app.key, app)
+        }
+    }
+    for ((key, cell) in cells.toMap()) {
+        val item = byKey[key]
+        val scaled = cell.rescaled(from, to, item?.minSize?.first ?: 1, resizable = item !is Shortcut && item !is Folder)
+        if (scaled != cell) cells[key] = scaled
+    }
+}
+
 internal fun regridCells(
     cellsOf: Map<Screen, MutableMap<String, Cell>>,
     screen: Screen,
@@ -87,8 +109,7 @@ internal fun regridCells(
         val cells = cellsOf.getValue(target)
         if (cells.isEmpty()) continue
         val pages = itemsByPageOn(target).values
-        val minWidth = pages.flatten().associate { it.key to it.minSize.first }
-        for ((key, c) in cells.toMap()) cells[key] = c.rescaled(from, to, minWidth[key] ?: 1)
+        rescaleCells(cells, from, to, pages.flatten())
         for (items in pages) {
             val kept = ArrayList<Cell>()
             for (item in items) {
@@ -257,6 +278,13 @@ class WidgetLayout(
         }
         pageStamp++
         save()
+    }
+
+    internal fun restoreShortcutSizes(shortcuts: List<HomeItem>) {
+        for ((screen, cells) in cellsOf) {
+            val columns = columnsOf(screen)
+            rescaleCells(cells, columns, columns, shortcuts)
+        }
     }
 
     fun regrid(
