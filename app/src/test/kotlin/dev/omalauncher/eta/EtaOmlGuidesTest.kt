@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleFile
+import dev.omalauncher.theme.pageDesign
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.BuildLimits
 import dev.omalauncher.widgets.WidgetSpec
@@ -59,6 +60,20 @@ class EtaOmlGuidesTest {
             assertFalse("homeAppearance" in workshop)
         }
         assertTrue("Android widgets" in etaScreenGuide(""))
+    }
+
+    @Test fun pageExampleAffectsOnlyTheTwoSpecifiedGrids() {
+        val guide = widgets.resolve("docs/oml-icons.md").readText().substringAfter("## Edit one ordinary page")
+        val text = guide.substringAfter("```toml\n").substringBefore("```")
+        val decoded = StyleFile.decode(Toml.parse(text))
+        assertTrue(decoded.problems.toString(), decoded.problems.isEmpty())
+        assertEquals(4, decoded.style.pageDesign(1).columns)
+        assertEquals(6, decoded.style.pageDesign(1).rows)
+        assertEquals(false, decoded.style.pageDesign(1).prompt)
+        assertEquals(6, decoded.style.pageDesign(2).columns)
+        assertEquals(9, decoded.style.pageDesign(2).rows)
+        assertEquals(Style.ROWS.default, decoded.style[Style.ROWS])
+        assertEquals(Style.SHOW_HOME_PROMPT.default, decoded.style[Style.SHOW_HOME_PROMPT])
     }
 
     @Test fun exampleUsesValidGridAndIconSettings() {

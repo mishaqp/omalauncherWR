@@ -127,10 +127,17 @@ private fun SettingsPage(
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
-            PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it }) { target ->
-                runtime.requestedStudio = target
-                onClose()
-            }
+            PagesScreen(
+                runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it },
+                onStudio = { target ->
+                    runtime.requestedStudio = target
+                    onClose()
+                },
+                onEditPage = { target ->
+                    runtime.requestedPageEditor = target
+                    onClose()
+                },
+            )
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
         SettingsPage.Themes -> ThemeCatalogScreen(runtime.themes, onDismiss = close)

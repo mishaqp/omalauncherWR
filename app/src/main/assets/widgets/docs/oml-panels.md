@@ -74,6 +74,30 @@ Replace `dock` with `now` or `combined` for the other panels. For example, `omal
 
 The override files are `oml-dock.owl`, `oml-now.owl` and `oml-combined.owl` in the widgets directory. A page file adds the number, for example `oml-now-p2.owl`. The launcher reserves `oml-preview-SLOT-omltmp-XXXXXXXXXX.owl` names for its temporary previews. Each command accepts `--help`.
 
+## Visibility on one grid
+
+Open Settings → Pages → Edit page to show or hide the dock and summary on a
+main grid. In `~/.config/omalauncher/style/style.toml`, the equivalent keys are
+`dock` and `now` in the page's entry in `home.page-styles`. For example, to hide
+the dock and show the summary on grid 2, merge these fields into the existing
+entry. Keep the other pages and any name, wallpaper and grid dimensions.
+
+```toml
+[home]
+page-styles = { 2 = { dock = false, now = true } }
+```
+
+Omit a field to inherit the launcher setting. A hidden slot stays empty even
+when an OWL panel is installed. A combined strip is one widget, so hiding
+either slot hides the whole strip. Use separate strips to control them
+independently. Showing a slot respects the custom OWL bars switch and keeps
+each data source's settings. With no custom dock selected, `dock = true`
+shows saved favorites if present, or the recent apps strip if enabled.
+
+On a two-page spread the first grid controls visibility for both pages.
+These settings leave the cover screen, separate unfolded layout and faces
+unchanged.
+
 ## Which panels appear
 
 To return to native bars without deleting any panels, switch off custom OWL bars

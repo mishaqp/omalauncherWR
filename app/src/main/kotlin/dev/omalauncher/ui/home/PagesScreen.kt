@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import dev.omalauncher.ui.LocalPanelScrollEnd
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -79,6 +80,7 @@ internal fun PagesScreen(
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
     onStudio: (StudioTarget) -> Unit,
+    onEditPage: (Int) -> Unit,
 ) {
     val engine = runtime.widgets
     val pages = engine.pages
@@ -121,10 +123,15 @@ internal fun PagesScreen(
                         onDispose { if (handles[page] === handleFocus) handles.remove(page) }
                     }
                     val lifted = dragged == page || grabbed != null && grabbed == pages.indexOf(page)
+                    val items = engine.itemsOn(page)
+                    val owner = engine.layout.owner(items) as? WidgetItem
+                    val design = LauncherStyle.style.editablePageDesign(engine.layout.screen, page, items.any { it.isFace })
                     PageRow(
                         home = page == home,
-                        items = engine.itemsOn(page),
-                        owner = engine.layout.owner(engine.itemsOn(page)) as? WidgetItem,
+                        items = items,
+                        owner = owner,
+                        name = design?.name?.takeIf { it.isNotBlank() },
+                        onEditPage = if (design != null) ({ onEditPage(page) }) else null,
                         lifted = lifted,
                         onAgent = onAgent,
                         onShare = onShare,
@@ -205,8 +212,10 @@ internal fun PagesScreen(
     removing?.let { (page, items) ->
         val context = LocalContext.current
         val owner = engine.layout.owner(items) as? WidgetItem
+        val design = LauncherStyle.style.editablePageDesign(engine.layout.screen, page, items.any { it.isFace })
+        val name = owner?.spec?.name ?: design?.name?.takeIf { it.isNotBlank() }
         ConfirmDialog(
-            if (owner != null) stringResource(R.string.pages_remove_named, owner.spec.name) else stringResource(R.string.pages_remove_page),
+            if (name != null) stringResource(R.string.pages_remove_named, name) else stringResource(R.string.pages_remove_page),
             listOfNotNull(
                 if (owner == null) stringResource(R.string.pages_remove_tiles_message, pageContents(items)) else null,
                 if (items.any { it is WidgetItem }) stringResource(R.string.owl_removal_warning) else null,
@@ -247,6 +256,8 @@ private fun PageRow(
     home: Boolean,
     items: List<HomeItem>,
     owner: WidgetItem?,
+    name: String?,
+    onEditPage: (() -> Unit)?,
     lifted: Boolean,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
@@ -268,7 +279,12 @@ private fun PageRow(
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val spec = owner?.spec
-            BasicText(spec?.name ?: pageContents(items), style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val title = if (onEditPage != null) Modifier.clickable(onClickLabel = stringResource(R.string.page_edit), onClick = onEditPage) else Modifier
+            BasicText(spec?.name ?: name ?: pageContents(items), title, style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (name != null) BasicText(
+                pageContents(items), style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
             if (home || spec != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (label in pageLabels(home, spec != null, spec?.error != null)) {
@@ -282,6 +298,7 @@ private fun PageRow(
                 }
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
+                if (onEditPage != null) BracketAction(stringResource(R.string.page_edit), Palette.accent, onClick = onEditPage)
                 if (spec != null) {
                     if (spec.isFace) BracketAction(stringResource(R.string.studio_menu), Palette.accent) { onStudio(spec) }
                     BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }

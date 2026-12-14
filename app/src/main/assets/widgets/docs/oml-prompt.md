@@ -11,6 +11,13 @@ in `~/.config/omalauncher/style/style.toml`. The default is true. App
 drawer search stays available. You can also long-press empty grid space and
 open the app drawer. The native dock moves into the freed space.
 
+For one main grid, use Settings → Pages → Edit page → Search bar.
+In `[home]`, `page-styles = { 2 = { prompt = false } }` hides the bar on
+grid 2. Set `prompt = true` to show it there even when `show-prompt` is false.
+Remove only that page's `prompt` field to inherit the global choice.
+Merge changes into any existing `page-styles` table. On a two-page spread
+the first page controls the shared bar. Drawer search stays available.
+
 ## Example for an agent
 
 To match a dark wallpaper with icy blue accents, read

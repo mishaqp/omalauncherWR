@@ -46,6 +46,10 @@ tiles = [
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned
   from its long-press menu (leave those as they are: only the launcher knows the id). Adding one pins it;
   removing it takes it off home (it stays installed).
+- Duplicating a grid page gives each copied app or folder member its own
+  `copy:<uuid>:` prefix. Keep the whole key when moving the pin, including
+  on other screens. Each copied OWL widget has a separate file and starts
+  with fresh state. Copied Android widgets need setup from home.
 - An OWL widget left out of the layout keeps its place. Moving the source to
   `.removed/` removes the widget and can clear its persisted data and private photos.
 - What couldn't be read is in `errors.txt` next to it, and on the phone's home.

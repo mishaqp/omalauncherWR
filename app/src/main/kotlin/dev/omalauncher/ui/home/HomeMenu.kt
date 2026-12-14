@@ -28,7 +28,7 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.EtaEntryOrigin
-import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlCommand
 import kotlinx.coroutines.launch
@@ -79,6 +79,7 @@ fun HomeMenu(
     runtime: Runtime,
     state: LauncherState,
 ) {
+    state.editingPage?.let { PageEditor(runtime, state, it) }
     if (!state.homeMenuOpen) return
     val engine = runtime.widgets
     val agent = runtime.agents.default
@@ -119,7 +120,14 @@ fun HomeMenu(
                 state.studio = StudioRequest(StudioTarget(engine.layout.screen, face.key))
             }
         }
-        if (!runtime.style.style[Style.SHOW_HOME_PROMPT] && !state.faceShowing) {
+        val page = engine.activePage
+        if (engine.layout.screen == Screen.MAIN && page > 0 && page in engine.pages && engine.itemsOn(page).none { it.isFace }) {
+            MenuItem(stringResource(R.string.page_edit)) {
+                state.homeMenuOpen = false
+                state.editingPage = page
+            }
+        }
+        if (!runtime.showHomePrompt && !state.faceShowing) {
             MenuItem(stringResource(R.string.gestures_app_drawer)) {
                 state.homeMenuOpen = false
                 state.open()

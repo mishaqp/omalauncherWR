@@ -191,3 +191,30 @@ fun agentWidget(agent: Agent) =
       Terminal { command: 'cd ~ && ${agent.command}; exec bash' }
     }
     """.trimIndent() + "\n"
+
+internal fun editGridPageCommand(agentBin: String, page: Int, addWidget: Boolean, snapshot: GridSnapshot): String {
+    require(page > 0)
+    val ids = snapshot.pageIds.getValue(Screen.MAIN)
+    val index = ids.indexOf(page)
+    val numbers = HomeFile.numbers(snapshot.screens.getValue(Screen.MAIN).pages)
+    val mapping = when {
+        ids.isEmpty() && page == 1 -> "This is the empty first page. No page entry exists yet."
+        index < 0 -> error("The selected page is missing")
+        ids != numbers -> "Live numbering differs from disk. The target is entry ${index + 1} in the main page array, " +
+            "counting all faces from 1. Do not edit layout.toml or reorder pages. Use live page $page for page-styles and OWL."
+        else -> "Count from the first tile page as 1, including any intervening faces. Stop if the target is missing or ambiguous."
+    }
+    val task = if (addWidget) {
+        "Ask what OWL widget to add. Create a new widget file with page: $page and choose a size that fits available cells. $DEPENDENCIES $CHECK"
+    } else {
+        "Ask what I want to change, then describe the proposed edits before writing. Use owl-check on any OWL files you change."
+    }
+    return agentCommand(
+        agentBin,
+        "Work on ordinary home grid page $page only. Read README.md, docs/home.md and docs/oml-icons.md. " +
+            "Check ~/.config/omalauncher/home/layout.toml and ~/.config/omalauncher/style/style.toml. " +
+            "$mapping " +
+            "Preserve other pages, global preferences, app identities, folders and Android widget bindings. " +
+            "Do not replace this grid with a face. Use the launcher picker for new Android bindings. $task",
+    )
+}

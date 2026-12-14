@@ -82,6 +82,38 @@ Read the saved file back and check `~/.config/omalauncher/style/errors.txt`.
 Check actual home and dock spacing on the phone. OWL previews only show the
 OWL content. To undo, restore the previous values or remove the keys you added.
 
+## Edit one ordinary page
+
+Open Settings → Pages → Edit page or long-press an empty cell and choose
+Edit page. The preview lets you move tiles to free cells and resize widgets
+within their provider limits. Apply saves the layout and style together.
+The last change can be undone while the saved layout still matches.
+A local grid stays in place when the shared grid is resized. A page that
+cannot fit its contents in the requested grid needs a larger size.
+
+Read the current `[home]` section of `~/.config/omalauncher/style/style.toml`
+and [layout](home.md) before editing. The first tile page is 1. Count later
+faces when finding a page number. Only ordinary pages on the main display
+use `page-styles`. Preserve existing keys and all other entries.
+
+```toml
+[home]
+page-styles = { 1 = { name = "Today", columns = 4, rows = 6, prompt = false }, 2 = { columns = 6, rows = 9 } }
+```
+
+Omit both grid values to inherit. Local columns range from 4 to 12 and rows
+from 4 to 20, with 0 for automatic rows. Cells use the local width. Prefer
+the editor for grid changes so it can check sizes before applying. Preserve
+the opaque `wallpaper` value. Pick photos in the editor. For `dock`, `now`
+and `prompt`, omit the flag to inherit the shared setting. Use the existing
+`home-page` key to select the starting page.
+
+A page ZIP contains a layout description and any local wallpaper. Use a
+full desktop backup to transfer the desktop. Copying a page creates new
+slots for Android widgets. Complete binding and configuration on the phone.
+Only the OWL source file is duplicated. Check shared paths before changing
+external assets.
+
 ## Native favorites dock
 
 Use Settings → Style → Dock appearance, or edit the corresponding keys in
