@@ -69,7 +69,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -194,6 +193,22 @@ internal class Grid(
         (pad.left + x1 * cellW - gapX).roundToInt(),
         (pad.top + y1 * cellH - gapY).roundToInt(),
     )
+
+    val actionSpace get() = IntSize(across, down)
+
+    fun actionRect(tile: IntRect, size: IntSize, margin: Int, inset: Int): IntRect {
+        val above = tile.top - size.height - margin
+        val below = tile.bottom + margin
+        val lastTop = height - pad.bottom - size.height
+        val offset = when {
+            above >= pad.top -> IntOffset(tile.left, above)
+            below <= lastTop -> IntOffset(tile.left, below)
+            else -> IntOffset(tile.center.x - size.width / 2, tile.top + inset)
+        }
+        val left = offset.x.coerceAtMost(width - pad.right - size.width).coerceAtLeast(pad.left)
+        val top = offset.y.coerceAtMost(lastTop).coerceAtLeast(pad.top)
+        return IntRect(IntOffset(left, top), size)
+    }
 
     fun fit(
         c: Cell,
@@ -991,8 +1006,7 @@ private fun TiledPage(
     LaunchedEffect(items.map { it.key }, unplaced, grid.cols, grid.rows) {
         layout.place(items, grid.cols, grid.rows).forEach(onNoRoom)
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pageWidth = constraints.maxWidth
+    Box(Modifier.fillMaxSize()) {
         val faceSelected = items.any { it.key == selected && it.isFace }
         if ((selected != null && !faceSelected) || (carried != null && arrange.folder == null)) {
             Canvas(Modifier.fillMaxSize()) {
@@ -1077,24 +1091,22 @@ private fun TiledPage(
             if (!arrange.holding) {
                 val barGap = with(density) { 8.dp.roundToPx() }
                 val inset = with(density) { 28.dp.roundToPx() }
-                fun at(size: IntSize): IntOffset {
-                    val above = r.top - size.height - barGap
-                    val below = r.bottom + barGap
-                    return when {
-                        above >= grid.pad.top -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), above)
-                        below + size.height <= grid.height - grid.pad.bottom + grid.gapY -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), below)
-                        else -> IntOffset(r.center.x - size.width / 2, r.top + inset)
-                    }
-                }
                 DisposableEffect(Unit) { onDispose { arrange.bar = null } }
                 Box(
                     Modifier
                         .zIndex(3f)
                         .layout { measurable, constraints ->
-                            val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                            layout(bar.width, bar.height) { bar.place(at(IntSize(bar.width, bar.height))) }
-                        }
-                        .onSizeChanged { arrange.bar = IntRect(at(it), it) },
+                            val space = grid.actionSpace
+                            val bar = measurable.measure(constraints.copy(
+                                minWidth = 0, maxWidth = minOf(space.width, constraints.maxWidth),
+                                minHeight = 0, maxHeight = minOf(space.height, constraints.maxHeight),
+                            ))
+                            val rect = grid.actionRect(r, IntSize(bar.width, bar.height), barGap, inset)
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                arrange.bar = rect
+                                bar.place(rect.left, rect.top)
+                            }
+                        },
                 ) { actions(sel) }
             }
         }

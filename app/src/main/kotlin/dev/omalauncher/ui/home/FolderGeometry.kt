@@ -25,6 +25,7 @@ internal class FolderGeometry(
     private val safeLeft = safe.left
     private val safeTop = safe.top
     private val safeBottom = height - safe.bottom
+    val actionSpace = IntSize((width - safe.left - safe.right).coerceAtLeast(1), (safeBottom - safeTop).coerceAtLeast(1))
     private val margin = with(density) { 8.dp.roundToPx() }
     private val pad = with(density) { 12.dp.roundToPx() }
     private val head = with(density) { 40.dp.roundToPx() }
@@ -41,9 +42,9 @@ internal class FolderGeometry(
     val pageCount = ((count + capacity - 1) / capacity).coerceAtLeast(1)
     private val w = minOf(cellW.coerceIn(minCell.toFloat(), maxCell), roomW / cols.toFloat())
     private val h = minOf(cellH.coerceIn(minCell.toFloat(), maxCell), (roomH - foot).coerceAtLeast(1) / rows.toFloat())
-    private val spacingLimit = (minOf(w, h) - with(density) { 48.dp.toPx() }).toInt().coerceAtLeast(0)
-    private val insetX = gapX.coerceIn(0, spacingLimit) / 2f
-    private val insetY = gapY.coerceIn(0, spacingLimit) / 2f
+    private val target = with(density) { 48.dp.roundToPx() }
+    private val insetX = gapX.coerceIn(0, (w.toInt() - target).coerceAtLeast(0)) / 2f
+    private val insetY = gapY.coerceIn(0, (h.toInt() - target).coerceAtLeast(0)) / 2f
     val panel: IntRect =
         run {
             val pw = (cols * w).roundToInt() + 2 * pad

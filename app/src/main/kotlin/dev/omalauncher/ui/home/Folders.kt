@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -311,16 +310,23 @@ internal fun FolderPanel(
             }
         }
         if (sel >= 0 && !view.closing) key(selected, geometry.panel) {
-            fun at(size: IntSize) = geometry.actionsAt(sel, size)
             DisposableEffect(Unit) { onDispose { onBar(null) } }
             Box(
                 Modifier
                     .zIndex(1f)
                     .layout { measurable, constraints ->
-                        val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                        layout(bar.width, bar.height) { bar.place(at(IntSize(bar.width, bar.height))) }
-                    }
-                    .onSizeChanged { onBar(IntRect(at(it), it)) },
+                        val space = geometry.actionSpace
+                        val bar = measurable.measure(constraints.copy(
+                            minWidth = 0, maxWidth = minOf(space.width, constraints.maxWidth),
+                            minHeight = 0, maxHeight = minOf(space.height, constraints.maxHeight),
+                        ))
+                        val size = IntSize(bar.width, bar.height)
+                        val offset = geometry.actionsAt(sel, size)
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            onBar(IntRect(offset, size))
+                            bar.place(offset)
+                        }
+                    },
             ) { actions(folder.apps[sel]) }
         }
     }

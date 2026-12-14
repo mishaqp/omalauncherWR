@@ -2,6 +2,7 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import dev.omalauncher.appwidgets.WidgetDimensions
 import dev.omalauncher.widgets.AndroidWidgetTile
 import dev.omalauncher.widgets.AppTile
@@ -138,5 +139,50 @@ class GridSpacingTest {
         assertEquals(32, b.left - a.right)
         assertEquals(4, b.top - a.bottom)
         assertTrue(a.width >= 48 && a.height >= 48)
+    }
+
+    @Test fun folderLimitsEachGapOnlyByItsOwnAxis() {
+        for ((width, height) in listOf(60 to 90, 90 to 60)) {
+            val folder = FolderGeometry(400, 600, width.toFloat(), height.toFloat(), 32, 4, Density(1f), none, 32)
+            val a = folder.app(0)
+            val b = folder.app(3)
+            assertEquals(minOf(32, width - 48), b.left - a.right)
+            assertEquals(minOf(32, height - 48), b.top - a.bottom)
+            assertTrue(a.width >= 48 && a.height >= 48)
+        }
+    }
+
+    @Test fun tallShortcutMenusStayInsideTheGridIncludingAtTheEdgesInLandscape() {
+        val pad = GridPad(32, 24, 16, 84)
+        val grid = Grid(648, 372, 8, pad, 4, turned = true, requestedRows = 6, requestedGapY = 32)
+        val size = IntSize(218, 198)
+        for (x in 0 until 4) for (y in 0 until 6) {
+            val tile = grid.rect(Cell(x, y, 1, 1))
+            val bar = grid.actionRect(tile, size, 8, 28)
+            assertEquals(size, bar.size)
+            assertTrue(bar.left >= pad.left && bar.right <= grid.width - pad.right)
+            assertTrue(bar.top >= pad.top && bar.bottom <= grid.height - pad.bottom)
+        }
+    }
+
+    @Test fun folderMenusCanScrollWithinTheSafeAreaInLandscape() {
+        val pad = GridPad(32, 24, 16, 84)
+        val folder = FolderGeometry(648, 372, 90f, 60f, 32, 9, Density(1f), pad, 12)
+        val size = folder.actionSpace
+        assertEquals(IntSize(600, 264), size)
+        for (index in 0 until 9) {
+            val pos = folder.actionsAt(index, size)
+            assertEquals(pad.left, pos.x)
+            assertEquals(pad.top, pos.y)
+        }
+    }
+
+    @Test fun shortEditBarStaysClearOfTheSelectedTileIfThereIsRoom() {
+        val grid = Grid(400, 600, 8, none, 4, requestedRows = 6, requestedGapY = 32)
+        val size = IntSize(200, 48)
+        val top = grid.rect(first)
+        val bottom = grid.rect(Cell(3, 5, 1, 1))
+        assertEquals(top.bottom + 8, grid.actionRect(top, size, 8, 28).top)
+        assertEquals(bottom.top - 8, grid.actionRect(bottom, size, 8, 28).bottom)
     }
 }

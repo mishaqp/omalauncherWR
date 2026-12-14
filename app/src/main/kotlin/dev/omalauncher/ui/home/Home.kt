@@ -70,6 +70,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusDirection
@@ -491,7 +494,7 @@ fun HomeScreen(
                     offeredShortcuts(item.key) {
                         app?.let { shortcutMenu(runtime, it, page = { item.page }, onOpen = { arrange.folder = null }) }
                     }
-                if (offered != null) LauncherDirection { Column {
+                if (offered != null) LauncherDirection { Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (menu != null && app != null) {
                         val actions = pinnedAppActions(runtime, app, dismiss = { state.editing = null }, opened = { arrange.folder = null })
                         if (offered.isNotEmpty() || actions.isNotEmpty()) {
@@ -501,7 +504,7 @@ fun HomeScreen(
                             Spacer(Modifier.height(6.dp))
                         }
                     }
-                    EditBar {
+                    Box(Modifier.horizontalScroll(rememberScrollState())) { EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
                         if (item is WidgetItem) EditAction(stringResource(R.string.home_widget_ai)) {
@@ -516,7 +519,7 @@ fun HomeScreen(
                             }
                         }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
-                    }
+                    } }
                 } }
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
