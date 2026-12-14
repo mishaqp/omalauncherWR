@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import androidx.core.graphics.createBitmap
 import dev.omalauncher.appwidgets.WidgetChoice
 import dev.omalauncher.appwidgets.androidWidgetChoices
 import java.io.ByteArrayOutputStream
@@ -60,7 +61,7 @@ private fun WidgetChoice.thumbnail(context: Context): Bitmap? {
     val h = drawable.intrinsicHeight
     if (w <= 0 || h <= 0) return null
     val scale = THUMB.toDouble() / maxOf(w, h)
-    val result = Bitmap.createBitmap((w * scale).roundToInt().coerceAtLeast(1),
+    val result = createBitmap((w * scale).roundToInt().coerceAtLeast(1),
         (h * scale).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     try {
         result.eraseColor(Color.BLACK)
@@ -77,7 +78,7 @@ private fun gallerySheet(items: List<Sample>): EtaAttachment.Image? {
     if (items.none { it.bitmap != null }) return null
     val columns = minOf(items.size, 4)
     val rowHeight = THUMB + 30
-    val sheet = Bitmap.createBitmap(columns * THUMB, ((items.size + columns - 1) / columns) * rowHeight, Bitmap.Config.ARGB_8888)
+    val sheet = createBitmap(columns * THUMB, ((items.size + columns - 1) / columns) * rowHeight, Bitmap.Config.ARGB_8888)
     try {
         val canvas = Canvas(sheet)
         canvas.drawColor(0xff202124.toInt())

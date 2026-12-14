@@ -122,13 +122,7 @@ internal class EtaChatModel(
             pendingCapture = null
             request.cancel()
         } ?: return null
-        val ready = withTimeoutOrNull(2_000L) {
-            delay(180L)
-            while (!activity.hasWindowFocus()) delay(60)
-            visible && current()
-        } == true
-        if (!ready) return null
-        return runtime.etaHomeCapture.capture(activity, ::current)?.takeIf { current() }
+        return runtime.etaHomeCapture.capture(activity, { visible }, ::current)?.takeIf { current() }
     }
     private val systemPrompt = etaApiSystemPrompt(BuildLimits.of(attachmentContext))
     private fun chatAgent(module: EtaTools) = EtaAgent(module, systemPrompt, codex = codex,
@@ -1654,7 +1648,7 @@ internal class EtaChatModel(
             }
             capturingHome = true
             try {
-                val capture = runtime.etaHomeCapture.capture(origin)
+                val capture = runtime.etaHomeCapture.capture(origin, { visible })
                 if (capture == null) {
                     notice = R.string.eta_chat_live_capture_error
                     return@launchAttachmentImport
