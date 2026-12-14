@@ -45,9 +45,19 @@ class PickedImages(
     }
 
     @WorkerThread
-    fun sweep(kept: Set<String>) {
+    fun sweep(
+        kept: Set<String>,
+        panelSource: Pair<File, Long>? = null,
+    ) {
+        val photos = dir.listFiles()?.takeIf { it.isNotEmpty() } ?: return
         val old = now() - UNKEPT_MS
-        for (f in dir.listFiles().orEmpty()) {
+        if (panelSource != null) {
+            val (source, stamp) = panelSource
+            val stages = source.parentFile?.listFiles { f -> f.name.startsWith(".oml-stage.") } ?: return
+            if (stages.any { it.lastModified() >= old && File(it, "original").isFile }) return
+            if (!source.isFile || source.lastModified() != stamp) return
+        }
+        for (f in photos) {
             if (f.lastModified() < old && PREFIX + f.name !in kept) f.delete()
         }
     }

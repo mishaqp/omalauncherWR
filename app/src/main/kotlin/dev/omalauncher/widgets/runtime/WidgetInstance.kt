@@ -205,6 +205,7 @@ class WidgetInstance(
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
     pickedDir: File? = null,
+    private val panelSource: Pair<File, Long>? = null,
     private val localFilesWhenStopped: () -> Boolean = { false },
 ) : Host {
     override val budget = Budget()
@@ -758,8 +759,11 @@ class WidgetInstance(
         images.scope = scope
         fonts.scope = scope
         picked?.let { store ->
-            val kept = PickedImages.mentioned(persisted.map { read(it) })
-            jobs += scope.launch(Dispatchers.IO) { store.sweep(kept) }
+            jobs += scope.launch {
+                if (panelSource != null) delay(60_000)
+                val kept = PickedImages.mentioned(persisted.map { read(it) })
+                withContext(Dispatchers.IO) { store.sweep(kept, panelSource) }
+            }
         }
         jobs +=
             scope.launch {

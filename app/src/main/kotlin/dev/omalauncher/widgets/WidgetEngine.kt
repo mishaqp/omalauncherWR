@@ -713,10 +713,11 @@ class WidgetEngine(
             }
             prev?.stop()
             val name = spec.file.name
+            val panel = if (program.kind == OwlKind.Strip) homePanelKind(name) else null
             val inst =
                 WidgetInstance(
                     program,
-                    if (program.kind == OwlKind.Strip) homePanelKind(name)?.let(services::forHomePanel) ?: services else services,
+                    panel?.let(services::forHomePanel) ?: services,
                     { message -> writeError(spec.file, message, append = true) },
                     File(stateDir, "$name.json"),
                     File(stateDir, "$name.secret"),
@@ -735,6 +736,7 @@ class WidgetEngine(
                     foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
                     onRetract = { message -> retractError(spec.file, message) },
                     pickedDir = File(pickedDir, name),
+                    panelSource = if (panel != null && !isPanelPreview(name)) spec.file to spec.stamp else null,
                 )
             prev?.let(inst::adopt)
             instances[spec.file.name] = inst
