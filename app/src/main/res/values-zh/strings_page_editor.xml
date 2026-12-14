@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">编辑页面</string>
+    <string name="page_customize">页面设置</string>
+    <string name="page_name">页面名称</string>
+    <string name="page_label">第 %1$d 页</string>
+    <string name="page_main">设为主页</string>
+    <string name="page_inherit">默认</string>
+    <string name="page_copy">复制页面</string>
+    <string name="page_edit_ai">用 AI 编辑</string>
+    <string name="page_add_owl">添加 OWL 小部件</string>
+    <string name="page_add_android">添加 Android 小部件</string>
+    <string name="page_summary">摘要</string>
+    <string name="page_search">搜索栏</string>
+    <string name="page_pick_wallpaper">选择壁纸</string>
+    <string name="page_reset_wallpaper">使用默认壁纸</string>
+    <string name="page_export_zip">将页面导出为 ZIP 文件</string>
+    <string name="page_exported">页面已保存</string>
+    <string name="page_export_failed">无法导出此页面</string>
+    <string name="page_wallpaper_failed">无法加载此图片</string>
+    <string name="page_revert">撤销更改</string>
+    <string name="page_unsaved">请先应用更改</string>
+    <string name="page_local_grid">独立网格</string>
+    <string name="page_no_fit">此网格放不下所有项目</string>
+    <string name="page_failed">无法保存页面。请检查更改后重试。</string>
+    <string name="page_copied">已创建副本</string>
+    <string name="page_changed">此页面已更改。请重新打开编辑器。</string>
+    <string name="page_saved">更改已保存</string>
+    <string name="oml43_canvas_hint">点按项目进行调整，或将其拖到空白处。</string>
+    <string name="oml43_canvas_blocked">此处放不下该项目。</string>
+    <string name="oml43_width">宽度</string>
+    <string name="oml43_height">高度</string>
+    <string name="page_copy_hint">将复制应用和文件夹，并创建新的 OWL 文件，不保留原来的状态。你需要重新设置 Android 小部件。</string>
+    <string name="page_widget_hint">Android 可能会提示你关联小部件。如果本页已满，新项目会就近添加到有空位的页面。</string>
+</resources>

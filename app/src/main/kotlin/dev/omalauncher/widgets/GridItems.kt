@@ -40,7 +40,7 @@ internal fun GridSnapshot.project(screens: Map<Screen, HomeLayout>, rows: Int): 
         val inherited = implicit[screen].orEmpty() - overflow - mainMoved
         if (inherited.isNotEmpty()) unpinned[screen] = inherited
     }
-    return GridSnapshot(screens, rows, result, unpinned).takeIf { hasSameGridItems(it) }
+    return copy(screens = screens, rows = rows, pageIds = result, implicit = unpinned).takeIf { hasSameGridItems(it) }
 }
 
 internal data class GridPosition(val page: Int, val cell: Cell?, val inherit: Boolean)

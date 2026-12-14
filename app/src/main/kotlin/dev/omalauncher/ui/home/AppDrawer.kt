@@ -233,47 +233,68 @@ internal fun appIconOf(
 
 val RecentStripHeight = 56.dp
 
-internal val Runtime.useNativeDock get() = dockActive && widgets.customBars.dock == null
-internal val Runtime.hasHomeStrip get() = dockActive || LauncherStyle.recentApps || widgets.customBars.dock != null
-internal val Runtime.hasNowBar get() = with(widgets.customBars) { !combined && (now != null || nowOptions?.home == true) }
+internal data class HomeBarMetrics(
+    val vertical: Boolean,
+    val edge: Int,
+    val gap: Int,
+    val prompt: Int,
+    val favorites: Int,
+    val recent: Int,
+    val fallback: Int,
+    val summary: Int,
+    val dockLimit: Int,
+    val nowLimit: Int,
+) {
+    fun dockRoom(bars: HomeBars<WidgetInstance>): Int {
+        val dock = bars.custom.dock
+        return when {
+            dock != null -> {
+                val measured = if (vertical) dock.stripWidth else dock.stripHeight
+                minOf(dockLimit, if (measured >= 0) measured else fallback)
+            }
+            bars.favorites == true -> favorites
+            bars.recent -> if (recent >= 0) recent else fallback
+            else -> 0
+        }
+    }
+
+    fun nowRoom(bars: HomeBars<WidgetInstance>): Int {
+        val now = bars.custom.now
+        return when {
+            now != null -> minOf(nowLimit, now.stripHeight.takeIf { it >= 0 } ?: summary)
+            bars.nativeNow == true -> summary
+            else -> 0
+        }
+    }
+
+    fun sideWidth(bars: HomeBars<WidgetInstance>) =
+        dockRoom(bars) + homePromptSpace(bars.prompt, bars.dock, edge, if (bars.dock) gap else 0, prompt, 0)
+
+    fun keepClear(system: GridPad, bars: HomeBars<WidgetInstance>, side: HomeSide?, measured: Int): GridPad {
+        val width = if (side != null) sideWidth(bars) else 0
+        val bottom = if (side != null) 0 else
+            dockRoom(bars) + homePromptSpace(bars.prompt, bars.dock || bars.now, edge, gap, prompt, measured)
+        return system.copy(
+            left = system.left + if (side == HomeSide.Left) width else 0,
+            right = system.right + if (side == HomeSide.Right) width else 0,
+            bottom = system.bottom + nowRoom(bars) + bottom,
+        )
+    }
+}
 
 @Composable
-internal fun homeNowRoom(runtime: Runtime) = when {
-    !runtime.hasNowBar -> 0.dp
-    runtime.widgets.customBars.now != null -> {
-        val px = runtime.widgets.customBars.now?.stripHeight ?: -1
-        val room = if (px >= 0) with(LocalDensity.current) { px.toDp() } else STUDIO_NOW.dp
-        room.coerceAtMost(stripMax(false) / 2)
-    }
-    else -> STUDIO_NOW.dp
+internal fun homeBarMetrics(runtime: Runtime, vertical: Boolean) = with(LocalDensity.current) {
+    HomeBarMetrics(
+        vertical, EdgeGap.roundToPx(), HomeGap.roundToPx(), PromptBarHeight.roundToPx(), DockHeight.roundToPx(),
+        if (vertical) runtime.widgets.stripWidthPx else runtime.widgets.stripHeightPx,
+        RecentStripHeight.roundToPx(), STUDIO_NOW.dp.roundToPx(), stripMax(vertical).roundToPx(), (stripMax(false) / 2).roundToPx(),
+    )
 }
 
 @Composable
 internal fun HomeNowBar(runtime: Runtime, state: LauncherState, modifier: Modifier) {
-    if (runtime.widgets.customBars.now == null) NowStrip(runtime, state, modifier)
+    if (runtime.homeBars.custom.now == null) NowStrip(runtime, state, modifier)
     else RecentStrip(runtime, modifier, now = true)
-}
-
-@Composable
-internal fun homeStripRoom(runtime: Runtime, vertical: Boolean) = when {
-    runtime.widgets.customBars.dock != null -> {
-        val dock = runtime.widgets.customBars.dock
-        val px = (if (vertical) dock?.stripWidth else dock?.stripHeight) ?: -1
-        val room = if (px >= 0) with(LocalDensity.current) { px.toDp() } else RecentStripHeight
-        room.coerceAtMost(stripMax(vertical))
-    }
-    runtime.dockActive -> DockHeight
-    LauncherStyle.recentApps -> stripRoom(runtime, vertical)
-    else -> 0.dp
-}
-
-@Composable
-internal fun stripRoom(
-    runtime: Runtime,
-    vertical: Boolean,
-): Dp {
-    val px = if (vertical) runtime.widgets.stripWidthPx else runtime.widgets.stripHeightPx
-    return if (px >= 0) with(LocalDensity.current) { px.toDp() } else RecentStripHeight
 }
 
 @Composable
@@ -293,7 +314,7 @@ internal fun RecentStrip(
     now: Boolean = false,
 ) {
     val widgets = runtime.widgets
-    val custom = if (now) widgets.customBars.now else widgets.customBars.dock
+    val custom = if (now) runtime.homeBars.custom.now else runtime.homeBars.custom.dock
     if (custom != null) DisposableEffect(custom) {
         custom.stripUsers++
         onDispose { custom.stripUsers-- }
@@ -301,7 +322,9 @@ internal fun RecentStrip(
     val inst = custom ?: widgets.stripInstance()
     val turning = ((inst?.androidValue("strip") as? Obj)?.fields?.get("vertical") as? Bool)?.let { it.v != vertical } == true
     if (inst == null || turning) {
-        val room = if (now) homeNowRoom(runtime) else homeStripRoom(runtime, vertical)
+        val metrics = homeBarMetrics(runtime, vertical)
+        val px = if (now) metrics.nowRoom(runtime.homeBars) else metrics.dockRoom(runtime.homeBars)
+        val room = with(LocalDensity.current) { px.toDp() }
         Spacer(if (vertical) modifier.width(room) else modifier.height(room))
         return
     }

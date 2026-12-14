@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.content.Intent
 import android.util.Log
 import android.view.KeyEvent
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,8 @@ import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.home.DockRecord
 import dev.omalauncher.ui.home.DockStore
+import dev.omalauncher.ui.home.HomeBars
+import dev.omalauncher.ui.home.homeBarsOn
 import dev.omalauncher.ui.home.NowOptions
 import dev.omalauncher.ui.home.NowStore
 import dev.omalauncher.ui.home.NowWeatherClient
@@ -88,6 +91,7 @@ import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.NotificationDots
+import dev.omalauncher.widgets.runtime.WidgetInstance
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +135,7 @@ class Runtime(
     internal var nowOptions by mutableStateOf<NowOptions?>(null)
     internal val nowWeather by lazy { NowWeatherClient() }
     internal var requestedStudio by mutableStateOf<StudioTarget?>(null)
+    internal var requestedPageEditor by mutableStateOf<Int?>(null)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)
     val usage = AppUsage(context)
@@ -141,6 +146,7 @@ class Runtime(
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
+    internal val homeBars: HomeBars<WidgetInstance> by derivedStateOf { homeBarsOn(widgets.activePage, widgets.adjacentPage) }
     val androidWidgets by lazy { dev.omalauncher.appwidgets.AndroidWidgetHost(context) }
     internal val etaHomeCapture = EtaHomeCapture(context)
 

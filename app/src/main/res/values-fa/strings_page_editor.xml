@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">ویرایش صفحه</string>
+    <string name="page_customize">تنظیمات صفحه</string>
+    <string name="page_name">نام صفحه</string>
+    <string name="page_label">صفحهٔ %1$d</string>
+    <string name="page_main">تنظیم به‌عنوان صفحهٔ اصلی</string>
+    <string name="page_inherit">پیش‌فرض</string>
+    <string name="page_copy">ایجاد کپی از صفحه</string>
+    <string name="page_edit_ai">ویرایش با هوش مصنوعی</string>
+    <string name="page_add_owl">افزودن ابزارک OWL</string>
+    <string name="page_add_android">افزودن ابزارک Android</string>
+    <string name="page_summary">خلاصه</string>
+    <string name="page_search">نوار جستجو</string>
+    <string name="page_pick_wallpaper">انتخاب تصویر پس‌زمینه</string>
+    <string name="page_reset_wallpaper">استفاده از پس‌زمینهٔ پیش‌فرض</string>
+    <string name="page_export_zip">ذخیرهٔ صفحه به‌صورت فایل ZIP</string>
+    <string name="page_exported">صفحه ذخیره شد</string>
+    <string name="page_export_failed">ذخیرهٔ این صفحه به‌صورت فایل ZIP ممکن نبود</string>
+    <string name="page_wallpaper_failed">تصویر بارگیری نشد</string>
+    <string name="page_revert">لغو تغییرات</string>
+    <string name="page_unsaved">ابتدا تغییرات را اعمال کنید</string>
+    <string name="page_local_grid">شبکهٔ جداگانه</string>
+    <string name="page_no_fit">موارد در این شبکه جا نمی‌شوند</string>
+    <string name="page_failed">صفحه ذخیره نشد. تغییرات را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="page_copied">کپی ایجاد شد</string>
+    <string name="page_changed">این صفحه تغییر کرده است. ویرایشگر را دوباره باز کنید.</string>
+    <string name="page_saved">تغییرات ذخیره شد</string>
+    <string name="oml43_canvas_hint">برای تنظیم هر مورد روی آن بزنید یا آن را به فضای خالی بکشید.</string>
+    <string name="oml43_canvas_blocked">این مورد اینجا جا نمی‌شود.</string>
+    <string name="oml43_width">عرض</string>
+    <string name="oml43_height">ارتفاع</string>
+    <string name="page_copy_hint">برنامه‌ها و پوشه‌ها کپی می‌شوند. فایل‌های جدید OWL بدون حفظ وضعیت قبلی ایجاد می‌شوند. باید ابزارک‌های Android را دوباره راه‌اندازی کنید.</string>
+    <string name="page_widget_hint">ممکن است Android از شما بخواهد ابزارکی را پیوند دهید. اگر این صفحه پر باشد، موارد جدید به نزدیک‌ترین صفحه با فضای کافی اضافه می‌شوند.</string>
+</resources>

@@ -9,6 +9,7 @@ import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.SyncedFile
+import dev.omalauncher.widgets.GridSnapshot
 import java.io.File
 
 @MainThread
@@ -67,14 +68,14 @@ class StyleStore(
     internal suspend fun replaceGrid(
         home: SyncedFile,
         text: String,
-        columns: Int,
-        rows: Int,
+        grid: GridSnapshot,
         current: () -> Boolean,
         apply: () -> Unit,
     ): Boolean {
         val original = table
         val previous = style
-        val next = previous.with(Style.COLUMNS, columns).with(Style.ROWS, rows)
+        val next = previous.with(Style.COLUMNS, grid.columns).with(Style.ROWS, grid.rows)
+            .with(Style.PAGE_DESIGNS, grid.designs).with(Style.HOME_PAGE, grid.homePage)
         val encoded = StyleFile.encode(original, next)
         val styleText = Toml.write(encoded, StyleFile.HEADER)
         if (styleText.toByteArray().size > 1024 * 1024) return false

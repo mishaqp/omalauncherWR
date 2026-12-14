@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import dev.omalauncher.appwidgets.WidgetGrid
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.pageDesign
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
 import org.json.JSONObject
@@ -62,16 +64,18 @@ fun seedUnfolded(
     main: List<Triple<String, Int, Cell?>>,
     mainColumns: Int,
     columns: Int,
+    columnsOn: (Int) -> Int = { mainColumns },
     minWidth: (String) -> Int,
 ): Map<String, Pair<Int, Cell?>> {
     val kept = HashMap<Int, MutableList<Cell>>()
     return main.associate { (key, page, cell) ->
         val to = Screen.UNFOLDED.fromMain(page)
+        val source = columnsOn(page)
         val placed =
             cell
                 ?.takeIf { page >= 1 }
-                ?.let { if (page % 2 == 0) it.copy(x = it.x + mainColumns) else it }
-                ?.rescaled(2 * mainColumns, columns, minWidth(key))
+                ?.let { if (page % 2 == 0) it.copy(x = it.x + source) else it }
+                ?.rescaled(2 * source, columns, minWidth(key))
                 ?.takeIf { c -> kept[to].orEmpty().none { it.overlaps(c) } }
                 ?.also { kept.getOrPut(to) { ArrayList() } += it }
         key to (to to placed)
@@ -83,6 +87,7 @@ internal fun rescaleCells(
     from: Int,
     to: Int,
     items: List<HomeItem>,
+    keep: Set<String> = emptySet(),
 ) {
     if (cells.isEmpty()) return
     val byKey = buildMap {
@@ -92,6 +97,7 @@ internal fun rescaleCells(
         }
     }
     for ((key, cell) in cells.toMap()) {
+        if (key in keep) continue
         val item = byKey[key]
         val scaled = cell.rescaled(from, to, item?.minSize?.first ?: 1, resizable = item !is Shortcut && item !is Folder)
         if (scaled != cell) cells[key] = scaled
@@ -103,15 +109,24 @@ internal fun regridCells(
     screen: Screen,
     from: Int,
     to: Int,
+    style: Style = Style(),
     itemsByPageOn: (Screen) -> Map<Int, List<HomeItem>>,
 ) {
     val affected = Screen.entries.filter { if (screen.ownColumns) it == screen else !it.ownColumns }
     for (target in affected) {
         val cells = cellsOf.getValue(target)
         if (cells.isEmpty()) continue
-        val pages = itemsByPageOn(target).values
-        rescaleCells(cells, from, to, pages.flatten())
-        for (items in pages) {
+        val pages = itemsByPageOn(target)
+        val independent = pages.keys.filterTo(HashSet()) { style.pageDesign(it, target).columns != null }
+        val keep = buildSet {
+            for (page in independent) for (item in pages.getValue(page)) {
+                add(item.key)
+                if (item is Folder) item.apps.mapTo(this) { it.key }
+            }
+        }
+        rescaleCells(cells, from, to, pages.values.flatten(), keep)
+        for ((page, items) in pages) {
+            if (page in independent) continue
             val kept = ArrayList<Cell>()
             for (item in items) {
                 val c = cells[item.key]?.let { if (item.resizable) it else it.copy(w = 1, h = 1) } ?: continue
@@ -133,7 +148,7 @@ private fun freeCellFor(size: Pair<Int, Int>?, others: List<Cell>, cols: Int, ro
 }
 
 internal fun WidgetEngine.tilePageNear(source: Int, size: Pair<Int, Int>?): Int =
-    tilePageNear(source, pages, ::itemsOn, size, layout.grid) { layout.cell(it) }
+    tilePageNear(source, pages, ::itemsOn, size, layout.grid, { layout.cell(it) }, layout::gridForPage)
 
 internal fun tilePageNear(
     source: Int,
@@ -142,13 +157,13 @@ internal fun tilePageNear(
     size: Pair<Int, Int>?,
     grid: Pair<Int, Int>?,
     cell: (String) -> Cell?,
+    gridForPage: (Int) -> Pair<Int, Int>? = { grid },
 ): Int {
     fun accepts(page: Int): Boolean {
         if (isFacePage(page)) return false
         val items = itemsOn(page)
         if (items.any { it.isFace }) return false
-        if (grid == null) return true
-        val (cols, rows) = grid
+        val (cols, rows) = gridForPage(page) ?: return true
         val occupied = items.mapNotNullTo(ArrayList()) { item ->
             cell(item.key)?.let { if (item.resizable) it else it.copy(w = 1, h = 1) }
         }
@@ -167,8 +182,17 @@ internal fun tilePageNear(
     return if (last == Int.MAX_VALUE) (1..last).first { it !in pages } else maxOf(1, last + 1)
 }
 
+internal class PageMeasurements(
+    private val page: Int,
+    val active: WidgetGrid,
+    private val pages: Map<Int, WidgetGrid>,
+) {
+    fun geometry(page: Int) = if (page == this.page) active else pages[page] ?: pages[FACE_PAGE] ?: active
+}
+
 class WidgetLayout(
     context: Context,
+    private val style: () -> Style = { Style() },
 ) {
     private val prefs = context.getSharedPreferences("widget_grid", Context.MODE_PRIVATE)
     private val cellsOf = Screen.entries.associateWith { mutableStateMapOf<String, Cell>() }
@@ -204,6 +228,8 @@ class WidgetLayout(
     fun columnsOf(screen: Screen) = columnsBy[screen]?.intValue ?: mainColumns
 
     val columns get() = columnsOf(screen)
+
+    fun columnsForPage(page: Int, screen: Screen = this.screen) = style().pageDesign(page, screen).columns ?: columnsOf(screen)
 
     internal fun installGrid(columns: Int, positions: Map<Screen, Map<String, GridPosition>>, shortcuts: Set<String>) {
         mainColumns = columns
@@ -248,6 +274,10 @@ class WidgetLayout(
         set(item.key, cell, screen)
         setPage(item.key, item.page, screen)
         return true
+    }
+
+    internal fun addAndroidCopies(copies: List<AndroidWidgetItem>) {
+        androidWidgets = androidWidgets + copies.associate { it.key to it.copy(page = 1) }
     }
 
     internal fun replaceAndroidWidgets(items: List<AndroidWidgetItem>) {
@@ -310,7 +340,7 @@ class WidgetLayout(
     ) {
         val from = columnsOf(screen)
         if (to == from) return
-        regridCells(cellsOf, screen, from, to, itemsByPageOn)
+        regridCells(cellsOf, screen, from, to, style(), itemsByPageOn)
         columnsBy[screen]?.let { it.intValue = to } ?: run { mainColumns = to }
         save()
     }
@@ -364,8 +394,16 @@ class WidgetLayout(
         if (portraitRows(size) != rows) prefs.edit { putInt(PORTRAIT_ROWS + size, rows) }
     }
 
-    var grid: Pair<Int, Int>? = null
-        private set
+    @Volatile private var measurements: PageMeasurements? = null
+
+    internal fun measure(page: Int, grid: WidgetGrid, pages: Map<Int, WidgetGrid>) {
+        measurements = PageMeasurements(page, grid, pages)
+    }
+
+    internal val geometry get() = measurements?.active
+    internal fun geometryForPage(page: Int) = measurements?.geometry(page)
+    val grid get() = geometry?.let { it.columns to it.rows }
+    fun gridForPage(page: Int) = geometryForPage(page)?.let { it.columns to it.rows }
 
     fun owner(items: List<HomeItem>): HomeItem? {
         val face = items.filter { it.isFace }.sortedBy { !pages.containsKey(it.key) }.firstOrNull() ?: return null
@@ -378,7 +416,6 @@ class WidgetLayout(
         cols: Int,
         rows: Int,
     ): List<HomeItem> {
-        grid = cols to rows
         val owner = owner(items)
         if (owner != null) return items.filter { it.key != owner.key }
         var changed = false
@@ -404,11 +441,12 @@ class WidgetLayout(
     fun claim(
         item: HomeItem,
         others: List<HomeItem>,
+        page: Int,
     ): Boolean {
-        val (cols, rows) = grid ?: return false
+        val (cols, rows) = gridForPage(page) ?: return false
         val rest = others.filter { it.key != item.key }
         if (item.isFace) return rest.isEmpty()
-        if (rest.any { it.isFace }) return false
+        if (rest.any { it.isFace } || item.minSize.first > cols || item.minSize.second > rows) return false
         place(rest, cols, rows)
         cells[item.key] = freeSpot(item, others, cols, rows) ?: return false
         save()
@@ -445,8 +483,6 @@ class WidgetLayout(
         save()
     }
 
-    @Volatile internal var geometry: WidgetGrid? = null
-
     @Volatile var pageSize: Pair<Int, Int>? = null
 
     val turned get() = geometry?.turned == true
@@ -454,10 +490,12 @@ class WidgetLayout(
     fun tilePx(
         cells: Pair<Int, Int>,
         metrics: android.util.DisplayMetrics,
+        page: Int? = null,
     ): Pair<Int, Int> {
-        geometry?.let { return it.tilePx(cells) }
+        (page?.let(::geometryForPage) ?: geometry)?.let { return it.tilePx(cells) }
         val gap = Math.round(6 * metrics.density)
-        val cell = (metrics.widthPixels - gap) / columns.toFloat()
+        val cols = if (page == null) columns else columnsForPage(page)
+        val cell = (metrics.widthPixels - gap) / cols.toFloat()
         return (cells.first * cell).toInt() - gap to (cells.second * cell).toInt() - gap
     }
 

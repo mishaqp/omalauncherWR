@@ -1,6 +1,8 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.theme.DockAppearance
+import dev.omalauncher.theme.PageDesign
+import dev.omalauncher.theme.withPageDesign
 import dev.omalauncher.theme.withDock
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -117,6 +119,23 @@ class EtaHomeAppearanceTest {
         val unfolded = look.copy(live = EtaLocalHomePageKey(Screen.UNFOLDED, 1), columns = 12)
         assertEquals(12, unfolded.json().getInt("columns"))
         assertEquals(0, unfolded.json().getInt("requestedRows"))
+    }
+
+    @Test fun pageSpecificPanelsAndRowsFollowTheLiveGridOnly() {
+        val page = PageDesign(columns = 9, rows = 7, prompt = false, dock = false)
+        val changed = look.copy(style = style.withPageDesign(3, page),
+            bars = HomePanels(dock = "oml-combined.owl", combined = true))
+        val json = changed.json()
+        assertEquals(7, json.getInt("requestedRows"))
+        assertFalse(json.getBoolean("pagePrompt"))
+        assertFalse(json.has("combined"))
+        assertEquals("hidden", json.getString("dock"))
+        assertEquals("hidden", json.getString("now"))
+        assertTrue("pagePrompt=false" in changed.note())
+        assertFalse("oml-combined.owl" in changed.note())
+        val other = changed.copy(live = live.copy(screen = Screen.COVER)).json()
+        assertFalse(other.has("pagePrompt"))
+        assertEquals("oml-combined.owl", other.getString("combined"))
     }
 
     @Test fun anEmptyFaceSlotDoesNotBecomeARealFaceInMemory() {

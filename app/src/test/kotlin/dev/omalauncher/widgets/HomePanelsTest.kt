@@ -13,6 +13,11 @@ class HomePanelsTest {
         assertEquals(HomePanels<String>(), pick(4, "oml-now-p4.owl", "oml-dock.owl", face = true))
     }
 
+    @Test fun sharedInsetsIgnorePerPagePanels() {
+        val files = setOf("oml-dock.owl", "oml-now.owl", "oml-combined-p3.owl")
+        assertEquals(HomePanels("oml-now.owl", "oml-dock.owl"), globalHomePanels { it.takeIf(files::contains) })
+    }
+
     @Test fun overridesDoNotLeakAcrossPages() {
         val files = arrayOf("oml-dock.owl", "oml-now.owl", "oml-dock-p2.owl", "oml-preview-now-abc.owl")
         assertEquals(HomePanels("oml-now.owl", "oml-dock-p2.owl"), pick(2, *files))

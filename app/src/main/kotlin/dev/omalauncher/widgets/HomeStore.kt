@@ -12,6 +12,8 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.theme.pageDesign
+import dev.omalauncher.theme.reorderPageStyles
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -131,9 +133,13 @@ class HomeStore(
         val problems = ArrayList(decoded.problems)
         val screens = if (transfer) {
             val available = HashMap<String, Boolean>()
-            decoded.screens.mapValues { (_, layout) ->
-                layout.withInstalledApps { name ->
-                    available.getOrPut(name) { shortcutKey(name)?.let(::newShortcut) != null }
+            fun installed(name: String) = available.getOrPut(name) { shortcutKey(name)?.let(::newShortcut) != null }
+            decoded.screens.mapValues { (screen, layout) ->
+                if (screen != Screen.MAIN) layout.withInstalledApps(::installed)
+                else {
+                    val (pages, style) = layout.transferred(runtime.style.style, ::installed)
+                    runtime.style.update { style }
+                    pages
                 }
             }
         } else decoded.screens
@@ -173,7 +179,7 @@ class HomeStore(
             engine.specs.filter { engine.onHome(it) && layout.page(it.file.name, screen) == null }
                 .mapTo(mutableSetOf()) { it.file.name }
         }.filterValues { it.isNotEmpty() }
-        return GridSnapshot(screens, style.style[Style.ROWS], ids, inherited)
+        return GridSnapshot(screens, style.style[Style.ROWS], ids, inherited, style.style[Style.PAGE_DESIGNS], style.style[Style.HOME_PAGE])
     }
 
     internal suspend fun previousGrid(current: GridSnapshot) = withContext(Dispatchers.IO) { gridUndo.load(current) }
@@ -209,7 +215,7 @@ class HomeStore(
                 if (!undo) withContext(Dispatchers.IO) { gridUndo.save(before, after) }
                 var replaced = false
                 try {
-                    replaced = runtime.style.replaceGrid(synced, text, after.columns, after.rows, {
+                    replaced = runtime.style.replaceGrid(synced, text, after, {
                         original == table && current()
                     }) {
                         applying = true
@@ -355,7 +361,7 @@ class HomeStore(
     ): Boolean {
         val numbers = HomeFile.numbers(file.pages)
         val specs = engine.specs.filter(engine::onHome).associateBy { it.file.name }
-        val cols = layout.columnsOf(Screen.MAIN)
+        val sharedColumns = layout.columnsOf(Screen.MAIN)
         var gone = false
         val placed = HashSet<String>()
         val widgets = ArrayList<Pair<WidgetSpec, Int>>()
@@ -404,6 +410,8 @@ class HomeStore(
 
         file.pages.forEachIndexed { i, entry ->
             val page = numbers[i]
+            val local = runtime.style.style.pageDesign(page).columns
+            val cols = local ?: sharedColumns
             val where = "page ${i + 1}"
             when (entry) {
                 is FacePage -> widget(entry.file, page, face = true, where)
@@ -442,7 +450,7 @@ class HomeStore(
                             }
                         }
                         if (key in cells) return@forEachIndexed
-                        cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile || tile is AndroidWidgetTile, taken, at, problems)
+                        cells[key] = cell(tile.cell, size, local ?: file.columns, cols, tile is WidgetTile || tile is AndroidWidgetTile, taken, at, problems)
                     }
                 }
             }
@@ -498,13 +506,16 @@ class HomeStore(
 
     private fun shortcutKey(name: String): String? {
         val n = name.trim()
-        if (PREFIXES.any { n.startsWith(it) }) return n
+        val target = shortcutTarget(n)
+        if (PREFIXES.any { target.startsWith(it) }) return n
         if ('/' in n) return APP + n
         runtime.androidApps.apps.firstOrNull { it.profile == null && it.component.packageName == n }?.let { return APP + it.key }
         return shortcuts.items.firstOrNull { it.key.startsWith(APP) && it.profile == null && it.component?.packageName == n }?.key
     }
 
-    private fun newShortcut(key: String): Shortcut? =
+    private fun newShortcut(key: String): Shortcut? = resolveShortcut(shortcutTarget(key))?.copy(key = key)
+
+    private fun resolveShortcut(key: String): Shortcut? =
         when {
             key.startsWith(APP) -> runtime.androidApps.apps.firstOrNull { APP + it.key == key }?.let { Shortcut(key, 1, it.label, component = it.component, profile = it.profile) }
             key.startsWith(LINUX) -> runtime.linuxApps.apps.firstOrNull { LINUX + it.id == key }?.let { Shortcut(key, 1, it.name, linux = it) }
@@ -535,23 +546,34 @@ class HomeStore(
     private fun hash(text: String) = sha256Hex(text.toByteArray())
 }
 
-internal fun HomeLayout.withInstalledApps(installed: (String) -> Boolean) = copy(
-    pages = pages.mapNotNull { page ->
-        if (page !is TilePage) return@mapNotNull page
-        val tiles = page.tiles.mapNotNull { tile ->
-            when (tile) {
-                is WidgetTile, is AndroidWidgetTile -> tile
-                is AppTile -> tile.takeIf { installed(it.app) }
-                is FolderTile -> {
-                    val apps = tile.apps.filter(installed)
-                    when (apps.size) {
-                        0 -> null
-                        1 -> AppTile(apps.single(), tile.cell)
-                        else -> tile.copy(apps = apps)
-                    }
+internal fun HomeLayout.transferred(style: Style, installed: (String) -> Boolean): Pair<HomeLayout, Style> {
+    val filtered = filterApps(installed)
+    val layout = copy(pages = filtered.filterNotNull())
+    if (pages.size == layout.pages.size) return layout to style
+    val before = HomeFile.numbers(pages)
+    val after = HomeFile.numbers(layout.pages).iterator()
+    val numbers = before.mapIndexed { i, page -> page to if (filtered[i] == null) FACE_PAGE else after.next() }.toMap()
+    val lostStart = style[Style.HOME_PAGE].takeIf { it in before && filtered[before.indexOf(it)] == null }
+    return layout to style.reorderPageStyles(numbers, lostStart)
+}
+
+internal fun HomeLayout.withInstalledApps(installed: (String) -> Boolean) = copy(pages = filterApps(installed).filterNotNull())
+
+private fun HomeLayout.filterApps(installed: (String) -> Boolean) = pages.map { page ->
+    if (page !is TilePage) return@map page
+    val tiles = page.tiles.mapNotNull { tile ->
+        when (tile) {
+            is WidgetTile, is AndroidWidgetTile -> tile
+            is AppTile -> tile.takeIf { installed(it.app) }
+            is FolderTile -> {
+                val apps = tile.apps.filter(installed)
+                when (apps.size) {
+                    0 -> null
+                    1 -> AppTile(apps.single(), tile.cell)
+                    else -> tile.copy(apps = apps)
                 }
             }
         }
-        if (tiles.isEmpty()) null else TilePage(tiles)
-    },
-)
+    }
+    if (tiles.isEmpty()) null else TilePage(tiles)
+}

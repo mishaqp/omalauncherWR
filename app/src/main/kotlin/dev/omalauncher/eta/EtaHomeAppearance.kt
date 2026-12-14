@@ -5,6 +5,8 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.theme.DockAppearance
 import dev.omalauncher.theme.hasDockOverride
 import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.pageDesign
+import dev.omalauncher.ui.home.homeBars
 import dev.omalauncher.widgets.HomePanels
 import org.json.JSONObject
 
@@ -28,21 +30,25 @@ internal data class EtaHomeAppearance(
     val pngCount: Int,
     val adjacentPage: Int? = null,
     val measuredRows: Int? = null,
+    val hasFavorites: Boolean? = favorites,
 ) {
     private val gridPage get() = kind == "grid"
-    private val rows get() = if (live.screen.ownColumns) 0 else style[Style.ROWS]
+    private val design = if (gridPage) style.pageDesign(live.page, live.screen) else null
+    private val rows get() = if (live.screen.ownColumns) 0 else design?.rows ?: style[Style.ROWS]
     private val enabled get() = style[Style.CUSTOM_BARS]
 
     private fun selectedBars(): Map<String, String> {
         if (!gridPage) return emptyMap()
-        if (enabled && bars.combined && bars.dock != null) return mapOf("combined" to bars.dock)
-        val dock = bars.dock?.takeIf { enabled } ?: when {
-            favorites == true -> "favorites"
-            favorites == null -> "unknown"
-            style[Style.RECENT_APPS] -> "recent"
+        val active = style.homeBars(live.screen, live.page, false, bars, favorites, nativeNow, hasFavorites)
+        val custom = active.custom
+        if (custom.combined && custom.dock != null) return mapOf("combined" to custom.dock)
+        val dock = custom.dock ?: when {
+            active.favorites == true -> "favorites"
+            active.favorites == null -> "unknown"
+            active.recent -> "recent"
             else -> "hidden"
         }
-        val now = bars.now?.takeIf { enabled } ?: when (nativeNow) {
+        val now = custom.now ?: when (active.nativeNow) {
             true -> "native"
             false -> "hidden"
             null -> "unknown"
@@ -60,6 +66,7 @@ internal data class EtaHomeAppearance(
             .put("requestedRows", rows).put("pageTurn", style[Style.PAGE_TURN])
             .put("customPanels", enabled).put("pngCount", pngCount).put("style", fields)
         if (gridPage) data.putOpt("adjacentPage", adjacentPage).putOpt("actualRows", measuredRows)
+        design?.prompt?.let { data.put("pagePrompt", it) }
         val active = selectedBars()
         for ((key, value) in active) data.put(key, value)
         if (active["dock"] == "favorites") {
@@ -78,6 +85,7 @@ internal data class EtaHomeAppearance(
         if (gridPage && measuredRows != null && rows != measuredRows) append(" · actualRows=").append(measuredRows)
         append(" · ").append(style[Style.PAGE_TURN])
         if (!enabled) append(" · home.custom-panels=false")
+        design?.prompt?.let { append(" · pagePrompt=").append(it) }
         val active = selectedBars()
         for ((slot, value) in active) append(" · ").append(slot).append('=').append(value)
         if (active["dock"] == "favorites") {
@@ -111,10 +119,14 @@ internal fun captureEtaHomeAppearance(runtime: Runtime): EtaHomeAppearance? {
     val bars = engine.customBars
     val now = bars.now?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
     val dock = bars.dock?.let { active -> engine.specs.firstOrNull { engine.instance(it) === active }?.file?.name }
+    val style = runtime.style.style
+    val grid = if (kind == "grid") layout.geometryForPage(page) else null
+    val columns = grid?.columns ?: if (kind == "grid") layout.columnsForPage(page) else layout.columns
     return EtaHomeAppearance(
-        EtaLocalHomePageKey(layout.screen, page), runtime.style.style, layout.columns, kind,
+        EtaLocalHomePageKey(layout.screen, page), style, columns, kind,
         HomePanels(now, dock, bars.combined), runtime.dockRecord?.current?.active, runtime.nowOptions?.home,
         runtime.androidApps.customIconFileCount, engine.adjacentPage,
-        runtime.measuredGrids[layout.screen]?.takeIf { it.columns == layout.columns }?.rows,
+        grid?.rows,
+        runtime.dockRecord?.current?.items?.isNotEmpty(),
     )
 }

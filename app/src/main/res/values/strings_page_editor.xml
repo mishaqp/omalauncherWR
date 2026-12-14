@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">edit page</string>
+    <string name="page_customize">page settings</string>
+    <string name="page_name">page name</string>
+    <string name="page_label">page %1$d</string>
+    <string name="page_main">set as home</string>
+    <string name="page_inherit">default</string>
+    <string name="page_copy">duplicate page</string>
+    <string name="page_edit_ai">edit with AI</string>
+    <string name="page_add_owl">add OWL widget</string>
+    <string name="page_add_android">add Android widget</string>
+    <string name="page_summary">summary</string>
+    <string name="page_search">search bar</string>
+    <string name="page_pick_wallpaper">choose wallpaper</string>
+    <string name="page_reset_wallpaper">use default wallpaper</string>
+    <string name="page_export_zip">export page as ZIP</string>
+    <string name="page_exported">page saved</string>
+    <string name="page_export_failed">could not export this page</string>
+    <string name="page_wallpaper_failed">could not load this picture</string>
+    <string name="page_revert">undo changes</string>
+    <string name="page_unsaved">apply changes first</string>
+    <string name="page_local_grid">separate grid</string>
+    <string name="page_no_fit">items do not fit this grid</string>
+    <string name="page_failed">could not save the page. Check for changes and try again.</string>
+    <string name="page_copied">copy created</string>
+    <string name="page_changed">this page changed. Reopen the editor.</string>
+    <string name="page_saved">changes saved</string>
+    <string name="oml43_canvas_hint">Tap an item to adjust it or drag it to an empty space.</string>
+    <string name="oml43_canvas_blocked">The item will not fit here.</string>
+    <string name="oml43_width">width</string>
+    <string name="oml43_height">height</string>
+    <string name="page_copy_hint">Copies apps and folders, creates new OWL files with fresh state, and leaves Android widgets for you to set up.</string>
+    <string name="page_widget_hint">Android may ask you to link a widget. New items go to the nearest free page if the current one is full.</string>
+</resources>

@@ -91,6 +91,8 @@ private fun choices(context: Context): List<WidgetChoice> {
 
 @Composable
 internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
+    val page = state.pickingWidgetPage ?: return
+    fun grid() = if (page == runtime.widgets.activePage) state.widgetGrid else runtime.widgets.layout.geometryForPage(page)
     val activity = LocalActivity.current
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -107,14 +109,14 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
         providers.orEmpty().filter { it.app.contains(token, true) || it.title.contains(token, true) || it.provider.contains(token, true) }
     }
     fun choose(choice: WidgetChoice) {
-        val spans = state.widgetGrid?.fit(choice.info.dimensions(context))
+        val spans = grid()?.fit(choice.info.dimensions(context))
         if (spans == null || activity == null) {
             Toast.makeText(context, R.string.android_widget_too_large, Toast.LENGTH_SHORT).show()
             return
         }
         close()
         runtime.androidWidgets.bind(activity, AndroidWidgetItem(
-            "native:" + UUID.randomUUID(), choice.provider, choice.profile, runtime.widgets.activePage, spans.preferred, spans.minimum,
+            "native:" + UUID.randomUUID(), choice.provider, choice.profile, page, spans.preferred, spans.minimum,
         ))
     }
     BackHandler(onBack = close)
@@ -133,7 +135,7 @@ internal fun AndroidWidgetPicker(runtime: Runtime, state: LauncherState) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalPanelScrollEnd.current) {
                 items(matches, key = { it.key }) { choice ->
                     val dimensions = remember(choice, context) { choice.info.dimensions(context) }
-                    val span = state.widgetGrid?.fit(dimensions)?.preferred
+                    val span = grid()?.fit(dimensions)?.preferred
                     Row(
                         Modifier.fillMaxWidth().clip(LauncherStyle.shape(12.dp)).clickable { choose(choice) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

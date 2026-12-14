@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">تعديل الصفحة</string>
+    <string name="page_customize">إعدادات الصفحة</string>
+    <string name="page_name">اسم الصفحة</string>
+    <string name="page_label">الصفحة %1$d</string>
+    <string name="page_main">تعيين كصفحة رئيسية</string>
+    <string name="page_inherit">افتراضي</string>
+    <string name="page_copy">تكرار الصفحة</string>
+    <string name="page_edit_ai">تعديل بالذكاء الاصطناعي</string>
+    <string name="page_add_owl">إضافة أداة OWL</string>
+    <string name="page_add_android">إضافة أداة Android</string>
+    <string name="page_summary">الملخص</string>
+    <string name="page_search">شريط البحث</string>
+    <string name="page_pick_wallpaper">اختيار خلفية</string>
+    <string name="page_reset_wallpaper">استخدام الخلفية الافتراضية</string>
+    <string name="page_export_zip">تصدير الصفحة بصيغة ZIP</string>
+    <string name="page_exported">تم حفظ الصفحة</string>
+    <string name="page_export_failed">تعذّر تصدير هذه الصفحة</string>
+    <string name="page_wallpaper_failed">تعذّر تحميل هذه الصورة</string>
+    <string name="page_revert">التراجع عن التغييرات</string>
+    <string name="page_unsaved">طبّق التغييرات أولًا</string>
+    <string name="page_local_grid">شبكة مستقلة</string>
+    <string name="page_no_fit">لا تتسع هذه الشبكة للعناصر</string>
+    <string name="page_failed">تعذّر حفظ الصفحة. راجع التغييرات وحاول مجددًا.</string>
+    <string name="page_copied">تم إنشاء نسخة</string>
+    <string name="page_changed">تغيّرت هذه الصفحة. أعد فتح المحرّر.</string>
+    <string name="page_saved">تم حفظ التغييرات</string>
+    <string name="oml43_canvas_hint">انقر على عنصر لضبطه أو اسحبه إلى مساحة فارغة.</string>
+    <string name="oml43_canvas_blocked">لا توجد مساحة كافية لهذا العنصر هنا.</string>
+    <string name="oml43_width">العرض</string>
+    <string name="oml43_height">الارتفاع</string>
+    <string name="page_copy_hint">سيتم نسخ التطبيقات والمجلدات وإنشاء ملفات OWL جديدة دون الاحتفاظ بالحالة السابقة. عليك إعداد أدوات Android من جديد.</string>
+    <string name="page_widget_hint">قد يطلب منك Android ربط أداة. إذا امتلأت هذه الصفحة، فستُضاف العناصر الجديدة إلى أقرب صفحة تتسع لها.</string>
+</resources>

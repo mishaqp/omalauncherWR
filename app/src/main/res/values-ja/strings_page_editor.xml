@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">ページを編集</string>
+    <string name="page_customize">ページ設定</string>
+    <string name="page_name">ページ名</string>
+    <string name="page_label">%1$d ページ目</string>
+    <string name="page_main">ホームに設定</string>
+    <string name="page_inherit">デフォルト</string>
+    <string name="page_copy">ページを複製</string>
+    <string name="page_edit_ai">AI で編集</string>
+    <string name="page_add_owl">OWL ウィジェットを追加</string>
+    <string name="page_add_android">Android ウィジェットを追加</string>
+    <string name="page_summary">概要</string>
+    <string name="page_search">検索バー</string>
+    <string name="page_pick_wallpaper">壁紙を選択</string>
+    <string name="page_reset_wallpaper">デフォルトの壁紙を使用</string>
+    <string name="page_export_zip">ページを ZIP 形式で書き出す</string>
+    <string name="page_exported">ページを保存しました</string>
+    <string name="page_export_failed">このページを書き出せませんでした</string>
+    <string name="page_wallpaper_failed">この画像を読み込めませんでした</string>
+    <string name="page_revert">変更を元に戻す</string>
+    <string name="page_unsaved">先に変更を適用してください</string>
+    <string name="page_local_grid">このページ専用のグリッド</string>
+    <string name="page_no_fit">このグリッドに項目が収まりません</string>
+    <string name="page_failed">ページを保存できませんでした。変更内容を確認して、もう一度お試しください。</string>
+    <string name="page_copied">コピーを作成しました</string>
+    <string name="page_changed">このページは変更されました。エディタを開き直してください。</string>
+    <string name="page_saved">変更を保存しました</string>
+    <string name="oml43_canvas_hint">項目をタップして調整するか、空いている場所にドラッグしてください。</string>
+    <string name="oml43_canvas_blocked">ここには項目が収まりません。</string>
+    <string name="oml43_width">幅</string>
+    <string name="oml43_height">高さ</string>
+    <string name="page_copy_hint">アプリとフォルダをコピーし、以前の状態を引き継がずに新しい OWL ファイルを作成します。Android ウィジェットは再設定が必要です。</string>
+    <string name="page_widget_hint">Android からウィジェットの関連付けを求められることがあります。このページに空きがない場合、新しい項目は空きのある最も近いページに追加されます。</string>
+</resources>

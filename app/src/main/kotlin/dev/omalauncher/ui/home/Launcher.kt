@@ -266,8 +266,8 @@ private fun DesktopScreen(
     val side = homeSide()
     SideEffect { runtime.widgets.stripSide = side }
     val railShown = side != null && !panelShown
-    val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
-    if (needsPromptDrawer(showAtHome, panelShown, state.promptRequest)) {
+    val showAtHome = runtime.showHomePrompt
+    if (needsPromptDrawer(showAtHome && !railShown, panelShown, state.promptRequest)) {
         LaunchedEffect(state) {
             if (runtime.terminals.typing) runtime.terminals.deactivate()
             state.open()

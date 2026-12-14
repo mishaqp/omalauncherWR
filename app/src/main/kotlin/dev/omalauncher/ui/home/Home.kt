@@ -107,7 +107,6 @@ import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ExtraKeysHeight
-import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.MenuItems
@@ -166,27 +165,43 @@ fun HomeScreen(
 
     val terminals = runtime.terminals
     val studioPage = runtime.requestedStudio
+    val editorPage = runtime.requestedPageEditor
     val context = LocalContext.current
-    LaunchedEffect(studioPage, engine.loaded, screen, engine.layout.screen, showPage, slots) {
-        if (studioPage == null || !engine.loaded || engine.layout.screen != screen || showPage != null) return@LaunchedEffect
-        val index = slots.indexOfFirst { slot -> slot.any { faceOn(it)?.key == studioPage.file } }
-        if (screen == studioPage.screen && index >= 0 && !state.homeOverlay) {
+    LaunchedEffect(studioPage, editorPage, engine.loaded, screen, engine.layout.screen, showPage, slots) {
+        if (!engine.loaded || engine.layout.screen != screen || showPage != null) return@LaunchedEffect
+        suspend fun navigate(index: Int, target: Screen, matches: () -> Boolean): Boolean {
+            if (screen != target || index !in slots.indices || state.homeOverlay) return false
             state.closeNow()
             state.closePull()
             state.closeScreens()
             engine.openScreen = null
             pager.scrollToPage(index)
-            val ready = withTimeoutOrNull(2_000) {
+            return withTimeoutOrNull(2_000) {
                 snapshotFlow {
-                    pager.currentPage == index && engine.layout.screen == studioPage.screen &&
-                        engine.activePage in currentSlots.getOrNull(index).orEmpty() && faceOn(engine.activePage)?.key == studioPage.file
+                    pager.currentPage == index && engine.layout.screen == target &&
+                        engine.activePage in currentSlots.getOrNull(index).orEmpty() && matches()
                 }.first { it }
-            }
-            if (ready == true && runtime.requestedStudio == studioPage && !state.homeOverlay) state.studio = StudioRequest(studioPage)
+            } == true && !state.homeOverlay
         }
-        if (runtime.requestedStudio == studioPage) {
-            if (state.studio?.target != studioPage) Toast.makeText(context, R.string.studio_changed, Toast.LENGTH_SHORT).show()
-            runtime.requestedStudio = null
+        if (studioPage != null) {
+            val index = slots.indexOfFirst { slot -> slot.any { faceOn(it)?.key == studioPage.file } }
+            val ready = navigate(index, studioPage.screen) { faceOn(engine.activePage)?.key == studioPage.file }
+            if (runtime.requestedStudio == studioPage) {
+                if (ready) state.studio = StudioRequest(studioPage)
+                if (state.studio?.target != studioPage) Toast.makeText(context, R.string.studio_changed, Toast.LENGTH_SHORT).show()
+                runtime.requestedStudio = null
+            }
+        } else if (editorPage != null) {
+            val index = slotOf(editorPage)
+            fun editable() = editorPage > 0 && editorPage in engine.pages && engine.itemsOn(editorPage).none { it.isFace }
+            val ready = editable() && navigate(index, Screen.MAIN) {
+                editorPage in currentSlots.getOrNull(index).orEmpty() && editable()
+            }
+            if (runtime.requestedPageEditor == editorPage) {
+                if (ready) state.editingPage = editorPage
+                else Toast.makeText(context, R.string.page_changed, Toast.LENGTH_SHORT).show()
+                runtime.requestedPageEditor = null
+            }
         }
     }
     LaunchedEffect(state.homeOverlay) {
@@ -379,12 +394,7 @@ fun HomeScreen(
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
-    val sideRoom = sideWidth(runtime)
-    val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
-    val barRoom = with(density) {
-        homePromptSpace(showAtHome, runtime.hasHomeStrip || runtime.hasNowBar, EdgeGap.roundToPx(),
-            HomeGap.roundToPx(), PromptBarHeight.roundToPx(), state.barHeight)
-    }
+    val metrics = homeBarMetrics(runtime, vertical = side != null)
     LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }
     Box(
         modifier
@@ -434,30 +444,35 @@ fun HomeScreen(
         @OptIn(ExperimentalLayoutApi::class)
         val bars = (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
         val direction = LocalLayoutDirection.current
-        val keepClear =
-            with(density) {
-                GridPad(
-                    left = bars.getLeft(density, direction) + if (side == HomeSide.Left) sideRoom.roundToPx() else 0,
-                    top = bars.getTop(density),
-                    right = bars.getRight(density, direction) + if (side == HomeSide.Right) sideRoom.roundToPx() else 0,
-                    bottom = bars.getBottom(density) + if (side != null) 0 else barRoom,
-                )
+        val system = GridPad(
+            left = bars.getLeft(density, direction),
+            top = bars.getTop(density),
+            right = bars.getRight(density, direction),
+            bottom = bars.getBottom(density),
+        )
+        val keepClear: (Int) -> GridPad = remember(runtime, state, system, metrics, slots, per, side) {
+            val adjacent = if (per == 2) slots.associate { it.first() to it.getOrNull(1) } else emptyMap()
+            return@remember { page: Int ->
+                val panels = runtime.homeBarsOn(page.takeIf { it != FACE_PAGE }, adjacent[page])
+                metrics.keepClear(system, panels, side, state.barHeight)
             }
+        }
         val doubleTapChoice = runtime.gestures.doubleTap
         fun focusStrip() = !faceShowing && !terminals.typing && !state.homeOverlay &&
-            state.drawer.value <= 0.01f && (side != null && showAtHome || runtime.hasHomeStrip) && state.stripEntry.requestFocus()
+            state.drawer.value <= 0.01f && (side != null && runtime.showHomePrompt || runtime.hasHomeStrip) && state.stripEntry.requestFocus()
         val doubleTap = remember(runtime, state, doubleTapChoice) { runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) } }
         LeftToRight {
         HomeGrid(
             pager = pager,
             curl = curl,
             keepClear = keepClear,
+            wallpaper = { page -> PageWallpaper(runtime, page, Modifier.fillMaxSize()) },
             slots = slots,
             full = ::full,
             itemsOn = engine::itemsOn,
             layout = engine.layout,
-            onMeasured = { bounds, cols, rows ->
-                runtime.measuredGrids[engine.layout.screen] = MeasuredGrid(bounds, cols, rows)
+            onMeasured = { measured, area ->
+                runtime.measuredGrids[engine.layout.screen] = measured.copy(viewport = PageViewport(area, system, metrics))
             },
             widgetState = state,
             arrange = arrange,
@@ -524,8 +539,6 @@ fun HomeScreen(
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
-            room = (if (side == null) homeStripRoom(runtime, vertical = false) else 0.dp) +
-                homeNowRoom(runtime),
             turned = turned,
             side = side,
             per = per,

@@ -16,7 +16,13 @@ import dev.omalauncher.widgets.HomeLayout
 import dev.omalauncher.widgets.project
 import dev.omalauncher.widgets.reflowGrid
 
-internal data class MeasuredGrid(val bounds: GridBounds, val columns: Int, val rows: Int)
+internal data class MeasuredGrid(
+    val bounds: GridBounds,
+    val columns: Int,
+    val rows: Int,
+    val shared: MeasuredGrid? = null,
+    val viewport: PageViewport? = null,
+)
 
 internal data class GridBounds(
     val width: Int,
@@ -71,30 +77,20 @@ internal fun planGrid(
     var moved = 0
     var resized = 0
     var added = 0
-    val plan = before.screens.mapValues { (screen, source) ->
-        if (screen.ownColumns) return@mapValues source
+    val plan = before.screens.mapValues { (screen, original) ->
+        if (screen.ownColumns) return@mapValues original
+        val ids = before.pageIds.getValue(screen)
+        val local = original.pages.indices.filter { original.pages[it] is TilePage && before.design(ids[it], screen).columns != null }
+        val source = original.copy(pages = original.pages.mapIndexed { i, page ->
+            if (i in local) TilePage(emptyList()) else page
+        })
         val area = bounds[screen] ?: return null
         if (area.width < 1 || area.height < 1) return null
         val tiles = source.gridTiles()
         var grid = area.grid(columns, rows, if (rows == 0) tiles.usedRows() else 0)
         var result: HomeLayout
         while (true) {
-            val limits = mutableMapOf<Tile, GridLimit>()
-            for (tile in tiles) {
-                val old = tile.cell?.let { it.w to it.h }
-                limits[tile] = when (tile) {
-                    is WidgetTile -> {
-                        val min = owlMinimums[tile.file] ?: return null
-                        GridLimit(min, old ?: min, columns to grid.rows)
-                    }
-                    is AndroidWidgetTile -> {
-                        val info = dimensions[tile.key]
-                        if (info != null) grid.widgetGrid.fit(info) ?: return null
-                        else old?.let { GridLimit(it, it, it) } ?: return null
-                    }
-                    else -> continue
-                }
-            }
+            val limits = grid.limits(tiles, owlMinimums, dimensions) ?: return null
             result = reflowGrid(source, columns, grid.rows, limits) ?: return null
             val actual = area.actualRows(result, rows, dimensions)
             if (actual == grid.rows) break
@@ -115,8 +111,32 @@ internal fun planGrid(
             }
         }
         added += result.pages.size - source.pages.size
-        result
+        result.copy(pages = result.pages.mapIndexed { i, page -> if (i in local) original.pages[i] else page })
     }
     val after = before.project(plan, rows) ?: return null
     return GridPlan(after, heights, moved, resized, added)
+}
+
+internal fun Grid.limits(
+    tiles: List<Tile>,
+    owlMinimums: Map<String, Pair<Int, Int>>,
+    dimensions: Map<String, WidgetDimensions>,
+): Map<Tile, GridLimit>? {
+    val limits = mutableMapOf<Tile, GridLimit>()
+    for (tile in tiles) {
+        val old = tile.cell?.let { it.w to it.h }
+        limits[tile] = when (tile) {
+            is WidgetTile -> {
+                val min = owlMinimums[tile.file] ?: return null
+                GridLimit(min, old ?: min, cols to rows)
+            }
+            is AndroidWidgetTile -> {
+                val info = dimensions[tile.key]
+                if (info != null) widgetGrid.fit(info) ?: return null
+                else old?.let { GridLimit(it, it, it) } ?: return null
+            }
+            else -> continue
+        }
+    }
+    return limits
 }

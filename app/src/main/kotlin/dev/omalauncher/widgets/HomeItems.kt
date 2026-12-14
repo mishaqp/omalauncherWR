@@ -68,8 +68,12 @@ data class FolderEntry(
     val name: String? = null,
 )
 
+private val copiedShortcut = Regex("^copy:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:(?=(?:app|linux|owl|shortcut):.)")
+
+internal fun shortcutTarget(key: String) = if (key.startsWith("copy:")) key.replaceFirst(copiedShortcut, "") else key
+
 internal fun MutableList<Shortcut>.pinIfAbsent(shortcut: Shortcut, screen: Screen): Boolean {
-    if (any { it.key == shortcut.key }) return false
+    if (any { shortcutTarget(it.key) == shortcut.key }) return false
     return add(if (screen == Screen.MAIN) shortcut else shortcut.copy(page = 1))
 }
 
@@ -226,20 +230,19 @@ class Shortcuts(
         page: Int,
     ) = add(Shortcut(keyOf(spec), page, spec.name, owl = spec.file.name))
 
-    fun removeOwl(spec: WidgetSpec) {
-        val key = keyOf(spec)
-        if (items.none { it.key == key }) return
-        layout.remove(key)
-        remove(key)
-    }
+    fun removeOwl(spec: WidgetSpec) = removeTarget(keyOf(spec))
 
     private fun keyOf(spec: WidgetSpec) = "owl:" + spec.file.name
 
-    fun removeAndroidShortcut(shortcut: AndroidShortcut) {
-        val key = keyOf(shortcut)
-        if (items.none { it.key == key }) return
-        layout.remove(key)
-        remove(key)
+    fun removeAndroidShortcut(shortcut: AndroidShortcut) = removeTarget(keyOf(shortcut))
+
+    private fun removeTarget(target: String) {
+        val keys = items.filter { shortcutTarget(it.key) == target }.mapTo(HashSet()) { it.key }
+        if (keys.isEmpty()) return
+        keys.forEach(layout::remove)
+        items.removeAll { it.key in keys }
+        tidy()
+        save()
     }
 
     private fun keyOf(shortcut: AndroidShortcut) = "shortcut:" + shortcut.key
@@ -282,6 +285,24 @@ class Shortcuts(
             tidy()
         }
         save()
+    }
+
+    internal fun addCopies(copies: Collection<HomeItem>, positions: Map<String, GridPosition>): Set<String> {
+        val keys = mutableSetOf<String>()
+        for (item in copies) {
+            val page = positions.getValue(item.key).page
+            when (item) {
+                is Shortcut -> items += item.copy(page = page)
+                is Folder -> {
+                    folderEntries += FolderEntry(item.key, page, item.name)
+                    items += item.apps.map { it.copy(page = page) }
+                }
+                else -> continue
+            }
+            keys += item.key
+        }
+        if (keys.isNotEmpty()) save()
+        return keys
     }
 
     internal fun installGrid(positions: Map<String, GridPosition>) {

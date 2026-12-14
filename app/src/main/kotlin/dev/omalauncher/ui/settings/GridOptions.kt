@@ -54,14 +54,16 @@ private data class GridRequest(
     val undo: GridSnapshot?,
 )
 
+private fun Runtime.sharedGrid(screen: Screen) = measuredGrids[screen]?.let { it.shared ?: it }
+
 private fun Runtime.gridBounds(snapshot: GridSnapshot): Map<Screen, GridBounds> {
-    val active = measuredGrids[widgets.layout.screen] ?: measuredGrids[Screen.MAIN] ?: return emptyMap()
-    return snapshot.screens.keys.filterNot { it.ownColumns }.associateWith { (measuredGrids[it] ?: active).bounds }
+    val active = sharedGrid(widgets.layout.screen) ?: sharedGrid(Screen.MAIN) ?: return emptyMap()
+    return snapshot.screens.keys.filterNot { it.ownColumns }.associateWith { (sharedGrid(it) ?: active).bounds }
 }
 
-private fun Runtime.widgetMinimums() = widgets.specs.associate { it.file.name to it.minSize }
+internal fun Runtime.widgetMinimums() = widgets.specs.associate { it.file.name to it.minSize }
 
-private fun Runtime.widgetDimensions() = buildMap {
+internal fun Runtime.widgetDimensions() = buildMap {
     for (item in widgets.layout.androidItems(Screen.MAIN)) {
         androidWidgets.dimensions(item)?.let { put(item.key, it) }
     }
@@ -74,7 +76,7 @@ internal fun GridOptions(runtime: Runtime) {
     val columns = style[Style.COLUMNS]
     val rows = style[Style.ROWS]
     val screen = runtime.widgets.layout.screen
-    val measured = runtime.measuredGrids[if (screen.ownColumns) Screen.MAIN else screen]
+    val measured = runtime.sharedGrid(if (screen.ownColumns) Screen.MAIN else screen)
     val current by remember(home) { derivedStateOf { home.gridSnapshot() } }
     var previous by remember(current) { mutableStateOf<GridSnapshot?>(null) }
     LaunchedEffect(current) { previous = current?.let { home.previousGrid(it) } }
@@ -211,8 +213,19 @@ private fun GridResult(runtime: Runtime, before: GridSnapshot, result: GridPlan)
     }
     val after = result.after.screens.getValue(screen)
     val rows = result.heights.getValue(screen)
+    val labels = gridLabels(runtime, before)
+    val local = before.pageIds.getValue(screen).filterTo(mutableSetOf()) { before.design(it, screen).columns != null }
+    BasicText("${after.columns} × $rows", style = Mono.copy(color = Palette.accent))
+    GridPreview(before.screens.getValue(screen), after, rows, labels,
+        before.pageIds.getValue(screen), result.after.pageIds.getValue(screen), runtime.sharedGrid(screen)?.bounds, local)
+    BasicText(stringResource(R.string.grid_reflow_counts, result.moved, result.resized, result.addedPages),
+        style = Mono.copy(fontSize = TextSize.Small))
+}
+
+@Composable
+internal fun gridLabels(runtime: Runtime, before: GridSnapshot): (Tile) -> String {
     val folder = stringResource(R.string.home_folder)
-    val labels = remember(runtime, before, folder) {
+    return remember(runtime, before, folder) {
         val widgets = runtime.widgets.specs.associate { it.file.name to it.name }
         val apps = runtime.widgets.shortcuts.items.associate { it.key to it.label }
         val packages = runtime.androidApps.apps.associate { it.component.packageName to it.label }
@@ -226,9 +239,4 @@ private fun GridResult(runtime: Runtime, before: GridSnapshot, result: GridPlan)
         }
         render
     }
-    BasicText("${after.columns} × $rows", style = Mono.copy(color = Palette.accent))
-    GridPreview(before.screens.getValue(screen), after, rows, labels,
-        before.pageIds.getValue(screen), result.after.pageIds.getValue(screen), runtime.measuredGrids[screen]?.bounds)
-    BasicText(stringResource(R.string.grid_reflow_counts, result.moved, result.resized, result.addedPages),
-        style = Mono.copy(fontSize = TextSize.Small))
 }

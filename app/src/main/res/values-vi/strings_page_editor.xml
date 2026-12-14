@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">chỉnh sửa trang</string>
+    <string name="page_customize">cài đặt trang</string>
+    <string name="page_name">tên trang</string>
+    <string name="page_label">trang %1$d</string>
+    <string name="page_main">đặt làm trang chính</string>
+    <string name="page_inherit">mặc định</string>
+    <string name="page_copy">nhân đôi trang</string>
+    <string name="page_edit_ai">chỉnh sửa bằng AI</string>
+    <string name="page_add_owl">thêm tiện ích OWL</string>
+    <string name="page_add_android">thêm tiện ích Android</string>
+    <string name="page_summary">tóm tắt</string>
+    <string name="page_search">thanh tìm kiếm</string>
+    <string name="page_pick_wallpaper">chọn hình nền</string>
+    <string name="page_reset_wallpaper">dùng hình nền mặc định</string>
+    <string name="page_export_zip">xuất trang dưới dạng tệp ZIP</string>
+    <string name="page_exported">đã lưu trang</string>
+    <string name="page_export_failed">không thể xuất trang này</string>
+    <string name="page_wallpaper_failed">không thể tải ảnh này</string>
+    <string name="page_revert">hoàn tác thay đổi</string>
+    <string name="page_unsaved">hãy áp dụng thay đổi trước</string>
+    <string name="page_local_grid">lưới riêng</string>
+    <string name="page_no_fit">các mục không vừa với lưới này</string>
+    <string name="page_failed">không thể lưu trang. Hãy kiểm tra các thay đổi rồi thử lại.</string>
+    <string name="page_copied">đã tạo bản sao</string>
+    <string name="page_changed">trang này đã thay đổi. Hãy mở lại trình chỉnh sửa.</string>
+    <string name="page_saved">đã lưu thay đổi</string>
+    <string name="oml43_canvas_hint">Nhấn vào một mục để điều chỉnh hoặc kéo mục đó đến chỗ trống.</string>
+    <string name="oml43_canvas_blocked">Không đủ chỗ cho mục này ở đây.</string>
+    <string name="oml43_width">chiều rộng</string>
+    <string name="oml43_height">chiều cao</string>
+    <string name="page_copy_hint">Ứng dụng và thư mục sẽ được sao chép. Các tệp OWL mới sẽ không giữ lại trạng thái trước đó. Bạn cần thiết lập lại các tiện ích Android.</string>
+    <string name="page_widget_hint">Android có thể yêu cầu bạn liên kết tiện ích. Nếu trang hiện tại đã đầy, các mục mới sẽ được thêm vào trang gần nhất còn đủ chỗ.</string>
+</resources>

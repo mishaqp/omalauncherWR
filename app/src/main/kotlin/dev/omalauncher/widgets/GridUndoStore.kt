@@ -1,6 +1,8 @@
 package dev.omalauncher.widgets
 
 import dev.omalauncher.system.readUpTo
+import dev.omalauncher.theme.PageDesign
+import dev.omalauncher.theme.PageDesigns
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.writeAtomically
@@ -15,7 +17,12 @@ internal data class GridSnapshot(
     val rows: Int,
     val pageIds: Map<Screen, List<Int>> = screens.mapValues { HomeFile.numbers(it.value.pages) },
     val implicit: Map<Screen, Set<String>> = emptyMap(),
+    val designs: Map<String, Any> = emptyMap(),
+    val homePage: Int = 1,
 ) {
+    fun design(page: Int, screen: Screen = Screen.MAIN): PageDesign =
+        if (screen == Screen.MAIN) PageDesign.parse(designs[page.toString()]) else PageDesign()
+
     val columns get() = screens.getValue(Screen.MAIN).columns
 }
 
@@ -67,6 +74,8 @@ internal class GridUndoStore(private val file: File) {
         require(rows == 0 || rows in Style.ROWS.range)
         require(pageIds.keys == screens.keys && screens.keys.containsAll(implicit.keys))
         val metadata = linkedMapOf<String, Any>("rows" to rows)
+        if (designs.isNotEmpty()) metadata["page-styles"] = designs.toSortedMap()
+        if (homePage != 1) metadata["home-page"] = homePage
         val ordered = Screen.entries.filter { it in screens }.associateWith(screens::getValue)
         for ((screen, layout) in ordered) {
             val range = if (screen.ownColumns) Style.UNFOLDED_COLUMNS.range else Style.COLUMNS.range
@@ -80,12 +89,14 @@ internal class GridUndoStore(private val file: File) {
                 require(names.isNotEmpty() && files.containsAll(names))
                 metadata["${screen.key}-implicit"] = names.sorted()
             }
-            for (page in layout.pages.filterIsInstance<TilePage>()) {
+            for ((i, page) in layout.pages.withIndex()) {
+                if (page !is TilePage) continue
+                val width = design(ids[i], screen).columns ?: layout.columns
                 require(page.tiles.size <= 512)
                 for (tile in page.tiles) {
                     if (tile is FolderTile) require(tile.apps.size in 2..512)
                     val c = tile.cell ?: continue
-                    require(c.x in 0 until layout.columns && c.w in 1..layout.columns - c.x)
+                    require(c.x in 0 until width && c.w in 1..width - c.x)
                     require(c.y in 0..4095 && c.h in 1..4096 - c.y)
                     if (tile is AppTile || tile is FolderTile) require(c.w == 1 && c.h == 1)
                 }
@@ -116,7 +127,9 @@ internal class GridUndoStore(private val file: File) {
             val names = table["${screen.key}-implicit"] ?: continue
             implicit[screen] = (names as List<*>).mapTo(mutableSetOf()) { it as String }
         }
-        return GridSnapshot(screens, (table.getValue("rows") as Double).toInt(), pageIds, implicit)
+        val designs = table["page-styles"]?.let(PageDesigns::decode).orEmpty()
+        val home = table["home-page"]?.let(Style.HOME_PAGE::decode) ?: 1
+        return GridSnapshot(screens, (table.getValue("rows") as Double).toInt(), pageIds, implicit, designs, home)
     }
 
     private fun PageEntry.withIconSizes(): PageEntry = when (this) {

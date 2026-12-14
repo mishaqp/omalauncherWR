@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">sayfayı düzenle</string>
+    <string name="page_customize">sayfa ayarları</string>
+    <string name="page_name">sayfa adı</string>
+    <string name="page_label">%1$d. sayfa</string>
+    <string name="page_main">ana sayfa olarak ayarla</string>
+    <string name="page_inherit">varsayılan</string>
+    <string name="page_copy">sayfayı çoğalt</string>
+    <string name="page_edit_ai">YZ ile düzenle</string>
+    <string name="page_add_owl">OWL widget’ı ekle</string>
+    <string name="page_add_android">Android widget’ı ekle</string>
+    <string name="page_summary">özet</string>
+    <string name="page_search">arama çubuğu</string>
+    <string name="page_pick_wallpaper">duvar kağıdı seç</string>
+    <string name="page_reset_wallpaper">varsayılan duvar kağıdını kullan</string>
+    <string name="page_export_zip">sayfayı ZIP olarak dışa aktar</string>
+    <string name="page_exported">sayfa kaydedildi</string>
+    <string name="page_export_failed">bu sayfa dışa aktarılamadı</string>
+    <string name="page_wallpaper_failed">bu resim yüklenemedi</string>
+    <string name="page_revert">değişiklikleri geri al</string>
+    <string name="page_unsaved">önce değişiklikleri uygula</string>
+    <string name="page_local_grid">ayrı ızgara</string>
+    <string name="page_no_fit">öğeler bu ızgaraya sığmıyor</string>
+    <string name="page_failed">sayfa kaydedilemedi. Değişiklikleri kontrol edip tekrar deneyin.</string>
+    <string name="page_copied">kopya oluşturuldu</string>
+    <string name="page_changed">bu sayfa değişti. Düzenleyiciyi yeniden açın.</string>
+    <string name="page_saved">değişiklikler kaydedildi</string>
+    <string name="oml43_canvas_hint">Bir öğeyi ayarlamak için üzerine dokunun veya öğeyi boş bir alana sürükleyin.</string>
+    <string name="oml43_canvas_blocked">Öğe buraya sığmıyor.</string>
+    <string name="oml43_width">genişlik</string>
+    <string name="oml43_height">yükseklik</string>
+    <string name="page_copy_hint">Uygulamalar ve klasörler kopyalanır. Yeni OWL dosyaları oluşturulur ve önceki durum aktarılmaz. Android widget’larını yeniden ayarlamanız gerekir.</string>
+    <string name="page_widget_hint">Android bir widget’ı bağlamanızı isteyebilir. Bu sayfa doluysa yeni öğeler yeterli boş alanı olan en yakın sayfaya eklenir.</string>
+</resources>

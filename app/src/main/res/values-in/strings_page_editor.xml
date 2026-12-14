@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">edit halaman</string>
+    <string name="page_customize">setelan halaman</string>
+    <string name="page_name">nama halaman</string>
+    <string name="page_label">halaman %1$d</string>
+    <string name="page_main">jadikan halaman utama</string>
+    <string name="page_inherit">default</string>
+    <string name="page_copy">duplikasikan halaman</string>
+    <string name="page_edit_ai">edit dengan AI</string>
+    <string name="page_add_owl">tambahkan widget OWL</string>
+    <string name="page_add_android">tambahkan widget Android</string>
+    <string name="page_summary">ringkasan</string>
+    <string name="page_search">bilah pencarian</string>
+    <string name="page_pick_wallpaper">pilih wallpaper</string>
+    <string name="page_reset_wallpaper">gunakan wallpaper default</string>
+    <string name="page_export_zip">ekspor halaman sebagai ZIP</string>
+    <string name="page_exported">halaman disimpan</string>
+    <string name="page_export_failed">gagal mengekspor halaman ini</string>
+    <string name="page_wallpaper_failed">gagal memuat gambar ini</string>
+    <string name="page_revert">urungkan perubahan</string>
+    <string name="page_unsaved">terapkan perubahan terlebih dahulu</string>
+    <string name="page_local_grid">kisi terpisah</string>
+    <string name="page_no_fit">item tidak muat di kisi ini</string>
+    <string name="page_failed">gagal menyimpan halaman. Periksa perubahan dan coba lagi.</string>
+    <string name="page_copied">salinan dibuat</string>
+    <string name="page_changed">halaman ini telah berubah. Buka kembali editor.</string>
+    <string name="page_saved">perubahan disimpan</string>
+    <string name="oml43_canvas_hint">Ketuk item untuk menyesuaikannya atau seret ke ruang kosong.</string>
+    <string name="oml43_canvas_blocked">Item tidak muat di sini.</string>
+    <string name="oml43_width">lebar</string>
+    <string name="oml43_height">tinggi</string>
+    <string name="page_copy_hint">Aplikasi dan folder akan disalin. File OWL baru dibuat tanpa menyertakan status sebelumnya. Anda perlu menyiapkan ulang widget Android.</string>
+    <string name="page_widget_hint">Android mungkin meminta Anda menautkan widget. Jika halaman ini penuh, item baru akan ditambahkan ke halaman terdekat yang masih memiliki cukup ruang.</string>
+</resources>

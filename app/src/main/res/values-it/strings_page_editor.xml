@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">modifica pagina</string>
+    <string name="page_customize">impostazioni pagina</string>
+    <string name="page_name">nome pagina</string>
+    <string name="page_label">pagina %1$d</string>
+    <string name="page_main">imposta come pagina iniziale</string>
+    <string name="page_inherit">predefinito</string>
+    <string name="page_copy">duplica pagina</string>
+    <string name="page_edit_ai">modifica con l’IA</string>
+    <string name="page_add_owl">aggiungi widget OWL</string>
+    <string name="page_add_android">aggiungi widget Android</string>
+    <string name="page_summary">riepilogo</string>
+    <string name="page_search">barra di ricerca</string>
+    <string name="page_pick_wallpaper">scegli sfondo</string>
+    <string name="page_reset_wallpaper">usa sfondo predefinito</string>
+    <string name="page_export_zip">esporta pagina come ZIP</string>
+    <string name="page_exported">pagina salvata</string>
+    <string name="page_export_failed">impossibile esportare questa pagina</string>
+    <string name="page_wallpaper_failed">impossibile caricare questa immagine</string>
+    <string name="page_revert">annulla modifiche</string>
+    <string name="page_unsaved">applica prima le modifiche</string>
+    <string name="page_local_grid">griglia indipendente</string>
+    <string name="page_no_fit">gli elementi non entrano in questa griglia</string>
+    <string name="page_failed">impossibile salvare la pagina. Verifica le modifiche e riprova.</string>
+    <string name="page_copied">copia creata</string>
+    <string name="page_changed">questa pagina è cambiata. Riapri l’editor.</string>
+    <string name="page_saved">modifiche salvate</string>
+    <string name="oml43_canvas_hint">Tocca un elemento per regolarlo o trascinalo in uno spazio libero.</string>
+    <string name="oml43_canvas_blocked">Non c’è abbastanza spazio qui per l’elemento.</string>
+    <string name="oml43_width">larghezza</string>
+    <string name="oml43_height">altezza</string>
+    <string name="page_copy_hint">Le app e le cartelle vengono copiate. Vengono creati nuovi file OWL senza lo stato precedente. Dovrai riconfigurare i widget Android.</string>
+    <string name="page_widget_hint">Android potrebbe chiederti di collegare un widget. Se la pagina è piena, i nuovi elementi vengono aggiunti alla pagina più vicina con spazio sufficiente.</string>
+</resources>

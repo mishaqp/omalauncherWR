@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">изменить страницу</string>
+    <string name="page_customize">настройки страницы</string>
+    <string name="page_name">название страницы</string>
+    <string name="page_label">страница %1$d</string>
+    <string name="page_main">сделать главной</string>
+    <string name="page_inherit">по умолчанию</string>
+    <string name="page_copy">дублировать страницу</string>
+    <string name="page_edit_ai">изменить с ИИ</string>
+    <string name="page_add_owl">добавить виджет OWL</string>
+    <string name="page_add_android">добавить виджет Android</string>
+    <string name="page_summary">сводка</string>
+    <string name="page_search">строка поиска</string>
+    <string name="page_pick_wallpaper">выбрать обои</string>
+    <string name="page_reset_wallpaper">обои по умолчанию</string>
+    <string name="page_export_zip">экспортировать страницу в ZIP</string>
+    <string name="page_exported">страница сохранена</string>
+    <string name="page_export_failed">не удалось экспортировать страницу</string>
+    <string name="page_wallpaper_failed">не удалось загрузить изображение</string>
+    <string name="page_revert">отменить изменения</string>
+    <string name="page_unsaved">сначала примените изменения</string>
+    <string name="page_local_grid">своя сетка</string>
+    <string name="page_no_fit">элементы не помещаются в эту сетку</string>
+    <string name="page_failed">не удалось сохранить страницу. Проверьте изменения и повторите попытку.</string>
+    <string name="page_copied">копия создана</string>
+    <string name="page_changed">страница изменилась. Откройте редактор заново.</string>
+    <string name="page_saved">изменения сохранены</string>
+    <string name="oml43_canvas_hint">Коснитесь элемента для настройки или перетащите его на свободное место.</string>
+    <string name="oml43_canvas_blocked">Здесь элемент не помещается.</string>
+    <string name="oml43_width">ширина</string>
+    <string name="oml43_height">высота</string>
+    <string name="page_copy_hint">Приложения и папки будут скопированы. У виджетов OWL появятся отдельные файлы без прежнего состояния. Виджеты Android потребуется настроить заново.</string>
+    <string name="page_widget_hint">Android может запросить привязку виджета. Если места не хватит, новый элемент попадёт на ближайшую свободную страницу.</string>
+</resources>

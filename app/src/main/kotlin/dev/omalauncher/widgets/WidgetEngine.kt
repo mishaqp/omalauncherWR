@@ -28,6 +28,7 @@ import dev.omalauncher.linux.runJob
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.reorderPageStyles
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.home.HomeSide
 import dev.omalauncher.upgrade.Managed
@@ -107,7 +108,7 @@ class WidgetEngine(
      * instance, and when that reload changes no spec nothing else would draw the tile again.
      */
     private val instances = mutableStateMapOf<String, WidgetInstance>()
-    val layout = WidgetLayout(context)
+    val layout = WidgetLayout(context) { runtime.style.style }
     val shortcuts = Shortcuts(context, layout)
 
     val home =
@@ -295,11 +296,13 @@ class WidgetEngine(
         specs.any { it.kind == OwlKind.Strip && homePanelKind(it.file.name) != null && !isPanelPreview(it.file.name) }
     }
 
-    internal val customBars by derivedStateOf {
-        if (!LauncherStyle.style[Style.CUSTOM_BARS] || !hasCustomPanels) return@derivedStateOf HomePanels<WidgetInstance>()
-        homePanels(activePage, layout.owner(itemsOn(activePage))?.isFace == true, adjacentPage) { name ->
-            instances[name]?.takeIf { it.program.kind == OwlKind.Strip && missing[name].isNullOrEmpty() }
-        }
+    internal val customBars by derivedStateOf { customBarsOn(activePage, adjacentPage) }
+
+    internal fun customBarsOn(page: Int?, adjacent: Int?): HomePanels<WidgetInstance> {
+        if (!LauncherStyle.style[Style.CUSTOM_BARS] || !hasCustomPanels) return HomePanels()
+        fun panel(name: String) = instances[name]?.takeIf { it.program.kind == OwlKind.Strip && missing[name].isNullOrEmpty() }
+        if (page == null) return globalHomePanels(::panel)
+        return homePanels(page, layout.owner(itemsOn(page))?.isFace == true, adjacent, ::panel)
     }
 
     internal var stripSide by mutableStateOf<HomeSide?>(null)
@@ -355,6 +358,7 @@ class WidgetEngine(
                 main.map { Triple(it.key, it.page, layout.cell(it.key, Screen.MAIN)) },
                 layout.columnsOf(Screen.MAIN),
                 layout.columnsOf(Screen.UNFOLDED),
+                columnsOn = { layout.columnsForPage(it, Screen.MAIN) },
             ) { minWidth[it] ?: 1 }
         layout.seed(Screen.UNFOLDED, seed)
     }
@@ -374,7 +378,7 @@ class WidgetEngine(
             if (item.isFace && item.page <= FACE_PAGE) {
                 newFacePage()
             } else {
-                pages.firstOrNull { it > item.page && layout.claim(item, itemsOn(it)) } ?: ((pages.maxOrNull() ?: 1) + 1)
+                pages.firstOrNull { it > item.page && layout.claim(item, itemsOn(it), it) } ?: ((pages.maxOrNull() ?: 1) + 1)
             }
         moveToPage(item, page)
         return page
@@ -382,9 +386,15 @@ class WidgetEngine(
 
     fun newFacePage() = minOf(pages.minOrNull() ?: 1, FACE_PAGE + 1) - 1
 
-    fun arrangePages(order: List<Int>) {
+    fun arrangePages(order: List<Int>) = arrangePages(order, null)
+
+    private fun arrangePages(order: List<Int>, removed: Int?) {
         if (!loaded || order.sorted() != pages) return
         val first = order.indexOfFirst { p -> itemsOn(p).any { !it.isFace } }.let { if (it < 0) order.size else it }
+        if (layout.screen == Screen.MAIN) {
+            val numbers = order.mapIndexed { i, page -> page to i - first + 1 }.toMap()
+            runtime.style.update { it.reorderPageStyles(numbers, removed) }
+        }
         val moves = order.mapIndexed { i, p -> itemsOn(p) to i - first + 1 }
         for ((items, to) in moves) for (item in items) if (item.page != to) moveToPage(item, to)
     }
@@ -393,7 +403,7 @@ class WidgetEngine(
 
     fun addAndroidWidget(item: AndroidWidgetItem, cell: Cell, screen: Screen): Boolean {
         if (!loaded || !home.ready || !item.valid()) return false
-        val cols = layout.columnsOf(screen)
+        val cols = layout.columnsForPage(item.page, screen)
         if (cell.x !in 0 until cols || cell.w !in 1..cols - cell.x || cell.y !in 0..4095 || cell.h !in 1..4096 - cell.y) return false
         val items = itemsByPageOn(screen)[item.page].orEmpty()
         if (items.any { it.isFace || (it.key != item.key && layout.cell(it.key, screen)?.overlaps(cell) == true) }) return false
@@ -415,7 +425,7 @@ class WidgetEngine(
             }
             layout.remove(item.key)
         }
-        arrangePages(pages)
+        arrangePages(pages, page)
         return true
     }
 
@@ -495,6 +505,15 @@ class WidgetEngine(
     }
 
     private var removalRevision = 0
+
+    internal fun publishCopies(files: PageWidgetFiles, positions: Map<String, GridPosition>): Boolean {
+        if (files.widgets.isEmpty()) return true
+        if (!files.install(hashes)) return false
+        removalRevision++
+        specs += files.widgets.values.map { it.onPage(positions.getValue(it.file.name).page) }
+        changes.trySend(false)
+        return true
+    }
 
     internal fun removeWidgets(removing: List<WidgetSpec>): Boolean {
         if (removing.isEmpty()) return true
@@ -841,7 +860,7 @@ class WidgetEngine(
         val inst = instance(spec)!!
         if (!onHome(spec)) return previewView(spec, inst, hash)
         val cells = tileCells(spec)
-        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics)
+        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics, layout.pageOn(spec.file.name, spec.page))
         previewing += name
         val loaded = loadedOf(inst)
         var screen: String? = null
@@ -860,11 +879,11 @@ class WidgetEngine(
             }
         if (hashes[name] != hash || name in queued) return
         val line = if (ok) shownCells(cells).let { (c, r) -> "preview $hash ${c}x$r ${w}x$h" } else "preview-skipped $hash rendering failed"
-        val home = if (spec.isFace) null else layout.cell(name)?.let { listOfNotNull("home $hash ${it.x} ${it.y} ${it.w} ${it.h}", layout.grid?.let { (cols, rows) -> "$cols $rows" }).joinToString(" ") }
+        val home = if (spec.isFace) null else layout.cell(name)?.let { listOfNotNull("home $hash ${it.x} ${it.y} ${it.w} ${it.h}", layout.gridForPage(layout.pageOn(name, spec.page))?.let { (cols, rows) -> "$cols $rows" }).joinToString(" ") }
         writeCheck(spec.file, hash, "ok", listOfNotNull(line, screen, home).joinToString("\n"))
     }
 
-    private fun tileCells(spec: WidgetSpec) = (if (spec.isFace) layout.grid ?: (layout.columns to 12) else null) ?: layout.cell(spec.file.name)?.let { it.w to it.h } ?: spec.size?.let { (w, h) -> w.coerceIn(1, layout.columns) to h.coerceAtLeast(1) } ?: (3 to 3)
+    private fun tileCells(spec: WidgetSpec) = (if (spec.isFace) layout.grid ?: (layout.columns to 12) else null) ?: layout.cell(spec.file.name)?.let { it.w to it.h } ?: spec.size?.let { (w, h) -> w.coerceIn(1, layout.columnsForPage(layout.pageOn(spec.file.name, spec.page))) to h.coerceAtLeast(1) } ?: (3 to 3)
 
     private fun shownCells(cells: Pair<Int, Int>) = if (layout.turned) cells.second to cells.first else cells
 
@@ -909,7 +928,7 @@ class WidgetEngine(
         val spec = specs.firstOrNull { it.file.name == name } ?: return
         val inst = instance(spec) ?: return
         val cells = tileCells(spec)
-        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics)
+        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics, layout.pageOn(spec.file.name, spec.page))
         val themes = withContext(Dispatchers.IO) { runtime.themes.bundled }
         val before = Palette.current
         val dir = File(previewDir, "themes")
@@ -967,7 +986,7 @@ class WidgetEngine(
             val bars = customBars
             val inst = instance(spec) ?: return false
             if (bars.now === inst || bars.dock === inst) return inst.stripUsers > 0
-            return bars.dock == null && !runtime.dockActive && LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
+            return runtime.homeBars.recent && stripSpec()?.file?.name == spec.file.name
         }
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()

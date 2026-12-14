@@ -34,14 +34,18 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
     internal var studio by mutableStateOf<StudioRequest?>(null)
+    internal var editingPage by mutableStateOf<Int?>(null)
     internal var editingDock by mutableStateOf(false)
     internal var editingNow by mutableStateOf(false)
     internal var dockFolder by mutableStateOf<Int?>(null)
     internal var backingUp by mutableStateOf(false)
-    internal var pickingWidget by mutableStateOf(false)
+    internal var pickingWidgetPage by mutableStateOf<Int?>(null)
+    internal var pickingWidget: Boolean
+        get() = pickingWidgetPage != null
+        set(value) { pickingWidgetPage = if (value) currentPage else null }
     internal var widgetGrid by mutableStateOf<dev.omalauncher.appwidgets.WidgetGrid?>(null)
     internal val widgetSizes = mutableStateMapOf<String, dev.omalauncher.appwidgets.WidgetDimensions>()
-    internal val homeOverlay get() = pickingWidget || backingUp || studio != null || editingDock || editingNow || dockFolder != null
+    internal val homeOverlay get() = pickingWidget || backingUp || studio != null || editingPage != null || editingDock || editingNow || dockFolder != null
     internal val studioPages = mutableStateMapOf<StudioTarget, StudioRecord>()
 
     val homeCovered: Boolean

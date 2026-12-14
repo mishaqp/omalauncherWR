@@ -92,8 +92,9 @@ internal fun GridPreview(
     beforeIds: List<Int> = HomeFile.numbers(before.pages),
     afterIds: List<Int> = HomeFile.numbers(after.pages),
     bounds: GridBounds? = null,
+    local: Set<Int> = emptySet(),
 ) {
-    val pages = remember(after, afterIds) { after.numberedGrids(afterIds) }
+    val pages = remember(after, afterIds, local) { after.numberedGrids(afterIds).filterNot { it.number in local } }
     if (pages.isEmpty() || rows < 1 || after.columns < 1) return
     val grid = remember(bounds, after.columns, rows) {
         bounds?.takeIf { it.gapX != null || it.gapY != null }?.grid(after.columns, rows, 0)

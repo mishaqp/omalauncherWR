@@ -38,6 +38,10 @@ internal fun <T : Any> homePanels(
             return HomePanels(now ?: get(PanelKind.NOW.file()), dock ?: get(PanelKind.DOCK.file()))
         }
     }
+    return globalHomePanels(get)
+}
+
+internal fun <T : Any> globalHomePanels(get: (String) -> T?): HomePanels<T> {
     get(PanelKind.COMBINED.file())?.let { return HomePanels(dock = it, combined = true) }
     return HomePanels(get(PanelKind.NOW.file()), get(PanelKind.DOCK.file()))
 }

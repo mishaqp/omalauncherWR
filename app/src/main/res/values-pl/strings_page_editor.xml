@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_edit">edytuj stronę</string>
+    <string name="page_customize">ustawienia strony</string>
+    <string name="page_name">nazwa strony</string>
+    <string name="page_label">strona %1$d</string>
+    <string name="page_main">ustaw jako stronę główną</string>
+    <string name="page_inherit">domyślnie</string>
+    <string name="page_copy">powiel stronę</string>
+    <string name="page_edit_ai">edytuj z pomocą AI</string>
+    <string name="page_add_owl">dodaj widżet OWL</string>
+    <string name="page_add_android">dodaj widżet Androida</string>
+    <string name="page_summary">podsumowanie</string>
+    <string name="page_search">pasek wyszukiwania</string>
+    <string name="page_pick_wallpaper">wybierz tapetę</string>
+    <string name="page_reset_wallpaper">użyj domyślnej tapety</string>
+    <string name="page_export_zip">eksportuj stronę jako ZIP</string>
+    <string name="page_exported">zapisano stronę</string>
+    <string name="page_export_failed">nie udało się wyeksportować tej strony</string>
+    <string name="page_wallpaper_failed">nie udało się wczytać tego obrazu</string>
+    <string name="page_revert">cofnij zmiany</string>
+    <string name="page_unsaved">najpierw zastosuj zmiany</string>
+    <string name="page_local_grid">osobna siatka</string>
+    <string name="page_no_fit">elementy nie mieszczą się w tej siatce</string>
+    <string name="page_failed">nie udało się zapisać strony. Sprawdź zmiany i spróbuj ponownie.</string>
+    <string name="page_copied">utworzono kopię</string>
+    <string name="page_changed">ta strona się zmieniła. Otwórz edytor ponownie.</string>
+    <string name="page_saved">zapisano zmiany</string>
+    <string name="oml43_canvas_hint">Dotknij elementu, aby go dostosować, lub przeciągnij go w wolne miejsce.</string>
+    <string name="oml43_canvas_blocked">Ten element się tu nie zmieści.</string>
+    <string name="oml43_width">szerokość</string>
+    <string name="oml43_height">wysokość</string>
+    <string name="page_copy_hint">Aplikacje i foldery zostaną skopiowane. Powstaną nowe pliki OWL bez poprzedniego stanu. Widżety Androida trzeba będzie skonfigurować ponownie.</string>
+    <string name="page_widget_hint">Android może poprosić o powiązanie widżetu. Jeśli na tej stronie zabraknie miejsca, nowe elementy trafią na najbliższą stronę z wolnym miejscem.</string>
+</resources>

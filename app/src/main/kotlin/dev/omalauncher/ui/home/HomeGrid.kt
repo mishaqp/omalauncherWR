@@ -25,6 +25,7 @@ import androidx.compose.ui.zIndex
 import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
+import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
@@ -75,7 +76,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
@@ -365,12 +365,13 @@ internal fun nearestFirst(
 internal fun HomeGrid(
     pager: PagerState,
     curl: PageCurlStage,
-    keepClear: GridPad,
+    keepClear: (Int) -> GridPad,
+    wallpaper: @Composable (Int) -> Unit,
     slots: List<List<Int>>,
     full: (Int) -> Boolean,
     itemsOn: (Int) -> List<HomeItem>,
     layout: WidgetLayout,
-    onMeasured: (GridBounds, Int, Int) -> Unit,
+    onMeasured: (MeasuredGrid, GridArea) -> Unit,
     widgetState: LauncherState,
     arrange: Arrange,
     selected: String?,
@@ -388,7 +389,6 @@ internal fun HomeGrid(
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
     modifier: Modifier = Modifier,
-    room: Dp = 0.dp,
     turned: Boolean = false,
     side: HomeSide? = null,
     per: Int = 1,
@@ -418,73 +418,49 @@ internal fun HomeGrid(
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val height = constraints.maxHeight
-        val width = constraints.maxWidth / per
         val gap = with(density) { HomeGap.roundToPx() }
         val gapX = with(density) { LauncherStyle.style[Style.GRID_GAP_X].takeIf { it >= 0 }?.dp?.roundToPx() }
         val gapY = with(density) { LauncherStyle.style[Style.GRID_GAP_Y].takeIf { it >= 0 }?.dp?.roundToPx() }
         val minCell = with(density) { 16.dp.roundToPx() }
-        val extra = with(density) { room.roundToPx() }
         val outer = with(density) { EdgeGap.roundToPx() }
-        val xLimit = (width - keepClear.left - keepClear.right).coerceAtLeast(0) / 4
-        val yLimit = (height - keepClear.top - keepClear.bottom - extra).coerceAtLeast(0) / 4
-        val pad =
-            GridPad(
-                left = keepClear.left + minOf(xLimit, if (side == HomeSide.Left) gap else outer),
-                top = keepClear.top + minOf(yLimit, outer),
-                right = keepClear.right + minOf(xLimit, if (side == HomeSide.Right) gap else outer),
-                bottom = keepClear.bottom + extra + minOf(yLimit, if (side == null) gap else outer),
-            )
+        val area = GridArea(constraints.maxWidth, height, per, turned, side, outer, gap, gapX, gapY, minCell)
         val window = LocalWindowInfo.current.containerSize
         val windowSize = "${minOf(window.width, window.height)}x${maxOf(window.width, window.height)}"
-        val used by remember(slots, itemsOn, layout) {
-            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> occupiedRows(item, layout.cell(item.key)) } ?: 0 }
+        fun portraitKey(page: Int, cols: Int) = if (page == FACE_PAGE) windowSize else "$windowSize:$page:$cols"
+        val style = LauncherStyle.style
+        val faces by remember(slots, full) {
+            derivedStateOf { slots.mapNotNullTo(mutableSetOf()) { it.singleOrNull()?.takeIf(full) } }
         }
-        val cols = layout.columns
-        val requestedRows = if (layout.screen.ownColumns) 0 else LauncherStyle.style[Style.ROWS]
-        val rowGap = if (turned) gapX else gapY
-        val colGap = if (turned) gapY else gapX
-        val minimums by remember(layout, widgetState, turned, requestedRows, rowGap) {
+        val inputs by remember(area, slots, faces, style, keepClear, itemsOn, layout, widgetState) {
             derivedStateOf {
-                if (requestedRows == 0 && rowGap == null) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
-                    val span = layout.cell(key)?.h ?: return@mapNotNull null
-                    widgetState.widgetSizes[key]?.let { span to it.minimumRowPixels(turned) }
-                }
+                area.pageGridInputs(slots, faces, layout.screen, style, layout.columns, keepClear, itemsOn,
+                    { layout.cell(it) }, widgetState.widgetSizes)
             }
         }
-        val colMinimums by remember(layout, widgetState, turned, colGap) {
-            derivedStateOf {
-                if (colGap == null) emptyList() else layout.androidWidgetKeys.mapNotNull { key ->
-                    val span = layout.cell(key)?.w ?: return@mapNotNull null
-                    widgetState.widgetSizes[key]?.let { span to it.minimumRowPixels(!turned) }
-                }
-            }
+        val grids = remember(area, inputs, faces, windowSize, layout) {
+            area.grids(inputs, faces) { page, cols -> layout.portraitRows(portraitKey(page, cols)) }
         }
-        val grid =
-            remember(width, height, gap, gapX, gapY, pad, cols, turned, windowSize, used, per, requestedRows, minCell, minimums, colMinimums) {
-                val portrait = if (turned && requestedRows == 0) layout.portraitRows(windowSize) else null
-                Grid(width, height, gap, pad, cols, turned, portrait, used, per, requestedRows, minCell, minimums, gapX, gapY, colMinimums)
-            }
-        val wide =
-            remember(grid, constraints.maxWidth) {
-                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, requestedRows = grid.rows,
-                    minCell = minCell, requestedGapX = gapX, requestedGapY = gapY)
-            }
-        if (!turned && requestedRows == 0) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
+        val active = slots.getOrNull(pager.currentPage)?.firstOrNull() ?: 1
+        val grid = grids[active]
         SideEffect {
-            onMeasured(
-                GridBounds(width - pad.left - pad.right, height - pad.top - pad.bottom, gap, minCell, turned,
-                    if (turned) layout.portraitRows(windowSize) else null, gapX, gapY,
-                    gapX?.let { grid.gapX }, gapY?.let { grid.gapY }),
-                grid.cols, grid.rows,
-            )
+            if (!turned) {
+                for ((page, input) in inputs) if (input.rows == 0) {
+                    layout.setPortraitRows(portraitKey(page, input.columns), grids.grids.getValue(page).rows)
+                }
+            }
+            val key = portraitKey(if (active in inputs) active else FACE_PAGE, grid.cols)
+            val shared = grids.grids.getValue(FACE_PAGE)
+            val base = MeasuredGrid(area.bounds(shared, if (turned) layout.portraitRows(windowSize) else null), shared.cols, shared.rows)
+            val bounds = area.bounds(grid, if (turned) layout.portraitRows(key) else null)
+            onMeasured(MeasuredGrid(bounds, grid.cols, grid.rows, base), area)
             widgetState.widgetGrid = grid.widgetGrid
-            layout.geometry = grid.widgetGrid
-            layout.pageSize = wide.width to wide.height
+            layout.measure(active, grid.widgetGrid, grids.widgets)
+            layout.pageSize = constraints.maxWidth to height
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
         val edge = with(density) { 28.dp.roundToPx() }
-        val current by rememberUpdatedState(Triple(slots, grid to wide, selected))
+        val current by rememberUpdatedState(Triple(slots, grids, selected))
         // The gesture below outlives recomposition.
         val lockedNow by rememberUpdatedState(locked)
         val doubleTapNow by rememberUpdatedState(onDoubleTap)
@@ -493,17 +469,12 @@ internal fun HomeGrid(
         fun placedOn(
             page: Int,
             g: Grid,
-        ) = layout.placed(itemsOn(page), g)
+        ) = layout.placed(latestItemsOn(page), g)
 
         fun pagesAt(
             slot: Int,
             slots: List<List<Int>>,
         ) = slots.getOrElse(slot) { listOf(1) }
-
-        fun gridFor(
-            shown: List<Int>,
-            grids: Pair<Grid, Grid>,
-        ) = if (shown.size == 1 && full(shown[0])) grids.second else grids.first
 
         fun sideOf(
             key: String?,
@@ -516,7 +487,8 @@ internal fun HomeGrid(
             motionOff,
             find = { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } },
             geometry = { folder ->
-                FolderGeometry(constraints.maxWidth, height, grid.cellW, grid.cellH, grid.gapX, folder.apps.size, density, pad, grid.gapY)
+                val g = grids[folder.page]
+                FolderGeometry(constraints.maxWidth, height, g.cellW, g.cellH, g.gapX, folder.apps.size, density, g.pad, g.gapY)
             },
         )
         val currentSheet by rememberUpdatedState(sheet)
@@ -537,18 +509,18 @@ internal fun HomeGrid(
                         val hold = start - Offset(origin.left.toFloat(), origin.top.toFloat())
                         val screen = layout.screen
                         val source = layout.cell(item.key)
+                        val original = current.second[from]
                         fun targetAt(position: Offset): GridTarget? {
                             val (slots, grids) = current
                             val over = pagesAt(pager.targetPage, slots)
-                            val g = gridFor(over, grids)
-                            val side = g.side(position)
+                            val side = grids.side(over, position)
                             val page = over.getOrNull(side) ?: return null
+                            val g = grids[page]
                             val at = g.local(position, side)
                             val others = placedOn(page, g).filter { it.first.key != item.key }
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
-                            val x = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
-                            val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
-                            return GridTarget(page, g.cols, g.rows, cell.copy(x = x, y = y), others, under)
+                            val next = g.dragCell(item, cell, original, widgetState.widgetSizes[item.key], at, hold) ?: return null
+                            return GridTarget(page, g.cols, g.rows, next, others, under)
                         }
                         var proposed: GridTarget? = null
                         var moved = false
@@ -633,7 +605,12 @@ internal fun HomeGrid(
                             if (next != proposed) {
                                 proposed = next
                                 arrange.page = next?.page ?: from
-                                arrange.preview = next?.plan(item)
+                                arrange.preview = next?.plan(item)?.takeIf { drop ->
+                                    val peer = drop.partner
+                                    peer == null || drop.grouping || current.second[next.page].widgetGrid == original.widgetGrid ||
+                                        (drop.cell.w == cell.w && drop.cell.h == cell.h &&
+                                            original.transferredCell(peer, cell, widgetState.widgetSizes[peer.key]) == cell)
+                                }
                             }
                         }
                         val proposal = proposed ?: return moved
@@ -717,9 +694,9 @@ internal fun HomeGrid(
                         }
                         val (slots, grids, sel) = current
                         val shown = pagesAt(pager.currentPage, slots)
-                        val g = gridFor(shown, grids)
-                        val side = g.side(start)
+                        val side = grids.side(shown, start)
                         val page = shown.getOrElse(side) { shown[0] }
+                        val g = grids[page]
                         val at = g.local(start, side)
                         val placed = if (side < shown.size) placedOn(page, g) else emptyList()
 
@@ -777,21 +754,29 @@ internal fun HomeGrid(
                         }
 
                         val selSide = sideOf(sel, shown)
-                        val selectedItem = shown.getOrNull(selSide)?.let { p -> placedOn(p, g).firstOrNull { it.first.key == sel } }
-                        val selAt = g.local(start, selSide.coerceAtLeast(0))
+                        val selPage = shown.getOrNull(selSide)
+                        val selectedGrid = grids[selPage ?: page]
+                        val selectedTiles = when (selPage) {
+                            null -> emptyList()
+                            page -> placed
+                            else -> placedOn(selPage, selectedGrid)
+                        }
+                        val selectedItem = selectedTiles.firstOrNull { it.first.key == sel }
+                        val selAt = selectedGrid.local(start, selSide.coerceAtLeast(0))
                         if (selectedItem != null && arrange.bar?.has(selAt) == true) return@awaitEachGesture
                         if (selectedItem != null) {
                             doubleTaps.reset()
                             down.consume()
                             val (item, cell) = selectedItem
+                            val g = selectedGrid
                             arrange.holding = true
                             try {
                                 val rect = g.rect(item, cell)
                                 val edges = if (item.resizable) g.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
-                                        val spans = widgetState.widgetSizes[item.key]?.let { widgetState.widgetGrid?.fit(it) }
-                                        val others = placed.filter { it.first.key != item.key }.map { it.second }
+                                        val spans = widgetState.widgetSizes[item.key]?.let(g.widgetGrid::fit)
+                                        val others = selectedTiles.filter { it.first.key != item.key }.map { it.second }
                                         trackUntilUp(down.id) { position ->
                                             val minW = (spans?.minimum ?: item.minSize).first.coerceAtMost(cell.w)
                                             val minH = (spans?.minimum ?: item.minSize).second.coerceAtMost(cell.h)
@@ -895,7 +880,6 @@ internal fun HomeGrid(
                     userScrollEnabled = !locked && sheet == null,
                 ) { slot ->
                     val shown = pagesAt(slot, slots)
-                    val g = gridFor(shown, grid to wide)
                     val covered = remember(homeCovered, pager, slot) { { homeCovered() || pager.layoutInfo.visiblePagesInfo.none { it.index == slot } } }
                     val inSight by remember(pager, slot) { derivedStateOf { pager.layoutInfo.visiblePagesInfo.let { v -> v.isEmpty() && slot == pager.currentPage || v.any { it.index == slot } } } }
                     LaunchedEffect(inSight, shown) { if (inSight) shown.flatMap(itemsOn).forEach { made.make(it.key) } }
@@ -903,7 +887,9 @@ internal fun HomeGrid(
                         // Compose sent the first arrow on home to the first page made, which needn't be the one showing.
                         Row(Modifier.fillMaxSize().then(curl.slot(slot)).focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
+                                val g = grids[page]
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
+                                    wallpaper(page)
                                     TiledPage(page, itemsOn(page), { inSight || it in made }, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
                                 }
                             }
@@ -915,7 +901,8 @@ internal fun HomeGrid(
             if (sheet != null) {
                 val openFolder = sheet.folder
                 val sideIndex = pagesAt(pager.currentPage, slots).indexOf(openFolder.page).coerceAtLeast(0)
-                val origin = layout.cell(openFolder.key)?.let { grid.screen(grid.rect(grid.fit(it, openFolder)), sideIndex) }
+                val g = grids[openFolder.page]
+                val origin = layout.cell(openFolder.key)?.let { g.screen(g.rect(g.fit(it, openFolder)), sideIndex) }
                 FolderPanel(
                     sheet,
                     origin,
@@ -931,7 +918,7 @@ internal fun HomeGrid(
             }
 
             arrange.carry?.let { carry ->
-                val r = grid.rect(carry.item, carry.cell)
+                val r = grids[carry.from].rect(carry.item, carry.cell)
                 androidx.compose.runtime.key(carry.item.key) {
                     tile(
                         carry.item,

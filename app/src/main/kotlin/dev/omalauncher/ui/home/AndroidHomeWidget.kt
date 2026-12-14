@@ -25,11 +25,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.appwidgets.AndroidTileView
-import dev.omalauncher.appwidgets.WidgetGrid
-import dev.omalauncher.appwidgets.WidgetSpans
+import dev.omalauncher.appwidgets.WidgetDimensions
 import dev.omalauncher.appwidgets.dimensions
 import dev.omalauncher.appwidgets.widgetDestination
 import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.pageDesign
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -39,12 +39,14 @@ import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.WidgetEngine
 
-private fun WidgetEngine.placeAndroidWidget(item: AndroidWidgetItem, grid: WidgetGrid, spans: WidgetSpans): Int? {
+private fun WidgetEngine.placeAndroidWidget(item: AndroidWidgetItem, dimensions: WidgetDimensions): Int? {
     val screen = layout.screen
     val current = itemsByPageOn(screen)
     val existing = current.values.flatten().firstOrNull { it.key == item.key } as? AndroidWidgetItem
     if (existing != null) {
         if (existing.provider != item.provider || existing.profile != item.profile) return null
+        val grid = layout.geometryForPage(existing.page) ?: return null
+        val spans = grid.fit(dimensions) ?: return null
         val before = layout.cell(existing.key) ?: return existing.page
         val others = current[existing.page].orEmpty().filter { it.key != existing.key }.mapNotNull { layout.cell(it.key) }
         val cell = grid.restoredCell(before, spans, others) ?: return null
@@ -57,9 +59,12 @@ private fun WidgetEngine.placeAndroidWidget(item: AndroidWidgetItem, grid: Widge
     val order = current.keys.sorted()
     val candidate = widgetDestination(source, order, faces, true).page
     val occupied = current[candidate].orEmpty().map { layout.cell(it.key) }
-    val size = spans.preferred
-    val free = if (null in occupied) null else grid.freeCell(size, occupied.filterNotNull())
+    val grid = layout.geometryForPage(candidate) ?: return null
+    val fit = grid.fit(dimensions)
+    val free = if (fit == null || null in occupied) null else grid.freeCell(fit.preferred, occupied.filterNotNull())
     val destination = widgetDestination(source, order, faces, free != null)
+    val spans = if (free != null) requireNotNull(fit) else layout.geometryForPage(destination.page)?.fit(dimensions) ?: return null
+    val size = spans.preferred
     val cell = free ?: Cell(0, 0, size.first, size.second)
     if (!addAndroidWidget(item.copy(page = destination.page, size = size, minSize = spans.minimum), cell, screen)) return null
     destination.reorder?.let(::arrangePages)
@@ -77,11 +82,12 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
         Toast.makeText(context, R.string.android_widget_unavailable, Toast.LENGTH_LONG).show()
         host.failed = false
     }
-    if (!engine.loaded || !engine.home.ready || grid == null || grid.columns != engine.layout.columns) return
+    if (!engine.loaded || !engine.home.ready || grid == null || grid != engine.layout.geometry) return
     if (state.backingUp || engine.home.errors.isNotEmpty()) return
     val keys = engine.androidWidgetKeys
     val needsDimensions = with(LauncherStyle.style) {
-        this[Style.GRID_GAP_X] >= 0 || this[Style.GRID_GAP_Y] >= 0 || (!engine.layout.screen.ownColumns && this[Style.ROWS] != 0)
+        this[Style.GRID_GAP_X] >= 0 || this[Style.GRID_GAP_Y] >= 0 || (!engine.layout.screen.ownColumns && this[Style.ROWS] != 0) ||
+            keys.any { (pageDesign(engine.layout.pageOn(it, 1), engine.layout.screen).rows ?: 0) != 0 }
     }
     if (keys.isNotEmpty() && needsDimensions) {
         LaunchedEffect(host, host.generation, keys) {
@@ -95,7 +101,7 @@ internal fun WidgetChanges(runtime: Runtime, state: LauncherState, show: (Int) -
     LaunchedEffect(ready, keys, grid, if (ready != null) host.generation else 0) {
         if (ready != null && ready == host.ready) {
             val dimensions = host.dimensions(ready)
-            val page = dimensions?.let(grid::fit)?.let { engine.placeAndroidWidget(ready, grid, it) }
+            val page = dimensions?.let { engine.placeAndroidWidget(ready, it) }
             host.consume()
             if (page != null) show(page)
             else {
