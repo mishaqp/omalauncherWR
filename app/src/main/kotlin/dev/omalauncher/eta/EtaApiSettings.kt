@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,7 +60,7 @@ internal fun EtaApiModels(
     current: String,
     onPick: (String) -> Unit,
 ) {
-    var request by remember { mutableStateOf(if (autoLoad) 1 else 0) }
+    var request by remember { mutableIntStateOf(if (autoLoad) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf(emptyList<String>()) }
     var notice by remember { mutableStateOf<Int?>(null) }
