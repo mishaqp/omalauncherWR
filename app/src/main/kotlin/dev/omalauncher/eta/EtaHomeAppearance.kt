@@ -85,6 +85,9 @@ internal data class EtaHomeAppearance(
             if (dock != DockAppearance() || style.hasDockOverride(live.page)) {
                 append(" · ").append(if (style.hasDockOverride(live.page)) "pageDock=" else "dockDesign=")
                 append(dock.preset).append("/gap=").append(dock.gap)
+                for ((key, value) in dock.table()) {
+                    if (key != "preset" && key != "gap") append('/').append(key).append('=').append(value)
+                }
             }
         }
         for (group in iconGroups) {

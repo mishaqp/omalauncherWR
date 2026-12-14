@@ -20,9 +20,10 @@ cell is free.
 |---|---|
 | An independent full-screen design | An OWL [face](faces.md) draws its own layout. Keep the existing pages and wallpaper unless the user asks to change them. |
 | A page mixing shortcuts, OWL tiles and Android widgets | Use a [grid](home.md). Preserve existing Android slots. Adding or connecting a widget uses the launcher and may require user input. |
-| The app row, date and battery, or both | Use [OML bars](oml-panels.md) with `dock`, `now` or `combined`. A `strip` draws a bar. A [panel](panels.md) opens by gesture. |
+| The native favorites dock | See [dock appearance](oml-icons.md) for presets, spacing, colors and per-page overrides. |
+| An OWL app row, date and battery, or both | Use [OML bars](oml-panels.md) with `dock`, `now` or `combined`. A `strip` draws a bar. A [panel](panels.md) opens by gesture. |
 | Grid spacing, icon size, labels, shape or a package PNG | See [grid and icons](oml-icons.md). Native styles apply by area. A PNG override applies to every profile of the package. An OWL bar sets its own icon sizes. |
-| Search or agent input appearance | Use [prompt styling](oml-prompt.md) in `[prompt]`. The launcher handles input and voice. |
+| Search or agent input | Use [prompt styling](oml-prompt.md) in `[prompt]` for appearance and `home.show-prompt` for visibility. The launcher handles input and voice. |
 
 For bars, check `home.custom-panels` and the relevant slots with
 `omalauncher dock status`, `omalauncher now status` or `omalauncher combined status`.
@@ -41,4 +42,4 @@ from a visual or touch test on the phone.
 After an interruption, check what took effect before repeating any action.
 For undo, restore only the affected values and preserve later edits. A bar reset
 removes the selected override and its private state. To temporarily show
-the original bars across all grids, switch off custom OWL bars in Appearance.
+the original bars across all grids, switch off custom OWL bars in Settings → Style.

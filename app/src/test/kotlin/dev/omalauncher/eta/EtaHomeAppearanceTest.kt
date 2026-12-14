@@ -72,6 +72,19 @@ class EtaHomeAppearanceTest {
         assertFalse(etaExtraTurnContext(null, null, null).contains("oml-now-p3.owl"))
     }
 
+    @Test fun savingAnotherDockDesignWithTheSamePresetAndGapCapturesItsOverrides() {
+        val original = DockAppearance.preset("glass")
+        val revised = original.copy(after = setOf(2), dots = false, tint = "#ffaa00", scales = List(8) { 120 })
+        val before = look.copy(style = style.withDock(3, original)).note()
+        val current = look.copy(style = style.withDock(3, revised).withDock(4, DockAppearance.preset("neon")))
+        val after = current.note()
+        assertEquals("$before\n$after", etaAppendHomeNote(before, after))
+        assertEquals(after, etaAppendHomeNote(after, after))
+        assertTrue("after=[2]" in after && "dots=false" in after && "tint=#ffaa00" in after && "scales=[120" in after)
+        assertFalse("neon" in after || "private" in after)
+        assertFalse("tint=#ffaa00" in current.copy(bars = HomePanels(dock = "oml-dock.owl")).note())
+    }
+
     @Test fun inheritedPromptAndTileSettingsDistinguishSnapshotsAndSavedNotes() {
         val saved = look.note()
         fun <T> checkOverride(key: Setting<T>, value: T) {

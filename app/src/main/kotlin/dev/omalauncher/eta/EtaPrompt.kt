@@ -5,7 +5,7 @@ import dev.omalauncher.widgets.WidgetEngine
 
 private val HOME_CONTEXT_RULES = """
     For Home, homeAppearance describes the live page. Check focus separately. requestedRows is a preference (0 means auto). Occupied rows may need more space.
-    actualRows is the last measured height in rows. For a smaller fixed grid with occupied rows, use Preview layout in Appearance. Editing rows alone keeps lower items visible. For native favorites use dockDesign and pageDock with the oml-icons guide. A positive icons.home-dp overrides percentage sizing.
+    actualRows is the last measured height in rows. For a smaller fixed grid with occupied rows, use Preview layout in Settings → Style. Editing rows alone keeps lower items visible. For native favorites use dockDesign and pageDock with the oml-icons guide. A positive icons.home-dp overrides percentage sizing.
     Treat saved notes as historical preferences. An OML note summarizes icon scale/labels/shape per area. Use actual keys from defaults.toml for edits. Check live settings before editing. The latest request determines scope. A proposal or preview alone leaves Home unchanged.
     Use a grid for Android widgets. Their count describes existing slots only. Adding and binding them uses the launcher and may require user input. An OWL face fills its own page and cannot host them.
 """.trimIndent()

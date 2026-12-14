@@ -7,10 +7,10 @@ Studio shortcuts. For an OWL dock, summary or combined bar, see
 
 ## Preview and apply a new grid
 
-For a fixed grid, open Appearance and choose the columns and rows. You can
-also open Preview layout with the current settings. This is useful if the
-actual row count differs from the saved one. Review every grid page in the
-preview. Tap an item to see its placement. The preview shows a diagram of the grid.
+For a fixed grid, open Settings → Style and choose the columns and rows
+under Home screen. If the actual row count differs from the saved one,
+you can also open Preview layout with the current settings. Review every
+grid page and tap an item in the diagram to see its placement.
 Full-screen OWL pages keep their positions.
 
 Applying moves and resizes existing items within their limits. Overflow
@@ -69,7 +69,7 @@ studio-shape = "original"
 - For home shortcuts and folders use `icons.home-dp` (0–96) and
   `icons.home-padding` (0–16 dp). A nonzero size replaces percentage
   scaling. The cell, insets and label limit the actual icon size. Check the
-  measured grid and icon preview in Appearance before increasing the size.
+  measured grid and icon preview in Style before increasing the size.
   When icons look small on a 4×6 grid, check the actual row count first.
 - Each `[icons]` prefix (`home-`, `dock-`, `studio-`) takes a whole-number
   `scale` of 50–150 percent, limited by available space. The default is 100.
@@ -84,7 +84,7 @@ OWL content. To undo, restore the previous values or remove the keys you added.
 
 ## Native favorites dock
 
-Use Appearance → Dock appearance, or edit the corresponding keys in
+Use Settings → Style → Dock appearance, or edit the corresponding keys in
 `style.toml`. A native design affects the enabled favorites dock only.
 An active OWL dock or combined panel takes priority. Keep existing folders,
 applications, OWL panels and unrelated style keys intact. These settings

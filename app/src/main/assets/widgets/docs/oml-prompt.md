@@ -5,7 +5,8 @@ Its appearance applies to all agents, including Codex, wherever the launcher
 shows that bar. A change here leaves OWL pages, the terminal, Eta chat,
 voice controls and permissions alone.
 
-To hide the bar on the home grid, set `show-prompt = false` under `[home]`
+To hide the bar on the home grid, open Settings → Style and set Search
+bar on home screen to Hidden, or set `show-prompt = false` under `[home]`
 in `~/.config/omalauncher/style/style.toml`. The default is true. App
 drawer search stays available. You can also long-press empty grid space and
 open the app drawer. The native dock moves into the freed space.
