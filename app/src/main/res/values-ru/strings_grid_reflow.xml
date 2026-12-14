@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Настроить сетку рабочего стола</string>
+    <string name="grid_reflow_live">Текущая сетка  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Предпросмотр раскладки</string>
+    <string name="grid_reflow_apply">Применить сетку</string>
+    <string name="grid_reflow_undo">Вернуть прежнюю сетку</string>
+    <string name="grid_reflow_counts">Перемещено  %1$d · Изменён размер  %2$d · Новых страниц  %3$d</string>
+    <string name="grid_reflow_note">Всё, что не поместится, перейдёт на новые страницы в конце рабочего стола. Вернуть прежнюю сетку можно до следующего изменения раскладки.</string>
+    <string name="grid_reflow_failed">Не удалось сохранить раскладку. Проверьте файлы раскладки и оформления.</string>
+    <string name="grid_reflow_changed">Рабочий стол изменился. Проверьте раскладку ещё раз.</string>
+    <string name="grid_reflow_blocked">Некоторые элементы не помещаются в сетку. Попробуйте другой размер.</string>
+    <string name="grid_reflow_unavailable">Откройте рабочий стол и повторите попытку. Проверьте, нет ли ошибок в настройках.</string>
+    <string name="grid_reflow_auto">При автоматическом выборе числа рядов все элементы останутся видны.</string>
+    <string name="grid_reflow_undo_confirm">Вернуть прежнюю сетку и расположение элементов?</string>
+    <string name="grid_reflow_active">Эта сетка уже используется.</string>
+    <string name="grid_reflow_loading">Подготовка раскладки…</string>
+</resources>

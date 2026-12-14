@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Налаштувати сітку робочого столу</string>
+    <string name="grid_reflow_live">Поточна сітка  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Попередній перегляд</string>
+    <string name="grid_reflow_apply">Застосувати сітку</string>
+    <string name="grid_reflow_undo">Повернути попередню сітку</string>
+    <string name="grid_reflow_counts">Переміщено  %1$d · Змінено розмір  %2$d · Нових сторінок  %3$d</string>
+    <string name="grid_reflow_note">Елементи, які не вмістяться, перейдуть на нові сторінки в кінці. Скасувати дію можна до наступної зміни розташування.</string>
+    <string name="grid_reflow_failed">Не вдалося зберегти розташування. Перевірте файли робочого столу й оформлення.</string>
+    <string name="grid_reflow_changed">Робочий стіл змінився. Перевірте розташування ще раз.</string>
+    <string name="grid_reflow_blocked">Деякі елементи не вміщаються в сітку. Спробуйте інший розмір.</string>
+    <string name="grid_reflow_unavailable">Відкрийте робочий стіл і повторіть спробу. Перевірте налаштування на наявність помилок.</string>
+    <string name="grid_reflow_auto">За автоматичного вибору кількості рядків усі елементи залишаються видимими.</string>
+    <string name="grid_reflow_undo_confirm">Повернути попередню сітку та розташування елементів?</string>
+    <string name="grid_reflow_active">Ця сітка вже використовується.</string>
+    <string name="grid_reflow_loading">Підготовка розташування…</string>
+</resources>

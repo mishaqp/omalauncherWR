@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Rozmieść elementy ekranu głównego</string>
+    <string name="grid_reflow_live">Bieżąca siatka  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Podgląd układu</string>
+    <string name="grid_reflow_apply">Zastosuj siatkę</string>
+    <string name="grid_reflow_undo">Cofnij zmianę siatki</string>
+    <string name="grid_reflow_counts">Przeniesiono  %1$d · Zmieniono rozmiar  %2$d · Nowe strony  %3$d</string>
+    <string name="grid_reflow_note">Nadmiarowe elementy trafią na nowe strony na końcu. Możesz cofnąć tę zmianę do następnej zmiany układu.</string>
+    <string name="grid_reflow_failed">Nie udało się zapisać układu. Sprawdź pliki ekranu głównego i stylu.</string>
+    <string name="grid_reflow_changed">Ekran główny się zmienił. Sprawdź układ ponownie.</string>
+    <string name="grid_reflow_blocked">Niektóre elementy nie mieszczą się w siatce. Wypróbuj inny rozmiar.</string>
+    <string name="grid_reflow_unavailable">Otwórz ekran główny i spróbuj ponownie. Sprawdź, czy w konfiguracji są błędy.</string>
+    <string name="grid_reflow_auto">Automatyczny dobór liczby wierszy zachowuje widoczność wszystkich elementów.</string>
+    <string name="grid_reflow_undo_confirm">Przywrócić poprzednią siatkę i położenie elementów?</string>
+    <string name="grid_reflow_active">Ta siatka jest już używana.</string>
+    <string name="grid_reflow_loading">Przygotowywanie układu…</string>
+</resources>

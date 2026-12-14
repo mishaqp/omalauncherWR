@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">행</string>
-    <string name="grid_rows_kept">사용 중인 행은 계속 표시됩니다.</string>
+    <string name="grid_rows_kept">선택한 행 수에 맞추려면 새 레이아웃을 미리 보고 적용하세요.</string>
     <string name="oml_custom_panels">사용자 지정 OWL 바</string>
 </resources>

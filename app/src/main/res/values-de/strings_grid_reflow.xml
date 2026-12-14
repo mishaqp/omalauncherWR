@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">startbildschirm anordnen</string>
+    <string name="grid_reflow_live">aktuelles raster  %1$d × %2$d</string>
+    <string name="grid_reflow_review">vorschau der anordnung</string>
+    <string name="grid_reflow_apply">raster anwenden</string>
+    <string name="grid_reflow_undo">rasteränderung rückgängig machen</string>
+    <string name="grid_reflow_counts">verschoben  %1$d · größe geändert  %2$d · neue seiten  %3$d</string>
+    <string name="grid_reflow_note">was nicht passt, kommt auf neue seiten am ende. du kannst die änderung rückgängig machen, bis du die anordnung erneut änderst.</string>
+    <string name="grid_reflow_failed">die anordnung konnte nicht gespeichert werden. prüfe die dateien für startbildschirm und design.</string>
+    <string name="grid_reflow_changed">der startbildschirm hat sich geändert. prüfe die anordnung noch einmal.</string>
+    <string name="grid_reflow_blocked">einige elemente passen nicht ins raster. probiere eine andere größe.</string>
+    <string name="grid_reflow_unavailable">öffne den startbildschirm und versuche es erneut. prüfe die einstellungen auf fehler.</string>
+    <string name="grid_reflow_auto">bei automatischer zeilenzahl bleiben alle elemente sichtbar.</string>
+    <string name="grid_reflow_undo_confirm">vorheriges raster und ursprüngliche positionen wiederherstellen?</string>
+    <string name="grid_reflow_active">dieses raster ist schon aktiv.</string>
+    <string name="grid_reflow_loading">anordnung wird vorbereitet…</string>
+</resources>

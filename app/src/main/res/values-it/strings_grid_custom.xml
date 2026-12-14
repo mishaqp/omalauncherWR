@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">righe</string>
-    <string name="grid_rows_kept">Le righe occupate restano visibili.</string>
+    <string name="grid_rows_kept">Per usare il numero di righe selezionato, apri l’anteprima e applica il nuovo layout.</string>
     <string name="oml_custom_panels">barre OWL personalizzate</string>
 </resources>

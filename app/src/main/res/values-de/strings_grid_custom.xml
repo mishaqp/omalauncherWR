@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">zeilen</string>
-    <string name="grid_rows_kept">Belegte Zeilen bleiben sichtbar.</string>
+    <string name="grid_rows_kept">um die gewählte anzahl an zeilen zu verwenden, öffne die vorschau und wende das neue layout an.</string>
     <string name="oml_custom_panels">eigene owl-leisten</string>
 </resources>

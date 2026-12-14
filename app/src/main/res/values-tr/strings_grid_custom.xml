@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">satırlar</string>
-    <string name="grid_rows_kept">Dolu satırlar görünür kalır.</string>
+    <string name="grid_rows_kept">Seçilen satır sayısına geçmek için yeni düzeni önizleyin ve uygulayın.</string>
     <string name="oml_custom_panels">özel OWL çubukları</string>
 </resources>

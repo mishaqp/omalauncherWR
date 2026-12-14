@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Arrange home screen</string>
+    <string name="grid_reflow_live">Current grid  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Preview layout</string>
+    <string name="grid_reflow_apply">Apply grid</string>
+    <string name="grid_reflow_undo">Undo grid change</string>
+    <string name="grid_reflow_counts">Moved  %1$d · Resized  %2$d · New pages  %3$d</string>
+    <string name="grid_reflow_note">Extra items go to new pages at the end. You can undo until the layout changes.</string>
+    <string name="grid_reflow_failed">Could not save this layout. Check the home and style files.</string>
+    <string name="grid_reflow_changed">The home screen changed. Review the layout again.</string>
+    <string name="grid_reflow_blocked">Some items cannot fit this grid. Try a different size.</string>
+    <string name="grid_reflow_unavailable">Open your home screen and try again. Check for configuration errors.</string>
+    <string name="grid_reflow_auto">Automatic rows keep existing items in view.</string>
+    <string name="grid_reflow_undo_confirm">Restore the previous grid and item positions?</string>
+    <string name="grid_reflow_active">This grid is already in use.</string>
+    <string name="grid_reflow_loading">Preparing layout…</string>
+</resources>

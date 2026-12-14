@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">рядки</string>
-    <string name="grid_rows_kept">Зайняті рядки залишаться видимими.</string>
+    <string name="grid_rows_kept">Щоб перейти на вибрану кількість рядків, відкрийте попередній перегляд і застосуйте нову розкладку.</string>
     <string name="oml_custom_panels">панелі OWL на робочому столі</string>
 </resources>

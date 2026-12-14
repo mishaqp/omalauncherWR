@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">filas</string>
-    <string name="grid_rows_kept">Las filas ocupadas siguen visibles.</string>
+    <string name="grid_rows_kept">Para usar el número de filas seleccionado, abre la vista previa y aplica la nueva distribución.</string>
     <string name="oml_custom_panels">barras OWL personalizadas</string>
 </resources>

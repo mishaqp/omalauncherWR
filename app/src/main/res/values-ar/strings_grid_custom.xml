@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">الصفوف</string>
-    <string name="grid_rows_kept">تبقى الصفوف المستخدمة ظاهرة.</string>
+    <string name="grid_rows_kept">لاستخدام عدد الصفوف المحدد، عاين التخطيط الجديد ثم طبّقه.</string>
     <string name="oml_custom_panels">أشرطة OWL المخصصة</string>
 </resources>

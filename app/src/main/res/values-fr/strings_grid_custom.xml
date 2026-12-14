@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">lignes</string>
-    <string name="grid_rows_kept">Les lignes occupées restent visibles.</string>
+    <string name="grid_rows_kept">Pour utiliser le nombre de lignes choisi, ouvrez l’aperçu et appliquez la nouvelle disposition.</string>
     <string name="oml_custom_panels">barres OWL personnalisées</string>
 </resources>

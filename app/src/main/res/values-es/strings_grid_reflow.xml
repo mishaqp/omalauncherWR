@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Organizar pantalla de inicio</string>
+    <string name="grid_reflow_live">Cuadrícula actual  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Vista previa de la distribución</string>
+    <string name="grid_reflow_apply">Aplicar cuadrícula</string>
+    <string name="grid_reflow_undo">Deshacer cambio de cuadrícula</string>
+    <string name="grid_reflow_counts">Movidos  %1$d · Redimensionados  %2$d · Páginas nuevas  %3$d</string>
+    <string name="grid_reflow_note">Los elementos que no quepan pasarán a páginas nuevas al final. Puedes deshacer el cambio hasta que se modifique la distribución.</string>
+    <string name="grid_reflow_failed">No se pudo guardar la distribución. Revisa los archivos de la pantalla de inicio y de estilo.</string>
+    <string name="grid_reflow_changed">La pantalla de inicio ha cambiado. Revisa la distribución de nuevo.</string>
+    <string name="grid_reflow_blocked">Algunos elementos no caben en la cuadrícula. Prueba otro tamaño.</string>
+    <string name="grid_reflow_unavailable">Abre la pantalla de inicio e inténtalo de nuevo. Comprueba si hay errores de configuración.</string>
+    <string name="grid_reflow_auto">El ajuste automático de filas mantiene visibles los elementos actuales.</string>
+    <string name="grid_reflow_undo_confirm">¿Restaurar la cuadrícula y las posiciones anteriores?</string>
+    <string name="grid_reflow_active">Ya se usa esta cuadrícula.</string>
+    <string name="grid_reflow_loading">Preparando la distribución…</string>
+</resources>

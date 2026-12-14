@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">整理主屏幕</string>
+    <string name="grid_reflow_live">当前网格  %1$d × %2$d</string>
+    <string name="grid_reflow_review">预览布局</string>
+    <string name="grid_reflow_apply">应用网格</string>
+    <string name="grid_reflow_undo">撤销网格更改</string>
+    <string name="grid_reflow_counts">移动  %1$d · 调整大小  %2$d · 新增页面  %3$d</string>
+    <string name="grid_reflow_note">放不下的项目会移到末尾的新页面上。再次更改布局前可以撤销此操作。</string>
+    <string name="grid_reflow_failed">无法保存布局。请检查主屏幕和样式配置文件。</string>
+    <string name="grid_reflow_changed">主屏幕已更改。请重新检查布局。</string>
+    <string name="grid_reflow_blocked">此网格放不下部分项目。请尝试其他尺寸。</string>
+    <string name="grid_reflow_unavailable">请打开主屏幕后重试，并检查配置是否有误。</string>
+    <string name="grid_reflow_auto">自动调整行数，让现有项目保持可见。</string>
+    <string name="grid_reflow_undo_confirm">恢复原来的网格和项目位置吗？</string>
+    <string name="grid_reflow_active">已在使用此网格。</string>
+    <string name="grid_reflow_loading">正在准备布局…</string>
+</resources>

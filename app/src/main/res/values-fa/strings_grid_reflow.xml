@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">چیدمان صفحهٔ اصلی</string>
+    <string name="grid_reflow_live">شبکهٔ فعلی  %1$d × %2$d</string>
+    <string name="grid_reflow_review">پیش‌نمایش چیدمان</string>
+    <string name="grid_reflow_apply">اعمال شبکه</string>
+    <string name="grid_reflow_undo">بازگرداندن شبکهٔ قبلی</string>
+    <string name="grid_reflow_counts">جابه‌جایی  %1$d · تغییر اندازه  %2$d · صفحه‌های جدید  %3$d</string>
+    <string name="grid_reflow_note">موارد اضافی به صفحه‌های جدید در انتها می‌روند. تا وقتی چیدمان تغییر نکرده می‌توانید به حالت قبل برگردید.</string>
+    <string name="grid_reflow_failed">ذخیرهٔ چیدمان ممکن نشد. فایل‌های صفحهٔ اصلی و ظاهر را بررسی کنید.</string>
+    <string name="grid_reflow_changed">صفحهٔ اصلی تغییر کرده است. چیدمان را دوباره بررسی کنید.</string>
+    <string name="grid_reflow_blocked">برخی موارد در این شبکه جا نمی‌شوند. اندازهٔ دیگری را امتحان کنید.</string>
+    <string name="grid_reflow_unavailable">صفحهٔ اصلی را باز کنید و دوباره تلاش کنید. تنظیمات را از نظر خطا بررسی کنید.</string>
+    <string name="grid_reflow_auto">با تنظیم خودکار تعداد ردیف‌ها، موارد فعلی در دید می‌مانند.</string>
+    <string name="grid_reflow_undo_confirm">شبکه و جای قبلی موارد بازیابی شود؟</string>
+    <string name="grid_reflow_active">این شبکه هم‌اکنون در حال استفاده است.</string>
+    <string name="grid_reflow_loading">در حال آماده‌سازی چیدمان…</string>
+</resources>

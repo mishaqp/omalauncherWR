@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Organiser l’écran d’accueil</string>
+    <string name="grid_reflow_live">Grille actuelle  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Aperçu de la disposition</string>
+    <string name="grid_reflow_apply">Appliquer la grille</string>
+    <string name="grid_reflow_undo">Rétablir la grille précédente</string>
+    <string name="grid_reflow_counts">Déplacés  %1$d · Redimensionnés  %2$d · Nouvelles pages  %3$d</string>
+    <string name="grid_reflow_note">Les éléments en trop iront sur de nouvelles pages à la fin. Vous pouvez annuler tant que la disposition ne change pas.</string>
+    <string name="grid_reflow_failed">Impossible d’enregistrer la disposition. Vérifiez les fichiers de l’écran d’accueil et de style.</string>
+    <string name="grid_reflow_changed">L’écran d’accueil a changé. Vérifiez à nouveau la disposition.</string>
+    <string name="grid_reflow_blocked">Certains éléments ne tiennent pas dans cette grille. Essayez une autre taille.</string>
+    <string name="grid_reflow_unavailable">Ouvrez l’écran d’accueil et réessayez. Vérifiez la configuration.</string>
+    <string name="grid_reflow_auto">Le réglage automatique des lignes garde les éléments actuels visibles.</string>
+    <string name="grid_reflow_undo_confirm">Rétablir la grille et les positions précédentes des éléments ?</string>
+    <string name="grid_reflow_active">Cette grille est déjà utilisée.</string>
+    <string name="grid_reflow_loading">Préparation de la disposition…</string>
+</resources>

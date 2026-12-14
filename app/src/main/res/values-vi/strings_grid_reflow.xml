@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Sắp xếp màn hình chính</string>
+    <string name="grid_reflow_live">Lưới hiện tại  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Xem trước bố cục</string>
+    <string name="grid_reflow_apply">Áp dụng lưới</string>
+    <string name="grid_reflow_undo">Hoàn tác thay đổi lưới</string>
+    <string name="grid_reflow_counts">Đã di chuyển  %1$d · Đã đổi kích thước  %2$d · Trang mới  %3$d</string>
+    <string name="grid_reflow_note">Các mục không vừa sẽ chuyển sang trang mới ở cuối. Bạn có thể hoàn tác cho đến khi bố cục thay đổi.</string>
+    <string name="grid_reflow_failed">Không thể lưu bố cục. Hãy kiểm tra các tệp màn hình chính và giao diện.</string>
+    <string name="grid_reflow_changed">Màn hình chính đã thay đổi. Hãy xem lại bố cục.</string>
+    <string name="grid_reflow_blocked">Một số mục không vừa với lưới này. Hãy thử kích thước khác.</string>
+    <string name="grid_reflow_unavailable">Mở màn hình chính và thử lại. Kiểm tra xem cấu hình có lỗi không.</string>
+    <string name="grid_reflow_auto">Số hàng sẽ tự điều chỉnh để các mục hiện có vẫn hiển thị.</string>
+    <string name="grid_reflow_undo_confirm">Khôi phục lưới và vị trí các mục như trước?</string>
+    <string name="grid_reflow_active">Lưới này đang được sử dụng.</string>
+    <string name="grid_reflow_loading">Đang chuẩn bị bố cục…</string>
+</resources>

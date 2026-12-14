@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Organizza la schermata Home</string>
+    <string name="grid_reflow_live">Griglia attuale  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Anteprima disposizione</string>
+    <string name="grid_reflow_apply">Applica griglia</string>
+    <string name="grid_reflow_undo">Ripristina griglia precedente</string>
+    <string name="grid_reflow_counts">Spostati  %1$d · Ridimensionati  %2$d · Nuove pagine  %3$d</string>
+    <string name="grid_reflow_note">Gli elementi in eccesso andranno su nuove pagine in fondo. Puoi annullare finché la disposizione non cambia.</string>
+    <string name="grid_reflow_failed">Impossibile salvare la disposizione. Controlla i file della schermata Home e dello stile.</string>
+    <string name="grid_reflow_changed">La schermata Home è cambiata. Ricontrolla la disposizione.</string>
+    <string name="grid_reflow_blocked">Alcuni elementi non entrano nella griglia. Prova un’altra dimensione.</string>
+    <string name="grid_reflow_unavailable">Apri la schermata Home e riprova. Controlla se ci sono errori di configurazione.</string>
+    <string name="grid_reflow_auto">Il numero automatico di righe mantiene visibili gli elementi attuali.</string>
+    <string name="grid_reflow_undo_confirm">Ripristinare la griglia e le posizioni precedenti degli elementi?</string>
+    <string name="grid_reflow_active">Questa griglia è già in uso.</string>
+    <string name="grid_reflow_loading">Preparazione della disposizione…</string>
+</resources>

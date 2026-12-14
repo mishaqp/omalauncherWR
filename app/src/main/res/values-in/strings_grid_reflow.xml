@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Atur layar utama</string>
+    <string name="grid_reflow_live">Kisi saat ini  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Pratinjau tata letak</string>
+    <string name="grid_reflow_apply">Terapkan kisi</string>
+    <string name="grid_reflow_undo">Urungkan perubahan kisi</string>
+    <string name="grid_reflow_counts">Dipindahkan  %1$d · Diubah ukurannya  %2$d · Halaman baru  %3$d</string>
+    <string name="grid_reflow_note">Item yang tidak muat akan dipindahkan ke halaman baru di akhir. Anda bisa mengurungkannya hingga tata letak berubah.</string>
+    <string name="grid_reflow_failed">Tidak dapat menyimpan tata letak. Periksa file layar utama dan gaya.</string>
+    <string name="grid_reflow_changed">Layar utama berubah. Tinjau kembali tata letaknya.</string>
+    <string name="grid_reflow_blocked">Beberapa item tidak muat di kisi ini. Coba ukuran lain.</string>
+    <string name="grid_reflow_unavailable">Buka layar utama dan coba lagi. Periksa apakah ada kesalahan konfigurasi.</string>
+    <string name="grid_reflow_auto">Jumlah baris disesuaikan otomatis agar semua item tetap terlihat.</string>
+    <string name="grid_reflow_undo_confirm">Pulihkan kisi dan posisi item sebelumnya?</string>
+    <string name="grid_reflow_active">Kisi ini sudah digunakan.</string>
+    <string name="grid_reflow_loading">Menyiapkan tata letak…</string>
+</resources>

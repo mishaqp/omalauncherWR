@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">rows</string>
-    <string name="grid_rows_kept">Rows already in use stay visible.</string>
+    <string name="grid_rows_kept">To fit the selected number of rows, preview and apply the new layout.</string>
     <string name="oml_custom_panels">custom OWL bars</string>
 </resources>

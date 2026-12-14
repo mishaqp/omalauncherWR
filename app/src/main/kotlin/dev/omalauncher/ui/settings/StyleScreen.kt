@@ -201,13 +201,15 @@ fun StyleScreen(
             Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)
             ChoiceOption(R.string.style_page_turn, listOf(R.string.style_page_turn_flat to "flat", R.string.style_page_turn_curl to "curl"), Style.PAGE_TURN, style)
             Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
-            CountOption(R.string.style_columns, Style.COLUMNS, style)
-            CountOption(R.string.grid_rows, Style.ROWS, style)
-            if (style.style[Style.ROWS] != 0) OptionHint(stringResource(R.string.grid_rows_kept), Modifier.padding(bottom = 4.dp))
+            GridOptions(runtime)
             Flag(R.string.style_pages, R.string.style_pages_one, R.string.style_pages_auto, style, Style.FORCE_SINGLE_PAGE)
             Flag(R.string.style_cover_screen, R.string.style_cover_upright, R.string.style_cover_turned, style, Style.COVER_SCREEN)
             Flag(R.string.style_unfolded, R.string.style_unfolded_own, R.string.style_unfolded_pages, style, Style.UNFOLDED_LAYOUT)
-            if (style.style[Style.UNFOLDED_LAYOUT]) CountOption(R.string.style_unfolded_columns, Style.UNFOLDED_COLUMNS, style)
+            if (style.style[Style.UNFOLDED_LAYOUT]) {
+                CountOption(R.string.style_unfolded_columns, Style.UNFOLDED_COLUMNS, style.style[Style.UNFOLDED_COLUMNS]) { count ->
+                    style.update { it.with(Style.UNFOLDED_COLUMNS, count) }
+                }
+            }
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
             HomePreview(runtime)
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
@@ -1093,12 +1095,12 @@ private fun NumberOption(
 }
 
 @Composable
-private fun CountOption(
+internal fun CountOption(
     @StringRes label: Int,
     setting: Setting.Count,
-    style: StyleStore,
+    selected: Int,
+    onPick: (Int) -> Unit,
 ) {
-    val selected = style.style[setting]
     val auto = stringResource(R.string.style_pages_auto)
     val display = { count: Int -> if (count == 0 && setting.zeroIsAuto) auto else count.toString() }
     DropdownOption(
@@ -1106,7 +1108,7 @@ private fun CountOption(
         value = { BasicText(display(selected), style = Mono.copy(color = Palette.foreground)) },
     ) { close ->
         val counts = if (setting.zeroIsAuto) listOf(0) + setting.range else setting.range.toList()
-        ChoicePopup(counts, selected, BelowAnchorStart, onDismiss = close, onPick = { count -> style.update { it.with(setting, count) } }, label = display)
+        ChoicePopup(counts, selected, BelowAnchorStart, onDismiss = close, onPick = onPick, label = display)
     }
 }
 

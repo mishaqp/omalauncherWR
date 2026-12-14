@@ -5,6 +5,26 @@ Studio shortcuts. For an OWL dock, summary or combined bar, see
 [oml-panels.md](oml-panels.md). For the search and agent input bar, see
 [oml-prompt.md](oml-prompt.md). A full-screen OWL face draws its own layout.
 
+## Preview and apply a new grid
+
+For a fixed grid, open Appearance and choose the columns and rows. You can
+also open Preview layout with the current settings. This is useful if the
+actual row count differs from the saved one. Review every grid page in the
+preview. Tap an item to see its placement. The preview shows a diagram of the grid.
+Full-screen OWL pages keep their positions.
+
+Applying moves and resizes existing items within their limits. Overflow
+goes to new pages at the end. If a widget cannot fit the requested grid,
+choose a different size. The launcher keeps existing Android widget
+bindings. A widget whose provider is unavailable keeps its last known
+span. Automatic rows depend on the space available and the occupied cells.
+
+Undo grid change restores one previous grid while the saved placements
+still match. Moving items or editing the layout can invalidate undo.
+Changes made directly in TOML use the file rules below. They do not open
+the preview or run its packing algorithm. Do not promise that setting
+`rows` in the file alone will compact a busy screen.
+
 ## Grid and native icon styles
 
 Read `~/.config/omalauncher/style/style.toml` and the adjacent `defaults.toml`.

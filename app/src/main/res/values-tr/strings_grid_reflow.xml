@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Ana ekranı düzenle</string>
+    <string name="grid_reflow_live">Geçerli ızgara  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Düzeni önizle</string>
+    <string name="grid_reflow_apply">Izgarayı uygula</string>
+    <string name="grid_reflow_undo">Izgara değişikliğini geri al</string>
+    <string name="grid_reflow_counts">Taşınan  %1$d · Boyutu değişen  %2$d · Yeni sayfa  %3$d</string>
+    <string name="grid_reflow_note">Sığmayan öğeler sona eklenen yeni sayfalara taşınır. Düzen değişene kadar bu işlemi geri alabilirsiniz.</string>
+    <string name="grid_reflow_failed">Düzen kaydedilemedi. Ana ekran ve stil dosyalarını kontrol edin.</string>
+    <string name="grid_reflow_changed">Ana ekran değişti. Düzeni yeniden gözden geçirin.</string>
+    <string name="grid_reflow_blocked">Bazı öğeler bu ızgaraya sığmıyor. Farklı bir boyut deneyin.</string>
+    <string name="grid_reflow_unavailable">Ana ekranı açıp yeniden deneyin. Ayarlarda hata olup olmadığını kontrol edin.</string>
+    <string name="grid_reflow_auto">Mevcut öğelerin görünür kalması için satır sayısı otomatik ayarlanır.</string>
+    <string name="grid_reflow_undo_confirm">Önceki ızgara ve öğe konumları geri yüklensin mi?</string>
+    <string name="grid_reflow_active">Bu ızgara zaten kullanımda.</string>
+    <string name="grid_reflow_loading">Düzen hazırlanıyor…</string>
+</resources>

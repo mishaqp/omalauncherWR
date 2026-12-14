@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">ترتيب الشاشة الرئيسية</string>
+    <string name="grid_reflow_live">الشبكة الحالية  %1$d × %2$d</string>
+    <string name="grid_reflow_review">معاينة التخطيط</string>
+    <string name="grid_reflow_apply">تطبيق الشبكة</string>
+    <string name="grid_reflow_undo">التراجع عن تغيير الشبكة</string>
+    <string name="grid_reflow_counts">تم نقل  %1$d · تم تغيير حجم  %2$d · صفحات جديدة  %3$d</string>
+    <string name="grid_reflow_note">ستنتقل العناصر الزائدة إلى صفحات جديدة في النهاية. يمكنك التراجع حتى يتغير التخطيط.</string>
+    <string name="grid_reflow_failed">تعذّر حفظ التخطيط. تحقّق من ملفات الشاشة الرئيسية والمظهر.</string>
+    <string name="grid_reflow_changed">تغيّرت الشاشة الرئيسية. راجع التخطيط مجددًا.</string>
+    <string name="grid_reflow_blocked">لا تتسع الشبكة لبعض العناصر. جرّب حجمًا آخر.</string>
+    <string name="grid_reflow_unavailable">افتح الشاشة الرئيسية وأعد المحاولة. تحقّق من وجود أخطاء في الإعدادات.</string>
+    <string name="grid_reflow_auto">يضبط العدد التلقائي للصفوف التخطيط لتبقى العناصر الحالية ظاهرة.</string>
+    <string name="grid_reflow_undo_confirm">هل تريد استعادة الشبكة ومواضع العناصر السابقة؟</string>
+    <string name="grid_reflow_active">هذه الشبكة مستخدمة حاليًا.</string>
+    <string name="grid_reflow_loading">جارٍ إعداد التخطيط…</string>
+</resources>

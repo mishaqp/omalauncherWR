@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">Organizar tela inicial</string>
+    <string name="grid_reflow_live">Grade atual  %1$d × %2$d</string>
+    <string name="grid_reflow_review">Visualizar disposição</string>
+    <string name="grid_reflow_apply">Aplicar grade</string>
+    <string name="grid_reflow_undo">Desfazer alteração da grade</string>
+    <string name="grid_reflow_counts">Movidos  %1$d · Redimensionados  %2$d · Novas páginas  %3$d</string>
+    <string name="grid_reflow_note">Os itens que não couberem irão para novas páginas no final. Você pode desfazer a alteração até que a disposição mude.</string>
+    <string name="grid_reflow_failed">Não foi possível salvar a disposição. Verifique os arquivos da tela inicial e de estilo.</string>
+    <string name="grid_reflow_changed">A tela inicial mudou. Confira a disposição novamente.</string>
+    <string name="grid_reflow_blocked">Alguns itens não cabem na grade. Tente outro tamanho.</string>
+    <string name="grid_reflow_unavailable">Abra a tela inicial e tente novamente. Verifique se há erros de configuração.</string>
+    <string name="grid_reflow_auto">O ajuste automático das linhas mantém os itens atuais visíveis.</string>
+    <string name="grid_reflow_undo_confirm">Restaurar a grade e as posições anteriores dos itens?</string>
+    <string name="grid_reflow_active">Esta grade já está em uso.</string>
+    <string name="grid_reflow_loading">Preparando a disposição…</string>
+</resources>

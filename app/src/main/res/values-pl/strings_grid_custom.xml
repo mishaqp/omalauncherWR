@@ -1,5 +1,5 @@
 <resources>
     <string name="grid_rows">wiersze</string>
-    <string name="grid_rows_kept">Zajęte wiersze pozostaną widoczne.</string>
+    <string name="grid_rows_kept">Aby użyć wybranej liczby wierszy, otwórz podgląd i zastosuj nowy układ.</string>
     <string name="oml_custom_panels">własne paski OWL</string>
 </resources>

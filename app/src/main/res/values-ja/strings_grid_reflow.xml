@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_reflow_title">ホーム画面を整理</string>
+    <string name="grid_reflow_live">現在のグリッド  %1$d × %2$d</string>
+    <string name="grid_reflow_review">配置をプレビュー</string>
+    <string name="grid_reflow_apply">グリッドを適用</string>
+    <string name="grid_reflow_undo">グリッドの変更を元に戻す</string>
+    <string name="grid_reflow_counts">移動  %1$d · サイズ変更  %2$d · 新規ページ  %3$d</string>
+    <string name="grid_reflow_note">収まらない項目は末尾の新しいページに移動します。配置が変わるまでは元に戻せます。</string>
+    <string name="grid_reflow_failed">配置を保存できませんでした。ホーム画面とスタイルのファイルを確認してください。</string>
+    <string name="grid_reflow_changed">ホーム画面が変更されました。配置をもう一度確認してください。</string>
+    <string name="grid_reflow_blocked">一部の項目がグリッドに収まりません。別のサイズをお試しください。</string>
+    <string name="grid_reflow_unavailable">ホーム画面を開いてもう一度お試しください。設定に誤りがないか確認してください。</string>
+    <string name="grid_reflow_auto">現在の項目がすべて見えるように行数を自動調整します。</string>
+    <string name="grid_reflow_undo_confirm">グリッドと項目の位置を元に戻しますか？</string>
+    <string name="grid_reflow_active">このグリッドはすでに使用中です。</string>
+    <string name="grid_reflow_loading">配置を準備中…</string>
+</resources>
