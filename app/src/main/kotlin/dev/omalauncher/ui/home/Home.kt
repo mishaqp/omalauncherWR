@@ -449,6 +449,9 @@ fun HomeScreen(
             full = ::full,
             itemsOn = engine::itemsOn,
             layout = engine.layout,
+            onMeasured = { bounds, cols, rows ->
+                runtime.measuredGrids[engine.layout.screen] = MeasuredGrid(bounds, cols, rows)
+            },
             widgetState = state,
             arrange = arrange,
             modifier =

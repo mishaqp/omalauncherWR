@@ -284,6 +284,20 @@ class Shortcuts(
         save()
     }
 
+    internal fun installGrid(positions: Map<String, GridPosition>) {
+        for (i in items.indices) {
+            val item = items[i]
+            val page = positions.getValue(item.folder ?: item.key).page
+            if (item.page != page) items[i] = item.copy(page = page)
+        }
+        for (i in folderEntries.indices) {
+            val folder = folderEntries[i]
+            val page = positions.getValue(folder.key).page
+            if (folder.page != page) folderEntries[i] = folder.copy(page = page)
+        }
+        save()
+    }
+
     fun replace(
         apps: List<Shortcut>,
         folders: List<FolderEntry>,

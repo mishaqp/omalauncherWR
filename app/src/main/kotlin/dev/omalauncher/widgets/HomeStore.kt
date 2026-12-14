@@ -10,10 +10,15 @@ import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -146,6 +151,81 @@ class HomeStore(
     internal fun capture(): Map<Screen, HomeLayout>? {
         if (!ready || !synced.readable || errors.isNotEmpty() || !runtime.appsListed) return null
         return Screen.entries.filter { it == Screen.MAIN || layout.has(it) }.associateWith { snapshot(it, fullKeys = true) }
+    }
+
+    private val gridUndo = GridUndoStore(File(context.noBackupFilesDir, "oml-previous-grid"))
+    private val gridLock = Mutex()
+
+    internal fun gridSnapshot(): GridSnapshot? {
+        val style = runtime.style
+        if (style.errors.isNotEmpty() || layout.columnsOf(Screen.MAIN) != style.style[Style.COLUMNS]) return null
+        val screens = capture() ?: return null
+        val ids = screens.mapValues { (screen, contents) ->
+            val pages = engine.itemsByPageOn(screen).keys.sorted()
+            if (pages.size != contents.pages.size) return null
+            pages
+        }
+        val inherited = screens.keys.associateWith { screen ->
+            engine.specs.filter { engine.onHome(it) && layout.page(it.file.name, screen) == null }
+                .mapTo(mutableSetOf()) { it.file.name }
+        }.filterValues { it.isNotEmpty() }
+        return GridSnapshot(screens, style.style[Style.ROWS], ids, inherited)
+    }
+
+    internal suspend fun previousGrid(current: GridSnapshot) = withContext(Dispatchers.IO) { gridUndo.load(current) }
+
+    internal suspend fun commitGrid(
+        before: GridSnapshot,
+        after: GridSnapshot,
+        undo: Boolean,
+        valid: () -> Boolean,
+    ): Boolean {
+        if (before == after || !before.hasSameGridItems(after) || !gridLock.tryLock()) return false
+        try {
+            settle()
+            fun current() = valid() && gridSnapshot() == before
+            if (!current()) return false
+            val original = table
+            val entries = HomeFile.encode(original, after.screens.getValue(Screen.MAIN), after.screens)
+            val text = Toml.write(entries, HomeFile.HEADER)
+            val icons = shortcuts.onGrid(Screen.MAIN)
+            val folders = icons.filterIsInstance<Folder>().associate { folder -> folder.apps.map { it.key } to folder.key }
+            val positions = after.positions(folders)
+            val iconKeys = icons.mapTo(mutableSetOf()) { it.key }
+            val main = positions.getValue(Screen.MAIN)
+            if (!main.keys.containsAll(iconKeys) || text.toByteArray().size > 1024 * 1024) return false
+            val decoded = HomeFile.decode(Toml.parse(text), after.columns)
+            if (decoded.problems.isNotEmpty() || decoded.screens.keys != after.screens.keys) return false
+            val previous = previousGrid(before)
+            if (undo && previous != after) return false
+            return withContext(NonCancellable) {
+                if (!undo) withContext(Dispatchers.IO) { gridUndo.save(before, after) }
+                var replaced = false
+                try {
+                    replaced = runtime.style.replaceGrid(synced, text, after.columns, after.rows, {
+                        original == table && current()
+                    }) {
+                        applying = true
+                        try {
+                            table = entries
+                            shortcuts.installGrid(main)
+                            layout.installGrid(after.columns, positions, iconKeys)
+                            engine.repage()
+                        } finally {
+                            applying = false
+                        }
+                    }
+                    replaced
+                } finally {
+                    if (undo && replaced) withContext(Dispatchers.IO) { gridUndo.clear() }
+                    if (!undo && !replaced) withContext(Dispatchers.IO) {
+                        if (previous != null) gridUndo.save(previous, before) else gridUndo.clear()
+                    }
+                }
+            }
+        } finally {
+            gridLock.unlock()
+        }
     }
 
     internal fun compatible(screens: Map<Screen, HomeLayout>, apps: Set<String>): Boolean {

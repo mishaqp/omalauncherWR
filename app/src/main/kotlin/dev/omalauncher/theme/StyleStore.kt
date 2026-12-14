@@ -53,6 +53,29 @@ class StyleStore(
         synced.save()
     }
 
+    internal suspend fun replaceGrid(
+        home: SyncedFile,
+        text: String,
+        columns: Int,
+        rows: Int,
+        current: () -> Boolean,
+        apply: () -> Unit,
+    ): Boolean {
+        val original = table
+        val previous = style
+        val next = previous.with(Style.COLUMNS, columns).with(Style.ROWS, rows)
+        val encoded = StyleFile.encode(original, next)
+        val styleText = Toml.write(encoded, StyleFile.HEADER)
+        if (styleText.toByteArray().size > 1024 * 1024) return false
+        return home.replaceTogether(text, synced, styleText, {
+            table == original && style == previous && errors.isEmpty() && current()
+        }) {
+            table = encoded
+            style = next
+            apply()
+        }
+    }
+
     fun report(problem: String) = synced.report(problem)
 
     fun managed(): List<Managed> = listOf(Managed.text(File(dir, DEFAULTS), Policy.Owned) { StyleFile.defaultsText() })

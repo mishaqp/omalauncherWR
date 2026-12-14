@@ -329,6 +329,7 @@ internal fun HomeGrid(
     full: (Int) -> Boolean,
     itemsOn: (Int) -> List<HomeItem>,
     layout: WidgetLayout,
+    onMeasured: (GridBounds, Int, Int) -> Unit,
     widgetState: LauncherState,
     arrange: Arrange,
     selected: String?,
@@ -416,6 +417,11 @@ internal fun HomeGrid(
             }
         if (!turned && requestedRows == 0) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
         SideEffect {
+            onMeasured(
+                GridBounds(width - pad.left - pad.right, height - pad.top - pad.bottom, gap, minCell, turned,
+                    if (turned) layout.portraitRows(windowSize) else null),
+                grid.cols, grid.rows,
+            )
             widgetState.widgetGrid = grid.widgetGrid
             layout.geometry = Triple(grid.cellW, grid.cellH, grid.gap)
             layout.pageSize = wide.width to wide.height

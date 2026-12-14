@@ -119,6 +119,7 @@ class Runtime(
     val keyboard = KeyboardBridge(wm, guestImages)
     val terminals = TerminalTiles(this)
     val style = StyleStore(context)
+    internal val measuredGrids = androidx.compose.runtime.mutableStateMapOf<dev.omalauncher.widgets.Screen, dev.omalauncher.ui.home.MeasuredGrid>()
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style)

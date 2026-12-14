@@ -204,6 +204,21 @@ class WidgetLayout(
 
     val columns get() = columnsOf(screen)
 
+    internal fun installGrid(columns: Int, positions: Map<Screen, Map<String, GridPosition>>, shortcuts: Set<String>) {
+        mainColumns = columns
+        for ((target, values) in positions) {
+            val pages = pagesOf.getValue(target)
+            val cells = cellsOf.getValue(target)
+            for ((key, position) in values) {
+                if (position.cell == null) cells.remove(key) else cells[key] = position.cell
+                if (target == Screen.MAIN && key in shortcuts) continue
+                if (position.inherit) pages.remove(key) else pages[key] = position.page
+            }
+        }
+        pageStamp++
+        save()
+    }
+
     private var androidWidgets by mutableStateOf(emptyMap<String, AndroidWidgetItem>())
     internal val androidWidgetKeys get() = androidWidgets.keys
 

@@ -359,7 +359,7 @@ class WidgetEngine(
         layout.seed(Screen.UNFOLDED, seed)
     }
 
-    private fun repage() {
+    internal fun repage() {
         for (i in specs.indices) {
             val spec = specs[i]
             val page = layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1)
