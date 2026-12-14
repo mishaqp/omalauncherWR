@@ -268,7 +268,10 @@ private fun DesktopScreen(
     val railShown = side != null && !panelShown
     val showAtHome = LauncherStyle.style[Style.SHOW_HOME_PROMPT]
     if (needsPromptDrawer(showAtHome, panelShown, state.promptRequest)) {
-        LaunchedEffect(state) { state.open() }
+        LaunchedEffect(state) {
+            if (runtime.terminals.typing) runtime.terminals.deactivate()
+            state.open()
+        }
     }
     if (side != null && railShown && !runtime.terminals.typing) {
         if (runtime.hasNowBar) {

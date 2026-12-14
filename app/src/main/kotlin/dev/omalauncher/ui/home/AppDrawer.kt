@@ -63,6 +63,7 @@ import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.PanelKind
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.runtime.NotificationDots
@@ -354,7 +355,10 @@ internal fun StripPreview(inst: WidgetInstance, slot: PanelKind?, side: HomeSide
     val alignment = stripPreviewAlignment(slot, side)
     val vertical = alignment != Alignment.BottomCenter
     val limit = if (slot == PanelKind.NOW) stripMax(false) / 2 else stripMax(vertical)
-    val prompt = PromptBarHeight + HomeGap + EdgeGap
+    val prompt = with(LocalDensity.current) {
+        homePromptSpace(LauncherStyle.style[Style.SHOW_HOME_PROMPT], true, EdgeGap.roundToPx(),
+            HomeGap.roundToPx(), PromptBarHeight.roundToPx(), 0).toDp()
+    }
     val inset = if (vertical) Modifier.padding(vertical = EdgeGap).absolutePadding(
         left = if (side == HomeSide.Left) prompt else 0.dp,
         right = if (side == HomeSide.Right) prompt else 0.dp,
