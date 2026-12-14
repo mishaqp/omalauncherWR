@@ -441,6 +441,23 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun midEventDisconnectRetriesBeforeTextAndNeverExecutesTheBrokenCall() = runBlocking {
+        val partial = """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"argum"""
+        val answer = chunk(JSONObject().put("content", "Done"), "stop")
+        mock(listOf(partial, answer)) { agent, requests ->
+            assertEquals("Done", agent.run(config, emptyList(), "Inspect", events::add))
+            assertEquals(2, requests.size)
+            assertEquals(requests[0].toString(), requests[1].toString())
+        }
+        val started = chunk(JSONObject().put("content", "Beginning")) + partial
+        mock(listOf(started, answer)) { agent, requests ->
+            val error = runCatching { agent.run(config, emptyList(), "Inspect", events::add) }.exceptionOrNull()
+            assertTrue(error is java.io.EOFException)
+            assertEquals(1, requests.size)
+        }
+        assertTrue(seen.isEmpty())
+    }
+
     @Test fun compatibleHostKeepsContextAfterTwentyThreeCallsAndADrop() = runBlocking {
         val rounds = (1..23).map {
             chunk(call("step-$it", "inspect_home", JSONObject().put("page", it).toString()), "tool_calls")

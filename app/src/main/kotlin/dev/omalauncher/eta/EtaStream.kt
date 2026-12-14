@@ -16,6 +16,7 @@ import java.io.InputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 internal const val ETA_MAX_CALLS = 128
@@ -51,11 +52,14 @@ private class LimitedStream(stream: InputStream, private val limit: Int) : Filte
         super.read(buffer, offset, length).also { if (it > 0) count(it) }
 }
 
-internal suspend fun readProviderSse(stream: InputStream, limit: Int = EVENT_LIMIT, onEvent: suspend (String) -> Boolean) {
+internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String) -> Boolean) =
+    readProviderSse(stream, EVENT_LIMIT) { payload, _ -> onEvent(payload) }
+
+private suspend fun readProviderSse(stream: InputStream, limit: Int, onEvent: suspend (String, Boolean) -> Boolean) {
     val dataLines = mutableListOf<String>()
     var eventSize = 0
 
-    suspend fun dispatch(): Boolean {
+    suspend fun dispatch(atEof: Boolean = false): Boolean {
         val payload = when (dataLines.size) {
             0 -> return true
             1 -> dataLines[0]
@@ -65,7 +69,7 @@ internal suspend fun readProviderSse(stream: InputStream, limit: Int = EVENT_LIM
         eventSize = 0
         if (payload.isBlank()) return true
         currentCoroutineContext().ensureActive()
-        return onEvent(payload)
+        return onEvent(payload, atEof)
     }
 
     LimitedStream(stream, limit).bufferedReader(Charsets.UTF_8).use { reader ->
@@ -74,7 +78,7 @@ internal suspend fun readProviderSse(stream: InputStream, limit: Int = EVENT_LIM
             currentCoroutineContext().ensureActive()
             val raw = reader.readLine()
             if (raw == null) {
-                dispatch()
+                dispatch(atEof = true)
                 break
             }
             val line = if (firstLine) raw.removePrefix("\uFEFF") else raw
@@ -123,13 +127,18 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
         payloadBytes += fragment.encodeToByteArray().size
         checkResponseSize(payloadBytes <= EVENT_LIMIT)
     }
-    readProviderSse(stream, limit = 16 * EVENT_LIMIT) { data ->
+    readProviderSse(stream, limit = 16 * EVENT_LIMIT) { data, atEof ->
         val payload = data.trim()
         if (payload == "[DONE]") {
             sawDone = true
             return@readProviderSse false
         }
-        val chunk = JSONObject(payload)
+        val chunk = try {
+            JSONObject(payload)
+        } catch (failure: JSONException) {
+            if (atEof && payload.startsWith('{')) return@readProviderSse false
+            throw failure
+        }
         if (!chunk.isNull("error")) throw EtaResponseFailure(EtaDiagnosticsIssue.TurnFailed, "Provider reported a streaming error")
         val choice = chunk.optJSONArray("choices")?.optJSONObject(0) ?: return@readProviderSse true
         if (!choice.isNull("finish_reason")) finishReason = choice.getString("finish_reason")
