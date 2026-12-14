@@ -146,7 +146,7 @@ internal fun tilePageNear(
         if (isFacePage(page)) return false
         val items = itemsOn(page)
         if (items.any { it.isFace }) return false
-        if (page == source || grid == null) return true
+        if (grid == null) return true
         val (cols, rows) = grid
         val occupied = items.mapNotNullTo(ArrayList()) { item ->
             cell(item.key)?.let { if (item.resizable) it else it.copy(w = 1, h = 1) }

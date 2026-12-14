@@ -159,6 +159,10 @@ class HomeStore(
     internal fun gridSnapshot(): GridSnapshot? {
         val style = runtime.style
         if (style.errors.isNotEmpty() || layout.columnsOf(Screen.MAIN) != style.style[Style.COLUMNS]) return null
+        if (engine.specs.any { spec ->
+                engine.onHome(spec) && spec.program == null &&
+                    layout.pageOn(spec.file.name, if (spec.isFace) FACE_PAGE else 1) != spec.page
+            }) return null
         val screens = capture() ?: return null
         val ids = screens.mapValues { (screen, contents) ->
             val pages = engine.itemsByPageOn(screen).keys.sorted()

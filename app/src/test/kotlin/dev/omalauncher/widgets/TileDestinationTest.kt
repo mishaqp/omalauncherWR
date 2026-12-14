@@ -49,6 +49,13 @@ class TileDestinationTest {
         assertEquals(3, destination(0, items, cells = mapOf(tile.key to Cell(0, 0, 4, 4))))
     }
 
+    @Test fun aFullSelectedPagePinsToTheNearestPageWithSpace() {
+        val full = WidgetItem(WidgetSpec(File("wide.owl"), "Wide", 2, 0, null, size = 4 to 4))
+        val cells = mapOf(full.key to Cell(0, 0, 4, 4))
+        assertEquals(1, destination(2, listOf(pin(1), full), cells = cells))
+        assertEquals(3, destination(2, listOf(pin(1), full, pin(3)), cells = cells))
+    }
+
     @Test fun keepTheSelectedGridIncludingAnEmptyNewOne() {
         val items = listOf(pin(1), face(2), pin(3))
         assertEquals(3, destination(3, items))
