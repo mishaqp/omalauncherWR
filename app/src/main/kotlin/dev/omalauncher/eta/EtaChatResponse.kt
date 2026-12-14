@@ -17,7 +17,7 @@ internal suspend fun readEtaChatResponse(stream: InputStream, contentType: Strin
     if (!contentType?.substringBefore(';')?.trim().equals("application/json", ignoreCase = true)) return readEtaTurn(stream, onText)
     val bytes = stream.use { it.readUpTo(MAX_CHAT_RESPONSE + 1) }
     currentCoroutineContext().ensureActive()
-    if (bytes.size > MAX_CHAT_RESPONSE) throw IOException("Provider response exceeded 1 MiB")
+    checkResponseSize(bytes.size <= MAX_CHAT_RESPONSE)
     val message = try {
         chatResponse(bytes.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF"))
     } catch (_: JSONException) {
@@ -37,7 +37,7 @@ private fun chatResponse(json: String): JSONObject {
     val reason = choice.opt("finish_reason") as? String ?: throw IOException("Provider response ended before completion")
     if (!root.isNull("error") || !choice.isNull("error") || !source.isNull("error") ||
         reason !in setOf("stop", "end_turn", "completed", "tool_calls", "tool_use", "length", "max_tokens", "max_output_tokens")) {
-        throw IOException("The provider stopped this response")
+        throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "The provider stopped this response")
     }
     require(source.optString("role", "assistant") == "assistant") { "Invalid provider message role" }
     val refusal = !source.isNull("refusal")
@@ -48,7 +48,7 @@ private fun chatResponse(json: String): JSONObject {
     val calls = AgentConversationCodec.parseToolCalls(source)
     require(source.isNull("tool_calls") || source.optJSONArray("tool_calls") != null) { "Invalid provider tool calls" }
     require(calls.isNotEmpty() || reason !in setOf("tool_calls", "tool_use")) { "Provider returned an incomplete tool-call batch" }
-    require(calls.isNotEmpty() || text.isNotBlank()) { "Provider returned an empty answer" }
+    if (calls.isEmpty() && text.isBlank()) throw EtaResponseFailure(EtaDiagnosticsIssue.EmptyReply, "Provider returned an empty answer")
     val message = JSONObject().put("role", "assistant").put("content", text).put("finish_reason", reason)
     if (refusal) message.put("refusal", true)
     if (calls.isNotEmpty()) {

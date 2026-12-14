@@ -198,7 +198,7 @@ internal class EtaScreenDesigner(
                             is EtaProviderTimeout -> EtaDiagnosticsIssue.TurnTimeout
                             is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
                             is java.net.UnknownHostException, is java.net.SocketException -> EtaDiagnosticsIssue.Network
-                            else -> EtaDiagnosticsIssue.Other
+                            else -> if (agent == null) EtaDiagnosticsIssue.fromProviderFailure(failure) else EtaDiagnosticsIssue.Other
                         }
                         problem = when (issue) {
                             EtaDiagnosticsIssue.RateLimit if agent == EtaConsoleAgent.Codex ||

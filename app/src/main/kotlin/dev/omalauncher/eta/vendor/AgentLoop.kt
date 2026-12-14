@@ -6,6 +6,8 @@
  */
 package dev.omalauncher.eta.vendor
 
+import dev.omalauncher.eta.EtaDiagnosticsIssue
+import dev.omalauncher.eta.EtaResponseFailure
 import dev.omalauncher.eta.EtaEvent
 import dev.omalauncher.eta.EtaPageNotCreated
 import dev.omalauncher.eta.EtaPhase
@@ -103,6 +105,9 @@ internal class AgentLoop(
                 continue
             }
             val content = (assistantMessage.opt("content") as? String).orEmpty()
+            if (stopReason in setOf("length", "max_tokens", "max_output_tokens")) {
+                throw EtaResponseFailure(EtaDiagnosticsIssue.OutputLimit, "Provider truncated the answer")
+            }
             require(stopReason in setOf("stop", "end_turn", "completed") && content.isNotBlank()) { "Provider returned an incomplete answer" }
             if (correctionFile != null && !finalOnly && promisesNewPage(content)) throw EtaPageNotCreated()
             val final = AgentConversationCodec.assistantHistoryMessage(assistantMessage, emptyList())

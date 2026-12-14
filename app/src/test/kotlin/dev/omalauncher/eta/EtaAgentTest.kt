@@ -417,6 +417,30 @@ class EtaAgentTest {
         }
     }
 
+    @Test fun longFragmentedDeepSeekToolCallSurvivesLargeSseOverhead() = runBlocking {
+        val fragment = chunk(call(null, "", "word")).replace("{\"choices", "{\"model\":\"" + "x".repeat(220) + "\",\"choices")
+        val response = chunk(call("widget", "inspect_home", "{\"source\":\"")) +
+            fragment.repeat(3500) + chunk(call(null, "", "\"}"), "tool_calls") + stop
+        assertTrue(response.length > 1_048_576)
+        mock(listOf(response, chunk(JSONObject().put("content", "Done"), "stop"))) { agent, _ ->
+            val deepSeek = config.copy(provider = EtaProviderId.DEEPSEEK)
+            assertEquals("Done", agent.run(deepSeek, emptyList(), "Inspect", events::add))
+            assertEquals("word".repeat(3500), seen.single().getString("source"))
+        }
+    }
+
+    @Test fun interruptedStreamRetriesOnlyThePendingRequestAfterSixCompletedActions() = runBlocking {
+        val rounds = (1..6).map { callRound.replace("call-42", "call-$it") }
+        val truncated = chunk(call("next", "inspect_home", "{"))
+        mock(rounds + truncated + chunk(JSONObject().put("content", "Done"), "stop")) { agent, requests ->
+            assertEquals("Done", agent.run(config.copy(provider = EtaProviderId.DEEPSEEK), emptyList(), "Inspect", events::add))
+            assertEquals(6, seen.size)
+            assertEquals(8, requests.size)
+            assertEquals(requests[6].toString(), requests[7].toString())
+            assertEquals(listOf(EtaDiagnosticsIssue.StreamInterrupted), events.filterIsInstance<EtaEvent.Progress>().mapNotNull { it.retry })
+        }
+    }
+
     @Test fun repeatedIdsNeverReplayACompletedAction() = runBlocking {
         mock(listOf(callRound, callRound)) { agent, requests ->
             val failure = runCatching { agent.run(config, emptyList(), "Inspect", events::add) }.exceptionOrNull()

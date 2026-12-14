@@ -2580,6 +2580,8 @@ internal class EtaChatModel(
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
                                 if (nextRound) clearPreview()
                                 prior.copy(round = event.round, phase = event.phase, toolCount = event.toolCount,
+                                    retryCount = prior.retryCount + if (event.retry != null) 1 else 0,
+                                    retryIssue = event.retry ?: prior.retryIssue,
                                     firstReply = if (event.phase == EtaPhase.FirstText) prior.firstReply ?: SystemClock.elapsedRealtime() else prior.firstReply,
                                     summary = if (nextRound) "" else prior.summary)
                             }
@@ -2659,7 +2661,7 @@ internal class EtaChatModel(
                     is EtaCodexAuthException -> EtaDiagnosticsIssue.Authentication
                     is EtaHttpException -> EtaDiagnosticsIssue.fromHttpStatus(failure.status)
                     is java.net.UnknownHostException, is java.net.SocketException -> EtaDiagnosticsIssue.Network
-                    else -> EtaDiagnosticsIssue.Other
+                    else -> if (originalLocal == null) EtaDiagnosticsIssue.fromProviderFailure(failure) else EtaDiagnosticsIssue.Other
                 }
                 when (failure) {
                     is EtaLocalCodexLimit -> {
@@ -3000,6 +3002,9 @@ internal class EtaChatModel(
                 R.string.eta_chat_codex_reconnect_notice
             failure is EtaProviderTimeout -> R.string.eta_chat_provider_timeout
             failure is EtaPageNotCreated -> R.string.eta_chat_page_not_created
+            failure is java.io.EOFException -> R.string.eta_run_interrupted
+            failure is EtaResponseFailure && failure.issue == EtaDiagnosticsIssue.OutputLimit && streamed.isNotBlank() ->
+                R.string.eta_chat_answer_limit
             httpStatus != null -> R.string.eta_chat_http_error
             else -> R.string.eta_chat_run_error
         }

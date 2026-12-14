@@ -138,7 +138,7 @@ internal interface EtaTools {
 internal enum class EtaPhase { Requesting, FirstText, Tools, Finished }
 
 internal sealed interface EtaEvent {
-    data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0) : EtaEvent
+    data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0, val retry: EtaDiagnosticsIssue? = null) : EtaEvent
     data class Summary(val text: String) : EtaEvent
     data class Text(val delta: String) : EtaEvent
     data class ToolStarted(

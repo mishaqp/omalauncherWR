@@ -41,9 +41,20 @@ internal data class EtaCodexError(val issue: EtaDiagnosticsIssue, val connection
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
     Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
-    ProviderRejected, ProviderUnavailable, CliUnavailable, InputLimit, ContextLimit, ThreadOpen, TurnRejected, TurnFailed, EmptyReply, Other;
+    StreamInterrupted, ProviderRejected, ProviderUnavailable, CliUnavailable, InputLimit, ContextLimit, ThreadOpen, TurnRejected, TurnFailed, EmptyReply, Other;
 
     companion object {
+        fun fromProviderFailure(failure: Exception): EtaDiagnosticsIssue = when (failure) {
+            is EtaHttpException -> fromHttpStatus(failure.status)
+            is java.net.SocketTimeoutException, is EtaProviderTimeout -> TurnTimeout
+            is EtaResponseFailure -> failure.issue
+            is java.io.EOFException -> StreamInterrupted
+            is java.net.UnknownHostException, is java.net.SocketException, is javax.net.ssl.SSLException -> Network
+            is EtaPageNotCreated -> TurnFailed
+            is org.json.JSONException, is IllegalArgumentException, is IllegalStateException, is java.io.IOException -> Protocol
+            else -> Other
+        }
+
         fun fromHttpStatus(status: Int): EtaDiagnosticsIssue = when (status) {
             401 -> Authentication
             403 -> Permission

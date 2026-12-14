@@ -6,7 +6,9 @@
 package dev.omalauncher.eta.vendor
 
 import dev.omalauncher.eta.EtaHttpException
-import java.net.ConnectException
+import java.io.EOFException
+import java.net.SocketException
+import java.net.UnknownHostException
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -20,6 +22,7 @@ internal class AgentModelRetry(
         request: suspend (suspend (String) -> Unit) -> JSONObject,
         onText: suspend (String) -> Unit,
         hasVisibleSummary: () -> Boolean = { false },
+        onRetry: suspend (Exception) -> Unit = {},
     ): JSONObject {
         var retries = 0
         while (true) {
@@ -39,9 +42,10 @@ internal class AgentModelRetry(
                         in TRANSIENT_STATUS -> 0L
                         else -> throw failure
                     }
-                    is SocketTimeoutException, is ConnectException -> 0L
+                    is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
                     else -> throw failure
                 }
+                onRetry(failure)
                 waitBeforeRetry(maxOf(BASE_DELAY_MS shl retries, minimumDelay))
                 retries += 1
             }

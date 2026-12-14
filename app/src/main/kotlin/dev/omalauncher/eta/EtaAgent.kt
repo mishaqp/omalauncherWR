@@ -136,7 +136,9 @@ internal class EtaAgent(
                         }
                         onEvent(EtaEvent.Text(delta))
                     }
-                }, hasVisibleSummary = { summaryLength > 0 })
+                }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error ->
+                    onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
+                })
             }
         }, onTranscript, onEvent, pageRequest).run()
     }
@@ -172,7 +174,9 @@ internal class EtaAgent(
         try {
             withContext(Dispatchers.IO) {
                 val body = request.toString().toByteArray(Charsets.UTF_8)
-                require(body.size <= 2 * 1024 * 1024) { "Conversation exceeds the request size limit" }
+                if (body.size > 2 * 1024 * 1024) {
+                    throw EtaResponseFailure(EtaDiagnosticsIssue.InputLimit, "Conversation exceeds the request size limit")
+                }
                 http.instanceFollowRedirects = false
                 http.useCaches = false
                 http.connectTimeout = 15_000
