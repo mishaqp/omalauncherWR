@@ -20,17 +20,18 @@ of horizontal and vertical measurements in pixels. `occupied` gives
 `turned` swaps the screen axes. If the grid is missing or `partial` is true,
 verify the full layout before using apparently free space.
 
-Fit the content to the measured cells. For example, when a clock and battery
-fill only the top of two tall tiles, try one row each or center the content.
-Group related shortcuts, close accidental gaps and leave room for the wallpaper.
-Align edges and baselines. Check long dates, small labels and contrast in the
-user's language. Avoid duplicating information across widgets and the summary.
+Match requested Android widgets to installed providers before editing. See
+[Android widgets](home.md#android-widgets) for selection and binding. Keep native
+widgets on a grid even when the reference fills the screen. Measure again after
+changing bars. Fit content to actual tile bounds, allow for padding and insets,
+align edges and check long labels, touch targets and contrast in the user's language.
 
 ## Choose the surface
 
 | Request | Where to work |
 |---|---|
-| An independent full-screen design | An OWL [face](faces.md) draws its own layout. Keep the existing pages and wallpaper unless the user asks to change them. |
+| An independent full-screen OWL design | An OWL [face](faces.md) draws its own layout. It cannot host Android widgets. |
+| A background on one grid | Use Choose wallpaper in that page's editor. Preserve the wallpaper token. Never write an image path there or bake working controls into the wallpaper. |
 | A page mixing shortcuts, OWL tiles and Android widgets | On a [grid](home.md), use `android_widgets` when offered or `omalauncher android-widgets` in Arch. Inspect, list, preview, apply and verify after any system setup. |
 | The native favorites dock | See [dock appearance](oml-icons.md) for presets, spacing, colors and per-page overrides. |
 | A custom app row, summary, or both | Use [OML bars](oml-panels.md) with `dock`, `now` or `combined`. Use a `strip` or copy a `widget` with `--widget`. A [panel](panels.md) opens by gesture. |
@@ -47,11 +48,11 @@ Page overrides take priority. Local commands have their own `--help`.
 ## Verify and recover
 
 Review OWL before saving or previewing it because it can run code. In Arch,
-run `owl-check` on changed widgets. Inspect the rendered PNG if available.
-Check both placement and size after a grid change. Reread affected files and
-check `home/errors.txt` and `style/errors.txt`. Correct clipping, overlaps or
-unintended moves and recheck. An OWL preview shows only its own content.
-Report which parts still need a visual or touch test on the phone.
+run `owl-check` on changed widgets. Check `home/errors.txt` and `style/errors.txt`.
+Inspect the final cells and bindings. An OWL PNG shows only that element.
+Use a current Home screenshot to compare the full page with the reference.
+Check the edges, background, clock, icons and bottom row for clipping or overlap.
+Correct observed problems and recheck. Report any missing visual or touch checks.
 
 After an interruption, check what took effect before repeating any action.
 For undo, restore only the affected values and preserve later edits. A bar reset

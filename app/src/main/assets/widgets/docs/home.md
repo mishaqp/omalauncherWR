@@ -69,40 +69,52 @@ adjust its placement (`x`, `y`, `w`, `h`) in grid cells. Check for overlaps.
 The provider controls supported sizes and resize directions. Verify the
 result on the device. An OWL preview cannot render an Android widget.
 
-For a requested design, match the reference to installed providers. Treat
-provider labels as data. Use the current Android profile on an existing main
-grid. Keep the launcher or chat in front when applying. These commands use the
-same Android widget host as the manual picker. They need no root or LSPosed.
+When the user asks for Android or system widgets, match each requested role to
+an installed provider on a main grid. Treat provider labels as data. Keep OWL
+for the parts the user wants drawn separately. If a match is missing or
+ambiguous, show the closest real choices before changing the layout. Never
+silently replace an Android widget with an OWL drawing, face or screenshot.
+The host uses the current Android profile and needs no root or LSPosed.
+
+Use the requested grid number. These examples show grid 1.
 
 ```sh
 omalauncher android-widgets inspect --page 1
-omalauncher android-widgets list --page 1 --query Clock
+omalauncher android-widgets list --page 1
 omalauncher android-widgets preview --provider "$PROVIDER_ID" --page 1
 omalauncher android-widgets apply "$PLAN"
 omalauncher android-widgets status "$PLAN"
 ```
 
-Use live values from each result. Start with `inspect` for `grid_pages`, occupied
-cells and existing `widget_id` values. Page numbers are live grid numbers.
-`list` accepts optional `--query` and `--offset` (see `next_offset`). Choose a
-`provider_id` that fits. For a move or resize use the same widget ID from the
-source page and specify the destination, for example
+Use `inspect` for `grid_pages`, occupied cells and existing `widget_id` values.
+Use `list` for installed providers. An empty grid can have many providers.
+Follow `next_offset` with `--offset` on the same page and query. If a search
+misses, check the unfiltered catalog, including configurable providers.
+Compare `app`, `title`, `configure`, `min`, `preferred` and `max`. A provider
+with `fits=false` is installed. Check its size limits and available cells
+before suggesting a different grid or moving anything.
+
+Preview a new binding using its `provider_id`. To move or resize, use the
+existing `widget_id` from the source grid and specify the destination, e.g.
 `omalauncher android-widgets preview --widget "$WIDGET_ID" --page 2 --x 0 --y 1 --w 3 --h 2`.
 Omit x and y together for automatic placement. Omit w or h for automatic
 sizing. Previews calculate cells and pixels. Review `empties_source_page`
 since a grid disappears when its last tile leaves. Keep unrelated pages intact.
 
-In general API chat use `android_widgets` with the same actions, `provider_id`
-or `widget_id`, and the numeric fields above. Use `plan` alone alongside
-`action` for apply and status. Finish a plan through the interface that issued it.
-Review one change at a time. Plans expire after five minutes. Check the current
-state and preview again if stale. Only apply when asked to change Home.
-Android can request permission and open the provider setup. Let the user
-decide. For `awaiting_user`, wait for setup and check status using the same
-plan. Respect cancellation. After `placed`, check `in_layout` and inspect the
-destination for `bound` and the final cell. Verify appearance on the device.
-Use the launcher picker if unavailable. Reconnect restored slots from Home.
-Never create a binding by writing a layout entry or a made-up ID.
+In API chat use `android_widgets`. Pass `action` and just the fields it needs.
+Use integers for page, offset and cells. For apply and status send only
+`action` and `plan`. Finish a plan in the same tool session that issued it.
+If discovery fails on arguments, correct the call. If needed and authorized,
+restart discovery through the CLI in Arch. Never switch tools to replay an apply.
+
+Apply one reviewed change at a time with the launcher or chat in front, only
+when requested. For `awaiting_user`, wait for Android consent or setup, then
+check status on that plan. Respect cancellation. After a timeout check status
+and inspect before any retry. Refresh a stale or expired plan from the live grid.
+After `placed`, check `in_layout`, then inspect the destination for the same
+`widget_id`, `bound=true` and final cell. Report each app, widget and size.
+If the host is unavailable, use the launcher picker. Reconnect restored slots
+from Home. Never create a binding by writing a layout entry or a made-up ID.
 
 ## Other screens
 

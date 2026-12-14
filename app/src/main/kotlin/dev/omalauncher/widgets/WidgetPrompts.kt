@@ -210,7 +210,8 @@ internal fun editGridPageCommand(agentBin: String, page: Int, addWidget: Boolean
     } else {
         "Ask what I want to change. For a full redesign choose the composition, sizes, spacing and visual details yourself. " +
             "Read docs/oml-home.md and docs/oml-panels.md for the bottom bars. Use --page $page for page-specific panels. " +
-            "Use owl-check on any OWL files you change. Inspect available previews and correct layout problems."
+            "Use owl-check on any OWL files you change. Check the full layout against a current Home screenshot when available. " +
+            "Correct clipping or overlap and state any visual checks still needed."
     }
     return agentCommand(
         agentBin,
@@ -218,7 +219,9 @@ internal fun editGridPageCommand(agentBin: String, page: Int, addWidget: Boolean
             "Check ~/.config/omalauncher/home/layout.toml and ~/.config/omalauncher/style/style.toml. " +
             "$mapping " +
             "Preserve other pages, global preferences, app identities, folders and Android widget bindings. " +
-            "Do not replace this grid with a face. For requested Android widgets use omalauncher android-widgets inspect, " +
-            "list, preview, apply and status following docs/home.md. Respect system approval and setup. $task",
+            "Do not replace this grid with a face. For Android widgets use omalauncher android-widgets inspect --page $page " +
+            "and omalauncher android-widgets list --page $page before editing. Follow next_offset with --offset. " +
+            "If a provider is missing, ask before substituting OWL. Follow docs/home.md to preview, apply, wait for Android setup, " +
+            "check status and verify the binding on page $page. $task",
     )
 }

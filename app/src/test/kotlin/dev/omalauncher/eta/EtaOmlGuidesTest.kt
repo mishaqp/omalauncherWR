@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.appwidgets.NativeWidgetRequest
+import dev.omalauncher.appwidgets.androidWidgetCommand
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleFile
 import dev.omalauncher.theme.pageDesign
@@ -11,6 +13,7 @@ import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlCommand
 import java.io.File
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +21,19 @@ import org.junit.Test
 
 class EtaOmlGuidesTest {
     private val widgets = File("src/main/assets/widgets")
+
+    @Test fun widgetDiscoveryExamplesInThePromptAndGuideRunThroughBothParsers() {
+        val prompt = etaApiSystemPrompt(BuildLimits(readsTexts = true, readsCallLog = true))
+        val reads = Regex("""\{"action":"(?:inspect|list)"[^{}]*}""").findAll(prompt)
+            .map { NativeWidgetRequest.parse(JSONObject(it.value)) }.toList()
+        val commands = widgets.resolve("docs/home.md").readLines()
+            .filter { it.startsWith("omalauncher android-widgets ") }
+            .take(2).map { NativeWidgetRequest.parse(androidWidgetCommand(it.split(" ").drop(2))) }
+        assertEquals(listOf("inspect", "list"), reads.map { it.action })
+        assertEquals(listOf(1, 1), reads.map { it.page })
+        assertEquals("", reads.last().query)
+        assertEquals(reads, commands)
+    }
 
     @Test fun agentGuidesAreBundledAndListedInTheIndex() {
         val prompt = etaApiSystemPrompt(BuildLimits(readsTexts = false, readsCallLog = false))
