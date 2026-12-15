@@ -37,7 +37,7 @@ internal fun emptyChatReply(reason: String?, refused: Boolean): EtaResponseFailu
     return EtaResponseFailure(issue, "Provider returned an empty answer")
 }
 
-private const val EVENT_LIMIT = 1_048_576
+internal const val ETA_SSE_EVENT_BYTES = 1_048_576
 
 private class LimitedStream(stream: InputStream, private val limit: Int) : FilterInputStream(stream) {
     private var bytes = 0
@@ -52,10 +52,7 @@ private class LimitedStream(stream: InputStream, private val limit: Int) : Filte
         super.read(buffer, offset, length).also { if (it > 0) count(it) }
 }
 
-internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String) -> Boolean) =
-    readProviderSse(stream, EVENT_LIMIT) { payload, _ -> onEvent(payload) }
-
-private suspend fun readProviderSse(stream: InputStream, limit: Int, onEvent: suspend (String, Boolean) -> Boolean) {
+internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String, Boolean) -> Boolean) {
     val dataLines = mutableListOf<String>()
     var eventSize = 0
 
@@ -72,7 +69,7 @@ private suspend fun readProviderSse(stream: InputStream, limit: Int, onEvent: su
         return onEvent(payload, atEof)
     }
 
-    LimitedStream(stream, limit).bufferedReader(Charsets.UTF_8).use { reader ->
+    LimitedStream(stream, 16 * ETA_SSE_EVENT_BYTES).bufferedReader(Charsets.UTF_8).use { reader ->
         var firstLine = true
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -86,8 +83,8 @@ private suspend fun readProviderSse(stream: InputStream, limit: Int, onEvent: su
             when {
                 line.isEmpty() -> if (!dispatch()) break
                 line.startsWith("data:") -> {
-                    eventSize += line.length
-                    checkResponseSize(eventSize <= EVENT_LIMIT)
+                    eventSize += line.encodeToByteArray().size
+                    checkResponseSize(eventSize <= ETA_SSE_EVENT_BYTES)
                     dataLines += line.substring(if (line.getOrNull(5) == ' ') 6 else 5)
                 }
             }
@@ -125,9 +122,9 @@ internal suspend fun readEtaTurn(stream: InputStream, onText: suspend (String) -
     var payloadBytes = 0
     fun account(fragment: String) {
         payloadBytes += fragment.encodeToByteArray().size
-        checkResponseSize(payloadBytes <= EVENT_LIMIT)
+        checkResponseSize(payloadBytes <= ETA_SSE_EVENT_BYTES)
     }
-    readProviderSse(stream, limit = 16 * EVENT_LIMIT) { data, atEof ->
+    readProviderSse(stream) { data, atEof ->
         val payload = data.trim()
         if (payload == "[DONE]") {
             sawDone = true

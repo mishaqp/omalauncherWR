@@ -6,9 +6,11 @@
  */
 package dev.omalauncher.eta
 
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 internal const val ETA_CODEX_OUTPUT = "_eta_codex_output"
@@ -154,12 +156,18 @@ internal suspend fun readEtaCodexResponse(
         onText(delta)
     }
     val typedItems = sortedMapOf<Int, JSONObject>()
+    var itemBytes = 0
     var terminal: JSONObject? = null
     var terminalCompletion = false
     var refused = false
-    readProviderSse(stream) { data ->
-        if (data.trim() == "[DONE]") return@readProviderSse false
-        val event = JSONObject(data)
+    readProviderSse(stream) { data, atEof ->
+        if (data.trim() == "[DONE]") throw IOException("Codex ended without a completed response")
+        val event = try {
+            JSONObject(data)
+        } catch (failure: JSONException) {
+            if (atEof && data.trimStart().startsWith('{')) return@readProviderSse false
+            throw failure
+        }
         if (!event.isNull("error")) throw IOException("Codex reported a streaming error")
         when (val type = event.optString("type")) {
             "response.reasoning_summary_text.delta", "response.reasoning_summary_text.done" -> {
@@ -188,6 +196,8 @@ internal suspend fun readEtaCodexResponse(
             "response.output_item.done" -> {
                 val index = event.getInt("output_index")
                 if (index !in 0..127) throw IOException("Codex returned too many output items")
+                itemBytes += data.encodeToByteArray().size
+                checkResponseSize(itemBytes <= ETA_SSE_EVENT_BYTES)
                 typedItems[index] = event.getJSONObject("item")
             }
             "response.completed", "response.done" -> {
@@ -200,7 +210,15 @@ internal suspend fun readEtaCodexResponse(
         }
         true
     }
-    if (!terminalCompletion) throw IOException("Codex stream ended before completion")
+    if (terminal == null) {
+        val refusal = refused || typedItems.values.any { item ->
+            val parts = item.optJSONArray("content") ?: return@any false
+            (0 until parts.length()).any { parts.optJSONObject(it)?.optString("type") == "refusal" }
+        }
+        if (refusal) throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "Incomplete Codex refusal")
+        throw EOFException("Codex stream ended before completion")
+    }
+    if (!terminalCompletion) throw IOException("Codex did not complete the response")
     val terminalItems = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 }
     val raw = terminalItems ?: JSONArray(typedItems.values)
     if (raw.length() > 128) throw IOException("Codex returned too many output items")

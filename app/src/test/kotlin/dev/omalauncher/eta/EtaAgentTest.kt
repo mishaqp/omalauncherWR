@@ -259,6 +259,24 @@ class EtaAgentTest {
 
     private val codexSession = EtaConfig("", "test/codex", EtaProviderId.CODEX, EtaCodexSession("account", "subject", "test-token", "test-refresh", Long.MAX_VALUE))
 
+    @Test fun codexReconnectsToOnlyTheUnfinishedRequestAndKeepsCompletedActions() = runBlocking {
+        val requests = mutableListOf<String>()
+        val codex = EtaProvider { _, input, _, emit ->
+            requests.add(input.toString())
+            when (requests.size) {
+                1 -> call("first", "inspect_home", "{}").put("finish_reason", "tool_calls")
+                2 -> readEtaCodexResponse("""data: {"type":"response.output_item.done","item":{"type":"function_call","call_id":"lost","name":"inspect_home","arguments":"{}"},"output_index":1}""".byteInputStream(), onText = emit)
+                3 -> JSONObject().put("content", "Done").put("finish_reason", "stop")
+                else -> error("Unexpected retry")
+            }
+        }
+        assertEquals("Done", EtaAgent(tools, systemPrompt, codex).run(codexSession, emptyList(), "Inspect", events::add))
+        assertEquals(1, seen.size)
+        assertEquals(3, requests.size)
+        assertEquals(requests[1], requests[2])
+        assertEquals(listOf(EtaDiagnosticsIssue.StreamInterrupted), events.filterIsInstance<EtaEvent.Progress>().mapNotNull { it.retry })
+    }
+
     @Test fun switchingProviderOnlyTransfersVisibleConversation() = runBlocking {
         var transcript = emptyList<EtaMessage>()
         val fakeCodex = EtaProvider { _, messages, _, _ ->

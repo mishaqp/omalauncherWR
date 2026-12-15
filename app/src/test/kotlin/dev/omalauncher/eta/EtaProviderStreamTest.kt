@@ -1,6 +1,7 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.eta.vendor.AgentConversationCodec
+import dev.omalauncher.eta.vendor.AgentModelRetry
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -11,6 +12,72 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaProviderStreamTest {
+    @Test fun smallCodexDeltasDoNotExhaustTheAnswerBudgetWithFraming() = runBlocking {
+        val delta = """data: {"type":"response.output_text.delta","item_id":"msg_abc","output_index":1,"content_index":0,"delta":"ы"}"""
+        val stream = (delta + "\n\n").repeat(10_000) + """data: {"type":"response.completed","response":{"status":"completed"}}"""
+        assertTrue(stream.length > 1_048_576)
+        val visible = StringBuilder()
+        val answer = readEtaCodexResponse(stream.byteInputStream()) { visible.append(it) }
+        assertEquals("ы".repeat(10_000), visible.toString())
+        assertEquals(visible.toString(), answer.getString("content"))
+    }
+
+    @Test fun cutCodexFramesRetryOnlyBeforeAnyOutputIsVisible() = runBlocking {
+        val complete = """data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"OK"}]}]}}"""
+        val cut = """data: {"type":"response.output_item.done","item":{"type":"function_call","argum"""
+        val call = """data: {"type":"response.output_item.done","item":{"type":"function_call","call_id":"c1","name":"read","arguments":"{}"},"output_index":0}"""
+        val text = """data: {"type":"response.output_text.delta","delta":"Hi"}"""
+        val summary = """data: {"type":"response.reasoning_summary_text.delta","delta":"Hi","output_index":0,"summary_index":0}"""
+        for (prefix in listOf("", call, text, summary)) {
+            for (ending in listOf("", cut)) {
+                var requests = 0
+                val visible = StringBuilder()
+                var showedSummary = false
+                val result = runCatching {
+                    AgentModelRetry {}.complete(request = { emit ->
+                        val data = if (++requests == 1) prefix + "\n\n" + ending else complete
+                        readEtaCodexResponse(data.byteInputStream(), { showedSummary = true }, emit)
+                    }, onText = { visible.append(it) }, hasVisibleSummary = { showedSummary })
+                }
+                if (prefix == text || prefix == summary) {
+                    assertEquals(1, requests)
+                    assertEquals(EtaDiagnosticsIssue.StreamInterrupted,
+                        EtaDiagnosticsIssue.fromProviderFailure(result.exceptionOrNull() as Exception))
+                    assertEquals(if (prefix == text) "Hi" else "", visible.toString())
+                } else {
+                    assertEquals(2, requests)
+                    assertTrue(result.getOrThrow().isNull("tool_calls"))
+                    assertEquals("OK", visible.toString())
+                }
+            }
+        }
+    }
+
+    @Test fun explicitCodexErrorsAndInvalidOrOversizedFramesAreNeverRetried() = runBlocking {
+        val failed = """data: {"type":"response.failed"}"""
+        val incomplete = """data: {"type":"response.done","response":{"status":"incomplete"}}"""
+        val refusal = """data: {"type":"response.refusal.delta","delta":"declined"}"""
+        val itemRefusal = """data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","content":[{"type":"refusal","refusal":"No"}]}}"""
+        val item = "x".repeat(540_000)
+        val retained = (0..1).joinToString("\n\n") {
+            """data: {"type":"response.output_item.done","output_index":$it,"item":{"type":"reasoning","encrypted_content":"$item"}}"""
+        }
+        val oversized = """data: {"type":"response.completed","extra":"""" + "x".repeat(1_048_576) + "\"}"
+        for (stream in listOf(failed, incomplete, refusal, itemRefusal, "data: [DONE]", "data: {invalid\n\n", retained, oversized)) {
+            var requests = 0
+            val failure = runCatching {
+                AgentModelRetry {}.complete(request = { emit ->
+                    requests++
+                    readEtaCodexResponse(stream.byteInputStream(), onText = emit)
+                }, onText = {})
+            }.exceptionOrNull() as Exception
+            assertEquals(1, requests)
+            if (stream == retained || stream == oversized) {
+                assertEquals(EtaDiagnosticsIssue.OutputLimit, EtaDiagnosticsIssue.fromProviderFailure(failure))
+            }
+        }
+    }
+
     @Test fun brokenStreamsAndSizeLimitsProduceSpecificDiagnostics() = runBlocking {
         suspend fun issue(stream: String): EtaDiagnosticsIssue {
             val error = runCatching { readEtaTurn(stream.byteInputStream()) {} }.exceptionOrNull() as Exception
