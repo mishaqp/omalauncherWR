@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -46,14 +45,14 @@ internal fun EtaMobileSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = etaUi
-    val dismiss = stringResource(R.string.eta_chat_back)
     Dialog(
         onDismissRequest = onBack ?: onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false,
             securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            Box(Modifier.fillMaxSize().semantics { contentDescription = dismiss }.clickable(role = Role.Button, onClick = onClose))
+            Box(Modifier.fillMaxSize().pointerInput(onClose) { detectTapGestures { onClose() } })
+            val titleLines = if (maxHeight < 360.dp) 1 else 2
             val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
             Column(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 540.dp).fillMaxWidth().heightIn(max = maxHeight)
@@ -65,9 +64,9 @@ internal fun EtaMobileSheet(
                     Modifier.fillMaxWidth().padding(start = if (onBack == null) 18.dp else 3.dp, end = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onBack != null) EtaIconButton(EtaIcon.Collapse, dismiss, onClick = onBack)
-                    EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 21, strong = true)
-                    EtaIconButton(EtaIcon.Close, dismiss, onClick = onClose)
+                    if (onBack != null) EtaIconButton(EtaIcon.Collapse, stringResource(R.string.eta_chat_back), onClick = onBack)
+                    EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 21, strong = true, maxLines = titleLines)
+                    EtaIconButton(EtaIcon.Close, stringResource(R.string.home_news_close), onClick = onClose)
                 }
                 content()
             }
