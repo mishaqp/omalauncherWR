@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">Per controllare la riproduzione serve l’accesso alle notifiche.</string>
+    <string name="music_empty">Nessuna riproduzione</string>
+    <string name="music_previous">Brano precedente</string>
+    <string name="music_play">Riproduci</string>
+    <string name="music_pause">Pausa</string>
+    <string name="music_next">Brano successivo</string>
+    <string name="music_seek">Posizione nel brano</string>
+    <string name="music_no_settings">Impossibile aprire le impostazioni di sistema</string>
+</resources>

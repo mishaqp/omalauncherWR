@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_appearance">vzhled oken</string>
+    <string name="hypr_accent">barva zaměření</string>
+    <string name="hypr_inactive">neaktivní rámeček</string>
+    <string name="hypr_gap">mezery</string>
+    <string name="hypr_opacity">krytí</string>
+    <string name="hypr_radius">poloměr rohů</string>
+</resources>

@@ -122,6 +122,8 @@ class Runtime(
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
     val keyboard = KeyboardBridge(wm, guestImages)
     val terminals = TerminalTiles(this)
+    internal val windowSessions by lazy { dev.omalauncher.ui.home.HyprSessions(this) }
+    internal val windowDirectories by lazy { dev.omalauncher.ui.files.WindowDirectories() }
     val style = StyleStore(context)
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
@@ -395,6 +397,7 @@ class Runtime(
             scope.launch {
                 before?.join()
                 linux = false
+                windowSessions.closeAll()
                 widgets.linuxChanged(false)
                 audio.stop()
                 sessionBus.stop()
@@ -422,6 +425,7 @@ class Runtime(
         linuxJob =
             scope.launch {
                 linux = false
+                windowSessions.closeAll()
                 proot.stopped = true
                 launcherFont.forget()
                 widgets.linuxChanged(false)

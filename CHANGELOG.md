@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.51 (versionCode 184)
+
+- Add optional Hyprland pages with tiled terminal, files and music windows.
+  Drag headers to swap windows and dividers to resize them. Each page keeps
+  its own layout and colors. Switching back restores the original OML tiles.
+- Keep the built-in AI agent from 1.21.0-oml.49.
+
 ## 1.21.0-oml.49 (versionCode 182)
 
 - Update the launcher to the official 1.21.0 release with animated wallpapers and faster terminal startup.

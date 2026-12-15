@@ -93,7 +93,9 @@ class TerminalTiles(
     var browser by mutableStateOf<EmbeddedBrowser?>(null)
         private set
 
-    val typing get() = active != null || field != null || browser != null
+    val terminalInput get() = active != null || runtime.windowSessions.typing
+
+    val typing get() = terminalInput || field != null || browser != null
 
     private val holds = HomeLock()
 
@@ -155,6 +157,7 @@ class TerminalTiles(
     }
 
     fun deactivate() {
+        runtime.windowSessions.blur()
         if (active != null) {
             // Keys still down, like the Super of Super+Esc, would stay held for the terminal.
             runtime.keyboard.releaseHeld()
@@ -200,6 +203,10 @@ class TerminalTiles(
     private val surfaceBounds get() = browser?.bounds ?: active?.bounds
 
     fun pressAt(p: Offset) {
+        if (runtime.windowSessions.typing) {
+            if (extraKeys?.contains(p) != true) runtime.windowSessions.pressAt(p)
+            return
+        }
         val bounds = typingBounds(field != null, tile, surfaceBounds) ?: return
         if (extraKeys?.contains(p) == true) return
         if (!bounds.translate(0f, -lift).contains(p)) deactivate()

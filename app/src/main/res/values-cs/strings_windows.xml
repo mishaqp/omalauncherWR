@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">Okna</string>
+    <string name="window_music">Hudba</string>
+    <string name="window_hide">Skrýt</string>
+    <string name="window_max">Maximalizovat</string>
+    <string name="window_restore">Obnovit velikost</string>
+    <string name="window_swap">Prohodit okna</string>
+    <string name="window_reset">Obnovit poměr</string>
+    <string name="window_end">Ukončit relaci</string>
+    <string name="window_confirm_end">Ukončit relaci terminálu a zastavit běžící příkazy?</string>
+    <string name="window_resize">Změnit velikost oken</string>
+    <string name="window_focus">Aktivovat</string>
+    <string name="window_show">Zobrazit</string>
+    <string name="window_bar_menu">Nabídka oken</string>
+    <string name="window_add">Přidat okno</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

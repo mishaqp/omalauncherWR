@@ -355,7 +355,7 @@ class WidgetEngine(
             if (item.isFace && item.page <= FACE_PAGE) {
                 newFacePage()
             } else {
-                pages.firstOrNull { it > item.page && layout.claim(item, itemsOn(it)) } ?: ((pages.maxOrNull() ?: 1) + 1)
+                pages.firstOrNull { it > item.page && hyprLayout(it) == null && layout.claim(item, itemsOn(it)) } ?: ((pages.maxOrNull() ?: 1) + 1)
             }
         moveToPage(item, page)
         return page
@@ -363,15 +363,60 @@ class WidgetEngine(
 
     fun newFacePage() = minOf(pages.minOrNull() ?: 1, FACE_PAGE + 1) - 1
 
+    internal fun hyprLayout(page: Int) = layout.desks()[page]?.takeIf { it.enabled }
+
+    internal fun setHyprland(page: Int, enabled: Boolean) {
+        if (!loaded || page !in pages || itemsOn(page).any { it.isFace }) return
+        val current = layout.desks()[page] ?: HyprLayout()
+        if (!enabled) runtime.windowSessions.blur(current.id)
+        layout.setDesks(layout.desks() + (page to current.copy(enabled = enabled)))
+    }
+
+    internal fun addHyprland(): Int {
+        val page = maxOf(0, pages.last()) + 1
+        val desks = layout.desks().toMutableMap()
+        if (pages == listOf(1) && itemsOn(1).isEmpty()) desks.putIfAbsent(1, HyprLayout(enabled = false))
+        desks[page] = HyprLayout()
+        layout.setDesks(desks)
+        return page
+    }
+
+    internal fun saveHyprland(scene: HyprLayout) {
+        val desks = layout.desks()
+        val page = desks.entries.firstOrNull { it.value.id == scene.id && it.value.enabled }?.key ?: return
+        layout.setDesks(desks + (page to scene))
+    }
+
+    internal fun replaceDesks(scenes: Map<Int, HyprLayout>, screen: Screen = layout.screen) {
+        val keep = scenes.values.map { it.id }.toSet()
+        for (old in layout.desks(screen).values) {
+            if (old.id !in keep) {
+                runtime.windowSessions.end(old.id)
+                runtime.windowDirectories.forget(old.id)
+            }
+        }
+        layout.setDesks(scenes, screen)
+    }
+
     fun arrangePages(order: List<Int>) {
         if (!loaded || order.sorted() != pages) return
-        val first = order.indexOfFirst { p -> itemsOn(p).any { !it.isFace } }.let { if (it < 0) order.size else it }
+        val desks = layout.desks()
+        val first = order.indexOfFirst { p -> p in desks || itemsOn(p).any { !it.isFace } }.let { if (it < 0) order.size else it }
         val moves = order.mapIndexed { i, p -> itemsOn(p) to i - first + 1 }
         for ((items, to) in moves) for (item in items) if (item.page != to) moveToPage(item, to)
+        if (desks.isNotEmpty()) layout.setDesks(order.mapIndexedNotNull { i, p -> desks[p]?.let { i - first + 1 to it } }.toMap())
     }
 
     fun removePage(page: Int) {
         if (!loaded) return
+        val desk = layout.desks()[page]
+        if (desk != null) {
+            replaceDesks(layout.desks() - page)
+            if (desk.enabled) {
+                arrangePages(pages)
+                return
+            }
+        }
         for (item in itemsOn(page)) {
             when (item) {
                 is WidgetItem -> removeWidget(item.spec)
@@ -507,7 +552,7 @@ class WidgetEngine(
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
+        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page } + layout.desks().keys).distinct().sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -748,7 +793,7 @@ class WidgetEngine(
         if (allLoaded) changed.forEach(::requestPreview)
         if (!loaded) {
             loaded = true
-            val first = pages.firstOrNull { p -> itemsOn(p).any { !it.isFace } }
+            val first = pages.firstOrNull { p -> p in layout.desks() || itemsOn(p).any { !it.isFace } }
             if (first != null && first != 1) arrangePages(pages)
         }
         if (!complete) return

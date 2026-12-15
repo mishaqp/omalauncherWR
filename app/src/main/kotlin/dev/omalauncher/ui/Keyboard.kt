@@ -308,9 +308,17 @@ class KeyboardSink(
     }
 
     override fun onDetachedFromWindow() {
+        if (windowInputEpoch != 0) windowInputEpoch++
         if (bridge.flush === flushComposing) bridge.flush = {}
         context.contentResolver.unregisterContentObserver(subtypeObserver)
         super.onDetachedFromWindow()
+    }
+
+    private var windowInputEpoch = 0
+
+    internal fun resetWindowInput() {
+        windowInputEpoch++
+        if (composing.isNotEmpty()) composing = ""
     }
 
     override fun onCheckIsTextEditor() = softKeyboard
@@ -324,16 +332,19 @@ class KeyboardSink(
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         // So Gboard's clipboard and screenshot suggestions can insert an image, see [KeyboardBridge.insertImage].
         outAttrs.contentMimeTypes = arrayOf("image/*")
+        val epoch = windowInputEpoch
         return object : BaseInputConnection(this, false) {
             override fun setComposingText(
                 text: CharSequence,
                 newCursorPosition: Int,
             ): Boolean {
+                if (epoch != windowInputEpoch) return false
                 composing = text
                 return true
             }
 
             override fun finishComposingText(): Boolean {
+                if (epoch != windowInputEpoch) return false
                 bridge.type(composing)
                 composing = ""
                 return true
@@ -343,6 +354,7 @@ class KeyboardSink(
                 text: CharSequence,
                 newCursorPosition: Int,
             ): Boolean {
+                if (epoch != windowInputEpoch) return false
                 composing = ""
                 bridge.type(text)
                 return true
@@ -352,6 +364,7 @@ class KeyboardSink(
                 beforeLength: Int,
                 afterLength: Int,
             ): Boolean {
+                if (epoch != windowInputEpoch) return false
                 repeat(beforeLength.coerceAtLeast(1)) { bridge.tap(Keys.KEY_BACKSPACE) }
                 return true
             }
@@ -368,6 +381,7 @@ class KeyboardSink(
                 newCursorPosition: Int,
                 textAttribute: TextAttribute?,
             ): Boolean {
+                if (epoch != windowInputEpoch) return false
                 composing = ""
                 repeat(end - start) { bridge.tap(Keys.KEY_BACKSPACE) }
                 bridge.type(text)
@@ -379,6 +393,7 @@ class KeyboardSink(
                 flags: Int,
                 opts: Bundle?,
             ): Boolean {
+                if (epoch != windowInputEpoch) return false
                 val description = info.description
                 val mime = (0 until description.mimeTypeCount).map(description::getMimeType).firstOrNull { it.startsWith("image/") }
                 if (mime == null) return false
@@ -390,6 +405,7 @@ class KeyboardSink(
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
+                if (epoch != windowInputEpoch) return false
                 // Text with no key code, which some IMEs send as one event.
                 if (event.action == KeyEvent.ACTION_MULTIPLE && event.keyCode == KeyEvent.KEYCODE_UNKNOWN) {
                     event.characters?.let(bridge::type)

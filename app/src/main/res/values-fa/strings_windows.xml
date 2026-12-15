@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">پنجره‌ها</string>
+    <string name="window_music">موسیقی</string>
+    <string name="window_hide">پنهان کردن</string>
+    <string name="window_max">بیشینه کردن</string>
+    <string name="window_restore">بازگرداندن اندازه</string>
+    <string name="window_swap">جابجایی پنجره‌ها</string>
+    <string name="window_reset">بازنشانی نسبت‌ها</string>
+    <string name="window_end">پایان نشست</string>
+    <string name="window_confirm_end">نشست پایانه پایان یابد و فرمان‌های در حال اجرا متوقف شوند؟</string>
+    <string name="window_resize">تغییر اندازه پنجره‌ها</string>
+    <string name="window_focus">تمرکز</string>
+    <string name="window_show">نمایش</string>
+    <string name="window_bar_menu">منوی پنجره‌ها</string>
+    <string name="window_add">افزودن پنجره</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

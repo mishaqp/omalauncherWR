@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.files
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -69,6 +70,7 @@ import dev.omalauncher.ui.takesPassedKeys
 fun FilesScreen(
     runtime: Runtime,
     startPath: String,
+    phoneOnly: Boolean = false,
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -138,21 +140,6 @@ fun FilesScreen(
         }
     }
 
-    fun openUri(uri: Uri, name: String, share: Boolean) {
-        val mime = mimeOf(name) ?: "*/*"
-        val intent =
-            if (share) {
-                Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
-            } else {
-                Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-            }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try {
-            context.startActivity(Intent.createChooser(intent, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: ActivityNotFoundException) {
-            toast(resources.getString(R.string.files_no_app, name))
-        }
-    }
-
     fun openWithAndroid(file: File, share: Boolean = false) {
         // A file outside the folders in file_paths.xml (a link out of them) has no uri.
         val uri =
@@ -161,7 +148,7 @@ fun FilesScreen(
             } catch (e: IllegalArgumentException) {
                 return toast(resources.getString(R.string.files_cant_hand_over, file.name))
             }
-        openUri(uri, file.name, share)
+        context.openFileUri(uri, file.name, share)
     }
 
     fun edit(entry: GuestEntry) = runtime.edit(entry.path)
@@ -179,7 +166,7 @@ fun FilesScreen(
         if (!fs.isPhone(entry.path)) return hostFile(entry)?.let { openWithAndroid(it, share) } ?: Unit
         scope.launch {
             val uri = withContext(Dispatchers.IO) { runCatching { fs.uri(entry.path) }.getOrNull() }
-            if (uri == null) toast(resources.getString(R.string.files_cant_hand_over, entry.name)) else openUri(uri, entry.name, share)
+            if (uri == null) toast(resources.getString(R.string.files_cant_hand_over, entry.name)) else context.openFileUri(uri, entry.name, share)
         }
     }
 
@@ -259,7 +246,7 @@ fun FilesScreen(
             contentWidth = ReadingWidth,
         ) {
             Breadcrumbs(path, onNavigate = ::navigate)
-            Places(path, phoneFolders.map { it.name }, exists = fs::isDir, onNavigate = ::navigate)
+            Places(path, phoneFolders.map { it.name }, exists = { !phoneOnly && fs.isDir(it) }, onNavigate = ::navigate)
             Spacer(Modifier.height(4.dp))
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -329,7 +316,7 @@ fun FilesScreen(
                     onOpenWith = single?.takeIf { !it.isDir }?.let { { handOver(it, share = false) } },
                     onEdit = single?.takeIf { singleIsText }?.let { { edit(it) } },
                 )
-            } else if (clip.isNotEmpty()) {
+            } else if (clip.isNotEmpty() && (!phoneOnly || clip.all(fs::isPhone))) {
                 PasteBar(
                     Modifier.passesKeys(land, rows),
                     paste,
@@ -382,6 +369,21 @@ fun FilesScreen(
                 operate { d.paths.forEach(fs::delete) }
             }
         }
+    }
+}
+
+internal fun Context.openFileUri(uri: Uri, name: String, share: Boolean) {
+    val mime = mimeOf(name) ?: "*/*"
+    val intent =
+        if (share) {
+            Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+        } else {
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+        }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        startActivity(Intent.createChooser(intent, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(this, resources.getString(R.string.files_no_app, name), Toast.LENGTH_SHORT).show()
     }
 }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_appearance">pencere görünümü</string>
+    <string name="hypr_accent">odak rengi</string>
+    <string name="hypr_inactive">etkin olmayan kenarlık</string>
+    <string name="hypr_gap">boşluklar</string>
+    <string name="hypr_opacity">opaklık</string>
+    <string name="hypr_radius">köşe yarıçapı</string>
+</resources>

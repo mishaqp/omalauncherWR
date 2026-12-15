@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">Oynatmayı denetlemek için bildirim erişimi gerekiyor.</string>
+    <string name="music_empty">Çalan parça yok</string>
+    <string name="music_previous">Önceki parça</string>
+    <string name="music_play">Oynat</string>
+    <string name="music_pause">Duraklat</string>
+    <string name="music_next">Sonraki parça</string>
+    <string name="music_seek">Parça konumu</string>
+    <string name="music_no_settings">Sistem ayarları açılamadı</string>
+</resources>

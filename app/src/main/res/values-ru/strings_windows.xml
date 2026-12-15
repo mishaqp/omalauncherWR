@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">Окна</string>
+    <string name="window_music">Музыка</string>
+    <string name="window_hide">Скрыть</string>
+    <string name="window_max">Развернуть</string>
+    <string name="window_restore">Вернуть размер</string>
+    <string name="window_swap">Поменять окна местами</string>
+    <string name="window_reset">Сбросить пропорции</string>
+    <string name="window_end">Завершить сеанс</string>
+    <string name="window_confirm_end">Завершить сеанс терминала и остановить выполняемые команды?</string>
+    <string name="window_resize">Изменить размер окон</string>
+    <string name="window_focus">В фокус</string>
+    <string name="window_show">Показать</string>
+    <string name="window_bar_menu">Меню окон</string>
+    <string name="window_add">Добавить окно</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

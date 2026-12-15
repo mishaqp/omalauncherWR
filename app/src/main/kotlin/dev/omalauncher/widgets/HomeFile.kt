@@ -29,6 +29,7 @@ data class FacePage(
 
 data class TilePage(
     val tiles: List<Tile>,
+    val hyprland: HyprLayout? = null,
 ) : PageEntry
 
 data class HomeLayout(
@@ -105,7 +106,9 @@ object HomeFile {
         layout.pages.map { page ->
             when (page) {
                 is FacePage -> linkedMapOf<String, Any>("face" to page.file)
-                is TilePage -> linkedMapOf<String, Any>("tiles" to page.tiles.map(::encodeTile))
+                is TilePage -> linkedMapOf<String, Any>("tiles" to page.tiles.map(::encodeTile)).apply {
+                    page.hyprland?.let { put("hyprland", it.encode()) }
+                }
             }
         }
 
@@ -162,25 +165,31 @@ object HomeFile {
                 else -> emptyList<Any>().also { problems += "$pageKey: write each page as [[$pageKey]]" }
             }
         val pages = ArrayList<PageEntry>()
+        val ids = HashSet<String>()
         raw.forEachIndexed { i, p ->
             val where = "$prefix${PAGE} ${i + 1}"
             if (p !is Map<*, *>) {
                 problems += "$where: write each page as [[$pageKey]]"
                 return@forEachIndexed
             }
-            for (k in p.keys) if (k != "face" && k != "tiles") problems += "$where: $k isn't a page's; a page has a face or tiles"
+            for (k in p.keys) if (k != "face" && k != "tiles" && k != "hyprland") problems += "$where: $k isn't a page's; a page has a face or tiles"
             val face = p["face"]
             if (face != null) {
                 if (face is String && face.isNotBlank()) pages += FacePage(face) else problems += "$where: face takes a widget file name in quotes"
             }
-            val tiles = p["tiles"]
+            val scene = when (val rawScene = p["hyprland"]) {
+                null -> null
+                is Map<*, *> -> HyprLayout.decode(rawScene).let { if (ids.add(it.id)) it else it.copy(id = java.util.UUID.randomUUID().toString()) }
+                else -> null.also { problems += "$where: hyprland takes a table" }
+            }
+            val tiles = p["tiles"] ?: if (scene != null) emptyList<Any>() else null
             if (tiles != null) {
                 if (face != null) problems += "$where: a face fills its page; its tiles went on the next"
                 if (tiles !is List<*>) {
                     problems += "$where: tiles takes a list, [ { widget = \"…\" }, … ]"
                 } else {
                     val decoded = tiles.mapIndexedNotNull { j, t -> tile(t, "$where, tile ${j + 1}", problems) }
-                    if (decoded.isNotEmpty()) pages += TilePage(decoded)
+                    if (decoded.isNotEmpty() || scene != null) pages += TilePage(decoded, scene)
                 }
             }
         }

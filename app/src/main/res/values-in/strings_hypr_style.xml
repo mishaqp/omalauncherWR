@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_appearance">tampilan jendela</string>
+    <string name="hypr_accent">warna fokus</string>
+    <string name="hypr_inactive">bingkai nonaktif</string>
+    <string name="hypr_gap">jarak</string>
+    <string name="hypr_opacity">opasitas</string>
+    <string name="hypr_radius">radius sudut</string>
+</resources>

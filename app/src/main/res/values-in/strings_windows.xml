@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">Jendela</string>
+    <string name="window_music">Musik</string>
+    <string name="window_hide">Sembunyikan</string>
+    <string name="window_max">Maksimalkan</string>
+    <string name="window_restore">Pulihkan ukuran</string>
+    <string name="window_swap">Tukar jendela</string>
+    <string name="window_reset">Atur ulang proporsi</string>
+    <string name="window_end">Akhiri sesi</string>
+    <string name="window_confirm_end">Akhiri sesi terminal dan hentikan perintah yang sedang berjalan?</string>
+    <string name="window_resize">Ubah ukuran jendela</string>
+    <string name="window_focus">Fokus</string>
+    <string name="window_show">Tampilkan</string>
+    <string name="window_bar_menu">Menu jendela</string>
+    <string name="window_add">Tambah jendela</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

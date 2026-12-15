@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">Notification access is needed to control playback.</string>
+    <string name="music_empty">Nothing playing</string>
+    <string name="music_previous">Previous track</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_next">Next track</string>
+    <string name="music_seek">Track position</string>
+    <string name="music_no_settings">Couldn\'t open system settings</string>
+</resources>

@@ -110,17 +110,21 @@ away. When you remove some, lower the baseline:
 Never raise it to make room for a new comment. The `.owl` widget docs and
 examples aren't code comments and aren't covered.
 
-## OML-only fork
+## Permanent features of the OML fork
 
-`personal/oml-only` starts at the canonical Omalauncher in `origin`. Keep
-the native OML chat in `app/src/main/kotlin/dev/omalauncher/eta` and use
-stock launcher interfaces. Leave Personal's home, drawer, Android widget
-host, KWGT bridge and guest setup out of this branch. Bring in future
-launcher changes from `origin`, not from the archived Personal branch.
-
-User builds keep the Personal application ID and its signing certificate
-with an increasing version code. Upload signed APKs to the user's Google
-Drive after verification.
+- Preserve the built-in AI agent in `app/src/main/kotlin/dev/omalauncher/eta`,
+  including its chat, provider settings, permissions and prompts. Keep the
+  original OML interfaces and Linux environment available to the agent.
+- Preserve Hyprland as an optional desktop type in the existing Pages settings.
+  Original OML stays the default. Keep both types in the same swipe pager.
+  Retain ordinary tiles when switching types and preserve each desktop's
+  window order, splits, visibility, focus and appearance across reloads.
+  Keep terminal sessions and file locations tied to the stable desktop ID.
+- Keep the original OML windows, widgets, OWL faces and gestures working.
+  Check existing layouts and the mixed-page tests before a release.
+- Ship FOSS ARM64 under `dev.omalauncher.oml` with increasing version codes
+  and the permanent OML signing key in GitHub Actions. Verify the APK against
+  `.github/ci/oml-release-cert.sha256` before publication.
 
 ## Commits
 

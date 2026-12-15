@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">ต้องมีสิทธิ์เข้าถึงการแจ้งเตือนเพื่อควบคุมการเล่น</string>
+    <string name="music_empty">ไม่มีเพลงที่กำลังเล่น</string>
+    <string name="music_previous">เพลงก่อนหน้า</string>
+    <string name="music_play">เล่น</string>
+    <string name="music_pause">หยุดชั่วคราว</string>
+    <string name="music_next">เพลงถัดไป</string>
+    <string name="music_seek">ตำแหน่งในเพลง</string>
+    <string name="music_no_settings">เปิดการตั้งค่าระบบไม่ได้</string>
+</resources>

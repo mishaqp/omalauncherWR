@@ -82,6 +82,16 @@ class WidgetLayout(
     private val cellsOf = Screen.entries.associateWith { mutableStateMapOf<String, Cell>() }
     private val pagesOf = Screen.entries.associateWith { java.util.concurrent.ConcurrentHashMap<String, Int>() }
 
+    private val windows = mutableStateMapOf<Screen, Map<Int, HyprLayout>>()
+
+    internal fun desks(on: Screen = screen) = windows[on].orEmpty()
+
+    internal fun setDesks(scenes: Map<Int, HyprLayout>, on: Screen = screen) {
+        if (desks(on) == scenes) return
+        windows[on] = scenes
+        save()
+    }
+
     var screen: Screen by mutableStateOf(Screen.MAIN)
         private set
 
@@ -91,7 +101,7 @@ class WidgetLayout(
     private val cells get() = cellsOf.getValue(screen)
     private val pages get() = pagesOf.getValue(screen)
 
-    fun has(screen: Screen) = cellsOf.getValue(screen).isNotEmpty() || pagesOf.getValue(screen).isNotEmpty()
+    fun has(screen: Screen) = cellsOf.getValue(screen).isNotEmpty() || pagesOf.getValue(screen).isNotEmpty() || desks(screen).isNotEmpty()
 
     fun show(screen: Screen) {
         if (screen == this.screen) return
@@ -102,6 +112,7 @@ class WidgetLayout(
     fun reset(screen: Screen) {
         cellsOf.getValue(screen).clear()
         pagesOf.getValue(screen).clear()
+        windows.remove(screen)
         pageStamp++
         save()
     }
@@ -114,7 +125,10 @@ class WidgetLayout(
     val columns get() = columnsOf(screen)
 
     init {
-        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) as? JSONObject)?.let { data ->
+        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) { from, data ->
+            require(from == 1)
+            data
+        } as? JSONObject)?.let { data ->
             mainColumns = savedColumns(data, Screen.MAIN)
             for ((screen, c) in columnsBy) c.intValue = savedColumns(data, screen)
             load(data)
@@ -136,6 +150,9 @@ class WidgetLayout(
         // The main screen's keys are "cells" and "pages", as saved before there were two screens.
         for (screen in Screen.entries) {
             val suffix = suffix(screen)
+            data.optString("hyprland$suffix").takeIf { it.isNotBlank() }?.let { saved ->
+                windows[screen] = HyprLayout.restore(saved)
+            }
             data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellsOf.getValue(screen)::putAll)
             data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pagesOf.getValue(screen)[k] = p.optInt(k, 1) }
         }
@@ -341,6 +358,8 @@ class WidgetLayout(
             val suffix = suffix(screen)
             val json = JSONObject()
             for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
+            val scenes = desks(screen)
+            if (scenes.isNotEmpty()) data.put("hyprland$suffix", HyprLayout.cache(scenes))
             data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
         }
         prefs.edit { putString(LAYOUT, Versioned.write(VERSION, data)) }
@@ -351,7 +370,7 @@ class WidgetLayout(
 
     private companion object {
         const val LAYOUT = "layout"
-        const val VERSION = 1
+        const val VERSION = 2
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
 }

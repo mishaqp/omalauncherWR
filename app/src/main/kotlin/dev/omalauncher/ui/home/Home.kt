@@ -129,17 +129,18 @@ fun HomeScreen(
         }
     SideEffect { engine.show(screen) }
     val per = if (showsTwoPages(windowSize())) 2 else 1
+    val windows = engine.layout.desks().filterValues { it.enabled }
     val pageNumbers =
         pagerPages(
             engine.pages,
-            lastEmpty = engine.itemsOn(engine.pages.last()).isEmpty(),
+            lastEmpty = engine.pages.last() !in windows && engine.itemsOn(engine.pages.last()).isEmpty(),
             // Compose's pager: a page added before the one on screen would shift it under the finger.
             emptyPageLeft = LauncherStyle.emptyPageLeft,
             emptyPageRight = LauncherStyle.emptyPageRight || arrange.carry != null,
         )
     fun faceOn(page: Int?) = page?.let { engine.layout.owner(engine.itemsOn(it)) as? WidgetItem }?.takeIf { it.isFace }
     fun full(page: Int?) = page != null && (isFacePage(page) || faceOn(page) != null)
-    val slots = if (engine.loaded) slotsOf(pageNumbers, per, ::full) else emptyList()
+    val slots = if (engine.loaded) slotsOf(pageNumbers, per) { it in windows || full(it) } else emptyList()
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
     val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
@@ -210,7 +211,7 @@ fun HomeScreen(
         showPage = lastPage[screen] ?: homePage()
     }
     val listed = remember { arrayOf(slots) }
-    LaunchedEffect(pager.currentPage, slots, engine.loaded) {
+    LaunchedEffect(pager.currentPage, slots, engine.loaded, windows.keys) {
         if (!engine.loaded) return@LaunchedEffect
         if (slots != listed[0]) {
             if (listed[0].isEmpty()) engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
@@ -223,19 +224,26 @@ fun HomeScreen(
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
-        state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
+        val target = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
+        state.currentPage = if (target !in windows) target else {
+            engine.pages.firstOrNull { it >= 1 && it !in windows && !full(it) } ?: (engine.pages.last() + 1)
+        }
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
+    val windowDesk = windows[shown.first()]
+    LaunchedEffect(windowDesk?.id) {
+        if (state.windowMenuId != windowDesk?.id) state.windowMenuId = null
+    }
     val faceTyping = shown.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(terminals::typingIn) == true }
     val faceShowing = shown.all(::full)
     val statusBarAway = shown.all { faceOn(it)?.let { f -> engine.instance(f.spec) }?.showsStatusBar() == false }
     LaunchedEffect(engine, shown) {
         snapshotFlow {
-            val showing = shown.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
+            val showing = shown.filter { engine.hyprLayout(it) == null }.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
             showing to showing.filterTo(HashSet()) { it.holdsHome() }
         }.collect { (showing, holding) -> terminals.holdWidgets(showing, holding) }
     }
-    val fullSlots = slots.map { it.all(::full) }
+    val fullSlots = slots.map { it.first() in windows || it.all(::full) }
     SideEffect {
         state.faceShowing = faceShowing
         state.statusBarAway = statusBarAway
@@ -266,7 +274,7 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(pager.currentPage) { terminals.deactivate() }
-    val typing = terminals.active != null
+    val typing = terminals.terminalInput
     LaunchedEffect(typing) { if (!typing) terminals.keyboard?.hide() }
     DisposableEffect(state) {
         state.onHomeAgain = { if (arrange.folder != null) arrange.folder = null else state.requestedPage = homePage() }
@@ -313,7 +321,11 @@ fun HomeScreen(
             .collect { terminals.keyboardLeaving = it }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val extraKeys = terminals.active != null && extraKeysWanted()
+    val extraKeys = terminals.terminalInput && extraKeysWanted() && (windowDesk == null || with(density) {
+        val height = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+        val keys = terminals.extraKeysHeight.takeIf { it > 0 } ?: ExtraKeysHeight.toPx()
+        height - ime.getBottom(this) - statusBar.getTop(this) >= keys + 84.dp.toPx()
+    })
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
@@ -324,7 +336,11 @@ fun HomeScreen(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(terminals) {
-                awaitEachGesture { terminals.pressAt(origin + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position) }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    state.windowPointer = null
+                    terminals.pressAt(origin + down.position)
+                }
             },
     ) {
         AndroidView(
@@ -351,7 +367,7 @@ fun HomeScreen(
             }
             .drawWithContent {
                 // Reading the keyboard's inset would draw this again on each frame it slides.
-                val keyboard = if (!terminals.typing || faceTyping) 0 else ime.getBottom(density)
+                val keyboard = if (!terminals.typing || faceTyping || windowDesk != null) 0 else ime.getBottom(density)
                 if (keyboard == 0) {
                     drawContent()
                 } else {
@@ -383,8 +399,17 @@ fun HomeScreen(
             pager = pager,
             keepClear = keepClear,
             slots = slots,
-            full = ::full,
-            itemsOn = engine::itemsOn,
+            full = { it in windows || full(it) },
+            itemsOn = { if (it in windows) emptyList() else engine.itemsOn(it) },
+            windowPages = windows.keys,
+            windowOwned = { it == state.windowPointer },
+            windowContent = { number, active ->
+                windows[number]?.let { scene ->
+                    key(scene.id) {
+                        HyprDesktop(runtime, state, scene, active && !editing, extraKeys, engine::saveHyprland)
+                    }
+                }
+            },
             layout = engine.layout,
             arrange = arrange,
             modifier =
@@ -451,7 +476,9 @@ fun HomeScreen(
             turned = turned,
             side = side,
             per = per,
-            onLongPressEmpty = { state.homeMenuOpen = true },
+            onLongPressEmpty = {
+                if (windowDesk != null) state.windowMenuId = windowDesk.id else state.homeMenuOpen = true
+            },
             onDoubleTap = doubleTap,
             feed = { page ->
                 val agent = runtime.agents.default?.name

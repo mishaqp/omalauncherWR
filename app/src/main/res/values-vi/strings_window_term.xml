@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_setup_linux">Thiết lập Linux</string>
+    <string name="window_open_terminal">Mở dòng lệnh</string>
+</resources>

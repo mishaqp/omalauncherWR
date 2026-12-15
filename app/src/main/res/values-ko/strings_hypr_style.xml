@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_appearance">창 모양</string>
+    <string name="hypr_accent">포커스 색상</string>
+    <string name="hypr_inactive">비활성 테두리</string>
+    <string name="hypr_gap">간격</string>
+    <string name="hypr_opacity">불투명도</string>
+    <string name="hypr_radius">모서리 반경</string>
+</resources>

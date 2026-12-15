@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ добавить страницу Hyprland</string>
+    <string name="hypr_page_oml">Оригинальный OML</string>
+    <string name="hypr_remove_info">Раскладка окон удалится, сеанс терминала завершится. Если на странице были ярлыки или виджеты OML, они снова появятся.</string>
+</resources>

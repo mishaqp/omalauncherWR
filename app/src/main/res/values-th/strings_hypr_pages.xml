@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ เพิ่มหน้า Hyprland</string>
+    <string name="hypr_page_oml">OML ดั้งเดิม</string>
+    <string name="hypr_remove_info">ระบบจะลบเค้าโครงหน้าต่างและสิ้นสุดเซสชันเทอร์มินัล หากมีเนื้อหา OML เดิม เนื้อหานั้นจะแสดงอีกครั้ง</string>
+</resources>

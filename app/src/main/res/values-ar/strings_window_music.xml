@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">يلزم الوصول إلى الإشعارات للتحكم في التشغيل.</string>
+    <string name="music_empty">لا يتم تشغيل شيء</string>
+    <string name="music_previous">المقطع السابق</string>
+    <string name="music_play">تشغيل</string>
+    <string name="music_pause">إيقاف مؤقت</string>
+    <string name="music_next">المقطع التالي</string>
+    <string name="music_seek">موضع التشغيل</string>
+    <string name="music_no_settings">تعذّر فتح إعدادات النظام</string>
+</resources>

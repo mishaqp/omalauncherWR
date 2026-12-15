@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">L’accès aux notifications est requis pour contrôler la lecture.</string>
+    <string name="music_empty">Aucune lecture en cours</string>
+    <string name="music_previous">Piste précédente</string>
+    <string name="music_play">Lecture</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_next">Piste suivante</string>
+    <string name="music_seek">Position dans la piste</string>
+    <string name="music_no_settings">Impossible d’ouvrir les paramètres système</string>
+</resources>

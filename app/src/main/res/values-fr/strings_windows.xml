@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">Fenêtres</string>
+    <string name="window_music">Musique</string>
+    <string name="window_hide">Masquer</string>
+    <string name="window_max">Agrandir</string>
+    <string name="window_restore">Rétablir la taille</string>
+    <string name="window_swap">Permuter les fenêtres</string>
+    <string name="window_reset">Rétablir les proportions</string>
+    <string name="window_end">Terminer la session</string>
+    <string name="window_confirm_end">Terminer la session du terminal et arrêter les commandes en cours ?</string>
+    <string name="window_resize">Redimensionner les fenêtres</string>
+    <string name="window_focus">Activer</string>
+    <string name="window_show">Afficher</string>
+    <string name="window_bar_menu">Menu des fenêtres</string>
+    <string name="window_add">Ajouter une fenêtre</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

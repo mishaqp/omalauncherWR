@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">Cửa sổ</string>
+    <string name="window_music">Nhạc</string>
+    <string name="window_hide">Ẩn</string>
+    <string name="window_max">Phóng to</string>
+    <string name="window_restore">Khôi phục kích thước</string>
+    <string name="window_swap">Đổi chỗ cửa sổ</string>
+    <string name="window_reset">Đặt lại tỷ lệ</string>
+    <string name="window_end">Kết thúc phiên</string>
+    <string name="window_confirm_end">Kết thúc phiên dòng lệnh và dừng các lệnh đang chạy?</string>
+    <string name="window_resize">Đổi kích thước cửa sổ</string>
+    <string name="window_focus">Chọn</string>
+    <string name="window_show">Hiện</string>
+    <string name="window_bar_menu">Trình đơn cửa sổ</string>
+    <string name="window_add">Thêm cửa sổ</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

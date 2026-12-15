@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="window_terminal">@string/activity_terminal</string>
+    <string name="window_files">@string/activity_files</string>
+    <string name="windows_name">ウィンドウ</string>
+    <string name="window_music">音楽</string>
+    <string name="window_hide">隠す</string>
+    <string name="window_max">最大化</string>
+    <string name="window_restore">元のサイズに戻す</string>
+    <string name="window_swap">ウィンドウを入れ替える</string>
+    <string name="window_reset">比率をリセット</string>
+    <string name="window_end">セッションを終了</string>
+    <string name="window_confirm_end">端末セッションを終了し、実行中のコマンドを停止しますか？</string>
+    <string name="window_resize">ウィンドウのサイズ変更</string>
+    <string name="window_focus">フォーカス</string>
+    <string name="window_show">表示</string>
+    <string name="window_bar_menu">ウィンドウメニュー</string>
+    <string name="window_add">ウィンドウを追加</string>
+    <string name="hyprland_title">Hyprland</string>
+</resources>

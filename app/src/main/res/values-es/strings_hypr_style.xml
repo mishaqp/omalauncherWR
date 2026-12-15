@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_appearance">aspecto de las ventanas</string>
+    <string name="hypr_accent">color de enfoque</string>
+    <string name="hypr_inactive">borde inactivo</string>
+    <string name="hypr_gap">espaciado</string>
+    <string name="hypr_opacity">opacidad</string>
+    <string name="hypr_radius">radio de las esquinas</string>
+</resources>

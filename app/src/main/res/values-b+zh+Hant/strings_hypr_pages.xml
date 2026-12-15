@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ 新增 Hyprland 頁面</string>
+    <string name="hypr_page_oml">原版 OML</string>
+    <string name="hypr_remove_info">將刪除視窗配置並結束終端機工作階段。若先前有 OML 內容，將會恢復顯示。</string>
+</resources>

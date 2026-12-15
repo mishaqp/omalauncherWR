@@ -183,7 +183,7 @@ internal fun Modifier.homeSwipe(
     // Compose drops a drag under way when its handler is replaced.
     return draggable(
         orientation = Orientation.Vertical,
-        enabled = enabled && drags,
+        enabled = enabled && drags && state.windowMenuId == null,
         state =
             rememberDraggableState { dy ->
                 if (drag.kind == HomeDrag.Undecided && dy != 0f) {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ přidat stránku Hyprland</string>
+    <string name="hypr_page_oml">Původní OML</string>
+    <string name="hypr_remove_info">Rozložení oken se smaže a relace terminálu skončí. Případný původní obsah OML se znovu zobrazí.</string>
+</resources>

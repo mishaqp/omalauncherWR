@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ tambah halaman Hyprland</string>
+    <string name="hypr_page_oml">OML asli</string>
+    <string name="hypr_remove_info">Tata letak jendela akan dihapus dan sesi terminal akan berakhir. Konten OML sebelumnya akan muncul kembali jika ada.</string>
+</resources>

@@ -2,6 +2,7 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -34,10 +35,14 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
 
+    internal var windowMenuId by mutableStateOf<String?>(null)
+    internal var windowPointer: PointerId? = null
+
     val homeCovered: Boolean
-        get() = drawer.value > 0.99f || shared != null || sharing != null
+        get() = windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
 
     fun closeScreens() {
+        windowMenuId = null
         homeMenuOpen = false
         shared = null
         sharing = null
@@ -49,7 +54,7 @@ class LauncherState {
 
     val stripEntry = FocusRequester()
 
-    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
+    fun focusHome() = windowMenuId == null && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
 
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 
@@ -99,6 +104,7 @@ class LauncherState {
     /** Compose animations pause while the launcher is in the background, and could leave an invisible drawer catching touches. */
     fun closeNow() =
         scope.launch {
+            windowMenuId = null
             drawer.snapTo(0f)
             if (pulled != null && pull.targetValue > 0.5f) {
                 pull.snapTo(1f)

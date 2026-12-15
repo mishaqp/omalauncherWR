@@ -94,6 +94,17 @@ class HomeStore(
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
+        for (screen in Screen.entries) {
+            val pages = decoded.screens[screen]?.pages.orEmpty()
+            val numbers = HomeFile.numbers(pages)
+            val desks = pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.hyprland?.let { numbers[i] to it } }.toMap()
+            applying = true
+            try {
+                engine.replaceDesks(desks, screen)
+            } finally {
+                applying = false
+            }
+        }
         val gone = apply(decoded.layout, problems)
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
@@ -108,8 +119,9 @@ class HomeStore(
     private fun snapshot(screen: Screen): HomeLayout {
         val pages = ArrayList<PageEntry>()
         val byPage = engine.itemsByPageOn(screen)
-        for (page in byPage.keys.sorted()) {
-            val items = byPage.getValue(page)
+        val desks = layout.desks(screen)
+        for (page in (byPage.keys + desks.keys).sorted()) {
+            val items = byPage[page].orEmpty()
             for (item in items) if (item is WidgetItem && item.isFace) pages += FacePage(item.key)
             val tiles =
                 items
@@ -123,7 +135,7 @@ class HomeStore(
                             is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
                         }
                     }
-            if (tiles.isNotEmpty()) pages += TilePage(tiles)
+            if (tiles.isNotEmpty() || page in desks) pages += TilePage(tiles, desks[page])
         }
         return HomeLayout(layout.columnsOf(screen), pages)
     }

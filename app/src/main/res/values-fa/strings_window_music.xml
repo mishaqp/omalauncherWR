@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">برای کنترل پخش، دسترسی به اعلان‌ها لازم است.</string>
+    <string name="music_empty">چیزی پخش نمی‌شود</string>
+    <string name="music_previous">قطعهٔ قبلی</string>
+    <string name="music_play">پخش</string>
+    <string name="music_pause">مکث</string>
+    <string name="music_next">قطعهٔ بعدی</string>
+    <string name="music_seek">موقعیت پخش</string>
+    <string name="music_no_settings">تنظیمات سیستم باز نشد</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_add_page">+ إضافة صفحة Hyprland</string>
+    <string name="hypr_page_oml">OML الأصلي</string>
+    <string name="hypr_remove_info">سيُحذف تخطيط النوافذ وستنتهي جلسة الطرفية. سيعود محتوى OML السابق إن وجد.</string>
+</resources>

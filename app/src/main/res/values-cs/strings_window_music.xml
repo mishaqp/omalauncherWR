@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_access">K ovládání přehrávání je nutný přístup k oznámením.</string>
+    <string name="music_empty">Nic nehraje</string>
+    <string name="music_previous">Předchozí skladba</string>
+    <string name="music_play">Přehrát</string>
+    <string name="music_pause">Pozastavit</string>
+    <string name="music_next">Další skladba</string>
+    <string name="music_seek">Pozice ve skladbě</string>
+    <string name="music_no_settings">Nastavení systému se nepodařilo otevřít</string>
+</resources>
