@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -86,6 +87,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -612,6 +614,11 @@ internal fun EtaConversationPanePanel(
             }
         }
     }
+    BackHandler(enabled = visible && archiveHit == null && query.isNotEmpty()) {
+        query = ""
+        focus.clearFocus()
+        keyboard?.hide()
+    }
     BackHandler(enabled = visible && archiveHit != null) { archiveHit = null }
     val conversationsList = rememberLazyListState()
     val title = stringResource(R.string.eta_chat_title)
@@ -1049,22 +1056,31 @@ internal fun EtaField(
     val colors = etaUi
     val shape = RoundedCornerShape(13.dp)
     val frame = if (enclosure) Modifier.clip(shape).background(colors.input).border(1.dp, colors.outline, shape) else Modifier
+    val search = icon == EtaIcon.Search && !password && !multiline
+    val canClear = search && value.isNotEmpty()
+    val keyboard = LocalSoftwareKeyboardController.current
     BasicTextField(
         value = value, onValueChange = onChange,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).then(frame).semantics { contentDescription = placeholder },
         enabled = enabled, textStyle = TextStyle(color = colors.text, fontSize = 16.sp, lineHeight = 23.sp),
         singleLine = !multiline, maxLines = if (multiline) 5 else 1,
-        keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        keyboardOptions = when {
+            password -> KeyboardOptions(keyboardType = KeyboardType.Password)
+            search -> KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)
+            else -> KeyboardOptions.Default
+        },
+        keyboardActions = if (search) KeyboardActions(onSearch = { keyboard?.hide() }) else KeyboardActions.Default,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         cursorBrush = SolidColor(colors.accent),
         decorationBox = { input ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = if (canClear) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (icon != null) EtaMark(icon, colors.secondary, Modifier.size(18.dp))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.weight(1f).padding(vertical = 9.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) EtaText(placeholder, size = 16, color = colors.secondary, maxLines = if (multiline) 5 else 1)
                     input()
                 }
+                if (canClear) EtaIconButton(EtaIcon.Close, stringResource(R.string.home_clear_text), enabled) { onChange("") }
             }
         },
     )

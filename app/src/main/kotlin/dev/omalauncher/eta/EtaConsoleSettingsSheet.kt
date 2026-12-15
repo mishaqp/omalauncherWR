@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +70,9 @@ internal fun EtaConsoleSettingsSheet(
     val settingsList = rememberLazyListState()
     val modelList = rememberLazyListState()
     val catalogue = model.consoleCatalogue
+    val offers = remember(showModels, catalogue?.models, query) {
+        if (showModels) etaFilteredConsoleModels(catalogue?.models.orEmpty(), query) else emptyList()
+    }
     val offer = catalogue?.model(modelId)
     val activeModel = modelId ?: catalogue?.current?.model
     val loading = model.consoleOptionsLoading
@@ -121,11 +125,7 @@ internal fun EtaConsoleSettingsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (showModels) {
-                        val needle = query.trim()
-                        val offers = catalogue?.models.orEmpty().filter {
-                            it.name.contains(needle, ignoreCase = true) || it.id.contains(needle, ignoreCase = true)
-                        }
-                        if (catalogue?.models.orEmpty().size > 5 || needle.isNotEmpty()) item {
+                        if (catalogue?.models.orEmpty().size > 5 || query.isNotEmpty()) item {
                             EtaField(query, { query = it.etaTextPrefix(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
                         }
                         if (loading) item {

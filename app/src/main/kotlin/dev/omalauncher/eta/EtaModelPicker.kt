@@ -22,22 +22,40 @@ internal data class EtaModelMatches(
     val isEmpty get() = profiles.isEmpty() && agents.isEmpty() && favorites.isEmpty()
 }
 
+private val modelSpaces = Regex("\\s+")
+
+private fun modelTerms(query: String) = query.trim().takeIf { it.isNotEmpty() }?.split(modelSpaces).orEmpty()
+
+internal fun etaFilteredApiModels(models: List<String>, query: String): List<String> {
+    val terms = modelTerms(query)
+    return if (terms.isEmpty()) models else models.filter { id -> terms.all { id.contains(it, ignoreCase = true) } }
+}
+
+internal fun etaFilteredConsoleModels(models: List<EtaConsoleModelOptions>, query: String): List<EtaConsoleModelOptions> {
+    val terms = modelTerms(query)
+    return if (terms.isEmpty()) models else models.filter { model ->
+        terms.all { model.name.contains(it, ignoreCase = true) || model.id.contains(it, ignoreCase = true) }
+    }
+}
+
 internal fun etaModelMatches(
     query: String, filter: EtaModelFilter, provider: EtaProviderId?, profiles: List<EtaConfig>,
     labels: List<Pair<EtaConsoleAgent, String>>, consoleTitle: String, favorites: List<EtaConsoleFavorite>,
 ): EtaModelMatches {
-    val needle = query.trim()
-    fun String.matchesQuery() = contains(needle, ignoreCase = true)
-    val api = if (filter == EtaModelFilter.Arch) emptyMap() else profiles.filter {
-        (filter != EtaModelFilter.Api || provider == null || it.provider == provider) &&
-            (it.modelLabel.matchesQuery() || it.model.matchesQuery() || it.provider.label.matchesQuery())
+    val terms = modelTerms(query)
+    val api = if (filter == EtaModelFilter.Arch) emptyMap() else profiles.filter { profile ->
+        (filter != EtaModelFilter.Api || provider == null || profile.provider == provider) && terms.all {
+            profile.modelLabel.contains(it, true) || profile.model.contains(it, true) || profile.provider.label.contains(it, true)
+        }
     }.groupBy(EtaConfig::provider)
     if (filter == EtaModelFilter.Api) return EtaModelMatches(api, emptyList(), emptyList())
-    val agents = labels.filter { (agent, name) ->
-        name.matchesQuery() || agent.bin.matchesQuery() || consoleTitle.matchesQuery()
+    fun matches(agent: EtaConsoleAgent, name: String?, model: String? = null) = terms.all {
+        name?.contains(it, true) == true || agent.bin.contains(it, true) || consoleTitle.contains(it, true) ||
+            model?.contains(it, true) == true
     }
+    val agents = labels.filter { (agent, name) -> matches(agent, name) }
     val saved = favorites.filter { favorite ->
-        agents.any { it.first == favorite.agent } || favorite.settings.model?.matchesQuery() == true
+        matches(favorite.agent, labels.firstOrNull { it.first == favorite.agent }?.second, favorite.settings.model)
     }
     return EtaModelMatches(api, agents, saved)
 }

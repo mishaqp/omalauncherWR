@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,9 +103,12 @@ internal fun EtaApiModels(
     }
     notice?.let { EtaText(stringResource(it), size = 13, color = etaUi.secondary) }
     if (expanded && models.isNotEmpty()) {
-        val matches = remember(models, search) { models.filter { it.contains(search.trim(), ignoreCase = true) } }
-        if (models.size > 5) EtaField(search, { search = it }, stringResource(R.string.eta_chat_search_models))
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 228.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val matches = remember(models, search) { etaFilteredApiModels(models, search) }
+        val list = rememberLazyListState()
+        LaunchedEffect(search) { list.scrollToItem(0) }
+        if (models.size > 5) EtaField(search, { search = it.etaTextPrefix(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
+        if (matches.isEmpty()) EtaText(stringResource(R.string.eta_chat_no_matches), size = 13, color = etaUi.secondary)
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 228.dp), state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(matches, key = { it }) { id ->
                 LeftToRight {
                     EtaPill(id, enabled && !busy, selected = id == current, modifier = Modifier.fillMaxWidth()) {

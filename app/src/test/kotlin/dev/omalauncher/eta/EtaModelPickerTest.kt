@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,6 +25,33 @@ class EtaModelPickerTest {
         assertTrue(result.favorites.isEmpty())
         assertTrue(result.agents.isEmpty())
         assertEquals(listOf(api), result.profiles[EtaProviderId.OPENAI])
+    }
+
+    @Test fun searchCombinesProviderAndModelWordsRegardlessOfCaseOrOrder() {
+        val result = search("  EXAMPLE   openai  ", EtaModelFilter.All)
+        assertEquals(listOf(api), result.profiles[EtaProviderId.OPENAI])
+        assertTrue(result.favorites.isEmpty())
+        assertTrue(search("example openai", EtaModelFilter.Arch).isEmpty)
+        assertEquals(listOf(codex), search("кодекс GPT", EtaModelFilter.Arch).favorites)
+        assertTrue(search("квен GPT", EtaModelFilter.Arch).isEmpty)
+    }
+
+    @Test fun apiAndConsoleListsReuseUnfilteredRowsAndFindNamesAcrossSeparators() {
+        val ids = listOf("team/gpt-5.3-mini", "team/gpt-5.3", "other/mini")
+        val models = listOf(EtaConsoleModelOptions("provider:mini", "Example Fast"), EtaConsoleModelOptions("basic", "Mini"))
+        assertSame(ids, etaFilteredApiModels(ids, "   "))
+        assertSame(models, etaFilteredConsoleModels(models, ""))
+        assertEquals(listOf(ids.first()), etaFilteredApiModels(ids, " MINI  gpt  5.3 "))
+        assertEquals(listOf(models.first()), etaFilteredConsoleModels(models, "provider fast"))
+        assertTrue(etaFilteredConsoleModels(models, "basic fast").isEmpty())
+    }
+
+    @Test fun modelSearchNeverMatchesTheKeyOrThePrivatePathOfASavedServer() {
+        val profile = EtaConfig("secret-token-34", "gpt-mini", EtaProviderId.CUSTOM, baseUrl = "https://models.example/team-private")
+        fun lookup(text: String) = etaModelMatches(text, EtaModelFilter.Api, null, listOf(profile), labels, "", emptyList())
+        assertEquals(listOf(profile), lookup("example mini").profiles[EtaProviderId.CUSTOM])
+        assertTrue(lookup("secret-token").isEmpty)
+        assertTrue(lookup("team-private").isEmpty)
     }
 
     @Test fun localModelSearchFindsTheFavoriteEvenWithoutAnAgentName() {
