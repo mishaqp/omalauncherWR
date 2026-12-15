@@ -14,6 +14,8 @@ import androidx.lifecycle.ViewModelStoreOwner
 import dev.omalauncher.Runtime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 import org.json.JSONObject
@@ -50,6 +52,9 @@ internal class EtaChatDirectory(
     private val live = mutableStateMapOf<String, EtaConversationSummary>()
     private val status = mutableStateMapOf<String, EtaHistoryStatus>()
     private var generation = 0
+    private val draftWrites = Mutex()
+    private var draftGeneration = 0
+    private val archivedById by derivedStateOf { archived.associateBy { it.id } }
 
     val conversations: List<EtaConversationSummary> by derivedStateOf {
         val drafts = LinkedHashMap(live)
@@ -63,7 +68,17 @@ internal class EtaChatDirectory(
         }
     }
 
-    fun canPin(id: String): Boolean = archived.any { it.id == id }
+    fun canPin(id: String): Boolean = id in archivedById
+
+    fun title(id: String): String? = archivedById[id]?.title
+        ?: "".takeIf { id in live || savedDrafts.any { it.id == id } }
+
+    suspend fun saveDraft(write: () -> List<EtaConversationSummary>): Result<Unit> = draftWrites.withLock {
+        withContext(Dispatchers.IO) { etaReadChatPart(write) }.map {
+            draftGeneration++
+            savedDrafts = it
+        }
+    }
 
     fun showDraft(id: String, preview: String?, credentials: List<EtaConfig> = emptyList()) {
         if (preview == null) live.remove(id)
@@ -86,13 +101,15 @@ internal class EtaChatDirectory(
 
     suspend fun refresh() {
         val expected = ++generation
+        val draftsAtStart = draftGeneration
         val rows = withContext(Dispatchers.IO) {
             etaReadChatPart(readHistory) to etaReadChatPart(readDrafts)
         }
         if (generation == expected) {
             rows.first.onSuccess { archived = it }
-            rows.second.onSuccess { savedDrafts = it }
-            val failure = rows.first.exceptionOrNull() ?: rows.second.exceptionOrNull()
+            val drafts = rows.second.takeIf { draftsAtStart == draftGeneration }
+            drafts?.onSuccess { savedDrafts = it }
+            val failure = rows.first.exceptionOrNull() ?: drafts?.exceptionOrNull()
             if (failure != null) throw failure
         }
     }

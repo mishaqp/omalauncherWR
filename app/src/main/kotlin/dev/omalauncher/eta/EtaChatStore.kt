@@ -232,7 +232,7 @@ internal class EtaChatStore(context: Context, private val target: String?) {
 
     fun draft(id: String): EtaDraft? = drafts.load(id)
 
-    fun saveDraft(id: String, value: EtaDraft?) = drafts.save(id, value)
+    fun saveDraft(id: String, value: EtaDraft?): List<EtaConversationSummary> = drafts.save(id, value)
 
     fun draftConversations(): List<EtaConversationSummary> = drafts.conversations()
 

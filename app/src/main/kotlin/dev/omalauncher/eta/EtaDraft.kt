@@ -114,21 +114,23 @@ internal class EtaDraftStorage(
         decodeEtaDraft(contents)
     }
 
-    fun conversations(): List<EtaConversationSummary> = synchronized(lock) {
-        index().filter { it.scope == scope }.map { EtaConversationSummary(it.id, "", it.preview) }
+    private fun List<Entry>.summaries() = mapNotNull {
+        if (it.scope == scope) EtaConversationSummary(it.id, "", it.preview) else null
     }
 
-    fun save(id: String, draft: EtaDraft?): Unit = synchronized(lock) {
+    fun conversations(): List<EtaConversationSummary> = synchronized(lock) { index().summaries() }
+
+    fun save(id: String, draft: EtaDraft?): List<EtaConversationSummary> = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entries = index()
         if (!cleaned) cleanUnused(entries)
         val old = entries.firstOrNull { it.scope == scope && it.id == id }
         if (draft == null) {
-            if (old != null) {
-                saveIndex(entries - old)
-                if (runCatching { delete(old.filename) }.isFailure) cleaned = false
-            }
-            return@synchronized
+            if (old == null) return@synchronized entries.summaries()
+            val remaining = entries - old
+            saveIndex(remaining)
+            if (runCatching { delete(old.filename) }.isFailure) cleaned = false
+            return@synchronized remaining.summaries()
         }
         if (old == null && entries.size >= ETA_DRAFT_LIMIT) throw EtaHistoryFull(draftLimit = true)
         val contents = encodeEtaDraft(draft)
@@ -136,14 +138,16 @@ internal class EtaDraftStorage(
             draft.queued?.let { it.text.trim().ifBlank { it.attachments.joinToString(", ") { file -> file.name } } }.orEmpty()
         }.etaTextPrefix(140)
         val fresh = Entry(scope, id, UUID.randomUUID().toString(), preview)
+        val updated = listOf(fresh) + entries.filterNot { it == old }
         try {
             write(fresh.filename, contents)
-            saveIndex(listOf(fresh) + entries.filterNot { it == old })
+            saveIndex(updated)
         } catch (failure: Exception) {
             if (runCatching { delete(fresh.filename) }.isFailure) cleaned = false
             throw failure
         }
         if (old != null && runCatching { delete(old.filename) }.isFailure) cleaned = false
+        updated.summaries()
     }
 
     private companion object {

@@ -39,6 +39,22 @@ class EtaDraftTest {
         )
     }
 
+    @Test fun savingReturnsTheCommittedDirectoryWithoutReopeningTheIndexOrMixingTargets() {
+        val files = Files()
+        val drafts = files.open()
+        files.open(target).save(id, EtaDraft("other target"))
+        drafts.save(second, EtaDraft("previous"))
+        files.reads.clear()
+        val fresh = EtaConversationSummary(id, "", "hello")
+        val previous = EtaConversationSummary(second, "", "previous")
+        assertEquals(listOf(fresh, previous), drafts.save(id, EtaDraft(" hello ")))
+        assertEquals(listOf("drafts-index.bin"), files.reads)
+        assertEquals(listOf(previous), drafts.save(id, null))
+        assertEquals(listOf(previous), drafts.save(id, null))
+        assertEquals(listOf(previous), drafts.conversations())
+        assertEquals("other target", files.open(target).conversations().single().preview)
+    }
+
     @Test
     fun persistentRootStaysInTheConfirmedDraftUntilRevoked() {
         val files = Files()

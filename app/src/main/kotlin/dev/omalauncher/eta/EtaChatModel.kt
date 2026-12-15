@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.omalauncher.R
@@ -214,6 +215,7 @@ internal class EtaChatModel(
     val credentials: List<EtaConfig> get() = EtaChatSessions.savedProfiles?.distinctCredentials.orEmpty()
     fun workshopCodexProvider(): EtaProvider = codex
     val conversations: List<EtaConversationSummary> get() = directory.conversations
+    val conversationTitle by derivedStateOf(structuralEqualityPolicy()) { directory.title(sessionId) }
     val historyTarget get() = entry.target
     val hasChatContext get() = activeConversationId != null && messages.any { it.role == "user" }
     val canCompactContext get() = canChooseOptions && hasChatContext && !hasInterruptedRun
@@ -1289,7 +1291,7 @@ internal class EtaChatModel(
                     if (localChat != local || revision != null) throw EtaHistoryConflict()
                     val prior = savedDraft
                     val snapshot = (prior ?: EtaDraft(workspace = workspace)).copy(localChat = updated)
-                    withinStore { store.saveDraft(sessionId, snapshot) }.getOrThrow()
+                    directory.saveDraft { store.saveDraft(sessionId, snapshot) }.getOrThrow()
                     localChat = updated
                     savedDraft = snapshot
                 }
@@ -1433,7 +1435,7 @@ internal class EtaChatModel(
         if (tracked.isFailure) notice = R.string.eta_chat_storage_error
         revealLatestMessage()
         publishDraft()
-        persistComposer(refresh = false)
+        persistComposer()
         refreshDirectory()
         return true
     }
@@ -1462,7 +1464,7 @@ internal class EtaChatModel(
                     if (id != null) {
                         withinStore { store.archive.save(id, revision, emptyList()) }.getOrThrow()
                     } else {
-                        withinStore { store.saveDraft(sessionId, null) }.getOrThrow()
+                        directory.saveDraft { store.saveDraft(sessionId, null) }.getOrThrow()
                         savedDraft = null
                     }
                     directory.updateStatus(sessionId, null)
@@ -1800,7 +1802,7 @@ internal class EtaChatModel(
         directory.showDraft(sessionId, preview ?: if (running || upcoming != null) "" else null, credentials)
     }
 
-    private suspend fun persistComposer(refresh: Boolean = true): Boolean = draftLock.withLock {
+    private suspend fun persistComposer(): Boolean = draftLock.withLock {
         if (!composerReady) return@withLock false
         val snapshot = composerSnapshot()
         if (snapshot != null && credentials.any { it.hasSecretIn(snapshot.text) || it.hasSecretIn(snapshot.quote?.excerpt.orEmpty()) ||
@@ -1809,13 +1811,12 @@ internal class EtaChatModel(
         }
         if (snapshot == savedDraft && legacyDraftKey == null) return@withLock true
         withContext(NonCancellable) {
-            withinStore { store.saveDraft(sessionId, snapshot) }.fold(onSuccess = {
+            directory.saveDraft { store.saveDraft(sessionId, snapshot) }.fold(onSuccess = {
                 savedDraft = snapshot
                 if (notice == R.string.eta_chat_draft_limit) notice = null
                 legacyDraftKey?.also { drafts.edit().remove(it).apply() }
                 legacyDraftKey = null
                 publishDraft()
-                if (refresh) refreshDirectory()
                 true
             }, onFailure = {
                 if (it is EtaHistoryFull && it.draftLimit) notice = R.string.eta_chat_draft_limit
@@ -2179,11 +2180,11 @@ internal class EtaChatModel(
                         }
                         if (queued?.delivery == EtaQueueDelivery.OnReconnect) {
                             queuedMessage = queued.copy(delivery = EtaQueueDelivery.VerifyDelivery)
-                            if (!persistComposer(refresh = false)) {
+                            if (!persistComposer()) {
                                 queuedMessage = queued
                                 throw ArchiveFailure(java.io.IOException("Could not save queued delivery state"))
                             }
-                        } else persistComposer(refresh = false)
+                        } else persistComposer()
                         runSaved = submission == null
                         viewModelScope.launch { refreshDirectory() }
                     }
@@ -2247,7 +2248,7 @@ internal class EtaChatModel(
                 lastStep = next
             }
             try {
-                if (submission != null && !persistComposer(refresh = false)) {
+                if (submission != null && !persistComposer()) {
                     if (notice == null) notice = R.string.eta_chat_storage_error
                     diagnosticIssue = EtaDiagnosticsIssue.History
                     return@launch
@@ -2338,7 +2339,7 @@ internal class EtaChatModel(
                                 submission.consume(event, composerSnapshot() ?: EtaDraft())?.let {
                                     applyComposer(it)
                                     runSaved = true
-                                    persistComposer(refresh = false)
+                                    persistComposer()
                                 }
                             }
                             if (event.confirmsDelivery()) confirmQueuedDelivery()
@@ -2820,7 +2821,7 @@ internal class EtaChatModel(
                     }
                     if (outcome == EtaRunOutcome.Completed) confirmQueuedDelivery()
                     if (persisted !== prior && !conflict) {
-                        val title = conversations.firstOrNull { it.id == id }?.title
+                        val title = directory.title(id)
                         val outputs = evidence.filter { it.id.startsWith("$recoveryId:$attemptId:") && it.status == EtaToolStatus.Done }
                             .flatMap(EtaRecoveryStep::files).associateBy(EtaRecoveryFile::path)
                         val outputPaths = outputs.keys.toList()
@@ -2858,7 +2859,7 @@ internal class EtaChatModel(
                     directory.updateStatus(id, EtaHistoryStatus.Ready.takeIf { outcome == EtaRunOutcome.Completed && !visible })
                     publishDraft()
                     lease.finish(outcome)
-                    persistComposer(refresh = false)
+                    persistComposer()
                     refreshDirectory()
                     if (nextQueue != null && visible && accessSelection.allowsSending && grant == runGrant &&
                         telemetry?.began == submittedAt &&

@@ -87,8 +87,7 @@ internal fun EtaChatScreen(
     var workPanel by rememberSaveable(sessionId) { mutableStateOf<EtaWorkPanel?>(null) }
     val canNavigate = !model.loading
     val canEditSettings = model.canChooseOptions
-    val title = model.conversations.firstOrNull { it.id == sessionId }
-        ?.let { etaConversationTitle(it.title, model::captureDisplayName) }
+    val title = model.conversationTitle?.let { etaConversationTitle(it, model::captureDisplayName) }
     val visibleNotice = if (model.readFailed) R.string.eta_chat_read_retry else model.notice
         ?.takeUnless { it == R.string.eta_run_interrupted && model.hasInterruptedRun }
         ?.takeUnless { it == R.string.eta_chat_cancelled && model.telemetry?.outcome == EtaRunOutcome.Stopped && model.messages.any { row -> row.role == "user" } }
@@ -246,7 +245,7 @@ internal fun EtaChatScreen(
         }
         EtaConversationPanePanel(
             visible = paneOpen,
-            conversations = model.conversations,
+            readConversations = { model.conversations },
             selected = sessionId,
             canNavigate = canNavigate,
             canEditSettings = canEditSettings,

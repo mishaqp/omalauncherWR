@@ -1,6 +1,10 @@
 package dev.omalauncher.eta
 
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -11,6 +15,47 @@ class EtaChatDirectoryTest {
     private val sent = EtaConversationSummary("a", "Clock", "Previous reply", pinned = true)
     private val queued = EtaConversationSummary("a", "", "Adjust colours")
     private val other = EtaConversationSummary("b", "Weather", "Sunny")
+
+    @Test fun savingAPreviewDoesNotReadEitherIndexAgainOrReplaceTheChatTitle() = runBlocking {
+        var reads = 0
+        val directory = EtaChatDirectory({ reads++; listOf(sent, other) }, { reads++; emptyList() })
+        directory.refresh()
+        repeat(5) { n ->
+            directory.saveDraft { listOf(queued.copy(preview = "draft $n")) }.getOrThrow()
+            assertEquals("draft $n", directory.conversations.first().preview)
+            assertEquals(sent.title, directory.title(sent.id))
+        }
+        assertEquals(2, reads)
+        assertTrue(directory.saveDraft { throw IOException("save failed") }.isFailure)
+        assertEquals("draft 4", directory.conversations.first().preview)
+        directory.saveDraft { emptyList() }.getOrThrow()
+        assertEquals(listOf(sent, other), directory.conversations)
+    }
+
+    @Test fun aSlowRefreshCanPublishHistoryWithoutReplacingAMoreRecentDraft() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val directory = EtaChatDirectory({ listOf(sent) }, {
+            started.complete(Unit)
+            check(release.await(10, TimeUnit.SECONDS))
+            emptyList()
+        })
+        val reading = launch { directory.refresh() }
+        started.await()
+        try {
+            directory.saveDraft { listOf(queued) }.getOrThrow()
+            assertEquals("", directory.title(queued.id))
+        } finally {
+            release.countDown()
+        }
+        reading.join()
+        assertEquals(listOf(sent.copy(preview = queued.preview)), directory.conversations)
+        assertEquals(sent.title, directory.title(sent.id))
+        directory.showDraft("c", "Unsaved")
+        assertEquals("", directory.title("c"))
+        directory.showDraft("c", null)
+        assertEquals(null, directory.title("c"))
+    }
 
     @Test fun anExistingChatKeepsItsTitlePinAndOrderWhileItsDraftIsSearchable() = runBlocking {
         val directory = EtaChatDirectory({ listOf(sent, other) }, { listOf(queued) })

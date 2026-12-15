@@ -562,7 +562,7 @@ internal fun EtaModelPickerSheetContent(
 @Composable
 internal fun EtaConversationPanePanel(
     visible: Boolean,
-    conversations: List<EtaConversationSummary>,
+    readConversations: () -> List<EtaConversationSummary>,
     selected: String?,
     canNavigate: Boolean,
     canEditSettings: Boolean,
@@ -613,7 +613,6 @@ internal fun EtaConversationPanePanel(
         }
     }
     BackHandler(enabled = visible && archiveHit != null) { archiveHit = null }
-    val (pinned, recent) = remember(conversations) { conversations.partition(EtaConversationSummary::pinned) }
     val conversationsList = rememberLazyListState()
     val title = stringResource(R.string.eta_chat_title)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -650,6 +649,7 @@ internal fun EtaConversationPanePanel(
                 }
                 EtaField(query, { query = it.etaTextPrefix(ETA_HISTORY_QUERY_LIMIT) }, stringResource(R.string.eta_chat_search_history),
                     Modifier.padding(start = 12.dp, end = 12.dp, bottom = 5.dp), icon = EtaIcon.Search)
+                val conversations = readConversations()
                 if (needle.isNotEmpty()) {
                     val found = results
                     val summaries = buildList {
@@ -677,6 +677,7 @@ internal fun EtaConversationPanePanel(
                     }
                     return@Column
                 }
+                val (pinned, recent) = remember(conversations) { conversations.partition(EtaConversationSummary::pinned) }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f).selectableGroup(),
                     state = conversationsList,
