@@ -6,6 +6,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EtaMobileChatTest {
+    @Test fun aSecondSendActionLeavesRoomForProgressAndCanStillCollapseTheEditor() {
+        val narrow = etaComposerControls(296f, 1f, buttons = 4, resize = true, capture = false)
+        assertTrue(narrow.resizeInEditor)
+        assertFalse(narrow.capture)
+        assertTrue(narrow.compactStatus)
+        val middle = etaComposerControls(348f, 1f, buttons = 4, resize = true, capture = true)
+        assertFalse(middle.resizeInEditor)
+        assertFalse(middle.capture)
+        assertTrue(middle.compactStatus)
+        val largeText = etaComposerControls(348f, 1.5f, buttons = 4, resize = true, capture = false)
+        assertTrue(largeText.resizeInEditor)
+        val wide = etaComposerControls(536f, 1f, buttons = 4, resize = true, capture = true)
+        assertFalse(wide.resizeInEditor)
+        assertTrue(wide.capture)
+        assertFalse(wide.compactStatus)
+        assertFalse(etaComposerControls(296f, 1f, buttons = 3, resize = false, capture = false).resizeInEditor)
+    }
+
     @Test fun typical431DpControlsKeepTheirLabelsAndAllowLargerTextToUseIcons() {
         assertFalse(etaCompactChatControls(431f, 1f))
         assertTrue(etaCompactChatControls(320f, 1f))
