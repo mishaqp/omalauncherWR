@@ -57,6 +57,7 @@ import dev.omalauncher.net.openHttp
 import dev.omalauncher.net.pin
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.readUpTo
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Builtins
@@ -84,6 +85,7 @@ import dev.omalauncher.ui.home.AppHit
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.home.act
 import dev.omalauncher.ui.home.actionWords
+import dev.omalauncher.ui.home.linuxHits
 import dev.omalauncher.ui.home.kind
 import dev.omalauncher.ui.home.profileKind
 import dev.omalauncher.ui.LauncherStyle
@@ -536,7 +538,7 @@ class WidgetServices(
     private fun drawer(): Value {
         val apps = runtime.androidApps
         val hits =
-            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } +
+            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + linuxHits(runtime) +
                 apps.shortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { !it.work }.map { AppHit.Android(it) } +
                 apps.shortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { it.work }.map { AppHit.Android(it) }
         val voice = runtime.voice.canTalk
@@ -941,6 +943,7 @@ class WidgetServices(
         }
 
     private fun hitOf(key: String): AppHit? {
+        if (key == STORE_APP) return AppHit.Store(runtime.storeLabel)
         val apps = allApps(runtime)
         return apps.firstOrNull { it.key == key } ?: apps.firstOrNull { it.key == "a:$key" }
     }

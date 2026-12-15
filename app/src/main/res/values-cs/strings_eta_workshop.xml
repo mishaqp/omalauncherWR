@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Dílna OWL</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Hra</string>
+    <string name="eta_workshop_new">Nový projekt</string>
+    <string name="eta_workshop_prompt">Popište, co chcete vytvořit nebo změnit…</string>
+    <string name="eta_workshop_generate">Vytvořit koncept</string>
+    <string name="eta_workshop_preview">Vyzkoušet náhled</string>
+    <string name="eta_workshop_publish">Přidat do nabídky aplikací</string>
+    <string name="eta_workshop_update">Aktualizovat v nabídce aplikací</string>
+    <string name="eta_workshop_added">Uloženo do nabídky aplikací</string>
+    <string name="eta_workshop_checked">OWL %1$d · kontrola kompilátorem úspěšná</string>
+    <string name="eta_workshop_repair">Oprava po kontrole kompilátorem…</string>
+    <string name="eta_workshop_preview_note">Vyzkoušejte zde ovládání. Data z náhledu se neukládají.</string>
+    <string name="eta_workshop_projects">Projekty</string>
+    <string name="eta_workshop_attach_screenshot">Snímek obrazovky v chatu</string>
+    <string name="eta_workshop_attach_asset">Obrázek pro projekt</string>
+    <string name="eta_workshop_restore">Obnovit předchozí koncept</string>
+    <string name="eta_workshop_restore_note">Aplikace v nabídce se nezmění, dokud aktualizaci nepotvrdíte v náhledu.</string>
+    <string name="eta_workshop_restored">Předchozí koncept obnoven</string>
+    <string name="eta_workshop_edit_preview">Upravit z náhledu</string>
+    <string name="eta_workshop_edit_hint">Označte oblast ke změně nebo připojte celý náhled.</string>
+    <string name="eta_workshop_edit_attach">Připojit ke konceptu</string>
+</resources>

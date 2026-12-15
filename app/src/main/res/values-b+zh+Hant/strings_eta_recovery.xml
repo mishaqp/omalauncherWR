@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">各檔案的最新檢查結果</string>
+    <string name="eta_recovery_present">檔案存在 · 內容未經驗證</string>
+    <string name="eta_recovery_copy_path">複製路徑</string>
+    <string name="eta_recovery_recheck">重新檢查檔案</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Legutóbbi ellenőrzések fájlonként</string>
+    <string name="eta_recovery_present">A fájl létezik · a tartalma nincs ellenőrizve</string>
+    <string name="eta_recovery_copy_path">Elérési út másolása</string>
+    <string name="eta_recovery_recheck">Fájlok újbóli ellenőrzése</string>
+</resources>

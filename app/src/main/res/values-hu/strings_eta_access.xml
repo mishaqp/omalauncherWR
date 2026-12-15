@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">%1$s engedélyei</string>
+    <string name="eta_access_default">Alapértelmezett engedélyek</string>
+    <string name="eta_access_auto">Automatikus ellenőrzés</string>
+    <string name="eta_access_auto_detail">Az Eta automatikusan jóváhagyja a CLI egyszerű olvasási kéréseit. Más engedélyekről téged kérdez.</string>
+    <string name="eta_access_read">Csak olvasás</string>
+    <string name="eta_access_read_detail">A csevegés és a mellékletek elemzése parancsok futtatása és fájlok szerkesztése nélkül.</string>
+    <string name="eta_access_android">Android rendszergazdai hozzáférés · KernelSU</string>
+    <string name="eta_access_android_detail">Az ügynök újabb kérdés nélkül módosíthatja a rendszerbeállításokat és törölhet adatokat.</string>
+    <string name="eta_access_scope">Időtartam</string>
+    <string name="eta_access_task">Egy feladat</string>
+    <string name="eta_access_chat">A csevegés elhagyásáig</string>
+    <string name="eta_access_always">Mindig ebben a csevegésben</string>
+    <string name="eta_access_grant">Hozzáférés megadása</string>
+    <string name="eta_access_revoke">Hozzáférés visszavonása</string>
+    <string name="eta_access_stop">Leállítás és a hozzáférés visszavonása</string>
+    <string name="eta_access_warning">A módosítások visszafordíthatatlanok lehetnek. Ha az Etában visszavonod a hozzáférést, az OML rootjogosultsága megmarad a KernelSU-ban.</string>
+    <string name="eta_access_checking">A KernelSU és az Arch ellenőrzése…</string>
+    <string name="eta_access_check_failed">A KernelSU vagy a natív Arch nem érhető el. Ellenőrizd az OML rootjogosultságát, és indítsd el az Archot.</string>
+    <string name="eta_access_log">Engedélyelőzmények</string>
+    <string name="eta_access_granted">Megadva</string>
+    <string name="eta_access_started">A feladat elindult</string>
+    <string name="eta_access_tool">Eszköztevékenység</string>
+    <string name="eta_access_revoked">Visszavonva</string>
+    <string name="eta_access_denied">Elutasítva</string>
+    <string name="eta_access_finished">A feladat befejeződött</string>
+    <string name="eta_access_blocked">Ez a hozzáférési mód ennél az ügynöknél vagy munkamenetnél nem érhető el. Válassz más engedélyeket.</string>
+    <string name="eta_access_wait_turn">Egy feladat fut. Most kiválaszthatod az engedélyeket, majd a feladat befejezése vagy leállítása után megerősítheted őket.</string>
+    <string name="eta_access_once_hint">A feladat után visszaállnak az alapértelmezett engedélyek.</string>
+    <string name="eta_access_review">Engedélymódosítások megerősítése vagy elvetése</string>
+</resources>

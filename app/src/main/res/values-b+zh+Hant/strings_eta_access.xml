@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">%1$s 的權限</string>
+    <string name="eta_access_default">預設權限</string>
+    <string name="eta_access_auto">自動審核</string>
+    <string name="eta_access_auto_detail">Eta 會自動核准 CLI 的簡單讀取要求，其他權限要求則會請你確認。</string>
+    <string name="eta_access_read">唯讀</string>
+    <string name="eta_access_read_detail">僅分析聊天和附件，不執行指令，也不修改檔案。</string>
+    <string name="eta_access_android">Android root 權限 · KernelSU</string>
+    <string name="eta_access_android_detail">AI 代理可以變更系統設定及刪除資料，不會再次詢問。</string>
+    <string name="eta_access_scope">有效期</string>
+    <string name="eta_access_task">單次任務</string>
+    <string name="eta_access_chat">直到離開這個對話</string>
+    <string name="eta_access_always">在這個對話中一律允許</string>
+    <string name="eta_access_grant">授予權限</string>
+    <string name="eta_access_revoke">撤銷權限</string>
+    <string name="eta_access_stop">停止並撤銷權限</string>
+    <string name="eta_access_warning">變更可能無法復原。在 Eta 中撤銷權限後，OML 仍保有 KernelSU 的 root 權限。</string>
+    <string name="eta_access_checking">正在檢查 KernelSU 和 Arch…</string>
+    <string name="eta_access_check_failed">KernelSU 或原生 Arch 不可用。請檢查 OML 的 root 權限並啟動 Arch。</string>
+    <string name="eta_access_log">權限記錄</string>
+    <string name="eta_access_granted">已授權</string>
+    <string name="eta_access_started">任務已開始</string>
+    <string name="eta_access_tool">呼叫工具</string>
+    <string name="eta_access_revoked">已撤銷權限</string>
+    <string name="eta_access_denied">已拒絕存取</string>
+    <string name="eta_access_finished">任務已結束</string>
+    <string name="eta_access_blocked">這個 AI 代理或工作階段不支援此存取模式。請選擇其他權限。</string>
+    <string name="eta_access_wait_turn">任務正在執行。可先選擇權限，等任務完成或停止後再確認。</string>
+    <string name="eta_access_once_hint">本次任務結束後將恢復預設權限。</string>
+    <string name="eta_access_review">確認或取消權限變更</string>
+</resources>

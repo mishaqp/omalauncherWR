@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">สิทธิ์ของ %1$s</string>
+    <string name="eta_access_default">สิทธิ์เริ่มต้น</string>
+    <string name="eta_access_auto">ตรวจสอบอัตโนมัติ</string>
+    <string name="eta_access_auto_detail">Eta อนุมัติคำขออ่านข้อมูลแบบง่ายจาก CLI โดยอัตโนมัติ และจะถามคุณเมื่อขอสิทธิ์อื่น</string>
+    <string name="eta_access_read">อ่านอย่างเดียว</string>
+    <string name="eta_access_read_detail">วิเคราะห์แชตและไฟล์แนบโดยไม่เรียกใช้คำสั่งหรือแก้ไขไฟล์</string>
+    <string name="eta_access_android">สิทธิ์รูทใน Android · KernelSU</string>
+    <string name="eta_access_android_detail">เอเจนต์เปลี่ยนการตั้งค่าระบบและลบข้อมูลได้โดยไม่ต้องถามอีก</string>
+    <string name="eta_access_scope">ระยะเวลา</string>
+    <string name="eta_access_task">งานเดียว</string>
+    <string name="eta_access_chat">จนกว่าจะออกจากแชตนี้</string>
+    <string name="eta_access_always">ทุกครั้งในแชตนี้</string>
+    <string name="eta_access_grant">ให้สิทธิ์เข้าถึง</string>
+    <string name="eta_access_revoke">เพิกถอนสิทธิ์</string>
+    <string name="eta_access_stop">หยุดและเพิกถอนสิทธิ์</string>
+    <string name="eta_access_warning">การเปลี่ยนแปลงอาจย้อนกลับไม่ได้ การเพิกถอนสิทธิ์ใน Eta จะไม่เพิกถอนสิทธิ์รูทของ OML ใน KernelSU</string>
+    <string name="eta_access_checking">กำลังตรวจสอบ KernelSU และ Arch…</string>
+    <string name="eta_access_check_failed">KernelSU หรือ Arch แบบเนทีฟไม่พร้อมใช้งาน ตรวจสอบสิทธิ์รูทของ OML แล้วเริ่ม Arch</string>
+    <string name="eta_access_log">ประวัติสิทธิ์</string>
+    <string name="eta_access_granted">อนุญาตแล้ว</string>
+    <string name="eta_access_started">เริ่มงานแล้ว</string>
+    <string name="eta_access_tool">การใช้เครื่องมือ</string>
+    <string name="eta_access_revoked">เพิกถอนแล้ว</string>
+    <string name="eta_access_denied">ปฏิเสธแล้ว</string>
+    <string name="eta_access_finished">งานเสร็จแล้ว</string>
+    <string name="eta_access_blocked">โหมดการเข้าถึงนี้ใช้ไม่ได้กับเอเจนต์หรือเซสชันนี้ โปรดเลือกสิทธิ์อื่น</string>
+    <string name="eta_access_wait_turn">งานกำลังทำอยู่ เลือกสิทธิ์ได้ตอนนี้แล้วยืนยันเมื่องานเสร็จหรือเมื่อคุณหยุดงาน</string>
+    <string name="eta_access_once_hint">สิทธิ์จะกลับเป็นค่าเริ่มต้นเมื่องานนี้สิ้นสุด</string>
+    <string name="eta_access_review">ยืนยันหรือยกเลิกการเปลี่ยนสิทธิ์</string>
+</resources>

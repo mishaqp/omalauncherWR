@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">การวินิจฉัยงาน</string>
+    <string name="eta_diagnostics_logs">บันทึกการทำงานต่อเนื่อง</string>
+    <string name="eta_diagnostics_logs_detail">เก็บบันทึกการทำงาน %1$d ครั้งล่าสุดไว้ในเครื่องนี้ เมื่อปิดจะหยุดเพิ่มรายการใหม่และเก็บรายการเดิมไว้</string>
+    <string name="eta_diagnostics_include_logs">รวมบันทึกที่เก็บไว้ (%1$d)</string>
+    <string name="eta_diagnostics_privacy">ไฟล์ ZIP มีเวอร์ชัน สถานะ รหัสข้อผิดพลาด ข้อมูลเวลา หมวดหมู่เครื่องมือ และรหัสเซสชันแบบใช้นามแฝง ไม่มีข้อความ คำสั่ง หรือเส้นทางไฟล์</string>
+    <string name="eta_diagnostics_preview">ดูตัวอย่างเนื้อหา ZIP</string>
+    <string name="eta_diagnostics_empty">ยังไม่มีข้อมูลวินิจฉัยการทำงาน</string>
+    <string name="eta_diagnostics_share">แชร์ ZIP</string>
+    <string name="eta_diagnostics_read_failed">อ่านข้อมูลวินิจฉัยไม่ได้</string>
+    <string name="eta_diagnostics_write_failed">อัปเดตบันทึกการวินิจฉัยไม่ได้</string>
+    <string name="eta_diagnostics_share_failed">แชร์ไฟล์ ZIP การวินิจฉัยไม่ได้</string>
+</resources>

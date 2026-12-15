@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL-műhely</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Játék</string>
+    <string name="eta_workshop_new">Új projekt</string>
+    <string name="eta_workshop_prompt">Írd le, mit szeretnél készíteni vagy módosítani…</string>
+    <string name="eta_workshop_generate">Piszkozat készítése</string>
+    <string name="eta_workshop_preview">Előnézet kipróbálása</string>
+    <string name="eta_workshop_publish">Hozzáadás az alkalmazásmenühöz</string>
+    <string name="eta_workshop_update">Frissítés az alkalmazásmenüben</string>
+    <string name="eta_workshop_added">Mentve az alkalmazásmenübe</string>
+    <string name="eta_workshop_checked">OWL %1$d · a fordító ellenőrzése sikerült</string>
+    <string name="eta_workshop_repair">Javítás a fordító ellenőrzése után…</string>
+    <string name="eta_workshop_preview_note">Próbáld ki itt a vezérlőket. Az előnézet adatai nem lesznek mentve.</string>
+    <string name="eta_workshop_projects">Projektek</string>
+    <string name="eta_workshop_attach_screenshot">Képernyőkép a csevegésben</string>
+    <string name="eta_workshop_attach_asset">Kép a projekthez</string>
+    <string name="eta_workshop_restore">Előző piszkozat visszaállítása</string>
+    <string name="eta_workshop_restore_note">A menüben lévő alkalmazás csak akkor változik meg, ha az előnézetben megerősíted a frissítést.</string>
+    <string name="eta_workshop_restored">Előző piszkozat visszaállítva</string>
+    <string name="eta_workshop_edit_preview">Szerkesztés az előnézetből</string>
+    <string name="eta_workshop_edit_hint">Jelöld meg a módosítandó területet, vagy csatold a teljes előnézetet.</string>
+    <string name="eta_workshop_edit_attach">Csatolás a piszkozathoz</string>
+</resources>

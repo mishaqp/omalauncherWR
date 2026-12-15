@@ -49,13 +49,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -91,7 +88,7 @@ import dev.omalauncher.ui.keysRoot
 import dev.omalauncher.ui.settings.SetupScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.SharedWidgetScreen
-import dev.omalauncher.ui.wallpaperCrop
+import dev.omalauncher.ui.drawWallpaper
 
 @Composable
 fun LauncherRoot(
@@ -131,20 +128,13 @@ private fun DesktopScreen(
     if (!runtime.themes.liveWallpaperActive) {
         runtime.themes.wallpaper?.let { bmp ->
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                val src = wallpaperCrop(bmp.width, bmp.height, size.width.toInt(), size.height.toInt(), state.wallpaperOffset)
-                drawImage(
-                    bmp,
-                    srcOffset = IntOffset(src.left, src.top),
-                    srcSize = IntSize(src.width(), src.height()),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                    filterQuality = FilterQuality.Medium,
-                )
+                drawWallpaper(bmp, state.wallpaperOffset)
             }
         }
     }
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
-    val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
+    val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.backdrop }, { state.wallpaperOffset }) }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
         HomeScreen(runtime, state, Modifier.fillMaxSize())
     }
@@ -154,7 +144,8 @@ private fun DesktopScreen(
     LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
 
     fun launch(hit: AppHit) {
-        if (!hit.opensAnimated) {
+        val staysUntilCovered = hit is AppHit.Linux && runtime.opensBuiltInTerminal(hit.app)
+        if (!hit.opensAnimated && !staysUntilCovered) {
             state.query = ""
             state.closeNow()
         }
@@ -171,6 +162,7 @@ private fun DesktopScreen(
                         is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
                         is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
                         is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
+                        is AppHit.Store -> runtime.widgets.shortcuts.addStore(hit.label, state.currentPage)
                     }
                     state.close()
                 },
@@ -179,13 +171,14 @@ private fun DesktopScreen(
                     runtime.androidApps.openInfo(app)
                 },
                 uninstall = { app -> runtime.androidApps.uninstall(app) },
+                uninstallLinux = { app, removal -> state.uninstalling = app to removal },
                 remove = { shortcut ->
                     runtime.androidApps.remove(shortcut)
                     runtime.widgets.shortcuts.removeAndroidShortcut(shortcut)
                 },
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
-                    state.closeNow()
+                    if (!runtime.builtInTerminal) state.closeNow()
                     state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
                 },
                 voice = { spec ->
@@ -200,6 +193,7 @@ private fun DesktopScreen(
             )
         }
 
+    LaunchedEffect(state) { runtime.linuxWindowShown.collect { state.closeNow() } }
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.widgets.drawerPanel()
@@ -355,6 +349,12 @@ private fun ThemesOverlay(
             onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetCommand(it, path) } },
             onDismiss = { state.shared = null },
         )
+    }
+    state.uninstalling?.let { (app, removal) ->
+        UninstallLinuxDialog(app, removal, onDismiss = { state.uninstalling = null }) {
+            state.uninstalling = null
+            runtime.uninstall(app, removal)
+        }
     }
     state.sharing?.let { spec ->
         ShareWidgetScreen(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">ไฟล์บีบอัด</string>
+    <string name="eta_archive_open">เลือกไฟล์ ZIP, TAR หรือ TAR.GZ</string>
+    <string name="eta_archive_attach">แนบส่วนนี้</string>
+    <string name="eta_archive_done">ไม่มีรายการเพิ่มเติม</string>
+    <string name="eta_archive_changed">ไฟล์บีบอัดเปลี่ยนไป เลือกอีกครั้งเพื่อเริ่มใหม่</string>
+    <string name="eta_archive_skipped">ข้ามแล้ว · ไม่รองรับรายการนี้</string>
+    <string name="eta_archive_entry_large">ข้ามแล้ว · ข้อความยาวเกินกำหนด</string>
+    <string name="eta_archive_attach_failed">บันทึกส่วนนี้ในฉบับร่างไม่ได้</string>
+</resources>

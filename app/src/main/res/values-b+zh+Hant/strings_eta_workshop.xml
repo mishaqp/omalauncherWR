@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL 工作室</string>
+    <string name="eta_workshop_program">程式</string>
+    <string name="eta_workshop_game">遊戲</string>
+    <string name="eta_workshop_new">建立專案</string>
+    <string name="eta_workshop_prompt">描述想製作或修改的內容…</string>
+    <string name="eta_workshop_generate">產生草稿</string>
+    <string name="eta_workshop_preview">試用預覽</string>
+    <string name="eta_workshop_publish">新增至應用程式選單</string>
+    <string name="eta_workshop_update">更新選單中的應用程式</string>
+    <string name="eta_workshop_added">已儲存至應用程式選單</string>
+    <string name="eta_workshop_checked">OWL %1$d · 已通過編譯器檢查</string>
+    <string name="eta_workshop_repair">正在根據編譯檢查修正…</string>
+    <string name="eta_workshop_preview_note">在這裡試用控制元件。預覽資料不會儲存。</string>
+    <string name="eta_workshop_projects">專案</string>
+    <string name="eta_workshop_attach_screenshot">在聊天中附加截圖</string>
+    <string name="eta_workshop_attach_asset">向專案新增圖片</string>
+    <string name="eta_workshop_restore">還原上一份草稿</string>
+    <string name="eta_workshop_restore_note">在預覽中確認更新前，選單裡的應用程式不會變更。</string>
+    <string name="eta_workshop_restored">已還原上一份草稿</string>
+    <string name="eta_workshop_edit_preview">根據預覽修改</string>
+    <string name="eta_workshop_edit_hint">標記要修改的區域，或附加整個預覽。</string>
+    <string name="eta_workshop_edit_attach">附加到草稿</string>
+</resources>

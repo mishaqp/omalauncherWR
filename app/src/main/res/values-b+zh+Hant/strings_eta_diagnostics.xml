@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">任務診斷</string>
+    <string name="eta_diagnostics_logs">持續記錄執行記錄</string>
+    <string name="eta_diagnostics_logs_detail">在這部裝置上保留最近 %1$d 次執行記錄。關閉記錄功能後，系統會保留現有記錄並停止新增記錄。</string>
+    <string name="eta_diagnostics_include_logs">包含已儲存的記錄（%1$d 條）</string>
+    <string name="eta_diagnostics_privacy">ZIP 內含版本、狀態、錯誤代碼、執行時間、工具類別和化名工作階段識別碼，不含訊息、指令或檔案路徑。</string>
+    <string name="eta_diagnostics_preview">預覽 ZIP 內容</string>
+    <string name="eta_diagnostics_empty">還沒有執行診斷資料。</string>
+    <string name="eta_diagnostics_share">分享 ZIP</string>
+    <string name="eta_diagnostics_read_failed">無法讀取診斷資料。</string>
+    <string name="eta_diagnostics_write_failed">無法更新診斷記錄。</string>
+    <string name="eta_diagnostics_share_failed">無法分享診斷 ZIP。</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">เวิร์กช็อป OWL</string>
+    <string name="eta_workshop_program">โปรแกรม</string>
+    <string name="eta_workshop_game">เกม</string>
+    <string name="eta_workshop_new">โครงการใหม่</string>
+    <string name="eta_workshop_prompt">อธิบายสิ่งที่ต้องการสร้างหรือแก้ไข…</string>
+    <string name="eta_workshop_generate">สร้างฉบับร่าง</string>
+    <string name="eta_workshop_preview">ลองใช้ตัวอย่าง</string>
+    <string name="eta_workshop_publish">เพิ่มในเมนูแอป</string>
+    <string name="eta_workshop_update">อัปเดตในเมนูแอป</string>
+    <string name="eta_workshop_added">บันทึกในเมนูแอปแล้ว</string>
+    <string name="eta_workshop_checked">OWL %1$d · ผ่านการตรวจของคอมไพเลอร์</string>
+    <string name="eta_workshop_repair">กำลังแก้ไขหลังการตรวจของคอมไพเลอร์…</string>
+    <string name="eta_workshop_preview_note">ลองใช้ตัวควบคุมที่นี่ ข้อมูลในตัวอย่างจะไม่ถูกบันทึก</string>
+    <string name="eta_workshop_projects">โครงการ</string>
+    <string name="eta_workshop_attach_screenshot">ภาพหน้าจอในแชต</string>
+    <string name="eta_workshop_attach_asset">รูปภาพสำหรับโครงการ</string>
+    <string name="eta_workshop_restore">กู้คืนฉบับร่างก่อนหน้า</string>
+    <string name="eta_workshop_restore_note">แอปในเมนูจะไม่เปลี่ยนจนกว่าคุณจะยืนยันการอัปเดตในตัวอย่าง</string>
+    <string name="eta_workshop_restored">กู้คืนฉบับร่างก่อนหน้าแล้ว</string>
+    <string name="eta_workshop_edit_preview">แก้ไขจากตัวอย่าง</string>
+    <string name="eta_workshop_edit_hint">ทำเครื่องหมายบริเวณที่ต้องการแก้ไขหรือแนบตัวอย่างทั้งหมด</string>
+    <string name="eta_workshop_edit_attach">แนบในฉบับร่าง</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Diagnostika úloh</string>
+    <string name="eta_diagnostics_logs">Průběžné protokolování úloh</string>
+    <string name="eta_diagnostics_logs_detail">Uchovávat v tomto zařízení posledních %1$d spuštění. Vypnutím se zastaví nové záznamy, stávající zůstanou.</string>
+    <string name="eta_diagnostics_include_logs">Přidat uložené protokoly (%1$d)</string>
+    <string name="eta_diagnostics_privacy">ZIP obsahuje verze, stavy, chybové kódy, časové údaje, kategorie nástrojů a pseudonymní označení relace. Neobsahuje zprávy, příkazy ani cesty.</string>
+    <string name="eta_diagnostics_preview">Náhled obsahu ZIP</string>
+    <string name="eta_diagnostics_empty">Zatím nejsou k dispozici diagnostické údaje o spuštění.</string>
+    <string name="eta_diagnostics_share">Sdílet ZIP</string>
+    <string name="eta_diagnostics_read_failed">Diagnostické údaje nelze přečíst.</string>
+    <string name="eta_diagnostics_write_failed">Diagnostický protokol se nepodařilo aktualizovat.</string>
+    <string name="eta_diagnostics_share_failed">ZIP s diagnostikou se nepodařilo sdílet.</string>
+</resources>

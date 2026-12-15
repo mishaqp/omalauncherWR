@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">เซิร์ฟเวอร์กำหนดเอง (รองรับ OpenAI)</string>
+    <string name="eta_api_base_url">URL หลักของ API</string>
+    <string name="eta_api_base_hint">ใช้ที่อยู่ HTTPS ที่เชื่อถือได้ เช่น https://example.com/v1 หากเซิร์ฟเวอร์อยู่ในโทรศัพท์เครื่องนี้ ให้ลอง http://127.0.0.1:8080/v1 ไม่จำเป็นต้องใส่คีย์</string>
+    <string name="eta_api_bad_url">ตรวจสอบ URL ใช้ HTTPS หรือใช้ HTTP เฉพาะบนโทรศัพท์เครื่องนี้ อย่าใส่คีย์หรือพารามิเตอร์การค้นหา</string>
+    <string name="eta_api_load_models">โหลดโมเดล</string>
+    <string name="eta_api_loading_models">กำลังโหลดโมเดล…</string>
+    <string name="eta_api_no_models">เซิร์ฟเวอร์ไม่ส่งรายการโมเดลกลับมา คุณป้อนรหัสโมเดลเองได้</string>
+    <string name="eta_api_models_failed">โหลดรายการไม่ได้ ตรวจสอบ URL และการเชื่อมต่อ หรือป้อนรหัสโมเดลเอง</string>
+    <string name="eta_api_models_auth">ตรวจสอบคีย์ API และสิทธิ์เข้าถึงรายการโมเดล</string>
+    <string name="eta_api_models_limit">เซิร์ฟเวอร์จำกัดจำนวนคำขอ ลองใหม่ภายหลังหรือป้อนรหัสโมเดลเอง</string>
+    <string name="eta_api_saved_hosts">เซิร์ฟเวอร์ที่บันทึกไว้</string>
+    <string name="eta_api_forget_host">ลืมเซิร์ฟเวอร์นี้</string>
+    <string name="eta_api_no_progress">หยุดงานชั่วคราวเพราะหลายขั้นตอนไม่ได้ผลลัพธ์ใหม่ ตรวจสอบขั้นตอนล่าสุดก่อนทำต่อ</string>
+</resources>

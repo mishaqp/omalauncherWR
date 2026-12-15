@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Feladatdiagnosztika</string>
+    <string name="eta_diagnostics_logs">Folyamatos futásnaplózás</string>
+    <string name="eta_diagnostics_logs_detail">A legutóbbi %1$d futás tárolása az eszközön. Kikapcsoláskor nem készülnek új bejegyzések, a meglévők megmaradnak.</string>
+    <string name="eta_diagnostics_include_logs">Mentett naplók mellékelése (%1$d)</string>
+    <string name="eta_diagnostics_privacy">A ZIP verziókat, állapotokat, hibakódokat, időadatokat, eszközkategóriákat és álnevesített munkamenet-azonosítót tartalmaz. Üzenetek, parancsok és elérési utak nem kerülnek bele.</string>
+    <string name="eta_diagnostics_preview">A ZIP tartalmának előnézete</string>
+    <string name="eta_diagnostics_empty">Még nincs futási diagnosztika.</string>
+    <string name="eta_diagnostics_share">ZIP megosztása</string>
+    <string name="eta_diagnostics_read_failed">Nem sikerült beolvasni a diagnosztikai adatokat.</string>
+    <string name="eta_diagnostics_write_failed">Nem sikerült frissíteni a diagnosztikai naplót.</string>
+    <string name="eta_diagnostics_share_failed">Nem sikerült megosztani a diagnosztikai ZIP-fájlt.</string>
+</resources>

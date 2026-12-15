@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">加入佇列</string>
+    <string name="eta_queue_pending">佇列中的訊息</string>
+    <string name="eta_queue_edit">在輸入欄中編輯</string>
+    <string name="eta_queue_remove">從佇列中移除</string>
+    <string name="eta_queue_sending">正在傳送佇列中的訊息…</string>
+    <string name="eta_queue_review">檢查佇列訊息</string>
+    <string name="eta_queue_review_help">無法確認送達。重新傳送前請檢查對話。</string>
+    <string name="eta_queue_waiting_network">正在等待網路連線</string>
+    <string name="eta_queue_reconnect_help">網路恢復且此 Codex 對話開啟時，Owl 將傳送這則訊息。</string>
+    <string name="eta_queue_offline_full">已有一則訊息在排隊。這則訊息將保留在輸入欄中。</string>
+    <string name="eta_codex_wait_to_continue">重新連線網路後即可繼續。</string>
+</resources>

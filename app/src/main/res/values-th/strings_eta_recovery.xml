@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">ผลตรวจล่าสุดแยกตามไฟล์</string>
+    <string name="eta_recovery_present">มีไฟล์อยู่ · ยังไม่ตรวจสอบเนื้อหา</string>
+    <string name="eta_recovery_copy_path">คัดลอกเส้นทาง</string>
+    <string name="eta_recovery_recheck">ตรวจสอบไฟล์อีกครั้ง</string>
+</resources>

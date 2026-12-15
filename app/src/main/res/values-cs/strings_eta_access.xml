@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Oprávnění pro %1$s</string>
+    <string name="eta_access_default">Výchozí oprávnění</string>
+    <string name="eta_access_auto">Automatická kontrola</string>
+    <string name="eta_access_auto_detail">Eta automaticky schválí jednoduché požadavky CLI na čtení. Na ostatní oprávnění se vás zeptá.</string>
+    <string name="eta_access_read">Jen pro čtení</string>
+    <string name="eta_access_read_detail">Analyzovat chat a přílohy bez spouštění příkazů a úprav souborů.</string>
+    <string name="eta_access_android">Root v Androidu · KernelSU</string>
+    <string name="eta_access_android_detail">Agent může měnit nastavení systému a mazat data bez dalšího dotazu.</string>
+    <string name="eta_access_scope">Doba platnosti</string>
+    <string name="eta_access_task">Jedna úloha</string>
+    <string name="eta_access_chat">Do opuštění tohoto chatu</string>
+    <string name="eta_access_always">V tomto chatu vždy</string>
+    <string name="eta_access_grant">Povolit přístup</string>
+    <string name="eta_access_revoke">Odebrat přístup</string>
+    <string name="eta_access_stop">Zastavit a odebrat přístup</string>
+    <string name="eta_access_warning">Změny mohou být nevratné. Když odeberete přístup v aplikaci Eta, OML si v KernelSU ponechá přístup root.</string>
+    <string name="eta_access_checking">Kontrola KernelSU a Archu…</string>
+    <string name="eta_access_check_failed">KernelSU nebo nativní Arch není k dispozici. Zkontrolujte přístup root pro OML a spusťte Arch.</string>
+    <string name="eta_access_log">Historie oprávnění</string>
+    <string name="eta_access_granted">Povoleno</string>
+    <string name="eta_access_started">Úloha spuštěna</string>
+    <string name="eta_access_tool">Činnost nástrojů</string>
+    <string name="eta_access_revoked">Odebráno</string>
+    <string name="eta_access_denied">Zamítnuto</string>
+    <string name="eta_access_finished">Úloha dokončena</string>
+    <string name="eta_access_blocked">Tento režim přístupu není pro daného agenta nebo relaci dostupný. Vyberte jiná oprávnění.</string>
+    <string name="eta_access_wait_turn">Probíhá úloha. Oprávnění můžete vybrat teď a potvrdit je po dokončení nebo zastavení úlohy.</string>
+    <string name="eta_access_once_hint">Po této úloze se obnoví výchozí oprávnění.</string>
+    <string name="eta_access_review">Potvrdit nebo zrušit změny oprávnění</string>
+</resources>

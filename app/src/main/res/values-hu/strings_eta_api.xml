@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Egyéni szerver (OpenAI-kompatibilis)</string>
+    <string name="eta_api_base_url">Az API alap-URL-je</string>
+    <string name="eta_api_base_hint">Adj meg megbízható HTTPS-címet, például https://example.com/v1. Ha a szerver ezen a telefonon fut, próbáld a http://127.0.0.1:8080/v1 címet. A kulcs nem kötelező.</string>
+    <string name="eta_api_bad_url">Ellenőrizd az URL-t. Használj HTTPS-t, ezen a telefonon HTTP-t is használhatsz. Hagyd ki a kulcsokat és a lekérdezési paramétereket.</string>
+    <string name="eta_api_load_models">Modellek betöltése</string>
+    <string name="eta_api_loading_models">Modellek betöltése…</string>
+    <string name="eta_api_no_models">A szerver nem adott vissza modelleket. Kézzel is megadhatod a modellazonosítót.</string>
+    <string name="eta_api_models_failed">Nem sikerült betölteni a listát. Ellenőrizd az URL-t és a kapcsolatot, vagy add meg kézzel a modellazonosítót.</string>
+    <string name="eta_api_models_auth">Ellenőrizd az API-kulcsot és a modellistához való hozzáférést.</string>
+    <string name="eta_api_models_limit">A szerver korlátozza a kérések számát. Próbáld újra később, vagy add meg kézzel a modellazonosítót.</string>
+    <string name="eta_api_saved_hosts">Mentett szerverek</string>
+    <string name="eta_api_forget_host">Szerver elfelejtése</string>
+    <string name="eta_api_no_progress">A feladat szünetel, mert több lépés sem hozott új eredményt. Folytatás előtt ellenőrizd az utolsó lépést.</string>
+</resources>

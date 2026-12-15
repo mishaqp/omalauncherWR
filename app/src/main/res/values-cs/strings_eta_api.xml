@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Vlastní server (kompatibilní s OpenAI)</string>
+    <string name="eta_api_base_url">Základní adresa URL API</string>
+    <string name="eta_api_base_hint">Použijte důvěryhodnou adresu HTTPS, třeba https://example.com/v1. Pro server v tomto telefonu zkuste http://127.0.0.1:8080/v1. Klíč není povinný.</string>
+    <string name="eta_api_bad_url">Zkontrolujte adresu URL. Použijte HTTPS, na tomto telefonu lze i HTTP. Vynechte klíče a parametry dotazu.</string>
+    <string name="eta_api_load_models">Načíst modely</string>
+    <string name="eta_api_loading_models">Načítání modelů…</string>
+    <string name="eta_api_no_models">Server nevrátil žádné modely. ID modelu můžete zadat ručně.</string>
+    <string name="eta_api_models_failed">Seznam se nepodařilo načíst. Zkontrolujte adresu URL a připojení nebo zadejte ID modelu ručně.</string>
+    <string name="eta_api_models_auth">Zkontrolujte klíč API a přístup k seznamu modelů.</string>
+    <string name="eta_api_models_limit">Server omezuje počet požadavků. Zkuste to později nebo zadejte ID modelu ručně.</string>
+    <string name="eta_api_saved_hosts">Uložené servery</string>
+    <string name="eta_api_forget_host">Zapomenout tento server</string>
+    <string name="eta_api_no_progress">Úloha pozastavena, několik kroků nepřineslo nic nového. Než budete pokračovat, zkontrolujte poslední krok.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Poslední kontroly podle souboru</string>
+    <string name="eta_recovery_present">Soubor existuje · obsah neověřen</string>
+    <string name="eta_recovery_copy_path">Kopírovat cestu</string>
+    <string name="eta_recovery_recheck">Znovu zkontrolovat soubory</string>
+</resources>

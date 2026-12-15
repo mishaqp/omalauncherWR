@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Sorba állítás</string>
+    <string name="eta_queue_pending">Sorban álló üzenet</string>
+    <string name="eta_queue_edit">Szerkesztés az üzenetmezőben</string>
+    <string name="eta_queue_remove">Eltávolítás a sorból</string>
+    <string name="eta_queue_sending">Sorban álló üzenet küldése…</string>
+    <string name="eta_queue_review">Sorban álló üzenet ellenőrzése</string>
+    <string name="eta_queue_review_help">Nem sikerült megerősíteni a kézbesítést. Az üzenet újraküldése előtt ellenőrizd a beszélgetést.</string>
+    <string name="eta_queue_waiting_network">Várakozás a hálózatra</string>
+    <string name="eta_queue_reconnect_help">Az Owl akkor küldi el az üzenetet, amikor helyreáll a hálózat, és ez a Codex-csevegés nyitva van.</string>
+    <string name="eta_queue_offline_full">Már van sorban álló üzeneted. Ez az üzenet a beviteli mezőben marad.</string>
+    <string name="eta_codex_wait_to_continue">A folytatáshoz csatlakozz újra a hálózathoz.</string>
+</resources>

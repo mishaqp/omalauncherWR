@@ -104,6 +104,7 @@
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">sek.</string>
     <string name="home_clear_text">wyczyść</string>
+    <string name="home_create_wallpaper">tapeta</string>
     <string name="home_diagnose_with_oml">diagnozuj w OML</string>
     <string name="home_widget_ai">AI</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">เพิ่มในคิว</string>
+    <string name="eta_queue_pending">ข้อความในคิว</string>
+    <string name="eta_queue_edit">แก้ไขในช่องพิมพ์ข้อความ</string>
+    <string name="eta_queue_remove">นำออกจากคิว</string>
+    <string name="eta_queue_sending">กำลังส่งข้อความในคิว…</string>
+    <string name="eta_queue_review">ตรวจสอบข้อความในคิว</string>
+    <string name="eta_queue_review_help">ยืนยันการส่งไม่ได้ ตรวจสอบการสนทนาก่อนส่งข้อความนี้อีกครั้ง</string>
+    <string name="eta_queue_waiting_network">กำลังรอเครือข่าย</string>
+    <string name="eta_queue_reconnect_help">Owl จะส่งข้อความนี้เมื่อเครือข่ายกลับมาและแชต Codex นี้เปิดอยู่</string>
+    <string name="eta_queue_offline_full">มีข้อความในคิวแล้ว ข้อความนี้จะยังอยู่ในช่องพิมพ์</string>
+    <string name="eta_codex_wait_to_continue">เชื่อมต่อเครือข่ายอีกครั้งเพื่อทำต่อ</string>
+</resources>

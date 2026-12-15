@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archívumok</string>
+    <string name="eta_archive_open">Válassz ZIP-, TAR- vagy TAR.GZ-fájlt</string>
+    <string name="eta_archive_attach">Rész csatolása</string>
+    <string name="eta_archive_done">Nincs több bejegyzés</string>
+    <string name="eta_archive_changed">Az archívum megváltozott. Válaszd ki újra az újrakezdéshez.</string>
+    <string name="eta_archive_skipped">Kihagyva · nem támogatott bejegyzés</string>
+    <string name="eta_archive_entry_large">Kihagyva · túl hosszú szöveg</string>
+    <string name="eta_archive_attach_failed">Ezt a részt nem sikerült a piszkozatba menteni.</string>
+</resources>

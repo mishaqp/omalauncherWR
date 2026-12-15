@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archivy</string>
+    <string name="eta_archive_open">Vyberte soubor ZIP, TAR nebo TAR.GZ</string>
+    <string name="eta_archive_attach">Připojit tuto část</string>
+    <string name="eta_archive_done">Žádné další položky</string>
+    <string name="eta_archive_changed">Archiv se změnil. Chcete-li začít znovu, vyberte jej znovu.</string>
+    <string name="eta_archive_skipped">Přeskočeno · nepodporovaná položka</string>
+    <string name="eta_archive_entry_large">Přeskočeno · příliš dlouhý text</string>
+    <string name="eta_archive_attach_failed">Tuto část se nepodařilo uložit do konceptu.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Přidat do fronty</string>
+    <string name="eta_queue_pending">Zpráva ve frontě</string>
+    <string name="eta_queue_edit">Upravit v poli zprávy</string>
+    <string name="eta_queue_remove">Odebrat z fronty</string>
+    <string name="eta_queue_sending">Odesílání zprávy z fronty…</string>
+    <string name="eta_queue_review">Zkontrolovat zprávu ve frontě</string>
+    <string name="eta_queue_review_help">Doručení nelze ověřit. Než zprávu znovu odešlete, zkontrolujte konverzaci.</string>
+    <string name="eta_queue_waiting_network">Čekání na síť</string>
+    <string name="eta_queue_reconnect_help">Owl odešle zprávu, až bude síť opět dostupná a tento chat s Codexem bude otevřený.</string>
+    <string name="eta_queue_offline_full">Ve frontě už máte zprávu. Tato zůstane v poli zprávy.</string>
+    <string name="eta_codex_wait_to_continue">Pro pokračování se znovu připojte k síti.</string>
+</resources>

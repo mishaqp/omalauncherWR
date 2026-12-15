@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">自訂伺服器（相容 OpenAI）</string>
+    <string name="eta_api_base_url">API 基本網址</string>
+    <string name="eta_api_base_hint">請輸入可信任的 HTTPS 網址，例如 https://example.com/v1。若伺服器在本機執行，可嘗試 http://127.0.0.1:8080/v1。金鑰可選。</string>
+    <string name="eta_api_bad_url">請檢查網址。請使用 HTTPS，本機伺服器也可使用 HTTP。請勿在網址中加入金鑰或查詢參數。</string>
+    <string name="eta_api_load_models">載入模型</string>
+    <string name="eta_api_loading_models">正在載入模型…</string>
+    <string name="eta_api_no_models">伺服器未傳回任何模型。你可以手動輸入模型 ID。</string>
+    <string name="eta_api_models_failed">無法載入清單。請檢查 URL 和網路連線，或手動輸入模型 ID。</string>
+    <string name="eta_api_models_auth">請檢查 API 金鑰和模型清單的存取權限。</string>
+    <string name="eta_api_models_limit">伺服器已限制請求頻率。請稍後重試或手動輸入模型 ID。</string>
+    <string name="eta_api_saved_hosts">已儲存的伺服器</string>
+    <string name="eta_api_forget_host">忘記此伺服器</string>
+    <string name="eta_api_no_progress">任務已暫停。連續多個步驟未產生新結果，請檢查最後一步再繼續。</string>
+</resources>

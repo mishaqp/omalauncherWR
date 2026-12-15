@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">壓縮檔</string>
+    <string name="eta_archive_open">選擇 ZIP、TAR 或 TAR.GZ 檔案</string>
+    <string name="eta_archive_attach">附加此部分</string>
+    <string name="eta_archive_done">沒有更多項目</string>
+    <string name="eta_archive_changed">壓縮檔已變更。請重新選擇，從頭開始。</string>
+    <string name="eta_archive_skipped">已略過 · 不支援的項目</string>
+    <string name="eta_archive_entry_large">已略過 · 文字超出大小限制</string>
+    <string name="eta_archive_attach_failed">無法將此部分儲存到草稿。</string>
+</resources>
