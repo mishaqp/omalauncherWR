@@ -96,6 +96,7 @@ internal class EtaLocalCodexProtocol(
     private var finalItem: String? = null
     private var lastItem: String? = null
     private var textSize = 0
+    private var textIdSize = 0
     private var readback: EtaCodexReadback? = null
     private var compactionOnly = false
     private var compactionItemId: String? = null
@@ -152,6 +153,7 @@ internal class EtaLocalCodexProtocol(
         finalItem = null
         lastItem = null
         textSize = 0
+        textIdSize = 0
         state = State.Ready
         return EtaLocalCodexEvent.Ready(thread, options.model)
     }
@@ -783,7 +785,10 @@ internal class EtaLocalCodexProtocol(
     private fun agentText(id: String, text: String, complete: Boolean): List<EtaLocalCodexEvent> {
         if (text.isEmpty()) return emptyList()
         val previous = texts[id]
-        if (previous == null && texts.size >= 128) return limit()
+        if (previous == null) {
+            textIdSize += id.length
+            if (textIdSize > ETA_CONSOLE_ANSWER_LIMIT) return limit()
+        }
         val prior = previous?.length ?: 0
         val separators = if (previous == null) texts.size else texts.size - 1
         val outside = textSize - if (complete) prior else 0

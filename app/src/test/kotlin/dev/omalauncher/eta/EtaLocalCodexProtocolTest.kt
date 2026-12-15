@@ -451,6 +451,35 @@ class EtaLocalCodexProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Interrupted), finished("interrupted"))
     }
 
+    @Test fun hundredsOfShortProgressMessagesStillLeaveRoomForTheFinalAnswer() {
+        running()
+        val items = JSONArray()
+        repeat(400) { i ->
+            val id = "step-$i"
+            val body = "Working on $i."
+            val item = obj("id" to id, "type" to "agentMessage", "phase" to "commentary", "text" to body)
+            items.put(item)
+            val prefix = if (i == 0) "" else "\n\n"
+            assertEquals(listOf(EtaLocalCodexEvent.Text(prefix + body)), delta(body, id))
+            assertTrue(read("item/completed", scoped("item" to item)).isEmpty())
+        }
+        items.put(obj("id" to "answer", "type" to "agentMessage", "phase" to "final_answer", "text" to "Ready."))
+        val completed = obj("id" to turn, "status" to "completed", "items" to items)
+        assertEquals(listOf(EtaLocalCodexEvent.Text("\n\nReady."), EtaLocalCodexEvent.Done("Ready.")),
+            read("turn/completed", obj("threadId" to thread, "turn" to completed)))
+        assertTrue(wire.none { it.optString("method") == "turn/interrupt" })
+    }
+
+    @Test fun oversizedMessageIdentifiersStayBoundedWithoutDroppingThePartialReply() {
+        running()
+        val progress = (0 until 1024).map { "step $it" }
+        progress.forEachIndexed { index, text ->
+            assertTrue(delta(text, index.toString().padStart(256, '0')).single() is EtaLocalCodexEvent.Text)
+        }
+        assertEquals(listOf(EtaLocalCodexEvent.Limited(ETA_CONSOLE_OUTPUT_LIMIT, progress.joinToString("\n\n"))),
+            delta("more", "next"))
+    }
+
     @Test fun contentOverTheAnswerLimitKeepsPartialTextAndCanInterruptTheActiveTurn() {
         running()
         val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 3)
