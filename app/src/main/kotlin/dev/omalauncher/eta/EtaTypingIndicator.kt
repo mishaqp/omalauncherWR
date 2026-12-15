@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import dev.omalauncher.ui.Palette
 
 @Composable
 internal fun EtaTypingIndicator(modifier: Modifier = Modifier) {
@@ -33,7 +31,7 @@ internal fun EtaTypingIndicator(modifier: Modifier = Modifier) {
     ) {
         repeat(3) { index ->
             val delay = index * 150
-            val alpha by infiniteTransition.animateFloat(
+            val opacity = infiniteTransition.animateFloat(
                 initialValue = 0.3f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -42,7 +40,7 @@ internal fun EtaTypingIndicator(modifier: Modifier = Modifier) {
                 ),
                 label = "alpha",
             )
-            Box(Modifier.size(6.dp).graphicsLayer(alpha = alpha).background(Palette.accent, CircleShape))
+            Box(Modifier.size(6.dp).graphicsLayer { alpha = opacity.value }.background(etaUi.accent, CircleShape))
         }
     }
 }

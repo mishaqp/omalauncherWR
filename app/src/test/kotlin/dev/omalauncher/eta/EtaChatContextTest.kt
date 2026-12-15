@@ -13,6 +13,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaChatContextTest {
+    @Test fun attachingAReferenceOnlyNeedsTheLatestUserInTheActiveContext() {
+        val original = EtaMessage("user", "Photo", attachmentNames = listOf("photo.png"))
+        val question = EtaMessage("user", "Yes", liveClarification = true)
+        val answer = EtaMessage("assistant", "Done")
+        val history = object : AbstractList<EtaMessage>() {
+            override val size = 100_000
+            override fun get(index: Int): EtaMessage = when (index) {
+                size - 1 -> answer
+                size - 2 -> question
+                size - 3 -> original
+                else -> error("Looked beyond the latest request")
+            }
+        }
+        assertSame(original, etaLatestReferenceUser(history))
+        assertNull(etaLatestReferenceUser(emptyList()))
+        for (brief in listOf("Summary", "")) {
+            val before = listOf(original, EtaMessage(ETA_CONTEXT_BRIEF_ROLE, brief), question, answer)
+            assertNull(etaLatestReferenceUser(before))
+            assertSame(original, etaLatestReferenceUser(before + original))
+        }
+    }
+
     @Test fun automaticCompactionNeedsFreshHighUsageAndAnIdleCompletedChat() {
         fun EtaCodexContext.shouldStart(fresh: Boolean = true, idle: Boolean = true, visible: Boolean = true,
             pending: Boolean = false, outcome: EtaRunOutcome = EtaRunOutcome.Completed) =

@@ -29,6 +29,10 @@ internal data class EtaCodexContext(val percent: Int? = null, val attempted: Boo
 
 internal data class EtaContextWindow(val brief: String?, val rows: List<EtaMessage>)
 
+internal fun etaLatestReferenceUser(rows: List<EtaMessage>): EtaMessage? =
+    rows.lastOrNull { it.role == ETA_CONTEXT_BRIEF_ROLE || (it.role == "user" && !it.liveClarification) }
+        ?.takeIf { it.role == "user" }
+
 internal fun etaContextWindow(rows: List<EtaMessage>): EtaContextWindow {
     val boundary = rows.indexOfLast { it.role == ETA_CONTEXT_BRIEF_ROLE }
     if (boundary < 0) return EtaContextWindow(null, rows)

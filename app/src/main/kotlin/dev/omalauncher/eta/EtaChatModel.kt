@@ -263,6 +263,8 @@ internal class EtaChatModel(
     private var checkpointImages by mutableStateOf<List<EtaAttachment.Image>>(emptyList())
     var streamed by mutableStateOf("")
         private set
+    val hasStream by derivedStateOf(structuralEqualityPolicy()) { streamed.isNotEmpty() }
+    val streamHasContent by derivedStateOf(structuralEqualityPolicy()) { streamed.isNotBlank() }
     var draft by mutableStateOf("")
         private set
     var quote by mutableStateOf<EtaQuote?>(null)
@@ -332,7 +334,7 @@ internal class EtaChatModel(
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()
     val willReuseReference get() = canUseReference && if (hasInterruptedRun && (draft.isBlank() || etaReferenceContinuation(draft))) {
         referenceOverride ?: etaCheckpointReference(transcript, referenceImages)
-    } else etaShouldReuseImage(draft, etaContextWindow(transcript).rows.lastOrNull { it.role == "user" && !it.liveClarification },
+    } else etaShouldReuseImage(draft, etaLatestReferenceUser(transcript),
         referenceImages, referenceOverride)
 
     private data class Opened(

@@ -86,7 +86,7 @@ internal fun EtaAgentChatInputBar(
         ?.takeIf { it.outcome == null } else null
     val waiting = model.localApproval != null
     val status = if (model.running) {
-        etaLiveWorkStatus(plan, run, model.cards, waiting, model.streamed.isNotBlank(), model.consoleAgent).text()
+        etaLiveWorkStatus(plan, run, model.cards, waiting, model.streamHasContent, model.consoleAgent).text()
     } else null
     val showReport = status != null && detailsExpanded
     val usage = model.codexContext.percent?.takeIf { showReport || it >= 70 }

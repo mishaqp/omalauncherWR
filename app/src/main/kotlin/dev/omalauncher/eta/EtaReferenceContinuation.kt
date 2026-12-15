@@ -39,8 +39,9 @@ internal fun etaShouldReuseImage(
 ): Boolean {
     if (reference.isEmpty()) return false
     explicit?.let { return it }
-    if (etaRequestsSavedImage(prompt)) return true
-    return etaReferenceContinuation(prompt) && reference.all { it.name in previousUser?.attachmentNames.orEmpty() }
+    val cue = normalizedCue(prompt)
+    if (imageInstruction.matches(cue)) return true
+    return bareContinuation.matches(cue) && reference.all { it.name in previousUser?.attachmentNames.orEmpty() }
 }
 
 internal fun etaConfirmHomeContinuation(history: List<EtaMessage>, prompt: String, hasImage: Boolean): Boolean {

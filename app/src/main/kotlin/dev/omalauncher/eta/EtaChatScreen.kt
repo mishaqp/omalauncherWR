@@ -96,7 +96,7 @@ internal fun EtaChatScreen(
         { workPanel = EtaWorkPanel.Recovery }
     } else null
     val startScreen = model.activeConversationId == null && model.messages.isEmpty() && !model.running &&
-        model.streamed.isEmpty() && model.cards.isEmpty() && model.telemetry == null
+        !model.hasStream && model.cards.isEmpty() && model.telemetry == null
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val openModels = {

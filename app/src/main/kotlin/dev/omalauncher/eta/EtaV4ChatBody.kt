@@ -70,7 +70,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         }
     }
     val rows = remember(visibleMessages) { etaTimelineRows(visibleMessages) }
-    val activeRequest = visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification }
+    val activeRequest = remember(visibleMessages) { visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification } }
     val run = model.telemetry
     val approval = model.localApproval
     val questionForm = model.questionForm
@@ -97,7 +97,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         followBottom = viewport.followAfterScroll(followBottom, scrolling, state.canScrollForward) &&
             searchHighlight == null && quoteHighlight == null
     }
-    val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
+    val latestImageRow = remember(visibleMessages) {
+        visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
+    }
     val conversationId = model.activeConversationId
     val chatFiles = etaChatFiles(model)
     var reading by remember(model.sessionId, model.historyTarget) { mutableStateOf<EtaArtifact?>(null) }
@@ -151,7 +153,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                 val detailsRow = reportRows[index] ?: row.takeUnless { index in relocatedRequests }
                 val journals = detailsRow?.journalIndices.orEmpty()
                 val found = searchHighlight?.takeIf { it.first == index || it.first in journals }
-                val archivedCards = journals.flatMap { visibleMessages[it].journal }
+                val archivedCards = remember(journals, visibleMessages) { journals.flatMap { visibleMessages[it].journal } }
                 val focusedTool = found?.let { (hitIndex, hit) ->
                     hit.toolIndex?.let { tool ->
                         journals.takeWhile { it != hitIndex }.sumOf { visibleMessages[it].journal.size } + tool
@@ -251,7 +253,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     }
                 }
             }
-            if (model.streamed.isNotEmpty()) item { EtaTimelineMessage(EtaMessage("assistant", model.streamed)) }
+            if (model.hasStream) item(key = "live-answer") { EtaTimelineMessage(EtaMessage("assistant", model.streamed)) }
             if (approval != null) item(key = "approval-${approval.id}") {
                 if (approval.question != null) {
                     EtaQuestionCard(approval, questionForm, model.credentials) { model.answerLocalQuestion(approval, it) }
