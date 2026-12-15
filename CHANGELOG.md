@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.50 (versionCode 183)
+
+- Keep long Codex tasks running past 128 progress messages. If the last notification goes missing, check the saved result for that turn without repeating the task.
+- Handle fragmented API replies and return control to the chat promptly when you stop a stalled request.
+- Keep typing and scrolling responsive during replies and make task controls easier to use on small screens.
+- Search models by several words, reuse recent model lists and find attachments beyond the first 300 files in an Arch folder.
+
 ## 1.21.0-oml.49 (versionCode 182)
 
 - Update the launcher to the official 1.21.0 release with animated wallpapers and faster terminal startup.
