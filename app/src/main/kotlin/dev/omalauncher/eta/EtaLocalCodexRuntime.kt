@@ -291,7 +291,9 @@ internal class EtaLocalCodexRuntime(
         return try {
             request()
         } catch (failure: EtaLocalCodexFailure) {
-            val key = failure.readback ?: throw failure
+            val key = failure.readback?.takeUnless { noTools } ?: throw failure
+            currentCoroutineContext().ensureActive()
+            onEvent(EtaLocalCodexEvent.CheckingReply)
             val saved = if (failure.reason == "turn_timeout") {
                 withTimeoutOrNull(3_000) { readSavedReply(conversationId, folder, key) }
             } else readSavedReply(conversationId, folder, key)
@@ -641,12 +643,11 @@ internal class EtaLocalCodexRuntime(
         var control = steering
         var pendingReceipt: String? = null
         var lastProgress = started
-        suspend fun disconnected(reason: String): EtaLocalCodexFailure {
+        fun disconnected(reason: String): EtaLocalCodexFailure {
             val key = if (!visualOnly && pendingReceipt == null && awaitingApproval.isEmpty() &&
                 reason in setOf("process_exited", "io_failed", "write_failed", "turn_timeout")) {
                 (protocol as? EtaLocalCodexProtocol)?.interruptedTurn()
             } else null
-            if (key != null) withContext(caller) { onEvent(EtaLocalCodexEvent.CheckingReply) }
             return EtaLocalCodexFailure(reason, readback = key)
         }
         fun startReady() {

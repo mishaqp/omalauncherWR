@@ -451,6 +451,50 @@ class EtaLocalCodexProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Interrupted), finished("interrupted"))
     }
 
+    @Test fun aTerminalStartAcknowledgementDoesNotWaitForAnotherCompletion() {
+        ready()
+        link.turn("hello", emptyList())
+        val final = obj("id" to "answer", "type" to "agentMessage", "phase" to "final_answer", "text" to "OK")
+        val response = obj("turn" to obj("id" to turn, "status" to "completed", "items" to JSONArray().put(final)))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.Text("OK"),
+            EtaLocalCodexEvent.Done("OK")), reply(wire.last().get("id"), response))
+        assertTrue(finished("completed").isEmpty())
+    }
+
+    @Test fun anEarlyCompletionAndTheAcknowledgementCanOnlyFinishOnce() {
+        ready()
+        link.turn("hello", emptyList())
+        val start = wire.last().getInt("id")
+        assertTrue(delta("Done").isEmpty())
+        assertTrue(finished("completed").isEmpty())
+        val events = reply(start, obj("turn" to obj("id" to turn, "status" to "completed")))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Done")), events.filterIsInstance<EtaLocalCodexEvent.Done>())
+    }
+
+    @Test fun closingAnotherThreadDoesNotStopAnActiveRequest() {
+        running()
+        assertTrue(read("thread/closed", obj("threadId" to "unrelated")).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Text("Hello")), delta("Hello"))
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Hello")), finished("completed"))
+    }
+
+    @Test fun losingAThreadWhileWaitingForApprovalDoesNotTreatTheOperationAsCompleted() {
+        running()
+        val approval = read("item/commandExecution/requestApproval", scoped("itemId" to "pending", "command" to "pwd"), 99)
+        assertTrue(approval.single() is EtaLocalCodexEvent.Approval)
+        val lost = assertThrows(EtaLocalCodexFailure::class.java) { read("thread/closed", obj("threadId" to thread)) }
+        assertNull(lost.readback)
+        assertTrue(finished("completed").isEmpty())
+    }
+
+    @Test fun anInterruptedStartAcknowledgementCannotBecomeASuccessfulAnswer() {
+        ready()
+        link.turn("hello", emptyList())
+        val response = obj("turn" to obj("id" to turn, "status" to "interrupted"))
+        assertEquals(EtaLocalCodexEvent.Interrupted, reply(wire.last().get("id"), response).last())
+        assertTrue(finished("completed").isEmpty())
+    }
+
     @Test fun hundredsOfShortProgressMessagesStillLeaveRoomForTheFinalAnswer() {
         running()
         val items = JSONArray()

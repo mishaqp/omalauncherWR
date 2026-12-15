@@ -419,6 +419,13 @@ internal class EtaLocalCodexProtocol(
         }
         val params = message.optJSONObject("params") ?: JSONObject()
         val rpc = message.opt("id")?.takeIf { it is Int || it is Long || it is String && it.length <= 256 }
+        if (method == "thread/closed" && !message.has("id") && thread.isNotEmpty() && params.opt("threadId") == thread) {
+            reusable = false
+            if (state == State.Ended) return emptyList()
+            val key = interruptedTurn()
+            state = State.Ended
+            throw EtaLocalCodexFailure("io_failed", readback = key)
+        }
         if (method == "serverRequest/resolved") {
             val resolved = params.opt("requestId")
             if (params.opt("threadId") == thread && resolved != null) {
@@ -580,8 +587,15 @@ internal class EtaLocalCodexProtocol(
                 val saved = early.toList()
                 early.clear()
                 earlyReasoningTurns.clear()
-                listOf(EtaLocalCodexEvent.TurnAccepted) +
-                    saved.flatMap { event(it.getString("method"), it.getJSONObject("params"), it.opt("id")) }
+                buildList {
+                    add(EtaLocalCodexEvent.TurnAccepted)
+                    for (message in saved) {
+                        addAll(event(message.getString("method"), message.getJSONObject("params"), message.opt("id")))
+                    }
+                    if (state == State.Running && turn.opt("status") in setOf("completed", "failed", "interrupted")) {
+                        addAll(complete(turn))
+                    }
+                }
             }
         }
         "model/list" -> if (failure != null && (optionsOnly || configured != null)) fail("options_unavailable", failure) else catalogue(result)

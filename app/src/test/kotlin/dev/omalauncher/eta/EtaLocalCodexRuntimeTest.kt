@@ -36,6 +36,43 @@ class EtaLocalCodexRuntimeTest {
     ) = run(chat, null, cwd, "Help with this project.", "Hello", emptyList(),
         onEvent = onEvent, approve = approve, agent = agent, steering = steering, onAccepted = onAccepted)
 
+    @Test fun aClosedThreadDoesNotWaitForTheStillRunningServerOrResendTheTurn() = runBlocking {
+        val calls = Files.createTempFile("eta-closed-thread", ".jsonl").toFile()
+        try {
+            val session = EtaLocalCodexRuntime({ true }, {
+                ProcessBuilder("python3", "-u", "-c", """
+                    import json, sys
+                    def send(o): print(json.dumps(o), flush=True)
+                    for line in sys.stdin:
+                        req=json.loads(line)
+                        method=req.get("method")
+                        with open(sys.argv[1],"a") as out: print(line.strip(),file=out)
+                        if method=="initialize": send({"id":req["id"],"result":{}})
+                        if method=="thread/start": send({"id":req["id"],"result":{"thread":{"id":"$thread"}}})
+                        if method=="turn/start":
+                            send({"id":req["id"],"result":{"turn":{"id":"active","status":"inProgress"}}})
+                            send({"method":"thread/closed","params":{"threadId":"$thread"}})
+                        if method=="thread/turns/list":
+                            assert req["params"]["threadId"]=="$thread"
+                            item={"type":"agentMessage","phase":"final_answer","text":"Saved answer"}
+                            row={"id":"active","status":"completed","itemsView":"full","items":[item]}
+                            send({"id":req["id"],"result":{"data":[row]}})
+                """.trimIndent(), calls.path).start()
+            }, { it.destroyForcibly() })
+            val events = mutableListOf<EtaLocalCodexEvent>()
+            val result = withTimeoutOrNull(4500) { session.ask(onEvent = { events += it }) }
+            assertEquals("Saved answer", result)
+            assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
+            val requests = calls.readLines().map(::JSONObject)
+            assertEquals(listOf("Hello"), sentPrompts(requests))
+            assertEquals(1, requests.count { it.optString("method") == "thread/turns/list" })
+            assertFalse(requests.any { it.optString("method") == "turn/interrupt" })
+        } finally {
+            calls.delete()
+        }
+        Unit
+    }
+
     @Test fun aLostReplyIsReadByTurnIdWithoutRepeatingTheTask() = runBlocking {
         val dir = Files.createTempDirectory("eta-codex-readback").toFile()
         try {
