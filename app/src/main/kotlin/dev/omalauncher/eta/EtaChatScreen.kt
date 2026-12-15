@@ -352,9 +352,11 @@ internal fun EtaChatScreen(
         EtaChatAppearanceSheet(appearance, onAppearance, onBack = { appearanceOpen = false; settingsOpen = true },
             onClose = { appearanceOpen = false })
     }
+    val apiModels = remember(model, model.profiles) { EtaApiModelCache() }
     if (configuration) {
         EtaProviderDialog(
             model = model,
+            apiModels = apiModels,
             onDismiss = { if (!model.saving) configuration = false },
             onSaved = { configuration = false },
             onCodexLogin = {
@@ -434,13 +436,16 @@ private fun EtaChatMoreRow(label: Int, icon: EtaIcon, enabled: Boolean = true, o
 }
 
 @Composable
-private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit) {
+private fun EtaProviderDialog(
+    model: EtaChatModel, apiModels: EtaApiModelCache, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit,
+) {
     val colors = etaUi
     var provider by remember { mutableStateOf(model.config?.provider ?: EtaProviderId.OPENROUTER) }
     val initial = model.config?.takeIf { it.provider == provider } ?: model.profiles.firstOrNull { it.provider == provider }
     val custom = provider == EtaProviderId.CUSTOM
     val codex = provider == EtaProviderId.CODEX
     var address by remember(provider) { mutableStateOf(initial?.baseUrl.orEmpty()) }
+    var savedAddress by remember(provider) { mutableStateOf(true) }
     val base = if (custom) etaNormalizeBaseUrl(address) else null
     val selected = if (custom) initial?.takeIf { it.baseUrl == base }
         ?: model.profiles.firstOrNull { it.provider == provider && it.baseUrl == base } else initial
@@ -471,7 +476,10 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                         EtaPill(stringResource(R.string.eta_chat_codex_login), !model.saving, primary = true, onClick = onCodexLogin)
                     } else {
                         if (custom) {
-                            EtaServerAddress(address, model.profiles.mapNotNull { it.baseUrl }.distinct(), !model.saving) { address = it }
+                            val hosts = remember(model.profiles) { model.profiles.mapNotNull { it.baseUrl }.distinct() }
+                            EtaServerAddress(address, hosts, !model.saving,
+                                onSelect = { address = it; savedAddress = true },
+                                onChange = { address = it; savedAddress = false })
                         }
                         if (!codex) {
                             val keyLabel = stringResource(R.string.eta_chat_key)
@@ -480,10 +488,10 @@ private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSave
                                 EtaField(keyDraft, { if (it.length <= ETA_KEY_LIMIT) keyDraft = it }, keyLabel, enabled = !model.saving, password = true)
                             }
                             if (!selected?.apiKey.isNullOrEmpty()) EtaText(stringResource(R.string.eta_chat_key_saved), size = 13, color = colors.secondary)
-                            key(provider, address, keyValue) {
-                                EtaApiModels(provider, base, keyValue,
-                                    autoLoad = validServer && selected != null && keyDraft.isEmpty() && address == initial?.baseUrl.orEmpty(),
-                                    enabled = validServer && !model.saving, current = modelId) { modelId = it }
+                            val autoLoad = validServer && savedAddress && selected != null && keyDraft.isEmpty()
+                            key(provider, address, keyValue, autoLoad) {
+                                EtaApiModels(provider, base, keyValue, autoLoad = autoLoad,
+                                    enabled = validServer && !model.saving, current = modelId, cache = apiModels) { modelId = it }
                             }
                         }
                         val modelLabel = stringResource(R.string.eta_chat_model)

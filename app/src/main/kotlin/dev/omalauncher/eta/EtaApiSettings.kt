@@ -26,6 +26,7 @@ internal fun EtaServerAddress(
     address: String,
     saved: List<String>,
     enabled: Boolean,
+    onSelect: (String) -> Unit,
     onChange: (String) -> Unit,
 ) {
     val base = etaNormalizeBaseUrl(address)
@@ -34,7 +35,7 @@ internal fun EtaServerAddress(
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 112.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(saved, key = { it }) { url ->
                 LeftToRight {
-                    EtaPill(url, enabled, selected = url == base, modifier = Modifier.fillMaxWidth()) { onChange(url) }
+                    EtaPill(url, enabled, selected = url == base, modifier = Modifier.fillMaxWidth()) { onSelect(url) }
                 }
             }
         }
@@ -59,6 +60,7 @@ internal fun EtaApiModels(
     autoLoad: Boolean,
     enabled: Boolean,
     current: String,
+    cache: EtaApiModelCache,
     onPick: (String) -> Unit,
 ) {
     var request by remember { mutableIntStateOf(if (autoLoad) 1 else 0) }
@@ -72,9 +74,10 @@ internal fun EtaApiModels(
         notice = null
         busy = true
         try {
-            models = etaFetchApiModels(provider, address, apiKey)
+            models = if (autoLoad) cache.load(provider, address, apiKey, refresh = request > 1)
+                else etaFetchApiModels(provider, address, apiKey)
             expanded = true
-            search = ""
+            if (models.size <= 5) search = ""
             if (models.isEmpty()) notice = R.string.eta_api_no_models
         } catch (_: TimeoutCancellationException) {
             notice = R.string.eta_api_models_failed
@@ -82,7 +85,10 @@ internal fun EtaApiModels(
             throw cancelled
         } catch (e: EtaHttpException) {
             notice = when (e.status) {
-                401, 403 -> R.string.eta_api_models_auth
+                401, 403 -> {
+                    models = emptyList()
+                    R.string.eta_api_models_auth
+                }
                 429 -> R.string.eta_api_models_limit
                 else -> R.string.eta_api_models_failed
             }
