@@ -38,18 +38,29 @@ internal fun emptyChatReply(reason: String?, refused: Boolean): EtaResponseFailu
 }
 
 internal const val ETA_SSE_EVENT_BYTES = 1_048_576
+private const val UTF8_BOM_BYTES = 3
 
 private class LimitedStream(stream: InputStream, private val limit: Int) : FilterInputStream(stream) {
     private var bytes = 0
+    private var lineBytes = 0
+    private var lineLimit = ETA_SSE_EVENT_BYTES + UTF8_BOM_BYTES
 
-    private fun count(n: Int) {
-        bytes += n
-        checkResponseSize(bytes <= limit)
+    private fun count(value: Int) {
+        bytes++
+        if (value == '\n'.code || value == '\r'.code) {
+            lineBytes = 0
+            lineLimit = ETA_SSE_EVENT_BYTES
+        } else lineBytes++
+        checkResponseSize(bytes <= limit && lineBytes <= lineLimit)
     }
 
-    override fun read(): Int = super.read().also { if (it >= 0) count(1) }
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-        super.read(buffer, offset, length).also { if (it > 0) count(it) }
+    override fun read(): Int = super.read().also { if (it >= 0) count(it) }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val n = super.read(buffer, offset, length)
+        for (index in offset until offset + n) count(buffer[index].toInt())
+        return n
+    }
 }
 
 internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String, Boolean) -> Boolean) {

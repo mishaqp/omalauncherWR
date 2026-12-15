@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.eta.vendor.AgentConversationCodec
 import dev.omalauncher.eta.vendor.AgentModelRetry
+import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -12,6 +13,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaProviderStreamTest {
+    @Test fun anUnterminatedFrameStopsAtTheEventLimitWithoutReadingTheRestOfTheResponse() = runBlocking {
+        val stream = ByteArrayInputStream(("data: " + "x".repeat(4 * ETA_SSE_EVENT_BYTES)).toByteArray())
+        val before = stream.available()
+        val failure = runCatching { readProviderSse(stream) { _, _ -> error("Incomplete frame") } }.exceptionOrNull()
+        assertEquals(EtaDiagnosticsIssue.OutputLimit, (failure as? EtaResponseFailure)?.issue)
+        assertTrue(before - stream.available() <= ETA_SSE_EVENT_BYTES + 16 * 1024)
+    }
+
+    @Test fun theLineBudgetRestartsOnCrOrLfAndDoesNotCountTheInitialByteOrderMark() = runBlocking {
+        val payload = "я".repeat((ETA_SSE_EVENT_BYTES - 6) / 2)
+        val frame = "data: $payload"
+        val input = "\uFEFF$frame\r\r$frame\n\n$frame\r\n\r\n"
+        var calls = 0
+        readProviderSse(input.byteInputStream()) { data, _ ->
+            assertEquals(payload.length, data.length)
+            assertTrue(payload == data)
+            calls++
+            true
+        }
+        assertEquals(3, calls)
+    }
+
     @Test fun smallCodexDeltasDoNotExhaustTheAnswerBudgetWithFraming() = runBlocking {
         val delta = """data: {"type":"response.output_text.delta","item_id":"msg_abc","output_index":1,"content_index":0,"delta":"ы"}"""
         val stream = (delta + "\n\n").repeat(10_000) + """data: {"type":"response.completed","response":{"status":"completed"}}"""

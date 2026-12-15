@@ -219,7 +219,7 @@ internal suspend fun readEtaCodexResponse(
         throw EOFException("Codex stream ended before completion")
     }
     if (!terminalCompletion) throw IOException("Codex did not complete the response")
-    val terminalItems = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 }
+    val terminalItems = terminal.optJSONArray("output")?.takeIf { it.length() > 0 }
     val raw = terminalItems ?: JSONArray(typedItems.values)
     if (raw.length() > 128) throw IOException("Codex returned too many output items")
     val output = JSONArray()
