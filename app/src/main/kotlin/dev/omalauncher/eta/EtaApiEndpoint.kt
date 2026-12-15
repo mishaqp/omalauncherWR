@@ -5,14 +5,8 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.util.Locale
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
@@ -68,32 +62,19 @@ internal suspend fun etaFetchApiModels(
     require(apiKey.length <= ETA_KEY_LIMIT && apiKey.all { it.code in 33..126 })
     require(apiKey.isEmpty() || apiKey !in base)
     val http = URL("$base/models").openConnection() as HttpURLConnection
-    coroutineScope {
-        val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                http.disconnect()
-            }
-        }
-        try {
-            withContext(Dispatchers.IO) {
-                http.instanceFollowRedirects = false
-                http.useCaches = false
-                http.connectTimeout = 8_000
-                http.readTimeout = 12_000
-                http.requestMethod = "GET"
-                if (apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer $apiKey")
-                http.setRequestProperty("Accept", "application/json")
-                val status = http.responseCode
-                if (status !in 200..299) throw EtaHttpException(status)
-                val bytes = http.inputStream.use { it.readUpTo(CATALOG_BYTES + 1) }
-                currentCoroutineContext().ensureActive()
-                require(bytes.size <= CATALOG_BYTES) { "Model catalogue is too large" }
-                etaApiModels(JSONObject(bytes.decodeToString())).filterNot { apiKey.isNotEmpty() && apiKey in it }
-            }
-        } finally {
-            closer.cancel()
-        }
+    etaHttpRequest(http) {
+        http.instanceFollowRedirects = false
+        http.useCaches = false
+        http.connectTimeout = 8_000
+        http.readTimeout = 12_000
+        http.requestMethod = "GET"
+        if (apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer $apiKey")
+        http.setRequestProperty("Accept", "application/json")
+        val status = http.etaStatus()
+        if (status !in 200..299) throw EtaHttpException(status)
+        val bytes = http.inputStream.use { it.readUpTo(CATALOG_BYTES + 1) }
+        currentCoroutineContext().ensureActive()
+        require(bytes.size <= CATALOG_BYTES) { "Model catalogue is too large" }
+        etaApiModels(JSONObject(bytes.decodeToString())).filterNot { apiKey.isNotEmpty() && apiKey in it }
     }
 }

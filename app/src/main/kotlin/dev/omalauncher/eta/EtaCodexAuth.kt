@@ -20,14 +20,10 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -84,7 +80,7 @@ internal class EtaCodexAuth(
 
     private suspend fun exchange(fields: Map<String, String>): JSONObject =
         http.request(TOKEN_ENDPOINT, "application/json", form(fields).toByteArray(Charsets.UTF_8), "application/x-www-form-urlencoded") {
-            val status = it.responseCode
+            val status = it.etaStatus()
             if (status !in 200..299) {
                 val error = it.errorStream?.let { stream -> runCatching { etaCodexReadJson(stream, 256 * 1024).optString("error") }.getOrNull() }
                 if (error in setOf("invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused")) {
@@ -109,7 +105,7 @@ internal class EtaCodexAuth(
         val idToken = field("id_token")
         val subject = if (idToken != null) {
             val jwks = http.request(JWKS_ENDPOINT, "application/json") {
-                if (it.responseCode !in 200..299) throw EtaCodexAuthException("oidc_keys_unavailable", "Codex identity keys are unavailable")
+                if (it.etaStatus() !in 200..299) throw EtaCodexAuthException("oidc_keys_unavailable", "Codex identity keys are unavailable")
                 etaCodexReadJson(it.inputStream, 256 * 1024)
             }
             etaCodexVerifyIdentity(idToken, jwks, nonce, now())
@@ -136,40 +132,25 @@ internal class EtaCodexHttp(private val connect: (String) -> HttpURLConnection =
         contentType: String? = null,
         headers: Map<String, String> = emptyMap(),
         consume: suspend (HttpURLConnection) -> T,
-    ): T = coroutineScope {
+    ): T {
         require(url in setOf(TOKEN_ENDPOINT, JWKS_ENDPOINT, ETA_CODEX_MODELS, ETA_CODEX_RESPONSES))
         val http = connect(url)
-        val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                http.disconnect()
+        return etaHttpRequest(http) {
+            http.instanceFollowRedirects = false
+            http.useCaches = false
+            http.connectTimeout = 15_000
+            http.readTimeout = if (url == ETA_CODEX_RESPONSES) currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 0 else 30_000
+            http.setRequestProperty("Accept", accept)
+            http.setRequestProperty("User-Agent", "Eta")
+            headers.forEach(http::setRequestProperty)
+            if (body != null) {
+                require(body.size <= 2 * 1024 * 1024) { "Codex request exceeded 2 MiB" }
+                http.requestMethod = "POST"
+                http.doOutput = true
+                http.setRequestProperty("Content-Type", requireNotNull(contentType))
+                http.etaSendBody(body)
             }
-        }
-        try {
-            withContext(Dispatchers.IO) {
-                http.instanceFollowRedirects = false
-                http.useCaches = false
-                http.connectTimeout = 15_000
-                http.readTimeout = if (url == ETA_CODEX_RESPONSES) currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 0 else 30_000
-                http.setRequestProperty("Accept", accept)
-                http.setRequestProperty("User-Agent", "Eta")
-                headers.forEach(http::setRequestProperty)
-                if (body != null) {
-                    require(body.size <= 2 * 1024 * 1024) { "Codex request exceeded 2 MiB" }
-                    http.requestMethod = "POST"
-                    http.doOutput = true
-                    http.setRequestProperty("Content-Type", requireNotNull(contentType))
-                    http.setFixedLengthStreamingMode(body.size)
-                    http.outputStream.use { it.write(body) }
-                }
-                consume(http)
-            }
-        } catch (failure: Exception) {
-            currentCoroutineContext().ensureActive()
-            throw failure
-        } finally {
-            closer.cancel()
+            consume(http)
         }
     }
 }

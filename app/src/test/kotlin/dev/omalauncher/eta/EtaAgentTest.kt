@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -561,5 +562,65 @@ class EtaAgentTest {
             assertEquals(0L, disconnected.count)
         }
         assertTrue(seen.isEmpty())
+    }
+
+    @Test fun cancelledRequestsIgnoreLateHeadersBeforeOpeningAnotherStream() = runBlocking {
+        val waiting = CompletableDeferred<Unit>()
+        val opening = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        val connection = object : HttpURLConnection(URL("https://example.invalid")) {
+            override fun connect() = Unit
+            override fun getOutputStream() = java.io.ByteArrayOutputStream()
+            override fun getResponseCode(): Int {
+                waiting.complete(Unit)
+                disconnected.await(4, TimeUnit.SECONDS)
+                return 200
+            }
+            override fun getInputStream(): java.io.InputStream {
+                opening.countDown()
+                return callRound.byteInputStream()
+            }
+            override fun disconnect() = disconnected.countDown()
+            override fun usingProxy() = false
+        }
+        val job = launch(Dispatchers.Default) { EtaAgent(tools, systemPrompt) { connection }.run(config, emptyList(), "test", events::add) }
+        withTimeout(4000) { waiting.await(); job.cancelAndJoin() }
+        assertTrue(seen.isEmpty())
+        assertEquals(1L, opening.count)
+        assertEquals(0L, disconnected.count)
+    }
+
+    @Test fun stoppingAModelStalledMidStreamDoesNotWaitForAnotherByte() = runBlocking {
+        val received = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/chat/completions") { exchange ->
+            exchange.requestBody.use { require(it.readBytes().isNotEmpty()) }
+            exchange.responseHeaders.set("Content-Type", "text/event-stream")
+            exchange.sendResponseHeaders(200, 0)
+            exchange.responseBody.use { output ->
+                output.write(chunk(JSONObject().put("content", "Partial")).toByteArray())
+                output.flush()
+                release.await(8, TimeUnit.SECONDS)
+            }
+        }
+        server.start()
+        try {
+            val base = "http://127.0.0.1:" + server.address.port + "/v1"
+            val local = EtaConfig("", "test", EtaProviderId.CUSTOM, baseUrl = base)
+            val job = launch(Dispatchers.Default) {
+                EtaAgent(tools, systemPrompt).run(local, emptyList(), "test") {
+                    if (it is EtaEvent.Text && it.delta == "Partial") received.complete(Unit)
+                }
+            }
+            withTimeout(4000) { received.await() }
+            val stopped = withTimeoutOrNull(2000) { job.cancelAndJoin(); true }
+            assertEquals(true, stopped)
+            assertTrue(job.isCancelled)
+            assertTrue(seen.isEmpty())
+        } finally {
+            release.countDown()
+            server.stop(0)
+        }
     }
 }

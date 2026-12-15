@@ -102,7 +102,7 @@ internal class EtaCodexProvider(
                 "session-id" to conversationId,
             )
             val result = auth.http.request(url, accept, request, "application/json; charset=utf-8", headers) {
-                when (val status = it.responseCode) {
+                when (val status = it.etaStatus()) {
                     401 -> null
                     in 200..299 -> consume(it)
                     else -> throw etaHttpFailure(status, it)

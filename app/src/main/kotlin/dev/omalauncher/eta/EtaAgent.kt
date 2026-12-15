@@ -11,14 +11,9 @@ import dev.omalauncher.eta.vendor.AgentModelRetry
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -166,42 +161,27 @@ internal class EtaAgent(
         return fetch(config, request, onText)
     }
 
-    private suspend fun fetch(config: EtaConfig, request: JSONObject, onText: suspend (String) -> Unit): JSONObject = coroutineScope {
+    private suspend fun fetch(config: EtaConfig, request: JSONObject, onText: suspend (String) -> Unit): JSONObject {
         val caller = currentCoroutineContext().minusKey(Job)
         val http = connection?.invoke() ?: (URL(etaApiBase(config.provider, config.baseUrl) + "/chat/completions").openConnection() as HttpURLConnection)
-        val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                http.disconnect()
+        return etaHttpRequest(http) {
+            val body = request.toString().toByteArray(Charsets.UTF_8)
+            if (body.size > 2 * 1024 * 1024) {
+                throw EtaResponseFailure(EtaDiagnosticsIssue.InputLimit, "Conversation exceeds the request size limit")
             }
-        }
-        try {
-            withContext(Dispatchers.IO) {
-                val body = request.toString().toByteArray(Charsets.UTF_8)
-                if (body.size > 2 * 1024 * 1024) {
-                    throw EtaResponseFailure(EtaDiagnosticsIssue.InputLimit, "Conversation exceeds the request size limit")
-                }
-                http.instanceFollowRedirects = false
-                http.useCaches = false
-                http.connectTimeout = 15_000
-                http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 0
-                http.requestMethod = "POST"
-                http.doOutput = true
-                if (config.apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
-                http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                http.setRequestProperty("Accept", "text/event-stream")
-                http.setFixedLengthStreamingMode(body.size)
-                http.outputStream.use { it.write(body) }
-                val status = http.responseCode
-                if (status !in 200..299) throw etaHttpFailure(status, http)
-                readEtaChatResponse(http.inputStream, http.contentType) { delta -> withContext(caller) { onText(delta) } }
-            }
-        } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            throw e
-        } finally {
-            closer.cancel()
+            http.instanceFollowRedirects = false
+            http.useCaches = false
+            http.connectTimeout = 15_000
+            http.readTimeout = currentCoroutineContext()[EtaProviderProgress]?.readTimeoutMs ?: 0
+            http.requestMethod = "POST"
+            http.doOutput = true
+            if (config.apiKey.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+            http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            http.setRequestProperty("Accept", "text/event-stream")
+            http.etaSendBody(body)
+            val status = http.etaStatus()
+            if (status !in 200..299) throw etaHttpFailure(status, http)
+            readEtaChatResponse(http.inputStream, http.contentType) { delta -> withContext(caller) { onText(delta) } }
         }
     }
 
