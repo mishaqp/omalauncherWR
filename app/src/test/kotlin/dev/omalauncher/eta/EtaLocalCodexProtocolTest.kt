@@ -490,29 +490,29 @@ class EtaLocalCodexProtocolTest {
     @Test fun idleDoesNotEndATurnOrCauseAReadAfterNormalCompletion() {
         running()
         assertTrue(status("idle", "other").isEmpty())
-        assertNull(link.idleTurn)
+        assertNull(link.inactiveTurn)
         delta("Answer")
         val writes = wire.size
         assertTrue(status("idle").isEmpty())
-        val key = checkNotNull(link.idleTurn)
+        val key = checkNotNull(link.inactiveTurn)
         assertEquals(listOf(EtaLocalCodexEvent.Done("Answer")), finished("completed"))
-        link.verifyIdleTurn(key)
+        link.verifyInactiveTurn(key)
         assertEquals(writes, wire.size)
-        assertNull(link.idleTurn)
+        assertNull(link.inactiveTurn)
     }
 
     @Test fun activityAfterIdleInvalidatesBothDelayedAndInFlightChecks() {
         running()
         status("idle")
-        val old = checkNotNull(link.idleTurn)
+        val old = checkNotNull(link.inactiveTurn)
         status("active")
         status("idle")
-        val current = checkNotNull(link.idleTurn)
+        val current = checkNotNull(link.inactiveTurn)
         val writes = wire.size
-        link.verifyIdleTurn(old)
+        link.verifyInactiveTurn(old)
         assertEquals(writes, wire.size)
-        link.verifyIdleTurn(current)
-        link.verifyIdleTurn(current)
+        link.verifyInactiveTurn(current)
+        link.verifyInactiveTurn(current)
         assertEquals(writes + 1, wire.size)
         assertEquals("thread/turns/list", wire.last().getString("method"))
         delta("Live reply")
@@ -520,13 +520,42 @@ class EtaLocalCodexProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Done("Live reply")), finished("completed"))
     }
 
+    @Test fun anExplicitSavedFailureSurvivesLostErrorAndCompletionEvents() {
+        running()
+        assertTrue(status("systemError").isEmpty())
+        link.verifyInactiveTurn(checkNotNull(link.inactiveTurn))
+        val row = obj("id" to turn, "itemsView" to "full", "status" to "failed",
+            "error" to obj("codexErrorInfo" to "contextWindowExceeded"))
+        val events = reply(wire.last().get("id"), obj("data" to JSONArray().put(row)))
+        assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed", EtaDiagnosticsIssue.ContextLimit)), events)
+        assertTrue(finished("completed").isEmpty())
+    }
+
+    @Test fun anErrorStatusDoesNotAcceptAContradictorySavedSuccess() {
+        running()
+        status("systemError")
+        link.verifyInactiveTurn(checkNotNull(link.inactiveTurn))
+        assertTrue(reply(wire.last().get("id"), savedReply()).isEmpty())
+        assertTrue(finished("failed").single() is EtaLocalCodexEvent.Failed)
+    }
+
+    @Test fun anExplicitSavedInterruptionCannotTurnIntoAnAnswer() {
+        running()
+        status("idle")
+        link.verifyInactiveTurn(checkNotNull(link.inactiveTurn))
+        val row = obj("id" to turn, "itemsView" to "full", "status" to "interrupted")
+        val events = reply(wire.last().get("id"), obj("data" to JSONArray().put(row)))
+        assertEquals(listOf(EtaLocalCodexEvent.Interrupted), events)
+        assertTrue(finished("completed").isEmpty())
+    }
+
     @Test fun aSavedAnswerFromAnotherTurnDoesNotReplaceTheLiveReply() {
         running()
         status("idle")
-        link.verifyIdleTurn(checkNotNull(link.idleTurn))
+        link.verifyInactiveTurn(checkNotNull(link.inactiveTurn))
         assertTrue(reply(wire.last().get("id"), savedReply("old")).isEmpty())
         status("idle")
-        assertNull(link.idleTurn)
+        assertNull(link.inactiveTurn)
         delta("This turn")
         assertEquals(listOf(EtaLocalCodexEvent.Done("This turn")), finished("completed"))
     }
@@ -535,19 +564,19 @@ class EtaLocalCodexProtocolTest {
         running()
         item("started", "id" to "running", "type" to "commandExecution", "command" to "pwd")
         status("idle")
-        assertNull(link.idleTurn)
+        assertNull(link.inactiveTurn)
         item("completed", "id" to "running", "type" to "commandExecution", "exitCode" to 0)
         val approval = read("item/commandExecution/requestApproval", scoped("itemId" to "pending", "command" to "pwd"), 42)
         assertTrue(approval.single() is EtaLocalCodexEvent.Approval)
         status("idle")
-        assertNull(link.idleTurn)
+        assertNull(link.inactiveTurn)
     }
 
     @Test fun aPendingClarificationPreventsAnIdleCheckFromFinishingTheTurn() {
         running()
         started()
         status("idle")
-        link.verifyIdleTurn(checkNotNull(link.idleTurn))
+        link.verifyInactiveTurn(checkNotNull(link.inactiveTurn))
         val check = wire.last().get("id")
         assertTrue(link.steer("pending", "One more thing"))
         assertTrue(reply(check, savedReply()).isEmpty())

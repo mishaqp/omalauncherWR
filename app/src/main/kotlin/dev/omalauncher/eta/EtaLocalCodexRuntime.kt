@@ -613,7 +613,7 @@ internal class EtaLocalCodexRuntime(
         val awaitingApproval = linkedMapOf<String, EtaLocalCodexEvent.Approval>()
         val approvalToken = Any()
         var responder: Job? = null
-        var idleCheck: Job? = null
+        var turnCheck: Job? = null
         var visibleApproval: String? = null
         suspend fun showNextApproval() {
             val question = awaitingApproval.values.firstOrNull()
@@ -725,14 +725,14 @@ internal class EtaLocalCodexRuntime(
                             awaitingApproval.keys.removeAll { !protocol.isPendingApproval(it) }
                         }
                         if (!visualOnly && protocol is EtaLocalCodexProtocol) {
-                            val idle = protocol.idleTurn
-                            if (idle == null) {
-                                idleCheck?.cancel()
-                                idleCheck = null
-                            } else if (idleCheck == null && pendingReceipt == null && awaitingApproval.isEmpty()) {
-                                idleCheck = launch {
+                            val candidate = protocol.inactiveTurn
+                            if (candidate == null) {
+                                turnCheck?.cancel()
+                                turnCheck = null
+                            } else if (turnCheck == null && pendingReceipt == null && awaitingApproval.isEmpty()) {
+                                turnCheck = launch {
                                     delay(1_000)
-                                    safeProtocol { protocol.verifyIdleTurn(idle) }
+                                    safeProtocol { protocol.verifyInactiveTurn(candidate) }
                                 }
                             }
                         }
@@ -776,7 +776,7 @@ internal class EtaLocalCodexRuntime(
             }
             result
         } finally {
-            idleCheck?.cancel()
+            turnCheck?.cancel()
             responder?.cancel()
             pendingReceipt?.let { id ->
                 withContext(caller + NonCancellable) { onEvent(EtaLocalCodexEvent.SteerResult(id, null)) }

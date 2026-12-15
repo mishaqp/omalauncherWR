@@ -98,9 +98,10 @@ internal class EtaLocalCodexProtocol(
     private var textSize = 0
     private var textIdSize = 0
     private var readback: EtaCodexReadback? = null
-    private var idleChecked = false
+    private var turnChecked = false
+    private var threadError = false
     @get:Synchronized
-    var idleTurn: EtaCodexReadback? = null
+    var inactiveTurn: EtaCodexReadback? = null
         private set
     private var compactionOnly = false
     private var compactionItemId: String? = null
@@ -134,7 +135,8 @@ internal class EtaLocalCodexProtocol(
     override val progressSequence get() = progress
 
     private fun progressed() {
-        idleTurn = null
+        inactiveTurn = null
+        threadError = false
         if (!stopping) progress++
     }
 
@@ -149,7 +151,8 @@ internal class EtaLocalCodexProtocol(
         reusable = false
         turnId = ""
         turnActive = false
-        idleChecked = false
+        turnChecked = false
+        threadError = false
         dispatched = false
         modelActivitySeen = false
         unflushedTurn = null
@@ -172,10 +175,10 @@ internal class EtaLocalCodexProtocol(
     private fun verifiableTurn() = if (commands.isEmpty() && changes.isEmpty()) interruptedTurn() else null
 
     @Synchronized
-    fun verifyIdleTurn(key: EtaCodexReadback) {
-        if (idleChecked || idleTurn !== key || key != verifiableTurn()) return
-        idleChecked = true
-        request(TURNS_LIST, savedTurnParams(key), purpose = CHECK_IDLE)
+    fun verifyInactiveTurn(key: EtaCodexReadback) {
+        if (turnChecked || inactiveTurn !== key || key != verifiableTurn()) return
+        turnChecked = true
+        request(TURNS_LIST, savedTurnParams(key), purpose = CHECK_TURN)
     }
 
     private fun savedTurnParams(key: EtaCodexReadback) =
@@ -437,8 +440,14 @@ internal class EtaLocalCodexProtocol(
         val params = message.optJSONObject("params") ?: JSONObject()
         val rpc = message.opt("id")?.takeIf { it is Int || it is Long || it is String && it.length <= 256 }
         if (method == "thread/status/changed" && !message.has("id") && state == State.Running && params.opt("threadId") == thread) {
-            if (params.optJSONObject("status")?.opt("type") != "idle") idleTurn = null
-            else if (!idleChecked && idleTurn == null) idleTurn = verifiableTurn()
+            val status = params.optJSONObject("status")?.opt("type")
+            if (status == "idle" || status == "systemError") {
+                if (status == "systemError") threadError = true
+                if (!turnChecked && inactiveTurn == null) inactiveTurn = verifiableTurn()
+            } else {
+                inactiveTurn = null
+                threadError = false
+            }
             return emptyList()
         }
         if (method == "thread/closed" && !message.has("id") && thread.isNotEmpty() && params.opt("threadId") == thread) {
@@ -566,11 +575,16 @@ internal class EtaLocalCodexProtocol(
             listModels()
             emptyList()
         }
-        CHECK_IDLE -> {
-            val key = idleTurn
-            idleTurn = null
+        CHECK_TURN -> {
+            val key = inactiveTurn
+            inactiveTurn = null
             if (key != null && key == verifiableTurn()) {
-                key.finalAnswer(result)?.let { end(EtaLocalCodexEvent.Done(it)) }.orEmpty()
+                val stopped = key.stoppedTurn(result)
+                when {
+                    stopped != null -> complete(stopped)
+                    threadError -> emptyList()
+                    else -> key.finalAnswer(result)?.let { end(EtaLocalCodexEvent.Done(it)) }.orEmpty()
+                }
             } else emptyList()
         }
         TURNS_LIST -> readback?.finalAnswer(result)?.let { end(EtaLocalCodexEvent.Done(it)) } ?: fail("reply_unconfirmed")
@@ -1043,7 +1057,7 @@ internal class EtaLocalCodexProtocol(
 
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
         if (state == State.Ended) return emptyList()
-        idleTurn = null
+        inactiveTurn = null
         reusable = event is EtaLocalCodexEvent.Done && readback == null && !stopping && !workshopOnly &&
             (!inheritedApprovalOnResume || fullAccess)
         if (reusable) {
@@ -1087,7 +1101,7 @@ internal class EtaLocalCodexProtocol(
         const val COMMAND_APPROVAL = "item/commandExecution/requestApproval"
         const val REASONING_DELTA = "item/reasoning/summaryTextDelta"
         const val TURNS_LIST = "thread/turns/list"
-        const val CHECK_IDLE = "checkIdleTurn"
+        const val CHECK_TURN = "checkSavedTurn"
         const val TOKEN_USAGE = "thread/tokenUsage/updated"
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")

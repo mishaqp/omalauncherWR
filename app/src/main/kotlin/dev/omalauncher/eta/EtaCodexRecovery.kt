@@ -6,11 +6,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal data class EtaCodexReadback(val thread: String, val turn: String) {
-    fun finalAnswer(result: JSONObject?): String? {
+    private fun savedTurn(result: JSONObject?): JSONObject? {
         val page = result?.optJSONArray("data")?.takeIf { it.length() == 1 } ?: return null
-        val row = page.optJSONObject(0) ?: return null
-        if (row.opt("id") != turn || row.opt("status") != "completed" || !row.isNull("error") ||
-            row.opt("itemsView") != "full") return null
+        return page.optJSONObject(0)?.takeIf { it.opt("id") == turn && it.opt("itemsView") == "full" }
+    }
+
+    fun stoppedTurn(result: JSONObject?): JSONObject? =
+        savedTurn(result)?.takeIf { it.opt("status") == "failed" || it.opt("status") == "interrupted" }
+
+    fun finalAnswer(result: JSONObject?): String? {
+        val row = savedTurn(result) ?: return null
+        if (row.opt("status") != "completed" || !row.isNull("error")) return null
         val items = row.optJSONArray("items") ?: return null
         val last = items.optJSONObject(items.length() - 1) ?: return null
         if (last.opt("type") != "agentMessage" || last.opt("phase") != "final_answer" ||
