@@ -37,6 +37,14 @@ class EtaLocalCodexRuntimeTest {
         onEvent = onEvent, approve = approve, agent = agent, steering = steering, onAccepted = onAccepted)
 
     @Test fun aClosedThreadDoesNotWaitForTheStillRunningServerOrResendTheTurn() = runBlocking {
+        checkMissingCompletion("thread/closed")
+    }
+
+    @Test fun anIdleThreadCanReturnItsSavedFinalAnswerWithoutClosingOrRepeatingTheTurn() = runBlocking {
+        checkMissingCompletion("thread/status/changed")
+    }
+
+    private suspend fun checkMissingCompletion(notification: String) {
         val calls = Files.createTempFile("eta-closed-thread", ".jsonl").toFile()
         try {
             val session = EtaLocalCodexRuntime({ true }, {
@@ -51,7 +59,9 @@ class EtaLocalCodexRuntimeTest {
                         if method=="thread/start": send({"id":req["id"],"result":{"thread":{"id":"$thread"}}})
                         if method=="turn/start":
                             send({"id":req["id"],"result":{"turn":{"id":"active","status":"inProgress"}}})
-                            send({"method":"thread/closed","params":{"threadId":"$thread"}})
+                            params={"threadId":"$thread"}
+                            if "$notification"=="thread/status/changed": params["status"]={"type":"idle"}
+                            send({"method":"$notification","params":params})
                         if method=="thread/turns/list":
                             assert req["params"]["threadId"]=="$thread"
                             item={"type":"agentMessage","phase":"final_answer","text":"Saved answer"}
@@ -62,15 +72,15 @@ class EtaLocalCodexRuntimeTest {
             val events = mutableListOf<EtaLocalCodexEvent>()
             val result = withTimeoutOrNull(4500) { session.ask(onEvent = { events += it }) }
             assertEquals("Saved answer", result)
-            assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
+            assertEquals(if (notification == "thread/closed") 1 else 0, events.count { it == EtaLocalCodexEvent.CheckingReply })
             val requests = calls.readLines().map(::JSONObject)
+            assertEquals(if (notification == "thread/closed") 2 else 1, requests.count { it.optString("method") == "initialize" })
             assertEquals(listOf("Hello"), sentPrompts(requests))
             assertEquals(1, requests.count { it.optString("method") == "thread/turns/list" })
             assertFalse(requests.any { it.optString("method") == "turn/interrupt" })
         } finally {
             calls.delete()
         }
-        Unit
     }
 
     @Test fun aLostReplyIsReadByTurnIdWithoutRepeatingTheTask() = runBlocking {

@@ -613,6 +613,7 @@ internal class EtaLocalCodexRuntime(
         val awaitingApproval = linkedMapOf<String, EtaLocalCodexEvent.Approval>()
         val approvalToken = Any()
         var responder: Job? = null
+        var idleCheck: Job? = null
         var visibleApproval: String? = null
         suspend fun showNextApproval() {
             val question = awaitingApproval.values.firstOrNull()
@@ -723,6 +724,18 @@ internal class EtaLocalCodexRuntime(
                         if (protocol is EtaLocalCodexProtocol && awaitingApproval.isNotEmpty()) {
                             awaitingApproval.keys.removeAll { !protocol.isPendingApproval(it) }
                         }
+                        if (!visualOnly && protocol is EtaLocalCodexProtocol) {
+                            val idle = protocol.idleTurn
+                            if (idle == null) {
+                                idleCheck?.cancel()
+                                idleCheck = null
+                            } else if (idleCheck == null && pendingReceipt == null && awaitingApproval.isEmpty()) {
+                                idleCheck = launch {
+                                    delay(1_000)
+                                    safeProtocol { protocol.verifyIdleTurn(idle) }
+                                }
+                            }
+                        }
                         val progress = protocol.progressSequence != before
                         if (progress || (!sent && protocol.promptSent)) lastProgress = System.nanoTime()
                         if (protocol is EtaQwenProtocol && sent && (progress || events.isNotEmpty())) {
@@ -763,6 +776,7 @@ internal class EtaLocalCodexRuntime(
             }
             result
         } finally {
+            idleCheck?.cancel()
             responder?.cancel()
             pendingReceipt?.let { id ->
                 withContext(caller + NonCancellable) { onEvent(EtaLocalCodexEvent.SteerResult(id, null)) }

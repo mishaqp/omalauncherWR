@@ -478,6 +478,81 @@ class EtaLocalCodexProtocolTest {
         assertEquals(listOf(EtaLocalCodexEvent.Done("Hello")), finished("completed"))
     }
 
+    private fun status(type: String, owner: String = thread) =
+        read("thread/status/changed", obj("threadId" to owner, "status" to obj("type" to type)))
+
+    private fun savedReply(id: String = turn): JSONObject {
+        val item = obj("type" to "agentMessage", "phase" to "final_answer", "text" to "Saved")
+        return obj("data" to JSONArray().put(obj("id" to id, "status" to "completed", "itemsView" to "full",
+            "items" to JSONArray().put(item))))
+    }
+
+    @Test fun idleDoesNotEndATurnOrCauseAReadAfterNormalCompletion() {
+        running()
+        assertTrue(status("idle", "other").isEmpty())
+        assertNull(link.idleTurn)
+        delta("Answer")
+        val writes = wire.size
+        assertTrue(status("idle").isEmpty())
+        val key = checkNotNull(link.idleTurn)
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Answer")), finished("completed"))
+        link.verifyIdleTurn(key)
+        assertEquals(writes, wire.size)
+        assertNull(link.idleTurn)
+    }
+
+    @Test fun activityAfterIdleInvalidatesBothDelayedAndInFlightChecks() {
+        running()
+        status("idle")
+        val old = checkNotNull(link.idleTurn)
+        status("active")
+        status("idle")
+        val current = checkNotNull(link.idleTurn)
+        val writes = wire.size
+        link.verifyIdleTurn(old)
+        assertEquals(writes, wire.size)
+        link.verifyIdleTurn(current)
+        link.verifyIdleTurn(current)
+        assertEquals(writes + 1, wire.size)
+        assertEquals("thread/turns/list", wire.last().getString("method"))
+        delta("Live reply")
+        assertTrue(reply(wire.last().get("id"), savedReply()).isEmpty())
+        assertEquals(listOf(EtaLocalCodexEvent.Done("Live reply")), finished("completed"))
+    }
+
+    @Test fun aSavedAnswerFromAnotherTurnDoesNotReplaceTheLiveReply() {
+        running()
+        status("idle")
+        link.verifyIdleTurn(checkNotNull(link.idleTurn))
+        assertTrue(reply(wire.last().get("id"), savedReply("old")).isEmpty())
+        status("idle")
+        assertNull(link.idleTurn)
+        delta("This turn")
+        assertEquals(listOf(EtaLocalCodexEvent.Done("This turn")), finished("completed"))
+    }
+
+    @Test fun anIdleNotificationCannotSkipACommandOrAnApproval() {
+        running()
+        item("started", "id" to "running", "type" to "commandExecution", "command" to "pwd")
+        status("idle")
+        assertNull(link.idleTurn)
+        item("completed", "id" to "running", "type" to "commandExecution", "exitCode" to 0)
+        val approval = read("item/commandExecution/requestApproval", scoped("itemId" to "pending", "command" to "pwd"), 42)
+        assertTrue(approval.single() is EtaLocalCodexEvent.Approval)
+        status("idle")
+        assertNull(link.idleTurn)
+    }
+
+    @Test fun aPendingClarificationPreventsAnIdleCheckFromFinishingTheTurn() {
+        running()
+        started()
+        status("idle")
+        link.verifyIdleTurn(checkNotNull(link.idleTurn))
+        val check = wire.last().get("id")
+        assertTrue(link.steer("pending", "One more thing"))
+        assertTrue(reply(check, savedReply()).isEmpty())
+    }
+
     @Test fun losingAThreadWhileWaitingForApprovalDoesNotTreatTheOperationAsCompleted() {
         running()
         val approval = read("item/commandExecution/requestApproval", scoped("itemId" to "pending", "command" to "pwd"), 99)
