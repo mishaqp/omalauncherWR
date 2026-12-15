@@ -1653,11 +1653,8 @@ internal class EtaChatModel(
     }
 
     suspend fun listArchAttachments(directory: String): List<GuestEntry> = withContext(Dispatchers.IO) {
-        if (!archAvailable || !EtaWorkspace.valid(directory)) return@withContext emptyList()
-        val fs = runtime.proot.guestFs
-        runCatching {
-            if (fs.isDir(directory)) fs.list(directory, showHidden = false).take(300) else emptyList()
-        }.getOrDefault(emptyList())
+        check(archAvailable)
+        etaArchAttachments(runtime.proot.guestFs, directory)
     }
 
     fun updateDraft(value: String, fromTyping: Boolean = false) {

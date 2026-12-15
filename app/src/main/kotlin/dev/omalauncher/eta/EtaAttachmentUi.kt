@@ -26,8 +26,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.linux.GuestEntry
+import kotlinx.coroutines.CancellationException
 
 private val imageTypes = arrayOf("image/jpeg", "image/png", "image/webp")
 private val textTypes = arrayOf("text/*", "application/json", "application/x-ndjson", "application/xml", "application/yaml",
@@ -87,6 +90,8 @@ internal fun EtaAttachmentPicker(
     val initial = EtaAttachPage.Menu
     var page by rememberSaveable(sessionId) { mutableStateOf(initial) }
     var directory by remember(sessionId, archDirectory) { mutableStateOf(archDirectory) }
+    var query by remember(sessionId, page, directory) { mutableStateOf("") }
+    val parent = directory.trimEnd('/').substringBeforeLast('/', "").ifEmpty { "/" }
     if (page == EtaAttachPage.Archive && archiveDocuments != null && onArchivePage != null) {
         EtaArchiveReader(sessionId, archiveDocuments, onArchivePage, onBack = { page = EtaAttachPage.Menu },
             onClose = { page = EtaAttachPage.Menu; onDismiss() })
@@ -94,6 +99,8 @@ internal fun EtaAttachmentPicker(
     }
     val back: (() -> Unit)? = when {
         page == initial -> null
+        page == EtaAttachPage.Arch && query.isNotEmpty() -> { { query = "" } }
+        page == EtaAttachPage.Arch && directory != archDirectory && directory != "/" -> { { directory = parent } }
         else -> { { page = EtaAttachPage.Menu } }
     }
     val title = stringResource(when (page) {
@@ -103,14 +110,28 @@ internal fun EtaAttachmentPicker(
         EtaAttachPage.Archive -> R.string.eta_archive_title
     })
     EtaMobileSheet(title, onClose = onDismiss, onBack = back) {
-        val files by key(sessionId, page, directory) {
-            produceState<List<GuestEntry>?>(null) {
-                if (page == EtaAttachPage.Arch) value = listArch(directory)
+        var retry by remember(sessionId, page, directory) { mutableIntStateOf(0) }
+        val listing by key(sessionId, page, directory, archAvailable, retry) {
+            produceState<Result<List<GuestEntry>>?>(null) {
+                if (page != EtaAttachPage.Arch || !archAvailable) return@produceState
+                value = try {
+                    Result.success(listArch(directory))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
             }
         }
+        val files = listing?.getOrNull()
+        val entries = if (files == null || query.isBlank()) files else key(query) {
+            produceState<List<GuestEntry>?>(null, files) { value = etaFilterArchAttachments(files, query) }.value
+        }
+        val state = key(sessionId, page, directory) { rememberLazyListState() }
+        LaunchedEffect(query) { state.scrollToItem(0) }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
-            state = key(sessionId, page, directory) { rememberLazyListState() },
+            state = state,
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
@@ -171,17 +192,26 @@ internal fun EtaAttachmentPicker(
                     }
                 }
                 EtaAttachPage.Arch -> {
-                    val parent = directory.trimEnd('/').substringBeforeLast('/', "").ifEmpty { "/" }
                     item {
                         EtaText(directory, Modifier.padding(horizontal = 4.dp), size = 13, color = colors.secondary, maxLines = 2)
                     }
-                    if (directory != "/") item {
-                        EtaActionRow(stringResource(R.string.eta_chat_back), EtaIcon.Collapse) { directory = parent }
+                    if (files != null && files.size > 8) item {
+                        EtaField(query, { query = it.etaTextPrefix(128) }, stringResource(R.string.files_filter_hint), icon = EtaIcon.Search)
                     }
-                    val entries = files
+                    if (directory != "/") item {
+                        EtaActionRow(stringResource(R.string.eta_chat_back), EtaIcon.Collapse, detail = parent) { directory = parent }
+                    }
                     if (entries.isNullOrEmpty()) item {
-                        EtaText(stringResource(if (entries == null) R.string.settings_checking else R.string.files_empty_folder),
-                            Modifier.padding(4.dp), color = colors.secondary, size = 13)
+                        val status = when {
+                            !archAvailable -> R.string.eta_chat_arch_disconnected
+                            listing?.exceptionOrNull() is IllegalArgumentException -> R.string.eta_workspace_missing
+                            listing?.isFailure == true -> R.string.eta_chat_progress_failed
+                            entries == null -> R.string.settings_checking
+                            query.isNotBlank() -> R.string.files_no_matches
+                            else -> R.string.files_empty_folder
+                        }
+                        EtaText(stringResource(status), Modifier.padding(4.dp), color = colors.secondary, size = 13)
+                        if (listing?.isFailure == true) EtaPill(stringResource(R.string.settings_retry)) { retry++ }
                     } else items(entries, key = GuestEntry::path) { file ->
                         EtaActionRow(file.name, if (file.isDir) EtaIcon.Menu else EtaIcon.File) {
                             if (file.isDir) directory = file.path else {
