@@ -130,6 +130,40 @@ a device with a release build before changing one.
   `installedVersion` for each entry while composing checks files on disk with
   every key typed in the search.
 
+- **Cold start and return to home**. `AndroidAppCatalog` sends icons and
+  masks to Compose in one snapshot per display frame, with priority icons
+  available immediately. Speech availability is checked off the main thread.
+  The store grid and detail pane share a filtered list and the grid only
+  prefetches the next row.
+- **Widget frames**. `TextLayouts` keeps a bounded set of text layouts per
+  Canvas operation. Color is supplied at draw time. Font or environment
+  changes invalidate measurements. Device sources and parsing of JSON file,
+  stream and post data run away from UI work. Deliver updates in order and
+  propagate cancellation when the widget stops.
+
+## Hyprland window motion
+
+Open **Pages → Hyprland → Window appearance → Animations**. Each page has
+its own settings in `hyprland.style.motion` in the corresponding page table.
+A WR.51 layout without that field uses Smooth. Profile, curve, duration in
+milliseconds, intensity and enabled effects travel with the page. Turning
+motion off keeps the selected effects. Switching back to Original OML
+preserves the Hyprland layout.
+
+`HyprDesktop` uses the ordinary home pager. The workspace transform follows
+the finger in the graphics layer and leaves page curl to its own renderer.
+`WindowMotion` tracks visible bounds for each tile and divider. Motion starts
+at the current bounds, including on interruption and release. While dragging,
+only a highlighted destination indicates a possible swap. Commit a swap or a
+split on release. Cancellation restores the saved plan. A hidden tile stays
+composed through its exit and its terminal session stays in `HyprSessions`.
+
+Window bodies are measured at their committed size during a transition.
+The shell clips them to the changing viewport so the terminal does not
+resize its PTY on every animation frame. Keep motion state out of the
+saved model and avoid polling, fixed frame delays and idle animation loops.
+Respect Android's disabled animations and give keyboard input priority.
+
 ## Page curl
 
 `home.page-turn = "curl"` turns home's pages like sheets of paper; Android's

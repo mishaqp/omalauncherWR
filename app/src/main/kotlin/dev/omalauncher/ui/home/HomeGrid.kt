@@ -27,6 +27,8 @@ import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.HyprMotion
+import dev.omalauncher.widgets.MotionEffect
 import dev.omalauncher.widgets.WidgetLayout
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -292,6 +294,7 @@ internal fun HomeGrid(
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
     windowPages: Set<Int>,
+    windowMotion: (Int) -> HyprMotion?,
     windowOwned: (PointerId) -> Boolean,
     windowContent: @Composable (Int, Boolean) -> Unit,
     onLongPressEmpty: () -> Unit,
@@ -741,12 +744,19 @@ internal fun HomeGrid(
                     }
                 }
                 val curl = remember(pager) { PageCurlStage(pager) }
-                curl.on = pagesCurl(LauncherStyle.pageTurn, reducedMotion())
+                val reduced = reducedMotion()
+                curl.on = pagesCurl(LauncherStyle.pageTurn, reduced)
                 curl.isSpread = { index -> (slots.getOrNull(index)?.size ?: 1) == 2 }
                 curl.backColor = Palette.background
                 LaunchedEffect(curl) { curl.run() }
                 val curlOver = remember(curl, curl.on) { curl.over() }
-                val flatFling = PagerDefaults.flingBehavior(pager)
+                val pageMotion = if (windowPages.isEmpty() || reduced || curl.on) null else {
+                    slots.getOrNull(pager.settledPage)?.firstOrNull()?.let(windowMotion)
+                }
+                val flatFling = if (pageMotion != null && pageMotion.enabled(MotionEffect.Workspace)) {
+                    val settle = remember(pageMotion) { pageMotion.spec(MotionEffect.Workspace, .5f) }
+                    PagerDefaults.flingBehavior(pager, snapAnimationSpec = settle)
+                } else PagerDefaults.flingBehavior(pager)
                 val curlFling = remember(curl, flatFling) { CurlFling(curl, flatFling) }
                 HorizontalPager(
                     pager,
@@ -767,7 +777,11 @@ internal fun HomeGrid(
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
                                     if (page in windowPages) {
-                                        if (inSight) windowContent(page, pager.settledPage == slot)
+                                        if (inSight) {
+                                            val motion = windowMotion(page)
+                                            val layer = if (motion != null && !reduced && !curl.on) Modifier.workspaceMotion(pager, slot, motion) else Modifier
+                                            Box(Modifier.fillMaxSize().then(layer)) { windowContent(page, pager.settledPage == slot) }
+                                        }
                                     } else {
                                         TiledPage(page, itemsOn(page), { inSight || it in made }, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
                                     }

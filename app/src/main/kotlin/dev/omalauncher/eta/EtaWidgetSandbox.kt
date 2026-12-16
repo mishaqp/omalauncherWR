@@ -150,7 +150,7 @@ private object DraftServices : Services {
     override suspend fun cmd(command: String, timeoutSeconds: Int): ShellResult = error("Commands unavailable in previews")
     override suspend fun http(url: String, headers: Map<String, String>, timeoutSeconds: Int, body: ByteArray?,
         method: String, pin: String?): ShellResult = error("Network unavailable in previews")
-    override suspend fun stream(command: String, onLine: (String) -> Unit) = error("Streams unavailable in previews")
+    override suspend fun stream(command: String, onLine: suspend (String) -> Unit) = error("Streams unavailable in previews")
     override fun run(command: String, done: (ShellResult?) -> Unit) = done(null)
     override fun act(name: String, args: List<Value>, done: () -> Unit) = done()
     override fun guestFile(path: String): File? = null
@@ -158,7 +158,7 @@ private object DraftServices : Services {
     override fun terminal(command: String?, fontSize: Double?): EmbeddedTerminal = error("Terminal unavailable in previews")
     override fun browser(url: String?, js: Boolean, zoom: Double): EmbeddedBrowser = error("Browser unavailable in previews")
 
-    override fun android(name: String): Value = when (name) {
+    override suspend fun android(name: String): Value = when (name) {
         "device" -> Obj(mapOf("model" to Str("Phone"), "maker" to Str("Android"), "android" to Str("15"),
             "sdk" to Num(35.0), "soc" to Str("")))
         "battery" -> Obj(mapOf("level" to Num(80.0), "charging" to bool(false), "status" to Str("on battery"),

@@ -43,14 +43,16 @@ import dev.omalauncher.theme.Toml
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.keyStepped
+import dev.omalauncher.widgets.HyprMotion
 import dev.omalauncher.widgets.HyprStyle
+import dev.omalauncher.widgets.MotionEffect
 import kotlin.math.roundToInt
 
 private val styleSaver = Saver<HyprStyle, String>(
     save = { Toml.write(it.encode()) },
     restore = { HyprStyle.decode(Toml.parse(it)) },
 )
-private val labelStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, color = Color(0xffe6edf2))
+internal val hyprLabel = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, color = Color(0xffe6edf2))
 private val accents = listOf(0xff5ce4c9, 0xffc2ef85, 0xff82bfff, 0xffbc9bff, 0xffff91ad, 0xffffbf78).map { it.toInt() }
 private val surfaces = listOf(0xff12151b, 0xff040506, 0xff1a2522, 0xff141e30, 0xff241c32, 0xff322127).map { it.toInt() }
 private val outlines = listOf(0xff424a57, 0xff292f38, 0xff677880, 0xff385f5e, 0xff485c7d, 0xff625172).map { it.toInt() }
@@ -58,6 +60,9 @@ private val outlines = listOf(0xff424a57, 0xff292f38, 0xff677880, 0xff385f5e, 0x
 @Composable
 internal fun HyprStyleEditor(style: HyprStyle, onApply: (HyprStyle) -> Unit, close: () -> Unit) {
     var draft by rememberSaveable(style, stateSaver = styleSaver) { mutableStateOf(style) }
+    var motionTab by rememberSaveable { mutableStateOf(false) }
+    var sample by remember { mutableStateOf<MotionEffect?>(null) }
+    var replay by remember { mutableIntStateOf(0) }
     val shape = RoundedCornerShape(16.dp)
     val color = Color(draft.accent)
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -67,19 +72,42 @@ internal fun HyprStyleEditor(style: HyprStyle, onApply: (HyprStyle) -> Unit, clo
                     .background(Color(0xff151820)).border(1.dp, Color(0xff39404e), shape)
                     .testTag("hypr_appearance").padding(horizontal = 16.dp, vertical = 6.dp),
             ) {
-                val pin = maxHeight >= 480.dp
+                val short = maxHeight < 480.dp
+                val pin = !short || (motionTab && maxHeight >= 330.dp)
+                val preview: @Composable () -> Unit = {
+                    if (motionTab) MotionPreview(draft, sample, replay, short) {
+                        sample = sample?.takeIf(draft.motion::enabled)
+                        replay++
+                    } else StylePreview(draft)
+                }
                 Column {
-                    if (pin) StylePreview(draft)
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        if (!pin) StylePreview(draft)
-                        StyleColors(R.string.hypr_accent, draft.accent, accents) { draft = draft.copy(accent = it) }
-                        StyleColors(R.string.style_bars_background, draft.background, surfaces) { draft = draft.copy(background = it) }
-                        StyleColors(R.string.hypr_inactive, draft.inactive, outlines) { draft = draft.copy(inactive = it) }
-                        StyleSlider(R.string.style_border_width, draft.border, HyprStyle.borders, color) { draft = draft.copy(border = it) }
-                        StyleSlider(R.string.hypr_radius, draft.radius, HyprStyle.radii, color) { draft = draft.copy(radius = it) }
-                        StyleSlider(R.string.hypr_gap, draft.gap, HyprStyle.gaps, color) { draft = draft.copy(gap = it) }
-                        StyleSlider(R.string.hypr_opacity, draft.opacity, HyprStyle.opacities, color) { draft = draft.copy(opacity = it) }
-                        StyleAction(R.string.style_reset, Modifier.fillMaxWidth().testTag("hypr_reset")) { draft = HyprStyle() }
+                    StyleTabs(motionTab, color) { motionTab = it }
+                    if (pin) preview()
+                    key(motionTab) {
+                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                            if (!pin) preview()
+                            if (motionTab) {
+                                MotionControls(draft.motion, color) { next, effect ->
+                                    draft = draft.copy(motion = next)
+                                    sample = effect
+                                    replay++
+                                }
+                                StyleAction(R.string.style_reset, Modifier.fillMaxWidth().testTag("hypr_motion_reset")) {
+                                    draft = draft.copy(motion = HyprMotion())
+                                    sample = null
+                                    replay++
+                                }
+                            } else {
+                                StyleColors(R.string.hypr_accent, draft.accent, accents) { draft = draft.copy(accent = it) }
+                                StyleColors(R.string.style_bars_background, draft.background, surfaces) { draft = draft.copy(background = it) }
+                                StyleColors(R.string.hypr_inactive, draft.inactive, outlines) { draft = draft.copy(inactive = it) }
+                                StyleSlider(R.string.style_border_width, draft.border, HyprStyle.borders, color) { draft = draft.copy(border = it) }
+                                StyleSlider(R.string.hypr_radius, draft.radius, HyprStyle.radii, color) { draft = draft.copy(radius = it) }
+                                StyleSlider(R.string.hypr_gap, draft.gap, HyprStyle.gaps, color) { draft = draft.copy(gap = it) }
+                                StyleSlider(R.string.hypr_opacity, draft.opacity, HyprStyle.opacities, color) { draft = draft.copy(opacity = it) }
+                                StyleAction(R.string.style_reset, Modifier.fillMaxWidth().testTag("hypr_reset")) { draft = HyprStyle(motion = draft.motion) }
+                            }
+                        }
                     }
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color(0xff39404e)))
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -96,6 +124,27 @@ internal fun HyprStyleEditor(style: HyprStyle, onApply: (HyprStyle) -> Unit, clo
 }
 
 @Composable
+private fun StyleTabs(motionTab: Boolean, accent: Color, select: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).selectableGroup().background(Color(0xff0e1118), RoundedCornerShape(10.dp)).padding(3.dp)) {
+        for (motion in listOf(false, true)) {
+            val current = motion == motionTab
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                    .background(if (current) accent.copy(alpha = .14f) else Color.Transparent)
+                    .testTag(if (motion) "hypr_tab_Motion" else "hypr_tab_Style")
+                    .selectable(current, role = Role.Tab) { select(motion) }.heightIn(min = 42.dp).padding(5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    stringResource(if (motion) R.string.hypr_motion_title else R.string.hypr_motion_style),
+                    style = hyprLabel.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, color = if (current) accent else hyprLabel.color),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color? = null, action: () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(8.dp)).background(accent ?: Color.Transparent)
@@ -104,8 +153,8 @@ private fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color
     ) {
         BasicText(
             stringResource(title),
-            style = labelStyle.copy(
-                color = if (accent != null && accent.luminance() > .2f) Color(0xff0f1218) else labelStyle.color,
+            style = hyprLabel.copy(
+                color = if (accent != null && accent.luminance() > .2f) Color(0xff0f1218) else hyprLabel.color,
                 textAlign = TextAlign.Center, fontWeight = FontWeight.Medium,
             ),
         )
@@ -114,10 +163,6 @@ private fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color
 
 @Composable
 private fun StylePreview(style: HyprStyle) {
-    BasicText(
-        stringResource(R.string.hypr_appearance), Modifier.padding(vertical = 10.dp),
-        style = labelStyle.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp),
-    )
     val gap = (style.gap * .6f).dp
     val shape = RoundedCornerShape((style.radius * .6f).dp)
     val focus = Color(style.accent)
@@ -132,7 +177,7 @@ private fun StylePreview(style: HyprStyle) {
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             Box(Modifier.weight(1.25f).fillMaxHeight().tile(focus), contentAlignment = Alignment.CenterStart) {
-                BasicText(">_", Modifier.padding(start = 16.dp), style = labelStyle.copy(fontFamily = FontFamily.Monospace, color = focus))
+                BasicText(">_", Modifier.padding(start = 16.dp), style = hyprLabel.copy(fontFamily = FontFamily.Monospace, color = focus))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(2) { Spacer(Modifier.fillMaxWidth().weight(1f).tile(rim)) }
@@ -144,7 +189,7 @@ private fun StylePreview(style: HyprStyle) {
 @Composable
 private fun StyleColors(@StringRes label: Int, selected: Int, choices: List<Int>, change: (Int) -> Unit) {
     val title = stringResource(label)
-    BasicText(title, style = labelStyle)
+    BasicText(title, style = hyprLabel)
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         for (argb in choices) {
             val chosen = argb == selected
@@ -169,13 +214,24 @@ private fun StyleColors(@StringRes label: Int, selected: Int, choices: List<Int>
 }
 
 @Composable
-private fun StyleSlider(@StringRes label: Int, value: Int, range: IntRange, accent: Color, change: (Int) -> Unit) {
+internal fun StyleSlider(
+    @StringRes label: Int,
+    value: Int,
+    range: IntRange,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    change: (Int) -> Unit,
+) {
     val title = stringResource(label)
     val current by rememberUpdatedState(change)
-    val suffix = if (label == R.string.hypr_opacity) "%" else " dp"
+    val suffix = when (label) {
+        R.string.hypr_opacity, R.string.hypr_motion_intensity -> "%"
+        R.string.hypr_motion_duration -> " " + stringResource(R.string.hypr_motion_ms)
+        else -> " dp"
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(title, Modifier.weight(1f), style = labelStyle)
-        BasicText("$value$suffix", style = labelStyle.copy(color = accent, fontSize = 13.sp, fontFamily = FontFamily.Monospace))
+        BasicText(title, Modifier.weight(1f), style = hyprLabel)
+        BasicText("$value$suffix", style = hyprLabel.copy(color = accent, fontSize = 13.sp, fontFamily = FontFamily.Monospace))
     }
     val span = range.last - range.first
     fun update(x: Float, width: Int, inset: Float) {
@@ -184,7 +240,7 @@ private fun StyleSlider(@StringRes label: Int, value: Int, range: IntRange, acce
     }
     LeftToRight {
         Canvas(
-            Modifier.fillMaxWidth().height(40.dp).semantics {
+            modifier.fillMaxWidth().height(40.dp).semantics {
                 contentDescription = title
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), span - 1)
                 setProgress { current(it.roundToInt().coerceIn(range)); true }

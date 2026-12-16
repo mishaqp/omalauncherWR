@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">Вигляд</string>
+    <string name="hypr_motion_title">Анімації</string>
+    <string name="hypr_motion_profile">Профіль</string>
+    <string name="hypr_motion_off">Вимкнено</string>
+    <string name="hypr_motion_fast">Швидко</string>
+    <string name="hypr_motion_smooth">Плавно</string>
+    <string name="hypr_motion_spring">Пружина</string>
+    <string name="hypr_motion_custom">Власний</string>
+    <string name="hypr_motion_duration">Тривалість</string>
+    <string name="hypr_motion_intensity">Інтенсивність</string>
+    <string name="hypr_motion_ms">мс</string>
+    <string name="hypr_motion_curve">Характер руху</string>
+    <string name="hypr_motion_standard">Стандартний</string>
+    <string name="hypr_motion_snappy">Різкий</string>
+    <string name="hypr_motion_soft">М’який</string>
+    <string name="hypr_motion_effects">Ефекти</string>
+    <string name="hypr_motion_open">Відкриття вікон</string>
+    <string name="hypr_motion_close">Закриття вікон</string>
+    <string name="hypr_motion_layout">Перерозподіл місця</string>
+    <string name="hypr_motion_zoom">Розгортання та відновлення</string>
+    <string name="hypr_motion_resize">Зміна розміру</string>
+    <string name="hypr_motion_focus">Активна рамка</string>
+    <string name="hypr_motion_drag">Перетягування</string>
+    <string name="hypr_motion_workspace">Перехід між стільницями</string>
+    <string name="hypr_motion_replay">Повторити анімацію</string>
+    <string name="hypr_motion_reduced">Анімації вимкнено в налаштуваннях Android</string>
+</resources>

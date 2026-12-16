@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">المظهر</string>
+    <string name="hypr_motion_title">الحركات</string>
+    <string name="hypr_motion_profile">النمط</string>
+    <string name="hypr_motion_off">إيقاف</string>
+    <string name="hypr_motion_fast">سريع</string>
+    <string name="hypr_motion_smooth">سلس</string>
+    <string name="hypr_motion_spring">نابض</string>
+    <string name="hypr_motion_custom">مخصص</string>
+    <string name="hypr_motion_duration">المدة</string>
+    <string name="hypr_motion_intensity">الشدة</string>
+    <string name="hypr_motion_ms">مللي ثانية</string>
+    <string name="hypr_motion_curve">منحنى الحركة</string>
+    <string name="hypr_motion_standard">قياسي</string>
+    <string name="hypr_motion_snappy">خاطف</string>
+    <string name="hypr_motion_soft">لطيف</string>
+    <string name="hypr_motion_effects">التأثيرات</string>
+    <string name="hypr_motion_open">فتح النوافذ</string>
+    <string name="hypr_motion_close">إغلاق النوافذ</string>
+    <string name="hypr_motion_layout">توزيع المساحة</string>
+    <string name="hypr_motion_zoom">التكبير والاستعادة</string>
+    <string name="hypr_motion_resize">تغيير الحجم</string>
+    <string name="hypr_motion_focus">الإطار النشط</string>
+    <string name="hypr_motion_drag">السحب</string>
+    <string name="hypr_motion_workspace">التنقل بين مساحات العمل</string>
+    <string name="hypr_motion_replay">إعادة المعاينة</string>
+    <string name="hypr_motion_reduced">الحركات معطلة في إعدادات Android</string>
+</resources>

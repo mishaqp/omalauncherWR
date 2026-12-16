@@ -4,6 +4,16 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.52 (versionCode 185)
+
+- Animate Hyprland window visibility, layout, zoom, resize, focus and page
+  transitions. Move a window by its title and preview the drop before release.
+  Cancelled gestures restore the previous layout.
+- Choose Off, Fast, Smooth, Spring or Custom in the per-page Animations tab.
+  Tune timing, intensity, curve and individual effects with a live preview.
+- Adapt upstream improvements to Canvas text, icon loading, widget data,
+  returning home and widget store search.
+
 ## 1.21.0-oml.51 (versionCode 184)
 
 - Add optional Hyprland pages with tiled terminal, files and music windows.

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">Wygląd</string>
+    <string name="hypr_motion_title">Animacje</string>
+    <string name="hypr_motion_profile">Profil</string>
+    <string name="hypr_motion_off">Wyłączone</string>
+    <string name="hypr_motion_fast">Szybko</string>
+    <string name="hypr_motion_smooth">Płynnie</string>
+    <string name="hypr_motion_spring">Sprężyna</string>
+    <string name="hypr_motion_custom">Własny</string>
+    <string name="hypr_motion_duration">Czas trwania</string>
+    <string name="hypr_motion_intensity">Intensywność</string>
+    <string name="hypr_motion_ms">ms</string>
+    <string name="hypr_motion_curve">Krzywa ruchu</string>
+    <string name="hypr_motion_standard">Standardowa</string>
+    <string name="hypr_motion_snappy">Żwawa</string>
+    <string name="hypr_motion_soft">Łagodna</string>
+    <string name="hypr_motion_effects">Efekty</string>
+    <string name="hypr_motion_open">Otwieranie</string>
+    <string name="hypr_motion_close">Zamykanie</string>
+    <string name="hypr_motion_layout">Układ okien</string>
+    <string name="hypr_motion_zoom">Maksymalizacja i przywracanie</string>
+    <string name="hypr_motion_resize">Zmiana rozmiaru</string>
+    <string name="hypr_motion_focus">Aktywna ramka</string>
+    <string name="hypr_motion_drag">Przeciąganie</string>
+    <string name="hypr_motion_workspace">Zmiana pulpitu</string>
+    <string name="hypr_motion_replay">Powtórz podgląd</string>
+    <string name="hypr_motion_reduced">Animacje są wyłączone w ustawieniach Androida</string>
+</resources>

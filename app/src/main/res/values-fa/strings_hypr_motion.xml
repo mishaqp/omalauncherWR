@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">ظاهر</string>
+    <string name="hypr_motion_title">پویانمایی‌ها</string>
+    <string name="hypr_motion_profile">نمایه</string>
+    <string name="hypr_motion_off">خاموش</string>
+    <string name="hypr_motion_fast">سریع</string>
+    <string name="hypr_motion_smooth">روان</string>
+    <string name="hypr_motion_spring">فنری</string>
+    <string name="hypr_motion_custom">سفارشی</string>
+    <string name="hypr_motion_duration">مدت</string>
+    <string name="hypr_motion_intensity">شدت</string>
+    <string name="hypr_motion_ms">میلی‌ثانیه</string>
+    <string name="hypr_motion_curve">منحنی حرکت</string>
+    <string name="hypr_motion_standard">استاندارد</string>
+    <string name="hypr_motion_snappy">چابک</string>
+    <string name="hypr_motion_soft">ملایم</string>
+    <string name="hypr_motion_effects">جلوه‌ها</string>
+    <string name="hypr_motion_open">باز شدن</string>
+    <string name="hypr_motion_close">بسته شدن</string>
+    <string name="hypr_motion_layout">چیدمان پنجره‌ها</string>
+    <string name="hypr_motion_zoom">بزرگ‌نمایی و بازگردانی</string>
+    <string name="hypr_motion_resize">تغییر اندازه</string>
+    <string name="hypr_motion_focus">قاب فعال</string>
+    <string name="hypr_motion_drag">کشیدن</string>
+    <string name="hypr_motion_workspace">جابجایی بین فضاهای کاری</string>
+    <string name="hypr_motion_replay">تکرار پیش‌نمایش</string>
+    <string name="hypr_motion_reduced">پویانمایی‌ها در تنظیمات Android خاموش هستند</string>
+</resources>

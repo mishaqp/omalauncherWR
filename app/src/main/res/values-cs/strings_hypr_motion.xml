@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">Vzhled</string>
+    <string name="hypr_motion_title">Animace</string>
+    <string name="hypr_motion_profile">Profil</string>
+    <string name="hypr_motion_off">Vypnuto</string>
+    <string name="hypr_motion_fast">Rychle</string>
+    <string name="hypr_motion_smooth">Plynule</string>
+    <string name="hypr_motion_spring">Pružina</string>
+    <string name="hypr_motion_custom">Vlastní</string>
+    <string name="hypr_motion_duration">Délka</string>
+    <string name="hypr_motion_intensity">Intenzita</string>
+    <string name="hypr_motion_ms">ms</string>
+    <string name="hypr_motion_curve">Průběh pohybu</string>
+    <string name="hypr_motion_standard">Standardní</string>
+    <string name="hypr_motion_snappy">Svižný</string>
+    <string name="hypr_motion_soft">Jemný</string>
+    <string name="hypr_motion_effects">Efekty</string>
+    <string name="hypr_motion_open">Otevírání</string>
+    <string name="hypr_motion_close">Zavírání</string>
+    <string name="hypr_motion_layout">Uspořádání oken</string>
+    <string name="hypr_motion_zoom">Maximalizace a obnovení</string>
+    <string name="hypr_motion_resize">Změna velikosti</string>
+    <string name="hypr_motion_focus">Aktivní rámeček</string>
+    <string name="hypr_motion_drag">Přetahování</string>
+    <string name="hypr_motion_workspace">Přechody mezi plochami</string>
+    <string name="hypr_motion_replay">Přehrát náhled znovu</string>
+    <string name="hypr_motion_reduced">Animace jsou v nastavení Androidu vypnuté</string>
+</resources>

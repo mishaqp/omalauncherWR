@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">外觀</string>
+    <string name="hypr_motion_title">動畫</string>
+    <string name="hypr_motion_profile">預設</string>
+    <string name="hypr_motion_off">關閉</string>
+    <string name="hypr_motion_fast">快速</string>
+    <string name="hypr_motion_smooth">流暢</string>
+    <string name="hypr_motion_spring">彈簧</string>
+    <string name="hypr_motion_custom">自訂</string>
+    <string name="hypr_motion_duration">時長</string>
+    <string name="hypr_motion_intensity">強度</string>
+    <string name="hypr_motion_ms">毫秒</string>
+    <string name="hypr_motion_curve">動態曲線</string>
+    <string name="hypr_motion_standard">標準</string>
+    <string name="hypr_motion_snappy">輕快</string>
+    <string name="hypr_motion_soft">柔和</string>
+    <string name="hypr_motion_effects">效果</string>
+    <string name="hypr_motion_open">開啟視窗</string>
+    <string name="hypr_motion_close">關閉視窗</string>
+    <string name="hypr_motion_layout">重新排列</string>
+    <string name="hypr_motion_zoom">最大化和還原</string>
+    <string name="hypr_motion_resize">調整大小</string>
+    <string name="hypr_motion_focus">作用中視窗邊框</string>
+    <string name="hypr_motion_drag">拖曳</string>
+    <string name="hypr_motion_workspace">切換工作區</string>
+    <string name="hypr_motion_replay">重播預覽</string>
+    <string name="hypr_motion_reduced">已在 Android 設定中關閉動畫</string>
+</resources>

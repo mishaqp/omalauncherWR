@@ -129,7 +129,8 @@ fun HomeScreen(
         }
     SideEffect { engine.show(screen) }
     val per = if (showsTwoPages(windowSize())) 2 else 1
-    val windows = engine.layout.desks().filterValues { it.enabled }
+    val desks = engine.layout.desks()
+    val windows = remember(desks) { desks.filterValues { it.enabled } }
     val pageNumbers =
         pagerPages(
             engine.pages,
@@ -402,6 +403,7 @@ fun HomeScreen(
             full = { it in windows || full(it) },
             itemsOn = { if (it in windows) emptyList() else engine.itemsOn(it) },
             windowPages = windows.keys,
+            windowMotion = { windows[it]?.style?.motion },
             windowOwned = { it == state.windowPointer },
             windowContent = { number, active ->
                 windows[number]?.let { scene ->
@@ -459,7 +461,7 @@ fun HomeScreen(
                             state.editing = null
                             runtime.openOwlWidgetChat(item.spec)
                         }
-                        if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
+                        if (spec != null && runtime.voice.voiceAgents.isNotEmpty() && rememberRecognizer().value) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
                             EditAction(stringResource(R.string.home_share)) {
                                 state.editing = null

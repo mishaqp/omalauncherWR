@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">Appearance</string>
+    <string name="hypr_motion_title">Animations</string>
+    <string name="hypr_motion_profile">Profile</string>
+    <string name="hypr_motion_off">Off</string>
+    <string name="hypr_motion_fast">Fast</string>
+    <string name="hypr_motion_smooth">Smooth</string>
+    <string name="hypr_motion_spring">Spring</string>
+    <string name="hypr_motion_custom">Custom</string>
+    <string name="hypr_motion_duration">Duration</string>
+    <string name="hypr_motion_intensity">Intensity</string>
+    <string name="hypr_motion_ms">ms</string>
+    <string name="hypr_motion_curve">Motion curve</string>
+    <string name="hypr_motion_standard">Standard</string>
+    <string name="hypr_motion_snappy">Snappy</string>
+    <string name="hypr_motion_soft">Gentle</string>
+    <string name="hypr_motion_effects">Effects</string>
+    <string name="hypr_motion_open">Opening</string>
+    <string name="hypr_motion_close">Closing</string>
+    <string name="hypr_motion_layout">Tiling</string>
+    <string name="hypr_motion_zoom">Maximize and restore</string>
+    <string name="hypr_motion_resize">Resizing</string>
+    <string name="hypr_motion_focus">Active border</string>
+    <string name="hypr_motion_drag">Dragging</string>
+    <string name="hypr_motion_workspace">Workspace transitions</string>
+    <string name="hypr_motion_replay">Replay preview</string>
+    <string name="hypr_motion_reduced">Animations are disabled in Android settings</string>
+</resources>

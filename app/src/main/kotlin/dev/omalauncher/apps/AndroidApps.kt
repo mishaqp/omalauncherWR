@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.omalauncher.system.registerNotExported
@@ -241,6 +243,23 @@ class AndroidAppCatalog(
     private var started = false
 
     private val drawnWith = HashMap<String, String?>()
+
+    private class Landed(
+        val icon: ImageBitmap,
+        val mask: ImageBitmap,
+        val drawn: () -> Unit,
+    )
+
+    private val landing =
+        Batched<String, Landed>(scope, { awaitFrame() }) { batch ->
+            Snapshot.withMutableSnapshot {
+                for ((key, l) in batch) {
+                    icons[key] = l.icon
+                    masks[key] = l.mask
+                }
+            }
+            batch.values.forEach { it.drawn() }
+        }
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
 
@@ -511,6 +530,7 @@ class AndroidAppCatalog(
         loading?.cancel()
         loading =
             scope.launch {
+                landing.flush()
                 if (evict != null) {
                     icons.keys.removeAll { it.startsWith("$evict/") }
                     masks.keys.removeAll { it.startsWith("$evict/") }
@@ -588,7 +608,7 @@ class AndroidAppCatalog(
                 val first = iconsFirst()
                 for ((app, defaultIcon) in infos.sortedBy { it.app.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: defaultIcon(0) }
+                        loadIcon(app.key, app.profile, app.clone, now = app.key in first, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: defaultIcon(0) }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
@@ -615,6 +635,7 @@ class AndroidAppCatalog(
                 shortcuts += pinned
             }
             val present = pinned.mapTo(HashSet()) { it.key }
+            landing.flush()
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
             icons.keys.removeAll(gone)
             masks.keys.removeAll(gone)
@@ -640,15 +661,12 @@ class AndroidAppCatalog(
         key: String,
         profile: Long?,
         clone: Boolean,
+        now: Boolean = false,
         drawn: () -> Unit = {},
         drawable: () -> Drawable?,
     ) = launch {
         val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone) } }.getOrNull() }
-        if (rendered != null) {
-            icons[key] = rendered.first
-            masks[key] = rendered.second
-            drawn()
-        }
+        if (rendered != null) landing.put(key, Landed(rendered.first, rendered.second, drawn), now)
     }
 
     private fun render(

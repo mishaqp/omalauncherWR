@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">Görünüm</string>
+    <string name="hypr_motion_title">Animasyonlar</string>
+    <string name="hypr_motion_profile">Profil</string>
+    <string name="hypr_motion_off">Kapalı</string>
+    <string name="hypr_motion_fast">Hızlı</string>
+    <string name="hypr_motion_smooth">Akıcı</string>
+    <string name="hypr_motion_spring">Yaylı</string>
+    <string name="hypr_motion_custom">Özel</string>
+    <string name="hypr_motion_duration">Süre</string>
+    <string name="hypr_motion_intensity">Yoğunluk</string>
+    <string name="hypr_motion_ms">ms</string>
+    <string name="hypr_motion_curve">Hareket eğrisi</string>
+    <string name="hypr_motion_standard">Standart</string>
+    <string name="hypr_motion_snappy">Çevik</string>
+    <string name="hypr_motion_soft">Yumuşak</string>
+    <string name="hypr_motion_effects">Efektler</string>
+    <string name="hypr_motion_open">Açılma</string>
+    <string name="hypr_motion_close">Kapanma</string>
+    <string name="hypr_motion_layout">Pencere yerleşimi</string>
+    <string name="hypr_motion_zoom">Büyütme ve geri yükleme</string>
+    <string name="hypr_motion_resize">Yeniden boyutlandırma</string>
+    <string name="hypr_motion_focus">Etkin kenarlık</string>
+    <string name="hypr_motion_drag">Sürükleme</string>
+    <string name="hypr_motion_workspace">Çalışma alanı geçişleri</string>
+    <string name="hypr_motion_replay">Önizlemeyi yinele</string>
+    <string name="hypr_motion_reduced">Android ayarlarında animasyonlar kapalı</string>
+</resources>

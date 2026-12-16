@@ -8,6 +8,7 @@ data class HyprStyle(
     val accent: Int = 0xff5ce4c9.toInt(),
     val background: Int = 0xff12151b.toInt(),
     val inactive: Int = 0xff424a57.toInt(),
+    val motion: HyprMotion = HyprMotion(),
 ) {
     internal fun encode(): Map<String, Any> = linkedMapOf(
         "border" to border.toDouble(),
@@ -17,6 +18,7 @@ data class HyprStyle(
         "accent" to hex(accent),
         "background" to hex(background),
         "inactive" to hex(inactive),
+        "motion" to motion.encode(),
     )
 
     companion object {
@@ -47,6 +49,7 @@ data class HyprStyle(
                 accent = color("accent", defaults.accent),
                 background = color("background", defaults.background),
                 inactive = color("inactive", defaults.inactive),
+                motion = HyprMotion.decode(table["motion"]),
             )
         }
     }

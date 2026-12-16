@@ -10,7 +10,14 @@ import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,10 +53,10 @@ class WidgetInstanceFrameTest {
 
         override suspend fun stream(
             command: String,
-            onLine: (String) -> Unit,
+            onLine: suspend (String) -> Unit,
         ) = error("no stream")
 
-        override fun android(name: String): Value = error("no android")
+        override suspend fun android(name: String): Value = error("no android")
 
         override fun act(
             name: String,
@@ -71,6 +78,61 @@ class WidgetInstanceFrameTest {
         src: String,
         errors: MutableList<String>,
     ) = WidgetInstance(Compiler.compile(src), Nothing(), { errors += it })
+
+    @Test fun streamAndFileReadersRunOffTheWidgetThreadWithoutLosingUpdates() = runBlocking {
+        val widgetThread = Thread.currentThread()
+        val services = object : Services by Nothing() {
+            override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {
+                assertTrue(Thread.currentThread() !== widgetThread)
+                onLine("""{"n":1}""")
+                onLine("""{"n":2}""")
+            }
+
+            override fun fileUpdates(path: String) = flow {
+                assertTrue(Thread.currentThread() !== widgetThread)
+                emit("""{"n":3}""")
+            }
+        }
+        val program = Compiler.compile(
+            """widget {
+                meta { owl: 21 }
+                source a = stream("events") json
+                source b = file("~/info") json
+                Text { text: a.n + b.n }
+            }""",
+        )
+        val w = WidgetInstance(program, services, { error(it) })
+        w.start(this) { true }
+        try {
+            withTimeout(5_000) { while (w.updates.intValue < 3) delay(5) }
+            assertEquals(Num(2.0), (w.read(0) as Obj).fields["n"])
+            assertEquals(Num(3.0), (w.read(1) as Obj).fields["n"])
+        } finally {
+            w.stop()
+        }
+    }
+
+    @Test fun stoppingAWidgetDoesNotReportAnInterruptedAndroidRead() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val services = object : Services by Nothing() {
+            override suspend fun android(name: String): Value {
+                entered.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        val program = Compiler.compile("widget {\n meta { owl: 21 }\n source sys = android.system every 5s\n Text { text: sys.apps } }")
+        val errors = ArrayList<String>()
+        val w = WidgetInstance(program, services, { errors += it })
+        coroutineScope {
+            w.start(this) { true }
+            try {
+                withTimeout(5_000) { entered.await() }
+            } finally {
+                w.stop()
+            }
+        }
+        assertTrue(errors.toString(), errors.isEmpty())
+    }
 
     @Test fun everyFrameMovesByTheTimeSinceTheLastFrame() {
         val errors = ArrayList<String>()

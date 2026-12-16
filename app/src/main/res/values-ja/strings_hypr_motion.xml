@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_motion_style">外観</string>
+    <string name="hypr_motion_title">アニメーション</string>
+    <string name="hypr_motion_profile">プロファイル</string>
+    <string name="hypr_motion_off">オフ</string>
+    <string name="hypr_motion_fast">高速</string>
+    <string name="hypr_motion_smooth">滑らか</string>
+    <string name="hypr_motion_spring">バネ</string>
+    <string name="hypr_motion_custom">カスタム</string>
+    <string name="hypr_motion_duration">時間</string>
+    <string name="hypr_motion_intensity">強さ</string>
+    <string name="hypr_motion_ms">ミリ秒</string>
+    <string name="hypr_motion_curve">動きのカーブ</string>
+    <string name="hypr_motion_standard">標準</string>
+    <string name="hypr_motion_snappy">軽快</string>
+    <string name="hypr_motion_soft">ゆるやか</string>
+    <string name="hypr_motion_effects">効果</string>
+    <string name="hypr_motion_open">開く</string>
+    <string name="hypr_motion_close">閉じる</string>
+    <string name="hypr_motion_layout">タイルの再配置</string>
+    <string name="hypr_motion_zoom">最大化と復元</string>
+    <string name="hypr_motion_resize">サイズ変更</string>
+    <string name="hypr_motion_focus">アクティブな枠</string>
+    <string name="hypr_motion_drag">ドラッグ</string>
+    <string name="hypr_motion_workspace">ワークスペースの切り替え</string>
+    <string name="hypr_motion_replay">プレビューを再生</string>
+    <string name="hypr_motion_reduced">Android の設定でアニメーションがオフになっています</string>
+</resources>

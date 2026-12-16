@@ -1,7 +1,13 @@
 package dev.omalauncher.ui.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.*
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import dev.omalauncher.widgets.HyprMotion
+import dev.omalauncher.widgets.MotionProfile
+import dev.omalauncher.widgets.MotionEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,15 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -32,8 +34,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -45,7 +45,8 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import kotlin.math.abs
-import kotlin.math.roundToInt
+
+private val noMotion = HyprMotion(MotionProfile.Off)
 
 private enum class WindowPanel { Menu, Add, Style }
 
@@ -95,7 +96,7 @@ internal fun HyprDesktop(
     }
     BackHandler(enabled = available && scene.zoom != null && !typing) { update(scene.copy(zoom = null)) }
     val gap = if (tight) 2.dp else scene.style.gap.dp
-    val motion = if (reducedMotion() || !active || typing) 0 else 240
+    val motion = if (reducedMotion() || !active || typing) noMotion else scene.style.motion
     CompositionLocalProvider(LocalWindowInk provides ink) {
         Box(Modifier.fillMaxSize().testTag("window_desktop_$id").windowInsetsPadding(insets)) {
             Column(Modifier.fillMaxSize().padding(bottom = keys + bottom).padding(gap)) {
@@ -161,7 +162,31 @@ private fun WindowBar(state: LauncherState, scene: HyprLayout, open: (WindowPane
     }
 }
 
-private data class WindowDrag(val kind: HyprWindow, val position: Offset)
+private class WindowDrag(val kind: HyprWindow, private val tile: Rect, private val grab: Offset) {
+    var position by mutableStateOf(grab)
+    val bounds get() = tile.translate(position - grab)
+}
+
+private class TileInteraction {
+    val tiles = HyprWindow.entries.associateWith { WindowFrame() }
+    val tracks = listOf(WindowFrame(), WindowFrame())
+    var viewport: LayoutCoordinates? = null
+    var drag by mutableStateOf<WindowDrag?>(null)
+    var preview by mutableStateOf<WindowPlan?>(null)
+
+    fun finishDrag() {
+        val live = drag ?: return
+        tiles.getValue(live.kind).release(live.bounds, MotionEffect.Drag)
+        drag = null
+    }
+
+    fun finishResize() {
+        val live = preview ?: return
+        live.tiles.forEach { (kind, box) -> tiles.getValue(kind).release(box.rect(), MotionEffect.Resize) }
+        live.handles.forEachIndexed { index, handle -> tracks[index].release(handle.track.rect(), MotionEffect.Resize) }
+        preview = null
+    }
+}
 
 @Composable
 private fun WindowTiles(
@@ -172,7 +197,7 @@ private fun WindowTiles(
     available: Boolean,
     keyboard: Boolean,
     tight: Boolean,
-    motion: Int,
+    motion: HyprMotion,
     open: (WindowPanel) -> Unit,
     save: (HyprLayout) -> Unit,
 ) {
@@ -181,17 +206,19 @@ private fun WindowTiles(
     val density = LocalDensity.current
     val style = scene.style
     val shape = RoundedCornerShape(style.radius.dp)
-    val focusBorder = remember(ink) {
-        Brush.linearGradient(listOf(ink.accent, lerp(ink.accent, Color(0xff7188ff), .54f)))
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape)) {
+    val effect = rememberLayoutEffect(scene)
+    val interaction = remember(id) { TileInteraction() }
+    BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
-        var adjusting by remember(w, h, id) { mutableStateOf<HyprLayout?>(null) }
-        var drag by remember(w, h, id) { mutableStateOf<WindowDrag?>(null) }
-        val plan = windowPlan(adjusting ?: scene, w, h, density.density, density.fontScale, keyboard, w > h && !keyboard)
-        val duration = if (adjusting == null) motion else 0
-        val drop = drag?.let { plan.dropTarget(it.kind, it.position.x, it.position.y) }
+        fun layoutFor(layout: HyprLayout) =
+            windowPlan(layout, w, h, density.density, density.fontScale, keyboard, w > h && !keyboard)
+        val plan = remember(scene, w, h, density, keyboard) { layoutFor(scene) }
+        val drop by remember(plan, interaction) {
+            derivedStateOf {
+                interaction.drag?.let { plan.dropTarget(it.kind, it.position.x, it.position.y) }
+            }
+        }
         if (scene.visible.isEmpty()) {
             LauncherDirection {
                 Row(Modifier.align(Alignment.Center).clip(shape).background(ink.surface).testTag("window_empty")
@@ -203,31 +230,61 @@ private fun WindowTiles(
                 }
             }
         }
-        for (kind in HyprWindow.entries) {
-            val tile = plan.tiles[kind] ?: continue
-            key(kind) {
+        for (kind in HyprWindow.entries) key(kind) {
+            val frame = interaction.tiles.getValue(kind)
+            val actual = plan.tiles[kind]
+            val tile = frame.retain(actual, motion, effect)
+            if (tile != null) {
+                val showing = actual != null
                 val focused = scene.focus == kind
                 val zoomed = scene.zoom == kind
-                val target = windowBounds(tile, duration)
-                val border = when {
-                    style.border == 0 -> Modifier
-                    focused || drop == kind -> Modifier.border(style.border.dp, focusBorder, shape)
-                    else -> Modifier.border(style.border.dp, ink.line, shape)
+                val dragging = interaction.drag?.kind == kind
+                val dropping = drop == kind
+                val bounds = frame.bounds(tile, motion, effect) {
+                    interaction.drag?.takeIf { it.kind == kind }?.bounds ?: interaction.preview?.tiles?.get(kind)?.rect()
+                }
+                val focus = motionLevel(focused || dropping || dragging, motion, MotionEffect.Focus)
+                val lift = motionLevel(dragging, motion, MotionEffect.Drag)
+                val transition = if (effect == MotionEffect.Zoom) effect else if (showing) MotionEffect.Open else MotionEffect.Close
+                val pop = motion.amount(transition)
+                val depth = motion.amount(MotionEffect.Drag)
+                val stack = when {
+                    dragging -> 4f
+                    !showing -> -1f
+                    focused -> 1f
+                    else -> 0f
                 }
                 Box(
-                    Modifier.zIndex(if (focused) 1f else 0f).atBounds(target).testTag("window_$kind")
-                        .clip(shape).background(ink.surface.copy(alpha = style.opacity / 100f)).then(border)
-                        .ownsWindowGesture(state) { if (!focused && available) save(scene.show(kind)) }
+                    Modifier.zIndex(stack).windowRect(bounds)
+                        .graphicsLayer {
+                            val visibility = frame.visibility()
+                            val rise = lift.value * depth
+                            val shift = (1f - visibility) * pop
+                            scaleX = 1f - .105f * shift - .055f * rise
+                            scaleY = scaleX
+                            translationY = 14.dp.toPx() * shift - 5.dp.toPx() * rise
+                            shadowElevation = 15.dp.toPx() * rise
+                            this.shape = shape
+                            alpha = visibility * (1f - .11f * rise)
+                            clip = true
+                        }.testTag("window_$kind")
+                        .background(ink.surface.copy(alpha = style.opacity / 100f)).windowFrame(style, ink, focus)
+                        .then(if (showing) Modifier.ownsWindowGesture(state) { if (!focused && available) save(scene.show(kind)) }
+                        else Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                            }
+                        })
                         .padding(style.border.dp),
                 ) {
                     LauncherDirection {
                         Column {
-                            if (!tight || tile.height >= 115f * density.density) {
-                                val move = if (!available || plan.tiles.size == 1) Modifier else Modifier.dragWindow(
-                                    tile, style.border,
-                                    moving = { drag = WindowDrag(kind, it) },
+                            val header = !tight || tile.height >= 115f * density.density
+                            if (header) {
+                                val move = if (!available || !showing || plan.tiles.size == 1) Modifier else Modifier.dragWindow(
+                                    interaction, kind, frame,
                                     end = { position ->
-                                        drag = null
+                                        interaction.finishDrag()
                                         val to = position?.let { plan.dropTarget(kind, it.x, it.y) }
                                         if (to != null) save(scene.show(kind).swap(kind, to))
                                     },
@@ -238,11 +295,12 @@ private fun WindowTiles(
                                     onZoom = { save(scene.toggle(kind)) },
                                     onHide = { save(scene.hide(kind)) },
                                     menu = { open(WindowPanel.Menu) },
-                                    move = move,
+                                    modifier = move,
                                 )
                             }
                             val content = Modifier.fillMaxSize().clip(RectangleShape)
-                            val selected = focused && state.windowMenuId == null
+                                .stableContent(tile, style.border, header, kind == HyprWindow.Music)
+                            val selected = showing && focused && state.windowMenuId == null
                             when (kind) {
                                 HyprWindow.Terminal -> HyprTerminal(runtime, state, id, active, selected, content)
                                 HyprWindow.Files -> HyprFiles(runtime, state, id, active, selected, content)
@@ -250,61 +308,85 @@ private fun WindowTiles(
                             }
                         }
                     }
-                    if (drop == kind) {
-                        Box(Modifier.matchParentSize().background(ink.accent.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
-                            WindowGlyph(WindowIcon.Swap, ink.accent, Modifier.size(32.dp))
-                        }
-                    }
                 }
             }
         }
-        for (handle in plan.handles) key(handle.primary) {
-            WindowDivider(state, handle, duration, change = { ratio, end ->
+        for ((index, handle) in plan.handles.withIndex()) key(handle.primary) {
+            WindowDivider(state, handle, interaction, index, motion, effect, change = { ratio, end ->
                 val next = if (handle.primary) scene.copy(primary = ratio) else scene.copy(secondary = ratio)
-                adjusting = if (end) null else next
-                if (end) save(next)
-            }, cancel = { adjusting = null })
+                if (end) {
+                    interaction.finishResize()
+                    save(next)
+                } else interaction.preview = layoutFor(next)
+            })
         }
-        drag?.let { point ->
+        val destination = drop?.let { plan.tiles[it] }
+        if (destination != null) {
+            val rect = destination.rect()
             Box(
-                Modifier.zIndex(4f).offset {
-                    IntOffset((point.position.x - 22.dp.toPx()).roundToInt(), (point.position.y - 60.dp.toPx()).roundToInt())
-                }.size(44.dp).background(ink.accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center,
-            ) { WindowGlyph(point.kind.icon, ink.surface, Modifier.size(22.dp)) }
+                Modifier.zIndex(5f).windowRect { rect }.testTag("window_drop_$drop")
+                    .background(ink.accent.copy(alpha = .16f), shape).border(2.dp, ink.accent, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(44.dp).background(ink.accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    WindowGlyph(WindowIcon.Swap, ink.surface, Modifier.size(24.dp))
+                }
+            }
         }
     }
 }
 
+private fun Modifier.stableContent(tile: WindowBox, border: Int, header: Boolean, center: Boolean) =
+    layout { measurable, constraints ->
+        val padding = 2 * border.dp.roundToPx()
+        val title = if (header) maxOf(40f, 20f * fontScale + 12f).dp.roundToPx() else 0
+        val width = (tile.width - padding).coerceAtLeast(1)
+        val height = (tile.height - padding - title).coerceAtLeast(1)
+        val child = measurable.measure(Constraints.fixed(width, height))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val x = if (center) (constraints.maxWidth - width) / 2 else 0
+            val y = if (center) (constraints.maxHeight - height) / 2 else 0
+            child.place(x, y)
+        }
+    }
+
 @Composable
 private fun Modifier.dragWindow(
-    tile: WindowBox,
-    border: Int,
-    moving: (Offset) -> Unit,
+    interaction: TileInteraction,
+    kind: HyprWindow,
+    frame: WindowFrame,
     end: (Offset?) -> Unit,
 ): Modifier {
-    val onMove by rememberUpdatedState(moving)
     val onEnd by rememberUpdatedState(end)
-    val direction = LocalLayoutDirection.current
-    return pointerInput(tile, border, direction) {
+    val title = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onPlaced { title[0] = it }.pointerInput(interaction, kind) {
+        fun position(point: Offset): Offset? {
+            val window = title[0]?.takeIf { it.isAttached } ?: return null
+            return interaction.viewport?.takeIf { it.isAttached }?.localPositionOf(window, point)
+        }
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val padding = border.dp.roundToPx()
-            val left = if (direction == LayoutDirection.Rtl) tile.width - size.width - padding else padding
-            val origin = Offset((tile.x + left).toFloat(), (tile.y + padding).toFloat())
-            var movingTitle = false
+            val anchor = position(down.position) ?: return@awaitEachGesture
+            var live: WindowDrag? = null
             var release: Offset? = null
             try {
                 while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull { it.id == down.id } ?: break
-                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) movingTitle = true
-                    if (movingTitle) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull()?.takeIf { it.id == down.id } ?: break
+                    if (change.isConsumed) break
+                    val point = position(change.position) ?: break
+                    if (live == null && (point - anchor).getDistance() > viewConfiguration.touchSlop) {
+                        live = WindowDrag(kind, frame.current(), anchor)
+                        interaction.drag = live
+                    }
+                    if (live != null) {
                         change.consume()
-                        if (change.pressed) onMove(origin + change.position) else release = origin + change.position
+                        live.position = point
+                        if (!change.pressed) release = point
                     }
                     if (!change.pressed) break
                 }
             } finally {
-                if (movingTitle) onEnd(release)
+                if (live != null) onEnd(release)
             }
         }
     }
@@ -327,7 +409,7 @@ private fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = fa
                     moved = true
                     vertical = abs(delta.y) > abs(delta.x)
                 }
-                if (!change.pressed && !moved && event.changes.size == 1) onTap()
+                if (!change.pressed && !change.isConsumed && !moved && event.changes.size == 1) onTap()
                 awaitPointerEvent(PointerEventPass.Main)
                 if (moved && (modal || vertical) && change.pressed) change.consume()
             } while (event.changes.any { it.pressed })
@@ -335,84 +417,80 @@ private fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = fa
     }
 }
 
-private val boundsConverter = TwoWayConverter<WindowBox, AnimationVector4D>(
-    { AnimationVector4D(it.x.toFloat(), it.y.toFloat(), it.width.toFloat(), it.height.toFloat()) },
-    { WindowBox(it.v1.roundToInt(), it.v2.roundToInt(), it.v3.roundToInt().coerceAtLeast(1), it.v4.roundToInt().coerceAtLeast(1)) },
-)
-
-@Composable
-private fun windowBounds(target: WindowBox, duration: Int): () -> WindowBox {
-    val animation = remember { Animatable(target, boundsConverter) }
-    LaunchedEffect(target, duration) {
-        if (duration == 0) animation.snapTo(target)
-        else {
-            val easing = CubicBezierEasing(.2f, .82f, .22f, 1f)
-            animation.animateTo(target, tween(durationMillis = duration, easing = easing))
-        }
-    }
-    return { if (duration == 0) target else animation.value }
-}
-
-private fun Modifier.atBounds(bounds: () -> WindowBox) =
-    offset { val box = bounds(); IntOffset(box.x,box.y) }.layout { measurable, constraints ->
-        val rect = bounds()
-        val w = rect.width.coerceIn(0,constraints.maxWidth)
-        val h = rect.height.coerceIn(0,constraints.maxHeight)
-        val child = measurable.measure(Constraints.fixed(w,h))
-        layout(w,h) { child.place(0,0) }
-    }
-
 @Composable
 private fun WindowDivider(
     state: LauncherState,
     handle: WindowHandle,
-    duration: Int,
+    interaction: TileInteraction,
+    index: Int,
+    motion: HyprMotion,
+    effect: MotionEffect,
     change: (Float, Boolean) -> Unit,
-    cancel: () -> Unit,
 ) {
     val current by rememberUpdatedState(handle)
     val update by rememberUpdatedState(change)
-    val onCancel by rememberUpdatedState(cancel)
-    val box = windowBounds(handle.track,duration)
+    val frame = interaction.tracks[index]
+    val box = frame.bounds(handle.track, motion, effect) {
+        interaction.preview?.handles?.getOrNull(index)?.track?.rect()
+    }
     val horizontal = handle.horizontal
     val name = stringResource(R.string.window_resize)
     val grip = if (horizontal) Modifier.size(width = 32.dp, height = 2.dp) else Modifier.size(width = 2.dp, height = 30.dp)
-    val hit = with(LocalDensity.current) { 24.dp.roundToPx() }
-    val span = with(LocalDensity.current) { 90.dp.roundToPx() }
+    val hit = with(LocalDensity.current) { 24.dp.toPx() }
+    val span = with(LocalDensity.current) { 90.dp.toPx() }
     val tag = if (handle.primary) "window_split_primary" else "window_split_secondary"
-    fun Modifier.adjust() = pointerInput(handle.primary, horizontal) {
+    var held by remember { mutableStateOf(false) }
+    val press = motionLevel(held, motion, MotionEffect.Resize)
+    fun Modifier.adjust() = pointerInput(handle.primary, horizontal, interaction) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             state.windowPointer = down.id
             down.consume()
             val initial = current
-            var delta = 0f
+            val track = frame.current()
+            var delta = if (horizontal) track.top - initial.track.y else track.left - initial.track.x
+            var moved = false
             var ended = false
+            held = true
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val move = event.changes.singleOrNull { it.id == down.id } ?: break
+                    val move = event.changes.singleOrNull()?.takeIf { it.id == down.id } ?: break
+                    if (move.isConsumed) break
                     val distance = move.position - move.previousPosition
-                    delta += if (horizontal) distance.y else distance.x
+                    val step = if (horizontal) distance.y else distance.x
+                    if (step != 0f) moved = true
+                    delta += step
                     move.consume()
                     ended = !move.pressed
-                    if (ended && delta == 0f) onCancel() else update(initial.ratio(delta), ended)
+                    if (moved) update(initial.ratio(delta), ended)
                     if (ended) break
                 }
-            } finally { if (!ended) onCancel() }
+            } finally {
+                held = false
+                if (!ended) interaction.finishResize()
+            }
         }
     }
-    Spacer(Modifier.zIndex(2f).atBounds(box).adjust())
+    Spacer(Modifier.zIndex(2f).windowRect(box).adjust())
     Box(
-        Modifier.zIndex(3f).atBounds {
+        Modifier.zIndex(3f).windowRect {
             val r = box()
-            if (horizontal) WindowBox(r.x + (r.width - span) / 2,r.y + (r.height - hit) / 2,span,hit)
-            else WindowBox(r.x + (r.width - hit) / 2,r.y + (r.height - span) / 2,hit,span)
+            val half = if (horizontal) Offset(span / 2f, hit / 2f) else Offset(hit / 2f, span / 2f)
+            Rect(r.center - half, r.center + half)
         }.testTag(tag).semantics {
             contentDescription = name
             progressBarRangeInfo = ProgressBarRangeInfo(handle.ratio(0f), handle.range)
             setProgress { update(it.coerceIn(handle.range),true); true }
         }.adjust(),
         contentAlignment = Alignment.Center,
-    ) { Spacer(grip.background(LocalWindowInk.current.text.copy(alpha = .8f), RoundedCornerShape(2.dp))) }
+    ) {
+        val ink = LocalWindowInk.current
+        val strength = motion.amount(MotionEffect.Resize)
+        Spacer(grip.graphicsLayer {
+            val grow = press.value * strength
+            scaleX = 1f + grow * if (horizontal) .30f else .80f
+            scaleY = 1f + grow * if (horizontal) .80f else .30f
+        }.background(if (held) ink.accent else ink.text.copy(alpha = .8f), RoundedCornerShape(2.dp)))
+    }
 }

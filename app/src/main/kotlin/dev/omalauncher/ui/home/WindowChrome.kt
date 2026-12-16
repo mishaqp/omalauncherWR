@@ -113,7 +113,7 @@ internal fun WindowHeader(
     onZoom: () -> Unit,
     onHide: () -> Unit,
     menu: () -> Unit,
-    move: Modifier,
+    modifier: Modifier,
 ) {
     val ink = LocalWindowInk.current
     val scale = LocalDensity.current.fontScale
@@ -128,7 +128,7 @@ internal fun WindowHeader(
     ) {
         Row(
             Modifier.weight(1f).fillMaxHeight().testTag("window_title_$kind")
-                .then(move)
+                .then(modifier)
                 .combinedClickable(role = Role.Button, onClickLabel = if (canZoom) zoom else more,
                     onLongClickLabel = more, onLongClick = menu, onClick = if (canZoom) onZoom else menu)
                 .padding(start = if (wide) 12.dp else 9.dp, end = 2.dp),
