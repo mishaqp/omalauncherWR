@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">Túl nagy volt a válasz. Kérd meg a modellt, hogy bontsa kisebb lépésekre a munkát.</string>
     <string name="eta_visual_local">A DeepSeek csak a színek és az elrendezés mérési adatait kapja meg. A képek az eszközön maradnak.</string>
     <string name="eta_share_frame">Megosztasz egy képet a jelenlegi kezdőképernyőről a kiválasztott AI-szolgáltatóval? Személyes adatokat is tartalmazhat.</string>
+    <string name="eta_chat_link_legacy">A beszélgetés eredeti fiókja ismeretlen. Összekapcsolod a jelenlegi %1$s-fiókkal a(z) %2$s modellhez? A következő kérés korábbi üzeneteket és kijelölt fájlokat is tartalmazhat.</string>
+    <string name="eta_recovery_uncertain">Az előző művelet nem ellenőrizhető. Nézd meg az eredményt, és küldj új utasítást.</string>
 </resources>

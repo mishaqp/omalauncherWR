@@ -13,7 +13,10 @@ internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversat
 
 private val customProfileKey = Regex("CUSTOM:[0-9a-f]{64}")
 private fun String?.archivedProfileKey(provider: EtaProviderId?) =
-    this?.takeIf { provider == EtaProviderId.CUSTOM && customProfileKey.matches(it) }
+    this?.takeIf {
+        provider != null && (it.startsWith("${provider.name}#") && it.etaRecipient() != null ||
+            provider == EtaProviderId.CUSTOM && customProfileKey.matches(it))
+    }
 
 internal fun etaProfileKeyValid(key: String) = key.length in 1..256 &&
     key.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(key)

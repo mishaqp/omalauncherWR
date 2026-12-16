@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">The reply was too large. Ask the model to split the work into smaller steps.</string>
     <string name="eta_visual_local">Only color and layout measurements go to DeepSeek. Images stay on this device.</string>
     <string name="eta_share_frame">Share one current Home screen image with the selected AI provider? It may contain personal information.</string>
+    <string name="eta_chat_link_legacy">The original account of this chat is unknown. Link it to the current %1$s account for %2$s? Your next request may include earlier messages and selected files.</string>
+    <string name="eta_recovery_uncertain">The previous operation could not be verified. Check its result and send a new instruction.</string>
 </resources>

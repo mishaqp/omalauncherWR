@@ -170,7 +170,7 @@ class EtaRecoveryEvidenceTest {
         journal.save("conversation-a", steps + report + EtaRecoveryStep("attempt-2:2", "cat hidden-value", EtaToolStatus.Done))
         val reloaded = EtaRecoveryJournal(files).load("conversation-a")
         assertEquals(ETA_RECOVERY_STEP_LIMIT - 1, reloaded.size)
-        assertEquals(report.copy(files = listOf(EtaRecoveryFile("$workspace/safe"), EtaRecoveryFile("$workspace/confirmed", digest))),
+        assertEquals(report.copy(incomplete = true, files = listOf(EtaRecoveryFile("$workspace/safe"), EtaRecoveryFile("$workspace/confirmed", digest))),
             reloaded.last())
         val saved = files.bytes.getValue(etaRecoveryJournalName("conversation-a")).decodeToString()
         assertEquals(1, JSONObject(saved).getInt("v"))

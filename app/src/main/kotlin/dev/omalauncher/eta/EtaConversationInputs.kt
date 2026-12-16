@@ -1,7 +1,21 @@
 package dev.omalauncher.eta
 
 internal fun EtaProfiles.forConversation(profileKey: String?): EtaConfig? =
-    if (profileKey == null) active else profiles.firstOrNull { it.profileKey == profileKey }
+    if (profileKey == null) active else profiles.firstOrNull { it.conversationKey == profileKey || it.profileKey == profileKey }
+
+internal fun etaRestoredProfile(archived: String?, draft: String?, hasHistory: Boolean): String? =
+    when {
+        !hasHistory -> draft
+        archived.etaRecipient() == null -> archived
+        draft.etaRecipient() == archived.etaRecipient() -> draft
+        else -> archived
+    }
+
+internal fun EtaProfiles.boundConversation(key: String?, hasHistory: Boolean): EtaConfig? = when {
+    key == null && !hasHistory -> active
+    key.etaRecipient() == null -> null
+    else -> forConversation(key)
+}
 
 internal fun etaCheckpointImageRequest(history: List<EtaMessage>): EtaMessage? {
     for (row in history.asReversed()) {

@@ -84,10 +84,10 @@ internal fun EtaWorkshopModelPicker(
                 }
             } else {
                 for (profile in chat.profiles) item {
-                    val saved = (current as? EtaWorkshopModel.Api)?.takeIf { it.key == profile.profileKey }
+                    val saved = (current as? EtaWorkshopModel.Api)?.takeIf { it.key == profile.conversationKey }
                     EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = saved != null,
                         enabled = !loading) {
-                        candidate = saved ?: EtaWorkshopModel.Api(profile.profileKey, profile.modelLabel, profile.effectiveReasoning)
+                        candidate = saved ?: EtaWorkshopModel.Api(profile.conversationKey, profile.modelLabel, profile.effectiveReasoning)
                         options = emptyList()
                         failed = false
                         loading = true

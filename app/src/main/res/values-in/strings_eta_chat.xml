@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">Respons terlalu besar. Minta model membagi pekerjaan menjadi langkah yang lebih kecil.</string>
     <string name="eta_visual_local">DeepSeek hanya menerima data warna dan tata letak. Gambar tetap di perangkat ini.</string>
     <string name="eta_share_frame">Bagikan satu tangkapan layar utama dengan penyedia AI pilihan? Gambar mungkin berisi data pribadi.</string>
+    <string name="eta_chat_link_legacy">Akun asal obrolan ini tidak diketahui. Tautkan ke akun %1$s saat ini untuk %2$s? Permintaan berikutnya mungkin menyertakan pesan lama dan file yang dipilih.</string>
+    <string name="eta_recovery_uncertain">Operasi sebelumnya tidak dapat diverifikasi. Periksa hasilnya dan kirim instruksi baru.</string>
 </resources>

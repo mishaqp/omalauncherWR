@@ -12,7 +12,16 @@ internal fun etaToolFingerprint(arguments: JSONObject): String {
     return sha256Hex(parts.toString().toByteArray())
 }
 
+internal fun etaCallKey(name: String, arguments: JSONObject): String {
+    val args = if (name == "arch_run" && arguments.has("timeoutSeconds")) {
+        JSONObject(arguments.toString()).also { it.remove("timeoutSeconds") }
+    } else arguments
+    return name + ":" + etaToolFingerprint(args)
+}
+
 internal class EtaToolLoopGuard {
+    private val completed = mutableSetOf<String>()
+    private var uncertain = false
     private val lastError = mutableMapOf<String, String>()
     private val blocked = mutableSetOf<String>()
     private var blockedBatches = 0
@@ -30,6 +39,42 @@ internal class EtaToolLoopGuard {
     }
 
     fun blocked(key: String) = key in blocked
+
+    fun replayCode(key: String, name: String) = when {
+        name !in MUTATING_TOOLS -> null
+        key in completed -> "ALREADY_EXECUTED"
+        uncertain -> "OUTCOME_UNKNOWN"
+        else -> null
+    }
+
+    private fun remember(key: String) {
+        if (completed.size < 512) completed += key else if (key !in completed) uncertain = true
+    }
+
+    fun receipt(key: String, name: String, result: JSONObject?) {
+        if (name !in MUTATING_TOOLS) return
+        when {
+            result == null || result.optString("code") in setOf("TOOL_ERROR", "TOOL_INTERRUPTED", "OUTCOME_UNKNOWN") ||
+                result.optJSONObject("result")?.optBoolean("timedOut") == true -> uncertain = true
+            result.optBoolean("ok") || result.optString("code") == "ALREADY_EXECUTED" -> remember(key)
+        }
+    }
+
+    fun checkpoint(messages: List<EtaMessage>): List<EtaMessage> {
+        if (completed.isEmpty() && !uncertain) return messages
+        val index = messages.indexOfLast { it.role == "assistant" && it.providerMessage != null }
+        if (index < 0) return messages
+        val message = messages[index]
+        val raw = JSONObject(checkNotNull(message.providerMessage))
+            .put("_eta_done", JSONArray(completed.toList())).put("_eta_uncertain", uncertain)
+        return messages.toMutableList().apply { set(index, message.copy(providerMessage = raw.toString())) }
+    }
+
+    fun restoreCheckpoint(raw: JSONObject) {
+        if (raw.optBoolean("_eta_uncertain")) uncertain = true
+        val keys = raw.optJSONArray("_eta_done") ?: return
+        for (i in 0 until keys.length()) remember(keys.getString(i))
+    }
 
     fun record(key: String, name: String, result: EtaToolResult): Boolean {
         if (!result.isError) {
@@ -49,7 +94,7 @@ internal class EtaToolLoopGuard {
     }
 
     private companion object {
-        val MUTATING_TOOLS = setOf("owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app")
+        val MUTATING_TOOLS = setOf("owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app", "android_open_app")
     }
 }
 

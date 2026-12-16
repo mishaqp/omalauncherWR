@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -144,7 +145,13 @@ class EtaProviderStreamTest {
         val answer = readEtaCodexResponse(stream.byteInputStream()) {}
         val saved = AgentConversationCodec.assistantHistoryMessage(answer, emptyList())
         val row = AgentConversationCodec.transcriptMessage(saved, EtaProviderId.CODEX)
-        val restored = AgentConversationCodec.restore(listOf(row, EtaMessage("user", "Next")), EtaProviderId.CODEX)
+        val owner = EtaConfig("", "codex", EtaProviderId.CODEX, EtaCodexSession("a", "s", "access", "refresh", 1))
+        val next = EtaMessage("user", "Next")
+        val unscoped = AgentConversationCodec.restore(listOf(row, next), owner.provider, owner.conversationKey)
+        assertEquals(listOf("Hello", "Next"), unscoped.map { it.getString("content") })
+        assertFalse(unscoped.toString().contains("signed"))
+        val owned = row.copy(providerProfileKey = owner.conversationKey)
+        val restored = AgentConversationCodec.restore(listOf(owned, next), owner.provider, owner.conversationKey)
         val input = etaCodexRequest("codex", JSONArray(restored), JSONArray()).getJSONArray("input")
         assertEquals(3, input.length())
         assertEquals("signed", input.getJSONObject(0).getString("encrypted_content"))

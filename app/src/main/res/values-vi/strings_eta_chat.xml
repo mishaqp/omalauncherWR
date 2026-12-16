@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">Phản hồi quá lớn. Hãy yêu cầu mô hình chia công việc thành các bước nhỏ hơn.</string>
     <string name="eta_visual_local">DeepSeek chỉ nhận dữ liệu màu sắc và bố cục. Hình ảnh vẫn ở trên thiết bị.</string>
     <string name="eta_share_frame">Gửi một ảnh chụp màn hình chính cho nhà cung cấp AI đã chọn? Ảnh có thể chứa thông tin cá nhân.</string>
+    <string name="eta_chat_link_legacy">Không xác định được tài khoản gốc của cuộc trò chuyện. Liên kết với tài khoản %1$s hiện tại cho %2$s? Yêu cầu tiếp theo có thể chứa tin nhắn trước đây và tệp đã chọn.</string>
+    <string name="eta_recovery_uncertain">Không thể xác minh thao tác trước. Hãy kiểm tra kết quả và gửi chỉ dẫn mới.</string>
 </resources>

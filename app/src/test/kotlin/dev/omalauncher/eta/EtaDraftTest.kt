@@ -40,6 +40,22 @@ class EtaDraftTest {
     }
 
     @Test
+    fun anEmptyDraftPreservesTheChoiceToExcludeAnInterruptedPhoto() {
+        val files = Files()
+        val image = EtaAttachment.Image("screen.jpg", jpeg)
+        val history = listOf(EtaMessage("user", "Inspect", attachmentNames = listOf(image.name), imageAttachmentNames = listOf(image.name)))
+        for (choice in listOf(false, true)) {
+            files.open().save(id, EtaDraft(referenceOverride = choice))
+            val reopened = requireNotNull(files.open().load(id))
+            assertEquals(choice, reopened.referenceOverride)
+            val preview = etaDraftFiles(reopened, history, listOf(image), interrupted = true, canAttachImages = true)
+            val wire = etaAttachmentMessage("Continue", preview.items, EtaProviderId.CODEX)
+            assertEquals(choice, preview.includesReference)
+            assertEquals(choice, wire.toString().contains("data:image/"))
+        }
+    }
+
+    @Test
     fun persistentRootStaysInTheConfirmedDraftUntilRevoked() {
         val files = Files()
         val grant = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)

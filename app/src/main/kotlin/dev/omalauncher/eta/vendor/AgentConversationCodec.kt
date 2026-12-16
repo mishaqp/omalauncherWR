@@ -9,6 +9,7 @@ import dev.omalauncher.eta.ETA_MAX_CALLS
 import dev.omalauncher.eta.EtaMessage
 import dev.omalauncher.eta.EtaProviderId
 import dev.omalauncher.eta.matchesProvider
+import dev.omalauncher.eta.maySendHistoryTo
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -61,15 +62,18 @@ internal object AgentConversationCodec {
     }
 
     fun restore(history: List<EtaMessage>, provider: EtaProviderId, profileKey: String? = null): List<JSONObject> {
+        if (!history.maySendHistoryTo(profileKey)) return emptyList()
         var remaining = 128 * 1024
+        val compact = history.sumOf { it.providerMessage?.length ?: it.text.length } > remaining
         val retained = mutableListOf<JSONObject>()
         val latestUser = history.indexOfLast { it.role == "user" }
         val request = history.indexOfLast { it.role == "user" && !it.liveClarification && !it.recoveryContinuation }
         val clarification = history.indexOfLast { it.role == "user" && it.liveClarification }
         for (index in history.indices.reversed()) {
-            val row = history[index]
+            val row = if (compact) history[index].forProviderWindow() else history[index]
             val pinned = index == request || index == latestUser || index == clarification && index > request
-            if (!pinned && (remaining < 0 || retained.size >= 48)) {
+            val insideBatch = retained.lastOrNull()?.optString("role") == "tool" && retained.size < ETA_MAX_CALLS + 48
+            if (!pinned && (remaining < 0 || retained.size >= 48 && !insideBatch)) {
                 if (index < request || latestUser == -1) break
                 continue
             }

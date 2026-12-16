@@ -21,7 +21,8 @@ import dev.omalauncher.eta.EtaTools
 import dev.omalauncher.eta.etaApiToolCategory
 import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
-import dev.omalauncher.eta.etaToolFingerprint
+import dev.omalauncher.eta.etaRecipient
+import dev.omalauncher.eta.etaCallKey
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,7 @@ internal class AgentLoop(
     private val onTranscript: suspend (List<EtaMessage>) -> Unit,
     private val onEvent: suspend (EtaEvent) -> Unit,
     newPageRequested: Boolean = false,
+    private val resumeHistory: List<EtaMessage> = emptyList(),
 ) {
     private val pendingImages = mutableListOf<EtaAttachment.Image>()
     private var observingHome = newPageRequested
@@ -52,9 +54,14 @@ internal class AgentLoop(
     private val transcript = EtaApiTranscript()
     private val seenIds = mutableSetOf<String>()
     private val loopGuard = EtaToolLoopGuard()
+    private val pages = EtaResultPages()
     private val availableToolNames = tools.specs.mapTo(mutableSetOf()) { it.name }
-    private val definitions = JSONArray().also { array ->
-        tools.specs.forEach { spec ->
+    private val definitions = toolDefinitions(false)
+    private val withReader by lazy { toolDefinitions(true) }
+
+    private fun toolDefinitions(reader: Boolean) = JSONArray().also { array ->
+        val specs = if (reader) tools.specs + EtaResultPages.spec else tools.specs
+        specs.forEach { spec ->
             array.put(JSONObject().put("type", "function").put("function",
                 JSONObject().put("name", spec.name).put("description", spec.description).put("parameters", spec.parameters)))
         }
@@ -65,10 +72,33 @@ internal class AgentLoop(
             messages.put(message)
             transcript.add(AgentConversationCodec.transcriptMessage(message, providerId))
         }
-        onTranscript(transcript.snapshot())
+        onTranscript(loopGuard.checkpoint(transcript.snapshot()))
+    }
+
+    private fun restoreReceipts() {
+        val pending = mutableMapOf<String, Pair<String, String>>()
+        for (row in resumeHistory) {
+            val raw = row.providerMessage?.let { jsonValue(it) as? JSONObject } ?: continue
+            if (row.role == "assistant") {
+                loopGuard.restoreCheckpoint(raw)
+                for (call in AgentConversationCodec.parseToolCalls(raw)) {
+                    seenIds += call.id
+                    val args = jsonValue(call.argumentsJson) as? JSONObject ?: continue
+                    pending[call.id] = call.name to etaCallKey(call.name, args)
+                }
+            } else if (row.role == "tool") {
+                val id = raw.optString("tool_call_id")
+                val (name, key) = pending.remove(id) ?: continue
+                val text = raw.opt("content") as? String ?: row.text
+                if (row.providerProfileKey.etaRecipient() != null && text.length > 1024) pages.remember(id, text)
+                loopGuard.receipt(key, name, jsonValue(text) as? JSONObject)
+            }
+        }
+        for ((name, key) in pending.values) loopGuard.receipt(key, name, null)
     }
 
     suspend fun run(): String {
+        if (resumeHistory.isNotEmpty()) withContext(Dispatchers.Default) { restoreReceipts() }
         for (i in 0 until messages.length()) {
             AgentConversationCodec.parseToolCalls(messages.getJSONObject(i)).forEach { seenIds += it.id }
         }
@@ -76,13 +106,14 @@ internal class AgentLoop(
         while (true) {
             currentCoroutineContext().ensureActive()
             onEvent(EtaEvent.Progress(round, EtaPhase.Requesting))
+            messages = withContext(Dispatchers.Default) { etaProviderWindow(messages, pages) }
             val offered = when {
                 finalOnly -> JSONArray()
                 correctionFile != null -> JSONArray().put((0 until definitions.length()).map(definitions::getJSONObject)
                     .single { it.getJSONObject("function").getString("name") == "owl_write" })
+                pages.available -> withReader
                 else -> definitions
             }
-            messages = withContext(Dispatchers.Default) { etaProviderWindow(messages) }
             val input = if (correctionFile == null && pendingImages.isEmpty()) messages else JSONArray().apply {
                 for (i in 0 until messages.length()) put(messages.get(i))
                 if (correctionFile != null) put(JSONObject().put("role", "system").put("content", PAGE_FOLLOW_THROUGH))
@@ -147,11 +178,24 @@ internal class AgentLoop(
                     "UNEXPECTED_TOOL_CALL", "The provider did not finish in a tool-use state.")
                 call.name == "home_capture" && pendingImages.size >= 2 ->
                     rejectedToolOutcome("IMAGE_LIMIT", "Request the remaining images in the next round.")
+                call.name == RESULT_READER && pages.available -> null
                 call.name !in availableToolNames -> rejectedToolOutcome("TOOL_NOT_AVAILABLE", "Unknown tool")
                 else -> null
             }
             val arguments = if (outcome == null) jsonValue(call.argumentsJson) as? JSONObject else null
-            val key = arguments?.let { call.name + ":" + etaToolFingerprint(it) }
+            val key = arguments?.let { etaCallKey(call.name, it) }
+            val replay = key?.let { loopGuard.replayCode(it, call.name) }
+            if (replay != null) {
+                val message = if (replay == "ALREADY_EXECUTED") {
+                    "This action already succeeded during this task. It was not repeated. Verify the current state read-only."
+                } else {
+                    "A previous operation may have taken effect. No further changes are allowed during recovery. Inspect read-only and ask the user."
+                }
+                val body = JSONObject().put("ok", false).put("code", replay).put("result", message)
+                appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
+                skipped++
+                continue
+            }
             if (key != null && loopGuard.blocked(key)) {
                 val body = JSONObject().put("ok", false).put("code", "TOOL_LOOP")
                     .put("result", "This identical failed call was skipped. $LOOP_REDIRECT")
@@ -179,6 +223,7 @@ internal class AgentLoop(
             }
             val body = JSONObject().put("ok", !result.isError).put("result", payload ?: result.text)
             if (code != null) body.put("code", code)
+            if (key != null) loopGuard.receipt(key, call.name, body)
             if (key != null && loopGuard.record(key, call.name, result)) body.put("hint", LOOP_REDIRECT)
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
             onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null)))
@@ -212,14 +257,16 @@ internal class AgentLoop(
         if (arguments == null) return rejectedToolOutcome("INVALID_ARGUMENTS", "Tool arguments must be a JSON object")
         val result = try {
             currentCoroutineContext().ensureActive()
-            tools.execute(name, arguments)
+            if (name == RESULT_READER) pages.read(arguments) else tools.execute(name, arguments)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             return rejectedToolOutcome("TOOL_ERROR", "The tool could not complete the request")
         }
         val bounded = if (result.text.length <= 64 * 1024) result else result.copy(text = result.text.take(64 * 1024) + "\n[output truncated]")
-        return bounded to null
+        val unknown = result.outcomeUnknown || (bounded !== result && result.isError && name == "arch_run" &&
+            (jsonValue(result.text) as? JSONObject)?.optBoolean("timedOut") == true)
+        return bounded to if (unknown) "OUTCOME_UNKNOWN" else null
     }
 
     private fun rejectedToolOutcome(code: String, message: String): Pair<EtaToolResult, String> =

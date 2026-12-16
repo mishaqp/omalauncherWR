@@ -30,6 +30,17 @@ internal class EtaRestart(private val files: EtaPrivateFiles, private val now: (
     fun clear(id: String) = files.locked { files.delete("$id.json") }
 }
 
-internal fun etaRestartOutputsMatch(checks: List<EtaRecoveryCheck>) =
-    checks.none { it.step.name == "fileChange" && it.files.isEmpty() } &&
-        etaRecoveryLatestFiles(checks).all { it.state == EtaRecoveryFileState.Matches }
+private fun EtaRecoveryStep.unfinished() =
+    status == EtaToolStatus.Running || status == EtaToolStatus.Stopped || status == EtaToolStatus.PackageMayContinue
+
+internal fun etaRestartOutputsMatch(checks: List<EtaRecoveryCheck>, effects: List<EtaReadbackEffect> = emptyList()) =
+    checks.none {
+        it.step.incomplete || it.step.unresolvedEarlier || it.step.unfinished() || it.step.name == "fileChange" && it.files.isEmpty()
+    } &&
+        effects.all { effect ->
+            checks.any { it.step.name == effect.tool && it.step.id.endsWith(":" + effect.idHash) && it.step.status == EtaToolStatus.Done }
+        } && etaRecoveryLatestFiles(checks).all { it.state == EtaRecoveryFileState.Matches }
+
+internal fun EtaRecoveryStep.blocksLocalReplay() = unresolvedEarlier ||
+    unfinished() &&
+    (id == "legacy-step" || name !in setOf("webSearch", "imageView", "viewImage"))

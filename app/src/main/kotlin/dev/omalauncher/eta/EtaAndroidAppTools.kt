@@ -37,7 +37,7 @@ internal class EtaAndroidAppTools(private val runtime: Runtime, private val cont
                 when (apps.dispatch(app)) {
                     Dispatch.Requested -> EtaToolResult(JSONObject().put("launchRequested", id).put("label", app.spoken).toString())
                     Dispatch.ProfilePaused -> etaError("That Android profile is paused. Resume it before launching its apps.")
-                    Dispatch.Failed -> etaError("Android rejected the app launch request.")
+                    Dispatch.Failed -> EtaToolResult("Android could not confirm the launch request.", isError = true, outcomeUnknown = true)
                 }
             }
             else -> etaError("Unknown Android app tool.")

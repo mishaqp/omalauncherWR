@@ -24,11 +24,14 @@ internal sealed interface EtaLocalCodexEvent {
         val kind: String, val detail: String, val completed: Boolean, val failed: Boolean = false, val toolId: String? = null,
         val paths: List<String> = emptyList(),
         val classification: EtaToolClassification = etaEventCategory(kind, detail),
+        val pathsIncomplete: Boolean = false,
     ) : EtaLocalCodexEvent
     data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
     data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
-    data class Done(val text: String, val continuation: String? = null) : EtaLocalCodexEvent
+    data class Done(
+        val text: String, val continuation: String? = null, val readbackEffects: List<EtaReadbackEffect> = emptyList(),
+    ) : EtaLocalCodexEvent
     data object Compacted : EtaLocalCodexEvent
     data class Limited(val reason: String, val text: String, val continuation: String? = null) : EtaLocalCodexEvent
     data class Failed(val reason: String, val issue: EtaDiagnosticsIssue? = null, val connection: EtaCodexConnectionError? = null) : EtaLocalCodexEvent
@@ -47,7 +50,7 @@ internal class EtaLocalCodexProtocol(
     private data class ConfiguredTurn(
         val prompt: String, val attachments: List<EtaAttachment>, val settings: EtaConsoleSettings, val launcherContext: String?,
     )
-    private data class FileChange(val detail: String, val paths: List<String>)
+    private data class FileChange(val detail: String, val paths: List<String>, val incomplete: Boolean)
 
     private var state = State.Idle
     private var access = EtaAccessMode.Default
@@ -535,7 +538,7 @@ internal class EtaLocalCodexProtocol(
             listModels()
             emptyList()
         }
-        TURNS_LIST -> readback?.finalAnswer(result)?.let { end(EtaLocalCodexEvent.Done(it)) } ?: fail("reply_unconfirmed")
+        TURNS_LIST -> readback?.finalAnswer(result)?.let { end(it) } ?: fail("reply_unconfirmed")
         "probePermissions" -> if (failure != null) fail("permission_unavailable", failure) else probePermissions(result)
         "releasePermissionProbe" -> {
             if (result?.opt("status") !in setOf("unsubscribed", "notLoaded", "notSubscribed")) fail("permission_unavailable", failure)
@@ -733,6 +736,7 @@ internal class EtaLocalCodexProtocol(
         }
         val classification = etaCodexToolCategory(item, cwd, commands[id])
         var paths = emptyList<String>()
+        var pathsIncomplete = false
         val detail = when (kind) {
             "commandExecution" -> {
                 val command = item.opt("command") as? String
@@ -744,10 +748,14 @@ internal class EtaLocalCodexProtocol(
             }
             "fileChange" -> {
                 val metadata = fileChanges(item)
-                paths = (changes[id]?.paths.orEmpty() + metadata?.paths.orEmpty()).distinct().take(ETA_RECOVERY_FILE_LIMIT)
+                val previous = changes[id]
+                val combined = (previous?.paths.orEmpty() + metadata?.paths.orEmpty()).distinct()
+                paths = combined.take(ETA_RECOVERY_FILE_LIMIT)
+                pathsIncomplete = previous?.incomplete == true || metadata?.incomplete == true ||
+                    combined.size > paths.size || metadata == null && (previous == null || item.has("changes"))
                 if (!done && metadata != null) {
                     if (id !in changes && changes.size >= 256) return fail("protocol_limit")
-                    changes[id] = metadata.copy(paths = paths)
+                    changes[id] = metadata.copy(paths = paths, incomplete = pathsIncomplete)
                 }
                 metadata?.detail.orEmpty().etaTextPrefix(240)
             }
@@ -760,7 +768,8 @@ internal class EtaLocalCodexProtocol(
         val exit = (item.opt("exitCode") as? Number)?.toInt()
         val failed = status in setOf("failed", "declined", "cancelled") || exit != null && exit != 0
         progressed()
-        val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths, classification = classification)
+        val activity = EtaLocalCodexEvent.Activity(kind, detail, done, failed, toolId = id, paths = paths,
+            classification = classification, pathsIncomplete = pathsIncomplete)
         if (!done) return listOf(activity)
         val startedCommand = commands.remove(id)
         changes.remove(id)
@@ -882,6 +891,7 @@ internal class EtaLocalCodexProtocol(
         if (entries.length() !in 1..64) return null
         val result = mutableListOf<String>()
         val paths = linkedSetOf<String>()
+        var incomplete = false
         for (i in 0 until entries.length()) {
             val change = entries.optJSONObject(i) ?: return null
             val path = change.opt("path") as? String ?: return null
@@ -892,11 +902,12 @@ internal class EtaLocalCodexProtocol(
             if (path.isBlank() || !displayable(path) || path.any(Char::isISOControl) ||
                 to != null && (to.isBlank() || !displayable(to) || to.any(Char::isISOControl))) return null
             result.add("$type $path" + if (to == null) "" else " → $to")
-            etaRecoveryPathCandidate(path)?.let(paths::add)
-            to?.let(::etaRecoveryPathCandidate)?.let(paths::add)
+            for (file in listOfNotNull(path, to)) {
+                if (etaRecoveryPathCandidate(file) == null) incomplete = true else paths.add(file)
+            }
         }
         val detail = result.joinToString("\n").takeIf(::displayable) ?: return null
-        return FileChange(detail, paths.take(ETA_RECOVERY_FILE_LIMIT))
+        return FileChange(detail, paths.take(ETA_RECOVERY_FILE_LIMIT), incomplete || paths.size > ETA_RECOVERY_FILE_LIMIT)
     }
 
     private fun catalogue(result: JSONObject?): List<EtaLocalCodexEvent> {

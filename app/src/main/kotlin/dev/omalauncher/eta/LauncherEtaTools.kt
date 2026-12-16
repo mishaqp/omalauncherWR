@@ -107,7 +107,7 @@ internal class LauncherEtaTools(
             when (exit) {
                 0 -> EtaToolResult(JSONObject().put("installed", name).toString())
                 78 -> etaError("No matching package in the guest's core, extra or alarm repository databases. Check the name and package databases.")
-                else -> etaError("Arch pacman could not confirm installation of $name (exit $exit).")
+                else -> EtaToolResult("Arch pacman could not confirm installation of $name (exit $exit).", isError = true, outcomeUnknown = true)
             }
         }
     }

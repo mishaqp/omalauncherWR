@@ -43,7 +43,20 @@ internal class EtaOwlTools(
         """)),
     )
 
-    override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = try {
+    override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
+        var publishing = false
+        return try {
+            perform(name, arguments) { publishing = true }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: FileAlreadyExistsException) {
+            etaError("A widget already uses that filename. Call owl_list again for a new creationFile.")
+        } catch (e: Exception) {
+            EtaToolResult(e.message ?: "The OWL operation did not complete.", isError = true, outcomeUnknown = publishing)
+        }
+    }
+
+    private suspend fun perform(name: String, arguments: JSONObject, beforeMove: () -> Unit): EtaToolResult =
         when (name) {
             "owl_list" -> list(arguments)
             "owl_read" -> {
@@ -93,7 +106,10 @@ internal class EtaOwlTools(
                             require(locate(arguments) == where) { "The widget moved. Refresh owl_list and read it again." }
                             withContext(Dispatchers.Main.immediate) { selection.requireRead(where, sha) }
                         }
-                        pending.publish { job.ensureActive() }
+                        pending.publish {
+                            job.ensureActive()
+                            beforeMove()
+                        }
                     }
                 }
                 lastSaved = file to result.sha
@@ -103,13 +119,6 @@ internal class EtaOwlTools(
             }
             else -> etaError("Unknown OWL tool.")
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: FileAlreadyExistsException) {
-        etaError("A widget already uses that filename. Call owl_list again for a new creationFile.")
-    } catch (e: Exception) {
-        etaError(e.message ?: "The OWL operation did not complete.")
-    }
 
     private fun store(where: EtaOwlLocation): EtaOwlFiles =
         if (target != null) files else EtaOwlFiles(runtime.widgets.dir, where.file, preservePage = true)

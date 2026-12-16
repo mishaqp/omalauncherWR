@@ -29,12 +29,12 @@ import kotlinx.coroutines.CancellationException
 internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics }
 
 internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
-    key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.profileKey
+    key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.conversationKey
 
 internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): EtaHandoffChoice? {
     val target = etaHandoffSelection(key, consoles, profiles) ?: return null
     return consoles.firstOrNull { it.bin == target }?.let { EtaHandoffChoice(console = it) }
-        ?: profiles.firstOrNull { it.profileKey == target }?.let { EtaHandoffChoice(profileKey = it.profileKey) }
+        ?: profiles.firstOrNull { it.conversationKey == target }?.let { EtaHandoffChoice(profileKey = it.conversationKey) }
 }
 
 internal fun etaRecoveryBlock(console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean): Int? = when {
@@ -253,7 +253,7 @@ private fun EtaHandoffFlow(
     var files by model.handoffFiles
     var error by remember { mutableStateOf<Int?>(null) }
     val consoles = EtaConsoleAgent.entries.filter { model.archAvailable && it != model.consoleAgent }
-    val profiles = model.profiles.filter { model.consoleAgent != null || it.profileKey != model.config?.profileKey }
+    val profiles = model.profiles.filter { model.consoleAgent != null || it.conversationKey != model.config?.conversationKey }
     val target = etaHandoffSelection(selected, consoles, profiles)
     if (target != selected) SideEffect { selected = target }
     val choice = etaHandoffTarget(target, consoles, profiles)
@@ -284,9 +284,9 @@ private fun EtaHandoffFlow(
                         goReview()
                     }
                 }
-                items(profiles, key = EtaConfig::profileKey) { profile ->
-                    EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = profile.profileKey == choice?.profileKey) {
-                        selected = profile.profileKey
+                items(profiles, key = EtaConfig::conversationKey) { profile ->
+                    EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = profile.conversationKey == choice?.profileKey) {
+                        selected = profile.conversationKey
                         error = null
                         goReview()
                     }
@@ -315,7 +315,7 @@ private fun EtaHandoffFlow(
         )
         EtaHandoffPanel.Review -> EtaMobileSheet(stringResource(R.string.eta_handoff_title), onClose = onClose, onBack = onBack, secure = true) {
             val label = choice?.console?.let { stringResource(it.title) }
-                ?: profiles.firstOrNull { it.profileKey == choice?.profileKey }?.modelLabel
+                ?: profiles.firstOrNull { it.conversationKey == choice?.profileKey }?.modelLabel
                 ?: stringResource(R.string.eta_chat_select_model)
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f, fill = false),

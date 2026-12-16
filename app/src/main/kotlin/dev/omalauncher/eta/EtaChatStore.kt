@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
+import dev.omalauncher.eta.vendor.etaDigestTurn
+import dev.omalauncher.eta.vendor.forProviderWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -123,7 +125,11 @@ internal object EtaProfilesCodec {
                 reasoningEffort = EtaReasoningEffort.fromWire(row.opt("reasoning_effort") as? String)?.takeIf { it in levels.orEmpty() },
                 displayName = (row.opt("display_name") as? String)?.take(200))
         }
-        return EtaProfiles(data.optString("selected").ifBlank { null }, values)
+        val selected = data.optString("selected").ifBlank { null }
+        val migrated = if (selected?.startsWith("CODEX:") == true) {
+            values.singleOrNull { it.provider == EtaProviderId.CODEX && it.model == selected.removePrefix("CODEX:") }?.profileKey
+        } else selected
+        return EtaProfiles(migrated, values)
     }
 
     fun encode(config: EtaProfiles): String {
@@ -184,8 +190,12 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
         val turn = messages.subList(starts[group], starts.getOrElse(group + 1) { messages.size }).map { message ->
             if (message.role == "activity") EtaMessage("activity", "", journal = boundEtaRunJournal(message.journal)) else message
         }
-        val count = turn.sumOf(EtaMessage::transcriptLength)
-        val safeTurn = if (turn.size <= 100 && count <= limit) turn else trimEtaLargeTurn(turn, limit)
+        val rows = if (turn.sumOf(EtaMessage::transcriptLength) > 128 * 1024) turn.map { it.forProviderWindow() } else turn
+        val toolBatch = rows.size <= ETA_MAX_CALLS + 2 && rows.getOrNull(1)?.role == "assistant" &&
+            rows.lastOrNull()?.providerMessage != null && rows.lastOrNull()?.role == "tool"
+        val size = rows.sumOf(EtaMessage::transcriptLength)
+        val digest = if (size > 128 * 1024 || rows.size > ETA_MAX_CALLS + 2) etaDigestTurn(rows) else null
+        val safeTurn = digest ?: if ((rows.size <= 100 || toolBatch) && size <= limit) rows else trimEtaLargeTurn(rows, limit)
         val added = safeTurn.sumOf(EtaMessage::transcriptLength)
         if (result.size + safeTurn.size > 140 || length + added > limit) break
         safeTurn.asReversed().forEach(result::addFirst)

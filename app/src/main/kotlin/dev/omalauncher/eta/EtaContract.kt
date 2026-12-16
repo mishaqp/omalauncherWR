@@ -43,9 +43,18 @@ internal data class EtaConfig(
     val availableReasoning: List<EtaReasoningEffort> get() =
         codexReasoning?.takeIf { provider == EtaProviderId.CODEX && it.model == model }?.levels.orEmpty().distinct()
     val effectiveReasoning: EtaReasoningEffort? get() = reasoningEffort?.takeIf { it in availableReasoning }
-    val profileKey = if (provider == EtaProviderId.CUSTOM) {
-        "${provider.name}:${sha256Hex("$baseUrl\u0000$model".toByteArray())}"
-    } else "${provider.name}:$model"
+    val conversationKey = run {
+        val scope = if (provider == EtaProviderId.CODEX) {
+            val account = codex?.accountId.orEmpty()
+            "${account.length}:$account${codex?.subject.orEmpty()}"
+        } else "${baseUrl.orEmpty()}\u0000$apiKey"
+        "${provider.name}#${sha256Hex(scope.toByteArray())}:${sha256Hex(model.toByteArray())}"
+    }
+    val profileKey = when (provider) {
+        EtaProviderId.CODEX -> conversationKey
+        EtaProviderId.CUSTOM -> "${provider.name}:${sha256Hex("$baseUrl\u0000$model".toByteArray())}"
+        else -> "${provider.name}:$model"
+    }
     fun redact(text: String, precedingText: String = ""): String = sequenceOf(apiKey, codex?.accessToken, codex?.refreshToken)
         .filterNotNull().filter(String::isNotEmpty).fold(text) { result, secret ->
             val overlap = secret.length - 1
@@ -78,8 +87,22 @@ internal data class EtaMessage(
     val providerProfileKey: String? = null,
 )
 
+private val etaScopedKey = Regex("[A-Z]+#[0-9a-f]{64}:[0-9a-f]{64}")
+
+internal fun String?.etaRecipient(): String? = this?.takeIf(etaScopedKey::matches)?.substringBefore(':')
+
 internal fun EtaMessage.matchesProvider(provider: EtaProviderId, profileKey: String?) =
-    providerOrigin == provider && (provider != EtaProviderId.CUSTOM || profileKey != null && providerProfileKey == profileKey)
+    providerOrigin == provider && when {
+        provider == EtaProviderId.CODEX || profileKey.etaRecipient() != null || providerProfileKey.etaRecipient() != null ->
+            profileKey.etaRecipient() != null && providerProfileKey == profileKey
+        provider == EtaProviderId.CUSTOM -> profileKey != null && providerProfileKey == profileKey
+        else -> true
+    }
+
+internal fun List<EtaMessage>.maySendHistoryTo(profileKey: String?): Boolean {
+    val recipient = profileKey.etaRecipient()
+    return none { row -> row.providerProfileKey.etaRecipient()?.let { it != recipient } == true }
+}
 
 internal fun etaInterruptedRequest(history: List<EtaMessage>): EtaMessage? = history.asReversed()
     .firstOrNull { it.role == "user" && !it.recoveryContinuation && !it.liveClarification }
@@ -127,7 +150,12 @@ internal fun String.etaTextPrefix(limit: Int): String {
 
 internal data class EtaToolSpec(val name: String, val description: String, val parameters: JSONObject)
 
-internal data class EtaToolResult(val text: String, val isError: Boolean = false, val image: EtaAttachment.Image? = null)
+internal data class EtaToolResult(
+    val text: String,
+    val isError: Boolean = false,
+    val image: EtaAttachment.Image? = null,
+    val outcomeUnknown: Boolean = false,
+)
 
 internal interface EtaTools {
     val specs: List<EtaToolSpec>

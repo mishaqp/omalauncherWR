@@ -26,6 +26,27 @@ class EtaReferenceArchiveTest {
     private fun image(n: Int) = EtaAttachment.Image("photo-$n.jpg", byteArrayOf(-1, -40, n.toByte(), -1, -39))
     private fun blobs() = files.keys.filter { it.startsWith("image-") }
 
+    @Test fun resumingAnInterruptedChatUsesOnlyItsVisibleReferenceEvenIfTheSentImageIsArchived() {
+        val chat = id()
+        val setId = id()
+        val photo = image(1)
+        val user = EtaMessage("user", "Review", attachmentNames = listOf(photo.name),
+            imageAttachmentNames = listOf(photo.name), imageSetId = setId)
+        val interrupted = archive().save(chat, null, listOf(user), references = listOf(photo),
+            sentImages = listOf(photo), inFlight = true)
+        fun reopen(draft: EtaDraft): EtaOutgoingFiles {
+            val store = archive()
+            val saved = store.history(chat)
+            return etaDraftFiles(draft, saved.messages, store.reference(chat), saved.inFlight, canAttachImages = true)
+        }
+        assertArrayEquals(photo.jpeg, (reopen(EtaDraft()).items.single() as EtaAttachment.Image).jpeg)
+        assertTrue(reopen(EtaDraft(referenceOverride = false)).items.isEmpty())
+        archive().replaceReference(chat, interrupted.revision, emptyList())
+        assertArrayEquals(photo.jpeg, archive().sentImages(chat, setId).single().jpeg)
+        assertTrue(reopen(EtaDraft()).items.isEmpty())
+        assertTrue(reopen(EtaDraft("Continue", referenceOverride = true)).items.isEmpty())
+    }
+
     @Test fun aPublishedScreenAndItsPhotoCommitTogetherAndCannotReuseAnOlderSet() {
         val chat = id()
         val setId = id()

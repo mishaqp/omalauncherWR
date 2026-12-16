@@ -88,6 +88,7 @@ internal class EtaAgent(
         confirmedHomeContinuation: Boolean = false,
         extraContext: String = "",
         quote: EtaQuote? = null,
+        resumeHistory: List<EtaMessage> = emptyList(),
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
     ): String {
@@ -99,11 +100,13 @@ internal class EtaAgent(
         require(config.model.isNotBlank() && config.model.length <= 256) { "Enter a model ID" }
         require((prompt.isNotBlank() || attachments.isNotEmpty()) && prompt.length <= ETA_WIRE_PROMPT_LIMIT) { "Message is empty or too long" }
 
+        require(resumeHistory.maySendHistoryTo(config.conversationKey))
         val messages = withContext(Dispatchers.Default) {
             val rows = JSONArray().put(message("system", systemPrompt))
             if (systemContext.isNotBlank()) rows.put(message("system", systemContext.take(16 * 1024)))
             if (extraContext.isNotBlank()) rows.put(message("system", extraContext.etaTextPrefix(ETA_LOCAL_INSTRUCTIONS_LIMIT)))
-            AgentConversationCodec.restore(history, config.provider, config.profileKey).forEach(rows::put)
+            val historyKey = if (history.any { it.providerProfileKey.etaRecipient() != null }) config.conversationKey else config.profileKey
+            AgentConversationCodec.restore(history, config.provider, historyKey).forEach(rows::put)
             val wirePrompt = quote?.promptWith(prompt) ?: prompt
             rows.put(when {
                 attachments.isEmpty() -> message("user", wirePrompt)
@@ -145,7 +148,7 @@ internal class EtaAgent(
                     onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
                 })
             }
-        }, onTranscript, onEvent, pageRequest).run()
+        }, onTranscript, onEvent, pageRequest, resumeHistory).run()
     }
 
     private suspend fun chatCompletions(

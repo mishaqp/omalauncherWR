@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">応答が大きすぎます。作業を細かく分けるようモデルに依頼してください。</string>
     <string name="eta_visual_local">DeepSeek には色と配置の情報だけを送信します。画像は端末に残ります。</string>
     <string name="eta_share_frame">選択した AI プロバイダにホーム画面の画像を1枚送信しますか？個人情報が含まれる場合があります。</string>
+    <string name="eta_chat_link_legacy">このチャットの元のアカウントが不明です。現在の %1$s アカウント（モデル %2$s）に関連付けますか？ 次回のリクエストには過去のメッセージや選択したファイルが含まれる場合があります。</string>
+    <string name="eta_recovery_uncertain">前の操作を確認できませんでした。結果を確認して新しい指示を送信してください。</string>
 </resources>

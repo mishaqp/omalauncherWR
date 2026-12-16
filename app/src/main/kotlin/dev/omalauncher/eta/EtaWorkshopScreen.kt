@@ -139,9 +139,9 @@ internal fun EtaWorkshopScreen(
     fun send(current: EtaWorkshopState) {
         if (current.draft.isBlank()) return
         val model = current.project.model
-        if (model == null) {
+        if (model == null || model is EtaWorkshopModel.Api && chat.profiles.none { it.conversationKey == model.key }) {
             closeKeyboard()
-            pendingSend = true
+            pendingSend = model == null
             choosing = true
             return
         }
@@ -150,7 +150,7 @@ internal fun EtaWorkshopScreen(
             return
         }
         if (current.screenshots.isNotEmpty() && (model is EtaWorkshopModel.Console && model.imageInput == false ||
-                model is EtaWorkshopModel.Api && chat.profiles.firstOrNull { it.profileKey == model.key }?.provider == EtaProviderId.DEEPSEEK)) {
+                model is EtaWorkshopModel.Api && chat.profiles.firstOrNull { it.conversationKey == model.key }?.provider == EtaProviderId.DEEPSEEK)) {
             validation = R.string.eta_chat_image_rejected
             return
         }

@@ -11,8 +11,23 @@ internal fun etaApiCheckpoint(rows: List<EtaMessage>, redact: (String) -> String
 
 internal data class EtaOutgoingFiles(val items: List<EtaAttachment>, val includesReference: Boolean)
 
-internal fun etaResumeFiles(pending: List<EtaAttachment>, restored: List<EtaAttachment.Image>) =
-    if (pending.isNotEmpty()) EtaOutgoingFiles(pending, false) else EtaOutgoingFiles(restored, restored.isNotEmpty())
+internal fun etaDraftFiles(
+    draft: EtaDraft, history: List<EtaMessage>, references: List<EtaAttachment.Image>,
+    interrupted: Boolean, canAttachImages: Boolean,
+): EtaOutgoingFiles {
+    val pending = draft.attachments
+    if (!canAttachImages || references.isEmpty() || pending.any { it is EtaAttachment.Image } || draft.referenceOverride == false) {
+        return EtaOutgoingFiles(pending, false)
+    }
+    val rows = etaContextWindow(history).rows
+    val reuse = when {
+        draft.referenceOverride == true -> true
+        interrupted && (draft.text.isBlank() || etaReferenceContinuation(draft.text)) ->
+            pending.isEmpty() && etaCheckpointReference(rows, references)
+        else -> etaShouldReuseImage(draft.text, rows.lastOrNull { it.role == "user" && !it.liveClarification }, references, null)
+    }
+    return etaOutgoingFiles(pending, references, reuse)
+}
 
 internal fun etaOutgoingFiles(
     pending: List<EtaAttachment>, reference: List<EtaAttachment.Image>, reuseReference: Boolean,

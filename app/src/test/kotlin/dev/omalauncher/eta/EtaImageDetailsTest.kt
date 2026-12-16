@@ -25,8 +25,11 @@ class EtaImageDetailsTest {
         val file = EtaAttachment.Text("other.toml","new")
         val old = EtaAttachment.Image("old.jpg", byteArrayOf())
         val picture = EtaAttachment.Image("launcher.jpg", byteArrayOf())
-        assertEquals(listOf(file, picture), etaResumeFiles(listOf(file, picture), listOf(old)).items)
-        assertEquals(listOf(old), etaResumeFiles(emptyList(), listOf(old)).items)
+        val rows = listOf(EtaMessage("user", "Check", attachmentNames = listOf(old.name), imageAttachmentNames = listOf(old.name)))
+        fun continued(files: List<EtaAttachment>) =
+            etaDraftFiles(EtaDraft(attachments = files), rows, listOf(old), interrupted = true, canAttachImages = true)
+        assertEquals(listOf(file, picture), continued(listOf(file, picture)).items)
+        assertEquals(listOf(old), continued(emptyList()).items)
     }
 
     @Test fun homeCaptureWaitsForThePickerToDismissAndStopsIfTheChatCloses() = runBlocking {

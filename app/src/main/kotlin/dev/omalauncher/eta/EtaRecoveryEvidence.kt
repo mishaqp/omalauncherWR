@@ -34,6 +34,8 @@ internal data class EtaRecoveryStep(
     val name: String,
     val status: EtaToolStatus,
     val files: List<EtaRecoveryFile> = emptyList(),
+    val incomplete: Boolean = false,
+    val unresolvedEarlier: Boolean = false,
 )
 
 internal data class EtaRecoveryFile(val path: String, val expectedSha256: String? = null)
@@ -63,19 +65,26 @@ private fun etaRecoveryJournalScope(conversationId: String): String {
     return etaRecoverySha256(conversationId.toByteArray())
 }
 
-internal fun boundEtaRecoverySteps(steps: List<EtaRecoveryStep>): List<EtaRecoveryStep> = steps.takeLast(ETA_RECOVERY_STEP_LIMIT)
-    .asReversed().distinctBy(EtaRecoveryStep::id).asReversed().mapNotNull { step ->
+internal fun boundEtaRecoverySteps(steps: List<EtaRecoveryStep>): List<EtaRecoveryStep> {
+    val tail = steps.takeLast(ETA_RECOVERY_STEP_LIMIT).asReversed().distinctBy(EtaRecoveryStep::id).asReversed()
+    val bounded = tail.mapNotNull { step ->
         if (!etaRecoveryStepId.matches(step.id) || !etaRecoveryToolName.matches(step.name)) return@mapNotNull null
         val files = step.files.take(ETA_RECOVERY_FILE_LIMIT).mapNotNull evidence@{ file ->
             val path = file.path.takeIf { it != "/" && it == etaRecoveryAbsolutePath(it) } ?: return@evidence null
             EtaRecoveryFile(path, file.expectedSha256?.takeIf(etaRecoveryDigest::matches))
         }.distinctBy(EtaRecoveryFile::path)
-        step.copy(files = files)
+        step.copy(files = files, incomplete = step.incomplete || files.size != step.files.size)
     }
+    if (bounded.isEmpty() || steps.size <= ETA_RECOVERY_STEP_LIMIT && bounded.size == tail.size) return bounded
+    val unresolved = bounded.first().unresolvedEarlier || bounded.size != tail.size ||
+        steps.dropLast(ETA_RECOVERY_STEP_LIMIT).any { it.blocksLocalReplay() }
+    return listOf(bounded.first().copy(incomplete = true, unresolvedEarlier = unresolved)) + bounded.drop(1)
+}
 
 private fun encodeEtaRecoverySteps(scope: String, steps: List<EtaRecoveryStep>): String {
     val rows = JSONArray(steps.map { step ->
-        JSONObject().put("id", step.id).put("name", step.name).put("status", step.status.name)
+        JSONObject().put("id", step.id).put("name", step.name).put("status", step.status.name).put("incomplete", step.incomplete)
+            .put("unresolvedEarlier", step.unresolvedEarlier)
             .put("files", JSONArray(step.files.map { file ->
                 JSONObject().put("path", file.path).put("expected_sha256", file.expectedSha256)
             }))
@@ -99,7 +108,11 @@ private fun decodeEtaRecoverySteps(scope: String, text: String): List<EtaRecover
             val path = entry.opt("path") as? String ?: return@file null
             EtaRecoveryFile(path, entry.opt("expected_sha256") as? String)
         }
-        EtaRecoveryStep(id, name, status, evidence)
+        val size = files?.length() ?: 0
+        val legacyLimit = size == ETA_RECOVERY_FILE_LIMIT || rows.length() >= ETA_RECOVERY_STEP_LIMIT && i == 0
+        EtaRecoveryStep(id, name, status, evidence,
+            incomplete = row.optBoolean("incomplete", legacyLimit) || size != evidence.size || rows.length() > ETA_RECOVERY_STEP_LIMIT,
+            unresolvedEarlier = row.optBoolean("unresolvedEarlier", legacyLimit) || rows.length() > ETA_RECOVERY_STEP_LIMIT)
     })
 }
 

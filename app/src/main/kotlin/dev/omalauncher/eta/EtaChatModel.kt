@@ -187,8 +187,11 @@ internal class EtaChatModel(
     var lastStep by mutableStateOf<EtaSavedStep?>(null)
         private set
 
-    val config: EtaConfig? get() = EtaChatSessions.savedProfiles?.forConversation(boundProfileKey)
-    val profileMissing get() = consoleAgent == null && boundProfileKey != null && config == null
+    val config: EtaConfig? get() = EtaChatSessions.savedProfiles?.boundConversation(boundProfileKey, activeConversationId != null)
+    val profileMissing get() = consoleAgent == null && (activeConversationId != null || boundProfileKey != null) && config == null
+    val needsRecipientConfirmation get() = profileMissing && boundProfileKey.etaRecipient() == null
+    private val hasRecipientData get() = activeConversationId != null || draft.isNotBlank() || attachments.isNotEmpty() ||
+        queuedMessage != null || quote != null
     var workspace by mutableStateOf<String?>(null)
         private set
     var checkingWorkspace by mutableStateOf(false)
@@ -258,7 +261,6 @@ internal class EtaChatModel(
         private set
     var latestRunJournal by mutableStateOf<EtaMessage?>(null)
         private set
-    private var checkpointImages by mutableStateOf<List<EtaAttachment.Image>>(emptyList())
     var streamed by mutableStateOf("")
         private set
     var draft by mutableStateOf("")
@@ -312,7 +314,10 @@ internal class EtaChatModel(
         EtaConsoleAgent.Codex -> consoleCatalogue?.model(consoleSettings.model)?.imageInput
         null -> false.takeIf { config?.provider == EtaProviderId.DEEPSEEK }
     }
-    val nextRequestFiles get() = requestFiles(hasInterruptedRun && etaReferenceContinuation(draft))
+    val nextRequestFiles get() = etaDraftFiles(
+        EtaDraft(text = draft, attachments = attachments, referenceOverride = referenceOverride),
+        transcript, referenceImages, hasInterruptedRun, canAttachImages,
+    )
     val archAvailable get() = runtime.linuxRunning
     val canOpenConsoleTerminal get() = canChooseOptions && consoleAgent != null && accessMode != EtaAccessMode.ReadOnly
     private val grant get() = if (revoked) EtaAccessGrant() else temporaryGrant ?: localChat?.savedAccess ?: EtaAccessGrant()
@@ -328,16 +333,12 @@ internal class EtaChatModel(
     val canChangeWorkspace get() = canChooseOptions && localChat?.threadId == null
     val canUseReference get() = canEditAttachments && canAttachImages &&
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()
-    val willReuseReference get() = canUseReference && if (hasInterruptedRun && (draft.isBlank() || etaReferenceContinuation(draft))) {
-        referenceOverride ?: etaCheckpointReference(transcript, referenceImages)
-    } else etaShouldReuseImage(draft, etaContextWindow(transcript).rows.lastOrNull { it.role == "user" && !it.liveClarification },
-        referenceImages, referenceOverride)
+    val willReuseReference get() = canUseReference && nextRequestFiles.includesReference
 
     private data class Opened(
         val settings: Result<EtaProfiles>,
         val history: EtaHistorySnapshot,
         val reference: List<EtaAttachment.Image>,
-        val checkpointImages: List<EtaAttachment.Image>,
         val composer: Result<EtaDraft?>,
         val access: List<EtaAccessEntry>,
     )
@@ -382,13 +383,13 @@ internal class EtaChatModel(
                 val settings = etaReadChatPart(store::profiles)
                 val history = store.archive.history(sessionId)
                 val references = readReference(sessionId)
-                Opened(settings, history, references, readCheckpointImages(sessionId, history, references),
+                Opened(settings, history, references,
                     etaReadChatPart { store.draft(sessionId) }, etaReadChatPart(accessJournal::load).getOrDefault(emptyList()))
             }
-            saved.getOrNull()?.let { (settings, history, reference, checkpoint, draftRead, access) ->
+            saved.getOrNull()?.let { (settings, history, reference, draftRead, access) ->
                 accessEntries = access
                 if (EtaChatSessions.savedProfiles === currentProfiles) settings.onSuccess(::updateProfiles)
-                showSnapshot(sessionId, history, reference, checkpoint)
+                showSnapshot(sessionId, history, reference)
                 if (draftRead.isFailure || settings.isFailure) return@let
                 val composer = draftRead.getOrThrow()
                 savedDraft = composer
@@ -403,7 +404,13 @@ internal class EtaChatModel(
                 quote = composer?.quote ?: initial?.quote
                 queuedMessage = composer?.queued
                 referenceOverride = composer?.referenceOverride
-                boundProfileKey = composer?.profileKey ?: archivedProfileKey ?: seed.profileKey
+                boundProfileKey = etaRestoredProfile(archivedProfileKey, composer?.profileKey, revision != null)
+                if (revision == null && boundProfileKey == null && (composer?.localChat ?: seed.localChat) == null) {
+                    boundProfileKey = when {
+                        composer != null || legacyText.isNotEmpty() -> "legacy"
+                        else -> seed.profileKey ?: EtaChatSessions.savedProfiles?.active?.conversationKey
+                    }
+                }
                 if (revision == null) {
                     localChat = composer?.localChat ?: seed.localChat
                     workspace = composer?.workspace ?: seed.workspace
@@ -486,9 +493,9 @@ internal class EtaChatModel(
 
     fun handoffSeed(choice: EtaHandoffChoice, text: String, files: List<EtaAttachment>): EtaChatSeed? {
         if (!hasChatContext || !etaContextBriefValid(text)) return null
-        if (choice.console == consoleAgent && choice.console != null || choice.profileKey != null && choice.profileKey == config?.profileKey &&
+        if (choice.console == consoleAgent && choice.console != null || choice.profileKey != null && choice.profileKey == config?.conversationKey &&
             consoleAgent == null) return null
-        val profile = choice.profileKey?.let { key -> profiles.firstOrNull { it.profileKey == key } ?: return null }
+        val profile = choice.profileKey?.let { key -> profiles.firstOrNull { it.conversationKey == key } ?: return null }
         if (choice.console != null && (!archAvailable || !choice.console.acceptsImages && files.any { it is EtaAttachment.Image })) return null
         if (credentials.any { it.hasSecretIn(text) } || attachmentNotice(files, profile?.provider, credentials) != null) return null
         return choice.seed(workspace, text.trim(), files).copy(initialFocus = focusOverride)
@@ -516,7 +523,6 @@ internal class EtaChatModel(
                 codexContext = EtaCodexContext()
                 codexCompactionResult = null
                 referenceOverride = false
-                checkpointImages = emptyList()
                 lastStep = null
                 latestVisualReview = null
                 showTranscript(etaApplyContextBrief(transcript, brief))
@@ -657,7 +663,10 @@ internal class EtaChatModel(
                 if (!visible) return@launch
                 notice = R.string.eta_codex_checking_reply
                 val result = console.readSavedReply(sessionId, projectWorkspace, key) ?: return@launch
-                if (!etaRestartOutputsMatch(inspectRecovery())) return@launch
+                if (!etaRestartOutputsMatch(inspectRecovery(), result.readbackEffects)) {
+                    notice = R.string.eta_recovery_review
+                    return@launch
+                }
                 val text = redactContext(result.text).etaTextPrefix(ETA_CONSOLE_ANSWER_LIMIT)
                 if (text.isBlank()) return@launch
                 val rows = history.messages + EtaMessage("assistant", text)
@@ -744,7 +753,7 @@ internal class EtaChatModel(
         if (loading || saving || running || importingAttachment) return
         val editingSession = profiles.firstOrNull { it.provider == provider }?.codex
         updateSaved({ result ->
-            if (localChat == null) boundProfileKey = result.active?.profileKey
+            bindConfiguredProfile(result.active)
             onSaved()
         }) { stored ->
             stored.withConfiguredModel(provider, model.trim(), newKey.trim(), editingSession, baseUrl)
@@ -754,13 +763,23 @@ internal class EtaChatModel(
 
     private class ProfileEditRejected(val current: EtaProfiles) : Exception()
 
-    fun selectProfile(profile: EtaConfig, onNew: (EtaChatSeed) -> Unit) {
-        if (!canChooseOptions || profiles.none { it.profileKey == profile.profileKey }) return
-        if (localChat != null && activeConversationId != null) {
-            onNew(EtaChatSeed(profileKey = profile.profileKey, workspace = workspace, restoreLegacyDraft = false))
+    private fun bindConfiguredProfile(profile: EtaConfig?) {
+        if (localChat != null || profile == null || needsRecipientConfirmation) return
+        if (!hasRecipientData || boundProfileKey == null || boundProfileKey.etaRecipient() == profile.conversationKey.etaRecipient()) {
+            boundProfileKey = profile.conversationKey
+        }
+    }
+
+    fun selectProfile(profile: EtaConfig, onNew: (EtaChatSeed) -> Unit, confirmLegacy: Boolean = false) {
+        if (!canChooseOptions || profiles.none { it.conversationKey == profile.conversationKey }) return
+        if (needsRecipientConfirmation && !confirmLegacy) return
+        val owner = boundProfileKey.etaRecipient()
+        if (localChat != null && activeConversationId != null ||
+            hasRecipientData && owner != null && owner != profile.conversationKey.etaRecipient()) {
+            onNew(EtaChatSeed(profileKey = profile.conversationKey, workspace = workspace, restoreLegacyDraft = false))
         } else {
             if (localChat != null) replaceConsole(null)
-            boundProfileKey = profile.profileKey
+            boundProfileKey = profile.conversationKey
             notice = null
         }
     }
@@ -875,7 +894,7 @@ internal class EtaChatModel(
                 checkedCatalogAccount = (latest.accountId to latest.subject).takeIf { models.isNotEmpty() }
                 catalogCheckFailed = false
                 updateProfiles(result)
-                if (boundProfileKey == null && localChat == null) boundProfileKey = result.active?.profileKey
+                if (boundProfileKey == null || profileMissing) bindConfiguredProfile(result.active)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -1473,6 +1492,7 @@ internal class EtaChatModel(
                     clearBlock()
                     logWrites.trySend(emptyList())
                     showSnapshot(null, EtaHistorySnapshot())
+                    boundProfileKey = EtaChatSessions.savedProfiles?.active?.conversationKey
                     cards = emptyList()
                     latestRunJournal = null
                     streamed = ""
@@ -1789,7 +1809,7 @@ internal class EtaChatModel(
         if (!composerReady) return null
         val snapshot = EtaDraft(draft, attachments, boundProfileKey.takeUnless { it == archivedProfileKey },
             localChat.takeIf { revision == null }, workspace.takeIf { revision == null }, referenceOverride, queuedMessage, quote)
-        return snapshot.takeUnless { it == EtaDraft() }
+        return snapshot.takeUnless { it == EtaDraft() || revision == null && it == EtaDraft(profileKey = it.profileKey) }
     }
 
     private fun publishDraft() {
@@ -1880,12 +1900,18 @@ internal class EtaChatModel(
 
     fun removeAttachment(attachment: EtaAttachment) {
         if (!canEditAttachments) return
+        if (attachment is EtaAttachment.Image && referenceImages.isNotEmpty() && attachments.any { it === attachment }) {
+            referenceOverride = false
+        }
         attachments = attachments.filter { it !== attachment }
+        viewModelScope.launch { persistComposer(refresh = false) }
         if (notice in setOf(R.string.eta_chat_attach_image_unavailable, R.string.eta_chat_attach_limit, R.string.eta_chat_attach_key_in_file)) notice = null
     }
 
     fun attachReferenceToNextReply() {
-        if (canUseReference) referenceOverride = !willReuseReference
+        if (!canUseReference) return
+        referenceOverride = !willReuseReference
+        viewModelScope.launch { persistComposer(refresh = false) }
     }
 
     fun forgetReference() {
@@ -1926,12 +1952,6 @@ internal class EtaChatModel(
 
     fun send() = send(resumeSaved = false)
 
-    private fun requestFiles(resuming: Boolean, review: EtaAttachment.Image? = null): EtaOutgoingFiles {
-        val reuse = if (resuming) canUseReference && (referenceOverride == true ||
-            referenceOverride != false && etaCheckpointReference(transcript, referenceImages)) else willReuseReference
-        return etaOutgoingFiles(attachments, referenceImages, reuse, review)
-    }
-
     fun requestFilesNotice(files: EtaOutgoingFiles): Int? {
         if (files.items.any { it is EtaAttachment.Image } && !canAttachImages) return R.string.eta_request_no_image_support
         return attachmentNotice(files.items, config?.provider.takeIf { consoleAgent == null }, credentials)
@@ -1971,11 +1991,8 @@ internal class EtaChatModel(
         val resuming = queued == null && !ephemeral && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
         val files = when {
             queued != null -> EtaOutgoingFiles(queued.attachments, false)
-            resumeSaved -> {
-                val restored = checkpointImages.takeIf { canAttachImages }.orEmpty()
-                etaResumeFiles(originalDraft.attachments, restored)
-            }
-            else -> requestFiles(resuming, visualImage)
+            visualImage != null -> etaOutgoingFiles(originalDraft.attachments, previousReference, false, review = visualImage)
+            else -> nextRequestFiles
         }
         val reusingReference = files.includesReference
         val freshReference = if (visualImage != null) visualImage.takeUnless { image -> previousReference.any { it === image } }?.let(::listOf)
@@ -2022,6 +2039,8 @@ internal class EtaChatModel(
         val imageSetId = if (sentImages.isEmpty()) null else UUID.randomUUID().toString()
         val confirmedHomeContinuation = etaConfirmHomeContinuation(contextWindow.rows, prompt, sentImages.isNotEmpty())
         val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = outgoing.map(EtaAttachment::name),
+            providerOrigin = current?.provider.takeIf { originalLocal == null },
+            providerProfileKey = current?.conversationKey.takeIf { originalLocal == null },
             imageAttachmentNames = sentImages.map(EtaAttachment.Image::name), recoveryContinuation = resuming,
             imageSetId = imageSetId, requestId = recoveryId, quote = sentQuote, artifactTurnId = artifactTurnId)
         val route = focusedEntry()
@@ -2150,7 +2169,7 @@ internal class EtaChatModel(
                 networkPause: Boolean = previousNetworkPause(),
             ) {
                 withContext(NonCancellable) {
-                    val profile = acceptedConfig?.profileKey.takeIf { originalLocal == null }
+                    val profile = acceptedConfig?.conversationKey.takeIf { originalLocal == null }
                     val committed = archiveOperation {
                         store.archive.save(id, revision, rows, inFlight = true, initialWorkspace = folder, references = images,
                             localCodex = localChat, sentImages = if (initial) sentImages else emptyList(), profileKey = profile,
@@ -2170,7 +2189,6 @@ internal class EtaChatModel(
                             boundProfileKey = profile
                             archivedProfileKey = profile
                         }
-                        if (sentImages.isNotEmpty() || !resuming) checkpointImages = sentImages.map { it.copy(editSource = null) }
                         if (resumeSaved && originalDraft.attachments.isNotEmpty() && submission == null) {
                             attachments = attachments.filter { file -> originalDraft.attachments.none { it === file } }
                         }
@@ -2209,18 +2227,20 @@ internal class EtaChatModel(
             }
             suspend fun recordEvidence(
                 name: String, status: EtaToolStatus, toolId: String? = null, paths: List<String> = emptyList(),
-                expected: EtaRecoveryFile? = null,
+                expected: EtaRecoveryFile? = null, pathsIncomplete: Boolean = false,
             ) {
                 val prefix = "$recoveryId:$attemptId:"
-                val knownId = toolId?.let { prefix + etaRecoverySha256(it.toByteArray()).take(24) }
+                val knownId = toolId?.let { prefix + etaRecoveryItemKey(it) }
                 val existing = if (knownId != null) evidence.lastOrNull { it.id == knownId }
                 else evidence.lastOrNull { it.id.startsWith(prefix) && it.name == name && it.status == EtaToolStatus.Running }
                     .takeUnless { status == EtaToolStatus.Running }
                 val stepId = knownId ?: existing?.id ?: (prefix + (++toolSerial).toString())
-                val candidates = (existing?.files.orEmpty() + listOfNotNull(expected) +
-                    paths.mapNotNull { path -> etaRecoveryGuestPath(path, project)?.let(::EtaRecoveryFile) })
+                val reported = paths.mapNotNull { path -> etaRecoveryGuestPath(path, project)?.let(::EtaRecoveryFile) }
                     .filterNot { file -> credentials.any { it.hasSecretIn(file.path) } }
-                    .distinctBy(EtaRecoveryFile::path).take(ETA_RECOVERY_FILE_LIMIT)
+                val all = (existing?.files.orEmpty() + listOfNotNull(expected) + reported).distinctBy(EtaRecoveryFile::path)
+                val candidates = all.take(ETA_RECOVERY_FILE_LIMIT)
+                val partial = pathsIncomplete || existing?.incomplete == true || reported.size != paths.size ||
+                    candidates.size != all.size
                 val observed = if (status == EtaToolStatus.Done && candidates.any { it.expectedSha256 == null }) {
                     withinStore {
                         candidates.map { file ->
@@ -2229,7 +2249,7 @@ internal class EtaChatModel(
                         }
                     }.getOrDefault(candidates)
                 } else candidates
-                val step = EtaRecoveryStep(stepId, name, status, observed)
+                val step = EtaRecoveryStep(stepId, name, status, observed, partial, existing?.unresolvedEarlier == true)
                 if (observed.isNotEmpty() && (status == EtaToolStatus.Running || status == EtaToolStatus.Done)) {
                     undoBaseline?.let { baseline -> withinStore { undo.record(id, recoveryId, baseline, step) } }
                 }
@@ -2237,7 +2257,7 @@ internal class EtaChatModel(
                 val next = boundEtaRecoverySteps(retained)
                 if (next != evidence) {
                     evidence = next
-                    withinStore { recoveryJournal.save(id, next) }
+                    archiveOperation { recoveryJournal.save(id, next) }
                 }
             }
             suspend fun recordStep(label: String, completed: Boolean) {
@@ -2265,6 +2285,12 @@ internal class EtaChatModel(
                     val checks = etaVerifyRecovery(steps, project, recoveryStorage)
                     steps to etaRecoveryReport(checks)
                 }.getOrNull() else null
+                if (resuming && originalLocal != null && (recovery == null || recovery.first.any { it.blocksLocalReplay() })) {
+                    outcome = EtaRunOutcome.Paused
+                    diagnosticIssue = EtaDiagnosticsIssue.Resume
+                    notice = R.string.eta_recovery_uncertain
+                    return@launch
+                }
                 if (priorRequestId != null) evidence = recovery?.first.orEmpty().filter { it.id.startsWith("$recoveryId:") }
                 val checkReport = if (resuming) {
                     recovery?.second?.let(::redactContext) ?: "The previous tool outcomes could not be verified."
@@ -2319,6 +2345,7 @@ internal class EtaChatModel(
                         revealLatestMessage()
                     }
                     var recoveringReply = false
+                    var readbackEffects = emptyList<EtaReadbackEffect>()
                     var continuation: String? = null
                     val catalogue = codexTurnCatalogue.takeIf { localCodex }
                     if (preparingFiles != null) {
@@ -2461,7 +2488,7 @@ internal class EtaChatModel(
                                         else -> EtaToolStatus.Running
                                     }
                                     markTool(label, status, detail, toolId)
-                                    recordEvidence(label, status, toolId, event.paths)
+                                    recordEvidence(label, status, toolId, event.paths, pathsIncomplete = event.pathsIncomplete)
                                     telemetry = telemetry?.copy(phase = EtaPhase.Tools, trace = trace.snapshot(),
                                         toolCount = cards.count { it.status == EtaToolStatus.Running })
                                 }
@@ -2474,6 +2501,7 @@ internal class EtaChatModel(
                                     }
                                 }
                                 is EtaLocalCodexEvent.Done -> {
+                                    readbackEffects = event.readbackEffects
                                     continuation = event.continuation
                                     activeLocalTurn = false
                                     replyStream.flush()
@@ -2538,7 +2566,7 @@ internal class EtaChatModel(
                     }
                     if (recoveringReply) {
                         val checks = withinStore { etaVerifyRecovery(evidence, project, recoveryStorage) }.getOrNull()
-                        if (checks == null || !etaRestartOutputsMatch(checks)) {
+                        if (checks == null || !etaRestartOutputsMatch(checks, readbackEffects)) {
                             outcome = EtaRunOutcome.Paused
                             diagnosticIssue = EtaDiagnosticsIssue.Resume
                             notice = R.string.eta_recovery_review
@@ -2561,9 +2589,8 @@ internal class EtaChatModel(
                 }
                 checkNotNull(current)
                 val latest = withinStore { store.profiles() }.getOrNull()
-                val requestConfig = latest?.forConversation(current.profileKey)
-                if (latest == null || requestConfig == null ||
-                    requestConfig.codex?.let { it.accountId to it.subject } != current.codex?.let { it.accountId to it.subject }) {
+                val requestConfig = latest?.boundConversation(current.conversationKey, hasHistory = true)
+                if (latest == null || requestConfig == null || !prior.maySendHistoryTo(current.conversationKey)) {
                     latest?.let(::updateProfiles)
                     notice = if (latest == null) R.string.eta_chat_storage_error else R.string.eta_chat_profile_missing
                     diagnosticIssue = if (latest == null) EtaDiagnosticsIssue.History else EtaDiagnosticsIssue.Authentication
@@ -2581,7 +2608,7 @@ internal class EtaChatModel(
                 fun redact(text: String): String = latest.distinctCredentials.fold(text) { result, profile -> profile.redact(result) }
                 val providerHistory = if (visualOnly) emptyList() else withContext(Dispatchers.Default) {
                     retainEtaTranscript(contextWindow.rows.filter { it.role != "activity" }).mapNotNull { item ->
-                        if (item.matchesProvider(current.provider, current.profileKey)) item
+                        if (item.matchesProvider(current.provider, current.conversationKey)) item
                         else if (item.role == "user" && (item.text.isNotBlank() || item.attachmentNames.isNotEmpty()) ||
                             item.role == "assistant" && item.text.isNotBlank()) item.copy(providerMessage = null)
                         else null
@@ -2599,11 +2626,15 @@ internal class EtaChatModel(
                 if (resuming && !visualOnly) {
                     context.putOpt("checkpoint", etaApiCheckpoint(contextWindow.rows, ::redact))
                 }
+                val resumeHistory = if (!resuming) emptyList() else withContext(Dispatchers.Default) {
+                    etaResumeHistory(prior, current, ::redact)
+                }
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
-                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote, onTranscript = { rows ->
+                    confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote,
+                    resumeHistory = resumeHistory, onTranscript = { rows ->
                     val completed = withContext(Dispatchers.Default) {
-                        val origin = current.profileKey.takeIf { current.provider == EtaProviderId.CUSTOM }
+                        val origin = current.conversationKey
                         rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
                             providerOrigin = current.provider, providerProfileKey = origin) }
                     }
@@ -2888,12 +2919,10 @@ internal class EtaChatModel(
     }
 
     private suspend fun reloadConversation(id: String) {
-        val (snapshot, reference, checkpoint) = withinStore {
-            val history = store.archive.history(id)
-            val images = readReference(id)
-            Triple(history, images, readCheckpointImages(id, history, images))
+        val (snapshot, reference) = withinStore {
+            store.archive.history(id) to readReference(id)
         }.getOrThrow()
-        showSnapshot(id, snapshot, reference, checkpoint)
+        showSnapshot(id, snapshot, reference)
         cards = emptyList()
         latestRunJournal = null
         streamed = ""
@@ -2919,20 +2948,8 @@ internal class EtaChatModel(
     private fun readReference(id: String?): List<EtaAttachment.Image> =
         id?.let { runCatching { store.archive.reference(it) }.getOrDefault(emptyList()) }.orEmpty()
 
-    private fun readCheckpointImages(
-        id: String, snapshot: EtaHistorySnapshot, reference: List<EtaAttachment.Image>,
-    ): List<EtaAttachment.Image> {
-        if (!snapshot.inFlight) return emptyList()
-        val request = etaCheckpointImageRequest(etaContextWindow(snapshot.messages).rows) ?: return emptyList()
-        val candidates = if (request.imageSetId != null) {
-            runCatching { store.archive.sentImages(id, request.imageSetId) }.getOrDefault(emptyList())
-        } else reference
-        return candidates.takeIf { it.map(EtaAttachment.Image::name) == request.imageAttachmentNames }.orEmpty()
-    }
-
     private fun showSnapshot(
         id: String?, snapshot: EtaHistorySnapshot, reference: List<EtaAttachment.Image> = emptyList(),
-        checkpoint: List<EtaAttachment.Image> = emptyList(),
     ) {
         if (localChat?.agent != snapshot.localCodex?.agent) accessSelection = EtaAccessSelection()
         if (workspace != snapshot.workspace || localChat != snapshot.localCodex) {
@@ -2955,8 +2972,7 @@ internal class EtaChatModel(
         codexNetworkInterrupted = snapshot.codexNetworkInterrupted
         lastStep = snapshot.lastStep
         referenceImages = if (activeConversationId == null) emptyList() else reference
-        checkpointImages = checkpoint
-        referenceOverride = null
+        referenceOverride = false.takeIf { activeConversationId != null && referenceOverride == false }
         showTranscript(snapshot.messages)
     }
 

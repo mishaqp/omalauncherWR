@@ -23,6 +23,20 @@ class EtaProviderWindowTest {
         results.forEachIndexed { index, text -> put(AgentConversationCodec.toolResultMessage("$id-$index", text)) }
     }
 
+    @Test fun continuingTwiceDoesNotSplitThePreviousToolBatchAtTheMessageLimit() {
+        for (size in listOf(47, 50, ETA_MAX_CALLS)) {
+            val rows = JSONArray().apply { batch(0, *Array(size) { "saved-$it" }) }
+            val provider = EtaProviderId.OPENAI
+            val batch = (0 until rows.length()).map { AgentConversationCodec.transcriptMessage(rows.getJSONObject(it), provider) }
+            val turn = listOf(EtaMessage("user", "original")) + batch + EtaMessage("user", "detail", liveClarification = true) +
+                EtaMessage("user", "continue", recoveryContinuation = true)
+            val restored = AgentConversationCodec.restore(retainEtaTranscript(turn), provider)
+            assertEquals(size, restored.count { it.optString("role") == "tool" })
+            assertEquals("saved-0", restored.first { it.optString("role") == "tool" }.getString("content"))
+            assertEquals("continue", restored.last().getString("content"))
+        }
+    }
+
     @Test fun smallHistoryWithLargeCurrentAttachmentReusesTheArray() {
         val image = JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "x".repeat(300_000)))
         val rows = JSONArray().put(row("user", "earlier")).put(row("assistant", "ok"))
@@ -49,27 +63,42 @@ class EtaProviderWindowTest {
         assertTrue(window.toString().encodeToByteArray().size < 225 * 1024)
     }
 
-    @Test fun byteBudgetDropsTheWholeOlderBatchEvenWhenOneResultWouldFit() {
+    @Test fun byteBudgetCompressesTheWholeOlderBatchAndLeavesTheRecentResultIntact() {
         val text = "Я".repeat(48 * 1024)
         val rows = JSONArray().put(row("user", "go")).apply {
             batch(1, text, text)
             batch(2, "x".repeat(56 * 1024))
         }
         val window = etaProviderWindow(rows)
-        assertEquals(3, window.length())
-        assertSame(rows.get(4), window.get(1))
-        assertEquals("2-0", window.getJSONObject(2).getString("tool_call_id"))
+        assertEquals(6, window.length())
+        assertSame(rows.get(1), window.get(1))
+        assertSame(rows.get(4), window.get(4))
+        assertSame(rows.get(5), window.get(5))
+        for (i in 2..3) {
+            val receipt = JSONObject(window.getJSONObject(i).getString("content"))
+            assertTrue(receipt.getBoolean("truncated"))
+            assertTrue(receipt.getString("result").startsWith("Я"))
+        }
+        assertTrue(window.toString().encodeToByteArray().size < 225 * 1024)
     }
 
-    @Test fun oversizedLastBatchLeavesTheRequestAndNoStaleOrPartialCalls() {
+    @Test fun oversizedLastBatchKeepsTheRequestAndEveryCompletedCall() {
         val text = "x".repeat(60 * 1024)
         val rows = JSONArray().put(row("user", "check")).apply {
             batch(1, "older")
             batch(2, text, text, text, text)
         }
         val window = etaProviderWindow(rows)
-        assertEquals(1, window.length())
+        assertEquals(8, window.length())
         assertSame(rows.get(0), window.get(0))
+        assertSame(rows.get(3), window.get(3))
+        for (i in 4..7) {
+            val message = window.getJSONObject(i)
+            val receipt = JSONObject(message.getString("content"))
+            assertEquals(message.getString("tool_call_id"), receipt.getString("details"))
+            assertTrue(receipt.getString("result").startsWith("x"))
+        }
+        assertTrue(window.toString().encodeToByteArray().size < 225 * 1024)
     }
 
     @Test fun repeatedCompactionKeepsTheRequestWithoutInjectingInstructions() {

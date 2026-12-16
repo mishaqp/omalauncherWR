@@ -20,7 +20,7 @@ class EtaWorkPanelStateTest {
         assertNull(etaHandoffTarget(offline, emptyList(), profiles))
         assertEquals(EtaHandoffChoice(console = qwen), etaHandoffTarget(offline, listOf(codex, qwen), profiles))
         val firstApi = etaHandoffSelection(null, emptyList(), profiles)
-        assertEquals(profile.profileKey, firstApi)
+        assertEquals(profile.conversationKey, firstApi)
         assertEquals(firstApi, etaHandoffSelection(firstApi, listOf(codex), emptyList()))
     }
 
@@ -29,9 +29,14 @@ class EtaWorkPanelStateTest {
         val profiles = listOf(profile)
         assertEquals(EtaHandoffChoice(console = codex), etaHandoffTarget(null, consoles, profiles))
         assertEquals(EtaHandoffChoice(console = qwen), etaHandoffTarget(qwen.bin, consoles, profiles))
-        assertEquals(EtaHandoffChoice(profileKey = profile.profileKey), etaHandoffTarget(profile.profileKey, consoles, profiles))
+        assertEquals(EtaHandoffChoice(profileKey = profile.conversationKey), etaHandoffTarget(profile.conversationKey, consoles, profiles))
         assertNull(etaHandoffTarget(qwen.bin, listOf(codex), profiles))
-        assertNull(etaHandoffTarget(profile.profileKey, consoles, emptyList()))
+        assertNull(etaHandoffTarget(profile.conversationKey, consoles, emptyList()))
+    }
+
+    @Test fun aHandoffCannotFollowReplacementApiCredentialsOnTheSameModel() {
+        val selected = etaHandoffSelection(null, emptyList(), listOf(profile))
+        assertNull(etaHandoffTarget(selected, emptyList(), listOf(profile.copy(apiKey = "another-key"))))
     }
 
     @Test fun recoveryRequiresArchForConsoleChatsAndAProfileForApiChats() {

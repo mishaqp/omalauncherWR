@@ -8,6 +8,36 @@ class EtaRequestFilesTest {
     private val detail = EtaAttachment.Image("screen-detail.jpg", byteArrayOf(-1, -40, 3, -1, -39))
     private val notes = EtaAttachment.Text("notes.txt", "Example")
 
+    @Test fun anInterruptedReplyCannotFallBackToAPreviousTaskOrAnOlderImageSet() {
+        val original = EtaMessage("user", "Analyze", attachmentNames = listOf(source.name), imageAttachmentNames = listOf(source.name))
+        val clarification = EtaMessage("user", "Check brightness", liveClarification = true)
+        val withoutPhoto = EtaMessage("user", "Continue", recoveryContinuation = true)
+        for (text in listOf("", "Continue", "Продолжай")) {
+            val draft = EtaDraft(text)
+            fun plan(vararg rows: EtaMessage) =
+                etaDraftFiles(draft, rows.toList(), listOf(source), interrupted = true, canAttachImages = true)
+            assertEquals(listOf(source), plan(original, clarification).items)
+            assertTrue(plan(original, withoutPhoto).items.isEmpty())
+            assertTrue(plan(original, EtaMessage("user", "Another task")).items.isEmpty())
+            assertTrue(plan(original, EtaMessage(ETA_CONTEXT_BRIEF_ROLE, "Summary")).items.isEmpty())
+        }
+    }
+
+    @Test fun newlySelectedFilesWinOverAutomaticReuseAndThePreviewMatchesTheWire() {
+        val history = listOf(EtaMessage("user", "Analyze", attachmentNames = listOf(source.name), imageAttachmentNames = listOf(source.name)))
+        fun plan(draft: EtaDraft, supported: Boolean = true) = etaDraftFiles(draft, history, listOf(source), true, supported)
+        assertEquals(listOf(notes), plan(EtaDraft(attachments = listOf(notes))).items)
+        assertEquals(listOf(notes, source), plan(EtaDraft(attachments = listOf(notes), referenceOverride = true)).items)
+        assertTrue(plan(EtaDraft(referenceOverride = true), supported = false).items.isEmpty())
+        val chosen = plan(EtaDraft(attachments = listOf(detail), referenceOverride = true))
+        assertEquals(EtaOutgoingFiles(listOf(detail), false), chosen)
+        val wire = etaAttachmentMessage("Continue", chosen.items, EtaProviderId.CODEX)
+        val images = wire.getJSONArray("content").let { parts ->
+            (0 until parts.length()).mapNotNull { parts.getJSONObject(it).optJSONObject("image_url")?.getString("url") }
+        }
+        assertEquals(listOf("data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(detail.jpeg)), images)
+    }
+
     @Test fun previewSharesTheSendPlanAndShowsSavedReferencesOnlyWhenIncluded() {
         assertEquals(EtaOutgoingFiles(listOf(notes), false), etaOutgoingFiles(listOf(notes), listOf(source), false))
         assertEquals(EtaOutgoingFiles(listOf(notes, source), true), etaOutgoingFiles(listOf(notes), listOf(source), true))

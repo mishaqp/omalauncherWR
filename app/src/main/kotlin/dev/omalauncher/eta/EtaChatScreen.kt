@@ -80,6 +80,8 @@ internal fun EtaChatScreen(
     var appearanceOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var configuration by remember(sessionId) { mutableStateOf(false) }
     var confirmClear by remember(model, model.activeConversationId) { mutableStateOf(false) }
+    var confirmProfileKey by remember(model, model.activeConversationId) { mutableStateOf<String?>(null) }
+    val confirmProfile = confirmProfileKey?.let { key -> model.profiles.firstOrNull { it.conversationKey == key } }
     var attachmentOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var focusOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var workspaceOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
@@ -135,7 +137,7 @@ internal fun EtaChatScreen(
         }
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    val overlayOpen = paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear ||
+    val overlayOpen = paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
         attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen || workPanel != null
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
@@ -321,7 +323,8 @@ internal fun EtaChatScreen(
             onNew = onNewConversation,
             onSelect = { profile ->
                 if (canEditSettings) {
-                    model.selectProfile(profile, onNewConversation)
+                    if (model.needsRecipientConfirmation) confirmProfileKey = profile.conversationKey
+                    else model.selectProfile(profile, onNewConversation)
                     pickerOpen = false
                 }
             },
@@ -364,20 +367,30 @@ internal fun EtaChatScreen(
             },
         )
     }
-    if (confirmClear) {
-        Dialog(onDismissRequest = { confirmClear = false }) {
+    if (confirmClear || confirmProfile != null) {
+        fun dismissConfirmation() {
+            confirmClear = false
+            confirmProfileKey = null
+        }
+        Dialog(onDismissRequest = ::dismissConfirmation) {
             val shape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.fillMaxWidth().background(colors.raised, shape).border(1.dp, colors.outline.copy(alpha = .68f), shape).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val question = if (model.hasUnsentChat) R.string.eta_chat_discard_draft_question else R.string.eta_chat_clear_question
-                EtaText(stringResource(question), size = 17, strong = true)
+                val question = when {
+                    confirmProfile != null -> stringResource(R.string.eta_chat_link_legacy, confirmProfile.provider.label, confirmProfile.modelLabel)
+                    model.hasUnsentChat -> stringResource(R.string.eta_chat_discard_draft_question)
+                    else -> stringResource(R.string.eta_chat_clear_question)
+                }
+                EtaText(question, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), size = 17, strong = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    EtaPill(stringResource(R.string.files_cancel)) { confirmClear = false }
-                    EtaPill(stringResource(R.string.eta_chat_clear_confirm), canEditSettings, primary = true) {
-                        confirmClear = false
-                        model.clearHistory()
+                    EtaPill(stringResource(R.string.files_cancel)) { dismissConfirmation() }
+                    val action = if (confirmProfile == null) R.string.eta_chat_clear_confirm else R.string.link_confirm
+                    EtaPill(stringResource(action), canEditSettings, primary = true) {
+                        dismissConfirmation()
+                        if (confirmProfile != null) model.selectProfile(confirmProfile, onNewConversation, confirmLegacy = true)
+                        else model.clearHistory()
                     }
                 }
             }

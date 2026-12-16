@@ -38,6 +38,7 @@ internal fun etaRecoveryReport(checks: List<EtaRecoveryCheck>): String {
     val files = JSONArray()
     val report = JSONObject().put("recent_tool_statuses", statuses).put("latest_file_checks", files)
         .put("omitted_file_checks", latest.size)
+    if (checks.any { it.step.incomplete }) report.put("partial_evidence", true)
     var remaining = 6000 - report.toString().length
     for (check in latest) {
         val row = JSONObject().put("path", check.file.path).put("current_check", check.state.name)
@@ -48,4 +49,16 @@ internal fun etaRecoveryReport(checks: List<EtaRecoveryCheck>): String {
         }
     }
     return report.put("omitted_file_checks", latest.size - files.length()).toString()
+}
+
+internal fun etaResumeHistory(rows: List<EtaMessage>, config: EtaConfig, redact: (String) -> String): List<EtaMessage> {
+    val start = rows.indexOfLast { it.role == "user" && !it.liveClarification && !it.recoveryContinuation }
+    if (start < 0 || !rows.maySendHistoryTo(config.conversationKey)) return emptyList()
+    return rows.subList(start, rows.size).mapNotNull { row ->
+        if (row.role == "activity" || row.role == ETA_CONTEXT_BRIEF_ROLE) return@mapNotNull null
+        if (row.role != "user" && row.providerOrigin != config.provider && row.providerProfileKey.etaRecipient() != null) {
+            return@mapNotNull null
+        }
+        row.copy(text = redact(row.text), providerMessage = row.providerMessage?.let(redact), attachmentNames = row.attachmentNames.map(redact))
+    }
 }

@@ -5,8 +5,12 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class EtaReadbackEffect(val tool: String, val idHash: String)
+
+internal fun etaRecoveryItemKey(id: String) = etaRecoverySha256(id.toByteArray()).take(24)
+
 internal data class EtaCodexReadback(val thread: String, val turn: String) {
-    fun finalAnswer(result: JSONObject?): String? {
+    fun finalAnswer(result: JSONObject?): EtaLocalCodexEvent.Done? {
         val page = result?.optJSONArray("data")?.takeIf { it.length() == 1 } ?: return null
         val row = page.optJSONObject(0) ?: return null
         if (row.opt("id") != turn || row.opt("status") != "completed" || !row.isNull("error") ||
@@ -15,7 +19,17 @@ internal data class EtaCodexReadback(val thread: String, val turn: String) {
         val last = items.optJSONObject(items.length() - 1) ?: return null
         if (last.opt("type") != "agentMessage" || last.opt("phase") != "final_answer" ||
             !last.isNull("moderation") || !last.isNull("delivery")) return null
-        return (last.opt("text") as? String)?.takeIf { it.isNotBlank() && it.length <= ETA_CONSOLE_ANSWER_LIMIT }
+        val text = (last.opt("text") as? String)?.takeIf { it.isNotBlank() && it.length <= ETA_CONSOLE_ANSWER_LIMIT } ?: return null
+        val effects = mutableListOf<EtaReadbackEffect>()
+        for (i in 0 until items.length() - 1) {
+            val item = items.optJSONObject(i) ?: return null
+            val type = item.opt("type") as? String ?: return null
+            if (type !in setOf("commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall")) continue
+            val id = (item.opt("id") as? String)?.takeIf { it.isNotBlank() } ?: return null
+            if (effects.size >= ETA_RECOVERY_STEP_LIMIT) return null
+            effects += EtaReadbackEffect(type, etaRecoveryItemKey(id))
+        }
+        return EtaLocalCodexEvent.Done(text, readbackEffects = effects)
     }
 }
 

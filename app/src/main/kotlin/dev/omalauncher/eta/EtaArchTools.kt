@@ -85,13 +85,14 @@ internal class EtaArchTools(
                 val page = FilePage(cwd, arguments.getString("path"), arguments.optInt("offsetBytes"))
                 readReceipt(page, answer, cache, forceRead)?.let { return EtaToolResult(it) }
             }
-            EtaToolResult(answer.toString(), isError = !ok)
+            EtaToolResult(answer.toString(), isError = !ok, outcomeUnknown = answer.getBoolean("timedOut"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: IllegalArgumentException) {
             etaError(e.message ?: "Invalid Arch arguments.")
         } catch (e: IOException) {
-            etaError("Could not run the Arch command: ${e.message ?: "guest I/O failed"}")
+            EtaToolResult("Could not run the Arch command: ${e.message ?: "guest I/O failed"}", isError = true,
+                outcomeUnknown = name == "arch_run" || name == "arch_write_file")
         }
     }
 

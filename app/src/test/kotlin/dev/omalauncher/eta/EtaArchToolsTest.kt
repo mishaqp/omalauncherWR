@@ -49,6 +49,7 @@ class EtaArchToolsTest {
         try {
             val timed = tools().execute("arch_run", JSONObject().put("command", "exec sleep 20").put("timeoutSeconds", 1))
             assertTrue(timed.isError)
+            assertTrue(timed.outcomeUnknown)
             assertTrue(JSONObject(timed.text).getBoolean("timedOut"))
             assertTrue(JSONObject(timed.text).isNull("exitCode"))
             val started = CompletableDeferred<Process>()

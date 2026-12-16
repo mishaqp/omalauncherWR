@@ -433,4 +433,6 @@
     <string name="eta_chat_large_response">La respuesta era demasiado grande. Pide al modelo que divida la tarea en pasos más pequeños.</string>
     <string name="eta_visual_local">DeepSeek solo recibe datos de color y distribución. Las imágenes se quedan en el dispositivo.</string>
     <string name="eta_share_frame">¿Compartir una captura de inicio con el proveedor de IA elegido? Puede contener datos personales.</string>
+    <string name="eta_chat_link_legacy">Se desconoce la cuenta original de este chat. ¿Vincularlo a la cuenta actual de %1$s para %2$s? Tu próxima solicitud puede incluir mensajes anteriores y archivos seleccionados.</string>
+    <string name="eta_recovery_uncertain">No se pudo verificar la operación anterior. Revisa el resultado y envía una nueva instrucción.</string>
 </resources>

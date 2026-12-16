@@ -571,6 +571,21 @@ class EtaLocalCodexProtocolTest {
         assertFalse(link.answer(ask.id, true))
     }
 
+    @Test fun recoveryMarksAChangeWithMorePathsThanCanBeStored() {
+        running()
+        val files = JSONArray()
+        repeat(ETA_RECOVERY_FILE_LIMIT + 1) {
+            files.put(obj("path" to "/root/file$it", "kind" to obj("type" to "add")))
+        }
+        val started = item("started", "type" to "fileChange", "id" to "edit", "changes" to files)
+            .single() as EtaLocalCodexEvent.Activity
+        val done = item("completed", "type" to "fileChange", "id" to "edit")
+            .single() as EtaLocalCodexEvent.Activity
+        assertEquals(ETA_RECOVERY_FILE_LIMIT, started.paths.size)
+        assertTrue(started.pathsIncomplete)
+        assertTrue(done.pathsIncomplete)
+    }
+
     @Test fun recoveryActivityUsesOnlyStructuredFilePathsAndRetainsThemThroughCompletion() {
         running()
         val move = obj("path" to "/root/old.owl", "kind" to obj("type" to "update", "movePath" to "/root/new.owl"),

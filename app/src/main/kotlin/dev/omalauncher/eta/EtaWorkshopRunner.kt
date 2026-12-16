@@ -107,7 +107,7 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
         val profiles = chat.profiles
         val request = project.messages.last().text
         require(profiles.none { it.hasSecretIn(request) || it.hasSecretIn(project.source) }) { "Remove credentials from the project or request." }
-        val api = if (model is EtaWorkshopModel.Api) requireNotNull(profiles.firstOrNull { it.profileKey == model.key }) {
+        val api = if (model is EtaWorkshopModel.Api) requireNotNull(profiles.firstOrNull { it.conversationKey == model.key }) {
             "The selected model profile is no longer available."
         }.let { profile ->
             require(model.effort == null || model.effort in reasoning(profile)) { "Choose a reasoning level supported by the selected model." }
