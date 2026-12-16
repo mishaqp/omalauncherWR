@@ -10,6 +10,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WindowPlanTest {
+    @Test fun smallKeyboardViewportKeepsTheEmbeddedClientInTheMusicSlot() {
+        for (mode in TileMode.entries) {
+            val scene = HyprLayout("desk", mode = mode).show(Music)
+            val layout = windowPlan(scene, 390, 812, 1f, 1f)
+            assertEquals(setOf(Music, Terminal, Files), layout.tiles.keys)
+            for ((width, height) in listOf(390 to 290, 760 to 200)) {
+                val typing = windowPlan(scene, width, height, 1f, 1f, typing = true, typingWindow = Music)
+                assertEquals(mapOf(Music to WindowBox(0, 0, width, height)), typing.tiles)
+                assertTrue(typing.handles.isEmpty())
+                assertEquals(setOf(Terminal), windowPlan(scene, width, height, 1f, 1f, typing = true).tiles.keys)
+            }
+            assertEquals(layout, windowPlan(scene, 390, 812, 1f, 1f, typingWindow = Music))
+        }
+    }
+
     @Test fun gridSpansTheLastCellAndRotatesBothHandles() {
         val scene = HyprLayout("desk", mode = TileMode.Grid)
         val p = windowPlan(scene, 377, 790, 1f, 1f)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">Thay nội dung</string>
+    <string name="hypr_linux_app">Ứng dụng Linux</string>
+    <string name="hypr_linux_return">Đưa về OML</string>
+    <string name="hypr_linux_keyboard">Bàn phím</string>
+    <string name="hypr_linux_back">Quay lại</string>
+    <string name="hypr_linux_empty">Mở một ứng dụng Linux có giao diện đồ họa rồi quay lại đây để chọn cửa sổ.</string>
+    <string name="hypr_linux_failed">Không thể di chuyển cửa sổ. Hãy thử lại.</string>
+</resources>

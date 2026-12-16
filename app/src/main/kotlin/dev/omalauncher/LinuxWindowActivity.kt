@@ -34,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -42,6 +41,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
@@ -61,11 +61,10 @@ import dev.omalauncher.ui.terminal.NativeTerminalView
 import dev.omalauncher.ui.terminal.TerminalColors
 import dev.omalauncher.ui.terminal.TerminalWindows
 import dev.omalauncher.wayland.WindowRenderer
-import dev.omalauncher.wayland.XdgToplevel
-import kotlinx.coroutines.flow.first
+import dev.omalauncher.ui.WindowHost
 
 class LinuxWindowActivity : InstantActivity() {
-    private var window: XdgToplevel? = null
+    private var host: WindowHost? = null
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
 
@@ -78,19 +77,19 @@ class LinuxWindowActivity : InstantActivity() {
     override fun create(savedInstanceState: Bundle?) {
         openOverPrevious { runtime.linuxWindowShown.tryEmit(Unit) }
         if (intent.data?.host == TerminalWindows.HOST) return createTerminal()
-        val window = runtime.wm.windowByHandle(intent.data?.lastPathSegment)
-        if (window == null) {
+        val owner = runtime.wm.claimActivity(intent.data?.lastPathSegment) {
+            if (!isFinishing && !isDestroyed) finishAndRemoveTask()
+        }
+        if (owner == null) {
             finishAndRemoveTask()
             return
         }
-        this.window = window
+        host = owner
+        val window = owner.window
         setInstantContent {
-            LeftToRight { AppWindow(runtime, window) }
+            if (!owner.valid) return@setInstantContent
+            LeftToRight { AppWindow(runtime, owner) }
             BackHandler { backInstantly() }
-            LaunchedEffect(window) {
-                snapshotFlow { window in runtime.wm.appWindows }.first { !it }
-                closeInstantly()
-            }
             val label = runtime.displayName(window.appId, window.title)
             val appIcon = runtime.iconNamed(runtime.agentOf(window.appId, label)?.name ?: label)
             LaunchedEffect(label, appIcon, Palette.accent) { describeTask(label, appIcon?.asAndroidBitmap()) }
@@ -210,7 +209,8 @@ class LinuxWindowActivity : InstantActivity() {
 
     override fun onResume() {
         super.onResume()
-        window?.let(runtime.wm::focus)
+        if (host?.valid == false) return
+        host?.let { runtime.wm.focus(it.window) }
         if (terminal != null) takeKeyboard()
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
@@ -228,8 +228,7 @@ class LinuxWindowActivity : InstantActivity() {
             if (t.onEnd === closeWhenEnded) t.onEnd = null
             if (isFinishing) runtime.terminalWindows.close(t)
         }
-        val w = window ?: return
-        if (isFinishing && w in runtime.wm.appWindows) runtime.wm.close(w)
+        host?.let { runtime.wm.destroyActivity(it, isFinishing) }
     }
 
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
@@ -247,6 +246,7 @@ class LinuxWindowActivity : InstantActivity() {
             if (runtime.keyboard.target === terminalView && runtime.keyboard.handle(event)) return true
             return super.dispatchKeyEvent(event)
         }
+        if (host?.valid != true) return super.dispatchKeyEvent(event)
         if (runtime.keyboard.handle(event)) return true
         return super.dispatchKeyEvent(event)
     }
@@ -254,7 +254,7 @@ class LinuxWindowActivity : InstantActivity() {
     /** Android sends the lift of keys held as the window goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
-        runtime.keyboard.releaseHeld()
+        if (host?.valid != false) runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
     }
@@ -305,8 +305,9 @@ internal fun taskIcon(
 @Composable
 private fun AppWindow(
     runtime: Runtime,
-    window: XdgToplevel,
+    owner: WindowHost,
 ) {
+    val window = owner.window
     var sink by remember { mutableStateOf<KeyboardSink?>(null) }
     var surfaceView by remember { mutableStateOf<WindowSurfaceView?>(null) }
     val background = Palette.background.toArgb()
@@ -319,12 +320,21 @@ private fun AppWindow(
             .systemBarsPadding(),
     ) {
         AndroidView(
-            factory = { KeyboardSink(it, runtime.keyboard).also { v -> sink = v } },
+            factory = { context ->
+                KeyboardSink(context, runtime.keyboard).also {
+                    sink = it
+                    owner.keyboard = it
+                }
+            },
+            onRelease = {
+                if (owner.keyboard === it) owner.keyboard = null
+                it.resetWindowInput()
+            },
             modifier = Modifier.size(1.dp),
         )
         // A SurfaceView that changes size shows its last frame stretched until the next one.
         AndroidView(
-            factory = { context -> WindowSurfaceView(context, runtime, window).also { surfaceView = it } },
+            factory = { context -> WindowSurfaceView(context, runtime, owner).also { surfaceView = it } },
             update = { it.background = background },
             modifier = Modifier.fillMaxSize(),
         )
@@ -338,7 +348,18 @@ private fun AppWindow(
                     .onSizeChanged { surfaceView?.visibleHeight = it.height },
             ) {
                 // Over the SurfaceView, which Compose's pointer input doesn't reach.
-                Box(Modifier.fillMaxSize().linuxWindowInput(runtime.wm, window) { sink?.takeUnless { it.showing }?.show() })
+                if (surfaceView?.failed == true) {
+                    BasicText(
+                        stringResource(R.string.home_retry),
+                        Modifier.align(Alignment.Center).background(Palette.overlay)
+                            .clickable { surfaceView?.retry() }.padding(16.dp),
+                        style = Mono.copy(color = Palette.foreground),
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize().linuxWindowInput(runtime.wm, window, canInput = { owner.valid }) {
+                        sink?.takeUnless { it.showing }?.show()
+                    })
+                }
                 if (LauncherStyle.style[Style.KEYBOARD_BUTTON]) KeyboardButton(Modifier.align(Alignment.BottomEnd)) { sink?.toggle() }
             }
             // Only over a docked keyboard: a hardware keyboard's toolbar takes no height.
@@ -369,15 +390,22 @@ private fun KeyboardButton(
 private class WindowSurfaceView(
     context: Context,
     private val runtime: Runtime,
-    private val window: XdgToplevel,
+    private val owner: WindowHost,
 ) : SurfaceView(context),
     SurfaceHolder.Callback {
-    private val renderer = WindowRenderer(runtime.server, window)
+    private var output: WindowRenderer? = null
 
-    var background by renderer::background
+    var background = android.graphics.Color.BLACK
+        set(value) {
+            field = value
+            output?.background = value
+        }
 
     private var surfaceWidth = 0
     private var surfaceHeight = 0
+    var failed by mutableStateOf(false)
+        private set
+    private val reconnect = Runnable { retry() }
 
     var visibleHeight = 0
         set(value) {
@@ -387,10 +415,11 @@ private class WindowSurfaceView(
         }
 
     private fun layoutWindow() {
-        if (surfaceWidth == 0) return
+        val renderer = output?.takeIf { owner.owns(it) } ?: return
+        if (surfaceWidth == 0 || failed) return
         val h = if (visibleHeight in 1..surfaceHeight) visibleHeight else surfaceHeight
         renderer.visibleHeight = h
-        runtime.wm.applyAppLayout(window, surfaceWidth, h)
+        runtime.wm.applyAppLayout(owner.window, surfaceWidth, h)
     }
 
     init {
@@ -399,12 +428,13 @@ private class WindowSurfaceView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        window.renderer = renderer
+        output = owner.acquire(runtime.server)?.also { it.background = background }
     }
 
     override fun onDetachedFromWindow() {
-        if (window.renderer === renderer) window.renderer = null
-        renderer.release()
+        removeCallbacks(reconnect)
+        output?.let(owner::drop)
+        output = null
         super.onDetachedFromWindow()
     }
 
@@ -416,11 +446,24 @@ private class WindowSurfaceView(
         width: Int,
         height: Int,
     ) {
+        if (!owner.owns(output) || width < 1 || height < 1) return
+        removeCallbacks(reconnect)
         surfaceWidth = width
         surfaceHeight = height
-        renderer.attach(holder.surface, width, height)
-        layoutWindow()
+        retry()
+        if (failed) postOnAnimation(reconnect)
     }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) = renderer.detach()
+    fun retry() {
+        val renderer = output?.takeIf { owner.owns(it) } ?: return
+        if (surfaceWidth == 0) return
+        failed = !renderer.attach(holder.surface, surfaceWidth, surfaceHeight)
+        if (!failed) layoutWindow()
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        removeCallbacks(reconnect)
+        surfaceWidth = 0
+        output?.takeIf { owner.owns(it) }?.detach()
+    }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">Replace content</string>
+    <string name="hypr_linux_app">Linux app</string>
+    <string name="hypr_linux_return">Return to OML</string>
+    <string name="hypr_linux_keyboard">Keyboard</string>
+    <string name="hypr_linux_back">Back</string>
+    <string name="hypr_linux_empty">Open a graphical Linux app, then return here to choose its window.</string>
+    <string name="hypr_linux_failed">Could not move the window. Try again.</string>
+</resources>

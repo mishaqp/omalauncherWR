@@ -4,8 +4,9 @@ How Omalauncher is put together, for anyone working on it.
 
 An Android home-screen launcher that runs Arch Linux ARM under proot and acts
 as its Wayland compositor. The home screen (widgets, pinned apps, the bar
-and its app list) is Jetpack Compose; every Linux window opens as its own Android task,
-so it gets a Recents card and behaves like a separate app.
+and its app list) uses Jetpack Compose. A graphical Linux window normally
+opens in its own Android task with a Recents card. A Hyprland page can host
+one of those windows in place of its Music module.
 
 Linux is optional. Without it the launcher still has Omarchy's themes and
 wallpapers, Android apps from the bar and the widgets that don't run commands.
@@ -57,7 +58,7 @@ a module folder; the OWL language is under
   KDE server decoration, and
   text-input-v3 for where a client's text cursor is) and
   `WindowRenderer`, which draws one window into its activity's SurfaceView
-  (or, for a widget's `Terminal`, into a TextureView in the tile)
+  or a TextureView in a Hyprland tile or an OWL `Terminal`
 - `linux/`: proot, the rootfs setup and its update steps, pacman, coding
   agents, and the bridges to Android (audio, URLs, /proc)
 - `ui/`: Compose. The package itself holds what every screen shares (the
@@ -140,6 +141,26 @@ a device with a release build before changing one.
   changes invalidate measurements. Device sources and parsing of JSON file,
   stream and post data run away from UI work. Deliver updates in order and
   propagate cancellation when the widget stops.
+
+## A live Linux window on a Hyprland page
+
+Start a graphical Linux app, go home and hold the Music title. Choose
+**Replace content → Linux app** and select a window by name, title and
+session number. The keyboard button opens the home screen input method.
+Use **Return to OML** in the window menu to move it back. Hiding the slot
+or switching pages suspends drawing. Closing the client frees the slot.
+
+`WindowManager` keeps the same Wayland toplevel in `appWindows` throughout.
+An Activity claims a `WindowHost` with its task handle. Embedding revokes
+that handle, drops the renderer and retires the task before `LinuxTile`
+can bind its TextureView. Return issues a fresh handle. Late callbacks from
+the former Activity cannot close the client or replace its renderer.
+An unsuccessful task launch restores the tile with a new owner.
+
+The running client belongs to one stable page ID for this session. Its
+Music slot keeps the page's splits, chrome and motion. Saved layouts and
+presets contain no process handles. OWL terminals keep their separate claim
+path in `TerminalTiles`.
 
 ## Hyprland page settings
 

@@ -82,16 +82,23 @@ class WindowRenderer(
         surface: android.view.Surface,
         w: Int,
         h: Int,
-    ) {
+    ): Boolean {
         lock.withLock {
             if (native != 0L) Native.windowRelease(native)
-            native = Native.windowCreate(surface, w, h, translucent)
+            native = 0L
+            native = try {
+                Native.windowCreate(surface, w, h, translucent)
+            } catch (_: RuntimeException) {
+                return false
+            }
+            if (native == 0L) return false
             width = w
             height = h
             buffers = BufferDamage()
             redrawAll = true
         }
         requestFrame()
+        return true
     }
 
     /** SurfaceHolder requires that no frame uses the surface once this returns. */
@@ -130,6 +137,7 @@ class WindowRenderer(
             scene = layers
         }
         synchronized(server) {
+            if (window.renderer !== this) return
             val time = (nanos / 1_000_000).toInt()
             for (l in scene) l.surface.flushFrames(time)
         }

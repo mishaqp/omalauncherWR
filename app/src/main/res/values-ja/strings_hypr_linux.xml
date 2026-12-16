@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">内容を置き換える</string>
+    <string name="hypr_linux_app">Linux アプリ</string>
+    <string name="hypr_linux_return">OML に戻す</string>
+    <string name="hypr_linux_keyboard">キーボード</string>
+    <string name="hypr_linux_back">戻る</string>
+    <string name="hypr_linux_empty">Linux の GUI アプリを開き、ここに戻ってウィンドウを選択してください。</string>
+    <string name="hypr_linux_failed">ウィンドウを移動できませんでした。もう一度お試しください。</string>
+</resources>

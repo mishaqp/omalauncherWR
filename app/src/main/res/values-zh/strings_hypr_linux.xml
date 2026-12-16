@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">替换内容</string>
+    <string name="hypr_linux_app">Linux 应用</string>
+    <string name="hypr_linux_return">移回 OML</string>
+    <string name="hypr_linux_keyboard">键盘</string>
+    <string name="hypr_linux_back">返回</string>
+    <string name="hypr_linux_empty">请打开带图形界面的 Linux 应用，然后回到这里选择窗口。</string>
+    <string name="hypr_linux_failed">无法移动窗口。请重试。</string>
+</resources>

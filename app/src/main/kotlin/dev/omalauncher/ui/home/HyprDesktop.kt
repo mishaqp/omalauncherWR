@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -51,6 +52,7 @@ private val noMotion = HyprMotion(MotionProfile.Off)
 
 internal enum class WindowPanel { Menu, Add, Style }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HyprDesktop(
     runtime: Runtime,
@@ -65,8 +67,13 @@ internal fun HyprDesktop(
     val menu = state.windowMenuId == id
     val ink = remember(scene.style) { windowInk(scene.style) }
     val density = LocalDensity.current
-    val typing = active && runtime.windowSessions.typing
-    val ime = if (typing) WindowInsets.ime.getBottom(density) else 0
+    val linuxTyping = active && runtime.terminals.linuxInput
+    val typing = linuxTyping || active && runtime.windowSessions.typing
+    val ime = when {
+        linuxTyping -> WindowInsets.imeAnimationTarget.getBottom(density)
+        typing -> WindowInsets.ime.getBottom(density)
+        else -> 0
+    }
     val keys = with(density) {
         if (typing && extraKeys) runtime.terminals.extraKeysHeight.takeIf { it > 0f }?.toDp() ?: ExtraKeysHeight else 0.dp
     }
@@ -80,11 +87,13 @@ internal fun HyprDesktop(
     fun update(next: HyprLayout) {
         if (!active || state.homeMoving() || scene == next) return
         if (next.focus != HyprWindow.Terminal) runtime.windowSessions.blur(id)
+        if (next.focus != HyprWindow.Music && runtime.terminals.linuxInput) runtime.terminals.deactivate()
         save(next)
     }
     fun open(which: WindowPanel) {
         if (available && !state.homeMoving()) {
             runtime.windowSessions.blur(id)
+            if (runtime.terminals.linuxInput) runtime.terminals.deactivate()
             panel = which
             state.windowMenuId = id
         }
@@ -117,7 +126,7 @@ internal fun HyprDesktop(
                             bottom = if (bar.bottom) margin else 0.dp,
                         ),
                     ) {
-                        WindowBar(runtime, state, scene, ::open, ::update)
+                        WindowBar(runtime, state, scene, { open(it) }, { update(it) })
                     }
                 }
             }
@@ -125,7 +134,7 @@ internal fun HyprDesktop(
                 if (showBar && !bar.bottom) panelBar()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(gap)) {
                     LeftToRight {
-                        WindowTiles(runtime, state, scene, active, available, ime > 0, tight, motion, ::open, ::update)
+                        WindowTiles(runtime, state, scene, active, available, ime > 0, tight, motion, { open(it) }, { update(it) })
                     }
                 }
                 if (showBar && bar.bottom) panelBar()
@@ -133,13 +142,13 @@ internal fun HyprDesktop(
             if (active && menu) {
                 DisposableEffect(id) { onDispose { panel = WindowPanel.Menu } }
                 if (panel == WindowPanel.Style) {
-                    HyprStyleEditor(scene, ::update) { state.windowMenuId = null }
+                    HyprStyleEditor(scene, { update(it) }) { state.windowMenuId = null }
                 } else {
                     Box(
                         Modifier.fillMaxSize().ownsWindowGesture(state, modal = true) {},
                         contentAlignment = if (bar.bottom) Alignment.BottomCenter else Alignment.TopCenter,
                     ) {
-                        WindowMenu(runtime, state, id, scene, ::update, panel == WindowPanel.Add) { panel = WindowPanel.Style }
+                        WindowMenu(runtime, state, id, scene, { update(it) }, panel == WindowPanel.Add) { panel = WindowPanel.Style }
                     }
                 }
             }
@@ -225,12 +234,14 @@ private fun WindowTiles(
     val padding = if (style.decorated) style.padding.dp else 0.dp
     val effect = rememberLayoutEffect(scene)
     val interaction = remember(id) { TileInteraction() }
+    val linux = runtime.wm.tile?.takeIf { it.pageId == id }
+    val typingWindow = if (linux != null && runtime.terminals.linuxInput) HyprWindow.Music else HyprWindow.Terminal
     BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         fun layoutFor(layout: HyprLayout) =
-            windowPlan(layout, w, h, density.density, density.fontScale, keyboard, w > h && !keyboard)
-        val plan = remember(scene, w, h, density, keyboard) { layoutFor(scene) }
+            windowPlan(layout, w, h, density.density, density.fontScale, keyboard, w > h && !keyboard, typingWindow)
+        val plan = remember(scene, w, h, density, keyboard, typingWindow) { layoutFor(scene) }
         val drop by remember(plan, interaction) {
             derivedStateOf {
                 interaction.drag?.let { plan.dropTarget(it.kind, it.position.x, it.position.y) }
@@ -299,6 +310,10 @@ private fun WindowTiles(
                             val header = if (style.decorated && (!tight || tile.height >= 115f * density.density)) {
                                 windowHeaderHeight(style.title, density.fontScale)
                             } else 0.dp
+                            fun menu() {
+                                if (kind == HyprWindow.Music && !focused) save(scene.show(kind))
+                                open(WindowPanel.Menu)
+                            }
                             if (header > 0.dp) {
                                 val move = if (!available || !showing || plan.tiles.size == 1) Modifier else Modifier.dragWindow(
                                     interaction, kind, frame,
@@ -313,8 +328,9 @@ private fun WindowTiles(
                                     tile.width / density.density - 2f * border.value, scene.visible.size > 1 || zoomed,
                                     onZoom = { save(scene.toggle(kind)) },
                                     onHide = { save(scene.hide(kind)) },
-                                    menu = { open(WindowPanel.Menu) },
+                                    menu = { menu() },
                                     modifier = move,
+                                    linuxTitle = if (kind == HyprWindow.Music && linux != null) runtime.linuxTitle(linux) else null,
                                 )
                             }
                             val content = Modifier.fillMaxSize().padding(padding).clip(RectangleShape)
@@ -323,7 +339,17 @@ private fun WindowTiles(
                             when (kind) {
                                 HyprWindow.Terminal -> HyprTerminal(runtime, state, id, active, selected, content)
                                 HyprWindow.Files -> HyprFiles(runtime, state, id, active, selected, content)
-                                HyprWindow.Music -> HyprMusic(runtime, state, id, active, selected, content)
+                                HyprWindow.Music -> if (linux != null) {
+                                    HyprLinux(runtime, linux, active, available && showing, content) {
+                                        if (!focused) save(scene.show(kind))
+                                    }
+                                } else {
+                                    val more by rememberUpdatedState { menu() }
+                                    val hold = if (available && showing) Modifier.pointerInput(id) {
+                                        detectTapGestures(onLongPress = { more() })
+                                    } else Modifier
+                                    HyprMusic(runtime, state, id, active, selected, content.then(hold))
+                                }
                             }
                         }
                     }

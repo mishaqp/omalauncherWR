@@ -368,7 +368,10 @@ class WidgetEngine(
     internal fun setHyprland(page: Int, enabled: Boolean) {
         if (!loaded || page !in pages || itemsOn(page).any { it.isFace }) return
         val current = layout.desks()[page] ?: HyprLayout()
-        if (!enabled) runtime.windowSessions.blur(current.id)
+        if (!enabled) {
+            runtime.windowSessions.blur(current.id)
+            runtime.wm.tile?.takeIf { it.pageId == current.id }?.let { if (!runtime.wm.restore(it)) return }
+        }
         layout.setDesks(layout.desks() + (page to current.copy(enabled = enabled)))
     }
 
@@ -388,6 +391,11 @@ class WidgetEngine(
     }
 
     internal fun replaceDesks(scenes: Map<Int, HyprLayout>, screen: Screen = layout.screen) {
+        runtime.wm.tile?.let { tile ->
+            if (layout.desks(screen).values.any { it.id == tile.pageId } && scenes.values.none { it.enabled && it.id == tile.pageId }) {
+                if (!runtime.wm.restore(tile)) return
+            }
+        }
         val keep = scenes.values.map { it.id }.toSet()
         for (old in layout.desks(screen).values) {
             if (old.id !in keep) {

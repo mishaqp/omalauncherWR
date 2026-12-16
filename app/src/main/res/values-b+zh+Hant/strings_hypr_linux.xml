@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">更換內容</string>
+    <string name="hypr_linux_app">Linux 應用程式</string>
+    <string name="hypr_linux_return">移回 OML</string>
+    <string name="hypr_linux_keyboard">鍵盤</string>
+    <string name="hypr_linux_back">返回</string>
+    <string name="hypr_linux_empty">請開啟具備圖形介面的 Linux 應用程式，再回到這裡選擇視窗。</string>
+    <string name="hypr_linux_failed">無法移動視窗。請再試一次。</string>
+</resources>

@@ -293,6 +293,13 @@ class Runtime(
         }
         wm.created = { window -> if (followsTerminalFont(window.appId)) terminalFont.track(window) }
         wm.focusGained = { window -> wm.zoom(window, terminalFont.catchUp(window)) }
+        wm.leavingHost = { window ->
+            keyboard.releaseHeld()
+            if (wm.tile?.window === window) {
+                terminals.keyboard?.resetWindowInput()
+                terminals.keyboard?.hide()
+            }
+        }
         wm.openAppWindow = { handle ->
             // Recents shows the activity's manifest label, not the task description's: hence the aliases in the manifest.
             val window = wm.windowByHandle(handle)
@@ -745,12 +752,18 @@ class Runtime(
     }
 
     private fun bringToFront(window: XdgToplevel): Boolean {
+        wm.tile?.takeIf { it.window === window }?.let {
+            wm.restore(it)
+            return true
+        }
         val handle = wm.handleOf(window) ?: return false
         val task =
             context.getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
                 runCatching { it.taskInfo?.baseIntent?.data?.lastPathSegment }.getOrNull() == handle
-            } ?: return false
-        return runCatching { task.moveToFront() }.isSuccess
+            }
+        if (task != null && runCatching { task.moveToFront() }.isSuccess) return true
+        wm.reopen(handle)
+        return true
     }
 
     fun displayName(

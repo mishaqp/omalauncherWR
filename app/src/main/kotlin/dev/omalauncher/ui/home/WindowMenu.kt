@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
@@ -29,10 +30,15 @@ import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import dev.omalauncher.widgets.TitleMode
+
+private enum class MenuPage { Windows, Swap, End, Replace, Linux }
+
+private fun Runtime.windowName(window: XdgToplevel) = displayName(window.appId.trim(), window.title.trim())
 
 @Composable
 internal fun WindowMenu(
@@ -44,17 +50,30 @@ internal fun WindowMenu(
     adding: Boolean,
     appearance: () -> Unit,
 ) {
-    var swapping by remember { mutableStateOf(false) }
-    var ending by remember { mutableStateOf(false) }
+    var page by remember(id) { mutableStateOf(MenuPage.Windows) }
+    var failed by remember(id, page) { mutableStateOf(false) }
     val ink = LocalWindowInk.current
     val focused = scene.focus
-    val title = stringResource(if (swapping) R.string.window_swap else if (ending) R.string.window_end else if (adding) R.string.window_add else R.string.windows_name)
+    val tile = runtime.wm.tile
+    val app = tile?.let { runtime.windowName(it.window) }
+    val embedded = if (tile?.pageId == id) app else null
+    val title = stringResource(when (page) {
+        MenuPage.Windows -> if (adding) R.string.window_add else R.string.windows_name
+        MenuPage.Swap -> R.string.window_swap
+        MenuPage.End -> R.string.window_end
+        MenuPage.Replace -> R.string.hypr_linux_replace
+        MenuPage.Linux -> R.string.hypr_linux_app
+    })
+    @Composable
+    fun HyprWindow.label() = if (this == HyprWindow.Music && embedded != null) embedded else stringResource(this.title)
+    fun HyprWindow.glyph() = if (this == HyprWindow.Music && embedded != null) WindowIcon.Grid else icon
     fun close() { state.windowMenuId = null }
     fun back() {
-        if (swapping || ending) {
-            swapping = false
-            ending = false
-        } else close()
+        when (page) {
+            MenuPage.Windows -> close()
+            MenuPage.Linux -> page = MenuPage.Replace
+            else -> page = MenuPage.Windows
+        }
     }
     fun apply(next: HyprLayout) {
         save(next)
@@ -63,7 +82,7 @@ internal fun WindowMenu(
     BackHandler { back() }
     LauncherDirection {
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .46f))
-            .clickable(interactionSource = null, indication = null, onClick = ::close))
+            .clickable(interactionSource = null, indication = null, onClick = { close() }))
         val shape = RoundedCornerShape(9.dp)
         Column(
             Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 10.dp)
@@ -71,32 +90,65 @@ internal fun WindowMenu(
                 .holdsKeys().testTag("window_menu").semantics { paneTitle = title; isTraversalGroup = true }
                 .padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
-            Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(title, Modifier.padding(start = 6.dp).weight(1f),
                     style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, color = ink.text))
-                WindowTool(WindowIcon.Close, stringResource(R.string.link_close), "window_menu_close", ::close)
+                WindowTool(WindowIcon.Close, stringResource(R.string.link_close), "window_menu_close", { close() })
             }
-            key(swapping, ending) {
+            if (failed) {
+                BasicText(stringResource(R.string.hypr_linux_failed), Modifier.testTag("window_linux_error").padding(8.dp),
+                    style = TextStyle(fontFamily = FontFamily.Monospace, color = Palette.red, fontSize = 14.sp))
+            }
+            key(page) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (page == MenuPage.Windows && tile != null) {
+                        WindowMenuItem(WindowIcon.Restore, stringResource(R.string.hypr_linux_return), "window_return", detail = app) {
+                            if (runtime.wm.restore(tile)) close() else failed = true
+                        }
+                    }
                     when {
-                        ending -> {
+                        page == MenuPage.Replace -> {
+                            WindowMenuItem(WindowIcon.Grid, R.string.hypr_linux_app, "window_linux") { page = MenuPage.Linux }
+                            WindowMenuItem(WindowIcon.Restore, R.string.hypr_linux_back, "window_replace_back", action = { back() })
+                        }
+                        page == MenuPage.Linux -> {
+                            val windows = runtime.wm.appWindows.filter {
+                                it !== tile?.window && !it.surface.destroyed && !it.appId.startsWith(TerminalTiles.APP_ID_PREFIX)
+                            }
+                            if (windows.isEmpty()) {
+                                BasicText(stringResource(R.string.hypr_linux_empty), Modifier.testTag("window_linux_empty").padding(8.dp),
+                                    style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.muted, fontSize = 14.sp))
+                            }
+                            windows.forEachIndexed { index, window ->
+                                key(window) {
+                                    val name = runtime.windowName(window)
+                                    val number = runtime.wm.handleOf(window)?.substringAfterLast('-') ?: (index + 1).toString()
+                                    val detail = window.title.trim().takeIf { it.isNotEmpty() && it != name }
+                                    WindowMenuItem(WindowIcon.Grid, name, "window_choose_$index", "#$number", detail = detail) {
+                                        if (runtime.wm.embed(window, id)) apply(scene.show(HyprWindow.Music)) else failed = true
+                                    }
+                                }
+                            }
+                            WindowMenuItem(WindowIcon.Restore, R.string.hypr_linux_back, "window_linux_back", action = { back() })
+                        }
+                        page == MenuPage.End -> {
                             BasicText(stringResource(R.string.window_confirm_end), Modifier.padding(8.dp),
                                 style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 15.sp))
                             WindowMenuItem(WindowIcon.Close, R.string.window_end, "window_end_confirm", danger = true) {
                                 runtime.windowSessions.end(id)
                                 close()
                             }
-                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_end_cancel", action = ::back)
+                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_end_cancel", action = { back() })
                         }
-                        swapping && focused != null -> {
+                        page == MenuPage.Swap && focused != null -> {
                             for (kind in scene.visible) if (kind != focused) {
-                                WindowMenuItem(kind.icon, kind.title, "window_swap_$kind") { apply(scene.swap(focused,kind)) }
+                                WindowMenuItem(kind.glyph(), kind.label(), "window_swap_$kind") { apply(scene.swap(focused,kind)) }
                             }
-                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_swap_back", action = ::back)
+                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_swap_back", action = { back() })
                         }
                         adding -> {
                             for (kind in scene.order) if (kind in scene.hidden) {
-                                WindowMenuItem(kind.icon, kind.title, "window_show_$kind") { apply(scene.show(kind)) }
+                                WindowMenuItem(kind.glyph(), kind.label(), "window_show_$kind") { apply(scene.show(kind)) }
                             }
                         }
                         else -> {
@@ -106,17 +158,20 @@ internal fun WindowMenu(
                                     focused == kind -> null
                                     else -> stringResource(R.string.window_focus)
                                 }
-                                WindowMenuItem(kind.icon, kind.title, "window_show_$kind", note, focused == kind) { apply(scene.show(kind)) }
+                                WindowMenuItem(kind.glyph(), kind.label(), "window_show_$kind", note, focused == kind) { apply(scene.show(kind)) }
+                            }
+                            if (tile == null && focused == HyprWindow.Music) {
+                                WindowMenuItem(WindowIcon.Grid, R.string.hypr_linux_replace, "window_replace") { page = MenuPage.Replace }
                             }
                             if (focused != null && scene.visible.size > 1) {
                                 val zoomed = scene.zoom == focused
                                 WindowMenuItem(if (zoomed) WindowIcon.Restore else WindowIcon.Expand,
                                     if (zoomed) R.string.window_restore else R.string.window_max, "window_toggle") { apply(scene.toggle(focused)) }
-                                WindowMenuItem(WindowIcon.Swap, R.string.window_swap, "window_swap") { swapping = true }
+                                WindowMenuItem(WindowIcon.Swap, R.string.window_swap, "window_swap") { page = MenuPage.Swap }
                             }
                             val style = scene.style
                             if (focused != null && (!style.decorated || style.title == TitleMode.Hidden || !style.closeButton)) {
-                                WindowMenuItem(WindowIcon.Close, R.string.window_hide, "window_hide", stringResource(focused.title)) {
+                                WindowMenuItem(WindowIcon.Close, R.string.window_hide, "window_hide", focused.label()) {
                                     apply(scene.hide(focused))
                                 }
                             }
@@ -132,7 +187,7 @@ internal fun WindowMenu(
                                 state.show(SettingsPage.Pages)
                             }
                             if (runtime.windowSessions.isLive(id)) {
-                                WindowMenuItem(WindowIcon.Terminal, R.string.window_end, "window_end", danger = true) { ending = true }
+                                WindowMenuItem(WindowIcon.Terminal, R.string.window_end, "window_end", danger = true) { page = MenuPage.End }
                             }
                         }
                     }
@@ -148,8 +203,19 @@ private fun WindowMenuItem(
     label: Int,
     tag: String,
     hint: String? = null,
+    danger: Boolean = false,
+    action: () -> Unit,
+) = WindowMenuItem(icon, stringResource(label), tag, hint, danger = danger, action = action)
+
+@Composable
+private fun WindowMenuItem(
+    icon: WindowIcon,
+    label: String,
+    tag: String,
+    hint: String? = null,
     selected: Boolean = false,
     danger: Boolean = false,
+    detail: String? = null,
     action: () -> Unit,
 ) {
     val ink = LocalWindowInk.current
@@ -160,7 +226,11 @@ private fun WindowMenuItem(
         .heightIn(min = 45.dp).padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         WindowGlyph(icon,color)
-        BasicText(stringResource(label), Modifier.weight(1f), style = style)
-        if (hint != null) BasicText(hint, Modifier.widthIn(max = 105.dp), style = style.copy(color = ink.muted, fontSize = 12.sp))
+        val muted = style.copy(color = ink.muted, fontSize = 12.sp)
+        Column(Modifier.weight(1f)) {
+            BasicText(label, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail != null) BasicText(detail, style = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (hint != null) BasicText(hint, Modifier.widthIn(max = 105.dp), style = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

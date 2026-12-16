@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">Замінити вміст</string>
+    <string name="hypr_linux_app">Застосунок Linux</string>
+    <string name="hypr_linux_return">Повернути в OML</string>
+    <string name="hypr_linux_keyboard">Клавіатура</string>
+    <string name="hypr_linux_back">Назад</string>
+    <string name="hypr_linux_empty">Відкрийте графічний застосунок Linux, а потім поверніться сюди й виберіть його вікно.</string>
+    <string name="hypr_linux_failed">Не вдалося перенести вікно. Спробуйте ще раз.</string>
+</resources>

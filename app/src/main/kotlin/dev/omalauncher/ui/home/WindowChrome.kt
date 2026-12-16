@@ -122,12 +122,13 @@ internal fun WindowHeader(
     onHide: () -> Unit,
     menu: () -> Unit,
     modifier: Modifier,
+    linuxTitle: String? = null,
 ) {
     val ink = LocalWindowInk.current
     val wide = width >= 216f
     val iconOnly = style.title == TitleMode.Icon
     val expand = style.zoomButton && canZoom && (wide || !style.closeButton || iconOnly && width >= 116f)
-    val title = stringResource(kind.title)
+    val title = linuxTitle ?: stringResource(kind.title)
     val zoom = stringResource(if (zoomed) R.string.window_restore else R.string.window_max)
     val more = stringResource(R.string.window_bar_menu)
     Row(
@@ -145,7 +146,7 @@ internal fun WindowHeader(
             horizontalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            WindowGlyph(kind.icon, if (focused) ink.accent else lerp(ink.text, ink.muted, .4f))
+            WindowGlyph(if (linuxTitle != null) WindowIcon.Grid else kind.icon, if (focused) ink.accent else lerp(ink.text, ink.muted, .4f))
             if (!iconOnly) BasicText(
                 title, style = TextStyle(
                     color = ink.text, fontSize = 13.sp, letterSpacing = (-.2).sp,

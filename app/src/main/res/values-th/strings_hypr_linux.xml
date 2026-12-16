@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">แทนที่เนื้อหา</string>
+    <string name="hypr_linux_app">แอป Linux</string>
+    <string name="hypr_linux_return">ย้ายกลับไปยัง OML</string>
+    <string name="hypr_linux_keyboard">แป้นพิมพ์</string>
+    <string name="hypr_linux_back">ย้อนกลับ</string>
+    <string name="hypr_linux_empty">เปิดแอป Linux ที่มีส่วนติดต่อแบบกราฟิก แล้วกลับมาที่นี่เพื่อเลือกหน้าต่าง</string>
+    <string name="hypr_linux_failed">ย้ายหน้าต่างไม่ได้ โปรดลองอีกครั้ง</string>
+</resources>

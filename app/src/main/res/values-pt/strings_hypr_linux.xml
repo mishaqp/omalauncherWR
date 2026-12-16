@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_linux_replace">Substituir conteúdo</string>
+    <string name="hypr_linux_app">Aplicativo Linux</string>
+    <string name="hypr_linux_return">Devolver ao OML</string>
+    <string name="hypr_linux_keyboard">Teclado</string>
+    <string name="hypr_linux_back">Voltar</string>
+    <string name="hypr_linux_empty">Abra um aplicativo gráfico do Linux e volte aqui para escolher a janela.</string>
+    <string name="hypr_linux_failed">Não foi possível mover a janela. Tente novamente.</string>
+</resources>

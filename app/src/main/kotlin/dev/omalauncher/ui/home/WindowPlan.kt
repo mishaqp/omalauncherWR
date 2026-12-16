@@ -37,6 +37,7 @@ internal fun windowPlan(
     scale: Float,
     typing: Boolean = false,
     landscape: Boolean = width > height,
+    typingWindow: HyprWindow = HyprWindow.Terminal,
 ): WindowPlan {
     val ids = scene.visible
     if (ids.isEmpty() || width <= 0 || height <= 0) return WindowPlan()
@@ -66,7 +67,7 @@ internal fun windowPlan(
     val crossMin = if (vertical) minHeight else minWidth
     val requiredCross = if (parallel) crossMin else 2 * crossMin + gap
     val small = main < 2 * mainMin || (three && cross + gap < requiredCross)
-    if (typing && HyprWindow.Terminal in ids && (small || height < px(555f) || landscape)) return single(HyprWindow.Terminal)
+    if (typing && typingWindow in ids && (small || height < px(555f) || landscape)) return single(typingWindow)
     if (small) return single(scene.focus?.takeIf { it in ids } ?: ids.first(), true)
     fun box(u: Int, v: Int, size: Int, span: Int) =
         if (vertical) WindowBox(v, u, span, size) else WindowBox(u, v, size, span)

@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.54 (versionCode 187)
+
+- Hold Music on a Hyprland page, choose **Replace content → Linux app** and
+  select a running Wayland window. Resize it, use touch and the keyboard, or
+  switch pages while it runs.
+- Choose **Return to OML** to move the same window back to Recents. Music
+  resumes its place when the app returns to OML or closes.
+
 ## 1.21.0-oml.53 (versionCode 186)
 
 - Preview and save per-page Hyprland styles, including five palettes, custom

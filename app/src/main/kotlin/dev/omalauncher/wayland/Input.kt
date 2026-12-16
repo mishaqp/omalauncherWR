@@ -209,11 +209,15 @@ class Input(
         }
     }
 
-    fun pointerAxisStop() {
+    fun pointerAxisStop(
+        vertical: Boolean = true,
+        horizontal: Boolean = false,
+    ) {
         val s = pointerFocus ?: return
         val time = now()
         pointersOf(s.client).filter { it.version >= 5 }.forEach { p ->
-            p.send(p.event(7).uint(time).uint(0))
+            if (vertical) p.send(p.event(7).uint(time).uint(0))
+            if (horizontal) p.send(p.event(7).uint(time).uint(1))
             p.frame()
         }
     }
