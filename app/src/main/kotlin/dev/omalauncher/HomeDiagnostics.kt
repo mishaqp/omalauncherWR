@@ -94,7 +94,8 @@ internal object HomeDiagnostics {
             checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { out ->
                 out.appendLine("OML recovery 1  build=${BuildConfig.VERSION_CODE}  sdk=${Build.VERSION.SDK_INT}")
                 out.appendLine("previous exits (ApplicationExitInfo reason codes) ${exits?.joinToString() ?: "-"}")
-                out.appendLine("flags 1 focus, 2 IME, 4 menu, 8 moving, 16 input, 32 lock, 64 live display, 128 ready")
+                out.appendLine("flags 1 focus, 2 IME, 4 menu, 8 moving, 16 input, 32 terminal lock, 64 live Android session (including hidden), 128 ready")
+                if (previous.isNotEmpty()) out.appendLine("Earlier builds may omit flag 64 on pages without the Android tile.")
                 out.appendLine("process_ms event page duration_ms flags")
                 if (previous.isNotEmpty()) {
                     out.appendLine("[previous process]")

@@ -130,7 +130,9 @@ class Runtime(
     val gestures = Gestures(context, style)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)
-    internal val androidWindows by lazy { dev.omalauncher.androidwindow.AndroidWindows(context) }
+    private val androidWindowSession = lazy { dev.omalauncher.androidwindow.AndroidWindows(context) }
+    internal val androidWindows by androidWindowSession
+    internal val hasLiveAndroidWindow get() = androidWindowSession.isInitialized() && androidWindows.live
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     private val audio = AudioBridge(proot)

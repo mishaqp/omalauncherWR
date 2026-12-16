@@ -176,6 +176,11 @@ class MainActivity : ComponentActivity() {
         handleSharedWidget(intent)
     }
 
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        recovery?.event(if (isTopResumedActivity) RecoveryEvent.TOP_RESUMED else RecoveryEvent.TOP_LOST)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         recovery?.event(if (hasFocus) RecoveryEvent.FOCUS_IN else RecoveryEvent.FOCUS_OUT)
         super.onWindowFocusChanged(hasFocus)

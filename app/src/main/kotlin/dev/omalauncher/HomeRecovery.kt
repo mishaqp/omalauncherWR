@@ -31,14 +31,21 @@ internal class HomeRecovery(
     private var generation = 0
     private var commit: Runnable? = null
     private var draw: ViewTreeObserver.OnDrawListener? = null
+    private val focusCheck = Runnable {
+        if (needFocus && resume > 0 && !focused) {
+            snapshot()
+            HomeDiagnostics.record(FOCUS_PENDING, SystemClock.uptimeMillis() - resume)
+            HomeDiagnostics.probe()
+        }
+    }
 
     init {
         HomeDiagnostics.start(view.context)
         ContextCompat.registerReceiver(view.context, this, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
-            addAction(Intent.ACTION_USER_PRESENT)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(view.context, this, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_EXPORTED)
         event(CREATE)
     }
 
@@ -63,7 +70,7 @@ internal class HomeRecovery(
         if (state.homeMoving()) flags = flags or 8
         if (runtime.terminals.typing) flags = flags or 16
         if (runtime.terminals.locked) flags = flags or 32
-        if (android && runtime.androidWindows.live) flags = flags or 64
+        if (runtime.hasLiveAndroidWindow) flags = flags or 64
         if (runtime.launcherReady) flags = flags or 128
         HomeDiagnostics.flags = flags
     }
@@ -94,10 +101,15 @@ internal class HomeRecovery(
             RESUME -> {
                 resume = now
                 needResumeFrame = true
+                if (needFocus && !focused) view.postDelayed(focusCheck, 1000)
             }
-            FOCUS_IN -> focused = true
+            FOCUS_IN -> {
+                focused = true
+                view.removeCallbacks(focusCheck)
+            }
             FOCUS_OUT -> focused = false
             PAUSE, STOP, DESTROY -> {
+                view.removeCallbacks(focusCheck)
                 resume = 0
                 cancelFrame()
             }

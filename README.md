@@ -91,6 +91,14 @@ cancelled gestures. It contains no touch coordinates, input text, app
 names, screenshots or raw stack traces. Android handles system gestures
 outside the launcher, so the file cannot prove that Overview opened.
 
+Compare the same home page before opening an Android tile, with the tile
+on a different page, and after returning the app to Android. Flag 64
+includes hidden Android sessions as of WR.56.1. `TOP_RESUMED` and
+`FOCUS_IN` mark separate Android callbacks. `FOCUS_PENDING` means the main
+thread handled a check at least one second after resume and the window
+was still waiting for focus. `UNLOCK` records delivery of Android's
+user-present broadcast, which may arrive late.
+
 ### The `omalauncher` command
 
 Scripts and agents in Linux reach the phone through `omalauncher`:

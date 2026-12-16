@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.56.1 (versionCode 190)
+
+- On Android 17, hide the Android task before detaching its tile surface
+  so that unlocking does not wait for a frame from a sleeping display.
+  Show the same task when the tile returns or moves back to Android.
+- Record system unlock notifications, delayed window focus and active
+  Android sessions on other pages in the local recovery report.
+
 ## 1.21.0-oml.56 (versionCode 189)
 
 - Release interrupted Android tile touches on focus loss, pause and detach.

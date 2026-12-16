@@ -52,6 +52,8 @@ internal class WindowDisplay(
     private var display: VirtualDisplay? = null
     private var tasks: DisplayTasks? = null
     private var owner: Int? = null
+    private var paused = false
+    private var hiddenToken: Any? = null
     private var reported = false
     private var target = ""
     private val changed = Runnable { inspect(false) }
@@ -77,9 +79,12 @@ internal class WindowDisplay(
         }
         val id = owner
         if (id == null) {
-            owner = visible.firstOrNull { it.belongsTo(target) }?.id
-            if (owner != null) handler.removeCallbacks(verify)
-            else if (deadline) finish("TARGET_DISPLAY")
+            val root = visible.firstOrNull { it.belongsTo(target) }
+            if (root != null) {
+                owner = root.id
+                handler.removeCallbacks(verify)
+                if (paused) hideTask(root)
+            } else if (deadline) finish("TARGET_DISPLAY")
         } else if (visible.none { it.id == id }) {
             finish(null)
         }
@@ -192,9 +197,31 @@ internal class WindowDisplay(
         platform("DISPLAY_RESIZE") { checkNotNull(display).resize(width, height, dpi) }
     }
 
+    private fun hideTask(known: DisplayTask? = null) {
+        if (Build.VERSION.SDK_INT < 37 || hiddenToken != null) return
+        val tracker = tasks ?: return
+        val id = owner ?: return
+        runCatching {
+            val root = known ?: tracker.windows().singleOrNull { it.id == id } ?: return
+            if (root.id != id || !root.belongsTo(target)) return
+            val token = root.info.javaClass.getField("token").get(root.info) ?: return
+            tracker.setHidden(token, true)
+            hiddenToken = token
+        }.onFailure { diagnostic("TASK_HIDE", it) }
+    }
+
+    private fun showTask() {
+        val token = hiddenToken ?: return
+        platform("TASK_SHOW") { checkNotNull(tasks).setHidden(token, false) }
+        hiddenToken = null
+    }
+
     fun surface(surface: Surface?) {
         check(surface == null || surface.isValid) { "SURFACE" }
+        paused = surface == null
+        if (paused) hideTask()
         platform("DISPLAY_SURFACE") { checkNotNull(display).surface = surface }
+        if (!paused) showTask()
     }
 
     fun fullscreen() {
@@ -202,7 +229,12 @@ internal class WindowDisplay(
             val tracker = checkNotNull(tasks)
             val root = tracker.windows().single()
             check(root.id == owner && root.belongsTo(target) && root.topPackage == target && root.single)
-            tracker.moveToMain(root.id)
+            showTask()
+            try {
+                tracker.moveToMain(root.id)
+            } finally {
+                if (paused) hideTask()
+            }
         }
         close()
     }
@@ -211,6 +243,7 @@ internal class WindowDisplay(
         val vd = display
         display = null
         reported = true
+        runCatching { showTask() }
         runCatching { tasks?.stop() }.exceptionOrNull()?.let { diagnostic("TASK_RELEASE", it) }
         tasks = null
         handler.removeCallbacks(changed)
@@ -219,7 +252,7 @@ internal class WindowDisplay(
     }
 }
 
-private data class DisplayTask(val id: Int, val topPackage: String?, val basePackage: String?, val single: Boolean) {
+private class DisplayTask(val id: Int, val topPackage: String?, val basePackage: String?, val single: Boolean, val info: Any) {
     fun belongsTo(target: String) = basePackage == target || (basePackage == null && topPackage == target)
 }
 
@@ -303,8 +336,18 @@ private class DisplayTasks(
             val top = field("topActivity") as? ComponentName
             val base = if (modern) field("baseActivity") as? ComponentName else null
             if (top == null && base == null) return@mapNotNull null
-            DisplayTask(id, top?.packageName, base?.packageName, ids.size == 1)
+            DisplayTask(id, top?.packageName, base?.packageName, ids.size == 1, root)
         }
+    }
+
+    fun setHidden(token: Any, hidden: Boolean) {
+        val type = Class.forName("android.window.WindowContainerTransaction")
+        val transaction = type.getConstructor().newInstance()
+        type.getMethod("setHidden", Class.forName("android.window.WindowContainerToken"), java.lang.Boolean.TYPE)
+            .invoke(transaction, token, hidden)
+        val organizer = api.getMethod("getWindowOrganizerController").invoke(service)
+        Class.forName("android.window.IWindowOrganizerController").getMethod("applyTransaction", type)
+            .invoke(organizer, transaction)
     }
 
     fun moveToMain(taskId: Int) {
