@@ -4,6 +4,15 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.60 (versionCode 194)
+
+- Dock floating windows or split tiles with a preview. Save the layout
+  with the desktop and named presets. Keep sessions when moving windows.
+- Switch between windows on small screens. Use the actual space left
+  by the panel, dock and cutouts in the editor.
+- Avoid redundant desktop updates during gestures, align moving dividers
+  to pixel boundaries and disconnect an idle service after a display error.
+
 ## 1.21.0-oml.59 (versionCode 193)
 
 - Set a regular page, an OWL face or a Hyprland desktop as home in Pages.

@@ -453,12 +453,17 @@ internal class AndroidWindows(context: Context) {
         val channel get() = owner.channel
         private val deadline = Runnable {
             if (sessions[channel] === this) {
-                clear()
-                HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
-                owner.error = "WINDOW_TIMEOUT"
-                mounted = false
+                failed("WINDOW_TIMEOUT")
                 send(Wire.RELEASE, channel)
             }
+        }
+
+        private fun failed(reason: String) {
+            clear()
+            mounted = false
+            HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
+            owner.error = reason
+            scheduleIdle()
         }
 
         fun watch() {
@@ -486,12 +491,7 @@ internal class AndroidWindows(context: Context) {
                 }
                 Wire.WARNING -> owner.error = reply.detail ?: "FULLSCREEN_UNAVAILABLE"
                 Wire.CLOSED -> if (reply.detail == null) release(owner, restore = false, notify = false)
-                else {
-                    clear()
-                    mounted = false
-                    HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
-                    owner.error = reply.detail
-                }
+                else failed(reply.detail)
             }
         }
 

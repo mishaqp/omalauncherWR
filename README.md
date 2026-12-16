@@ -52,6 +52,24 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.60 · Arrange windows by touch
+
+Drag a title **to the edge of a tile** to split it left/right or above/below.
+The outline shows the proposed placements. Release to apply. Drag to
+a divider to insert a window, or to another tile's center to swap tiled windows.
+At the very sides of the desktop, the numbered markers still move a window to
+the adjacent Hyprland page.
+
+Automatic tiling is the default. Hold a title and select **Floating window** for free
+movement. Move a floating window to a highlighted edge to dock it again.
+Drag a divider to resize both neighbors. Closing a tile frees its space.
+When there isn't enough room to show every window, tap the window icons to
+switch. Choose a layout in the appearance editor to return to its automatic
+arrangement. Master & Stack, Dwindle and Grid keep their existing defaults.
+
+Install the signed ARM64 release over WR.59 to keep pages and presets.
+Save work in running apps before the update.
+
 ### WR.59 · Choose your home and arrange Hyprland windows
 
 In **Settings → Pages**, choose **Set as home** on a regular page, an OWL

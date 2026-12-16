@@ -134,7 +134,7 @@ internal fun HyprStyleEditor(scene: HyprLayout, onApply: (HyprLayout) -> Unit, c
                                         bar = style.bar, motion = style.motion,
                                     ))
                                     Section.Bar -> edit.style(style.copy(bar = HyprBar()))
-                                    Section.Layout -> edit.layout(page.copy(mode = TileMode.Master, primary = .49f, secondary = .51f, splits = emptyList(), zoom = null))
+                                    Section.Layout -> edit.layout(page.copy(mode = TileMode.Master, primary = .49f, secondary = .51f, splits = emptyList(), zoom = null, docking = ""))
                                     Section.Motion -> {
                                         edit.style(style.copy(motion = HyprMotion()))
                                         sample = null

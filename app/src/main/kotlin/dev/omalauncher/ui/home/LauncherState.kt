@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.PointerId
@@ -39,8 +40,11 @@ class LauncherState {
     internal var windowMenuId by mutableStateOf<String?>(null)
     internal var windowPointer: PointerId? = null
 
-    val homeCovered: Boolean
-        get() = windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
+    internal val drawerClosed by derivedStateOf { drawer.value == 0f }
+
+    val homeCovered by derivedStateOf {
+        windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
+    }
 
     fun closeScreens() {
         windowMenuId = null
@@ -69,8 +73,9 @@ class LauncherState {
 
     var statusBarAway by mutableStateOf(false)
 
-    val fullScreen: Boolean
-        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null
+    val fullScreen by derivedStateOf {
+        statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null
+    }
 
     var currentPage by mutableIntStateOf(1)
 

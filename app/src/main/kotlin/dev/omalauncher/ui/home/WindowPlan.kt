@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.widgets.DockNode
+import dev.omalauncher.widgets.ratioAt
 import dev.omalauncher.widgets.FloatRect
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
@@ -45,6 +47,7 @@ internal data class WindowHandle(
     val cut: Int,
     val range: ClosedFloatingPointRange<Float>,
     private val weight: Float,
+    private val clearDocking: Boolean = false,
 ) {
     val primary get() = index == 0
 
@@ -52,10 +55,15 @@ internal data class WindowHandle(
 
     fun resize(scene: HyprLayout, ratio: Float): HyprLayout {
         val value = ratio.coerceIn(range).weighted(1f / weight).coerceIn(.1f, .9f)
+        return storeRatio(scene, value)
+    }
+
+    fun storeRatio(scene: HyprLayout, value: Float): HyprLayout {
+        val layout = if (clearDocking) scene.copy(docking = "") else scene
         return when (index) {
-            0 -> scene.copy(primary = value)
-            1 -> scene.copy(secondary = value)
-            else -> scene.copy(splits = List(maxOf(index - 1, scene.splits.size)) {
+            0 -> layout.copy(primary = value)
+            1 -> layout.copy(secondary = value)
+            else -> layout.copy(splits = List(maxOf(index - 1, scene.splits.size)) {
                 if (it == index - 2) value else scene.splits.getOrElse(it) { .5f }
             })
         }
@@ -67,6 +75,8 @@ internal data class WindowPlan(
     val handles: List<WindowHandle> = emptyList(),
     val switcher: Boolean = false,
     val floating: Set<HyprWindow> = emptySet(),
+    val tree: DockNode? = null,
+    val docked: Boolean = false,
 ) {
     fun dropTarget(source: HyprWindow, x: Float, y: Float): HyprWindow? {
         fun WindowBox.contains() = x >= this.x && x < this.x + width && y >= this.y && y < this.y + height
@@ -84,10 +94,17 @@ private sealed class TileShape(val minWidth: Int, val minHeight: Int) {
         val horizontal: Boolean,
         gap: Int,
         val weight: Float = 1f,
+        val index: Int = -1,
     ) : TileShape(
         if (horizontal) maxOf(first.minWidth, second.minWidth) else first.minWidth + gap + second.minWidth,
         if (horizontal) first.minHeight + gap + second.minHeight else maxOf(first.minHeight, second.minHeight),
     )
+}
+
+private fun DockNode.shape(gap: Int, width: Int, height: Int): TileShape = when (this) {
+    is DockNode.Leaf -> TileShape.Leaf(slot, width, height)
+    is DockNode.Split -> TileShape.Split(first.shape(gap, width, height), second.shape(gap, width, height),
+        horizontal, gap, index = index)
 }
 
 private fun partition(
@@ -176,47 +193,55 @@ internal fun windowPlan(
     val handles = mutableListOf<WindowHandle>()
     val gap = (density * scene.style.gap).roundToInt().coerceAtLeast(0)
 
-    fun place(shape: TileShape, box: WindowBox) {
+    var docked = false
+    fun place(shape: TileShape, box: WindowBox): DockNode {
         if (shape is TileShape.Leaf) {
             tiles[shape.slot] = box
-            return
+            return DockNode.Leaf(shape.slot)
         }
         shape as TileShape.Split
         val horizontal = shape.horizontal
-        val index = handles.size
+        val index = if (shape.index < 0) handles.size else shape.index
         val size = (if (horizontal) box.height else box.width) - gap
         val required = if (horizontal) shape.first.minHeight else shape.first.minWidth
         val trailing = if (horizontal) shape.second.minHeight else shape.second.minWidth
         val low = maxOf(.1f.weighted(shape.weight), required.toFloat() / size)
         val high = minOf(.9f.weighted(shape.weight), (size - trailing).toFloat() / size)
         val range = low..high
-        val ratio = when (index) {
-            0 -> scene.primary
-            1 -> scene.secondary
-            else -> scene.splits.getOrElse(index - 2) { .5f }
-        }
+        val ratio = scene.ratioAt(index)
         val cut = (size * ratio.weighted(shape.weight).coerceIn(range)).roundToInt()
         fun region(offset: Int, length: Int) =
             if (horizontal) box.copy(y = box.y + offset, height = length)
             else box.copy(x = box.x + offset, width = length)
-        handles += WindowHandle(index, horizontal, region(cut, gap), size, cut, range, shape.weight)
-        place(shape.first, region(0, cut))
-        place(shape.second, region(cut + gap, size - cut))
+        handles += WindowHandle(index, horizontal, region(cut, gap), size, cut, range, shape.weight,
+            !docked && scene.docking.isNotEmpty())
+        val first = place(shape.first, region(0, cut))
+        val second = place(shape.second, region(cut + gap, size - cut))
+        return DockNode.Split(horizontal, first, second, cut.toFloat() / size)
     }
 
-    if (ids.size == 1) tiles[ids.first()] = viewport
+    var tree: DockNode? = null
+    if (ids.size == 1) {
+        tree = DockNode.Leaf(ids.first())
+        tiles[ids.first()] = viewport
+    }
     if (ids.size >= 2) {
         val compact = ids.size >= 4
         val extra = (scale - 1f).coerceAtLeast(0f)
         val minHeight = px(if (compact) 122f + 42f * extra else (if (landscape) 146f else 174f) + 84f * extra)
         val minWidth = px(if (compact) 128f + 36f * extra else 138f + 54f * extra)
-        val shape = partition(ids, scene.mode, landscape, width, height, gap, minWidth, minHeight)
+        val custom = if (scene.docking.isNotEmpty() && ids.all { it.ordinal.digitToChar() in scene.docking }) {
+            DockNode.read(scene.docking, scene)?.keep(ids)?.shape(gap, minWidth, minHeight)
+                ?.takeIf { it.minWidth <= width && it.minHeight <= height }
+        } else null
+        docked = custom != null
+        val shape = custom ?: partition(ids, scene.mode, landscape, width, height, gap, minWidth, minHeight)
         if (shape.minWidth > width || shape.minHeight > height) {
             if (typingHere) return single(typingWindow)
             return single(scene.focus?.takeIf { it in visible } ?: visible.first(), true)
         }
-        place(shape, viewport)
+        tree = place(shape, viewport)
     }
     tiles.putAll(floating)
-    return WindowPlan(tiles, handles, floating = floating.keys)
+    return WindowPlan(tiles, handles, floating = floating.keys, tree = tree, docked = docked)
 }

@@ -37,6 +37,7 @@ import dev.omalauncher.widgets.HyprArrangement
 import dev.omalauncher.widgets.HyprStyle
 import dev.omalauncher.widgets.HyprTheme
 import dev.omalauncher.widgets.TileMode
+import dev.omalauncher.widgets.ratioAt
 import kotlin.math.roundToInt
 
 private val accents = listOf(0xff5ce4c9, 0xffc2ef85, 0xff82bfff, 0xffbc9bff, 0xffff91ad, 0xffffbf78).map { it.toInt() }
@@ -147,14 +148,17 @@ internal fun LayoutControls(edit: HyprEdit, accent: Color) {
     ChoiceRow(
         listOf(stringResource(R.string.hypr_editor_master), stringResource(R.string.hypr_editor_dwindle), stringResource(R.string.hypr_editor_grid)),
         scene.mode.ordinal, accent, "hypr_mode_",
-    ) { edit.layout(scene.copy(mode = TileMode.entries[it], zoom = null)) }
+    ) { edit.layout(scene.copy(mode = TileMode.entries[it], zoom = null, docking = "")) }
     if (scene.zoom != null) {
         StyleAction(R.string.window_restore, Modifier.fillMaxWidth().testTag("hypr_unzoom")) { edit.layout(scene.copy(zoom = null)) }
     } else {
-        if (scene.visible.size > 1) StyleSlider(R.string.hypr_editor_primary, (scene.primary * 100).roundToInt(), 10..90, accent,
-            Modifier.testTag("hypr_primary")) { edit.layout(scene.copy(primary = it / 100f)) }
-        if (scene.visible.size > 2) StyleSlider(R.string.hypr_editor_secondary, (scene.secondary * 100).roundToInt(), 10..90, accent,
-            Modifier.testTag("hypr_secondary")) { edit.layout(scene.copy(secondary = it / 100f)) }
+        val handles = rememberPreviewLayout(scene).plan.handles
+        for ((i, handle) in handles.take(2).withIndex()) {
+            val label = if (i == 0) R.string.hypr_editor_primary else R.string.hypr_editor_secondary
+            val tag = if (i == 0) "hypr_primary" else "hypr_secondary"
+            StyleSlider(label, (scene.ratioAt(handle.index) * 100).roundToInt(), 10..90, accent,
+                Modifier.testTag(tag)) { edit.layout(handle.storeRatio(scene, it / 100f)) }
+        }
     }
     HyprOrder(scene.order, scene.hidden, { scene.spec(it).content.title }, accent, "hypr_window") { order, hidden ->
         val changed = scene.hidden - hidden
@@ -164,7 +168,7 @@ internal fun LayoutControls(edit: HyprEdit, accent: Color) {
             removed.isNotEmpty() -> scene.hide(removed.first())
             else -> scene.copy(zoom = null)
         }
-        edit.layout(next.copy(order = order))
+        edit.layout(next.reorder(order))
     }
     Library(edit, true, accent)
 }

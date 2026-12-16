@@ -3,13 +3,11 @@ package dev.omalauncher.ui.home
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
@@ -23,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprMotion
 import dev.omalauncher.widgets.HyprStyle
-import dev.omalauncher.widgets.HyprWindow
 import dev.omalauncher.widgets.MotionCurve
 import dev.omalauncher.widgets.MotionEffect
 import kotlin.math.abs
@@ -31,8 +28,8 @@ import kotlin.math.roundToInt
 
 internal fun layoutEffect(before: HyprLayout, after: HyprLayout) = when {
     before.zoom != after.zoom -> MotionEffect.Zoom
-    before.mode != after.mode -> MotionEffect.Layout
-    before.order != after.order -> MotionEffect.Drag
+    before.mode != after.mode || before.order.size != after.order.size -> MotionEffect.Layout
+    before.docking != after.docking || before.order != after.order -> MotionEffect.Drag
     before.primary != after.primary || before.secondary != after.secondary || before.splits != after.splits -> MotionEffect.Resize
     else -> MotionEffect.Layout
 }
@@ -51,14 +48,16 @@ internal fun WindowBox.rect() = Rect(x.toFloat(), y.toFloat(), (x + width).toFlo
 
 internal class WindowFrame {
     private var handoff by mutableStateOf<Rect?>(null)
+    private var settled: Rect? = null
     private var gesture = MotionEffect.Drag
     private var revision by mutableIntStateOf(0)
     private var previous: WindowBox? = null
-    private var rendered: () -> Rect = { Rect.Zero }
+    private var rendered: (() -> Rect)? = null
 
-    fun current() = rendered()
+    fun current() = rendered?.invoke() ?: Rect.Zero
 
     fun release(bounds: Rect, effect: MotionEffect) {
+        if (rendered == null || handoff == null && settled == bounds) return
         gesture = effect
         handoff = bounds
         revision++
@@ -71,7 +70,7 @@ internal class WindowFrame {
         val transition = if (effect == MotionEffect.Zoom) effect else if (showing) MotionEffect.Open else MotionEffect.Close
         val animate = motion.enabled(transition)
         val drawn by remember { derivedStateOf { visible.value > 0f || visible.isRunning } }
-        LaunchedEffect(showing, animate) {
+        if (showing || previous != null) LaunchedEffect(showing, animate) {
             val end = if (showing) 1f else 0f
             if (visible.value != end) {
                 if (animate) visible.animateTo(end, motion.spec(transition, .002f)) else visible.snapTo(end)
@@ -94,17 +93,27 @@ internal class WindowFrame {
         val transition = remember(end, revision) { if (handoff != null) gesture else effect }
         val animate = motion.enabled(transition)
         LaunchedEffect(end, revision, animate) {
+            settled = null
             val start = handoff
             if (start != null) {
-                anim.snapTo(start)
+                if (animate) anim.snapTo(start)
                 handoff = null
             }
-            if (!animate) anim.snapTo(end)
-            else if (anim.value != end) anim.animateTo(end, motion.spec(transition, Rect(.5f, .5f, .5f, .5f)))
+            if (anim.value != end) {
+                if (animate) anim.animateTo(end, motion.spec(transition, Rect(.5f, .5f, .5f, .5f))) else anim.snapTo(end)
+            }
+            settled = end
         }
         val live by rememberUpdatedState(manual)
         val bounds = remember(animate, end) {
             { live() ?: if (animate) handoff ?: anim.value else end }
+        }
+        DisposableEffect(this) {
+            onDispose {
+                rendered = null
+                settled = null
+                handoff = null
+            }
         }
         SideEffect { rendered = bounds }
         return bounds
@@ -115,26 +124,29 @@ internal class WindowFrame {
 internal fun motionLevel(value: Boolean, motion: HyprMotion, effect: MotionEffect): State<Float> {
     val target = if (value) 1f else 0f
     if (!motion.enabled(effect)) return rememberUpdatedState(target)
-    return animateFloatAsState(target, motion.spec(effect, .002f), label = effect.name)
+    val spec = remember(motion, effect) { motion.spec(effect, .002f) }
+    return animateFloatAsState(target, spec, label = effect.name)
 }
+
+internal fun Rect.windowPosition() = IntOffset(left.roundToInt(), top.roundToInt())
+
+internal fun Rect.windowSize() = IntSize(
+    (right.roundToInt() - left.roundToInt()).coerceAtLeast(1),
+    (bottom.roundToInt() - top.roundToInt()).coerceAtLeast(1),
+)
 
 @Composable
 internal fun Modifier.windowRect(bounds: () -> Rect): Modifier {
     val current by rememberUpdatedState(bounds)
-    val dimensions by remember {
-        derivedStateOf {
-            val r = current()
-            IntSize(r.width.roundToInt().coerceAtLeast(1), r.height.roundToInt().coerceAtLeast(1))
-        }
+    val dimensions by remember { derivedStateOf { current().windowSize() } }
+    val position by remember { derivedStateOf { current().windowPosition() } }
+    return layout { measurable, constraints ->
+        val size = dimensions
+        val child = measurable.measure(Constraints.fixed(
+            size.width.coerceAtMost(constraints.maxWidth), size.height.coerceAtMost(constraints.maxHeight),
+        ))
+        layout(child.width, child.height) { child.placeRelativeWithLayer(position) }
     }
-    return offset { val r = current(); IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
-        .layout { measurable, constraints ->
-            val size = dimensions
-            val child = measurable.measure(Constraints.fixed(
-                size.width.coerceAtMost(constraints.maxWidth), size.height.coerceAtMost(constraints.maxHeight),
-            ))
-            layout(child.width, child.height) { child.place(0, 0) }
-        }
 }
 
 internal fun Modifier.windowFrame(style: HyprStyle, ink: WindowInk, focus: State<Float>): Modifier {

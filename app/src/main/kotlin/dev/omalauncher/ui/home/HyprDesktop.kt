@@ -11,6 +11,8 @@ import dev.omalauncher.widgets.MotionEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -93,7 +95,7 @@ internal fun HyprDesktop(
         LocalWindowInfo.current.containerSize.height - ime - insets.getTop(this) - keys.toPx() < 200.dp.toPx()
     }
     val available = active && !menu && !state.homeCovered && !state.homeMenuOpen &&
-        state.pulled == null && state.drawer.value == 0f && runtime.widgets.openScreen == null
+        state.pulled == null && state.drawerClosed && runtime.widgets.openScreen == null
     fun update(next: HyprLayout) {
         if (!active || state.homeMoving() || scene == next) return
         if (next.focus != scene.focus || next.focus in next.hidden) runtime.windowSessions.blur(scene)
@@ -264,12 +266,17 @@ private fun WindowTiles(
             windowPlan(layout, w, h, density.density, density.fontScale, keyboard, w > h && !keyboard, typingWindow)
         val wallpaper = state.windowWallpaperId == id
         val plan = remember(scene, w, h, density, keyboard, typingWindow, wallpaper) {
-            if (wallpaper) WindowPlan() else layoutFor(scene)
+            val result = if (wallpaper) WindowPlan() else layoutFor(scene)
+            if (result.switcher && !keyboard && BarModule.Windows !in scene.visibleBarModules() &&
+                h >= with(density) { 118.dp.roundToPx() }) {
+                val strip = with(density) { 44.dp.roundToPx() }
+                result.copy(tiles = result.tiles.mapValues { WindowBox(0, strip, w, h - strip) })
+            } else result
         }
         val desks = runtime.widgets.layout.desks()
         val left = remember(desks, id) { adjacentDesktop(desks, id, -1) }
         val right = remember(desks, id) { adjacentDesktop(desks, id, 1) }
-        val edge = with(density) { 26.dp.toPx() }
+        val edge = with(density) { 20.dp.toPx() }
         fun target(x: Float) = when {
             x < edge -> left
             x > w - edge -> right
@@ -279,10 +286,24 @@ private fun WindowTiles(
             derivedStateOf { interaction.drag?.let { target(it.position.x) } }
         }
         if (scene.icons.isNotEmpty()) DeskIcons(runtime, state, scene, available, save)
-        val drop by remember(plan, interaction) {
-            derivedStateOf {
-                interaction.drag?.let { plan.dropTarget(it.kind, it.position.x, it.position.y) }
+        val targetZone by remember(plan, interaction, w, h, density, left, right) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                interaction.drag?.let { drag ->
+                    val pointer = drag.position
+                    if (target(pointer.x) != null) null
+                    else plan.snapTarget(drag.kind, pointer.x, pointer.y, w, h, density.density)
+                }
             }
+        }
+        val drop by remember(scene, plan, interaction, w, h, density, keyboard, typingWindow, left, right) {
+            derivedStateOf {
+                val source = interaction.drag?.kind
+                val zone = targetZone
+                if (source != null && zone != null) plan.proposal(scene, source, zone, ::layoutFor) else null
+            }
+        }
+        if (plan.switcher && plan.tiles.values.first().y > 0) {
+            WindowSwitcher(runtime, state, scene, plan.tiles.keys.first(), available, save)
         }
         if (wallpaper && scene.visible.isNotEmpty()) {
             Row(Modifier.align(Alignment.BottomCenter).clip(RoundedCornerShape(14.dp)).background(ink.surface)
@@ -315,12 +336,13 @@ private fun WindowTiles(
                 val focused = scene.focus == kind
                 val zoomed = scene.zoom == kind
                 val dragging = interaction.drag?.kind == kind
-                val dropping = drop == kind && transfer == null
+                val dropping = targetZone?.neighbor == kind && drop != null
                 val bounds = frame.bounds(tile, motion, effect) {
                     interaction.drag?.takeIf { it.kind == kind }?.bounds ?: interaction.preview?.tiles?.get(kind)?.rect()
                 }
                 val focus = motionLevel(focused || dropping || dragging, motion, MotionEffect.Focus)
                 val lift = motionLevel(dragging, motion, MotionEffect.Drag)
+                val hint = dragging && drop != null
                 val transition = if (effect == MotionEffect.Zoom) effect else if (showing) MotionEffect.Open else MotionEffect.Close
                 val pop = motion.amount(transition)
                 val depth = motion.amount(MotionEffect.Drag)
@@ -342,7 +364,7 @@ private fun WindowTiles(
                             translationY = 14.dp.toPx() * shift - 5.dp.toPx() * rise
                             shadowElevation = 15.dp.toPx() * rise
                             this.shape = shape
-                            alpha = visibility * (1f - .11f * rise)
+                            alpha = visibility * if (hint) .54f else (1f - .11f * rise)
                             clip = true
                         }.testTag("window_$kind")
                         .windowFrame(style, ink, focus)
@@ -370,18 +392,18 @@ private fun WindowTiles(
                                     interaction, kind, frame,
                                     end = { position ->
                                         val bounds = interaction.drag?.bounds
+                                        val proposal = if (position != null) drop else null
                                         interaction.finishDrag()
                                         if (position != null) {
                                             val destination = target(position.x)
-                                            val to = plan.dropTarget(kind, position.x, position.y)
                                             when {
                                                 destination != null -> state.transferTile(runtime, scene, kind, destination)
+                                                proposal != null -> save(proposal.scene)
                                                 floating && bounds != null -> {
                                                     val moved = tile.copy(x = bounds.left.roundToInt(), y = bounds.top.roundToInt())
                                                         .clamped(w, h, density.density).normalized(w, h)
                                                     save(scene.show(kind).edit(kind, spec.copy(floating = moved)))
                                                 }
-                                                to != null -> save(scene.show(kind).swap(kind, to))
                                             }
                                         }
                                     },
@@ -453,17 +475,53 @@ private fun WindowTiles(
             if (left != null) DeskEdge(number(left), transfer == left, Modifier.align(Alignment.CenterStart))
             if (right != null) DeskEdge(number(right), transfer == right, Modifier.align(Alignment.CenterEnd))
         }
-        val destination = if (transfer == null) drop?.let { plan.tiles[it] } else null
-        if (destination != null) {
-            val rect = destination.rect()
-            Box(
-                Modifier.zIndex(5f).windowRect { rect }.testTag("window_drop_$drop")
-                    .background(ink.accent.copy(alpha = .16f), shape).border(2.dp, ink.accent, shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.size(44.dp).background(ink.accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    WindowGlyph(WindowIcon.Swap, ink.surface, Modifier.size(24.dp))
+        val proposed = drop
+        val source = interaction.drag?.kind
+        if (source != null && proposed != null) {
+            val accent = ink.accent
+            for ((slot, box) in proposed.plan.tiles) key(slot) {
+                val main = source == slot
+                if (!main && (proposed.swap || box == plan.tiles[slot])) continue
+                val rect = box.rect()
+                Box(
+                    Modifier.zIndex(if (main) 9f else 8f).windowRect { rect }.testTag("window_drop_$slot")
+                        .background(accent.copy(alpha = if (main) .22f else .05f), shape)
+                        .border(if (main) 2.dp else 1.dp, if (main) accent else accent.copy(alpha = .7f), shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (main) Box(Modifier.size(42.dp).background(accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        WindowGlyph(if (proposed.swap) WindowIcon.Swap else WindowIcon.Grid, ink.surface, Modifier.size(24.dp))
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WindowSwitcher(
+    runtime: Runtime,
+    state: LauncherState,
+    scene: HyprLayout,
+    chosen: HyprWindow,
+    available: Boolean,
+    save: (HyprLayout) -> Unit,
+) {
+    val ink = LocalWindowInk.current
+    Row(Modifier.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()).ownsWindowGesture(state) {},
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+        for (slot in scene.visible) key(slot) {
+            val spec = scene.spec(slot)
+            val label = runtime.androidWindows.tile(scene.id, slot)?.label
+                ?: runtime.wm.tile?.takeIf { it.pageId == scene.id && it.kind == slot }?.let { runtime.linuxTitle(it) }
+                ?: hyprOwlTitle(runtime, spec) ?: stringResource(spec.content.title)
+            val current = slot == chosen
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))
+                .background(if (current) ink.accent else ink.surface)
+                .testTag("window_switch_$slot").semantics { contentDescription = label; selected = current }
+                .clickable(enabled = available, role = Role.Tab) { save(scene.show(slot)) },
+                contentAlignment = Alignment.Center) {
+                WindowGlyph(spec.content.icon, if (current) ink.surface else ink.text)
             }
         }
     }

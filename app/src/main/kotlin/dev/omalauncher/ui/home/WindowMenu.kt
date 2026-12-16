@@ -496,7 +496,7 @@ internal fun WindowMenu(
                             }
                             WindowMenuItem(WindowIcon.Settings, R.string.hypr_appearance, "window_menu_style", action = appearance)
                             WindowMenuItem(WindowIcon.Reset, R.string.window_reset, "window_reset") {
-                                apply(scene.copy(primary = .49f, secondary = .51f, splits = emptyList(), zoom = null))
+                                apply(scene.copy(primary = .49f, secondary = .51f, splits = emptyList(), zoom = null, docking = ""))
                             }
                             WindowMenuItem(WindowIcon.Grid, R.string.settings_pages, "window_pages") {
                                 close()

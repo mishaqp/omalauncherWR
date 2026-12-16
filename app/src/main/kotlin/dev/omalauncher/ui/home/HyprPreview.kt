@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,34 @@ import dev.omalauncher.widgets.TitleMode
 import dev.omalauncher.widgets.WorkspaceMode
 import kotlin.math.roundToInt
 
+internal data class PreviewLayout(val width: Int, val height: Int, val plan: WindowPlan)
+
+internal fun previewLayout(scene: HyprLayout, width: Int, height: Int, density: Float, fontScale: Float): PreviewLayout {
+    fun px(dp: Int) = (dp * density).roundToInt()
+    val style = scene.style
+    val bar = style.bar
+    val padding = 2 * px(style.outerGap)
+    val panel = if (scene.hasWindowBar()) px(bar.height) + px(bar.margin + if (bar.floating) style.outerGap else 0) else 0
+    val dock = if (scene.dock) {
+        val cell = (((width - 2 * px(8)) / density - 12) / 6).coerceIn(1f, 54f)
+        (cell * density).roundToInt() + 2 * px(4)
+    } else 0
+    val w = (width - padding).coerceAtLeast(0)
+    val h = (height - padding - panel - dock).coerceAtLeast(0)
+    return PreviewLayout(w, h, windowPlan(scene, w, h, density, fontScale))
+}
+
+@Composable
+internal fun rememberPreviewLayout(scene: HyprLayout): PreviewLayout {
+    val size = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val width = size.width - insets.getLeft(density, direction) - insets.getRight(density, direction)
+    val height = size.height - insets.getTop(density) - insets.getBottom(density)
+    return remember(scene, width, height, density) { previewLayout(scene, width, height, density.density, density.fontScale) }
+}
+
 @Composable
 internal fun HyprPreview(scene: HyprLayout, short: Boolean) {
     val ink = remember(scene.style) { windowInk(scene.style) }
@@ -38,14 +67,7 @@ internal fun HyprPreview(scene: HyprLayout, short: Boolean) {
     val modules = scene.visibleBarModules()
     val outer = style.outerGap * .6f
     val margin = bar.margin * .6f + if (bar.floating) outer else 0f
-    val size = LocalWindowInfo.current.containerSize
-    val density = LocalDensity.current
-    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val rawHeight = size.height - insets.getTop(density) - insets.getBottom(density)
-    val reserve = if (modules.isEmpty()) 0 else bar.height + bar.margin + if (bar.floating) style.outerGap else 0
-    val h = rawHeight - ((reserve + 2 * style.outerGap) * density.density).roundToInt()
-    val w = size.width - (2 * style.outerGap * density.density).roundToInt()
-    val plan = remember(scene, w, h, density) { windowPlan(scene, w, h, density.density, density.fontScale) }
+    val (w, h, plan) = rememberPreviewLayout(scene)
     val content: @Composable () -> Unit = {
         val shape = if (bar.floating) RoundedCornerShape((style.radius * .55f).dp) else RectangleShape
         Row(

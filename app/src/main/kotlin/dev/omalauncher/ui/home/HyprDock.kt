@@ -145,10 +145,11 @@ internal fun DeskIcons(
         val height = with(LocalDensity.current) { (maxHeight - cell).toPx().coerceAtLeast(1f) }
         for ((index, icon) in scene.icons.withIndex()) key(scene.id, icon.component) {
             var drag by remember(available) { mutableStateOf<Offset?>(null) }
+            val dragging by remember(available) { derivedStateOf { drag != null } }
             val start = Offset(icon.x * width, icon.y * height)
             DeskAction(
                 runtime, icon.component, available, Modifier
-                    .zIndex(if (drag == null) 0f else 1f)
+                    .zIndex(if (dragging) 1f else 0f)
                     .absoluteOffset { IntOffset(start.x.roundToInt(), start.y.roundToInt()) }
                     .size(cell).testTag("window_wallpaper_icon_$index").ownsWindowGesture(state) {},
                 transform = Modifier.graphicsLayer {
@@ -194,9 +195,10 @@ internal fun HyprDock(
             ) {
                 for ((i, component) in apps.withIndex()) key(component) {
                     var drag by remember(available) { mutableStateOf<Offset?>(null) }
+                    val dragging by remember(available) { derivedStateOf { drag != null } }
                     DeskAction(
                         runtime, component, available, Modifier.size(cell).testTag("window_dock_$i")
-                            .zIndex(if (drag == null) 0f else 1f),
+                            .zIndex(if (dragging) 1f else 0f),
                         transform = Modifier.graphicsLayer {
                             translationX = (drag?.x ?: 0f).coerceIn(-i * pixels, (apps.lastIndex - i) * pixels)
                             scaleX = if (drag == null) 1f else 1.12f
