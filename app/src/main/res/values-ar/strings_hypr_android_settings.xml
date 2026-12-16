@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">متابعة</string>
     <string name="hypr_android_info">ميزة تجريبية. يفضّل الوضع التلقائي صلاحيات الروت على Android 14 والإصدارات الأحدث، وShizuku على الإصدارات الأقدم. قد يظهر المحتوى المحمي فارغًا.</string>
     <string name="hypr_android_display_hint">يحدد المقياس دقة العرض. تضبط الكثافة التلقائية حجم التطبيقات لتناسب النافذة.</string>
-    <string name="hypr_android_warning">سيؤدي ذلك إلى إغلاق نافذة Android. احفظ تغييراتك أولاً.</string>
+    <string name="hypr_android_warning">سيؤدي ذلك إلى إغلاق كل نوافذ Android. احفظ تغييراتك أولاً.</string>
     <string name="hypr_android_root_hint">تحقق من صلاحية الروت لتطبيق OML.</string>
     <string name="hypr_android_shizuku_hint">شغّل Shizuku واسمح لتطبيق OML بالوصول.</string>
     <string name="hypr_android_root">Root</string>

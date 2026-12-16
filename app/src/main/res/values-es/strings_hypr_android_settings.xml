@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">continuar</string>
     <string name="hypr_android_info">Función experimental. El modo automático da prioridad a root en Android 14 y versiones posteriores y a Shizuku en versiones anteriores. El contenido protegido puede aparecer en blanco.</string>
     <string name="hypr_android_display_hint">La escala define la resolución. La densidad automática ajusta las apps a la ventana.</string>
-    <string name="hypr_android_warning">Se cerrará la ventana de Android. Guarda primero los cambios.</string>
+    <string name="hypr_android_warning">Se cerrarán todas las ventanas de Android. Guarda primero los cambios.</string>
     <string name="hypr_android_root_hint">Comprueba el acceso root de OML.</string>
     <string name="hypr_android_shizuku_hint">Inicia Shizuku y autoriza a OML.</string>
     <string name="hypr_android_root">Root</string>

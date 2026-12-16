@@ -68,8 +68,8 @@ internal fun HyprDesktop(
     val ink = remember(scene.style) { windowInk(scene.style) }
     val density = LocalDensity.current
     val linuxTyping = active && runtime.terminals.linuxInput
-    val app = runtime.androidWindows.tile?.takeIf { it.pageId == id }
-    val androidTyping = active && !menu && app != null && scene.focus == app.kind && runtime.androidWindows.live &&
+    val app = runtime.androidWindows.tile(id, scene.focus)
+    val androidTyping = active && !menu && app?.live == true &&
         !runtime.terminals.typing && WindowInsets.imeAnimationTarget.getBottom(density) > 0
     val typing = linuxTyping || androidTyping || active && runtime.windowSessions.typing
     val ime = when {
@@ -238,10 +238,10 @@ private fun WindowTiles(
     val effect = rememberLayoutEffect(scene)
     val interaction = remember(id) { TileInteraction() }
     val linux = runtime.wm.tile?.takeIf { it.pageId == id }
-    val android = runtime.androidWindows.tile?.takeIf { it.pageId == id }
+    val android = runtime.androidWindows.tile(id, scene.focus)
     val typingWindow = when {
         linux != null && runtime.terminals.linuxInput -> HyprWindow.Music
-        android != null && scene.focus == android.kind -> android.kind
+        android != null -> android.kind
         else -> HyprWindow.Terminal
     }
     BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
@@ -318,7 +318,7 @@ private fun WindowTiles(
                             val header = if (style.decorated && (!tight || tile.height >= 115f * density.density)) {
                                 windowHeaderHeight(style.title, density.fontScale)
                             } else 0.dp
-                            val embedded = android?.takeIf { it.kind == kind }
+                            val embedded = runtime.androidWindows.tile(id, kind)
                             fun menu() {
                                 if (!focused) save(scene.show(kind))
                                 open(WindowPanel.Menu)
@@ -341,7 +341,7 @@ private fun WindowTiles(
                                     modifier = move,
                                     linuxTitle = if (kind == HyprWindow.Music && linux != null) runtime.linuxTitle(linux) else null,
                                     appTitle = embedded?.label,
-                                    appBack = embedded?.takeIf { runtime.androidWindows.live }?.let { app ->
+                                    appBack = embedded?.takeIf { it.live }?.let { app ->
                                         { runtime.androidWindows.back(app) }
                                     },
                                 )

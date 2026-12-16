@@ -1,0 +1,56 @@
+package dev.omalauncher.androidwindow
+
+import android.content.ComponentName
+import dev.omalauncher.widgets.HyprWindow
+import org.junit.Assert.*
+import org.junit.Test
+
+class AndroidSlotsTest {
+    private val slots = AndroidSlots()
+    private fun attach(page: String, kind: HyprWindow, channel: Int): AndroidTile {
+        val app = ComponentName("example.notes", "example.notes.Main")
+        return AndroidTile(page, kind, app, "Notes", RecentWindow(100 + channel, app, 10123), channel)
+            .also(slots::add)
+    }
+
+    @Test fun swapsKeepIdentityAndDoNotTouchOtherPages() {
+        val a = attach("desk", HyprWindow.Terminal, 1)
+        val b = attach("desk", HyprWindow.Files, 2)
+        val d = attach("other", HyprWindow.Terminal, 4)
+        a.live = true
+        b.error = "UNAVAILABLE"
+        assertTrue(slots.move(a, HyprWindow.Files))
+        assertSame(a, slots.at("desk", HyprWindow.Files))
+        assertSame(b, slots.at("desk", HyprWindow.Terminal))
+        assertNull(slots.at("desk", HyprWindow.Music))
+        assertSame(d, slots.at("other", HyprWindow.Terminal))
+        assertEquals(101, a.recent?.taskId)
+        assertTrue(a.live)
+        assertEquals("UNAVAILABLE", b.error)
+        assertFalse(slots.move(a, HyprWindow.Files))
+    }
+
+    @Test fun aReleasedSessionCannotDisplaceItsReplacement() {
+        val old = attach("desk", HyprWindow.Music, 1)
+        slots.remove(old)
+        val current = attach("desk", HyprWindow.Music, 2)
+        assertFalse(slots.move(old, HyprWindow.Files))
+        slots.remove(old)
+        assertSame(current, slots.at("desk", HyprWindow.Music))
+        assertTrue(slots.move(current, HyprWindow.Terminal))
+        assertNull(slots.at("desk", HyprWindow.Music))
+        assertSame(current, slots.at("desk", HyprWindow.Terminal))
+    }
+
+    @Test fun duplicateTaskIdsAndUnboundedDisplaysAreRejectedBeforeReplacement() {
+        assertEquals(3, WindowProtocol.MAX_WINDOWS)
+        repeat(WindowProtocol.MAX_WINDOWS) { attach("desk$it", HyprWindow.Terminal, it + 1) }
+        assertFalse(slots.canPlace("another", HyprWindow.Music, null))
+        assertFalse(slots.canPlace("desk0", HyprWindow.Terminal, 102))
+        assertFalse(slots.canPlace("desk0", HyprWindow.Terminal, 0))
+        assertTrue(slots.canPlace("desk0", HyprWindow.Terminal, 201))
+        assertFalse(slots.canPlace("", HyprWindow.Files, 203))
+        slots.remove(slots.tiles.first())
+        assertTrue(slots.canPlace("desk0", HyprWindow.Music, 101))
+    }
+}

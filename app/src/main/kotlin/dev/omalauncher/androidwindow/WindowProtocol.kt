@@ -1,10 +1,16 @@
 package dev.omalauncher.androidwindow
 
+import android.content.ComponentName
 import android.os.IBinder
 import android.os.Parcel
 
+internal data class RecentWindow(val taskId: Int, val component: ComponentName, val uid: Int)
+
 internal object WindowProtocol {
-    const val NAME = "dev.omalauncher.androidwindow.Session"
+    const val MAX_WINDOWS = 3
+    const val MAX_RECENTS = 32
+    const val MAX_PREVIEW = 96 * 1024
+    const val NAME = "dev.omalauncher.androidwindow.Session.v2"
     const val HELLO = IBinder.FIRST_CALL_TRANSACTION
     const val OPEN = HELLO + 1
     const val ATTACH = HELLO + 2
@@ -16,10 +22,27 @@ internal object WindowProtocol {
     const val RESTORE = HELLO + 8
     const val CLOSE = HELLO + 9
 
+    const val LIST = HELLO + 10
+    const val THUMBNAIL = HELLO + 11
+    const val CLEAR_LIST = HELLO + 12
+    const val RELEASE = HELLO + 13
+    const val RECOVER = HELLO + 14
+
     const val READY = 100
     const val SHOWN = 101
     const val CLOSED = 102
     const val WARNING = 103
+
+    const val RECENTS = 104
+    const val PREVIEW = 105
+
+    fun writeRecent(data: Parcel, entry: RecentWindow) {
+        data.writeInt(entry.taskId)
+        entry.component.writeToParcel(data, 0)
+        data.writeInt(entry.uid)
+    }
+
+    fun readRecent(data: Parcel) = RecentWindow(data.readInt(), ComponentName.CREATOR.createFromParcel(data), data.readInt())
 
     fun send(binder: IBinder, code: Int, write: Parcel.() -> Unit = {}): Boolean {
         val data = Parcel.obtain()

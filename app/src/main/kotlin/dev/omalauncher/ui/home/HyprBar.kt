@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
@@ -119,7 +121,7 @@ internal fun WindowBar(
                     BarModule.Windows -> Row {
                         for (kind in visible) key(kind) {
                             val linux = runtime.wm.tile?.takeIf { it.pageId == scene.id && kind == HyprWindow.Music }
-                            val app = runtime.androidWindows.tile?.takeIf { it.pageId == scene.id && it.kind == kind }
+                            val app = runtime.androidWindows.tile(scene.id, kind)
                             val label = app?.label ?: linux?.let { runtime.linuxTitle(it) } ?: stringResource(kind.title)
                             val chosen = kind == scene.focus
                             Box(
@@ -133,12 +135,17 @@ internal fun WindowBar(
                             ) {
                                 if (chosen) Spacer(Modifier.size(35.dp, (bar.height - 6).coerceAtMost(32).dp)
                                     .background(ink.accent.copy(alpha = .14f), RoundedCornerShape(9.dp)))
-                                val icon = when {
-                                    app != null -> WindowIcon.Phone
-                                    linux != null -> WindowIcon.Grid
-                                    else -> kind.icon
+                                val logo = app?.let { runtime.androidApps.icons[androidAppKey(it.component, null)] }
+                                if (logo != null) {
+                                    Image(logo, null, Modifier.size(20.dp), alpha = if (chosen) 1f else .78f)
+                                } else {
+                                    val icon = when {
+                                        app != null -> WindowIcon.Phone
+                                        linux != null -> WindowIcon.Grid
+                                        else -> kind.icon
+                                    }
+                                    WindowGlyph(icon, if (chosen) ink.accent else ink.muted)
                                 }
-                                WindowGlyph(icon, if (chosen) ink.accent else ink.muted)
                             }
                         }
                     }

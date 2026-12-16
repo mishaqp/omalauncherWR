@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">продовжити</string>
     <string name="hypr_android_info">Експериментальна функція. У режимі «авто» на Android 14 і новіших версіях перевагу має root, а на старіших — Shizuku. Захищений вміст може не відображатися.</string>
     <string name="hypr_android_display_hint">Масштаб визначає роздільність відтворення. Автоматична щільність підлаштовує інтерфейс під вікно.</string>
-    <string name="hypr_android_warning">Вікно Android закриється. Спочатку збережіть зміни.</string>
+    <string name="hypr_android_warning">Усі вікна Android закриються. Спочатку збережіть зміни.</string>
     <string name="hypr_android_root_hint">Перевірте доступ OML до root.</string>
     <string name="hypr_android_shizuku_hint">Запустіть Shizuku і надайте доступ OML.</string>
     <string name="hypr_android_root">Root</string>

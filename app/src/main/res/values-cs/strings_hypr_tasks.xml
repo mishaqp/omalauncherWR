@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">Nedávné aplikace</string>
+    <string name="hypr_tasks_empty">Žádné dostupné spuštěné úlohy</string>
+    <string name="hypr_tasks_move">Přesunout na jinou dlaždici</string>
+    <string name="hypr_tasks_use">Otevřít na dlaždici „%1$s“</string>
+    <string name="hypr_tasks_warning">Nahradit „%1$s“ aplikací „%2$s“? Neuložené změny mohou být ztraceny.</string>
+    <string name="hypr_tasks_end">Zavřít „%1$s“? Neuložené změny mohou být ztraceny.</string>
+    <string name="hypr_tasks_limit">Všechna tři okna Androidu jsou využitá. Nejprve jedno zavřete nebo ho vraťte do Androidu.</string>
+    <string name="hypr_tasks_in_use">Tato úloha je už otevřená na dlaždici.</string>
+</resources>

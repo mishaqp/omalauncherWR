@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">devam et</string>
     <string name="hypr_android_info">Deneysel özellik. Otomatik mod Android 14 ve üzeri sürümlerde root erişimini, eski sürümlerde Shizuku’yu tercih eder. Korumalı içerik görünmeyebilir.</string>
     <string name="hypr_android_display_hint">Ölçek çizim çözünürlüğünü belirler. Otomatik yoğunluk uygulamaları pencereye sığdırır.</string>
-    <string name="hypr_android_warning">Android penceresi kapanacak. Önce değişikliklerinizi kaydedin.</string>
+    <string name="hypr_android_warning">Tüm Android pencereleri kapanacak. Önce değişikliklerinizi kaydedin.</string>
     <string name="hypr_android_root_hint">OML için root erişimini kontrol edin.</string>
     <string name="hypr_android_shizuku_hint">Shizuku’yu başlatın ve OML’ye erişim izni verin.</string>
     <string name="hypr_android_root">Root</string>

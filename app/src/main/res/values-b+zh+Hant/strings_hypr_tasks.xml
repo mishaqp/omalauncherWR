@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">最近使用的應用程式</string>
+    <string name="hypr_tasks_empty">沒有可用的執行中工作</string>
+    <string name="hypr_tasks_move">移到其他區塊</string>
+    <string name="hypr_tasks_use">改在「%1$s」開啟</string>
+    <string name="hypr_tasks_warning">要用「%2$s」取代「%1$s」嗎？未儲存的變更可能會遺失。</string>
+    <string name="hypr_tasks_end">要關閉「%1$s」嗎？未儲存的變更可能會遺失。</string>
+    <string name="hypr_tasks_limit">三個 Android 視窗都在使用中。請先關閉一個視窗或將它移回 Android。</string>
+    <string name="hypr_tasks_in_use">這項工作已在某個區塊中開啟。</string>
+</resources>

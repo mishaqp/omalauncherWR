@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">tiếp tục</string>
     <string name="hypr_android_info">Tính năng thử nghiệm. Chế độ tự động ưu tiên quyền root trên Android 14 trở lên và Shizuku trên các phiên bản cũ hơn. Nội dung được bảo vệ có thể không hiển thị.</string>
     <string name="hypr_android_display_hint">Tỉ lệ xác định độ phân giải kết xuất. Mật độ tự động điều chỉnh ứng dụng cho vừa cửa sổ.</string>
-    <string name="hypr_android_warning">Cửa sổ Android sẽ đóng. Hãy lưu các thay đổi trước.</string>
+    <string name="hypr_android_warning">Tất cả cửa sổ Android sẽ đóng. Hãy lưu các thay đổi trước.</string>
     <string name="hypr_android_root_hint">Kiểm tra quyền root của OML.</string>
     <string name="hypr_android_shizuku_hint">Khởi động Shizuku rồi cho phép OML truy cập.</string>
     <string name="hypr_android_root">Root</string>

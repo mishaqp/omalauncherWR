@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">繼續</string>
     <string name="hypr_android_info">實驗功能。自動模式在 Android 14 以上版本優先使用 root，在較舊版本則優先使用 Shizuku。受保護的內容可能顯示為空白。</string>
     <string name="hypr_android_display_hint">比例決定算繪解析度。自動密度會讓應用程式配合視窗大小。</string>
-    <string name="hypr_android_warning">這會關閉 Android 視窗。請先儲存變更。</string>
+    <string name="hypr_android_warning">這會關閉所有 Android 視窗。請先儲存變更。</string>
     <string name="hypr_android_root_hint">請檢查 OML 的 root 權限。</string>
     <string name="hypr_android_shizuku_hint">請啟動 Shizuku 並授權 OML。</string>
     <string name="hypr_android_root">Root</string>

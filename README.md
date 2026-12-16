@@ -58,24 +58,35 @@ agent can rewrite it. Here Grok sorts it into folders:
    on Android 14 and later. Grant OML access in KernelSU or start
    [Shizuku](https://shizuku.rikka.app/) v13 or later and authorize OML.
    On Android 10–13 use Shizuku started via ADB. No Xposed module is needed.
-2. Hold a tile title on a Hyprland page. Choose **Replace content → Android
-   app**, search for an app and tap it. Tap inside the app to focus it.
-   Use your usual keyboard and Back. Drag the divider or maximize the tile.
-   If Android dismisses the keyboard in a small tile, maximize the tile
-   and tap the field again. This can happen on Android 17.
-3. **Move to Android** asks Android to transfer the live task to the phone.
-   **Restore tile** ends the embedded task. Save any edits first.
-   **Open normally** closes the tile session and launches the app normally.
+2. Hold a tile title on a Hyprland page or use the window menu on the bar
+   for a borderless tile. Choose **Replace content → Recent apps** for a
+   running task or **Android app** for a new launch. Tap a row to place it.
+   Repeat in other tiles for up to three Android windows across all pages.
+3. Tap to focus a window. Use your usual keyboard and Back. Drag a title
+   onto another window to exchange positions, or use the move menu to swap
+   contents. Drag a divider to resize. If Android dismisses the keyboard
+   in a small tile, maximize the tile and tap the field again.
+4. **Move to Android** brings that task to the phone display. **Restore
+   tile** releases its display and requests a return in the background.
+   **Close** ends the embedded task. Save edits before closing.
 
-One Android tile can run alongside a Linux window in a different tile.
-Switching pages keeps the session. Restarting the launcher does not reopen
-the app. Scale changes the render resolution, density changes the size of
-controls, and a requested frame rate is a hint on Android 14 and later.
+Recent apps shows running, full-screen tasks from the current profile on
+the phone display. A preview appears only when a suitable system thumbnail
+is available. A transfer keeps the task ID. Android and the app decide what
+survives a size or configuration change. If a move fails, **Open normally**
+is a separate choice. Split screen, locked profiles and some apps or ROMs
+can prevent a move. Protected content can appear blank.
 
-Only launchable apps in the current profile are eligible. Some apps, ROMs
-and keyboards restrict secondary displays. Protected content can appear
-blank. If a launch fails, note the code shown in the tile or settings and
-try **Open normally**. Ordinary app launches need no extra privileges.
+Switching pages or hiding a window keeps its session. Restarting the
+launcher does not reopen apps. A Linux window can occupy another tile.
+Scale changes the render resolution, density changes the size of controls,
+and the frame rate is a hint on Android 14 and later. Ordinary Android app
+launches need no extra privileges.
+
+Three test apps running on the Android 17 emulator in
+[Master & Stack](art/wr57-master.png), [Dwindle](art/wr57-dwindle.png)
+and [Grid](art/wr57-grid.png). The [Recent apps picker](art/wr57-recents.png)
+shows an available thumbnail and a protected task without a preview.
 
 ### Diagnosing unlock and navigation delays
 

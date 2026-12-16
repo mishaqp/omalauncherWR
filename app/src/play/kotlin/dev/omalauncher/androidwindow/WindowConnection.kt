@@ -6,7 +6,12 @@ import android.os.IBinder
 internal class WindowConnection(context: Context) {
     val supported = false
 
-    fun connect(method: AndroidMethod, onReady: (AndroidMethod, IBinder) -> Unit, onFailure: (String) -> Unit) {
+    fun connect(
+        method: AndroidMethod,
+        onReady: (AndroidMethod, IBinder) -> Unit,
+        onFailure: (String) -> Unit,
+        recovery: Boolean = false,
+    ) {
         onFailure("UNSUPPORTED")
     }
 

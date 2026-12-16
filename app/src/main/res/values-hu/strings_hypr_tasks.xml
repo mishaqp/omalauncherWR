@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">Legutóbbi alkalmazások</string>
+    <string name="hypr_tasks_empty">Nincs elérhető futó feladat</string>
+    <string name="hypr_tasks_move">Áthelyezés másik csempére</string>
+    <string name="hypr_tasks_use">Megnyitás inkább ezen a csempén: %1$s</string>
+    <string name="hypr_tasks_warning">Lecseréled a(z) „%1$s” alkalmazást erre: „%2$s”? A nem mentett módosítások elveszhetnek.</string>
+    <string name="hypr_tasks_end">Bezárod a(z) „%1$s” alkalmazást? A nem mentett módosítások elveszhetnek.</string>
+    <string name="hypr_tasks_limit">Már mindhárom Android-ablak foglalt. Előbb zárj be egyet, vagy helyezd vissza az Androidra.</string>
+    <string name="hypr_tasks_in_use">Ez a feladat már meg van nyitva egy csempén.</string>
+</resources>

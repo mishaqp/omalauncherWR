@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">แอปล่าสุด</string>
+    <string name="hypr_tasks_empty">ไม่มีงานที่กำลังทำงานให้เลือก</string>
+    <string name="hypr_tasks_move">ย้ายไปยังไทล์อื่น</string>
+    <string name="hypr_tasks_use">เปิดใน “%1$s” แทน</string>
+    <string name="hypr_tasks_warning">แทนที่ “%1$s” ด้วย “%2$s” ไหม การเปลี่ยนแปลงที่ยังไม่ได้บันทึกอาจสูญหาย</string>
+    <string name="hypr_tasks_end">ปิด “%1$s” ไหม การเปลี่ยนแปลงที่ยังไม่ได้บันทึกอาจสูญหาย</string>
+    <string name="hypr_tasks_limit">กำลังใช้หน้าต่าง Android ครบทั้ง 3 หน้าต่างแล้ว โปรดปิดหรือย้ายหนึ่งหน้าต่างกลับไปยัง Android ก่อน</string>
+    <string name="hypr_tasks_in_use">งานนี้เปิดอยู่ในไทล์แล้ว</string>
+</resources>

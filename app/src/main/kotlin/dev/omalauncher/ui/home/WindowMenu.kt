@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.androidwindow.AndroidTile
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.holdsKeys
@@ -36,7 +37,13 @@ import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import dev.omalauncher.widgets.TitleMode
 
-private enum class MenuPage { Windows, Swap, End, Replace, Linux, Android }
+private enum class MenuPage { Windows, Swap, End, Replace, Linux, Android, Recents, Move, CloseApp }
+
+private data class Replacement(val owner: AndroidTile, val choice: AndroidChoice)
+
+private fun taskLabel(label: String, id: Int?) = if (id == null) label else "$label #$id"
+
+private val AndroidTile.menuLabel get() = taskLabel(label, recent?.taskId)
 
 private fun Runtime.windowName(window: XdgToplevel) = displayName(window.appId.trim(), window.title.trim())
 
@@ -51,41 +58,59 @@ internal fun WindowMenu(
     appearance: () -> Unit,
 ) {
     var page by remember(id) { mutableStateOf(MenuPage.Windows) }
+    var query by remember(id, page) { mutableStateOf("") }
+    var replacement by remember(id, page) { mutableStateOf<Replacement?>(null) }
     var failed by remember(id, page) { mutableStateOf(false) }
+    var declined by remember(id, page) { mutableStateOf<AndroidChoice?>(null) }
     val ink = LocalWindowInk.current
     val focused = scene.focus
     val tile = runtime.wm.tile
     val app = tile?.let { runtime.windowName(it.window) }
     val embedded = if (tile?.pageId == id) app else null
     val android = runtime.androidWindows
-    val androidTile = android.tile
-    val local = androidTile?.takeIf { it.pageId == id }
-    val canLinux = tile == null && focused == HyprWindow.Music && local?.kind != HyprWindow.Music
-    val canAndroid = android.supported && !android.active && focused != null && (focused != HyprWindow.Music || embedded == null)
-    val title = stringResource(when (page) {
+    val local = android.tile(id, focused)
+    val canLinux = tile == null && focused == HyprWindow.Music && local == null
+    val canAndroid = android.supported && focused != null && (focused != HyprWindow.Music || embedded == null)
+    val picker = page == MenuPage.Android || page == MenuPage.Recents
+    val pending = replacement
+    if (page == MenuPage.Recents) {
+        DisposableEffect(android) {
+            android.loadRecents()
+            onDispose { android.clearRecents() }
+        }
+    }
+    val title = stringResource(when (if (pending != null) MenuPage.Replace else page) {
         MenuPage.Windows -> if (adding) R.string.window_add else R.string.windows_name
         MenuPage.Swap -> R.string.window_swap
         MenuPage.End -> R.string.window_end
         MenuPage.Replace -> R.string.hypr_linux_replace
         MenuPage.Linux -> R.string.hypr_linux_app
         MenuPage.Android -> R.string.hypr_android_app
+        MenuPage.Recents -> R.string.hypr_tasks_recents
+        MenuPage.Move -> R.string.hypr_tasks_move
+        MenuPage.CloseApp -> R.string.link_close
     })
     @Composable
-    fun HyprWindow.label() = when {
-        local != null && local.kind == this -> local.label
+    fun HyprWindow.label() = android.tile(id, this)?.menuLabel ?: when {
         this == HyprWindow.Music && embedded != null -> embedded
         else -> stringResource(this.title)
     }
     fun HyprWindow.glyph() = when {
-        local?.kind == this -> WindowIcon.Phone
+        android.tile(id, this) != null -> WindowIcon.Phone
         this == HyprWindow.Music && embedded != null -> WindowIcon.Grid
         else -> icon
     }
     fun close() { state.windowMenuId = null }
     fun back() {
+        failed = false
+        declined = null
+        if (replacement != null) {
+            replacement = null
+            return
+        }
         when (page) {
             MenuPage.Windows -> close()
-            MenuPage.Linux, MenuPage.Android -> page = MenuPage.Replace
+            MenuPage.Linux, MenuPage.Android, MenuPage.Recents -> page = MenuPage.Replace
             else -> page = MenuPage.Windows
         }
     }
@@ -93,56 +118,122 @@ internal fun WindowMenu(
         save(next)
         close()
     }
+    fun available(kind: HyprWindow) = kind != HyprWindow.Music || runtime.wm.tile?.pageId != id
+    fun put(kind: HyprWindow, choice: AndroidChoice, expected: AndroidTile? = null) {
+        val accepted = available(kind) && android.tile(id, kind) === expected && if (choice.recent != null) {
+            android.take(id, kind, choice.recent, choice.app.label)
+        } else {
+            android.open(id, kind, choice.app.component, choice.app.label)
+        }
+        if (accepted) apply(scene.show(kind)) else {
+            declined = choice
+            failed = true
+        }
+    }
     BackHandler { back() }
     LauncherDirection {
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .46f))
             .clickable(interactionSource = null, indication = null, onClick = { close() }))
         val shape = RoundedCornerShape(9.dp)
         Column(
-            Modifier.then(if (page == MenuPage.Android) Modifier.imePadding() else Modifier).padding(10.dp)
+            Modifier.then(if (picker && pending == null) Modifier.imePadding() else Modifier).padding(10.dp)
                 .widthIn(max = 332.dp).fillMaxWidth().clip(shape).background(ink.surface).border(1.dp, ink.line, shape)
                 .holdsKeys().testTag("window_menu").semantics { paneTitle = title; isTraversalGroup = true }
                 .padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                if (page == MenuPage.Android) {
-                    WindowTool(WindowIcon.Restore, stringResource(R.string.hypr_android_back), "window_android_back") { back() }
+                if (picker) {
+                    WindowTool(WindowIcon.Back, stringResource(R.string.hypr_android_back), "window_android_back") { back() }
                 }
                 BasicText(title, Modifier.padding(start = 6.dp).weight(1f),
                     style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, color = ink.text))
+                if (page == MenuPage.Recents && pending == null && android.recents != null) {
+                    WindowTool(WindowIcon.Reset, stringResource(R.string.home_refresh), "window_recent_refresh") {
+                        failed = false
+                        declined = null
+                        android.loadRecents()
+                    }
+                }
                 WindowTool(WindowIcon.Close, stringResource(R.string.link_close), "window_menu_close", { close() })
             }
             if (failed) {
-                val isApp = page == MenuPage.Android
-                val message = if (isApp) android.error ?: stringResource(R.string.hypr_android_failed)
-                    else stringResource(R.string.hypr_linux_failed)
-                BasicText(message, Modifier.testTag(if (isApp) "window_android_error" else "window_linux_error").padding(8.dp),
+                val isApp = picker || page == MenuPage.Move
+                val message = when {
+                    !isApp -> R.string.hypr_linux_failed
+                    android.error == "TASK_IN_USE" -> R.string.hypr_tasks_in_use
+                    android.error == "WINDOW_LIMIT" -> R.string.hypr_tasks_limit
+                    else -> R.string.hypr_android_failed
+                }
+                BasicText(stringResource(message), Modifier.testTag(if (isApp) "window_android_error" else "window_linux_error").padding(8.dp),
                     style = TextStyle(fontFamily = FontFamily.Monospace, color = Palette.red, fontSize = 14.sp))
+                val choice = declined
+                if (choice?.recent != null && message != R.string.hypr_tasks_in_use) {
+                    WindowMenuItem(WindowIcon.Phone, stringResource(R.string.hypr_android_launch),
+                        "window_recent_regular", detail = choice.app.label) {
+                        close()
+                        runtime.androidApps.open(choice.app.component, null)
+                    }
+                }
             }
             key(page) {
-                if (page == MenuPage.Android) {
-                    AndroidPicker(runtime) { choice ->
-                        if (focused != null && canAndroid && android.open(id, focused, choice.component, choice.label)) {
-                            apply(scene.show(focused))
-                        } else failed = true
+                if (pending != null) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        val next = taskLabel(pending.choice.app.label, pending.choice.recent?.taskId)
+                        BasicText(stringResource(R.string.hypr_tasks_warning, pending.owner.menuLabel, next),
+                            Modifier.padding(8.dp), style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 14.sp))
+                        for (kind in scene.order) if (available(kind) && android.tile(id, kind) == null) {
+                            WindowMenuItem(kind.icon, stringResource(R.string.hypr_tasks_use, stringResource(kind.title)),
+                                "window_android_use_$kind") { put(kind, pending.choice) }
+                        }
+                        WindowMenuItem(WindowIcon.Phone, R.string.style_replace, "window_android_confirm", danger = true) {
+                            put(pending.owner.kind, pending.choice, pending.owner)
+                        }
+                        WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_android_cancel", action = { back() })
+                    }
+                } else if (picker) {
+                    AndroidPicker(runtime, page == MenuPage.Recents, query, { query = it }) { choice ->
+                        failed = false
+                        declined = null
+                        when {
+                            focused == null || !canAndroid -> failed = true
+                            local == null -> put(focused, choice)
+                            else -> replacement = Replacement(local, choice)
+                        }
                     }
                 } else Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (page == MenuPage.Windows && androidTile != null) {
-                        WindowMenuItem(WindowIcon.Phone, stringResource(R.string.hypr_android_fullscreen),
-                            "window_android_fullscreen", detail = androidTile.label) {
-                            android.fullscreen(androidTile)
-                            close()
+                    if (page == MenuPage.Windows && !adding && local != null) {
+                        if (local.live) {
+                            WindowMenuItem(WindowIcon.Expand, stringResource(R.string.hypr_android_fullscreen),
+                                "window_android_fullscreen", detail = local.menuLabel) {
+                                android.fullscreen(local)
+                                close()
+                            }
                         }
-                        WindowMenuItem(WindowIcon.Phone, stringResource(R.string.hypr_android_launch),
-                            "window_android_regular", detail = androidTile.label) {
-                            android.close(androidTile)
-                            close()
-                            runtime.androidApps.open(androidTile.component, null)
+                        if (!local.live && local.error != null) {
+                            WindowMenuItem(WindowIcon.Phone, stringResource(R.string.hypr_android_launch),
+                                "window_android_regular", detail = local.menuLabel) {
+                                android.close(local)
+                                close()
+                                runtime.androidApps.open(local.component, null)
+                            }
                         }
-                        WindowMenuItem(WindowIcon.Restore, stringResource(R.string.hypr_android_close),
-                            "window_android_close", detail = stringResource(androidTile.kind.title)) {
-                            android.close(androidTile)
-                            close()
+                        WindowMenuItem(WindowIcon.Swap, R.string.hypr_tasks_move, "window_android_move") { page = MenuPage.Move }
+                        if (local.live) {
+                            WindowMenuItem(WindowIcon.Restore, stringResource(R.string.hypr_android_close),
+                                "window_android_restore", detail = stringResource(local.kind.title)) {
+                                android.restore(local)
+                                close()
+                            }
+                        }
+                        if (local.live || local.error == null) {
+                            WindowMenuItem(WindowIcon.Close, stringResource(R.string.link_close),
+                                "window_android_close", detail = local.menuLabel, danger = true) { page = MenuPage.CloseApp }
+                        } else {
+                            WindowMenuItem(WindowIcon.Restore, stringResource(R.string.hypr_android_close),
+                                "window_android_close", detail = stringResource(local.kind.title)) {
+                                android.close(local)
+                                close()
+                            }
                         }
                     }
                     if (page == MenuPage.Windows && tile != null) {
@@ -151,6 +242,30 @@ internal fun WindowMenu(
                         }
                     }
                     when {
+                        page == MenuPage.CloseApp -> {
+                            if (local != null) {
+                                BasicText(stringResource(R.string.hypr_tasks_end, local.menuLabel), Modifier.padding(8.dp),
+                                    style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 14.sp))
+                                WindowMenuItem(WindowIcon.Close, R.string.link_close, "window_android_close_confirm", danger = true) {
+                                    android.close(local)
+                                    close()
+                                }
+                            }
+                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_android_close_back", action = { back() })
+                        }
+                        page == MenuPage.Move -> {
+                            if (local != null) for (kind in scene.order) if (kind != local.kind && available(kind)) {
+                                val target = android.tile(id, kind)
+                                val hint = if (target != null) stringResource(R.string.window_swap) else null
+                                WindowMenuItem(kind.icon, stringResource(kind.title), "window_android_move_$kind",
+                                    hint = hint, detail = target?.menuLabel) {
+                                    if (available(kind) && android.tile(id, kind) === target && android.move(local, kind)) {
+                                        apply(scene.show(kind))
+                                    } else failed = true
+                                }
+                            }
+                            WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_android_move_back", action = { back() })
+                        }
                         page == MenuPage.Replace -> {
                             if (canLinux) {
                                 WindowMenuItem(WindowIcon.Grid, R.string.hypr_linux_app, "window_linux") { page = MenuPage.Linux }
@@ -158,6 +273,7 @@ internal fun WindowMenu(
                             if (canAndroid) {
                                 if (android.settings.enabled) {
                                     WindowMenuItem(WindowIcon.Phone, R.string.hypr_android_app, "window_android") { page = MenuPage.Android }
+                                    WindowMenuItem(WindowIcon.Reset, R.string.hypr_tasks_recents, "window_recent") { page = MenuPage.Recents }
                                 } else {
                                     WindowMenuItem(WindowIcon.Settings, R.string.hypr_android_app, "window_android_settings",
                                         hint = stringResource(R.string.settings_title)) {
@@ -243,7 +359,7 @@ internal fun WindowMenu(
                                 close()
                                 state.show(SettingsPage.Pages)
                             }
-                            if (local?.kind != HyprWindow.Terminal && runtime.windowSessions.isLive(id)) {
+                            if (android.tile(id, HyprWindow.Terminal) == null && runtime.windowSessions.isLive(id)) {
                                 WindowMenuItem(WindowIcon.Terminal, R.string.window_end, "window_end", danger = true) { page = MenuPage.End }
                             }
                         }

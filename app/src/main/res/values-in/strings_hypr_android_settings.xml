@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">lanjutkan</string>
     <string name="hypr_android_info">Fitur eksperimen. Mode otomatis mengutamakan root di Android 14 atau yang lebih baru dan Shizuku di versi sebelumnya. Konten yang dilindungi mungkin tampak kosong.</string>
     <string name="hypr_android_display_hint">Skala menentukan resolusi render. Kepadatan otomatis menyesuaikan aplikasi dengan jendela.</string>
-    <string name="hypr_android_warning">Jendela Android akan ditutup. Simpan perubahan terlebih dahulu.</string>
+    <string name="hypr_android_warning">Semua jendela Android akan ditutup. Simpan perubahan terlebih dahulu.</string>
     <string name="hypr_android_root_hint">Periksa akses root untuk OML.</string>
     <string name="hypr_android_shizuku_hint">Mulai Shizuku dan izinkan akses untuk OML.</string>
     <string name="hypr_android_root">Root</string>

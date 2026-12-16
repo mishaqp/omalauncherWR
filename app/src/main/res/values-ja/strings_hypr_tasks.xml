@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">最近使ったアプリ</string>
+    <string name="hypr_tasks_empty">利用可能な実行中のタスクはありません</string>
+    <string name="hypr_tasks_move">別のタイルに移動</string>
+    <string name="hypr_tasks_use">代わりに「%1$s」で開く</string>
+    <string name="hypr_tasks_warning">「%1$s」を「%2$s」に置き換えますか？未保存の変更が失われる可能性があります。</string>
+    <string name="hypr_tasks_end">「%1$s」を閉じますか？未保存の変更が失われる可能性があります。</string>
+    <string name="hypr_tasks_limit">Android ウィンドウは 3 つとも使用中です。先に 1 つ閉じるか、Android に戻してください。</string>
+    <string name="hypr_tasks_in_use">このタスクはすでにタイルで開かれています。</string>
+</resources>

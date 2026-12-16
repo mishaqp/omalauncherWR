@@ -166,23 +166,45 @@ system interception. A missing event cannot identify what consumed a
 gesture. Compare the same gesture on ordinary and Hyprland pages and check
 the focused activity and display in Android when running device tests.
 
-## An Android task on a Hyprland page
+## Android tasks on Hyprland pages
 
-The opt-in FOSS feature owns one session in `AndroidWindows`, keyed by page
-and tile. The normal window frame hosts a TextureView. A private, non-secure
-VirtualDisplay renders to its Surface. This costs a texture composition step
-compared with a dedicated SurfaceView layer but retains the existing clip,
-opacity and window transforms. Frames never pass through a CPU capture or
-encoder. Hiding the tile detaches its output and cancels touch. An old view
-cannot detach a newer one. Only the settings persist across process death.
+The opt-in FOSS feature tracks up to three Android sessions across pages.
+Each channel owns a task, display, input stream and output surface. Page
+and tile identify placement. Moving or exchanging tiles keeps the channel
+and its task. An old view cannot detach its replacement. The normal window
+frame hosts a TextureView so clipping, opacity and transforms still apply.
+Each private, non-secure VirtualDisplay renders to its Surface directly.
+Only settings and existing desktop layouts persist across process death.
 
-The root process and Shizuku UserService share the same Binder endpoint.
-Both check the launcher UID and session identity. A worker validates an
-exported launcher activity in the current profile and uses
-`ActivityOptions.setLaunchDisplayId`. The client cannot choose a display
-or task ID, send shell commands, inject arbitrary keys or read frames.
-The worker targets gestures and Back at the owned display. Display removal ends remaining tasks. A successful move to the
-default display precedes teardown.
+The root process and Shizuku UserService share one Binder endpoint. Both
+check the launcher UID and client identity. A worker validates the exported
+launcher activity in the current profile. A fresh launch uses
+`ActivityOptions.setLaunchDisplayId`. A recent task must be a live
+standalone full-screen task on the default display. The worker rechecks
+its UID, package, root and leaf IDs before moving the root. It verifies
+identity on the new display and never starts a replacement on that path.
+Before borrowing a task it checks that display removal will return content
+to the primary display. Background restore is available on Android 17.
+Earlier systems may bring the task to the front.
+
+A separate bounded queue reads only existing system thumbnails for the
+current picker. Synthetic, protected or mismatched snapshots are discarded.
+The launcher never captures the app for previews. No command, arbitrary
+input or frame capture interface is exposed. The worker routes gestures
+and Back only to an active task on the channel's own display.
+
+On Android 17 every hidden tile cancels input and hides its task via
+`WindowContainerTransaction.setHidden` before detaching its surface.
+This keeps a sleeping display out of unlock draw synchronization. The
+worker clears the flag after reattachment and before returning a task.
+If the privileged service dies with a hidden borrowed task, Android can
+move the task back to the phone while leaving it hidden. The launcher
+keeps its system Binder token in memory and tries the same backend once.
+The worker clears only the hidden flag after matching that exact token,
+root and leaf task ID, current profile, UID and package on the phone
+display. It does not launch or focus an app. This requires privileges to
+remain available. Pending identities can be retried on reconnection while
+the launcher is still alive.
 
 Android routes the selected input method to the focused app. While the
 phone keyboard is open, `AppViewport` fits the existing texture above it
@@ -190,7 +212,7 @@ without changing the guest resolution or density. This avoids restarting
 the guest activity in the middle of input. No keyboard text travels through
 the launcher. The service does not change the system keyboard policy.
 
-The private display flags for touch (bit 6), task cleanup (bit 8), trust
+The private display flags for touch (bit 6), fresh task cleanup (bit 8), trust
 (bit 10 from API 33) and independent focus (bit 14 from API 34) match AOSP
 DisplayManager. Independent focus keeps the editor connected while the user
 touches the phone keyboard. These flags are
@@ -205,6 +227,7 @@ hooking system_server would affect unrelated tasks. The Play variant has no
 privileged backend or Shizuku dependency.
 
 References include [AOSP multi-display launch policy](https://source.android.com/docs/core/display/multi_display/activity-launch),
+[Android 17 task management](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskManagerService.java),
 [Shizuku API](https://github.com/RikkaApps/Shizuku-API) and
 [scrcpy virtual displays](https://github.com/Genymobile/scrcpy/blob/master/doc/virtual_display.md).
 

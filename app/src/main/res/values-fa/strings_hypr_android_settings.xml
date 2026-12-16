@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">ادامه</string>
     <string name="hypr_android_info">آزمایشی. حالت خودکار در اندروید ۱۴ و بالاتر روت و در نسخه‌های قدیمی‌تر Shizuku را در اولویت قرار می‌دهد. ممکن است محتوای محافظت‌شده نمایش داده نشود.</string>
     <string name="hypr_android_display_hint">مقیاس وضوح رندر را تعیین می‌کند. تراکم خودکار اندازهٔ برنامه‌ها را با پنجره هماهنگ می‌کند.</string>
-    <string name="hypr_android_warning">پنجرهٔ اندروید بسته می‌شود. ابتدا تغییرات را ذخیره کنید.</string>
+    <string name="hypr_android_warning">همهٔ پنجره‌های اندروید بسته می‌شوند. ابتدا تغییرات را ذخیره کنید.</string>
     <string name="hypr_android_root_hint">دسترسی روت OML را بررسی کنید.</string>
     <string name="hypr_android_shizuku_hint">Shizuku را اجرا کنید و به OML اجازهٔ دسترسی بدهید.</string>
     <string name="hypr_android_root">Root</string>

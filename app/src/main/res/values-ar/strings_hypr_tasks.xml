@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">التطبيقات الأخيرة</string>
+    <string name="hypr_tasks_empty">لا توجد مهام قيد التشغيل متاحة</string>
+    <string name="hypr_tasks_move">نقل إلى بلاطة أخرى</string>
+    <string name="hypr_tasks_use">فتح في «%1$s» بدلاً من ذلك</string>
+    <string name="hypr_tasks_warning">هل تريد استبدال «%1$s» بـ «%2$s»؟ قد تفقد التغييرات غير المحفوظة.</string>
+    <string name="hypr_tasks_end">هل تريد إغلاق «%1$s»؟ قد تفقد التغييرات غير المحفوظة.</string>
+    <string name="hypr_tasks_limit">نوافذ Android الثلاث قيد الاستخدام. أغلق واحدة أو أعدها إلى Android أولًا.</string>
+    <string name="hypr_tasks_in_use">هذه المهمة مفتوحة بالفعل في إحدى البلاطات.</string>
+</resources>

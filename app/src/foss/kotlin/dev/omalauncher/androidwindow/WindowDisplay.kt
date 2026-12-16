@@ -28,6 +28,8 @@ private const val SUPPORTS_TOUCH = 1 shl 6
 private const val DESTROY_ON_REMOVAL = 1 shl 8
 private const val TRUSTED = 1 shl 10
 private const val USER_RANGE = 100000
+private const val MOVE_TO_PRIMARY = 1
+private const val DESTROY_CONTENT = 2
 
 private fun diagnostic(code: String, e: Throwable) {
     Log.w("WindowDisplay", "$code API ${Build.VERSION.SDK_INT} ${(e.cause ?: e).javaClass.name}")
@@ -44,6 +46,26 @@ private inline fun <T> platform(code: String, action: () -> T): T = try {
 }
 
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi")
+internal fun recoverReturnedTask(context: Context, task: RecentWindow, token: IBinder): Boolean {
+    if (Build.VERSION.SDK_INT < 37 || task.taskId <= 0 ||
+        (Process.myUid() != Process.ROOT_UID && Process.myUid() != Process.SHELL_UID) ||
+        !Process.isApplicationUid(task.uid) || task.uid == context.applicationInfo.uid ||
+        task.component.packageName == context.packageName
+    ) return false
+    return runCatching {
+        val user = ActivityManager::class.java.getMethod("getCurrentUser").invoke(null) as Int
+        if (context.applicationInfo.uid / USER_RANGE != user || task.uid / USER_RANGE != user) return false
+        val tracker = DisplayTasks(Display.DEFAULT_DISPLAY, user)
+        val current = tracker.windows().singleOrNull {
+            it.matchesRecovery(task.taskId, task.component.packageName, task.uid)
+        } ?: return false
+        if (current.binder !== token) return false
+        tracker.setHidden(checkNotNull(current.token), false)
+        true
+    }.onFailure { diagnostic("TASK_RECOVERY", it) }.getOrDefault(false)
+}
+
+@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi")
 internal class WindowDisplay(
     private val context: Context,
     private val onClosed: (String?) -> Unit,
@@ -51,16 +73,21 @@ internal class WindowDisplay(
     private val handler = Handler(checkNotNull(Looper.myLooper()))
     private var display: VirtualDisplay? = null
     private var tasks: DisplayTasks? = null
-    private var owner: Int? = null
-    private var paused = false
+    private var owner: DisplayTask? = null
+    private var borrowed: DisplayTask? = null
     private var hiddenToken: Any? = null
+    private var attached = false
+    private var active = false
     private var reported = false
     private var target = ""
+    private var targetUid = -1
     private val changed = Runnable { inspect(false) }
     private val verify = Runnable { inspect(true) }
 
     val displayId: Int get() = display?.display?.displayId ?: Display.INVALID_DISPLAY
-    val inputReady: Boolean get() = owner != null && !reported
+    val taskId: Int? get() = owner?.leaf
+    val recoveryToken: IBinder? get() = if (Build.VERSION.SDK_INT >= 37) borrowed?.binder else null
+    val inputReady: Boolean get() = attached && active && !reported
 
     private fun finish(reason: String?) {
         if (display == null || reported) return
@@ -77,20 +104,27 @@ internal class WindowDisplay(
             finish("TASK_QUERY")
             return
         }
-        val id = owner
-        if (id == null) {
-            val root = visible.firstOrNull { it.belongsTo(target) }
-            if (root != null) {
-                owner = root.id
-                handler.removeCallbacks(verify)
-                if (paused) hideTask(root)
-            } else if (deadline) finish("TARGET_DISPLAY")
-        } else if (visible.none { it.id == id }) {
-            finish(null)
+        val previous = owner
+        val current = if (previous == null) {
+            visible.firstOrNull { it.matchesLaunch(target, targetUid) }
+        } else {
+            visible.firstOrNull { previous.sameTask(it) }
         }
+        if (current == null) {
+            active = false
+            if (previous != null) finish(null)
+            else if (deadline) finish("TARGET_DISPLAY")
+            return
+        }
+        if (previous == null) {
+            owner = current
+            handler.removeCallbacks(verify)
+        }
+        if (!attached) hideTask(current)
+        active = visible.first() === current && current.topPackage != null
     }
 
-    private fun validate(component: ComponentName): Pair<Int, Boolean> {
+    private fun validate(component: ComponentName, recent: RecentWindow?): Pair<Int, Boolean> {
         val user = platform("PROFILE") {
             ActivityManager::class.java.getMethod("getCurrentUser").invoke(null) as Int
         }
@@ -109,6 +143,10 @@ internal class WindowDisplay(
             }?.activityInfo
         }
         checkNotNull(activity) { "APP_DENIED" }
+        targetUid = checkNotNull(activity.applicationInfo).uid
+        if (recent != null) {
+            check(recent.component == component && recent.taskId > 0 && recent.uid == targetUid) { "TASK_DENIED" }
+        }
         val mayReuse = activity.launchMode == ActivityInfo.LAUNCH_SINGLE_TASK ||
             activity.launchMode == ActivityInfo.LAUNCH_SINGLE_INSTANCE ||
             activity.documentLaunchMode == ActivityInfo.DOCUMENT_LAUNCH_NEVER
@@ -116,15 +154,16 @@ internal class WindowDisplay(
     }
 
     @SuppressLint("WrongConstant")
-    private fun create(surface: Surface, width: Int, height: Int, dpi: Int, refresh: Int): VirtualDisplay {
+    private fun create(surface: Surface, width: Int, height: Int, dpi: Int, refresh: Int, transfer: Boolean): VirtualDisplay {
         val process = Process.myUid()
         check(process == Process.SHELL_UID || process == Process.ROOT_UID) { "PRIVILEGE" }
         val authority = if (process == Process.SHELL_UID) context.createPackageContext(SHELL, 0) else context
         val dm = checkNotNull(authority.getSystemService(DisplayManager::class.java))
-        val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or SUPPORTS_TOUCH or DESTROY_ON_REMOVAL or
+        val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or SUPPORTS_TOUCH or
+            (if (transfer) 0 else DESTROY_ON_REMOVAL) or
             (if (Build.VERSION.SDK_INT >= 33) TRUSTED else 0) or
             (if (Build.VERSION.SDK_INT >= 34) (1 shl 14) else 0)
-        val name = "OML Hyprland"
+        val name = if (transfer) "OML Hyprland · Recents" else "OML Hyprland"
         val callback = object : VirtualDisplay.Callback() {
             override fun onStopped() = finish("DISPLAY_STOPPED")
         }
@@ -138,20 +177,45 @@ internal class WindowDisplay(
         return checkNotNull(vd)
     }
 
-    fun open(component: ComponentName, surface: Surface, width: Int, height: Int, dpi: Int, refresh: Int) {
+    private fun onRemoval(vd: VirtualDisplay, mode: Int) {
+        val screen = vd.display
+        val id = screen.displayId
+        check(id > Display.DEFAULT_DISPLAY && screen.isValid && screen.flags and Display.FLAG_PRIVATE != 0 &&
+            Display::class.java.getMethod("getOwnerUid").invoke(screen) == Process.myUid())
+        val wm = windowManagerService()
+        val api = Class.forName("android.view.IWindowManager")
+        val get = api.getMethod("getRemoveContentMode", Integer.TYPE)
+        if (get.invoke(wm, id) == mode) return
+        api.getMethod("setRemoveContentMode", Integer.TYPE, Integer.TYPE).invoke(wm, id, mode)
+        check(get.invoke(wm, id) == mode)
+    }
+
+    fun open(
+        component: ComponentName,
+        surface: Surface,
+        width: Int,
+        height: Int,
+        dpi: Int,
+        refresh: Int,
+        recent: RecentWindow? = null,
+    ) {
         check(display == null && !reported) { "ALREADY_OPEN" }
         check(surface.isValid) { "SURFACE" }
         dimensions(width, height, dpi)
         check(refresh == 0 || refresh == 30 || refresh == 60 || refresh == 90 || refresh == 120) { "REFRESH" }
-        val (user, mayReuse) = validate(component)
+        val (user, mayReuse) = validate(component, recent)
         target = component.packageName
         try {
-            val vd = platform("DISPLAY_CREATE") { create(surface, width, height, dpi, refresh) }
+            val vd = platform("DISPLAY_CREATE") { create(surface, width, height, dpi, refresh, recent != null) }
             display = vd
             val id = displayId
             check(id > Display.DEFAULT_DISPLAY && vd.display.flags and Display.FLAG_SECURE == 0 &&
                 vd.display.flags and Display.FLAG_PRIVATE != 0) { "DISPLAY_POLICY" }
-            val tracker = platform("TASK_API") { DisplayTasks(id, user, handler, changed) }
+            val tracker = platform("TASK_API") {
+                DisplayTasks(id, user) {
+                    if (!handler.hasCallbacks(changed)) handler.postDelayed(changed, 190)
+                }
+            }
             tasks = tracker
             platform("TASK_OBSERVER") {
                 check(tracker.windows().isEmpty())
@@ -162,14 +226,25 @@ internal class WindowDisplay(
                 val am = checkNotNull(context.getSystemService(ActivityManager::class.java))
                 am.isActivityStartAllowedOnDisplay(context, id, intent)
             }) { "DISPLAY_POLICY" }
-            if (mayReuse) {
-                check(!platform("TASK_QUERY") { tracker.alreadyRunning(target) }) { "APP_ALREADY_RUNNING" }
+            if (recent != null) {
+                platform("TRANSFER_POLICY") { onRemoval(vd, MOVE_TO_PRIMARY) }
+                check(platform("TASK_QUERY") { RecentTasks.validate(context, recent) }) { "TASK_UNAVAILABLE" }
+                val origin = platform("TASK_UNAVAILABLE") { tracker.findSource(recent) }
+                check(Build.VERSION.SDK_INT < 37 || origin.binder != null) { "TRANSFER_POLICY" }
+                borrowed = origin
+                owner = platform("TRANSFER_FAILED") { tracker.take(origin) }
+                active = true
+            } else {
+                if (mayReuse) {
+                    check(!platform("TASK_QUERY") { tracker.alreadyRunning(target) }) { "APP_ALREADY_RUNNING" }
+                }
+                platform("APP_LAUNCH") { launch(intent, id, user) }
+                handler.postDelayed(verify, 1800)
             }
-            platform("APP_LAUNCH") { launch(intent, id, user) }
-            handler.postDelayed(verify, 1800)
+            attached = true
             tracker.schedule()
         } catch (e: Exception) {
-            close()
+            close(restore = true)
             throw e
         }
     }
@@ -200,11 +275,11 @@ internal class WindowDisplay(
     private fun hideTask(known: DisplayTask? = null) {
         if (Build.VERSION.SDK_INT < 37 || hiddenToken != null) return
         val tracker = tasks ?: return
-        val id = owner ?: return
+        val previous = owner ?: return
         runCatching {
-            val root = known ?: tracker.windows().singleOrNull { it.id == id } ?: return
-            if (root.id != id || !root.belongsTo(target)) return
-            val token = root.info.javaClass.getField("token").get(root.info) ?: return
+            val root = known ?: tracker.windows().singleOrNull { previous.sameTask(it) } ?: return
+            if (!previous.sameTask(root) || !root.belongsTo(target)) return
+            val token = root.token ?: return
             tracker.setHidden(token, true)
             hiddenToken = token
         }.onFailure { diagnostic("TASK_HIDE", it) }
@@ -218,50 +293,91 @@ internal class WindowDisplay(
 
     fun surface(surface: Surface?) {
         check(surface == null || surface.isValid) { "SURFACE" }
-        paused = surface == null
-        if (paused) hideTask()
+        attached = surface != null
+        if (!attached) {
+            if (owner == null) inspect(false) else hideTask()
+        }
         platform("DISPLAY_SURFACE") { checkNotNull(display).surface = surface }
-        if (!paused) showTask()
+        if (attached) {
+            showTask()
+            tasks?.schedule()
+        }
     }
 
     fun fullscreen() {
         platform("FULLSCREEN_UNAVAILABLE") {
             val tracker = checkNotNull(tasks)
-            val root = tracker.windows().single()
-            check(root.id == owner && root.belongsTo(target) && root.topPackage == target && root.single)
+            val current = checkNotNull(owner)
             showTask()
             try {
-                tracker.moveToMain(root.id)
+                tracker.moveToMain(current, onTop = true)
             } finally {
-                if (paused) hideTask()
+                if (!attached) hideTask()
             }
         }
         close()
     }
 
-    fun close() {
+    fun close(restore: Boolean = false) {
         val vd = display
         display = null
         reported = true
+        val tracker = tasks
         runCatching { showTask() }
-        runCatching { tasks?.stop() }.exceptionOrNull()?.let { diagnostic("TASK_RELEASE", it) }
+        runCatching { tracker?.stop() }.exceptionOrNull()?.let { diagnostic("TASK_RELEASE", it) }
         tasks = null
         handler.removeCallbacks(changed)
         handler.removeCallbacks(verify)
+        if (vd != null && tracker != null && (borrowed != null || restore)) {
+            runCatching {
+                val current = tracker.windows().singleOrNull() ?: return@runCatching
+                val origin = owner ?: borrowed ?: current.takeIf { it.matchesLaunch(target, targetUid) } ?: return@runCatching
+                if (!origin.sameTask(current)) return@runCatching
+                if (restore) {
+                    if (borrowed == null && origin.canReturn(current)) {
+                        runCatching { onRemoval(vd, MOVE_TO_PRIMARY) }.onFailure { diagnostic("RESTORE_POLICY", it) }
+                    }
+                    tracker.moveToMain(origin, onTop = false)
+                } else {
+                    onRemoval(vd, DESTROY_CONTENT)
+                }
+            }.onFailure { diagnostic(if (restore) "TASK_RESTORE" else "TASK_CLOSE", it) }
+        }
         runCatching { vd?.release() }.exceptionOrNull()?.let { diagnostic("DISPLAY_RELEASE", it) }
     }
 }
 
-private class DisplayTask(val id: Int, val topPackage: String?, val basePackage: String?, val single: Boolean, val info: Any) {
+internal class DisplayTask(
+    val id: Int,
+    val topPackage: String?,
+    val basePackage: String?,
+    val leaf: Int?,
+    val uid: Int?,
+    val token: Any?,
+) {
+    val binder: IBinder?
+        get() = token?.let { runCatching { it.javaClass.getMethod("asBinder").invoke(it) as? IBinder }.getOrNull() }
+
+    fun matchesRecovery(taskId: Int, pkg: String, expectedUid: Int) =
+        id == taskId && leaf == taskId && uid == expectedUid && basePackage == pkg && token != null
+
     fun belongsTo(target: String) = basePackage == target || (basePackage == null && topPackage == target)
+
+    fun matchesLaunch(target: String, targetUid: Int) =
+        leaf != null && (uid == null || uid == targetUid) && belongsTo(target)
+
+    fun sameTask(other: DisplayTask) = leaf != null && leaf == other.leaf && id == other.id &&
+        token == other.token && uid == other.uid && (basePackage ?: topPackage)?.let { other.belongsTo(it) } == true
+
+    fun canReturn(current: DisplayTask) =
+        sameTask(current) && current.topPackage == (basePackage ?: topPackage)
 }
 
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi")
 private class DisplayTasks(
     private val display: Int,
     private val user: Int,
-    private val handler: Handler,
-    private val changed: Runnable,
+    private val onChanged: (() -> Unit)? = null,
 ) {
     private val modern = Build.VERSION.SDK_INT >= 31
     private val api = Class.forName("android.app.IActivityTaskManager")
@@ -297,7 +413,7 @@ private class DisplayTasks(
     }
 
     fun schedule() {
-        if (watching && !handler.hasCallbacks(changed)) handler.postDelayed(changed, 190)
+        if (watching) onChanged?.invoke()
     }
 
     fun stop() {
@@ -323,20 +439,28 @@ private class DisplayTasks(
         }
     }
 
-    fun windows(): List<DisplayTask> {
-        val all = if (Build.VERSION.SDK_INT >= 30) list.invoke(service, display) else list.invoke(service)
+    fun windows(onDisplay: Int = display): List<DisplayTask> {
+        val all = if (Build.VERSION.SDK_INT >= 30) list.invoke(service, onDisplay) else list.invoke(service)
         return (all as List<*>).mapNotNull { root ->
             if (root == null) return@mapNotNull null
             val type = root.javaClass
             fun field(key: String) = type.getField(key).get(root)
-            if (field("displayId") != display || field("userId") != user) return@mapNotNull null
+            if (field("displayId") != onDisplay || field("userId") != user) return@mapNotNull null
             val ids = field(if (modern) "childTaskIds" else "taskIds") as? IntArray
             if (ids == null || ids.isEmpty()) return@mapNotNull null
             val id = field(if (modern) "taskId" else "stackId") as Int
             val top = field("topActivity") as? ComponentName
             val base = if (modern) field("baseActivity") as? ComponentName else null
             if (top == null && base == null) return@mapNotNull null
-            DisplayTask(id, top?.packageName, base?.packageName, ids.size == 1, root)
+            val users = field(if (modern) "childTaskUserIds" else "taskUserIds") as? IntArray
+            val leaf = ids.singleOrNull()?.takeIf { users?.singleOrNull() == user }
+            val pkg = base?.packageName ?: run {
+                val names = field(if (modern) "childTaskNames" else "taskNames") as? Array<*>
+                (names?.singleOrNull() as? String)?.substringBefore('/')?.takeUnless { it == "unknown" }
+            }
+            val uid = if (Build.VERSION.SDK_INT >= 36) field("effectiveUid") as Int else null
+            val token = if (modern) runCatching { field("token") }.getOrNull() else null
+            DisplayTask(id, top?.packageName, pkg, leaf, uid, token)
         }
     }
 
@@ -350,9 +474,36 @@ private class DisplayTasks(
             .invoke(organizer, transaction)
     }
 
-    fun moveToMain(taskId: Int) {
-        val method = if (modern) "moveRootTaskToDisplay" else "moveStackToDisplay"
-        api.getMethod(method, Integer.TYPE, Integer.TYPE).invoke(service, taskId, Display.DEFAULT_DISPLAY)
-        check(windows().none { it.id == taskId })
+    fun findSource(recent: RecentWindow): DisplayTask {
+        val source = windows(Display.DEFAULT_DISPLAY).single { it.leaf == recent.taskId }
+        val pkg = recent.component.packageName
+        check(!modern || source.id == recent.taskId)
+        check(source.uid == null || source.uid == recent.uid)
+        check(source.topPackage == pkg && source.belongsTo(pkg))
+        return source
+    }
+
+    fun take(origin: DisplayTask): DisplayTask {
+        move(origin.id, display, onTop = true)
+        val current = windows().single()
+        check(origin.sameTask(current) && current.topPackage == origin.topPackage)
+        return current
+    }
+
+    fun moveToMain(origin: DisplayTask, onTop: Boolean) {
+        val current = windows().single()
+        check(origin.canReturn(current))
+        move(current.id, Display.DEFAULT_DISPLAY, onTop)
+        check(windows(Display.DEFAULT_DISPLAY).any { origin.sameTask(it) })
+    }
+
+    private fun move(root: Int, destination: Int, onTop: Boolean) {
+        if (!onTop && Build.VERSION.SDK_INT >= 37) {
+            api.getMethod("moveRootTaskToDisplayOnTopOrBottom", Integer.TYPE, Integer.TYPE, java.lang.Boolean.TYPE)
+                .invoke(service, root, destination, false)
+        } else {
+            val method = if (modern) "moveRootTaskToDisplay" else "moveStackToDisplay"
+            api.getMethod(method, Integer.TYPE, Integer.TYPE).invoke(service, root, destination)
+        }
     }
 }

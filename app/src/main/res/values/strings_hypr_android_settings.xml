@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">continue</string>
     <string name="hypr_android_info">Experimental. Auto prefers root on Android 14 and later, and Shizuku on earlier versions. Protected content may appear blank.</string>
     <string name="hypr_android_display_hint">Scale sets the render resolution. Auto density fits apps to the window.</string>
-    <string name="hypr_android_warning">This will close the Android window. Save your changes first.</string>
+    <string name="hypr_android_warning">This will close all Android windows. Save your changes first.</string>
     <string name="hypr_android_root_hint">Check root access for OML.</string>
     <string name="hypr_android_shizuku_hint">Start Shizuku and allow access for OML.</string>
     <string name="hypr_android_root">Root</string>

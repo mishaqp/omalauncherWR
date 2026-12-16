@@ -397,9 +397,9 @@ class WidgetEngine(
                 if (!runtime.wm.restore(tile)) return
             }
         }
-        runtime.androidWindows.tile?.let { tile ->
-            if (layout.desks(screen).values.any { it.id == tile.pageId } && scenes.values.none { it.enabled && it.id == tile.pageId }) {
-                runtime.androidWindows.close(tile)
+        runtime.androidWindows.tiles.map { it.pageId }.distinct().forEach { id ->
+            if (layout.desks(screen).values.any { it.id == id } && scenes.values.none { it.enabled && it.id == id }) {
+                runtime.androidWindows.dropPage(id)
             }
         }
         val keep = scenes.values.map { it.id }.toSet()

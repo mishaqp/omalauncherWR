@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">pokračovat</string>
     <string name="hypr_android_info">Experimentální funkce. Automatický režim upřednostňuje na Androidu 14 a novějším root, na starších verzích Shizuku. Chráněný obsah se nemusí zobrazit.</string>
     <string name="hypr_android_display_hint">Měřítko určuje rozlišení. Automatická hustota přizpůsobí aplikace oknu.</string>
-    <string name="hypr_android_warning">Tím se zavře okno Androidu. Nejdřív si uložte změny.</string>
+    <string name="hypr_android_warning">Tím se zavřou všechna okna Androidu. Nejdřív si uložte změny.</string>
     <string name="hypr_android_root_hint">Zkontrolujte přístup OML k oprávněním root.</string>
     <string name="hypr_android_shizuku_hint">Spusťte Shizuku a povolte přístup pro OML.</string>
     <string name="hypr_android_root">Root</string>

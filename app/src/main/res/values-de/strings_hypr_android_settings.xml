@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">weiter</string>
     <string name="hypr_android_info">Experimentell. Die Automatik bevorzugt ab Android 14 Root, auf älteren Versionen Shizuku. Geschützte Inhalte können leer bleiben.</string>
     <string name="hypr_android_display_hint">Die Skalierung bestimmt die Renderauflösung. Die automatische Dichte passt Apps ans Fenster an.</string>
-    <string name="hypr_android_warning">Das Android-Fenster wird geschlossen. Speichere zuerst deine Änderungen.</string>
+    <string name="hypr_android_warning">Alle Android-Fenster werden geschlossen. Speichere zuerst deine Änderungen.</string>
     <string name="hypr_android_root_hint">Prüfe den Root-Zugriff für OML.</string>
     <string name="hypr_android_shizuku_hint">Starte Shizuku und erlaube OML den Zugriff.</string>
     <string name="hypr_android_root">Root</string>

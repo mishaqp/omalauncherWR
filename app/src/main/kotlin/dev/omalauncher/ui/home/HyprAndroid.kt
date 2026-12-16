@@ -96,11 +96,11 @@ internal fun HyprAndroid(
             texture?.endInput()
         }
     }
-    val enabled = visible && interactive && windows.live
+    val enabled = visible && interactive && owner.live
     BackHandler(started && resumed && enabled && selected) { windows.back(owner) }
     Box(modifier.testTag("android_tile"), contentAlignment = Alignment.Center) {
-        val error = windows.error
-        if (windows.status != AndroidStatus.Failed) {
+        val error = owner.error
+        if (windows.status != AndroidStatus.Failed && (error == null || owner.live)) {
             AndroidView(
                 factory = { context -> AppTexture(context, windows, owner).also { texture = it } },
                 modifier = Modifier.fillMaxSize().then(viewport.fit(keyboard)).testTag("android_surface"),
@@ -111,7 +111,7 @@ internal fun HyprAndroid(
                 },
             )
         }
-        if (error != null || !windows.live) {
+        if (error != null || !owner.live) {
             Column(
                 Modifier.fillMaxWidth().background(ink.surface).verticalScroll(rememberScrollState()).padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -129,14 +129,14 @@ internal fun HyprAndroid(
                 }
                 if (error != null) {
                     BasicText(error, Modifier.testTag("android_reason"), style = text.copy(color = ink.muted, fontSize = 11.sp))
-                    if (windows.live) action(R.string.hypr_android_back, "android_continue") { windows.dismissError() }
+                    if (owner.live) action(R.string.hypr_android_back, "android_continue") { owner.error = null }
                     else action(R.string.hypr_android_retry, "android_retry") { windows.retry(owner) }
-                    action(R.string.hypr_android_launch, "android_regular") {
+                    if (!owner.live) action(R.string.hypr_android_launch, "android_regular") {
                         windows.close(owner)
                         runtime.androidApps.open(owner.component, null)
                     }
                 }
-                action(R.string.hypr_android_close, "android_release") { windows.close(owner) }
+                action(R.string.hypr_android_close, "android_release") { windows.restore(owner) }
             }
         }
     }

@@ -51,7 +51,7 @@ internal class HomeRecovery(
 
     private fun snapshot() {
         val desk = runtime.widgets.hyprLayout(runtime.widgets.activePage)
-        val android = desk != null && runtime.androidWindows.tile?.pageId == desk.id
+        val android = desk != null && runtime.androidWindows.tiles.any { it.pageId == desk.id }
         val linux = desk != null && runtime.wm.tile?.pageId == desk.id
         HomeDiagnostics.mode = when {
             !runtime.widgets.loaded -> HomeMode.UNKNOWN

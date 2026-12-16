@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">Son uygulamalar</string>
+    <string name="hypr_tasks_empty">Kullanılabilir çalışan görev yok</string>
+    <string name="hypr_tasks_move">Başka bir kutucuğa taşı</string>
+    <string name="hypr_tasks_use">Bunun yerine “%1$s” kutucuğunda aç</string>
+    <string name="hypr_tasks_warning">“%1$s” yerine “%2$s” açılsın mı? Kaydedilmemiş değişiklikler kaybolabilir.</string>
+    <string name="hypr_tasks_end">“%1$s” kapatılsın mı? Kaydedilmemiş değişiklikler kaybolabilir.</string>
+    <string name="hypr_tasks_limit">Üç Android penceresi de kullanımda. Önce birini kapatın veya Android’e geri taşıyın.</string>
+    <string name="hypr_tasks_in_use">Bu görev zaten bir kutucukta açık.</string>
+</resources>

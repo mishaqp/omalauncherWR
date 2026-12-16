@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">kontynuuj</string>
     <string name="hypr_android_info">Funkcja eksperymentalna. Tryb automatyczny preferuje roota w Androidzie 14 i nowszych wersjach, a w starszych Shizuku. Chroniona treść może być niewidoczna.</string>
     <string name="hypr_android_display_hint">Skala określa rozdzielczość renderowania. Automatyczna gęstość dopasowuje aplikacje do okna.</string>
-    <string name="hypr_android_warning">Okno Androida zostanie zamknięte. Najpierw zapisz zmiany.</string>
+    <string name="hypr_android_warning">Wszystkie okna Androida zostaną zamknięte. Najpierw zapisz zmiany.</string>
     <string name="hypr_android_root_hint">Sprawdź dostęp OML do roota.</string>
     <string name="hypr_android_shizuku_hint">Uruchom Shizuku i udziel dostępu OML.</string>
     <string name="hypr_android_root">Root</string>

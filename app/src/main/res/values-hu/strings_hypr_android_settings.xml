@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">folytatás</string>
     <string name="hypr_android_info">Kísérleti funkció. Az automatikus mód az Android 14-es és újabb verzióin a root hozzáférést, a korábbiakon a Shizukut részesíti előnyben. A védett tartalom helye üres maradhat.</string>
     <string name="hypr_android_display_hint">A skála határozza meg a renderelés felbontását. Az automatikus sűrűség az ablakhoz igazítja az alkalmazásokat.</string>
-    <string name="hypr_android_warning">Az Android-ablak bezárul. Előbb mentsd a módosításaidat.</string>
+    <string name="hypr_android_warning">Az összes Android-ablak bezárul. Előbb mentsd a módosításaidat.</string>
     <string name="hypr_android_root_hint">Ellenőrizd az OML root jogosultságát.</string>
     <string name="hypr_android_shizuku_hint">Indítsd el a Shizukut, és adj hozzáférést az OML-nek.</string>
     <string name="hypr_android_root">Root</string>

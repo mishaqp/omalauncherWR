@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.57 (versionCode 191)
+
+- Run up to three Android apps in Hyprland tiles. Swap positions, restore
+  the original tile, return one task to Android or close it independently.
+- Choose a live task in Recent apps to move it without launching a copy.
+  Show system thumbnails when available.
+- Apply the Android 17 unlock fix to every hidden display.
+
 ## 1.21.0-oml.56.1 (versionCode 190)
 
 - On Android 17, hide the Android task before detaching its tile surface

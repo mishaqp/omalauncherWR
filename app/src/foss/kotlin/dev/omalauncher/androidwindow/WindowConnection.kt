@@ -28,14 +28,19 @@ internal class WindowConnection(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private var current: Attempt? = null
 
-    fun connect(method: AndroidMethod, onReady: (AndroidMethod, IBinder) -> Unit, onFailure: (String) -> Unit) {
+    fun connect(
+        method: AndroidMethod,
+        onReady: (AndroidMethod, IBinder) -> Unit,
+        onFailure: (String) -> Unit,
+        recovery: Boolean = false,
+    ) {
         disconnect()
         val preferred = when {
             method != AndroidMethod.Auto -> method
             Build.VERSION.SDK_INT <= 33 && hasShellService() -> AndroidMethod.Shizuku
             else -> AndroidMethod.Root
         }
-        val attempt = Attempt(preferred, method == AndroidMethod.Auto, onReady, onFailure)
+        val attempt = Attempt(preferred, method == AndroidMethod.Auto, onReady, onFailure, recovery)
         current = attempt
         attempt.start()
     }
@@ -55,6 +60,7 @@ internal class WindowConnection(context: Context) {
         private val automatic: Boolean,
         private val onReady: (AndroidMethod, IBinder) -> Unit,
         private val onFailure: (String) -> Unit,
+        private val recovery: Boolean,
     ) : ServiceConnection, IBinder.DeathRecipient {
         private val active get() = current === this
         private val tag = UUID.randomUUID().toString()
@@ -103,6 +109,8 @@ internal class WindowConnection(context: Context) {
                     Shizuku.addBinderDeadListener(dead)
                     if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                         bindShizuku()
+                    } else if (recovery) {
+                        fail("SHIZUKU_DENIED")
                     } else {
                         Shizuku.addRequestPermissionResultListener(permission)
                         Shizuku.requestPermission(request)

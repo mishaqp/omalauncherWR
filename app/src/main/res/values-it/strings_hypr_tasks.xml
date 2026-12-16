@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_tasks_recents">App recenti</string>
+    <string name="hypr_tasks_empty">Nessuna attività in esecuzione disponibile</string>
+    <string name="hypr_tasks_move">Sposta in un altro riquadro</string>
+    <string name="hypr_tasks_use">Apri invece in «%1$s»</string>
+    <string name="hypr_tasks_warning">Sostituire «%1$s» con «%2$s»? Le modifiche non salvate potrebbero andare perse.</string>
+    <string name="hypr_tasks_end">Chiudere «%1$s»? Le modifiche non salvate potrebbero andare perse.</string>
+    <string name="hypr_tasks_limit">Le tre finestre Android sono occupate. Prima chiudine una o riportala in Android.</string>
+    <string name="hypr_tasks_in_use">Questa attività è già aperta in un riquadro.</string>
+</resources>

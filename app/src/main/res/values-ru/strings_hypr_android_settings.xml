@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">продолжить</string>
     <string name="hypr_android_info">Экспериментальная функция. В режиме «авто» на Android 14 и новее приоритет у root, на более ранних версиях — у Shizuku. Защищённое содержимое может не отображаться.</string>
     <string name="hypr_android_display_hint">Масштаб задаёт разрешение отрисовки. Автоподбор плотности подгоняет интерфейс приложения под окно.</string>
-    <string name="hypr_android_warning">Окно Android-приложения закроется. Сначала сохраните изменения.</string>
+    <string name="hypr_android_warning">Все окна Android-приложений закроются. Сначала сохраните изменения.</string>
     <string name="hypr_android_root_hint">Проверьте доступ OML к root.</string>
     <string name="hypr_android_shizuku_hint">Запустите Shizuku и разрешите доступ для OML.</string>
     <string name="hypr_android_root">Root</string>

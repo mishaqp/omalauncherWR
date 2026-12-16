@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">続ける</string>
     <string name="hypr_android_info">試験的な機能です。自動モードでは Android 14 以降は root、それ以前は Shizuku を優先します。保護されたコンテンツは表示されない場合があります。</string>
     <string name="hypr_android_display_hint">スケールで描画解像度を設定します。密度を自動にするとウィンドウに合わせてアプリが調整されます。</string>
-    <string name="hypr_android_warning">Android ウィンドウが閉じます。先に変更を保存してください。</string>
+    <string name="hypr_android_warning">すべての Android ウィンドウが閉じます。先に変更を保存してください。</string>
     <string name="hypr_android_root_hint">OML の root 権限を確認してください。</string>
     <string name="hypr_android_shizuku_hint">Shizuku を起動し、OML にアクセスを許可してください。</string>
     <string name="hypr_android_root">Root</string>

@@ -12,7 +12,7 @@
     <string name="hypr_android_continue">ดำเนินการต่อ</string>
     <string name="hypr_android_info">ฟีเจอร์ทดลอง โหมดอัตโนมัติจะเลือกใช้สิทธิ์รูทก่อนใน Android 14 ขึ้นไป และเลือกใช้ Shizuku ก่อนในเวอร์ชันเก่า เนื้อหาที่มีการป้องกันอาจว่างเปล่า</string>
     <string name="hypr_android_display_hint">สเกลกำหนดความละเอียดในการแสดงผล การปรับความหนาแน่นอัตโนมัติจะปรับแอปให้พอดีกับหน้าต่าง</string>
-    <string name="hypr_android_warning">หน้าต่าง Android จะปิดลง โปรดบันทึกการเปลี่ยนแปลงก่อน</string>
+    <string name="hypr_android_warning">หน้าต่าง Android ทั้งหมดจะปิดลง โปรดบันทึกการเปลี่ยนแปลงก่อน</string>
     <string name="hypr_android_root_hint">ตรวจสอบสิทธิ์รูทของ OML</string>
     <string name="hypr_android_shizuku_hint">เริ่ม Shizuku และอนุญาตให้ OML เข้าถึง</string>
     <string name="hypr_android_root">Root</string>
