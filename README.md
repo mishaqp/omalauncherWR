@@ -70,6 +70,10 @@ arrangement. Master & Stack, Dwindle and Grid keep their existing defaults.
 WR.60 also includes upstream OWL fixes through `5f66f5da` for motion, compass
 and step readings, a smaller Canvas text cache and terminal font caching.
 
+See the Android 17 emulator screenshots of [the drop preview](art/wr60-preview.png),
+[three OWL windows](art/wr60-tiles.png), [the space reclaimed after closing a window](art/wr60-reflow.png)
+and [six tiles with three live Android apps](art/wr60-six.png).
+
 Install the signed ARM64 release over WR.59 to keep pages and presets.
 Save work in running apps before the update.
 
