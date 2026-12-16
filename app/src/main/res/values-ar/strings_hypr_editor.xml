@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">السمات</string>
+    <string name="hypr_editor_bar">الشريط</string>
+    <string name="hypr_editor_layout">التخطيط</string>
+    <string name="hypr_editor_grid">شبكة</string>
+    <string name="hypr_editor_styles">إعداداتي المسبقة</string>
+    <string name="hypr_editor_layouts">تخطيطاتي</string>
+    <string name="hypr_editor_name">الاسم</string>
+    <string name="hypr_editor_primary">التقسيم الأول</string>
+    <string name="hypr_editor_secondary">التقسيم الثاني</string>
+    <string name="hypr_editor_active">الإطار النشط</string>
+</resources>

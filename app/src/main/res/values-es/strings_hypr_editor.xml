@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">Temas</string>
+    <string name="hypr_editor_bar">Barra</string>
+    <string name="hypr_editor_layout">Diseño</string>
+    <string name="hypr_editor_grid">Cuadrícula</string>
+    <string name="hypr_editor_styles">Mis estilos</string>
+    <string name="hypr_editor_layouts">Mis diseños</string>
+    <string name="hypr_editor_name">Nombre</string>
+    <string name="hypr_editor_primary">Primera división</string>
+    <string name="hypr_editor_secondary">Segunda división</string>
+    <string name="hypr_editor_active">Borde activo</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">Теми</string>
+    <string name="hypr_editor_bar">Панель</string>
+    <string name="hypr_editor_layout">Розкладка</string>
+    <string name="hypr_editor_grid">Сітка</string>
+    <string name="hypr_editor_styles">Мої стилі</string>
+    <string name="hypr_editor_layouts">Мої розкладки</string>
+    <string name="hypr_editor_name">Назва</string>
+    <string name="hypr_editor_primary">Перший поділ</string>
+    <string name="hypr_editor_secondary">Другий поділ</string>
+    <string name="hypr_editor_active">Активна рамка</string>
+</resources>

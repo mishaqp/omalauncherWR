@@ -227,8 +227,8 @@ internal fun PagesScreen(
         val scene = pages.firstNotNullOfOrNull { engine.hyprLayout(it)?.takeIf { layout -> layout.id == id } }
         if (scene != null) {
             HyprStyleEditor(
-                style = scene.style,
-                onApply = { engine.saveHyprland(scene.copy(style = it)) },
+                scene = scene,
+                onApply = { engine.saveHyprland(it) },
                 close = { editing = null },
             )
         }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">Pencere süslemeleri</string>
+    <string name="hypr_controls_active">Etkin</string>
+    <string name="hypr_controls_inactive">Etkin değil</string>
+    <string name="hypr_controls_all">Tüm pencereler</string>
+    <string name="hypr_controls_padding">iç boşluk</string>
+    <string name="hypr_controls_gap">pencereler arası</string>
+    <string name="hypr_controls_title">Başlık çubuğu</string>
+    <string name="hypr_controls_name">simge ve ad</string>
+    <string name="hypr_controls_zoom">Büyütme düğmesi</string>
+    <string name="hypr_controls_hide">Gizleme düğmesi</string>
+    <string name="hypr_controls_floating">Yüzen</string>
+    <string name="hypr_controls_fixed">Sabit</string>
+    <string name="hypr_controls_top">Üstte</string>
+    <string name="hypr_controls_bottom">Altta</string>
+    <string name="hypr_controls_height">yükseklik</string>
+    <string name="hypr_controls_margin">kenar boşluğu</string>
+    <string name="hypr_controls_spacing">modül aralığı</string>
+    <string name="hypr_controls_modules">Modüller</string>
+    <string name="hypr_controls_workspaces">Çalışma alanları</string>
+    <string name="hypr_controls_numbers">Sayılar</string>
+    <string name="hypr_controls_dots">Noktalar</string>
+    <string name="hypr_controls_current">Yalnızca geçerli</string>
+    <string name="hypr_controls_menu_hint">Menü için iki parmağınızla dokunun veya %1$s yolunu açın.</string>
+</resources>

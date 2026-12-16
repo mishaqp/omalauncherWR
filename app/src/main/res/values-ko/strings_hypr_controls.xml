@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">창 꾸미기</string>
+    <string name="hypr_controls_active">활성 창</string>
+    <string name="hypr_controls_inactive">비활성 창</string>
+    <string name="hypr_controls_all">모든 창</string>
+    <string name="hypr_controls_padding">안쪽 여백</string>
+    <string name="hypr_controls_gap">창 사이 간격</string>
+    <string name="hypr_controls_title">제목 표시줄</string>
+    <string name="hypr_controls_name">아이콘과 이름</string>
+    <string name="hypr_controls_zoom">최대화 버튼</string>
+    <string name="hypr_controls_hide">숨기기 버튼</string>
+    <string name="hypr_controls_floating">플로팅</string>
+    <string name="hypr_controls_fixed">고정</string>
+    <string name="hypr_controls_top">위</string>
+    <string name="hypr_controls_bottom">아래</string>
+    <string name="hypr_controls_height">높이</string>
+    <string name="hypr_controls_margin">가장자리 여백</string>
+    <string name="hypr_controls_spacing">모듈 간격</string>
+    <string name="hypr_controls_modules">모듈</string>
+    <string name="hypr_controls_workspaces">작업 공간</string>
+    <string name="hypr_controls_numbers">숫자</string>
+    <string name="hypr_controls_dots">점</string>
+    <string name="hypr_controls_current">현재만</string>
+    <string name="hypr_controls_menu_hint">두 손가락으로 탭해 메뉴를 열거나 %1$s 항목으로 이동하세요.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">主題</string>
+    <string name="hypr_editor_bar">面板</string>
+    <string name="hypr_editor_layout">配置</string>
+    <string name="hypr_editor_grid">網格</string>
+    <string name="hypr_editor_styles">我的預設</string>
+    <string name="hypr_editor_layouts">我的配置</string>
+    <string name="hypr_editor_name">名稱</string>
+    <string name="hypr_editor_primary">第一個分割</string>
+    <string name="hypr_editor_secondary">第二個分割</string>
+    <string name="hypr_editor_active">作用中邊框</string>
+</resources>

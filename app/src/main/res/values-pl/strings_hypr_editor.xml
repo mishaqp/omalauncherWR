@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">Motywy</string>
+    <string name="hypr_editor_bar">Pasek</string>
+    <string name="hypr_editor_layout">Układ</string>
+    <string name="hypr_editor_grid">Siatka</string>
+    <string name="hypr_editor_styles">Moje style</string>
+    <string name="hypr_editor_layouts">Moje układy</string>
+    <string name="hypr_editor_name">Nazwa</string>
+    <string name="hypr_editor_primary">Pierwszy podział</string>
+    <string name="hypr_editor_secondary">Drugi podział</string>
+    <string name="hypr_editor_active">Aktywna ramka</string>
+</resources>

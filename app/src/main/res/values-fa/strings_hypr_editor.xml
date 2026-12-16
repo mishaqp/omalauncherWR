@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">پوسته‌ها</string>
+    <string name="hypr_editor_bar">نوار</string>
+    <string name="hypr_editor_layout">چیدمان</string>
+    <string name="hypr_editor_grid">شبکه</string>
+    <string name="hypr_editor_styles">سبک‌های من</string>
+    <string name="hypr_editor_layouts">چیدمان‌های من</string>
+    <string name="hypr_editor_name">نام</string>
+    <string name="hypr_editor_primary">تقسیم اول</string>
+    <string name="hypr_editor_secondary">تقسیم دوم</string>
+    <string name="hypr_editor_active">کادر فعال</string>
+</resources>

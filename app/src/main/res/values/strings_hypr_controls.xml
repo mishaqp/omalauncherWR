@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">Window decorations</string>
+    <string name="hypr_controls_active">Focused</string>
+    <string name="hypr_controls_inactive">Unfocused</string>
+    <string name="hypr_controls_all">All windows</string>
+    <string name="hypr_controls_padding">content padding</string>
+    <string name="hypr_controls_gap">between windows</string>
+    <string name="hypr_controls_title">Title bar</string>
+    <string name="hypr_controls_name">icon and name</string>
+    <string name="hypr_controls_zoom">Maximize button</string>
+    <string name="hypr_controls_hide">Hide button</string>
+    <string name="hypr_controls_floating">Floating</string>
+    <string name="hypr_controls_fixed">Docked</string>
+    <string name="hypr_controls_top">Top</string>
+    <string name="hypr_controls_bottom">Bottom</string>
+    <string name="hypr_controls_height">height</string>
+    <string name="hypr_controls_margin">margin</string>
+    <string name="hypr_controls_spacing">module spacing</string>
+    <string name="hypr_controls_modules">Modules</string>
+    <string name="hypr_controls_workspaces">Workspaces</string>
+    <string name="hypr_controls_numbers">Numbers</string>
+    <string name="hypr_controls_dots">Dots</string>
+    <string name="hypr_controls_current">Current only</string>
+    <string name="hypr_controls_menu_hint">Tap with two fingers for the menu, or open %1$s.</string>
+</resources>

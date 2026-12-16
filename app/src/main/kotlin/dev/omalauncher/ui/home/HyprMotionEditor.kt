@@ -9,8 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -22,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -98,21 +95,8 @@ internal fun MotionControls(motion: HyprMotion, accent: Color, change: (HyprMoti
     }
     MotionTitle(R.string.hypr_motion_effects)
     for (effect in MotionEffect.entries) {
-        val checked = effect in motion.effects
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("hypr_effect_$effect")
-                .toggleable(checked, role = Role.Switch) {
-                    change(motion.copy(effects = if (it) motion.effects + effect else motion.effects - effect), effect)
-                }.padding(vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(stringResource(effect.title), Modifier.weight(1f).padding(end = 10.dp), style = hyprLabel)
-            Box(
-                Modifier.size(40.dp, 23.dp).background(if (checked) accent else Color(0xff454c5a), CircleShape).padding(4.dp),
-                contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-            ) {
-                Spacer(Modifier.size(15.dp).background(if (checked) Color(0xff141820) else hyprLabel.color, CircleShape))
-            }
+        HyprToggle(effect.title, effect in motion.effects, accent, Modifier.testTag("hypr_effect_$effect")) {
+            change(motion.copy(effects = if (it) motion.effects + effect else motion.effects - effect), effect)
         }
     }
 }
@@ -172,13 +156,10 @@ internal fun MotionPreview(style: HyprStyle, sample: MotionEffect?, replay: Int,
     val symbols = remember {
         listOf(WindowIcon.Terminal, WindowIcon.Files, WindowIcon.Music).map { PathParser().parsePathString(it.path).toPath(Path()) }
     }
-    val gradient = remember(ink.accent) {
-        Brush.linearGradient(listOf(Color(0xff394668), Color(0xff191b27), lerp(Color(0xff191b27), ink.accent, .28f)))
-    }
     val play = stringResource(R.string.hypr_motion_replay)
     Box(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).height(if (short) 76.dp else 114.dp)
-            .clip(RoundedCornerShape(10.dp)).background(gradient).testTag("hypr_motion_preview")
+            .clip(RoundedCornerShape(10.dp)).background(Color(0xff282e38)).testTag("hypr_motion_preview")
             .semantics { contentDescription = play }.clickable(enabled = enabled, role = Role.Button, onClick = onPlay),
         contentAlignment = Alignment.CenterEnd,
     ) {
@@ -188,9 +169,9 @@ internal fun MotionPreview(style: HyprStyle, sample: MotionEffect?, replay: Int,
             val gap = (style.gap * .45f).dp.toPx().coerceAtMost(size.minDimension * .18f)
             val w = size.width
             val h = size.height
-            val surface = ink.surface.copy(alpha = style.opacity / 100f)
-            val border = (style.border * .7f).dp.toPx()
-            val rim = Stroke(width = border)
+            val surface = ink.surface
+            val activeWidth = (style.border * .7f).dp.toPx()
+            val inactiveWidth = (style.inactiveBorder * .7f).dp.toPx()
             val stroke = Stroke(width = 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val radius = CornerRadius((style.radius * .5f).dp.toPx())
             val opacity = p.coerceIn(0f, 1f)
@@ -199,8 +180,10 @@ internal fun MotionPreview(style: HyprStyle, sample: MotionEffect?, replay: Int,
                 if (width <= 0f || height <= 0f || alpha <= 0f) return
                 val at = Offset(x, y)
                 val rect = Size(width, height)
-                drawRoundRect(surface, at, rect, radius, alpha = alpha)
-                if (border > 0) drawRoundRect(lerp(ink.line, ink.accent, active), at, rect, radius, alpha = alpha, style = rim)
+                val panel = (style.inactiveOpacity + active * (style.opacity - style.inactiveOpacity)) / 100f
+                val border = inactiveWidth + active * (activeWidth - inactiveWidth)
+                if (style.decorated) drawRoundRect(surface, at, rect, radius, alpha = alpha * panel)
+                if (style.decorated && border > 0) drawRoundRect(lerp(ink.line, ink.accent, active), at, rect, radius, alpha = alpha, style = Stroke(border))
                 val side = minOf(22.dp.toPx(), rect.minDimension * .56f)
                 withTransform({
                     translate(x + (width - side) / 2f, y + (height - side) / 2f)

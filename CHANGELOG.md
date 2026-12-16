@@ -4,6 +4,15 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.53 (versionCode 186)
+
+- Preview and save per-page Hyprland styles, including five palettes, custom
+  RGB colors, active and inactive frames, spacing and optional window chrome.
+- Position the bar above or below the windows, float or dock it and reorder
+  modules. Switch pages using numbers or dots.
+- Switch between Master & Stack, Dwindle and Grid. Keep named arrangements
+  and styles separately, with undo, reset and cancel in the editor.
+
 ## 1.21.0-oml.52 (versionCode 185)
 
 - Animate Hyprland window visibility, layout, zoom, resize, focus and page

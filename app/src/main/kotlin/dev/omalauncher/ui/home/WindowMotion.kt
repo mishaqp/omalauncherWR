@@ -11,8 +11,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +31,7 @@ import kotlin.math.roundToInt
 
 internal fun layoutEffect(before: HyprLayout, after: HyprLayout) = when {
     before.zoom != after.zoom -> MotionEffect.Zoom
+    before.mode != after.mode -> MotionEffect.Layout
     before.order != after.order -> MotionEffect.Drag
     before.primary != after.primary || before.secondary != after.secondary -> MotionEffect.Resize
     else -> MotionEffect.Layout
@@ -41,7 +40,7 @@ internal fun layoutEffect(before: HyprLayout, after: HyprLayout) = when {
 @Composable
 internal fun rememberLayoutEffect(scene: HyprLayout): MotionEffect {
     val last = remember { arrayOf(scene) }
-    val effect = remember(scene.zoom, scene.hidden, scene.order, scene.primary, scene.secondary, scene.style.gap) {
+    val effect = remember(scene.zoom, scene.hidden, scene.order, scene.primary, scene.secondary, scene.mode, scene.style) {
         layoutEffect(last[0], scene)
     }
     SideEffect { last[0] = scene }
@@ -139,18 +138,29 @@ internal fun Modifier.windowRect(bounds: () -> Rect): Modifier {
 }
 
 internal fun Modifier.windowFrame(style: HyprStyle, ink: WindowInk, focus: State<Float>): Modifier {
-    if (style.border == 0) return this
+    if (!style.decorated) return this
     return drawWithCache {
-        val stroke = style.border.dp.toPx()
-        val radius = CornerRadius((style.radius.dp.toPx() - stroke / 2f).coerceAtLeast(0f))
-        val active = Brush.linearGradient(listOf(ink.accent, lerp(ink.accent, Color(0xff7188ff), .54f)))
-        val line = Stroke(stroke)
+        val active = Stroke(style.border.dp.toPx())
+        val inactive = Stroke(style.inactiveBorder.dp.toPx())
+        val radius = style.radius.dp.toPx()
         onDrawWithContent {
+            val t = focus.value.coerceIn(0f, 1f)
+            val alpha = (style.inactiveOpacity + (style.opacity - style.inactiveOpacity) * t) / 100f
+            if (alpha > 0f) drawRect(ink.surface, alpha = alpha)
             drawContent()
-            val strength = focus.value.coerceIn(0f, 1f)
-            if (size.minDimension > stroke) inset(stroke / 2f) {
-                if (strength < 1f) drawRoundRect(ink.line, cornerRadius = radius, style = line)
-                if (strength > 0f) drawRoundRect(active, cornerRadius = radius, style = line, alpha = strength)
+            val line = when {
+                t == 0f || inactive.width == active.width -> inactive
+                t == 1f -> active
+                else -> Stroke(inactive.width + (active.width - inactive.width) * t)
+            }
+            if (line.width > 0f && size.minDimension > line.width) inset(line.width / 2f) {
+                val corner = CornerRadius((radius - line.width / 2f).coerceAtLeast(0f))
+                val color = when (t) {
+                    0f -> ink.line
+                    1f -> ink.accent
+                    else -> lerp(ink.line, ink.accent, t)
+                }
+                drawRoundRect(color, cornerRadius = corner, style = line)
             }
         }
     }

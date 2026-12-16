@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">Tema</string>
+    <string name="hypr_editor_bar">Bilah</string>
+    <string name="hypr_editor_layout">Tata letak</string>
+    <string name="hypr_editor_grid">Kisi</string>
+    <string name="hypr_editor_styles">Prasetel saya</string>
+    <string name="hypr_editor_layouts">Tata letak saya</string>
+    <string name="hypr_editor_name">Nama</string>
+    <string name="hypr_editor_primary">Pemisah pertama</string>
+    <string name="hypr_editor_secondary">Pemisah kedua</string>
+    <string name="hypr_editor_active">Bingkai aktif</string>
+</resources>

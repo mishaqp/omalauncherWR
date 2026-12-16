@@ -11,22 +11,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -34,89 +38,119 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.omalauncher.R
-import dev.omalauncher.theme.Toml
+import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.keyStepped
-import dev.omalauncher.widgets.HyprMotion
-import dev.omalauncher.widgets.HyprStyle
-import dev.omalauncher.widgets.MotionEffect
+import dev.omalauncher.widgets.*
 import kotlin.math.roundToInt
 
-private val styleSaver = Saver<HyprStyle, String>(
-    save = { Toml.write(it.encode()) },
-    restore = { HyprStyle.decode(Toml.parse(it)) },
+private const val PRESETS = "hyprland.presets"
+private val editSaver = listSaver<HyprEdit, String>(
+    save = { it.draft.save() },
+    restore = { HyprEdit(HyprDraft.restore(it)) },
 )
-internal val hyprLabel = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, color = Color(0xffe6edf2))
-private val accents = listOf(0xff5ce4c9, 0xffc2ef85, 0xff82bfff, 0xffbc9bff, 0xffff91ad, 0xffffbf78).map { it.toInt() }
-private val surfaces = listOf(0xff12151b, 0xff040506, 0xff1a2522, 0xff141e30, 0xff241c32, 0xff322127).map { it.toInt() }
-private val outlines = listOf(0xff424a57, 0xff292f38, 0xff677880, 0xff385f5e, 0xff485c7d, 0xff625172).map { it.toInt() }
+internal val hyprLabel = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Color(0xffe6edf2))
+internal val faintInk = Color(0xffa4afbe)
+internal val editorLine = Color(0xff363d48)
+private val LocalEditor = staticCompositionLocalOf<HyprEdit?> { null }
+
+private enum class Section(@StringRes val title: Int, val path: String) {
+    Style(R.string.hypr_editor_themes, "M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7A1.8 1.8 0 0 1 15 14h3q3 0 3-3c0-4-4-8-9-8ZM7 12h.5M10 8h.5M15 8.5h.5"),
+    Windows(R.string.windows_name, "M3 4H21V20H3ZM3 9H21M6 6.5H7"),
+    Bar(R.string.hypr_editor_bar, "M3 4H21V10H3ZM3 14V20H21V14M6 7H8M16 7H18"),
+    Layout(R.string.hypr_editor_layout, WindowIcon.Grid.path),
+    Motion(R.string.hypr_motion_title, "M3 13H7L11 4L15 20L18 11H21"),
+}
 
 @Composable
-internal fun HyprStyleEditor(style: HyprStyle, onApply: (HyprStyle) -> Unit, close: () -> Unit) {
-    var draft by rememberSaveable(style, stateSaver = styleSaver) { mutableStateOf(style) }
-    var motionTab by rememberSaveable { mutableStateOf(false) }
+internal fun HyprStyleEditor(scene: HyprLayout, onApply: (HyprLayout) -> Unit, close: () -> Unit) {
+    val context = LocalContext.current
+    val storage = remember { LauncherData.prefs(context) }
+    val original = remember(scene.id) { HyprPresets.decode(storage.getString(PRESETS, null).orEmpty()) }
+    val edit = rememberSaveable(scene.id, saver = editSaver) { HyprEdit(HyprDraft(scene, original)) }
+    var tab by rememberSaveable { mutableStateOf(Section.Style) }
     var sample by remember { mutableStateOf<MotionEffect?>(null) }
     var replay by remember { mutableIntStateOf(0) }
-    val shape = RoundedCornerShape(16.dp)
-    val color = Color(draft.accent)
+    val shape = RoundedCornerShape(15.dp)
+    val page = edit.draft.scene
+    val style = page.style
+    val color = Color(style.accent).takeIf { it.luminance() > .25f } ?: Color(0xffe6edf2)
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
-        LauncherDirection {
-            BoxWithConstraints(
-                Modifier.padding(12.dp).widthIn(max = 410.dp).fillMaxWidth().clip(shape)
-                    .background(Color(0xff151820)).border(1.dp, Color(0xff39404e), shape)
-                    .testTag("hypr_appearance").padding(horizontal = 16.dp, vertical = 6.dp),
-            ) {
-                val short = maxHeight < 480.dp
-                val pin = !short || (motionTab && maxHeight >= 330.dp)
-                val preview: @Composable () -> Unit = {
-                    if (motionTab) MotionPreview(draft, sample, replay, short) {
-                        sample = sample?.takeIf(draft.motion::enabled)
-                        replay++
-                    } else StylePreview(draft)
-                }
-                Column {
-                    StyleTabs(motionTab, color) { motionTab = it }
-                    if (pin) preview()
-                    key(motionTab) {
-                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                            if (!pin) preview()
-                            if (motionTab) {
-                                MotionControls(draft.motion, color) { next, effect ->
-                                    draft = draft.copy(motion = next)
-                                    sample = effect
-                                    replay++
+        CompositionLocalProvider(LocalEditor provides edit) {
+            LauncherDirection {
+                BoxWithConstraints(
+                    Modifier.imePadding().padding(10.dp).widthIn(max = 440.dp).fillMaxWidth().clip(shape)
+                        .background(Color(0xff14171d)).border(1.dp, editorLine, shape)
+                        .testTag("hypr_appearance").padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    val short = maxHeight < 540.dp
+                    val pin = maxHeight >= 428.dp
+                    val preview: @Composable () -> Unit = {
+                        if (tab == Section.Motion) MotionPreview(style, sample, replay, short) {
+                            sample = sample?.takeIf(style.motion::enabled)
+                            replay++
+                        } else HyprPreview(page, short)
+                    }
+                    Column {
+                        EditorTabs(tab, color) { tab = it }
+                        if (pin) preview()
+                        key(tab) {
+                            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                                if (!pin) preview()
+                                when (tab) {
+                                    Section.Style -> ThemeControls(edit, color)
+                                    Section.Windows -> WindowControls(style, color, edit::style)
+                                    Section.Bar -> BarControls(style.bar, color) { edit.style(style.copy(bar = it)) }
+                                    Section.Layout -> LayoutControls(edit, color)
+                                    Section.Motion -> MotionControls(style.motion, color) { next, effect ->
+                                        edit.style(style.copy(motion = next))
+                                        sample = effect
+                                        replay++
+                                    }
                                 }
-                                StyleAction(R.string.style_reset, Modifier.fillMaxWidth().testTag("hypr_motion_reset")) {
-                                    draft = draft.copy(motion = HyprMotion())
-                                    sample = null
-                                    replay++
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+                        Spacer(Modifier.fillMaxWidth().height(1.dp).background(editorLine))
+                        Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            EditorIcon(R.string.editor_key_undo, "M9 5L3 11L9 17M3 11H14Q21 11 21 19",
+                                "hypr_undo", edit.canUndo, edit::undo)
+                            val reset = if (tab == Section.Motion) "hypr_motion_reset" else "hypr_reset"
+                            EditorIcon(R.string.style_reset, WindowIcon.Reset.path, reset, true) {
+                                when (tab) {
+                                    Section.Style -> {
+                                        val defaults = HyprStyle()
+                                        edit.style(style.copy(accent = defaults.accent, inactive = defaults.inactive, background = defaults.background))
+                                    }
+                                    Section.Windows -> edit.style(HyprStyle(
+                                        accent = style.accent, background = style.background, inactive = style.inactive,
+                                        bar = style.bar, motion = style.motion,
+                                    ))
+                                    Section.Bar -> edit.style(style.copy(bar = HyprBar()))
+                                    Section.Layout -> edit.layout(HyprLayout(page.id, page.enabled, style))
+                                    Section.Motion -> {
+                                        edit.style(style.copy(motion = HyprMotion()))
+                                        sample = null
+                                        replay++
+                                    }
                                 }
-                            } else {
-                                StyleColors(R.string.hypr_accent, draft.accent, accents) { draft = draft.copy(accent = it) }
-                                StyleColors(R.string.style_bars_background, draft.background, surfaces) { draft = draft.copy(background = it) }
-                                StyleColors(R.string.hypr_inactive, draft.inactive, outlines) { draft = draft.copy(inactive = it) }
-                                StyleSlider(R.string.style_border_width, draft.border, HyprStyle.borders, color) { draft = draft.copy(border = it) }
-                                StyleSlider(R.string.hypr_radius, draft.radius, HyprStyle.radii, color) { draft = draft.copy(radius = it) }
-                                StyleSlider(R.string.hypr_gap, draft.gap, HyprStyle.gaps, color) { draft = draft.copy(gap = it) }
-                                StyleSlider(R.string.hypr_opacity, draft.opacity, HyprStyle.opacities, color) { draft = draft.copy(opacity = it) }
-                                StyleAction(R.string.style_reset, Modifier.fillMaxWidth().testTag("hypr_reset")) { draft = HyprStyle(motion = draft.motion) }
+                            }
+                            StyleAction(R.string.files_cancel, Modifier.weight(1f).testTag("hypr_cancel"), action = close)
+                            StyleAction(R.string.editor_save, Modifier.weight(1.14f).testTag("hypr_save"), color) {
+                                val library = edit.draft.presets
+                                if (library != original) storage.edit().putString(PRESETS, library.encode()).apply()
+                                onApply(edit.draft.scene)
+                                close()
                             }
                         }
                     }
-                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color(0xff39404e)))
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StyleAction(R.string.files_cancel, Modifier.weight(1f).testTag("hypr_cancel"), action = close)
-                        StyleAction(R.string.editor_save, Modifier.weight(1f).testTag("hypr_save"), color) {
-                            onApply(draft)
-                            close()
-                        }
-                    }
                 }
             }
         }
@@ -124,28 +158,73 @@ internal fun HyprStyleEditor(style: HyprStyle, onApply: (HyprStyle) -> Unit, clo
 }
 
 @Composable
-private fun StyleTabs(motionTab: Boolean, accent: Color, select: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).selectableGroup().background(Color(0xff0e1118), RoundedCornerShape(10.dp)).padding(3.dp)) {
-        for (motion in listOf(false, true)) {
-            val current = motion == motionTab
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                    .background(if (current) accent.copy(alpha = .14f) else Color.Transparent)
-                    .testTag(if (motion) "hypr_tab_Motion" else "hypr_tab_Style")
-                    .selectable(current, role = Role.Tab) { select(motion) }.heightIn(min = 42.dp).padding(5.dp),
-                contentAlignment = Alignment.Center,
+private fun EditorTabs(tab: Section, accent: Color, select: (Section) -> Unit) {
+    Row(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 10.dp)) {
+        for (page in Section.entries) {
+            val current = page == tab
+            val label = stringResource(page.title)
+            val color = if (current) accent else faintInk
+            val size = if (current) Modifier.weight(1f) else Modifier.width(42.dp)
+            Column(
+                size.testTag("hypr_tab_$page").semantics { contentDescription = label }
+                    .selectable(current, role = Role.Tab) { select(page) },
             ) {
-                BasicText(
-                    stringResource(if (motion) R.string.hypr_motion_title else R.string.hypr_motion_style),
-                    style = hyprLabel.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, color = if (current) accent else hyprLabel.color),
-                )
+                Row(Modifier.fillMaxWidth().heightIn(min = 45.dp), Arrangement.Center, Alignment.CenterVertically) {
+                    EditorGlyph(page.path, color)
+                    if (current) BasicText(label, Modifier.padding(start = 7.dp).weight(1f, fill = false),
+                        style = hyprLabel.copy(color = color, fontWeight = FontWeight.Medium),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.fillMaxWidth().height(2.dp).background(if (current) accent else editorLine))
             }
         }
     }
 }
 
 @Composable
-private fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color? = null, action: () -> Unit) {
+private fun EditorGlyph(path: String, color: Color) {
+    val parsed = remember(path) { PathParser().parsePathString(path).toPath(Path()) }
+    Canvas(Modifier.size(20.dp)) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            drawPath(parsed, color, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+private fun EditorIcon(@StringRes title: Int, path: String, tag: String, enabled: Boolean, click: () -> Unit) {
+    val label = stringResource(title)
+    Box(
+        Modifier.size(42.dp, 46.dp).testTag(tag).semantics { contentDescription = label }
+            .clip(RoundedCornerShape(8.dp)).clickable(enabled, role = Role.Button, onClick = click),
+        contentAlignment = Alignment.Center,
+    ) { EditorGlyph(path, if (enabled) hyprLabel.color else Color(0xff535967)) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ChoiceRow(options: List<String>, selected: Int, accent: Color, tag: String, change: (Int) -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        options.forEachIndexed { index, text ->
+            val current = index == selected
+            val shape = RoundedCornerShape(7.dp)
+            Box(
+                Modifier.testTag(tag + index).selectable(current, role = Role.RadioButton) { change(index) }
+                    .padding(vertical = 4.dp).heightIn(min = 36.dp).clip(shape)
+                    .background(if (current) accent.copy(alpha = .1f) else Color.Transparent)
+                    .border(1.dp, if (current) accent else editorLine, shape)
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) { BasicText(text, style = hyprLabel.copy(color = if (current) accent else hyprLabel.color)) }
+        }
+    }
+}
+
+@Composable
+internal fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color? = null, action: () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(8.dp)).background(accent ?: Color.Transparent)
             .clickable(role = Role.Button, onClick = action).heightIn(min = 46.dp).padding(horizontal = 5.dp, vertical = 6.dp),
@@ -162,58 +241,6 @@ private fun StyleAction(@StringRes title: Int, modifier: Modifier, accent: Color
 }
 
 @Composable
-private fun StylePreview(style: HyprStyle) {
-    val gap = (style.gap * .6f).dp
-    val shape = RoundedCornerShape((style.radius * .6f).dp)
-    val focus = Color(style.accent)
-    val rim = Color(style.inactive)
-    val surface = Color(style.background).copy(alpha = style.opacity / 100f)
-    fun Modifier.tile(color: Color) = clip(shape).background(surface)
-        .then(if (style.border == 0) Modifier else Modifier.border(style.border.dp, color, shape))
-    LeftToRight {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).height(104.dp).clip(RoundedCornerShape(10.dp))
-                .background(Brush.linearGradient(listOf(Color(0xff394668), Color(0xff191b27), Color(0xff365853)))).padding(gap),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            Box(Modifier.weight(1.25f).fillMaxHeight().tile(focus), contentAlignment = Alignment.CenterStart) {
-                BasicText(">_", Modifier.padding(start = 16.dp), style = hyprLabel.copy(fontFamily = FontFamily.Monospace, color = focus))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                repeat(2) { Spacer(Modifier.fillMaxWidth().weight(1f).tile(rim)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StyleColors(@StringRes label: Int, selected: Int, choices: List<Int>, change: (Int) -> Unit) {
-    val title = stringResource(label)
-    BasicText(title, style = hyprLabel)
-    Row(Modifier.fillMaxWidth().selectableGroup()) {
-        for (argb in choices) {
-            val chosen = argb == selected
-            val hex = HyprStyle.hex(argb)
-            val color = Color(argb)
-            Box(
-                Modifier.weight(1f).height(46.dp).testTag("hypr_$hex")
-                    .semantics { contentDescription = "$title $hex" }
-                    .selectable(chosen, role = Role.RadioButton) { change(argb) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(32.dp).border(if (chosen) 2.dp else 1.dp, if (chosen) Color.White else Color(0xff68717e), CircleShape)
-                        .padding(if (chosen) 4.dp else 1.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (chosen) Spacer(Modifier.size(8.dp).background(if (color.luminance() > .2f) Color.Black else Color.White, CircleShape))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun StyleSlider(
     @StringRes label: Int,
     value: Int,
@@ -224,8 +251,9 @@ internal fun StyleSlider(
 ) {
     val title = stringResource(label)
     val current by rememberUpdatedState(change)
+    val edit = LocalEditor.current
     val suffix = when (label) {
-        R.string.hypr_opacity, R.string.hypr_motion_intensity -> "%"
+        R.string.hypr_opacity, R.string.hypr_motion_intensity, R.string.hypr_editor_primary, R.string.hypr_editor_secondary -> "%"
         R.string.hypr_motion_duration -> " " + stringResource(R.string.hypr_motion_ms)
         else -> " dp"
     }
@@ -249,7 +277,11 @@ internal fun StyleSlider(
                 true
             }.pointerInput(range) { detectTapGestures { update(it.x, size.width, 8.dp.toPx()) } }
                 .pointerInput(range) {
-                    detectHorizontalDragGestures { drag, _ ->
+                    detectHorizontalDragGestures(
+                        onDragStart = { edit?.drag(true) },
+                        onDragEnd = { edit?.drag(false) },
+                        onDragCancel = { edit?.drag(false) },
+                    ) { drag, _ ->
                         drag.consume()
                         update(drag.position.x, size.width, 8.dp.toPx())
                     }

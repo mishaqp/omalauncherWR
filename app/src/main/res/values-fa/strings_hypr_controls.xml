@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">تزئینات پنجره</string>
+    <string name="hypr_controls_active">فعال</string>
+    <string name="hypr_controls_inactive">غیرفعال</string>
+    <string name="hypr_controls_all">همهٔ پنجره‌ها</string>
+    <string name="hypr_controls_padding">فاصلهٔ داخلی</string>
+    <string name="hypr_controls_gap">بین پنجره‌ها</string>
+    <string name="hypr_controls_title">نوار عنوان</string>
+    <string name="hypr_controls_name">نماد و نام</string>
+    <string name="hypr_controls_zoom">دکمهٔ بزرگ‌نمایی</string>
+    <string name="hypr_controls_hide">دکمهٔ پنهان‌سازی</string>
+    <string name="hypr_controls_floating">شناور</string>
+    <string name="hypr_controls_fixed">ثابت</string>
+    <string name="hypr_controls_top">بالا</string>
+    <string name="hypr_controls_bottom">پایین</string>
+    <string name="hypr_controls_height">ارتفاع</string>
+    <string name="hypr_controls_margin">حاشیه</string>
+    <string name="hypr_controls_spacing">فاصلهٔ ماژول‌ها</string>
+    <string name="hypr_controls_modules">ماژول‌ها</string>
+    <string name="hypr_controls_workspaces">فضاهای کاری</string>
+    <string name="hypr_controls_numbers">شماره‌ها</string>
+    <string name="hypr_controls_dots">نقطه‌ها</string>
+    <string name="hypr_controls_current">فقط فضای فعلی</string>
+    <string name="hypr_controls_menu_hint">برای نمایش منو با دو انگشت ضربه بزنید یا %1$s را باز کنید.</string>
+</resources>

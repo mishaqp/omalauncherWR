@@ -1,7 +1,6 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -20,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -29,11 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.widgets.HyprStyle
 import dev.omalauncher.widgets.HyprWindow
+import dev.omalauncher.widgets.TitleMode
 
 internal data class WindowInk(
     val surface: Color = Color(0xff0e1012),
@@ -103,12 +103,20 @@ internal fun WindowTool(icon: WindowIcon, label: String, tag: String, action: ()
     ) { WindowGlyph(icon, color) }
 }
 
+internal fun windowHeaderHeight(mode: TitleMode, scale: Float) = when (mode) {
+    TitleMode.Hidden -> 0.dp
+    TitleMode.Icon -> 36.dp
+    TitleMode.Full -> maxOf(40f, 20f * scale + 12f).dp
+}
+
 @Composable
 internal fun WindowHeader(
     kind: HyprWindow,
     focused: Boolean,
     zoomed: Boolean,
-    wide: Boolean,
+    style: HyprStyle,
+    height: Dp,
+    width: Float,
     canZoom: Boolean,
     onZoom: () -> Unit,
     onHide: () -> Unit,
@@ -116,34 +124,36 @@ internal fun WindowHeader(
     modifier: Modifier,
 ) {
     val ink = LocalWindowInk.current
-    val scale = LocalDensity.current.fontScale
-    val height = maxOf(40f, 20f * scale + 12f).dp
+    val wide = width >= 216f
+    val iconOnly = style.title == TitleMode.Icon
+    val expand = style.zoomButton && canZoom && (wide || !style.closeButton || iconOnly && width >= 116f)
     val title = stringResource(kind.title)
     val zoom = stringResource(if (zoomed) R.string.window_restore else R.string.window_max)
     val more = stringResource(R.string.window_bar_menu)
     Row(
-        Modifier.fillMaxWidth().height(height).background(if (focused) ink.accent.copy(alpha = .055f) else ink.text.copy(alpha = .016f)).drawBehind {
-            drawLine(ink.text.copy(alpha = .11f), Offset(0f,size.height), Offset(size.width,size.height), 1.dp.toPx())
+        Modifier.fillMaxWidth().height(height).drawBehind {
+            drawLine(ink.text.copy(alpha = .11f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }, verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f).fillMaxHeight().testTag("window_title_$kind")
                 .then(modifier)
+                .then(if (iconOnly) Modifier.semantics { contentDescription = title } else Modifier)
                 .combinedClickable(role = Role.Button, onClickLabel = if (canZoom) zoom else more,
                     onLongClickLabel = more, onLongClick = menu, onClick = if (canZoom) onZoom else menu)
                 .padding(start = if (wide) 12.dp else 9.dp, end = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            WindowGlyph(kind.icon, if (focused) ink.accent else lerp(ink.text,ink.muted,.4f))
-            BasicText(
+            WindowGlyph(kind.icon, if (focused) ink.accent else lerp(ink.text, ink.muted, .4f))
+            if (!iconOnly) BasicText(
                 title, style = TextStyle(
                     color = ink.text, fontSize = 13.sp, letterSpacing = (-.2).sp,
-                    fontFamily = if (kind == HyprWindow.Terminal) FontFamily.Monospace else FontFamily.SansSerif,
+                    fontFamily = FontFamily.Monospace,
                 ), maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (wide && canZoom) WindowTool(if (zoomed) WindowIcon.Restore else WindowIcon.Expand, zoom, "window_zoom_$kind", onZoom)
-        WindowTool(WindowIcon.Close, stringResource(R.string.window_hide) + " · " + title, "window_close_$kind", onHide)
+        if (expand) WindowTool(if (zoomed) WindowIcon.Restore else WindowIcon.Expand, zoom, "window_zoom_$kind", onZoom)
+        if (style.closeButton) WindowTool(WindowIcon.Close, stringResource(R.string.window_hide) + " · " + title, "window_close_$kind", onHide)
     }
 }

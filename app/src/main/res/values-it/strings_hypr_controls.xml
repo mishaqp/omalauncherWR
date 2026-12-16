@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">Decorazioni delle finestre</string>
+    <string name="hypr_controls_active">Attiva</string>
+    <string name="hypr_controls_inactive">Inattiva</string>
+    <string name="hypr_controls_all">Tutte le finestre</string>
+    <string name="hypr_controls_padding">spazio interno</string>
+    <string name="hypr_controls_gap">tra le finestre</string>
+    <string name="hypr_controls_title">Barra del titolo</string>
+    <string name="hypr_controls_name">icona e nome</string>
+    <string name="hypr_controls_zoom">Pulsante Ingrandisci</string>
+    <string name="hypr_controls_hide">Pulsante Nascondi</string>
+    <string name="hypr_controls_floating">Mobile</string>
+    <string name="hypr_controls_fixed">Ancorata</string>
+    <string name="hypr_controls_top">In alto</string>
+    <string name="hypr_controls_bottom">In basso</string>
+    <string name="hypr_controls_height">altezza</string>
+    <string name="hypr_controls_margin">margine</string>
+    <string name="hypr_controls_spacing">tra i moduli</string>
+    <string name="hypr_controls_modules">Moduli</string>
+    <string name="hypr_controls_workspaces">Spazi di lavoro</string>
+    <string name="hypr_controls_numbers">Numeri</string>
+    <string name="hypr_controls_dots">Punti</string>
+    <string name="hypr_controls_current">Solo quello attuale</string>
+    <string name="hypr_controls_menu_hint">Tocca con due dita per il menu oppure apri %1$s.</string>
+</resources>

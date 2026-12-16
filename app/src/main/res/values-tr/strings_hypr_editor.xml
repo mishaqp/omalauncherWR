@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_editor_themes">Temalar</string>
+    <string name="hypr_editor_bar">Çubuk</string>
+    <string name="hypr_editor_layout">Düzen</string>
+    <string name="hypr_editor_grid">Izgara</string>
+    <string name="hypr_editor_styles">Ön ayarlarım</string>
+    <string name="hypr_editor_layouts">Düzenlerim</string>
+    <string name="hypr_editor_name">Ad</string>
+    <string name="hypr_editor_primary">İlk bölme</string>
+    <string name="hypr_editor_secondary">İkinci bölme</string>
+    <string name="hypr_editor_active">Etkin kenarlık</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">Dekoracje okien</string>
+    <string name="hypr_controls_active">Aktywne</string>
+    <string name="hypr_controls_inactive">Nieaktywne</string>
+    <string name="hypr_controls_all">Wszystkie okna</string>
+    <string name="hypr_controls_padding">odstęp wewnętrzny</string>
+    <string name="hypr_controls_gap">między oknami</string>
+    <string name="hypr_controls_title">Pasek tytułu</string>
+    <string name="hypr_controls_name">ikona i nazwa</string>
+    <string name="hypr_controls_zoom">Przycisk maksymalizacji</string>
+    <string name="hypr_controls_hide">Przycisk ukrywania</string>
+    <string name="hypr_controls_floating">Pływający</string>
+    <string name="hypr_controls_fixed">Zadokowany</string>
+    <string name="hypr_controls_top">U góry</string>
+    <string name="hypr_controls_bottom">U dołu</string>
+    <string name="hypr_controls_height">wysokość</string>
+    <string name="hypr_controls_margin">margines</string>
+    <string name="hypr_controls_spacing">odstęp między modułami</string>
+    <string name="hypr_controls_modules">Moduły</string>
+    <string name="hypr_controls_workspaces">Pulpity</string>
+    <string name="hypr_controls_numbers">Numery</string>
+    <string name="hypr_controls_dots">Kropki</string>
+    <string name="hypr_controls_current">Tylko bieżący</string>
+    <string name="hypr_controls_menu_hint">Dotknij dwoma palcami, aby wyświetlić menu, lub otwórz %1$s.</string>
+</resources>

@@ -141,6 +141,37 @@ a device with a release build before changing one.
   stream and post data run away from UI work. Deliver updates in order and
   propagate cancellation when the widget stops.
 
+## Hyprland page settings
+
+Open **Pages → Window appearance** or tap the sliders on the Hyprland bar.
+The five sections cover palettes, windows, the bar, layout and motion.
+The preview uses the same split planner as the desktop. An editor holds a
+draft until Save. Undo rewinds one edit, including a whole slider drag. Reset
+applies to the selected section. Cancel discards page and library edits.
+
+- Choose a palette or enter six hexadecimal digits for each color. Active
+  and inactive frames have independent widths and opacity. Hide titles,
+  individual buttons or the entire decoration. If the bar menu is hidden,
+  tap with two fingers to bring up the window menu.
+- Set the bar edge, floating or pinned shape, height, opacity, margin and
+  spacing. Reorder modules with the arrows and disable unused ones. The
+  workspace module shows numbers, dots or the current page and page count.
+- Master & Stack keeps the WR.52 geometry. Dwindle splits the remaining
+  area recursively according to the screen shape. Grid gives the last
+  unpaired window a full row or column. The planner clamps the two split
+  ratios to the space available and falls back to one window on small screens.
+- In Themes or Layout enter a name, tap **+**, then Save. A named style
+  includes window, bar and motion settings. A named layout includes the
+  tiling mode, ratios, window order, visibility, focus and maximization.
+  Applying one preserves the destination page ID and its Linux sessions.
+
+The home layout and its existing cache carry the per-page values. Older
+pages inherit their outer gap from the old gap, inactive frame width from
+the border, and both inactive and bar opacity from window opacity. The
+named library lives in the launcher preferences under `hyprland.presets`.
+All controls work on Android launcher pages. The Wayland compositor and
+Linux configuration files remain independent.
+
 ## Hyprland window motion
 
 Open **Pages → Hyprland → Window appearance → Animations**. Each page has

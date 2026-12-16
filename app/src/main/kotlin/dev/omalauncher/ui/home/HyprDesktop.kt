@@ -32,8 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -42,13 +42,14 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.ui.ExtraKeysHeight
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
+import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import kotlin.math.abs
 
 private val noMotion = HyprMotion(MotionProfile.Off)
 
-private enum class WindowPanel { Menu, Add, Style }
+internal enum class WindowPanel { Menu, Add, Style }
 
 @Composable
 internal fun HyprDesktop(
@@ -95,26 +96,50 @@ internal fun HyprDesktop(
         }
     }
     BackHandler(enabled = available && scene.zoom != null && !typing) { update(scene.copy(zoom = null)) }
-    val gap = if (tight) 2.dp else scene.style.gap.dp
-    val motion = if (reducedMotion() || !active || typing) noMotion else scene.style.motion
+    val style = scene.style
+    val gap = if (tight) 2.dp else style.outerGap.dp
+    val bar = style.bar
+    val showBar = !tight && scene.hasWindowBar()
+    val margin = bar.margin.dp + if (bar.floating) gap else 0.dp
+    val motion = if (reducedMotion() || !active || typing) noMotion else style.motion
+    val fallback = !showBar || BarModule.Menu in bar.hidden
     CompositionLocalProvider(LocalWindowInk provides ink) {
-        Box(Modifier.fillMaxSize().testTag("window_desktop_$id").windowInsetsPadding(insets)) {
-            Column(Modifier.fillMaxSize().padding(bottom = keys + bottom).padding(gap)) {
-                if (!tight) {
-                    LauncherDirection { WindowBar(state, scene, ::open, ::update) }
-                    Spacer(Modifier.height(gap))
+        Box(
+            Modifier.fillMaxSize().testTag("window_desktop_$id").windowInsetsPadding(insets)
+                .windowMenuGesture(available && fallback) { open(WindowPanel.Menu) },
+        ) {
+            val panelBar: @Composable () -> Unit = {
+                LauncherDirection {
+                    Box(
+                        Modifier.padding(
+                            start = margin, end = margin,
+                            top = if (bar.bottom) 0.dp else margin,
+                            bottom = if (bar.bottom) margin else 0.dp,
+                        ),
+                    ) {
+                        WindowBar(runtime, state, scene, ::open, ::update)
+                    }
                 }
-                LeftToRight {
-                    WindowTiles(runtime, state, scene, active, available, ime > 0, tight, motion, ::open, ::update)
+            }
+            Column(Modifier.fillMaxSize().padding(bottom = keys + bottom)) {
+                if (showBar && !bar.bottom) panelBar()
+                Box(Modifier.weight(1f).fillMaxWidth().padding(gap)) {
+                    LeftToRight {
+                        WindowTiles(runtime, state, scene, active, available, ime > 0, tight, motion, ::open, ::update)
+                    }
                 }
+                if (showBar && bar.bottom) panelBar()
             }
             if (active && menu) {
                 DisposableEffect(id) { onDispose { panel = WindowPanel.Menu } }
                 if (panel == WindowPanel.Style) {
-                    HyprStyleEditor(scene.style, { update(scene.copy(style = it)) }) { state.windowMenuId = null }
+                    HyprStyleEditor(scene, ::update) { state.windowMenuId = null }
                 } else {
-                    Box(Modifier.fillMaxSize().ownsWindowGesture(state, modal = true) {}, contentAlignment = Alignment.TopCenter) {
-                        WindowMenu(runtime, state, id, scene, ::update, panel == WindowPanel.Add)
+                    Box(
+                        Modifier.fillMaxSize().ownsWindowGesture(state, modal = true) {},
+                        contentAlignment = if (bar.bottom) Alignment.BottomCenter else Alignment.TopCenter,
+                    ) {
+                        WindowMenu(runtime, state, id, scene, ::update, panel == WindowPanel.Add) { panel = WindowPanel.Style }
                     }
                 }
             }
@@ -123,43 +148,33 @@ internal fun HyprDesktop(
 }
 
 @Composable
-private fun WindowBar(state: LauncherState, scene: HyprLayout, open: (WindowPanel) -> Unit, save: (HyprLayout) -> Unit) {
-    val ink = LocalWindowInk.current
-    val shape = RoundedCornerShape(scene.style.radius.coerceAtMost(18).dp)
-    val menu = stringResource(R.string.window_bar_menu)
-    Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(shape).background(ink.surface.copy(alpha = scene.style.opacity / 100f))
-            .ownsWindowGesture(state) {}.padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier.weight(1f).fillMaxHeight().testTag("window_bar_menu").semantics { contentDescription = menu }
-                .clickable(role = Role.Button) { open(WindowPanel.Menu) }.padding(start = 9.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WindowGlyph(WindowIcon.Grid, ink.accent, Modifier.size(19.dp))
-            BasicText(stringResource(R.string.hyprland_title), style = TextStyle(
-                fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 14.sp,
-            ), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        for (kind in scene.visible) {
-            val label = stringResource(kind.title)
-            val chosen = kind == scene.focus
-            Box(
-                Modifier.width(40.dp).fillMaxHeight().testTag("window_tab_$kind")
-                    .semantics { contentDescription = label; selected = chosen }.clickable(role = Role.Tab) { save(scene.show(kind)) },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (chosen) Spacer(Modifier.size(35.dp, 32.dp).background(ink.accent.copy(alpha = .14f), RoundedCornerShape(9.dp)))
-                WindowGlyph(kind.icon, if (chosen) ink.accent else ink.muted)
+private fun Modifier.windowMenuGesture(enabled: Boolean, open: () -> Unit): Modifier {
+    if (!enabled) return this
+    val show by rememberUpdatedState(open)
+    val description = stringResource(R.string.window_bar_menu)
+    return semantics { customActions = listOf(CustomAccessibilityAction(description) { show(); true }) }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var second: Offset? = null
+                while (true) {
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    if (changes.size > 2) break
+                    for (touch in changes) {
+                        val start = if (touch.id == down.id) down.position else second ?: touch.position.also { second = it }
+                        if (touch.uptimeMillis - down.uptimeMillis > viewConfiguration.doubleTapTimeoutMillis ||
+                            (touch.position - start).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
+                    }
+                    if (changes.any { !it.pressed }) {
+                        if (second != null) {
+                            changes.forEach { it.consume() }
+                            show()
+                        }
+                        break
+                    }
+                }
             }
         }
-        if (scene.hidden.isNotEmpty()) {
-            WindowTool(WindowIcon.Add, stringResource(R.string.window_add), "window_add") { open(WindowPanel.Add) }
-        }
-        Spacer(Modifier.width(1.dp).height(18.dp).background(ink.line))
-        WindowTool(WindowIcon.Settings, stringResource(R.string.hypr_appearance), "window_style") { open(WindowPanel.Style) }
-    }
 }
 
 private class WindowDrag(val kind: HyprWindow, private val tile: Rect, private val grab: Offset) {
@@ -205,7 +220,9 @@ private fun WindowTiles(
     val ink = LocalWindowInk.current
     val density = LocalDensity.current
     val style = scene.style
-    val shape = RoundedCornerShape(style.radius.dp)
+    val shape = RoundedCornerShape(if (style.decorated) style.radius.dp else 0.dp)
+    val border = if (style.decorated) maxOf(style.border, style.inactiveBorder).dp else 0.dp
+    val padding = if (style.decorated) style.padding.dp else 0.dp
     val effect = rememberLayoutEffect(scene)
     val interaction = remember(id) { TileInteraction() }
     BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
@@ -268,19 +285,21 @@ private fun WindowTiles(
                             alpha = visibility * (1f - .11f * rise)
                             clip = true
                         }.testTag("window_$kind")
-                        .background(ink.surface.copy(alpha = style.opacity / 100f)).windowFrame(style, ink, focus)
+                        .windowFrame(style, ink, focus)
                         .then(if (showing) Modifier.ownsWindowGesture(state) { if (!focused && available) save(scene.show(kind)) }
                         else Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                             }
                         })
-                        .padding(style.border.dp),
+                        .padding(border),
                 ) {
                     LauncherDirection {
                         Column {
-                            val header = !tight || tile.height >= 115f * density.density
-                            if (header) {
+                            val header = if (style.decorated && (!tight || tile.height >= 115f * density.density)) {
+                                windowHeaderHeight(style.title, density.fontScale)
+                            } else 0.dp
+                            if (header > 0.dp) {
                                 val move = if (!available || !showing || plan.tiles.size == 1) Modifier else Modifier.dragWindow(
                                     interaction, kind, frame,
                                     end = { position ->
@@ -290,16 +309,16 @@ private fun WindowTiles(
                                     },
                                 )
                                 WindowHeader(
-                                    kind, focused, zoomed, tile.width / density.density >= 258f,
-                                    scene.visible.size > 1 || zoomed,
+                                    kind, focused, zoomed, style, header,
+                                    tile.width / density.density - 2f * border.value, scene.visible.size > 1 || zoomed,
                                     onZoom = { save(scene.toggle(kind)) },
                                     onHide = { save(scene.hide(kind)) },
                                     menu = { open(WindowPanel.Menu) },
                                     modifier = move,
                                 )
                             }
-                            val content = Modifier.fillMaxSize().clip(RectangleShape)
-                                .stableContent(tile, style.border, header, kind == HyprWindow.Music)
+                            val content = Modifier.fillMaxSize().padding(padding).clip(RectangleShape)
+                                .stableContent(tile, border, padding, header, kind == HyprWindow.Music)
                             val selected = showing && focused && state.windowMenuId == null
                             when (kind) {
                                 HyprWindow.Terminal -> HyprTerminal(runtime, state, id, active, selected, content)
@@ -311,8 +330,8 @@ private fun WindowTiles(
                 }
             }
         }
-        for ((index, handle) in plan.handles.withIndex()) key(handle.primary) {
-            WindowDivider(state, handle, interaction, index, motion, effect, change = { ratio, end ->
+        for ((index, handle) in plan.handles.withIndex()) key(handle.primary, handle.horizontal) {
+            WindowDivider(state, handle, interaction, index, motion, effect, style.decorated, change = { ratio, end ->
                 val next = if (handle.primary) scene.copy(primary = ratio) else scene.copy(secondary = ratio)
                 if (end) {
                     interaction.finishResize()
@@ -336,12 +355,11 @@ private fun WindowTiles(
     }
 }
 
-private fun Modifier.stableContent(tile: WindowBox, border: Int, header: Boolean, center: Boolean) =
+private fun Modifier.stableContent(tile: WindowBox, border: Dp, padding: Dp, header: Dp, center: Boolean) =
     layout { measurable, constraints ->
-        val padding = 2 * border.dp.roundToPx()
-        val title = if (header) maxOf(40f, 20f * fontScale + 12f).dp.roundToPx() else 0
-        val width = (tile.width - padding).coerceAtLeast(1)
-        val height = (tile.height - padding - title).coerceAtLeast(1)
+        val inset = 2 * (border.roundToPx() + padding.roundToPx())
+        val width = (tile.width - inset).coerceAtLeast(1)
+        val height = (tile.height - inset - header.roundToPx()).coerceAtLeast(1)
         val child = measurable.measure(Constraints.fixed(width, height))
         layout(constraints.maxWidth, constraints.maxHeight) {
             val x = if (center) (constraints.maxWidth - width) / 2 else 0
@@ -393,7 +411,7 @@ private fun Modifier.dragWindow(
 }
 
 @Composable
-private fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = false, focus: () -> Unit): Modifier {
+internal fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = false, focus: () -> Unit): Modifier {
     val onTap by rememberUpdatedState(focus)
     return pointerInput(state, modal) {
         awaitEachGesture {
@@ -425,6 +443,7 @@ private fun WindowDivider(
     index: Int,
     motion: HyprMotion,
     effect: MotionEffect,
+    decorated: Boolean,
     change: (Float, Boolean) -> Unit,
 ) {
     val current by rememberUpdatedState(handle)
@@ -487,7 +506,7 @@ private fun WindowDivider(
     ) {
         val ink = LocalWindowInk.current
         val strength = motion.amount(MotionEffect.Resize)
-        Spacer(grip.graphicsLayer {
+        if (decorated || held) Spacer(grip.graphicsLayer {
             val grow = press.value * strength
             scaleX = 1f + grow * if (horizontal) .30f else .80f
             scaleY = 1f + grow * if (horizontal) .80f else .30f

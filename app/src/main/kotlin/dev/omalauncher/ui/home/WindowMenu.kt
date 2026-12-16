@@ -29,8 +29,10 @@ import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.settings.SettingsPage
-import dev.omalauncher.widgets.HyprWindow
+import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
+import dev.omalauncher.widgets.HyprWindow
+import dev.omalauncher.widgets.TitleMode
 
 @Composable
 internal fun WindowMenu(
@@ -40,6 +42,7 @@ internal fun WindowMenu(
     scene: HyprLayout,
     save: (HyprLayout) -> Unit,
     adding: Boolean,
+    appearance: () -> Unit,
 ) {
     var swapping by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf(false) }
@@ -70,7 +73,7 @@ internal fun WindowMenu(
         ) {
             Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(title, Modifier.padding(start = 6.dp).weight(1f),
-                    style = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, color = ink.text))
+                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, color = ink.text))
                 WindowTool(WindowIcon.Close, stringResource(R.string.link_close), "window_menu_close", ::close)
             }
             key(swapping, ending) {
@@ -78,7 +81,7 @@ internal fun WindowMenu(
                     when {
                         ending -> {
                             BasicText(stringResource(R.string.window_confirm_end), Modifier.padding(8.dp),
-                                style = TextStyle(fontFamily = FontFamily.SansSerif, color = ink.text, fontSize = 15.sp))
+                                style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 15.sp))
                             WindowMenuItem(WindowIcon.Close, R.string.window_end, "window_end_confirm", danger = true) {
                                 runtime.windowSessions.end(id)
                                 close()
@@ -111,6 +114,15 @@ internal fun WindowMenu(
                                     if (zoomed) R.string.window_restore else R.string.window_max, "window_toggle") { apply(scene.toggle(focused)) }
                                 WindowMenuItem(WindowIcon.Swap, R.string.window_swap, "window_swap") { swapping = true }
                             }
+                            val style = scene.style
+                            if (focused != null && (!style.decorated || style.title == TitleMode.Hidden || !style.closeButton)) {
+                                WindowMenuItem(WindowIcon.Close, R.string.window_hide, "window_hide", stringResource(focused.title)) {
+                                    apply(scene.hide(focused))
+                                }
+                            }
+                            if (BarModule.Settings in style.bar.hidden) {
+                                WindowMenuItem(WindowIcon.Settings, R.string.hypr_appearance, "window_menu_style", action = appearance)
+                            }
                             WindowMenuItem(WindowIcon.Reset, R.string.window_reset, "window_reset") {
                                 val defaults = HyprLayout(id)
                                 apply(scene.copy(primary = defaults.primary, secondary = defaults.secondary, zoom = null))
@@ -142,7 +154,7 @@ private fun WindowMenuItem(
 ) {
     val ink = LocalWindowInk.current
     val color = when { danger -> Palette.red; selected -> ink.accent; else -> ink.text }
-    val style = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, color = color)
+    val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = color)
     Spacer(Modifier.height(1.dp).fillMaxWidth().background(ink.text.copy(alpha = .08f)))
     Row(Modifier.testTag(tag).fillMaxWidth().clickable(role = Role.Button, onClick = action)
         .heightIn(min = 45.dp).padding(horizontal = 6.dp, vertical = 7.dp),

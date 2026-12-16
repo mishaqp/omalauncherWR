@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">Оформлення вікон</string>
+    <string name="hypr_controls_active">Активне</string>
+    <string name="hypr_controls_inactive">Неактивне</string>
+    <string name="hypr_controls_all">Усі вікна</string>
+    <string name="hypr_controls_padding">усередині вікон</string>
+    <string name="hypr_controls_gap">між вікнами</string>
+    <string name="hypr_controls_title">Заголовок</string>
+    <string name="hypr_controls_name">значок і назва</string>
+    <string name="hypr_controls_zoom">Кнопка розгортання</string>
+    <string name="hypr_controls_hide">Кнопка приховування</string>
+    <string name="hypr_controls_floating">Плаваюча</string>
+    <string name="hypr_controls_fixed">Закріплена</string>
+    <string name="hypr_controls_top">Згори</string>
+    <string name="hypr_controls_bottom">Знизу</string>
+    <string name="hypr_controls_height">висота</string>
+    <string name="hypr_controls_margin">відступ від краю</string>
+    <string name="hypr_controls_spacing">між модулями</string>
+    <string name="hypr_controls_modules">Модулі</string>
+    <string name="hypr_controls_workspaces">Робочі столи</string>
+    <string name="hypr_controls_numbers">Номери</string>
+    <string name="hypr_controls_dots">Крапки</string>
+    <string name="hypr_controls_current">Лише поточний</string>
+    <string name="hypr_controls_menu_hint">Торкніться екрана двома пальцями для виклику меню або відкрийте %1$s.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_controls_decorated">زخارف النوافذ</string>
+    <string name="hypr_controls_active">نشطة</string>
+    <string name="hypr_controls_inactive">غير نشطة</string>
+    <string name="hypr_controls_all">كل النوافذ</string>
+    <string name="hypr_controls_padding">المسافة الداخلية</string>
+    <string name="hypr_controls_gap">بين النوافذ</string>
+    <string name="hypr_controls_title">شريط العنوان</string>
+    <string name="hypr_controls_name">الأيقونة والاسم</string>
+    <string name="hypr_controls_zoom">زر التكبير</string>
+    <string name="hypr_controls_hide">زر الإخفاء</string>
+    <string name="hypr_controls_floating">عائم</string>
+    <string name="hypr_controls_fixed">مثبّت</string>
+    <string name="hypr_controls_top">أعلى</string>
+    <string name="hypr_controls_bottom">أسفل</string>
+    <string name="hypr_controls_height">الارتفاع</string>
+    <string name="hypr_controls_margin">الهامش</string>
+    <string name="hypr_controls_spacing">بين الوحدات</string>
+    <string name="hypr_controls_modules">الوحدات</string>
+    <string name="hypr_controls_workspaces">مساحات العمل</string>
+    <string name="hypr_controls_numbers">أرقام</string>
+    <string name="hypr_controls_dots">نقاط</string>
+    <string name="hypr_controls_current">الحالية فقط</string>
+    <string name="hypr_controls_menu_hint">انقر بإصبعين لعرض القائمة أو افتح %1$s.</string>
+</resources>
