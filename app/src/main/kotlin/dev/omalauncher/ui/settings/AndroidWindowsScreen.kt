@@ -24,6 +24,7 @@ import dev.omalauncher.androidwindow.AndroidMethod
 import dev.omalauncher.androidwindow.AndroidStatus
 import dev.omalauncher.androidwindow.AndroidWindowSettings
 import dev.omalauncher.androidwindow.AndroidWindows
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.*
 
 @StringRes

@@ -79,25 +79,27 @@ import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.launchFlags
 import dev.omalauncher.apps.OfferedShortcut
 import dev.omalauncher.apps.toneOfIconAt32px
-import dev.omalauncher.ui.home.AppHandlers
-import dev.omalauncher.ui.home.ShortcutMenu
-import dev.omalauncher.ui.home.initials
-import dev.omalauncher.ui.home.AppHit
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.act
-import dev.omalauncher.ui.home.actionWords
-import dev.omalauncher.ui.home.linuxHits
-import dev.omalauncher.ui.home.kind
-import dev.omalauncher.ui.home.profileKind
-import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.settings.SettingsPage
-import dev.omalauncher.ui.home.allApps
-import dev.omalauncher.ui.home.appIconOf
-import dev.omalauncher.ui.home.open
-import dev.omalauncher.ui.home.recentApps
+import dev.omalauncher.apps.AppHandlers
+import dev.omalauncher.apps.ShortcutMenu
+import dev.omalauncher.apps.initials
+import dev.omalauncher.apps.AppHit
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.apps.act
+import dev.omalauncher.apps.actionWords
+import dev.omalauncher.apps.linuxHits
+import dev.omalauncher.apps.kind
+import dev.omalauncher.apps.profileKind
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.SettingsPage
+import dev.omalauncher.apps.allApps
+import dev.omalauncher.apps.appIconOf
+import dev.omalauncher.apps.open
+import dev.omalauncher.apps.recentApps
 import dev.omalauncher.widgets.runtime.battery
 import dev.omalauncher.widgets.runtime.AirPods
+import dev.omalauncher.widgets.runtime.Acceleration
 import dev.omalauncher.widgets.runtime.Alarm
+import dev.omalauncher.widgets.runtime.Compass
 import dev.omalauncher.widgets.runtime.Media
 import dev.omalauncher.widgets.runtime.Modes
 import dev.omalauncher.widgets.runtime.Motion
@@ -110,6 +112,7 @@ import dev.omalauncher.PickActivity
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.Sim
 import dev.omalauncher.widgets.runtime.Streams
+import dev.omalauncher.widgets.runtime.Surroundings
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
 import dev.omalauncher.widgets.runtime.watchFile
@@ -182,6 +185,9 @@ class WidgetServices(
     private val modes = Modes(context)
     private val sim = Sim(context)
     private val motion = Motion(context)
+    private val acceleration = Acceleration(context)
+    val surroundings = Surroundings(context)
+    private val compass = Compass(context)
     val airpods = AirPods(context, scope)
     val calls = PhoneCalls(context, media)
     val sms = PhoneSms(context)
@@ -217,7 +223,7 @@ class WidgetServices(
 
     override suspend fun android(name: String): Value =
         when (name) {
-            "battery" -> battery(context)
+            "battery" -> withContext(Dispatchers.IO) { battery(context) }
             "power" -> withContext(Dispatchers.IO) { power() }
             "device" -> device()
             "system" -> system()
@@ -252,6 +258,10 @@ class WidgetServices(
             "modes" -> modes.updates()
             "sim" -> sim.updates()
             "motion" -> motion.updates()
+            "acceleration" -> acceleration.updates()
+            "environment" -> surroundings.updates()
+            "compass" -> compass.updates()
+            "steps" -> runtime.steps.updates()
             "location" -> runtime.location.updates()
             "calendar" -> runtime.calendar.updates()
             "calls" -> calls.updates()
@@ -608,6 +618,7 @@ class WidgetServices(
             "latch" -> return runtime.keyboard.latch(arg, args.getOrNull(1).textOrNull())
             "pickImages" -> return runtime.keyboard.pickImages()
             "location" -> return runtime.location.request()
+            "steps" -> return runtime.steps.request()
             "calendar" ->
                 return when {
                     arg == "request" -> runtime.calendar.request()

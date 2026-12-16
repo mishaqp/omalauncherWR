@@ -28,9 +28,9 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.androidwindow.AndroidTile
 import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.holdsKeys
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout

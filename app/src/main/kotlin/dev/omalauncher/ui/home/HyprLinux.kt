@@ -161,7 +161,7 @@ private class LinuxTextureView(
     private fun connect() {
         val surface = target ?: return
         if (!running || !isAttachedToWindow || pixelWidth < 1 || pixelHeight < 1) return
-        val renderer = output ?: owner.acquire(runtime.server)?.also { output = it } ?: return
+        val renderer = output ?: owner.acquire(runtime.server, ::getDisplay)?.also { output = it } ?: return
         if (!owner.owns(renderer) || pending === renderer) return
         renderer.background = color
         val view = WeakReference(this)

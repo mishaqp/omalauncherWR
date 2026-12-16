@@ -34,7 +34,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.terminal.TerminalSession
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.terminal.NativeTerminalView
 import dev.omalauncher.ui.terminal.TerminalColors
 import dev.omalauncher.ui.terminal.TerminalFaces

@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.ThemePalette
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.ThemePalette
 
 internal enum class EtaChatTheme { Light, Dark, System, Launcher, Owl }
 

@@ -1,8 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
 import dev.omalauncher.linux.ShellResult
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
@@ -108,7 +108,7 @@ class WidgetInstanceFrameTest {
             assertEquals(Num(2.0), (w.read(0) as Obj).fields["n"])
             assertEquals(Num(3.0), (w.read(1) as Obj).fields["n"])
         } finally {
-            w.stop()
+            w.stop().invoke()
         }
     }
 
@@ -128,7 +128,7 @@ class WidgetInstanceFrameTest {
             try {
                 withTimeout(5_000) { entered.await() }
             } finally {
-                w.stop()
+                w.stop().invoke()
             }
         }
         assertTrue(errors.toString(), errors.isEmpty())

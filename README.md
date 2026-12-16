@@ -52,6 +52,20 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.58
+
+This fork incorporates [Omalauncher through 0b5ce770](https://github.com/SimonSchubert/omalauncher/commit/0b5ce770e1b76fde84b37f0d953f2931e62d755f).
+Install the signed FOSS ARM64 APK over WR.57 to keep your pages, Hyprland
+presets and agent settings. Save any open work first. Android may end
+live display sessions during an app update.
+
+OWL 33 adds compass, steps, acceleration, rotation speed and environmental
+readings. Check [sensor availability](app/src/main/assets/widgets/docs/android.md)
+before displaying a value. A widget can request physical activity access
+with `steps("request")` on a tap. Counting starts only after you grant access.
+On supported devices the launcher can then count steps even while the widget
+is hidden. Revoke physical activity access in Android settings to stop it.
+
 ### Android windows in Hyprland (experimental, FOSS)
 
 1. In **Settings → Android windows**, enable the feature. Auto prefers root
@@ -118,6 +132,8 @@ Scripts and agents in Linux reach the phone through `omalauncher`:
 omalauncher location          # approximate {lat, lon, accuracy, time}
 omalauncher calendar 7        # the events of the next 7 days (14 if not given)
 omalauncher battery           # level, charging, temperature, health...
+omalauncher environment       # air pressure, altitude, light, temperature, humidity, where the phone has the sensor
+omalauncher steps             # the steps walked today
 omalauncher airpods anc       # the connected AirPods: read them, or change a mode or setting
 omalauncher notify "build done" "all tests passed"
 omalauncher share report.pdf  # Android's share sheet, for you to pick an app
@@ -126,16 +142,18 @@ omalauncher ls Camera         # what's in one
 omalauncher get Camera/IMG_1.jpg .          # copy from one into Linux
 omalauncher put report.pdf Documents        # and back
 omalauncher pick              # Android's file picker; what you pick is copied to ~/Downloads
-omalauncher devices          # the other phones and Omarchy computers that sync with this one
+omalauncher devices           # the other phones and Omarchy computers that sync with this one
+omalauncher devices sync Laptop theme off   # what syncs with one; also connect, disconnect
+omalauncher-sync call widgets # a request to a device this phone follows
 omalauncher version           # the launcher's version and the commands it has
 ```
 
 It prints JSON and only uses what the launcher was already allowed: it never
 asks for a permission itself. Exit codes: 1 nothing to say (no location fix
-yet, no AirPods connected), 2 wrong arguments, 3 the launcher isn't allowed
-it, 4 the launcher isn't running or didn't answer. `omalauncher --help` has the details. The
-coding agents are told about it, so you can ask one to tell you when a long
-task is done. `phone`, its name before 0.20, still works.
+yet, no AirPods connected, no such file), 2 wrong arguments, 3 the launcher
+isn't allowed it, 4 the launcher isn't running or didn't answer.
+`omalauncher --help` has the details. The coding agents are told about it, so
+you can ask one to tell you when a long task is done. `phone`, its name before 0.20, still works.
 
 ### Phone files
 

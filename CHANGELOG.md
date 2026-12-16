@@ -4,6 +4,19 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.58 (versionCode 192)
+
+- Sync with Omalauncher through `0b5ce770`. Keep the WR agent, Hyprland
+  layouts, Android task handling and the hidden display fix from WR.56.1.
+- Add OWL 33 phone sensors and opt-in step counting. Reduce repeated
+  Canvas work and move widget data processing off the UI thread.
+- Update frame pacing for Linux windows and tiles on 90 Hz displays.
+  Cache terminal font lookups and process large reads in smaller batches.
+- Reduce work during page swipes and when opening menus, style settings,
+  folders and previews. Improve the editor, voice UI and animated wallpapers.
+- Handle missing window data and native mesh allocation failures.
+  Log main-thread disk access with StrictMode in debug builds.
+
 ## 1.21.0-oml.57 (versionCode 191)
 
 - Run up to three Android apps in Hyprland tiles. Swap positions, restore

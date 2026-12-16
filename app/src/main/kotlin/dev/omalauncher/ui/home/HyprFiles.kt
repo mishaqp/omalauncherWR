@@ -61,7 +61,7 @@ import dev.omalauncher.ui.files.isText
 import dev.omalauncher.ui.files.openFileUri
 import dev.omalauncher.ui.files.windowDocuments
 import dev.omalauncher.ui.files.windowParent
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

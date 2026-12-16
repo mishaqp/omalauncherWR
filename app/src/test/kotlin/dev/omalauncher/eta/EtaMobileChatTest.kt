@@ -1,7 +1,7 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.R
-import dev.omalauncher.ui.ThemePalette
+import dev.omalauncher.theme.ThemePalette
 import org.junit.Assert.*
 import org.junit.Test
 

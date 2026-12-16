@@ -466,7 +466,7 @@ private fun EtaWorkshopPreview(
     }
     DisposableEffect(instance) {
         instance.start(scope) { true }
-        onDispose(instance::stop)
+        onDispose { instance.stop().invoke() }
     }
     LaunchedEffect(instance) {
         snapshotFlow { previewBounds != null }.first { it }

@@ -12,10 +12,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.ShellResult
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.home.EmbeddedTerminal
-import dev.omalauncher.widgets.Previews
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.widgets.render.EmbeddedTerminal
+import dev.omalauncher.widgets.render.Previews
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
@@ -137,7 +137,7 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
             check(ok && instance.loaded()) { "Could not capture the offscreen home preview." }
             Palette.background.copy(alpha = 1f).toArgb()
         } finally {
-            instance.stop()
+            instance.stop().invoke()
         }
     }
 

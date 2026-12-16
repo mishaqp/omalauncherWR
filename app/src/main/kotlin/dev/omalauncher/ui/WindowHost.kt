@@ -1,6 +1,7 @@
 package dev.omalauncher.ui
 
 import android.os.SystemClock
+import android.view.Display
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +22,11 @@ open class WindowHost internal constructor(
     internal var keyboard: KeyboardSink? = null
 
     @MainThread
-    internal fun acquire(server: WaylandServer): WindowRenderer? {
+    internal fun acquire(server: WaylandServer, display: () -> Display?): WindowRenderer? {
         if (!valid || window.surface.destroyed) return null
         current?.let(::drop)
         if (this is LinuxTile && draining) return null
-        return WindowRenderer(server, window).also {
+        return WindowRenderer(server, window, display = display).also {
             current = it
             window.renderer = it
         }

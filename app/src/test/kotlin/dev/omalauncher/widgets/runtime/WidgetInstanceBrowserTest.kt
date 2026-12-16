@@ -1,8 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
 import dev.omalauncher.linux.ShellResult
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Value
@@ -115,7 +115,7 @@ class WidgetInstanceBrowserTest {
         val a = Any()
 
         val page = w.browser(a, "https://a.example", false, 1.0)
-        w.stop()
+        w.stop().invoke()
         assertNotSame(page, w.browser(a, "https://a.example", false, 1.0))
         assertTrue(errors.isEmpty())
     }

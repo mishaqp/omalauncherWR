@@ -1,5 +1,6 @@
-package dev.omalauncher.widgets
+package dev.omalauncher.widgets.render
 
+import dev.omalauncher.widgets.WidgetSpec
 import android.app.Presentation
 import android.content.Context
 import android.graphics.Bitmap
@@ -145,7 +146,17 @@ internal class Previews(
             withTimeoutOrNull(READY_TIMEOUT_MS) { ready() }
             return shots.all { shot ->
                 delay(shot.waitMs)
-                latest?.let { save(it.toBitmap(widthPx, heightPx).shrunk(shot.shrink), shot.out) } ?: false
+                val image = latest ?: return@all false
+                latest = null
+                val bitmap =
+                    try {
+                        withContext(Dispatchers.Default) { image.toBitmap(widthPx, heightPx).shrunk(shot.shrink) }
+                    } catch (e: Throwable) {
+                        image.close()
+                        throw e
+                    }
+                if (latest == null) latest = image else image.close()
+                save(bitmap, shot.out)
             }
         } catch (e: Exception) {
             Log.w("widgets", "preview of ${spec.file.name} failed", e)
