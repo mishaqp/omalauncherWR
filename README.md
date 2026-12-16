@@ -67,6 +67,9 @@ When there isn't enough room to show every window, tap the window icons to
 switch. Choose a layout in the appearance editor to return to its automatic
 arrangement. Master & Stack, Dwindle and Grid keep their existing defaults.
 
+WR.60 also includes upstream OWL fixes through `5f66f5da` for motion, compass
+and step readings, a smaller Canvas text cache and terminal font caching.
+
 Install the signed ARM64 release over WR.59 to keep pages and presets.
 Save work in running apps before the update.
 

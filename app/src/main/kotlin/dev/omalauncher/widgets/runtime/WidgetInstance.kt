@@ -407,12 +407,24 @@ class WidgetInstance(
         }
     }
 
+    private var tileOwner: Any? = null
+
+    internal fun mountTile(owner: Any) {
+        tileOwner = owner
+    }
+
+    internal fun unmountTile(owner: Any) {
+        if (tileOwner === owner) tileOwner = null
+    }
+
     fun setTile(
         cols: Int?,
         rows: Int?,
         widthDp: Double?,
         heightDp: Double?,
+        owner: Any? = null,
     ) {
+        if (tileOwner !== owner) return
         val old = tileSize.value
         tileSize.value = listOf(cols?.toDouble() ?: old[0], rows?.toDouble() ?: old[1], widthDp ?: old[2], heightDp ?: old[3])
     }
@@ -422,7 +434,9 @@ class WidgetInstance(
     fun setScreen(
         widthDp: Double,
         heightDp: Double,
+        owner: Any? = null,
     ) {
+        if (tileOwner !== owner) return
         screenSize.value = listOf(widthDp, heightDp)
     }
 
@@ -453,7 +467,8 @@ class WidgetInstance(
 
     val screenRadiusDp: Double get() = screenRadius.doubleValue
 
-    fun setScreenRadius(dp: Double) {
+    fun setScreenRadius(dp: Double, owner: Any? = null) {
+        if (tileOwner !== owner) return
         screenRadius.doubleValue = dp
     }
 

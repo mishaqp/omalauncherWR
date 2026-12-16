@@ -12,6 +12,9 @@ Dates are when the build was uploaded to Play.
   by the panel, dock and cutouts in the editor.
 - Avoid redundant desktop updates during gestures, align moving dividers
   to pixel boundaries and disconnect an idle service after a display error.
+- Keep live OWL window dimensions when generating offscreen previews.
+- Sync upstream through `5f66f5da` for sensor and OWL fixes, bounded Canvas
+  text layouts, terminal font caching and widget examples.
 
 ## 1.21.0-oml.59 (versionCode 193)
 

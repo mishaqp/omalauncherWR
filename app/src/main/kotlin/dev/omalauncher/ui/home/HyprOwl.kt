@@ -23,6 +23,7 @@ import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
 import dev.omalauncher.widgets.render.LocalMenuOpened
+import dev.omalauncher.widgets.render.LocalOwlWindow
 import dev.omalauncher.widgets.render.WidgetContent
 import dev.omalauncher.widgets.render.WidgetScreen
 import dev.omalauncher.widgets.runtime.WidgetInstance
@@ -118,7 +119,13 @@ internal fun HyprOwl(runtime: Runtime, tile: TileSpec, active: Boolean, interact
     }
     val covered = LocalHomeCovered.current
     val tag = if (app) "hypr_content_owlapp" else "hypr_content_owl"
+    val owner = remember(instance, tile.uid) { Any() }
+    DisposableEffect(instance, owner) {
+        instance.mountTile(owner)
+        onDispose { instance.unmountTile(owner) }
+    }
     CompositionLocalProvider(
+        LocalOwlWindow provides owner,
         LocalScreenShape provides shape,
         LocalInputFocus provides (focused && screen),
         LocalMenuOpened provides { release() },

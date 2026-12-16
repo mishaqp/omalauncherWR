@@ -186,6 +186,8 @@ internal val LocalDrawerDrag = compositionLocalOf<DrawerDrag?> { null }
 
 val LocalInputFocus = staticCompositionLocalOf { false }
 
+internal val LocalOwlWindow = staticCompositionLocalOf<Any?> { null }
+
 /** A menu's window takes focus, which hides the keyboard. */
 val LocalMenuOpened = staticCompositionLocalOf<() -> Unit> { {} }
 
@@ -199,7 +201,8 @@ fun WidgetContent(
     insets: WindowInsets? = null,
 ) {
     val program = inst.program
-    SideEffect { inst.setTile(cells?.first, cells?.second, null, null) }
+    val owner = LocalOwlWindow.current
+    SideEffect { inst.setTile(cells?.first, cells?.second, null, null, owner) }
     ScreenRadius(inst)
     val density = LocalDensity.current.density
     if (program.animated) FrameClock(inst, LocalHomeCovered.current)
@@ -207,7 +210,7 @@ fun WidgetContent(
     OwnDirection(program.rtl) {
         Column(
             modifier
-                .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble()) }
+                .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble(), owner) }
                 .then(
                     if (bg != null) {
                         Modifier.drawBehind {
@@ -241,7 +244,8 @@ fun WallpaperContent(inst: WidgetInstance) {
 @Composable
 private fun ScreenRadius(inst: WidgetInstance) {
     val dp = with(LocalDensity.current) { LocalScreenShape.current.radius.toDp().value.toDouble() }
-    SideEffect { inst.setScreenRadius(dp) }
+    val owner = LocalOwlWindow.current
+    SideEffect { inst.setScreenRadius(dp, owner) }
 }
 
 @Composable
@@ -312,7 +316,7 @@ private fun ScreenNodes(
     if (inst.program.animated) FrameClock(inst, LocalScreenHidden.current)
     OwnDirection(inst.program.rtl && !keys) {
         BoxWithConstraints(modifier) {
-            inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble())
+            inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble(), LocalOwlWindow.current)
             Column(column) {
                 CompositionLocalProvider(LocalLongPress provides true, LocalRipple provides ripple) {
                     Nodes(nodes, inst.root, inst, this)
