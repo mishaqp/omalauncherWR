@@ -52,6 +52,23 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.61 · Resume interrupted work
+
+Eta keeps compact tool results in long requests. It can read a retained
+result in pages without running the tool again. If a change might have
+happened before an interruption, check the result before giving a new
+instruction. Preview, Send and Continue share the same attachment selection.
+
+Older chats stay on the phone. Confirm the recipient before continuing a
+chat that predates account tracking. Changing a Codex access token for the
+same account keeps its chats. Changing an API key changes the recipient.
+
+If Android refuses to return a Hyprland window while a system picker is
+open, the tile stays available. Finish or dismiss the picker and try again.
+The launcher checks the task on the main display before releasing its
+virtual display. A stationary divider or a temporary lack of screen space
+keeps your saved layout intact.
+
 ### WR.60 · Arrange windows by touch
 
 Drag a title **to the edge of a tile** to split it left/right or above/below.

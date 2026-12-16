@@ -4,6 +4,17 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.61 (versionCode 195)
+
+- Keep short tool results and read retained output in pages. Check saved
+  operations on resume and stop automatic retries when the outcome is unknown.
+- Check local Codex replies against recorded changes. Keep an interrupted
+  request open when the evidence is incomplete.
+- Separate account histories and use the same file selection for preview,
+  sending and recovery, including disabled image references.
+- Wait for Android to confirm task return before releasing the tile.
+  Preserve custom tiling across stationary gestures and temporary resizing.
+
 ## 1.21.0-oml.60 (versionCode 194)
 
 - Dock floating windows or split tiles with a preview. Save the layout
