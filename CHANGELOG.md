@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.55 (versionCode 188)
+
+- Enable experimental Android windows in FOSS settings. Hold a Hyprland
+  title and select an installed app to run it in one tile via root or Shizuku.
+- Adjust resolution, density and the requested refresh rate. Restore the
+  original tile or move a compatible task to the phone display.
+
 ## 1.21.0-oml.54 (versionCode 187)
 
 - Hold Music on a Hyprland page, choose **Replace content → Linux app** and

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Ứng dụng Android</string>
+    <string name="hypr_android_close">Khôi phục ô</string>
+    <string name="hypr_android_fullscreen">Chuyển sang Android</string>
+    <string name="hypr_android_failed">Cửa sổ Android không khả dụng</string>
+    <string name="hypr_android_launch">Mở như bình thường</string>
+    <string name="hypr_android_retry">Thử lại</string>
+    <string name="hypr_android_waiting">Đang kết nối…</string>
+    <string name="hypr_android_back">Quay lại</string>
+    <string name="hypr_android_search">Tìm ứng dụng</string>
+    <string name="hypr_android_empty">Không tìm thấy ứng dụng</string>
+</resources>

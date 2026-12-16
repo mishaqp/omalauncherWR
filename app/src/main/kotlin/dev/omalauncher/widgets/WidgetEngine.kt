@@ -371,6 +371,7 @@ class WidgetEngine(
         if (!enabled) {
             runtime.windowSessions.blur(current.id)
             runtime.wm.tile?.takeIf { it.pageId == current.id }?.let { if (!runtime.wm.restore(it)) return }
+            runtime.androidWindows.dropPage(current.id)
         }
         layout.setDesks(layout.desks() + (page to current.copy(enabled = enabled)))
     }
@@ -394,6 +395,11 @@ class WidgetEngine(
         runtime.wm.tile?.let { tile ->
             if (layout.desks(screen).values.any { it.id == tile.pageId } && scenes.values.none { it.enabled && it.id == tile.pageId }) {
                 if (!runtime.wm.restore(tile)) return
+            }
+        }
+        runtime.androidWindows.tile?.let { tile ->
+            if (layout.desks(screen).values.any { it.id == tile.pageId } && scenes.values.none { it.enabled && it.id == tile.pageId }) {
+                runtime.androidWindows.close(tile)
             }
         }
         val keep = scenes.values.map { it.id }.toSet()

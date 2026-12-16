@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Aplikace Android</string>
+    <string name="hypr_android_close">Obnovit dlaždici</string>
+    <string name="hypr_android_fullscreen">Přesunout do Androidu</string>
+    <string name="hypr_android_failed">Okno Androidu není dostupné</string>
+    <string name="hypr_android_launch">Otevřít běžným způsobem</string>
+    <string name="hypr_android_retry">Zkusit znovu</string>
+    <string name="hypr_android_waiting">Připojování…</string>
+    <string name="hypr_android_back">Zpět</string>
+    <string name="hypr_android_search">Hledat aplikace</string>
+    <string name="hypr_android_empty">Žádné aplikace nenalezeny</string>
+</resources>

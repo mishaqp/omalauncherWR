@@ -83,6 +83,7 @@ fun SettingsScreen(
     onDismiss: () -> Unit,
     onStyle: () -> Unit,
     onPages: () -> Unit,
+    onAndroidWindows: () -> Unit,
     onAgents: () -> Unit,
     onPackages: () -> Unit,
     onLinux: () -> Unit,
@@ -131,6 +132,10 @@ fun SettingsScreen(
             listOfNotNull(
                 SettingsRow(R.string.settings_style, runtime.themes.current?.title ?: stringResource(R.string.settings_style_subtitle), onStyle),
                 SettingsRow(R.string.settings_pages, pluralStringResource(R.plurals.settings_pages_subtitle, runtime.widgets.pages.size, runtime.widgets.pages.size), onPages),
+                if (runtime.androidWindows.supported) {
+                    val status = stringResource(androidStatusLabel(runtime.androidWindows.status))
+                    SettingsRow(R.string.hypr_android_windows, stringResource(R.string.hyprland_title) + " · " + status, onAndroidWindows)
+                } else null,
                 SettingsRow(
                     R.string.settings_gestures,
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),

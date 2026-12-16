@@ -53,6 +53,7 @@ enum class SettingsPage {
     HallOfFame,
 
     PanelStore,
+    AndroidWindows,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -112,6 +113,7 @@ private fun SettingsPage(
                 onDismiss = close,
                 onStyle = { stack.push(SettingsPage.Style) },
                 onPages = { stack.push(SettingsPage.Pages) },
+                onAndroidWindows = { stack.push(SettingsPage.AndroidWindows) },
                 onAgents = { stack.push(SettingsPage.Agents) },
                 onPackages = { stack.push(SettingsPage.Packages) },
                 onLinux = { stack.push(SettingsPage.Linux) },
@@ -122,6 +124,7 @@ private fun SettingsPage(
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
+        SettingsPage.AndroidWindows -> AndroidWindowsScreen(runtime.androidWindows, close)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
             PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })

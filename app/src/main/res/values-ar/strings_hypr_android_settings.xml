@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">نوافذ Android</string>
+    <string name="hypr_android_method">طريقة الوصول</string>
+    <string name="hypr_android_service">الخدمة</string>
+    <string name="hypr_android_idle">في وضع الانتظار</string>
+    <string name="hypr_android_connecting">جارٍ الاتصال…</string>
+    <string name="hypr_android_restart">إعادة تشغيل الخدمة</string>
+    <string name="hypr_android_scale">مقياس العرض</string>
+    <string name="hypr_android_density">كثافة البكسل</string>
+    <string name="hypr_android_refresh">معدل التحديث</string>
+    <string name="hypr_android_continue">متابعة</string>
+    <string name="hypr_android_info">ميزة تجريبية. يفضّل الوضع التلقائي صلاحيات الروت على Android 14 والإصدارات الأحدث، وShizuku على الإصدارات الأقدم. قد يظهر المحتوى المحمي فارغًا.</string>
+    <string name="hypr_android_display_hint">يحدد المقياس دقة العرض. تضبط الكثافة التلقائية حجم التطبيقات لتناسب النافذة.</string>
+    <string name="hypr_android_warning">سيؤدي ذلك إلى إغلاق نافذة Android. احفظ تغييراتك أولاً.</string>
+    <string name="hypr_android_root_hint">تحقق من صلاحية الروت لتطبيق OML.</string>
+    <string name="hypr_android_shizuku_hint">شغّل Shizuku واسمح لتطبيق OML بالوصول.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d هرتز</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

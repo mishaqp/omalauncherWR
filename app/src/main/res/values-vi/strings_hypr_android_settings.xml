@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Cửa sổ Android</string>
+    <string name="hypr_android_method">cách truy cập</string>
+    <string name="hypr_android_service">dịch vụ</string>
+    <string name="hypr_android_idle">đang chờ</string>
+    <string name="hypr_android_connecting">đang kết nối…</string>
+    <string name="hypr_android_restart">khởi động lại dịch vụ</string>
+    <string name="hypr_android_scale">tỉ lệ kết xuất</string>
+    <string name="hypr_android_density">mật độ điểm ảnh</string>
+    <string name="hypr_android_refresh">tần số quét</string>
+    <string name="hypr_android_continue">tiếp tục</string>
+    <string name="hypr_android_info">Tính năng thử nghiệm. Chế độ tự động ưu tiên quyền root trên Android 14 trở lên và Shizuku trên các phiên bản cũ hơn. Nội dung được bảo vệ có thể không hiển thị.</string>
+    <string name="hypr_android_display_hint">Tỉ lệ xác định độ phân giải kết xuất. Mật độ tự động điều chỉnh ứng dụng cho vừa cửa sổ.</string>
+    <string name="hypr_android_warning">Cửa sổ Android sẽ đóng. Hãy lưu các thay đổi trước.</string>
+    <string name="hypr_android_root_hint">Kiểm tra quyền root của OML.</string>
+    <string name="hypr_android_shizuku_hint">Khởi động Shizuku rồi cho phép OML truy cập.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

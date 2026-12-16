@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Android pencereleri</string>
+    <string name="hypr_android_method">erişim yöntemi</string>
+    <string name="hypr_android_service">hizmet</string>
+    <string name="hypr_android_idle">beklemede</string>
+    <string name="hypr_android_connecting">bağlanıyor…</string>
+    <string name="hypr_android_restart">hizmeti yeniden başlat</string>
+    <string name="hypr_android_scale">çizim ölçeği</string>
+    <string name="hypr_android_density">piksel yoğunluğu</string>
+    <string name="hypr_android_refresh">yenileme hızı</string>
+    <string name="hypr_android_continue">devam et</string>
+    <string name="hypr_android_info">Deneysel özellik. Otomatik mod Android 14 ve üzeri sürümlerde root erişimini, eski sürümlerde Shizuku’yu tercih eder. Korumalı içerik görünmeyebilir.</string>
+    <string name="hypr_android_display_hint">Ölçek çizim çözünürlüğünü belirler. Otomatik yoğunluk uygulamaları pencereye sığdırır.</string>
+    <string name="hypr_android_warning">Android penceresi kapanacak. Önce değişikliklerinizi kaydedin.</string>
+    <string name="hypr_android_root_hint">OML için root erişimini kontrol edin.</string>
+    <string name="hypr_android_shizuku_hint">Shizuku’yu başlatın ve OML’ye erişim izni verin.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

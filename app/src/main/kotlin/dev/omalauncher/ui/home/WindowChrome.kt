@@ -61,6 +61,7 @@ internal val HyprWindow.title get() = when (this) {
 internal enum class WindowIcon(val path: String) {
     File("M5 2H14L20 8V22H5ZM14 2V8H20M9 13H16M9 17H14"),
     Home("M3 10L12 2.5L21 10V21H14V14H10V21H3Z"),
+    Back("M20 12H4M11 5L4 12L11 19"),
     Up("M5 11L12 4L19 11M12 4V20"),
     Phone("M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2ZM11 18H13"),
     Add("M4 12H20M12 4V20"),
@@ -123,12 +124,14 @@ internal fun WindowHeader(
     menu: () -> Unit,
     modifier: Modifier,
     linuxTitle: String? = null,
+    appTitle: String? = null,
+    appBack: (() -> Unit)? = null,
 ) {
     val ink = LocalWindowInk.current
     val wide = width >= 216f
     val iconOnly = style.title == TitleMode.Icon
     val expand = style.zoomButton && canZoom && (wide || !style.closeButton || iconOnly && width >= 116f)
-    val title = linuxTitle ?: stringResource(kind.title)
+    val title = appTitle ?: linuxTitle ?: stringResource(kind.title)
     val zoom = stringResource(if (zoomed) R.string.window_restore else R.string.window_max)
     val more = stringResource(R.string.window_bar_menu)
     Row(
@@ -136,6 +139,9 @@ internal fun WindowHeader(
             drawLine(ink.text.copy(alpha = .11f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }, verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (appBack != null && width >= 136f) {
+            WindowTool(WindowIcon.Back, stringResource(R.string.hypr_android_back), "android_back", appBack)
+        }
         Row(
             Modifier.weight(1f).fillMaxHeight().testTag("window_title_$kind")
                 .then(modifier)
@@ -146,7 +152,14 @@ internal fun WindowHeader(
             horizontalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            WindowGlyph(if (linuxTitle != null) WindowIcon.Grid else kind.icon, if (focused) ink.accent else lerp(ink.text, ink.muted, .4f))
+            val icon = when {
+                appTitle != null -> WindowIcon.Phone
+                linuxTitle != null -> WindowIcon.Grid
+                else -> kind.icon
+            }
+            if (appBack == null || width < 136f || iconOnly || width >= 272f) {
+                WindowGlyph(icon, if (focused) ink.accent else lerp(ink.text, ink.muted, .4f))
+            }
             if (!iconOnly) BasicText(
                 title, style = TextStyle(
                     color = ink.text, fontSize = 13.sp, letterSpacing = (-.2).sp,

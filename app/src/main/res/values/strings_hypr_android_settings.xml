@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Android windows</string>
+    <string name="hypr_android_method">access method</string>
+    <string name="hypr_android_service">service</string>
+    <string name="hypr_android_idle">idle</string>
+    <string name="hypr_android_connecting">connecting…</string>
+    <string name="hypr_android_restart">restart service</string>
+    <string name="hypr_android_scale">render scale</string>
+    <string name="hypr_android_density">pixel density</string>
+    <string name="hypr_android_refresh">refresh rate</string>
+    <string name="hypr_android_continue">continue</string>
+    <string name="hypr_android_info">Experimental. Auto prefers root on Android 14 and later, and Shizuku on earlier versions. Protected content may appear blank.</string>
+    <string name="hypr_android_display_hint">Scale sets the render resolution. Auto density fits apps to the window.</string>
+    <string name="hypr_android_warning">This will close the Android window. Save your changes first.</string>
+    <string name="hypr_android_root_hint">Check root access for OML.</string>
+    <string name="hypr_android_shizuku_hint">Start Shizuku and allow access for OML.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

@@ -119,20 +119,26 @@ internal fun WindowBar(
                     BarModule.Windows -> Row {
                         for (kind in visible) key(kind) {
                             val linux = runtime.wm.tile?.takeIf { it.pageId == scene.id && kind == HyprWindow.Music }
-                            val label = linux?.let { runtime.linuxTitle(it) } ?: stringResource(kind.title)
+                            val app = runtime.androidWindows.tile?.takeIf { it.pageId == scene.id && it.kind == kind }
+                            val label = app?.label ?: linux?.let { runtime.linuxTitle(it) } ?: stringResource(kind.title)
                             val chosen = kind == scene.focus
                             Box(
                                 Modifier.width(40.dp).fillMaxHeight().testTag("window_tab_$kind")
                                     .semantics { contentDescription = label; selected = chosen }
                                     .combinedClickable(role = Role.Tab, onLongClickLabel = menu, onLongClick = {
-                                        if (kind == HyprWindow.Music && !chosen) save(scene.show(kind))
+                                        if (!chosen) save(scene.show(kind))
                                         more()
                                     }) { save(scene.show(kind)) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (chosen) Spacer(Modifier.size(35.dp, (bar.height - 6).coerceAtMost(32).dp)
                                     .background(ink.accent.copy(alpha = .14f), RoundedCornerShape(9.dp)))
-                                WindowGlyph(if (linux != null) WindowIcon.Grid else kind.icon, if (chosen) ink.accent else ink.muted)
+                                val icon = when {
+                                    app != null -> WindowIcon.Phone
+                                    linux != null -> WindowIcon.Grid
+                                    else -> kind.icon
+                                }
+                                WindowGlyph(icon, if (chosen) ink.accent else ink.muted)
                             }
                         }
                     }

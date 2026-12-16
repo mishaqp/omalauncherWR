@@ -68,9 +68,12 @@ internal fun HyprDesktop(
     val ink = remember(scene.style) { windowInk(scene.style) }
     val density = LocalDensity.current
     val linuxTyping = active && runtime.terminals.linuxInput
-    val typing = linuxTyping || active && runtime.windowSessions.typing
+    val app = runtime.androidWindows.tile?.takeIf { it.pageId == id }
+    val androidTyping = active && !menu && app != null && scene.focus == app.kind && runtime.androidWindows.live &&
+        !runtime.terminals.typing && WindowInsets.imeAnimationTarget.getBottom(density) > 0
+    val typing = linuxTyping || androidTyping || active && runtime.windowSessions.typing
     val ime = when {
-        linuxTyping -> WindowInsets.imeAnimationTarget.getBottom(density)
+        linuxTyping || androidTyping -> WindowInsets.imeAnimationTarget.getBottom(density)
         typing -> WindowInsets.ime.getBottom(density)
         else -> 0
     }
@@ -235,7 +238,12 @@ private fun WindowTiles(
     val effect = rememberLayoutEffect(scene)
     val interaction = remember(id) { TileInteraction() }
     val linux = runtime.wm.tile?.takeIf { it.pageId == id }
-    val typingWindow = if (linux != null && runtime.terminals.linuxInput) HyprWindow.Music else HyprWindow.Terminal
+    val android = runtime.androidWindows.tile?.takeIf { it.pageId == id }
+    val typingWindow = when {
+        linux != null && runtime.terminals.linuxInput -> HyprWindow.Music
+        android != null && scene.focus == android.kind -> android.kind
+        else -> HyprWindow.Terminal
+    }
     BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
@@ -310,8 +318,9 @@ private fun WindowTiles(
                             val header = if (style.decorated && (!tight || tile.height >= 115f * density.density)) {
                                 windowHeaderHeight(style.title, density.fontScale)
                             } else 0.dp
+                            val embedded = android?.takeIf { it.kind == kind }
                             fun menu() {
-                                if (kind == HyprWindow.Music && !focused) save(scene.show(kind))
+                                if (!focused) save(scene.show(kind))
                                 open(WindowPanel.Menu)
                             }
                             if (header > 0.dp) {
@@ -331,12 +340,21 @@ private fun WindowTiles(
                                     menu = { menu() },
                                     modifier = move,
                                     linuxTitle = if (kind == HyprWindow.Music && linux != null) runtime.linuxTitle(linux) else null,
+                                    appTitle = embedded?.label,
+                                    appBack = embedded?.takeIf { runtime.androidWindows.live }?.let { app ->
+                                        { runtime.androidWindows.back(app) }
+                                    },
                                 )
                             }
                             val content = Modifier.fillMaxSize().padding(padding).clip(RectangleShape)
                                 .stableContent(tile, border, padding, header, kind == HyprWindow.Music)
                             val selected = showing && focused && state.windowMenuId == null
-                            when (kind) {
+                            if (embedded != null) {
+                                HyprAndroid(runtime, embedded, active && showing, available, selected, keyboard, content) {
+                                    if (runtime.terminals.typing) runtime.terminals.deactivate()
+                                    if (!focused) save(scene.show(kind))
+                                }
+                            } else when (kind) {
                                 HyprWindow.Terminal -> HyprTerminal(runtime, state, id, active, selected, content)
                                 HyprWindow.Files -> HyprFiles(runtime, state, id, active, selected, content)
                                 HyprWindow.Music -> if (linux != null) {

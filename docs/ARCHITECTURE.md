@@ -142,6 +142,48 @@ a device with a release build before changing one.
   stream and post data run away from UI work. Deliver updates in order and
   propagate cancellation when the widget stops.
 
+## An Android task on a Hyprland page
+
+The opt-in FOSS feature owns one session in `AndroidWindows`, keyed by page
+and tile. The normal window frame hosts a TextureView. A private, non-secure
+VirtualDisplay renders to its Surface. This costs a texture composition step
+compared with a dedicated SurfaceView layer but retains the existing clip,
+opacity and window transforms. Frames never pass through a CPU capture or
+encoder. Hiding the tile detaches its output and cancels touch. An old view
+cannot detach a newer one. Only the settings persist across process death.
+
+The root process and Shizuku UserService share the same Binder endpoint.
+Both check the launcher UID and session identity. A worker validates an
+exported launcher activity in the current profile and uses
+`ActivityOptions.setLaunchDisplayId`. The client cannot choose a display
+or task ID, send shell commands, inject arbitrary keys or read frames.
+The worker targets gestures and Back at the owned display. Display removal ends remaining tasks. A successful move to the
+default display precedes teardown.
+
+Android routes the selected input method to the focused app. While the
+phone keyboard is open, `AppViewport` fits the existing texture above it
+without changing the guest resolution or density. This avoids restarting
+the guest activity in the middle of input. No keyboard text travels through
+the launcher. The service does not change the system keyboard policy.
+
+The private display flags for touch (bit 6), task cleanup (bit 8), trust
+(bit 10 from API 33) and independent focus (bit 14 from API 34) match AOSP
+DisplayManager. Independent focus keeps the editor connected while the user
+touches the phone keyboard. These flags are
+absent from the public SDK flag annotation. The local WrongConstant exception
+only applies to display creation. The service verifies the resulting display
+is private and non-secure before launching an app.
+
+The task observer is event-driven. Only the privileged process uses the
+version-specific Android task and input interfaces. Errors are surfaced as
+short operation codes. Taking over WindowManager Shell's TaskOrganizer or
+hooking system_server would affect unrelated tasks. The Play variant has no
+privileged backend or Shizuku dependency.
+
+References include [AOSP multi-display launch policy](https://source.android.com/docs/core/display/multi_display/activity-launch),
+[Shizuku API](https://github.com/RikkaApps/Shizuku-API) and
+[scrcpy virtual displays](https://github.com/Genymobile/scrcpy/blob/master/doc/virtual_display.md).
+
 ## A live Linux window on a Hyprland page
 
 Start a graphical Linux app, go home and hold the Music title. Choose

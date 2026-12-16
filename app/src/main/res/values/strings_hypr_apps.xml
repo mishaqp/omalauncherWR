@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Android app</string>
+    <string name="hypr_android_close">Restore tile</string>
+    <string name="hypr_android_fullscreen">Move to Android</string>
+    <string name="hypr_android_failed">Android window unavailable</string>
+    <string name="hypr_android_launch">Open normally</string>
+    <string name="hypr_android_retry">Retry</string>
+    <string name="hypr_android_waiting">Connecting…</string>
+    <string name="hypr_android_back">Back</string>
+    <string name="hypr_android_search">Search apps</string>
+    <string name="hypr_android_empty">No apps found</string>
+</resources>

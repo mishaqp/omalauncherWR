@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">หน้าต่าง Android</string>
+    <string name="hypr_android_method">วิธีเข้าถึง</string>
+    <string name="hypr_android_service">บริการ</string>
+    <string name="hypr_android_idle">รอใช้งาน</string>
+    <string name="hypr_android_connecting">กำลังเชื่อมต่อ…</string>
+    <string name="hypr_android_restart">เริ่มบริการใหม่</string>
+    <string name="hypr_android_scale">สเกลการแสดงผล</string>
+    <string name="hypr_android_density">ความหนาแน่นพิกเซล</string>
+    <string name="hypr_android_refresh">อัตรารีเฟรช</string>
+    <string name="hypr_android_continue">ดำเนินการต่อ</string>
+    <string name="hypr_android_info">ฟีเจอร์ทดลอง โหมดอัตโนมัติจะเลือกใช้สิทธิ์รูทก่อนใน Android 14 ขึ้นไป และเลือกใช้ Shizuku ก่อนในเวอร์ชันเก่า เนื้อหาที่มีการป้องกันอาจว่างเปล่า</string>
+    <string name="hypr_android_display_hint">สเกลกำหนดความละเอียดในการแสดงผล การปรับความหนาแน่นอัตโนมัติจะปรับแอปให้พอดีกับหน้าต่าง</string>
+    <string name="hypr_android_warning">หน้าต่าง Android จะปิดลง โปรดบันทึกการเปลี่ยนแปลงก่อน</string>
+    <string name="hypr_android_root_hint">ตรวจสอบสิทธิ์รูทของ OML</string>
+    <string name="hypr_android_shizuku_hint">เริ่ม Shizuku และอนุญาตให้ OML เข้าถึง</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

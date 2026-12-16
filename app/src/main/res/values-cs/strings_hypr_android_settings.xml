@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Okna Androidu</string>
+    <string name="hypr_android_method">způsob přístupu</string>
+    <string name="hypr_android_service">služba</string>
+    <string name="hypr_android_idle">nečinná</string>
+    <string name="hypr_android_connecting">připojování…</string>
+    <string name="hypr_android_restart">restartovat službu</string>
+    <string name="hypr_android_scale">měřítko vykreslení</string>
+    <string name="hypr_android_density">hustota pixelů</string>
+    <string name="hypr_android_refresh">obnovovací frekvence</string>
+    <string name="hypr_android_continue">pokračovat</string>
+    <string name="hypr_android_info">Experimentální funkce. Automatický režim upřednostňuje na Androidu 14 a novějším root, na starších verzích Shizuku. Chráněný obsah se nemusí zobrazit.</string>
+    <string name="hypr_android_display_hint">Měřítko určuje rozlišení. Automatická hustota přizpůsobí aplikace oknu.</string>
+    <string name="hypr_android_warning">Tím se zavře okno Androidu. Nejdřív si uložte změny.</string>
+    <string name="hypr_android_root_hint">Zkontrolujte přístup OML k oprávněním root.</string>
+    <string name="hypr_android_shizuku_hint">Spusťte Shizuku a povolte přístup pro OML.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d %%</string>
+</resources>

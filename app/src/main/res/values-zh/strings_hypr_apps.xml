@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Android 应用</string>
+    <string name="hypr_android_close">还原磁贴</string>
+    <string name="hypr_android_fullscreen">移至 Android</string>
+    <string name="hypr_android_failed">Android 窗口不可用</string>
+    <string name="hypr_android_launch">正常打开</string>
+    <string name="hypr_android_retry">重试</string>
+    <string name="hypr_android_waiting">正在连接…</string>
+    <string name="hypr_android_back">返回</string>
+    <string name="hypr_android_search">搜索应用</string>
+    <string name="hypr_android_empty">未找到应用</string>
+</resources>

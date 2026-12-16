@@ -1,5 +1,6 @@
 [versions]
 agp = "9.5.3"
+shizuku = "13.1.5"
 kotlin = "2.5.0"
 compose-multiplatform = "1.13.0"
 androidx-activity = "1.13.0"
@@ -14,6 +15,8 @@ junit = "4.13.2"
 org-json = "20261213"
 
 [libraries]
+shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "androidx-navigationevent" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Fenêtres Android</string>
+    <string name="hypr_android_method">mode d’accès</string>
+    <string name="hypr_android_service">service</string>
+    <string name="hypr_android_idle">en attente</string>
+    <string name="hypr_android_connecting">connexion…</string>
+    <string name="hypr_android_restart">redémarrer le service</string>
+    <string name="hypr_android_scale">échelle de rendu</string>
+    <string name="hypr_android_density">densité de pixels</string>
+    <string name="hypr_android_refresh">fréquence de rafraîchissement</string>
+    <string name="hypr_android_continue">continuer</string>
+    <string name="hypr_android_info">Fonction expérimentale. Le mode auto privilégie root à partir d’Android 14 et Shizuku sur les versions antérieures. Le contenu protégé peut rester invisible.</string>
+    <string name="hypr_android_display_hint">L’échelle définit la résolution de rendu. La densité automatique adapte les applications à la fenêtre.</string>
+    <string name="hypr_android_warning">La fenêtre Android va se fermer. Enregistrez d’abord vos modifications.</string>
+    <string name="hypr_android_root_hint">Vérifiez les droits root d’OML.</string>
+    <string name="hypr_android_shizuku_hint">Démarrez Shizuku et autorisez OML à y accéder.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d ppp</string>
+    <string name="hypr_android_percent">%1$d %%</string>
+</resources>

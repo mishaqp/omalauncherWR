@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Android アプリ</string>
+    <string name="hypr_android_close">タイルを元に戻す</string>
+    <string name="hypr_android_fullscreen">Android に移動</string>
+    <string name="hypr_android_failed">Android ウィンドウを利用できません</string>
+    <string name="hypr_android_launch">通常どおり開く</string>
+    <string name="hypr_android_retry">再試行</string>
+    <string name="hypr_android_waiting">接続中…</string>
+    <string name="hypr_android_back">戻る</string>
+    <string name="hypr_android_search">アプリを検索</string>
+    <string name="hypr_android_empty">アプリが見つかりません</string>
+</resources>

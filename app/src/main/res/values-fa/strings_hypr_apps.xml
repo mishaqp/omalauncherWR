@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">برنامهٔ اندروید</string>
+    <string name="hypr_android_close">بازیابی کاشی</string>
+    <string name="hypr_android_fullscreen">انتقال به اندروید</string>
+    <string name="hypr_android_failed">پنجرهٔ اندروید در دسترس نیست</string>
+    <string name="hypr_android_launch">باز کردن به روش عادی</string>
+    <string name="hypr_android_retry">تلاش دوباره</string>
+    <string name="hypr_android_waiting">در حال اتصال…</string>
+    <string name="hypr_android_back">بازگشت</string>
+    <string name="hypr_android_search">جستجوی برنامه‌ها</string>
+    <string name="hypr_android_empty">برنامه‌ای پیدا نشد</string>
+</resources>

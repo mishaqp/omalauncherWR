@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_app">Застосунок Android</string>
+    <string name="hypr_android_close">Відновити вміст плитки</string>
+    <string name="hypr_android_fullscreen">Перенести в Android</string>
+    <string name="hypr_android_failed">Вікно Android недоступне</string>
+    <string name="hypr_android_launch">Відкрити як зазвичай</string>
+    <string name="hypr_android_retry">Повторити</string>
+    <string name="hypr_android_waiting">Підключення…</string>
+    <string name="hypr_android_back">Назад</string>
+    <string name="hypr_android_search">Пошук застосунків</string>
+    <string name="hypr_android_empty">Застосунків не знайдено</string>
+</resources>

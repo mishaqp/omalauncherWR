@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hypr_android_windows">Jendela Android</string>
+    <string name="hypr_android_method">metode akses</string>
+    <string name="hypr_android_service">layanan</string>
+    <string name="hypr_android_idle">siaga</string>
+    <string name="hypr_android_connecting">menghubungkan…</string>
+    <string name="hypr_android_restart">mulai ulang layanan</string>
+    <string name="hypr_android_scale">skala render</string>
+    <string name="hypr_android_density">kepadatan piksel</string>
+    <string name="hypr_android_refresh">laju penyegaran</string>
+    <string name="hypr_android_continue">lanjutkan</string>
+    <string name="hypr_android_info">Fitur eksperimen. Mode otomatis mengutamakan root di Android 14 atau yang lebih baru dan Shizuku di versi sebelumnya. Konten yang dilindungi mungkin tampak kosong.</string>
+    <string name="hypr_android_display_hint">Skala menentukan resolusi render. Kepadatan otomatis menyesuaikan aplikasi dengan jendela.</string>
+    <string name="hypr_android_warning">Jendela Android akan ditutup. Simpan perubahan terlebih dahulu.</string>
+    <string name="hypr_android_root_hint">Periksa akses root untuk OML.</string>
+    <string name="hypr_android_shizuku_hint">Mulai Shizuku dan izinkan akses untuk OML.</string>
+    <string name="hypr_android_root">Root</string>
+    <string name="hypr_android_shizuku">Shizuku</string>
+    <string name="hypr_android_hz">%1$d Hz</string>
+    <string name="hypr_android_dpi">%1$d dpi</string>
+    <string name="hypr_android_percent">%1$d%%</string>
+</resources>

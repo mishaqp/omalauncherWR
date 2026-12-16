@@ -52,6 +52,31 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### Android windows in Hyprland (experimental, FOSS)
+
+1. In **Settings → Android windows**, enable the feature. Auto prefers root
+   on Android 14 and later. Grant OML access in KernelSU or start
+   [Shizuku](https://shizuku.rikka.app/) v13 or later and authorize OML.
+   On Android 10–13 use Shizuku started via ADB. No Xposed module is needed.
+2. Hold a tile title on a Hyprland page. Choose **Replace content → Android
+   app**, search for an app and tap it. Tap inside the app to focus it.
+   Use your usual keyboard and Back. Drag the divider or maximize the tile.
+   If Android dismisses the keyboard in a small tile, maximize the tile
+   and tap the field again. This can happen on Android 17.
+3. **Move to Android** asks Android to transfer the live task to the phone.
+   **Restore tile** ends the embedded task. Save any edits first.
+   **Open normally** closes the tile session and launches the app normally.
+
+One Android tile can run alongside a Linux window in a different tile.
+Switching pages keeps the session. Restarting the launcher does not reopen
+the app. Scale changes the render resolution, density changes the size of
+controls, and a requested frame rate is a hint on Android 14 and later.
+
+Only launchable apps in the current profile are eligible. Some apps, ROMs
+and keyboards restrict secondary displays. Protected content can appear
+blank. If a launch fails, note the code shown in the tile or settings and
+try **Open normally**. Ordinary app launches need no extra privileges.
+
 ### The `omalauncher` command
 
 Scripts and agents in Linux reach the phone through `omalauncher`:
