@@ -17,4 +17,16 @@
     <string name="window_bar_menu">منوی پنجره‌ها</string>
     <string name="window_add">افزودن پنجره</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">داک</string>
+    <string name="hypr_float_window">پنجره شناور</string>
+    <string name="hypr_tile_window">چیدمان کاشی‌وار</string>
+    <string name="hypr_web">صفحه وب</string>
+    <string name="hypr_icon">نماد برنامه</string>
+    <string name="hypr_shortcut">میان‌بر</string>
+    <string name="hypr_owl">ابزارک OWL</string>
+    <string name="hypr_remove_window">حذف پنجره</string>
+    <string name="hypr_close_action">هنگام بستن</string>
+    <string name="hypr_move_desk">انتقال به میزکار</string>
+    <string name="hypr_no_owl">ابزارک OWL در دسترس نیست</string>
+    <string name="hypr_owl_app">برنامه OWL</string>
 </resources>

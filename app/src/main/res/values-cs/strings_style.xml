@@ -111,7 +111,7 @@
         <item quantity="other">%1$s b. · %2$d sloupců na výšku</item>
     </plurals>
     <string name="pages_title">stránky</string>
-    <string name="pages_intro">Stránky plochy zleva doprava. Přesunete je tažením za ≡, nebo klávesami: Enterem ≡ uchopíte a šipkami posunete. Plocha se otevírá na první stránce s dlaždicemi; celoobrazovkové widgety před ní jsou nalevo od ní.</string>
+    <string name="pages_intro">Stránky plochy zleva doprava. Přesunete je tažením za ≡, nebo klávesami: Enterem ≡ uchopíte a šipkami posunete.</string>
     <string name="pages_loading">načítá se…</string>
     <string name="pages_remove_named">odebrat %1$s?</string>
     <string name="pages_remove_page">odebrat tuto stránku?</string>
@@ -177,4 +177,5 @@
     <string name="style_wallpaper_like_home">stejná jako na ploše</string>
     <string name="style_wallpaper_image">obrázek</string>
     <string name="style_wallpaper_lock_use">zobrazit na obrazovce uzamčení</string>
+    <string name="pages_make_home">Nastavit jako hlavní</string>
 </resources>

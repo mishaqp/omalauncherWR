@@ -141,7 +141,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">strony</string>
-    <string name="pages_intro">Strony ekranu głównego, od lewej do prawej. Przeciągnij stronę za ≡, aby ją przenieść, albo klawiszami: podnieś ≡ klawiszem Enter i przesuń strzałkami. Ekran główny otwiera się na pierwszej stronie z kafelkami; widżety pełnoekranowe przed nią leżą na lewo od niej.</string>
+    <string name="pages_intro">Strony ekranu głównego, od lewej do prawej. Przeciągnij stronę za ≡, aby ją przenieść, albo klawiszami: podnieś ≡ klawiszem Enter i przesuń strzałkami.</string>
     <string name="pages_loading">wczytywanie…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">usunąć %1$s?</string>
@@ -223,4 +223,5 @@
     <string name="style_wallpaper_like_home">jak na ekranie głównym</string>
     <string name="style_wallpaper_image">obraz</string>
     <string name="style_wallpaper_lock_use">pokaż na ekranie blokady</string>
+    <string name="pages_make_home">Ustaw jako główną</string>
 </resources>

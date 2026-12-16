@@ -17,4 +17,16 @@
     <string name="window_bar_menu">창 메뉴</string>
     <string name="window_add">창 추가</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">독</string>
+    <string name="hypr_float_window">플로팅 창</string>
+    <string name="hypr_tile_window">타일로 배치</string>
+    <string name="hypr_web">웹페이지</string>
+    <string name="hypr_icon">앱 아이콘</string>
+    <string name="hypr_shortcut">바로가기</string>
+    <string name="hypr_owl">OWL 위젯</string>
+    <string name="hypr_remove_window">창 삭제</string>
+    <string name="hypr_close_action">닫을 때</string>
+    <string name="hypr_move_desk">다른 데스크톱으로 이동</string>
+    <string name="hypr_no_owl">사용 가능한 OWL 위젯 없음</string>
+    <string name="hypr_owl_app">OWL 앱</string>
 </resources>

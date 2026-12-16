@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Меню окон</string>
     <string name="window_add">Добавить окно</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Док</string>
+    <string name="hypr_float_window">Плавающее окно</string>
+    <string name="hypr_tile_window">Вернуть в плитки</string>
+    <string name="hypr_web">Веб-страница</string>
+    <string name="hypr_icon">Значок на столе</string>
+    <string name="hypr_shortcut">Ярлык</string>
+    <string name="hypr_owl">Виджет OWL</string>
+    <string name="hypr_remove_window">Удалить окно</string>
+    <string name="hypr_close_action">При закрытии</string>
+    <string name="hypr_move_desk">Перенести на другой стол</string>
+    <string name="hypr_no_owl">Нет доступных виджетов OWL</string>
+    <string name="hypr_owl_app">Приложение OWL</string>
 </resources>

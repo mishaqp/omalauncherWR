@@ -118,7 +118,7 @@
     </plurals>
 
     <string name="pages_title">сторінки</string>
-    <string name="pages_intro">Сторінки головного екрана зліва направо. Щоб перемістити сторінку, перетягніть її за ≡ або з клавіатури: візьміть ≡ клавішею Enter і пересувайте стрілками. Головний екран відкривається на першій сторінці з плитками; повноекранні віджети перед нею розташовані зліва.</string>
+    <string name="pages_intro">Сторінки головного екрана зліва направо. Щоб перемістити сторінку, перетягніть її за ≡ або з клавіатури: візьміть ≡ клавішею Enter і пересувайте стрілками.</string>
     <string name="pages_loading">завантаження…</string>
     <string name="pages_remove_named">прибрати %1$s?</string>
     <string name="pages_remove_page">прибрати цю сторінку?</string>
@@ -186,4 +186,5 @@
     <string name="style_wallpaper_like_home">як на головному</string>
     <string name="style_wallpaper_image">зображення</string>
     <string name="style_wallpaper_lock_use">показати на екрані блокування</string>
+    <string name="pages_make_home">Зробити головною</string>
 </resources>

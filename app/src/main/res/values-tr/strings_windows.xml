@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Pencere menüsü</string>
     <string name="window_add">Pencere ekle</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Uygulama çubuğu</string>
+    <string name="hypr_float_window">Kayan pencere</string>
+    <string name="hypr_tile_window">Pencereyi döşe</string>
+    <string name="hypr_web">Web sayfası</string>
+    <string name="hypr_icon">Uygulama simgesi</string>
+    <string name="hypr_shortcut">Kısayol</string>
+    <string name="hypr_owl">OWL aracı</string>
+    <string name="hypr_remove_window">Pencereyi kaldır</string>
+    <string name="hypr_close_action">Kapatırken</string>
+    <string name="hypr_move_desk">Masaüstüne taşı</string>
+    <string name="hypr_no_owl">Kullanılabilir OWL aracı yok</string>
+    <string name="hypr_owl_app">OWL uygulaması</string>
 </resources>

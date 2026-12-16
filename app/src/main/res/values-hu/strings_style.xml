@@ -109,7 +109,7 @@
         <item quantity="other">%1$s pt · %2$d oszlop álló tájolásban</item>
     </plurals>
     <string name="pages_title">oldalak</string>
-    <string name="pages_intro">A kezdőképernyő oldalai balról jobbra. Áthelyezéshez húzza az oldalt a ≡ jelnél fogva, vagy billentyűzettel emelje fel a ≡ jelet az Enterrel, és mozgassa a nyilakkal. A kezdőképernyő az első csempéket tartalmazó oldalon nyílik meg; az előtte lévő teljes képernyős widgetek tőle balra vannak.</string>
+    <string name="pages_intro">A kezdőképernyő oldalai balról jobbra. Áthelyezéshez húzza az oldalt a ≡ jelnél fogva, vagy billentyűzettel emelje fel a ≡ jelet az Enterrel, és mozgassa a nyilakkal.</string>
     <string name="pages_loading">betöltés…</string>
     <string name="pages_remove_named">eltávolítja ezt: %1$s?</string>
     <string name="pages_remove_page">eltávolítja ezt az oldalt?</string>
@@ -173,4 +173,5 @@
     <string name="style_wallpaper_like_home">mint a kezdőképernyőn</string>
     <string name="style_wallpaper_image">kép</string>
     <string name="style_wallpaper_lock_use">megjelenítés a lezárási képernyőn</string>
+    <string name="pages_make_home">Kezdőlapnak</string>
 </resources>

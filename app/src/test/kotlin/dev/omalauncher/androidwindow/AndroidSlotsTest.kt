@@ -13,6 +13,30 @@ class AndroidSlotsTest {
             .also(slots::add)
     }
 
+    @Test fun pageTransferKeepsTheSameTaskAndChannelWithoutOpeningAFourthDisplay() {
+        val notes = attach("desk", HyprWindow.Files, 1)
+        val other = attach("second", HyprWindow.Music, 2)
+        attach("third", HyprWindow.Terminal, 3)
+        notes.live = true
+        assertFalse(slots.transfer(notes, "", HyprWindow.Music))
+        assertFalse(slots.transfer(notes, "second", HyprWindow.Music))
+        assertFalse(slots.transfer(notes, "desk", HyprWindow.Terminal))
+        assertSame(other, slots.at("second", HyprWindow.Music))
+        assertTrue(slots.transfer(notes, "second", HyprWindow.Files))
+        assertNull(slots.at("desk", HyprWindow.Files))
+        assertSame(notes, slots.at("second", HyprWindow.Files))
+        assertEquals(101, notes.recent?.taskId)
+        assertEquals(1, notes.channel)
+        assertTrue(notes.live)
+        assertEquals(3, slots.tiles.size)
+        assertFalse(slots.canPlace("desk", HyprWindow.Terminal, null))
+        assertTrue(slots.transfer(notes, "another", HyprWindow.Terminal))
+        assertNull(slots.at("second", HyprWindow.Files))
+        assertSame(notes, slots.at("another", HyprWindow.Terminal))
+        slots.remove(notes)
+        assertFalse(slots.transfer(notes, "desk", HyprWindow.Files))
+    }
+
     @Test fun swapsKeepIdentityAndDoNotTouchOtherPages() {
         val a = attach("desk", HyprWindow.Terminal, 1)
         val b = attach("desk", HyprWindow.Files, 2)
@@ -28,6 +52,21 @@ class AndroidSlotsTest {
         assertTrue(a.live)
         assertEquals("UNAVAILABLE", b.error)
         assertFalse(slots.move(a, HyprWindow.Files))
+    }
+
+    @Test fun aPreviousSurfaceCannotBecomeCurrentAfterMovingBackToTheSameSlot() {
+        val notes = attach("desk", HyprWindow.Music, 1)
+        val old = notes.placement
+        assertTrue(slots.transfer(notes, "second", HyprWindow.Music))
+        assertTrue(slots.transfer(notes, "desk", HyprWindow.Music))
+        assertNotSame(old, notes.placement)
+        val files = attach("desk", HyprWindow.Files, 2)
+        val firstNotes = notes.placement
+        val firstFiles = files.placement
+        assertTrue(slots.move(notes, HyprWindow.Files))
+        assertTrue(slots.move(notes, HyprWindow.Music))
+        assertNotSame(firstNotes, notes.placement)
+        assertNotSame(firstFiles, files.placement)
     }
 
     @Test fun aReleasedSessionCannotDisplaceItsReplacement() {

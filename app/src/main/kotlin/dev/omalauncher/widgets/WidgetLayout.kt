@@ -147,11 +147,12 @@ class WidgetLayout(
     }
 
     private fun load(data: JSONObject) {
+        val desks = HyprPages()
         // The main screen's keys are "cells" and "pages", as saved before there were two screens.
         for (screen in Screen.entries) {
             val suffix = suffix(screen)
             data.optString("hyprland$suffix").takeIf { it.isNotBlank() }?.let { saved ->
-                windows[screen] = HyprLayout.restore(saved)
+                windows[screen] = desks.restore(saved)
             }
             data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellsOf.getValue(screen)::putAll)
             data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pagesOf.getValue(screen)[k] = p.optInt(k, 1) }
@@ -373,4 +374,9 @@ class WidgetLayout(
         const val VERSION = 2
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
+}
+
+internal fun arrangedHome(order: List<Int>, first: Int, home: Int): Int {
+    val target = order.filter { it >= home }.minOrNull() ?: order.maxOrNull() ?: return 1
+    return order.indexOf(target) - first + 1
 }

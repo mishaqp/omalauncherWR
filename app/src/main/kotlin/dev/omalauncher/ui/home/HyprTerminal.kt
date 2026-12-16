@@ -35,6 +35,8 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.terminal.TerminalSession
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.SettingsPage
+import dev.omalauncher.widgets.HyprLayout
+import dev.omalauncher.widgets.TileContent
 import dev.omalauncher.ui.terminal.NativeTerminalView
 import dev.omalauncher.ui.terminal.TerminalColors
 import dev.omalauncher.ui.terminal.TerminalFaces
@@ -151,7 +153,13 @@ internal class HyprSessions(private val runtime: Runtime) {
     }
 
     fun blur(id: String) {
-        if (input?.session === ptys[id]) blur()
+        val session = input?.session ?: return
+        if (session === ptys[id]) blur()
+    }
+
+    fun blur(scene: HyprLayout) {
+        val session = input?.session ?: return
+        if (scene.order.any { scene.spec(it).content == TileContent.Terminal && session === ptys[scene.sessionKey(it)] }) blur()
     }
 }
 

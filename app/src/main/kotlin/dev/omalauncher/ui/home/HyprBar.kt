@@ -32,17 +32,18 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
+import dev.omalauncher.widgets.TileContent
 import dev.omalauncher.widgets.WorkspaceMode
 
 private fun HyprLayout.shows(module: BarModule) = module !in style.bar.hidden && when (module) {
-    BarModule.Add -> hidden.isNotEmpty()
+    BarModule.Add -> order.size < HyprWindow.entries.size || hidden.isNotEmpty()
     BarModule.Windows -> order.any { it !in hidden }
     else -> true
 }
 
-internal fun HyprLayout.hasWindowBar() = style.bar.order.any(::shows)
+internal fun HyprLayout.hasWindowBar() = barVisible && style.bar.order.any(::shows)
 
-internal fun HyprLayout.visibleBarModules() = style.bar.order.filter(::shows)
+internal fun HyprLayout.visibleBarModules() = if (barVisible) style.bar.order.filter(::shows) else emptyList()
 
 @Composable
 internal fun WindowBar(
@@ -113,36 +114,43 @@ internal fun WindowBar(
                         }
                         WorkspaceTabs(pages, index, slots, cell, bar.workspaces, more) { page ->
                             if (!state.homeMoving() && !state.homeCovered && !state.homeMenuOpen && state.pulled == null) {
-                                runtime.windowSessions.blur(scene.id)
+                                runtime.windowSessions.blur(scene)
                                 state.requestedPage = page
                             }
                         }
                     }
                     BarModule.Windows -> Row {
                         for (kind in visible) key(kind) {
-                            val linux = runtime.wm.tile?.takeIf { it.pageId == scene.id && kind == HyprWindow.Music }
+                            val linux = runtime.wm.tile?.takeIf { it.pageId == scene.id && it.kind == kind }
                             val app = runtime.androidWindows.tile(scene.id, kind)
-                            val label = app?.label ?: linux?.let { runtime.linuxTitle(it) } ?: stringResource(kind.title)
-                            val chosen = kind == scene.focus
+                            val spec = scene.spec(kind)
+                            val label = app?.label ?: linux?.let { runtime.linuxTitle(it) }
+                                ?: hyprOwlTitle(runtime, spec) ?: stringResource(spec.content.title)
+                            val chosen = kind == scene.focus && state.windowWallpaperId != scene.id
                             Box(
                                 Modifier.width(40.dp).fillMaxHeight().testTag("window_tab_$kind")
                                     .semantics { contentDescription = label; selected = chosen }
                                     .combinedClickable(role = Role.Tab, onLongClickLabel = menu, onLongClick = {
-                                        if (!chosen) save(scene.show(kind))
+                                        if (!chosen) { state.windowWallpaperId = null; save(scene.show(kind)) }
                                         more()
-                                    }) { save(scene.show(kind)) },
+                                    }) { state.windowWallpaperId = null; save(scene.show(kind)) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (chosen) Spacer(Modifier.size(35.dp, (bar.height - 6).coerceAtMost(32).dp)
                                     .background(ink.accent.copy(alpha = .14f), RoundedCornerShape(9.dp)))
-                                val logo = app?.let { runtime.androidApps.icons[androidAppKey(it.component, null)] }
+                                val logo = when {
+                                    app != null -> runtime.androidApps.icons[androidAppKey(app.component, null)]
+                                    linux == null && spec.content == TileContent.OwlApp ->
+                                        runtime.widgets.appInstance(spec.value)?.let { runtime.owlIcon(it.first, mono = false) }
+                                    else -> null
+                                }
                                 if (logo != null) {
                                     Image(logo, null, Modifier.size(20.dp), alpha = if (chosen) 1f else .78f)
                                 } else {
                                     val icon = when {
                                         app != null -> WindowIcon.Phone
                                         linux != null -> WindowIcon.Grid
-                                        else -> kind.icon
+                                        else -> scene.spec(kind).content.icon
                                     }
                                     WindowGlyph(icon, if (chosen) ink.accent else ink.muted)
                                 }

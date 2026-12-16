@@ -17,4 +17,17 @@
     <string name="window_bar_menu">Window menu</string>
     <string name="window_add">Add window</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Dock</string>
+    <string name="hypr_float_window">Floating window</string>
+    <string name="hypr_tile_window">Tile window</string>
+    <string name="hypr_web">Web page</string>
+    <string name="hypr_icon">App icon</string>
+    <string name="hypr_shortcut">Shortcut</string>
+    <string name="hypr_owl">OWL widget</string>
+    <string name="hypr_remove_window">Remove window</string>
+    <string name="hypr_close_action">On close</string>
+    <string name="hypr_move_desk">Move to desktop</string>
+    <string name="hypr_no_owl">No available OWL widgets</string>
+    <string name="hypr_web_hint" translatable="false">https://example.org</string>
+    <string name="hypr_owl_app">OWL app</string>
 </resources>

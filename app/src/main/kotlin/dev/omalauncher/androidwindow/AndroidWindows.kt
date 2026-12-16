@@ -25,14 +25,24 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal enum class AndroidStatus { Off, Idle, Connecting, Root, Shizuku, Failed }
 
 internal class AndroidTile(
-    val pageId: String,
+    pageId: String,
     kind: HyprWindow,
     val component: ComponentName,
     val label: String,
     val recent: RecentWindow?,
     val channel: Int,
 ) {
-    var kind by mutableStateOf(kind)
+    class Placement(val pageId: String, val kind: HyprWindow)
+
+    var placement by mutableStateOf(Placement(pageId, kind))
+        private set
+    val pageId get() = placement.pageId
+    val kind get() = placement.kind
+
+    fun place(pageId: String, kind: HyprWindow) {
+        placement = Placement(pageId, kind)
+    }
+
     var live by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
 }
@@ -57,11 +67,17 @@ internal class AndroidSlots {
         tiles = tiles - tile
     }
 
+    fun transfer(tile: AndroidTile, pageId: String, kind: HyprWindow): Boolean {
+        if (tile !in tiles || pageId.isBlank() || pageId == tile.pageId || at(pageId, kind) != null) return false
+        tile.place(pageId, kind)
+        return true
+    }
+
     fun move(tile: AndroidTile, to: HyprWindow): Boolean {
         if (tile !in tiles || tile.kind == to) return false
         val other = at(tile.pageId, to)
-        other?.kind = tile.kind
-        tile.kind = to
+        other?.place(tile.pageId, tile.kind)
+        tile.place(tile.pageId, to)
         return true
     }
 }
@@ -195,6 +211,16 @@ internal class AndroidWindows(context: Context) {
     }
 
     fun move(owner: AndroidTile, to: HyprWindow): Boolean = slots.move(owner, to)
+
+    fun transfer(owner: AndroidTile, pageId: String, kind: HyprWindow): Boolean {
+        val session = session(owner) ?: return false
+        if (!slots.transfer(owner, pageId, kind)) return false
+        session.target?.view?.let {
+            cancel(owner, it)
+            hide(owner, it)
+        }
+        return true
+    }
 
     fun restore(owner: AndroidTile) = release(owner, restore = true)
 

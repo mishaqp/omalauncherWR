@@ -117,7 +117,7 @@
     </plurals>
 
     <string name="pages_title">páginas</string>
-    <string name="pages_intro">Las páginas de inicio, de izquierda a derecha. Arrastra una por ≡ para moverla, o con el teclado toma ≡ con Enter y muévela con las flechas. Inicio se abre en la primera con widgets o apps; los widgets de pantalla completa antes de ella quedan a su izquierda.</string>
+    <string name="pages_intro">Las páginas de inicio, de izquierda a derecha. Arrastra una por ≡ para moverla, o con el teclado toma ≡ con Enter y muévela con las flechas.</string>
     <string name="pages_loading">cargando…</string>
     <string name="pages_remove_named">¿quitar %1$s?</string>
     <string name="pages_remove_page">¿quitar esta página?</string>
@@ -184,4 +184,5 @@
     <string name="style_wallpaper_like_home">igual que la principal</string>
     <string name="style_wallpaper_image">imagen</string>
     <string name="style_wallpaper_lock_use">mostrar en la pantalla de bloqueo</string>
+    <string name="pages_make_home">Hacer principal</string>
 </resources>

@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Menu de janelas</string>
     <string name="window_add">Adicionar janela</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Dock</string>
+    <string name="hypr_float_window">Janela flutuante</string>
+    <string name="hypr_tile_window">Colocar em mosaico</string>
+    <string name="hypr_web">Página web</string>
+    <string name="hypr_icon">Ícone de app</string>
+    <string name="hypr_shortcut">Atalho</string>
+    <string name="hypr_owl">Widget OWL</string>
+    <string name="hypr_remove_window">Remover janela</string>
+    <string name="hypr_close_action">Ao fechar</string>
+    <string name="hypr_move_desk">Mover para a área de trabalho</string>
+    <string name="hypr_no_owl">Nenhum widget OWL disponível</string>
+    <string name="hypr_owl_app">Aplicativo OWL</string>
 </resources>

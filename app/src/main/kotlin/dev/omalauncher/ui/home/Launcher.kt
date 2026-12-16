@@ -73,6 +73,7 @@ import dev.omalauncher.R
 import dev.omalauncher.widgets.render.LocalBackdrop
 import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
+import dev.omalauncher.widgets.render.LocalDrawerDrag
 import dev.omalauncher.widgets.render.LocalMenuOpened
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.theme.LauncherStyle
@@ -164,7 +165,7 @@ private fun DesktopScreen(
                 pin = { hit ->
                     when (hit) {
                         is AppHit.Linux -> runtime.widgets.shortcuts.addLinux(hit.app, state.currentPage)
-                        is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
+                        is AppHit.Android -> if (!runtime.pinToDesktop(context, state, hit.app)) runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
                         is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
                         is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
                         is AppHit.Store -> runtime.widgets.shortcuts.addStore(hit.label, state.currentPage)
@@ -202,6 +203,7 @@ private fun DesktopScreen(
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.widgets.drawerPanel()
+    val drawerDrag = rememberDrawerDrag(runtime, state, drawer)
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }
@@ -218,7 +220,7 @@ private fun DesktopScreen(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = state.drawer.value.coerceAtMost(1f)
+                    alpha = if (drawerDrag?.dragging == true) 0f else state.drawer.value.coerceAtMost(1f)
                     // A full-screen offscreen buffer each frame of the slide was most of a slow tablet's GPU time.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -249,7 +251,7 @@ private fun DesktopScreen(
             val slide =
                 Modifier.graphicsLayer {
                     val progress = state.drawer.value
-                    alpha = progress.coerceAtMost(1f)
+                    alpha = if (drawerDrag?.dragging == true) 0f else progress.coerceAtMost(1f)
                     // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     translationY = (1f - progress) * size.height * 0.6f
@@ -267,13 +269,16 @@ private fun DesktopScreen(
             if ((panelShown || drawerKept) && drawer != null) {
                 val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                 val hidden = remember(state) { { state.drawer.value <= 0.01f } }
-                CompositionLocalProvider(LocalMenuOpened provides release) {
+                CompositionLocalProvider(LocalMenuOpened provides release, LocalDrawerDrag provides drawerDrag) {
                     UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
                 }
             }
         }
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
-            Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
+            Column(Modifier.graphicsLayer {
+                if (!panelShown) translationX = state.barShift() * size.width
+                alpha = if (drawerDrag?.dragging == true) 0f else 1f
+            }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
                     // Compose's focus search doesn't go between the strip and home's tiles.
                     if (LauncherStyle.recentApps && !drawerOpen) {
@@ -294,6 +299,7 @@ private fun DesktopScreen(
         }
     }
 
+    drawerDrag?.Preview()
     HomeMenu(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)

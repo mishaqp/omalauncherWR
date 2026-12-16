@@ -143,7 +143,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">الصفحات</string>
-    <string name="pages_intro">صفحات الشاشة الرئيسية، من اليسار إلى اليمين. اسحب صفحة من ≡ لنقلها، أو بالمفاتيح: التقط ≡ بمفتاح Enter وحرّكها بالأسهم. تفتح الشاشة الرئيسية على أول صفحة فيها عناصر؛ والأدوات بملء الشاشة التي قبلها تقع إلى يسارها.</string>
+    <string name="pages_intro">صفحات الشاشة الرئيسية، من اليسار إلى اليمين. اسحب صفحة من ≡ لنقلها، أو بالمفاتيح: التقط ≡ بمفتاح Enter وحرّكها بالأسهم.</string>
     <string name="pages_loading">جارٍ التحميل…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">إزالة ⁨%1$s⁩؟</string>
@@ -227,4 +227,5 @@
     <string name="style_wallpaper_like_home">مثل الشاشة الرئيسية</string>
     <string name="style_wallpaper_image">صورة</string>
     <string name="style_wallpaper_lock_use">عرضها على شاشة القفل</string>
+    <string name="pages_make_home">تعيين كصفحة رئيسية</string>
 </resources>

@@ -3,6 +3,7 @@ package dev.omalauncher.ui
 import android.os.SystemClock
 import android.view.Display
 import androidx.annotation.MainThread
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,7 @@ import dev.omalauncher.RecoveryEvent
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.HyprWindow
 
 open class WindowHost internal constructor(
     val window: XdgToplevel,
@@ -54,9 +56,16 @@ open class WindowHost internal constructor(
     }
 }
 
-class LinuxTile internal constructor(val pageId: String, window: XdgToplevel) : WindowHost(window) {
-    internal var draining by mutableStateOf(false)
+class LinuxTile internal constructor(
+    val pageId: String,
+    window: XdgToplevel,
+    val kind: HyprWindow = HyprWindow.Music,
+    private val releasing: MutableState<Boolean> = mutableStateOf(false),
+) : WindowHost(window) {
+    internal var draining by releasing
         private set
+
+    internal fun moved(page: String, slot: HyprWindow) = LinuxTile(page, window, slot, releasing)
 
     internal fun releaseTexture(renderer: WindowRenderer) {
         val at = SystemClock.uptimeMillis()

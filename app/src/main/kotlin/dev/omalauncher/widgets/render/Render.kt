@@ -75,6 +75,7 @@ import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.withFrameNanos
@@ -175,6 +176,13 @@ import dev.omalauncher.widgets.lang.textOrNull
 val LocalHomeCovered = staticCompositionLocalOf<() -> Boolean> { { false } }
 
 private val LocalScreenHidden = staticCompositionLocalOf<() -> Boolean> { { false } }
+
+internal interface DrawerDrag {
+    @Composable fun handle(key: String): Modifier
+    fun deferMenu(show: () -> Unit): Boolean
+}
+
+internal val LocalDrawerDrag = compositionLocalOf<DrawerDrag?> { null }
 
 val LocalInputFocus = staticCompositionLocalOf { false }
 
@@ -736,7 +744,8 @@ private fun Element(
                 is WidgetImage.Raster -> {
                     val bitmap = image.bitmap
                     val tint = p.observe("tint")?.let { p.color(it) } ?: Palette.foreground.takeIf { bitmap.config == ImageBitmapConfig.Alpha8 }
-                    Image(bitmap, p.observe("label")?.toString(), mod, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
+                    val handle = if (src.startsWith("icon:a:")) LocalDrawerDrag.current?.handle(src.removePrefix("icon:a:")) else null
+                    Image(bitmap, p.observe("label")?.toString(), if (handle == null) mod else mod.then(handle), contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
                 }
                 is WidgetImage.Vector -> {
                     val tint = p.observe("tint")?.let { p.color(it) }
@@ -1003,11 +1012,12 @@ private fun handlers(
     val haptics = LocalHapticFeedback.current
     val claim = LocalLongPressClaim.current
     if (tap != null || long != null) {
+        val drawer = if (long != null) LocalDrawerDrag.current else null
         val presses = remember { MutableInteractionSource() }
         val ripple = LocalRipple.current && p.observe("ripple")?.truthy != false
         if (ripple) m = m.ripple(presses, p.float("radius", if (el.kind == "Button" || p.has("border")) 8f * LauncherStyle.cornerScale else 0f))
         m =
-            m.pointerInput(el, p.env, long != null, ripple) {
+            m.pointerInput(el, p.env, long != null, ripple, drawer) {
                 detectTapGestures(
                     onPress = { o -> if (ripple) press(presses, o) },
                     onLongPress =
@@ -1015,7 +1025,7 @@ private fun handlers(
                             { o ->
                                 claim?.claim()
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                fire(a, o.x, o.y)
+                                if (drawer?.deferMenu { fire(a, o.x, o.y) } != true) fire(a, o.x, o.y)
                             }
                         },
                     onTap = tap?.let { a -> { o -> fire(a, o.x, o.y) } },

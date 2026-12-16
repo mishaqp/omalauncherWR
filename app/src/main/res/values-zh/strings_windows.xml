@@ -17,4 +17,16 @@
     <string name="window_bar_menu">窗口菜单</string>
     <string name="window_add">添加窗口</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">程序坞</string>
+    <string name="hypr_float_window">浮动窗口</string>
+    <string name="hypr_tile_window">平铺窗口</string>
+    <string name="hypr_web">网页</string>
+    <string name="hypr_icon">应用图标</string>
+    <string name="hypr_shortcut">快捷方式</string>
+    <string name="hypr_owl">OWL 小组件</string>
+    <string name="hypr_remove_window">移除窗口</string>
+    <string name="hypr_close_action">关闭时</string>
+    <string name="hypr_move_desk">移至桌面</string>
+    <string name="hypr_no_owl">没有可用的 OWL 小组件</string>
+    <string name="hypr_owl_app">OWL 应用</string>
 </resources>

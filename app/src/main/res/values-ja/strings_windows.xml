@@ -17,4 +17,16 @@
     <string name="window_bar_menu">ウィンドウメニュー</string>
     <string name="window_add">ウィンドウを追加</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">ドック</string>
+    <string name="hypr_float_window">フローティングウィンドウ</string>
+    <string name="hypr_tile_window">タイル配置に戻す</string>
+    <string name="hypr_web">ウェブページ</string>
+    <string name="hypr_icon">アプリアイコン</string>
+    <string name="hypr_shortcut">ショートカット</string>
+    <string name="hypr_owl">OWL ウィジェット</string>
+    <string name="hypr_remove_window">ウィンドウを削除</string>
+    <string name="hypr_close_action">閉じるとき</string>
+    <string name="hypr_move_desk">デスクトップに移動</string>
+    <string name="hypr_no_owl">利用可能な OWL ウィジェットはありません</string>
+    <string name="hypr_owl_app">OWL アプリ</string>
 </resources>

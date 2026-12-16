@@ -118,7 +118,7 @@
     </plurals>
 
     <string name="pages_title">страницы</string>
-    <string name="pages_intro">Страницы главного экрана слева направо. Чтобы переместить страницу, перетащите её за ≡ или с клавиатуры: возьмите ≡ клавишей Enter и двигайте стрелками. Главный экран открывается на первой странице с плитками; полноэкранные виджеты перед ней располагаются слева.</string>
+    <string name="pages_intro">Выберите главную страницу. Чтобы изменить порядок, перетащите страницу за ≡ или выберите ≡ клавишей Enter и нажимайте стрелки.</string>
     <string name="pages_loading">загрузка…</string>
     <string name="pages_remove_named">убрать %1$s?</string>
     <string name="pages_remove_page">убрать эту страницу?</string>
@@ -186,4 +186,5 @@
     <string name="style_wallpaper_like_home">как на главном</string>
     <string name="style_wallpaper_image">изображение</string>
     <string name="style_wallpaper_lock_use">показать на экране блокировки</string>
+    <string name="pages_make_home">Сделать главной</string>
 </resources>

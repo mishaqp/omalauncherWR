@@ -138,9 +138,10 @@ object HomeFile {
     ): Decoded {
         val problems = ArrayList<String>()
         val screens = LinkedHashMap<Screen, HomeLayout>()
+        val desks = HyprPages()
         for (screen in Screen.entries) {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
-            screens[screen] = decodeScreen(table, screen, columnsOf(screen), problems)
+            screens[screen] = decodeScreen(table, screen, columnsOf(screen), desks, problems)
         }
         return Decoded(screens.getValue(Screen.MAIN), screens, problems)
     }
@@ -149,6 +150,7 @@ object HomeFile {
         table: Map<String, Any>,
         screen: Screen,
         columns: Int,
+        desks: HyprPages,
         problems: MutableList<String>,
     ): HomeLayout {
         val prefix = if (screen == Screen.MAIN) "" else "${screen.key}."
@@ -165,7 +167,6 @@ object HomeFile {
                 else -> emptyList<Any>().also { problems += "$pageKey: write each page as [[$pageKey]]" }
             }
         val pages = ArrayList<PageEntry>()
-        val ids = HashSet<String>()
         raw.forEachIndexed { i, p ->
             val where = "$prefix${PAGE} ${i + 1}"
             if (p !is Map<*, *>) {
@@ -179,7 +180,7 @@ object HomeFile {
             }
             val scene = when (val rawScene = p["hyprland"]) {
                 null -> null
-                is Map<*, *> -> HyprLayout.decode(rawScene).let { if (ids.add(it.id)) it else it.copy(id = java.util.UUID.randomUUID().toString()) }
+                is Map<*, *> -> desks.read(rawScene)
                 else -> null.also { problems += "$where: hyprland takes a table" }
             }
             val tiles = p["tiles"] ?: if (scene != null) emptyList<Any>() else null

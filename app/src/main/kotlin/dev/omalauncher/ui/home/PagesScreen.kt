@@ -3,15 +3,13 @@ package dev.omalauncher.ui.home
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -69,6 +67,8 @@ import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.activateKeys
@@ -84,6 +84,7 @@ internal fun PagesScreen(
 ) {
     val engine = runtime.widgets
     val pages = engine.pages
+    val home = homePageIn(pages, LauncherStyle.homePage)
     // One state for good: the handles' gestures outlive compositions.
     var order by remember { mutableStateOf(pages) }
     var dragged by remember { mutableStateOf<Int?>(null) }
@@ -142,6 +143,8 @@ internal fun PagesScreen(
                     val scene = engine.hyprLayout(page)
                     PageRow(
                         page = page,
+                        home = page == home,
+                        onHome = { engine.makeHome(page) },
                         items = items,
                         owner = engine.layout.owner(items) as? WidgetItem,
                         scene = scene,
@@ -267,6 +270,8 @@ private fun pageContents(items: List<HomeItem>): String {
 @Composable
 private fun PageRow(
     page: Int,
+    home: Boolean,
+    onHome: () -> Unit,
     items: List<HomeItem>,
     owner: WidgetItem?,
     scene: HyprLayout?,
@@ -279,31 +284,36 @@ private fun PageRow(
     modifier: Modifier,
     handle: Modifier,
 ) {
-    Row(
+    Box(
         modifier
-            .height(IntrinsicSize.Min)
             .frame(if (lifted) 2.dp else 1.dp, if (lifted) Palette.accent else Palette.border, Palette.background, radius = 12.dp)
             .padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(handle.width(56.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            BasicText("≡", style = Mono.copy(color = if (lifted) Palette.accent else Palette.muted, fontSize = 34.sp))
+        Box(Modifier.matchParentSize()) {
+            Box(handle.width(56.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                BasicText("≡", style = Mono.copy(color = if (lifted) Palette.accent else Palette.muted, fontSize = 34.sp))
+            }
         }
-        Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 60.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val spec = owner?.spec
             val label = when {
                 spec != null -> spec.name
-                scene != null -> scene.visible.map { stringResource(it.title) }.joinToString(" · ").ifEmpty { stringResource(R.string.pages_empty) }
+                scene != null -> scene.visible.map { stringResource(scene.spec(it).content.title) }.joinToString(" · ").ifEmpty { stringResource(R.string.pages_empty) }
                 else -> pageContents(items)
             }
             Row(verticalAlignment = Alignment.Top) {
+                if (home) {
+                    BasicText(
+                        stringResource(R.string.pages_home),
+                        Modifier.padding(end = 8.dp),
+                        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                    )
+                }
                 BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText(
                     when {
                         spec?.error != null -> stringResource(R.string.pages_doesnt_compile)
                         spec != null -> stringResource(R.string.pages_face)
-                        page == 1 -> stringResource(R.string.pages_home)
                         else -> ""
                     },
                     style = Mono.copy(color = if (spec?.error != null) Palette.red else Palette.muted, fontSize = TextSize.Small),
@@ -313,6 +323,7 @@ private fun PageRow(
                 PageTypeSelector(scene != null, onTypeChange)
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
+                if (!home && page in Style.HOME_PAGE.range) BracketAction(stringResource(R.string.pages_make_home), Palette.accent, onClick = onHome)
                 if (scene != null) BracketAction(stringResource(R.string.hypr_appearance), Palette.accent, onClick = onAppearance)
                 if (spec != null) {
                     BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }

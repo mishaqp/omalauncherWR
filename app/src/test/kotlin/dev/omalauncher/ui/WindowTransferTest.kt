@@ -5,6 +5,7 @@ import dev.omalauncher.wayland.Surface
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgSurface
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.HyprWindow
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -19,6 +20,35 @@ class WindowTransferTest {
             xdg.toplevel = it
             wm.toplevelCreated(it)
         }
+    }
+
+    @Test fun movingBetweenDesksRetiresTheOldTileAndPreservesTheClient() {
+        val app = window()
+        assertTrue(wm.embed(app, "desk", HyprWindow.Files))
+        val first = checkNotNull(wm.tile)
+        assertEquals(HyprWindow.Files, first.kind)
+        assertFalse(wm.transfer(first, "", HyprWindow.Terminal))
+        assertFalse(wm.transfer(first, "desk", HyprWindow.Terminal))
+        assertTrue(first.valid)
+        assertTrue(wm.transfer(first, "next", HyprWindow.Terminal))
+        assertFalse(first.valid)
+        assertFalse(wm.restore(first))
+        assertFalse(wm.transfer(first, "third", HyprWindow.Music))
+        val current = checkNotNull(wm.tile)
+        assertEquals("next", current.pageId)
+        assertEquals(HyprWindow.Terminal, current.kind)
+        assertNull(wm.handleOf(app))
+        assertSame(app, current.window)
+        wm.openAppWindow = { error("launch denied") }
+        assertFalse(wm.restore(current))
+        val retry = checkNotNull(wm.tile)
+        assertEquals("next", retry.pageId)
+        assertEquals(HyprWindow.Terminal, retry.kind)
+        wm.openAppWindow = {}
+        assertTrue(wm.restore(retry))
+        assertNotNull(wm.handleOf(app))
+        assertNull(wm.tile)
+        assertEquals(listOf(app), wm.appWindows.toList())
     }
 
     @Test fun delayedActivityAndTileCallbacksCannotCloseTheNewTask() {

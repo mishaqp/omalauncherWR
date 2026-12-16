@@ -54,6 +54,7 @@ fun ShortcutTile(
     paused: Boolean = false,
     clone: Boolean = false,
     dot: Boolean = false,
+    framed: Boolean = true,
 ) {
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons
@@ -62,7 +63,7 @@ fun ShortcutTile(
     BoxWithConstraints(
         modifier
             .alpha(if (paused) PausedAlpha else 1f)
-            .tileFrame(focused)
+            .then(if (framed) Modifier.tileFrame(focused) else Modifier)
             .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
             .padding(4.dp),
     ) {

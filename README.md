@@ -52,12 +52,38 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.59 · Choose your home and arrange Hyprland windows
+
+In **Settings → Pages**, choose **Set as home** on a regular page, an OWL
+face or a Hyprland desktop. Home follows that page when you reorder pages.
+
+New Hyprland desktops start empty. Existing desktops keep their windows.
+Tap **+** or hold the background and choose **Add window**. A desktop
+holds six windows, including hidden ones. Try two independent terminals,
+files, music, a web page or a folder of app shortcuts. The agent tile opens
+your chat or starts a new one. Web windows use the existing HTTPS viewer.
+Pick an installed OWL widget or app to run it in a tile. Different OWL
+components can run side by side using their usual permissions and state.
+
+- Drag a title to swap tiles or to the side edge to move to another
+  Hyprland desktop. Drag a divider to resize. Hold the title for a floating
+  window, then drag its lower right corner to resize it.
+- Choose whether the close button hides or removes each window. Use **+**
+  to reopen a hidden window. Removing a terminal ends that session.
+- Drag an Android app from the standard app list onto the wallpaper.
+  You can also add a shortcut from **+**. The dock and the panel can be
+  switched off independently. Tap with two fingers for the window menu
+  when the menu button is hidden.
+- Live apps still share the limit of three Android windows and one Linux
+  window across desktops. Open the Linux program first, then select its
+  running window.
+
+Install the signed FOSS ARM64 APK over WR.58 to keep your data. Save open
+work first. Android may end live sessions during an update.
+
 ### WR.58
 
 This fork incorporates [Omalauncher through 0b5ce770](https://github.com/SimonSchubert/omalauncher/commit/0b5ce770e1b76fde84b37f0d953f2931e62d755f).
-Install the signed FOSS ARM64 APK over WR.57 to keep your pages, Hyprland
-presets and agent settings. Save any open work first. Android may end
-live display sessions during an app update.
 
 OWL 33 adds compass, steps, acceleration, rotation speed and environmental
 readings. Check [sensor availability](app/src/main/assets/widgets/docs/android.md)

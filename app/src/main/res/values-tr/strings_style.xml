@@ -116,7 +116,7 @@
     </plurals>
 
     <string name="pages_title">sayfalar</string>
-    <string name="pages_intro">Ana ekranın sayfaları, soldan sağa. Bir sayfayı taşımak için ≡ simgesinden sürükle ya da tuşlarla ≡ simgesini Enter ile tutup oklarla taşı. Ana ekran, kutucuk olan ilk sayfada açılır; ondan önceki tam ekran widget’lar onun solunda durur.</string>
+    <string name="pages_intro">Ana ekranın sayfaları, soldan sağa. Bir sayfayı taşımak için ≡ simgesinden sürükle ya da tuşlarla ≡ simgesini Enter ile tutup oklarla taşı.</string>
     <string name="pages_loading">yükleniyor…</string>
     <string name="pages_remove_named">%1$s kaldırılsın mı?</string>
     <string name="pages_remove_page">bu sayfa kaldırılsın mı?</string>
@@ -182,4 +182,5 @@
     <string name="style_wallpaper_like_home">ana ekranla aynı</string>
     <string name="style_wallpaper_image">resim</string>
     <string name="style_wallpaper_lock_use">kilit ekranında göster</string>
+    <string name="pages_make_home">Ana ekran yap</string>
 </resources>

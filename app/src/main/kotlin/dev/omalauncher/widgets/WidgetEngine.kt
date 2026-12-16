@@ -83,6 +83,29 @@ class WidgetSpec(
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
 
+internal fun HyprLayout.owlTile(
+    name: String,
+    content: TileContent? = null,
+    covered: (HyprWindow) -> Boolean = { false },
+): TileSpec? {
+    if (!enabled) return null
+    for (slot in order) {
+        if (slot in hidden || zoom != null && zoom != slot) continue
+        val tile = tiles[slot] ?: continue
+        if (tile.content != TileContent.Owl && tile.content != TileContent.OwlApp) continue
+        if (tile.value == name && (content == null || content == tile.content) && !covered(slot)) return tile
+    }
+    return null
+}
+
+internal fun HyprLayout.showsOwl(name: String) = owlTile(name) != null
+
+internal fun HyprLayout.acceptsGuest(previous: HyprLayout, slot: HyprWindow): Boolean =
+    enabled && id == previous.id && slot in order && (slot !in previous.order || spec(slot).uid == previous.spec(slot).uid)
+
+internal fun Collection<HyprLayout>.keepsSession(key: String, content: TileContent) =
+    any { desk -> desk.order.any { slot -> desk.spec(slot).let { it.content == content && it.sessionKey == key } } }
+
 class WidgetEngine(
     private val context: Context,
     private val proot: Proot,
@@ -250,6 +273,61 @@ class WidgetEngine(
 
     val appCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
+    internal val hyprAppCloses = MutableSharedFlow<String>(extraBufferCapacity = 6)
+    internal val hyprScreens = mutableStateMapOf<String, String>()
+    private val mountedOwl = mutableStateMapOf<String, Int>()
+
+    internal fun owlMounted(uid: String, mounted: Boolean) {
+        val count = (mountedOwl[uid] ?: 0) + if (mounted) 1 else -1
+        if (count > 0) mountedOwl[uid] = count else mountedOwl.remove(uid)
+    }
+
+    internal fun isStandaloneApp(name: String) = (shownApps[name] ?: 0) > 0
+
+    private fun owlOwner(name: String): TileSpec? {
+        val desk = hyprLayout(activePage) ?: return null
+        val content = when (instances[name]?.program?.kind) {
+            OwlKind.App -> TileContent.OwlApp
+            OwlKind.Widget -> TileContent.Owl
+            else -> return null
+        }
+        if (isStandaloneApp(name) || openScreen == name || !missing[name].isNullOrEmpty()) return null
+        return desk.owlTile(name, content) { slot ->
+            val linux = runtime.wm.tile
+            linux?.pageId == desk.id && linux.kind == slot || runtime.androidWindows.tile(desk.id, slot) != null
+        }
+    }
+
+    internal fun hostsOwl(name: String, tile: TileSpec? = null): Boolean {
+        val owner = owlOwner(name) ?: return false
+        return tile == null || tile.uid == owner.uid
+    }
+
+    private fun owlForeground(name: String): Boolean {
+        if (isStandaloneApp(name) || openScreen == name || name in shownPanels) return true
+        if (!visible || openScreen != null || name !in hyprScreens && !isApp(name)) return false
+        val owner = owlOwner(name) ?: return false
+        return owner.uid in mountedOwl && (owner.content == TileContent.OwlApp || hyprScreens[name] == owner.uid)
+    }
+
+    private fun showScreen(name: String, kind: OwlKind, open: Boolean) {
+        when (kind) {
+            OwlKind.App -> if (!open) {
+                val owner = owlOwner(name)
+                if (owner == null) appCloses.tryEmit(name) else hyprAppCloses.tryEmit(owner.uid)
+            }
+            OwlKind.Panel -> if (!open) panelCloses.tryEmit(name)
+            else -> if (open) {
+                val owner = owlOwner(name)
+                if (owner == null) openScreen = name else hyprScreens[name] = owner.uid
+            } else if (openScreen == name) {
+                openScreen = null
+            } else {
+                hyprScreens.remove(name)
+            }
+        }
+    }
+
     internal fun workshopPreview(program: Program, onError: (String) -> Unit, onClose: () -> Unit): WidgetInstance {
         require(program.kind == OwlKind.App)
         return WidgetInstance(program, services, onError, onScreen = { if (!it) onClose() },
@@ -370,20 +448,15 @@ class WidgetEngine(
 
     internal fun setHyprland(page: Int, enabled: Boolean) {
         if (!loaded || page !in pages || itemsOn(page).any { it.isFace }) return
-        val current = layout.desks()[page] ?: HyprLayout()
-        if (!enabled) {
-            runtime.windowSessions.blur(current.id)
-            runtime.wm.tile?.takeIf { it.pageId == current.id }?.let { if (!runtime.wm.restore(it)) return }
-            runtime.androidWindows.dropPage(current.id)
-        }
-        layout.setDesks(layout.desks() + (page to current.copy(enabled = enabled)))
+        val current = layout.desks()[page] ?: HyprLayout.empty()
+        replaceDesks(layout.desks() + (page to current.copy(enabled = enabled)))
     }
 
     internal fun addHyprland(): Int {
         val page = maxOf(0, pages.last()) + 1
         val desks = layout.desks().toMutableMap()
-        if (pages == listOf(1) && itemsOn(1).isEmpty()) desks.putIfAbsent(1, HyprLayout(enabled = false))
-        desks[page] = HyprLayout()
+        if (pages == listOf(1) && itemsOn(1).isEmpty()) desks.putIfAbsent(1, HyprLayout.empty().copy(enabled = false))
+        desks[page] = HyprLayout.empty()
         layout.setDesks(desks)
         return page
     }
@@ -391,37 +464,82 @@ class WidgetEngine(
     internal fun saveHyprland(scene: HyprLayout) {
         val desks = layout.desks()
         val page = desks.entries.firstOrNull { it.value.id == scene.id && it.value.enabled }?.key ?: return
-        layout.setDesks(desks + (page to scene))
+        val before = desks.getValue(page)
+        if (before == scene) return
+        val updated = desks + (page to scene)
+        if (before.tiles == scene.tiles && before.order.all { it in scene.order }) {
+            layout.setDesks(updated)
+        } else {
+            replaceDesks(updated)
+        }
+    }
+
+    internal fun transferWindow(id: String, kind: HyprWindow, targetId: String): Boolean {
+        if (!loaded || id == targetId) return false
+        val desks = layout.desks()
+        val source = desks.entries.firstOrNull { it.value.id == id && it.value.enabled } ?: return false
+        val target = desks.entries.firstOrNull { it.value.id == targetId && it.value.enabled } ?: return false
+        val (left, right) = source.value.transfer(kind, target.value) ?: return false
+        val slot = right.focus ?: return false
+        val windows = runtime.androidWindows
+        val owner = windows.tile(id, kind)
+        val linux = runtime.wm.tile
+        if (windows.tile(targetId, slot) != null || linux?.pageId == targetId && linux.kind == slot) return false
+        if (linux?.pageId == id && linux.kind == kind) {
+            if (owner != null || !runtime.wm.transfer(linux, targetId, slot)) return false
+        } else if (owner != null && !windows.transfer(owner, targetId, slot)) return false
+        if (source.value.spec(kind).content == TileContent.Terminal) runtime.windowSessions.blur(source.value.sessionKey(kind))
+        layout.setDesks(desks + (source.key to left) + (target.key to right))
+        return true
     }
 
     internal fun replaceDesks(scenes: Map<Int, HyprLayout>, screen: Screen = layout.screen) {
+        val before = layout.desks(screen)
+        if (before == scenes) return
+        fun keepsGuest(id: String, slot: HyprWindow): Boolean {
+            val previous = before.values.firstOrNull { it.id == id } ?: return true
+            return scenes.values.any { it.acceptsGuest(previous, slot) }
+        }
         runtime.wm.tile?.let { tile ->
-            if (layout.desks(screen).values.any { it.id == tile.pageId } && scenes.values.none { it.enabled && it.id == tile.pageId }) {
-                if (!runtime.wm.restore(tile)) return
-            }
+            if (!keepsGuest(tile.pageId, tile.kind) && !runtime.wm.restore(tile)) return
         }
-        runtime.androidWindows.tiles.map { it.pageId }.distinct().forEach { id ->
-            if (layout.desks(screen).values.any { it.id == id } && scenes.values.none { it.enabled && it.id == id }) {
-                runtime.androidWindows.dropPage(id)
-            }
+        val android = runtime.androidWindows
+        for (tile in android.tiles) {
+            if (!keepsGuest(tile.pageId, tile.kind)) android.restore(tile)
         }
-        val keep = scenes.values.map { it.id }.toSet()
-        for (old in layout.desks(screen).values) {
-            if (old.id !in keep) {
-                runtime.windowSessions.end(old.id)
-                runtime.windowDirectories.forget(old.id)
+        for (old in before.values) {
+            val next = scenes.values.firstOrNull { it.id == old.id }
+            if (next == old) continue
+            if (old.enabled && next?.enabled != true) runtime.windowSessions.blur(old)
+            for (slot in old.order) {
+                val spec = old.spec(slot)
+                if (spec.content == TileContent.Owl && hyprScreens[spec.value] == spec.uid &&
+                    !scenes.values.keepsSession(spec.sessionKey, TileContent.Owl)
+                ) hyprScreens.remove(spec.value)
+                if (spec.content != TileContent.Terminal && spec.content != TileContent.Files) continue
+                if (scenes.values.keepsSession(spec.sessionKey, spec.content)) continue
+                if (spec.content == TileContent.Terminal) runtime.windowSessions.end(spec.sessionKey)
+                else runtime.windowDirectories.forget(spec.sessionKey)
             }
         }
         layout.setDesks(scenes, screen)
+    }
+
+    internal fun makeHome(page: Int) {
+        if (loaded && page in pages && page in Style.HOME_PAGE.range && page != LauncherStyle.homePage) {
+            runtime.style.update { it.with(Style.HOME_PAGE, page) }
+        }
     }
 
     fun arrangePages(order: List<Int>) {
         if (!loaded || order.sorted() != pages) return
         val desks = layout.desks()
         val first = order.indexOfFirst { p -> p in desks || itemsOn(p).any { !it.isFace } }.let { if (it < 0) order.size else it }
+        val selected = arrangedHome(order, first, LauncherStyle.homePage)
         val moves = order.mapIndexed { i, p -> itemsOn(p) to i - first + 1 }
         for ((items, to) in moves) for (item in items) if (item.page != to) moveToPage(item, to)
         if (desks.isNotEmpty()) layout.setDesks(order.mapIndexedNotNull { i, p -> desks[p]?.let { i - first + 1 to it } }.toMap())
+        makeHome(selected)
     }
 
     fun removePage(page: Int) {
@@ -524,6 +642,7 @@ class WidgetEngine(
         instances.remove(spec.file.name)?.let(stateFiles::stop)
         if (spec.kind == OwlKind.App) dropAppTasks(setOf(spec.file.name))
         if (openScreen == spec.file.name) openScreen = null
+        hyprScreens.remove(spec.file.name)
         shortcuts.removeOwl(spec)
         specs.remove(spec)
         forget(spec.file.name)
@@ -792,16 +911,9 @@ class WidgetEngine(
                     { message -> writeError(spec.file, message, append = true) },
                     stateFiles.saved(name),
                     stateFiles.sealed(name),
-                    onScreen = { open ->
-                        when {
-                            program.kind == OwlKind.App -> if (!open) appCloses.tryEmit(name)
-                            program.kind == OwlKind.Panel -> if (!open) panelCloses.tryEmit(name)
-                            open -> openScreen = name
-                            openScreen == name -> openScreen = null
-                        }
-                    },
+                    onScreen = { open -> showScreen(name, program.kind, open) },
                     linux = { linux },
-                    foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
+                    foreground = { owlForeground(name) },
                     onRetract = { message -> retractError(spec.file, message) },
                     pickedDir = stateFiles.picked(name),
                     kept = kept[name],
@@ -812,6 +924,10 @@ class WidgetEngine(
             inst.start(scope) { isLive(specs.firstOrNull { it.file.name == name } ?: spec) }
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
+        for (name in hyprScreens.keys.toList()) {
+            val program = instances[name]?.program
+            if (program?.kind != OwlKind.Widget || program.screen == null) hyprScreens.remove(name)
+        }
         // Stopped first: stopping saves persisted values, which forget() then deletes.
         previous.values.forEach(stateFiles::stop)
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
@@ -1036,13 +1152,14 @@ class WidgetEngine(
     private fun isLive(spec: WidgetSpec): Boolean {
         if (!missing[spec.file.name].isNullOrEmpty()) return false
         if (spec.file.name in previewing) return true
-        if ((shownApps[spec.file.name] ?: 0) > 0) return true
+        if (isStandaloneApp(spec.file.name)) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
         if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
-        if (!onHome(spec)) return false
+        owlOwner(spec.file.name)?.let { return it.uid in mountedOwl }
+        if (!onHome(spec) || hyprLayout(spec.page) != null) return false
         val pages = pages
         val here = pages.indexOf(activePage)
         val there = pages.indexOf(spec.page)

@@ -122,6 +122,7 @@ internal fun AndroidPicker(
     recent: Boolean,
     query: String,
     edit: (String) -> Unit,
+    selected: Set<String> = emptySet(),
     select: (AndroidChoice) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
@@ -212,6 +213,7 @@ internal fun AndroidPicker(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (app.component.flattenToString() in selected) WindowGlyph(WindowIcon.Check, ink.accent)
                 if (task != null) TaskPreview(windows, task)
             }
         }

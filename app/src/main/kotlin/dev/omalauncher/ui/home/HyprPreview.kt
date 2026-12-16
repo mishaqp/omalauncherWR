@@ -25,6 +25,7 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.widgets.BarModule
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
+import dev.omalauncher.widgets.TileContent
 import dev.omalauncher.widgets.TitleMode
 import dev.omalauncher.widgets.WorkspaceMode
 import kotlin.math.roundToInt
@@ -62,7 +63,7 @@ internal fun HyprPreview(scene: HyprLayout, short: Boolean) {
                             style = hyprLabel.copy(fontSize = 10.sp, color = ink.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     BarModule.Windows -> for (kind in scene.visible) {
-                        WindowGlyph(kind.icon, if (kind == scene.focus) ink.accent else ink.muted,
+                        WindowGlyph(scene.spec(kind).content.icon, if (kind == scene.focus) ink.accent else ink.muted,
                             Modifier.padding(horizontal = 4.dp).size(12.dp))
                     }
                     BarModule.Add -> WindowGlyph(WindowIcon.Add, ink.muted, Modifier.padding(horizontal = 4.dp).size(13.dp))
@@ -133,9 +134,9 @@ private fun MiniWindow(scene: HyprLayout, kind: HyprWindow, ink: WindowInk, modi
                 Modifier.fillMaxWidth().height(if (style.title == TitleMode.Full) 20.dp else 16.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                WindowGlyph(kind.icon, tint, Modifier.size(11.dp))
+                WindowGlyph(scene.spec(kind).content.icon, tint, Modifier.size(11.dp))
                 if (style.title == TitleMode.Full) {
-                    BasicText(stringResource(kind.title), Modifier.weight(1f).padding(horizontal = 5.dp),
+                    BasicText(stringResource(scene.spec(kind).content.title), Modifier.weight(1f).padding(horizontal = 5.dp),
                         style = hyprLabel.copy(color = ink.text, fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else Spacer(Modifier.weight(1f))
                 if (style.zoomButton && scene.visible.size > 1 && (this@BoxWithConstraints.maxWidth >= 148.dp || scene.zoom == kind || !style.closeButton || style.title == TitleMode.Icon)) {
@@ -151,19 +152,20 @@ private fun MiniWindow(scene: HyprLayout, kind: HyprWindow, ink: WindowInk, modi
             contentAlignment = Alignment.CenterStart,
         ) {
             when {
-                !titled -> WindowGlyph(kind.icon, tint, Modifier.align(Alignment.Center).size(18.dp))
-                kind == HyprWindow.Terminal -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    WindowGlyph(kind.icon, tint, Modifier.size(13.dp))
+                !titled -> WindowGlyph(scene.spec(kind).content.icon, tint, Modifier.align(Alignment.Center).size(18.dp))
+                scene.spec(kind).content == TileContent.Terminal -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    WindowGlyph(scene.spec(kind).content.icon, tint, Modifier.size(13.dp))
                     Spacer(Modifier.width(5.dp))
                     Spacer(Modifier.size(5.dp, 10.dp).background(ink.text))
                 }
-                kind == HyprWindow.Files -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                scene.spec(kind).content == TileContent.Files -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (n in 0 until fileRows) Row(verticalAlignment = Alignment.CenterVertically) {
                         WindowGlyph(WindowIcon.Files, ink.muted, Modifier.size(9.dp))
                         Spacer(Modifier.width(5.dp))
                         Spacer(Modifier.fillMaxWidth(if (n == 0) .6f else .4f).height(2.dp).background(ink.muted))
                     }
                 }
+                scene.spec(kind).content != TileContent.Music -> WindowGlyph(scene.spec(kind).content.icon, ink.accent, Modifier.align(Alignment.Center).size(18.dp))
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     WindowGlyph(WindowIcon.Music, ink.accent, Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))

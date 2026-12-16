@@ -138,7 +138,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">페이지</string>
-    <string name="pages_intro">홈의 페이지가 왼쪽부터 순서대로 표시됩니다. ≡을 드래그하여 이동하거나, 키보드에서 Enter로 ≡을 선택한 후 화살표 키로 이동하세요. 홈은 타일이 있는 첫 페이지에서 열리며, 그 앞에 있는 전체 화면 위젯은 왼쪽에 배치됩니다.</string>
+    <string name="pages_intro">홈의 페이지가 왼쪽부터 순서대로 표시됩니다. ≡을 드래그하여 이동하거나, 키보드에서 Enter로 ≡을 선택한 후 화살표 키로 이동하세요.</string>
     <string name="pages_loading">로드 중…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">%1$s을(를) 삭제하시겠습니까?</string>
@@ -217,4 +217,5 @@
     <string name="style_wallpaper_like_home">홈과 동일</string>
     <string name="style_wallpaper_image">이미지</string>
     <string name="style_wallpaper_lock_use">잠금 화면에 표시</string>
+    <string name="pages_make_home">홈으로 설정</string>
 </resources>

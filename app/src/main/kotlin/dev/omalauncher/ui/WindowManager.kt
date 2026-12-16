@@ -13,6 +13,7 @@ import dev.omalauncher.wayland.SurfaceHit
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.WindowManagerHooks
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.HyprWindow
 import kotlin.math.abs
 
 class WindowManager internal constructor(private val post: (Runnable) -> Unit) : WindowManagerHooks {
@@ -91,12 +92,23 @@ class WindowManager internal constructor(private val post: (Runnable) -> Unit) :
     }
 
     @MainThread
-    fun embed(window: XdgToplevel, pageId: String): Boolean {
+    fun embed(window: XdgToplevel, pageId: String) = embed(window, pageId, HyprWindow.Music)
+
+    @MainThread
+    fun embed(window: XdgToplevel, pageId: String, kind: HyprWindow): Boolean {
         if (tile != null || pageId.isBlank() || window !in appWindows || window.surface.destroyed ||
             handleOf(window) == null || window.appId.startsWith(dev.omalauncher.ui.home.TerminalTiles.APP_ID_PREFIX)
         ) return false
         releaseHost(window)
-        tile = LinuxTile(pageId, window)
+        tile = LinuxTile(pageId, window, kind)
+        return true
+    }
+
+    @MainThread
+    internal fun transfer(owner: LinuxTile, pageId: String, kind: HyprWindow): Boolean {
+        if (owner !== tile || pageId.isBlank() || owner.pageId == pageId || owner.window.surface.destroyed) return false
+        releaseHost(owner.window)
+        tile = owner.moved(pageId, kind)
         return true
     }
 
@@ -128,7 +140,7 @@ class WindowManager internal constructor(private val post: (Runnable) -> Unit) :
             true
         } catch (_: RuntimeException) {
             handles.remove(handle)
-            tile = LinuxTile(owner.pageId, window)
+            tile = owner.moved(owner.pageId, owner.kind)
             false
         }
     }

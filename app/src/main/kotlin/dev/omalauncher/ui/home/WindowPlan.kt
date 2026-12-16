@@ -1,32 +1,150 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.widgets.FloatRect
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import dev.omalauncher.widgets.TileMode
 import kotlin.math.roundToInt
 
-internal data class WindowBox(val x: Int, val y: Int, val width: Int, val height: Int)
+internal data class WindowBox(val x: Int, val y: Int, val width: Int, val height: Int) {
+    fun clamped(width: Int, height: Int, density: Float): WindowBox {
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val sizeX = this.width.coerceIn(maxOf(132 * density, .1f * w).roundToInt().coerceIn(1, w), w)
+        val sizeY = this.height.coerceIn(maxOf(116 * density, .1f * h).roundToInt().coerceIn(1, h), h)
+        return WindowBox(x.coerceIn(0, w - sizeX), y.coerceIn(0, h - sizeY), sizeX, sizeY)
+    }
+
+    fun resized(dx: Float, dy: Float, width: Int, height: Int, density: Float): WindowBox {
+        val origin = clamped(width, height, density)
+        val w = (origin.width + dx).roundToInt().coerceAtMost(width - origin.x)
+        val h = (origin.height + dy).roundToInt().coerceAtMost(height - origin.y)
+        return origin.copy(width = w, height = h).clamped(width, height, density)
+    }
+
+    fun normalized(width: Int, height: Int): FloatRect {
+        val w = width.coerceAtLeast(1).toFloat()
+        val h = height.coerceAtLeast(1).toFloat()
+        return FloatRect(x / w, y / h, this.width / w, this.height / h).bounded()
+    }
+}
+
+internal fun FloatRect.bounds(width: Int, height: Int, density: Float): WindowBox {
+    val r = bounded()
+    return WindowBox((r.x * width).roundToInt(), (r.y * height).roundToInt(),
+        (r.width * width).roundToInt(), (r.height * height).roundToInt()).clamped(width, height, density)
+}
+
+private fun Float.weighted(weight: Float) = if (weight == 1f) this else this / (this + (1f - this) * weight)
 
 internal data class WindowHandle(
-    val primary: Boolean,
+    val index: Int,
     val horizontal: Boolean,
     val track: WindowBox,
     val length: Int,
     val cut: Int,
     val range: ClosedFloatingPointRange<Float>,
+    private val weight: Float,
 ) {
+    val primary get() = index == 0
+
     fun ratio(delta: Float) = ((cut + delta) / length).coerceIn(range)
+
+    fun resize(scene: HyprLayout, ratio: Float): HyprLayout {
+        val value = ratio.coerceIn(range).weighted(1f / weight).coerceIn(.1f, .9f)
+        return when (index) {
+            0 -> scene.copy(primary = value)
+            1 -> scene.copy(secondary = value)
+            else -> scene.copy(splits = List(maxOf(index - 1, scene.splits.size)) {
+                if (it == index - 2) value else scene.splits.getOrElse(it) { .5f }
+            })
+        }
+    }
 }
 
 internal data class WindowPlan(
     val tiles: Map<HyprWindow, WindowBox> = emptyMap(),
     val handles: List<WindowHandle> = emptyList(),
     val switcher: Boolean = false,
+    val floating: Set<HyprWindow> = emptySet(),
 ) {
-    fun dropTarget(source: HyprWindow, x: Float, y: Float): HyprWindow? =
-        tiles.entries.firstOrNull { (kind, box) ->
-            kind != source && x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height
-        }?.key
+    fun dropTarget(source: HyprWindow, x: Float, y: Float): HyprWindow? {
+        fun WindowBox.contains() = x >= this.x && x < this.x + width && y >= this.y && y < this.y + height
+        if (source in floating || floating.any { tiles.getValue(it).contains() }) return null
+        return tiles.entries.firstOrNull { (kind, box) -> kind != source && box.contains() }?.key
+    }
+}
+
+private sealed class TileShape(val minWidth: Int, val minHeight: Int) {
+    class Leaf(val slot: HyprWindow, width: Int, height: Int) : TileShape(width, height)
+
+    class Split(
+        val first: TileShape,
+        val second: TileShape,
+        val horizontal: Boolean,
+        gap: Int,
+        val weight: Float = 1f,
+    ) : TileShape(
+        if (horizontal) maxOf(first.minWidth, second.minWidth) else first.minWidth + gap + second.minWidth,
+        if (horizontal) first.minHeight + gap + second.minHeight else maxOf(first.minHeight, second.minHeight),
+    )
+}
+
+private fun partition(
+    ids: List<HyprWindow>,
+    mode: TileMode,
+    landscape: Boolean,
+    width: Int,
+    height: Int,
+    gap: Int,
+    minWidth: Int,
+    minHeight: Int,
+): TileShape {
+    val length = if (landscape) width else height
+    val breadth = if (landscape) height else width
+    val minLength = if (landscape) minWidth else minHeight
+    val minBreadth = if (landscape) minHeight else minWidth
+    val elongated = length - gap >= 2 * breadth
+    val narrow = breadth - gap < 2 * minBreadth
+    if (ids.size == 2) {
+        val horizontal = if (mode == TileMode.Dwindle && !narrow && !elongated) landscape else !landscape
+        fun pane(slot: HyprWindow) = if (horizontal) TileShape.Leaf(slot, 1, minHeight) else TileShape.Leaf(slot, minWidth, 1)
+        return TileShape.Split(pane(ids[0]), pane(ids[1]), horizontal, gap)
+    }
+    val slots = ids.map { TileShape.Leaf(it, minWidth, minHeight) }
+    fun along(a: TileShape, b: TileShape, weight: Float = 1f) = TileShape.Split(a, b, !landscape, gap, weight)
+    fun across(a: TileShape, b: TileShape) = TileShape.Split(a, b, landscape, gap)
+    if (slots.size == 3) {
+        val (a, b, c) = slots
+        return when (mode) {
+            TileMode.Master -> along(a, across(b, c))
+            TileMode.Grid -> along(across(a, b), c)
+            TileMode.Dwindle -> when {
+                (elongated || narrow) && length >= 3 * minLength + 2 * gap -> along(a, along(b, c))
+                !narrow -> across(a, along(b, c))
+                else -> along(a, across(b, c))
+            }
+        }
+    }
+
+    fun stack(items: List<TileShape>): TileShape = when (items.size) {
+        1 -> items[0]
+        2 -> along(items[0], items[1])
+        else -> along(items[0], along(items[1], items[2]), 2f)
+    }
+    fun grid(items: List<TileShape>) = stack(items.chunked(2) { row ->
+        if (row.size == 1) row[0] else across(row[0], row[1])
+    })
+    val shape = when (mode) {
+        TileMode.Grid -> grid(slots)
+        TileMode.Master -> along(slots[0], grid(slots.drop(1)), if (slots.size == 6) 1.5f else 1f)
+        TileMode.Dwindle -> {
+            val next = if (slots.size == 6) 3 else 2
+            val tail = across(stack(slots.subList(1, next)), stack(slots.drop(next)))
+            along(slots[0], tail, if (slots.size >= 5) 1.5f else 1f)
+        }
+    }
+    return if (shape.minWidth <= width && shape.minHeight <= height) shape else grid(slots)
 }
 
 internal fun windowPlan(
@@ -39,70 +157,66 @@ internal fun windowPlan(
     landscape: Boolean = width > height,
     typingWindow: HyprWindow = HyprWindow.Terminal,
 ): WindowPlan {
-    val ids = scene.visible
-    if (ids.isEmpty() || width <= 0 || height <= 0) return WindowPlan()
+    val visible = scene.visible
+    if (visible.isEmpty() || width <= 0 || height <= 0) return WindowPlan()
+    val viewport = WindowBox(0, 0, width, height)
     fun px(dp: Float) = (density * dp).roundToInt().coerceAtLeast(1)
-    fun single(id: HyprWindow, switcher: Boolean = false): WindowPlan {
-        return WindowPlan(mapOf(id to WindowBox(0, 0, width, height)), switcher = switcher)
+    fun single(id: HyprWindow, switcher: Boolean = false) = WindowPlan(mapOf(id to viewport), switcher = switcher)
+    scene.zoom?.takeIf { it in visible }?.let { return single(it) }
+    val typingHere = typing && typingWindow in visible
+    if (typingHere && (height < px(555f) || landscape)) return single(typingWindow)
+
+    val floating = linkedMapOf<HyprWindow, WindowBox>()
+    for (id in visible) {
+        val bounds = scene.tiles[id]?.floating ?: continue
+        floating[id] = bounds.bounds(width, height, density)
     }
-    scene.zoom?.takeIf { it in ids }?.let { return single(it) }
-    if (ids.size == 1) return single(ids.first())
-    val gap = (density * scene.style.gap).roundToInt().coerceAtLeast(0)
-    val minHeight = px((if (landscape) 146f else 174f) + 84f * (scale - 1f).coerceAtLeast(0f))
-    val minWidth = px(138f + 54f * (scale - 1f).coerceAtLeast(0f))
-    val three = ids.size == 3
-    val length = if (landscape) width else height
-    val breadth = if (landscape) height else width
-    val minLength = if (landscape) minWidth else minHeight
-    val minBreadth = if (landscape) minHeight else minWidth
-    val dwindle = scene.mode == TileMode.Dwindle
-    val elongated = length - gap >= 2 * breadth
-    val narrow = breadth - gap < 2 * minBreadth
-    val parallel = dwindle && three && (elongated || narrow) && length >= 3 * minLength + 2 * gap
-    val across = dwindle && !parallel && !narrow && (three || !elongated)
-    val vertical = if (across) !landscape else landscape
-    val main = (if (vertical) width else height) - gap
-    val cross = (if (vertical) height else width) - gap
-    val mainMin = if (vertical) minWidth else minHeight
-    val crossMin = if (vertical) minHeight else minWidth
-    val requiredCross = if (parallel) crossMin else 2 * crossMin + gap
-    val small = main < 2 * mainMin || (three && cross + gap < requiredCross)
-    if (typing && typingWindow in ids && (small || height < px(555f) || landscape)) return single(typingWindow)
-    if (small) return single(scene.focus?.takeIf { it in ids } ?: ids.first(), true)
-    fun box(u: Int, v: Int, size: Int, span: Int) =
-        if (vertical) WindowBox(v, u, span, size) else WindowBox(u, v, size, span)
-    fun range(limit: Int, min: Int, trailing: Int = min): ClosedFloatingPointRange<Float> {
-        val low = (min.toFloat() / limit).coerceIn(.1f, .5f)
-        val high = if (trailing == min) 1f - low else ((limit - trailing).toFloat() / limit).coerceIn(low, .9f)
-        return low..high
-    }
-    val mainRange = range(main, mainMin, if (parallel) 2 * mainMin + gap else mainMin)
-    val a = (main * scene.primary.coerceIn(mainRange)).roundToInt()
-    val below = main - a
+    val ids = if (floating.isEmpty()) visible else visible.filterNot { it in floating }
     val tiles = linkedMapOf<HyprWindow, WindowBox>()
-    val handles = mutableListOf(WindowHandle(true, !vertical, box(0, a, cross + gap, gap), main, a, mainRange))
-    val grid = three && scene.mode == TileMode.Grid
-    if (!grid) tiles[ids[0]] = box(0, 0, cross + gap, a)
-    if (!three) {
-        tiles[ids[1]] = box(0, a + gap, cross + gap, below)
-    } else if (parallel) {
-        val available = below - gap
-        val secondRange = range(available, mainMin)
-        val b = (available * scene.secondary.coerceIn(secondRange)).roundToInt()
-        val split = a + gap + b
-        tiles[ids[1]] = box(0, a + gap, cross + gap, b)
-        tiles[ids[2]] = box(0, split + gap, cross + gap, available - b)
-        handles += WindowHandle(false, !vertical, box(0, split, cross + gap, gap), available, b, secondRange)
-    } else {
-        val crossRange = range(cross, crossMin)
-        val b = (cross * scene.secondary.coerceIn(crossRange)).roundToInt()
-        val start = if (grid) 0 else a + gap
-        val span = if (grid) a else below
-        val first = if (grid) 0 else 1
-        tiles[ids[first]] = box(0, start, b, span)
-        tiles[ids[first + 1]] = box(b + gap, start, cross - b, span)
-        if (grid) tiles[ids[2]] = box(0, a + gap, cross + gap, below)
-        handles += WindowHandle(false, vertical, box(b, start, gap, span), cross, b, crossRange)
+    val handles = mutableListOf<WindowHandle>()
+    val gap = (density * scene.style.gap).roundToInt().coerceAtLeast(0)
+
+    fun place(shape: TileShape, box: WindowBox) {
+        if (shape is TileShape.Leaf) {
+            tiles[shape.slot] = box
+            return
+        }
+        shape as TileShape.Split
+        val horizontal = shape.horizontal
+        val index = handles.size
+        val size = (if (horizontal) box.height else box.width) - gap
+        val required = if (horizontal) shape.first.minHeight else shape.first.minWidth
+        val trailing = if (horizontal) shape.second.minHeight else shape.second.minWidth
+        val low = maxOf(.1f.weighted(shape.weight), required.toFloat() / size)
+        val high = minOf(.9f.weighted(shape.weight), (size - trailing).toFloat() / size)
+        val range = low..high
+        val ratio = when (index) {
+            0 -> scene.primary
+            1 -> scene.secondary
+            else -> scene.splits.getOrElse(index - 2) { .5f }
+        }
+        val cut = (size * ratio.weighted(shape.weight).coerceIn(range)).roundToInt()
+        fun region(offset: Int, length: Int) =
+            if (horizontal) box.copy(y = box.y + offset, height = length)
+            else box.copy(x = box.x + offset, width = length)
+        handles += WindowHandle(index, horizontal, region(cut, gap), size, cut, range, shape.weight)
+        place(shape.first, region(0, cut))
+        place(shape.second, region(cut + gap, size - cut))
     }
-    return WindowPlan(tiles, handles)
+
+    if (ids.size == 1) tiles[ids.first()] = viewport
+    if (ids.size >= 2) {
+        val compact = ids.size >= 4
+        val extra = (scale - 1f).coerceAtLeast(0f)
+        val minHeight = px(if (compact) 122f + 42f * extra else (if (landscape) 146f else 174f) + 84f * extra)
+        val minWidth = px(if (compact) 128f + 36f * extra else 138f + 54f * extra)
+        val shape = partition(ids, scene.mode, landscape, width, height, gap, minWidth, minHeight)
+        if (shape.minWidth > width || shape.minHeight > height) {
+            if (typingHere) return single(typingWindow)
+            return single(scene.focus?.takeIf { it in visible } ?: visible.first(), true)
+        }
+        place(shape, viewport)
+    }
+    tiles.putAll(floating)
+    return WindowPlan(tiles, handles, floating = floating.keys)
 }

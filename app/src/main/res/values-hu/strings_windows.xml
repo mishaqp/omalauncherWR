@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Ablakmenü</string>
     <string name="window_add">Ablak hozzáadása</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Dokk</string>
+    <string name="hypr_float_window">Lebegő ablak</string>
+    <string name="hypr_tile_window">Ablak csempézése</string>
+    <string name="hypr_web">Weboldal</string>
+    <string name="hypr_icon">Alkalmazásikon</string>
+    <string name="hypr_shortcut">Parancsikon</string>
+    <string name="hypr_owl">OWL widget</string>
+    <string name="hypr_remove_window">Ablak eltávolítása</string>
+    <string name="hypr_close_action">Bezáráskor</string>
+    <string name="hypr_move_desk">Áthelyezés másik asztalra</string>
+    <string name="hypr_no_owl">Nincs elérhető OWL widget</string>
+    <string name="hypr_owl_app">OWL-alkalmazás</string>
 </resources>

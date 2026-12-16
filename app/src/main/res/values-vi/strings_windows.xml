@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Trình đơn cửa sổ</string>
     <string name="window_add">Thêm cửa sổ</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Thanh ứng dụng</string>
+    <string name="hypr_float_window">Cửa sổ nổi</string>
+    <string name="hypr_tile_window">Xếp ô cửa sổ</string>
+    <string name="hypr_web">Trang web</string>
+    <string name="hypr_icon">Biểu tượng ứng dụng</string>
+    <string name="hypr_shortcut">Lối tắt</string>
+    <string name="hypr_owl">Tiện ích OWL</string>
+    <string name="hypr_remove_window">Xóa cửa sổ</string>
+    <string name="hypr_close_action">Khi đóng</string>
+    <string name="hypr_move_desk">Chuyển sang màn hình khác</string>
+    <string name="hypr_no_owl">Không có tiện ích OWL</string>
+    <string name="hypr_owl_app">Ứng dụng OWL</string>
 </resources>

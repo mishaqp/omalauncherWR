@@ -17,4 +17,16 @@
     <string name="window_bar_menu">Nabídka oken</string>
     <string name="window_add">Přidat okno</string>
     <string name="hyprland_title">Hyprland</string>
+    <string name="hypr_dock">Dok</string>
+    <string name="hypr_float_window">Plovoucí okno</string>
+    <string name="hypr_tile_window">Zařadit do dlaždic</string>
+    <string name="hypr_web">Webová stránka</string>
+    <string name="hypr_icon">Ikona aplikace</string>
+    <string name="hypr_shortcut">Zástupce</string>
+    <string name="hypr_owl">Widget OWL</string>
+    <string name="hypr_remove_window">Odebrat okno</string>
+    <string name="hypr_close_action">Při zavření</string>
+    <string name="hypr_move_desk">Přesunout na plochu</string>
+    <string name="hypr_no_owl">Žádné dostupné widgety OWL</string>
+    <string name="hypr_owl_app">Aplikace OWL</string>
 </resources>

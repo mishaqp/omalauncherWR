@@ -4,6 +4,18 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.59 (versionCode 193)
+
+- Set a regular page, an OWL face or a Hyprland desktop as home in Pages.
+  The selection follows page reordering.
+- Start new Hyprland desktops empty. Arrange up to six tiled or floating
+  windows, resize them, move them between desktops and choose what closing
+  each one does. Preserve existing layouts and session keys.
+- Add independent terminals, file views, folders, shortcuts, OWL apps and
+  widgets, web pages and agent actions alongside music and live apps.
+- Place icons on the wallpaper by dragging from the stock app list.
+  Customize the dock and hide the panel independently.
+
 ## 1.21.0-oml.58 (versionCode 192)
 
 - Sync with Omalauncher through `0b5ce770`. Keep the WR agent, Hyprland

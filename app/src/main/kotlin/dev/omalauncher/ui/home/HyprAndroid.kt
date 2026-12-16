@@ -74,7 +74,8 @@ internal fun HyprAndroid(
     keyboard: Boolean,
     modifier: Modifier,
     select: () -> Unit,
-) = key(owner) {
+) = key(owner.placement) {
+    val placement = owner.placement
     val viewport = remember { AppViewport() }
     val windows = runtime.androidWindows
     val ink = LocalWindowInk.current
@@ -97,12 +98,14 @@ internal fun HyprAndroid(
         }
     }
     val enabled = visible && interactive && owner.live
-    BackHandler(started && resumed && enabled && selected) { windows.back(owner) }
+    BackHandler(started && resumed && enabled && selected) {
+        if (owner.placement === placement) windows.back(owner)
+    }
     Box(modifier.testTag("android_tile"), contentAlignment = Alignment.Center) {
         val error = owner.error
         if (windows.status != AndroidStatus.Failed && (error == null || owner.live)) {
             AndroidView(
-                factory = { context -> AppTexture(context, windows, owner).also { texture = it } },
+                factory = { context -> AppTexture(context, windows, owner, placement).also { texture = it } },
                 modifier = Modifier.fillMaxSize().then(viewport.fit(keyboard)).testTag("android_surface"),
                 onRelease = { it.pause() },
                 update = { view ->
@@ -147,6 +150,7 @@ private class AppTexture(
     context: Context,
     private val windows: AndroidWindows,
     private val owner: AndroidTile,
+    private val placement: AndroidTile.Placement,
 ) : TextureView(context), TextureView.SurfaceTextureListener {
     var select: () -> Unit = {}
     private var capturing = false
@@ -198,7 +202,7 @@ private class AppTexture(
 
     private fun attach(w: Int, h: Int) {
         val output = surface ?: return
-        if (!running || !isAttachedToWindow || w <= 0 || h <= 0) return
+        if (!running || owner.placement !== placement || !isAttachedToWindow || w <= 0 || h <= 0) return
         val next = config?.raster(w, h, hostDpi) ?: return
         if (raster == next) return
         raster = next
@@ -245,7 +249,7 @@ private class AppTexture(
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!interactive || !isAttachedToWindow) {
+        if (!interactive || owner.placement !== placement || !isAttachedToWindow) {
             releaseTouch(cancel = true)
             return false
         }
@@ -263,8 +267,8 @@ private class AppTexture(
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
-        interactive && windows.motion(owner, this, event, width, height)
+        interactive && owner.placement === placement && windows.motion(owner, this, event, width, height)
 
     override fun onHoverEvent(event: MotionEvent): Boolean =
-        interactive && windows.motion(owner, this, event, width, height)
+        interactive && owner.placement === placement && windows.motion(owner, this, event, width, height)
 }

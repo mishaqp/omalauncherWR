@@ -138,7 +138,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">trang</string>
-    <string name="pages_intro">Các trang của màn hình chính, từ trái sang phải. Kéo ≡ để di chuyển một trang, hoặc dùng phím: nhấn Enter để nhấc ≡ lên và di chuyển bằng phím mũi tên. Màn hình chính mở ở trang đầu tiên có ô; tiện ích toàn màn hình đứng trước nó nằm bên trái.</string>
+    <string name="pages_intro">Các trang của màn hình chính, từ trái sang phải. Kéo ≡ để di chuyển một trang, hoặc dùng phím: nhấn Enter để nhấc ≡ lên và di chuyển bằng phím mũi tên.</string>
     <string name="pages_loading">đang tải…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">gỡ %1$s?</string>
@@ -217,4 +217,5 @@
     <string name="style_wallpaper_like_home">giống màn hình chính</string>
     <string name="style_wallpaper_image">hình ảnh</string>
     <string name="style_wallpaper_lock_use">hiện trên màn hình khóa</string>
+    <string name="pages_make_home">Đặt làm trang chính</string>
 </resources>

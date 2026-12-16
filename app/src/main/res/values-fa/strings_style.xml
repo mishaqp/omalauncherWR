@@ -139,7 +139,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">صفحه‌ها</string>
-    <string name="pages_intro">صفحه‌های صفحه اصلی، از چپ به راست. برای جابه‌جا کردن، صفحه را با ≡ بکشید، یا با کلیدها ≡ را با Enter بردارید و با کلیدهای جهت‌نما جابه‌جایش کنید. صفحه اصلی روی اولین صفحه‌ای که کاشی دارد باز می‌شود؛ ابزارک‌های تمام‌صفحه پیش از آن، سمت چپش می‌نشینند.</string>
+    <string name="pages_intro">صفحه‌های صفحه اصلی، از چپ به راست. برای جابه‌جا کردن، صفحه را با ≡ بکشید، یا با کلیدها ≡ را با Enter بردارید و با کلیدهای جهت‌نما جابه‌جایش کنید.</string>
     <string name="pages_loading">در حال بارگیری…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">⁨%1$s⁩ برداشته شود؟</string>
@@ -219,4 +219,5 @@
     <string name="style_wallpaper_like_home">مثل صفحه اصلی</string>
     <string name="style_wallpaper_image">تصویر</string>
     <string name="style_wallpaper_lock_use">نمایش در صفحه قفل</string>
+    <string name="pages_make_home">تنظیم به‌عنوان صفحه اصلی</string>
 </resources>

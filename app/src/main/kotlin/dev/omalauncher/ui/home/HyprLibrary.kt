@@ -156,7 +156,7 @@ internal fun LayoutControls(edit: HyprEdit, accent: Color) {
         if (scene.visible.size > 2) StyleSlider(R.string.hypr_editor_secondary, (scene.secondary * 100).roundToInt(), 10..90, accent,
             Modifier.testTag("hypr_secondary")) { edit.layout(scene.copy(secondary = it / 100f)) }
     }
-    HyprOrder(scene.order, scene.hidden, { it.title }, accent, "hypr_window") { order, hidden ->
+    HyprOrder(scene.order, scene.hidden, { scene.spec(it).content.title }, accent, "hypr_window") { order, hidden ->
         val changed = scene.hidden - hidden
         val removed = hidden - scene.hidden
         val next = when {

@@ -248,6 +248,10 @@ fun HomeScreen(
     LaunchedEffect(engine, shown) {
         snapshotFlow {
             val showing = shown.value.filter { engine.hyprLayout(it) == null }.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
+            val desk = engine.hyprLayout(shown.value.first())
+            if (desk != null && state.windowWallpaperId != desk.id && state.windowMenuId != desk.id) {
+                hyprFocusedOwl(runtime, desk)?.let(showing::add)
+            }
             showing to showing.filterTo(HashSet()) { it.holdsHome() }
         }.collect { (showing, holding) -> terminals.holdWidgets(showing, holding) }
     }
@@ -704,6 +708,10 @@ private fun HomeTile(
     val highlighted = selected || keyed
     when (item) {
         is WidgetItem -> {
+            val hosted by remember(engine, item.key) {
+                derivedStateOf { engine.hostsOwl(item.key) }
+            }
+            if (hosted) return Box(tile)
             val instance = engine.instance(item.spec)
             val typing = instance != null && terminals.typingIn(instance)
             WidgetTile(

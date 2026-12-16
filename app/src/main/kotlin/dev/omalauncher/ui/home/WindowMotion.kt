@@ -33,14 +33,14 @@ internal fun layoutEffect(before: HyprLayout, after: HyprLayout) = when {
     before.zoom != after.zoom -> MotionEffect.Zoom
     before.mode != after.mode -> MotionEffect.Layout
     before.order != after.order -> MotionEffect.Drag
-    before.primary != after.primary || before.secondary != after.secondary -> MotionEffect.Resize
+    before.primary != after.primary || before.secondary != after.secondary || before.splits != after.splits -> MotionEffect.Resize
     else -> MotionEffect.Layout
 }
 
 @Composable
 internal fun rememberLayoutEffect(scene: HyprLayout): MotionEffect {
     val last = remember { arrayOf(scene) }
-    val effect = remember(scene.zoom, scene.hidden, scene.order, scene.primary, scene.secondary, scene.mode, scene.style) {
+    val effect = remember(scene) {
         layoutEffect(last[0], scene)
     }
     SideEffect { last[0] = scene }

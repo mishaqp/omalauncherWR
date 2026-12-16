@@ -142,7 +142,7 @@
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">pages</string>
-    <string name="pages_intro">Home\'s pages, left to right. Drag one by ≡ to move it, or with keys pick ≡ up with Enter and move it with the arrows. Home opens on the first with tiles; full-screen widgets before it sit left of it.</string>
+    <string name="pages_intro">Choose your home page. Drag ≡ to reorder pages, or select ≡ with Enter and use the arrow keys.</string>
     <string name="pages_loading">loading…</string>
     <!-- %1$s is a full-screen widget's name. -->
     <string name="pages_remove_named">remove %1$s?</string>
@@ -225,4 +225,5 @@
     <string name="style_wallpaper_image">image</string>
     <!-- Opens Android\'s wallpaper picker, where the user confirms it. -->
     <string name="style_wallpaper_lock_use">show on the lock screen</string>
+    <string name="pages_make_home">Set as home</string>
 </resources>

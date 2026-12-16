@@ -35,6 +35,7 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
 
+    internal var windowWallpaperId by mutableStateOf<String?>(null)
     internal var windowMenuId by mutableStateOf<String?>(null)
     internal var windowPointer: PointerId? = null
 
