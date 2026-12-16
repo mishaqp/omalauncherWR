@@ -78,6 +78,11 @@ components can run side by side using their usual permissions and state.
   window across desktops. Open the Linux program first, then select its
   running window.
 
+Screenshots from the Android 17 emulator show
+[two OWL apps and two widgets](art/wr59-owl.png),
+[six windows](art/wr59-six.png), a [floating folder](art/wr59-floating.png),
+[shortcuts and dock](art/wr59-dock.png) and the [home page setting](art/wr59-home.png).
+
 Install the signed FOSS ARM64 APK over WR.58 to keep your data. Save open
 work first. Android may end live sessions during an update.
 
