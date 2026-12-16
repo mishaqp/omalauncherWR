@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">診斷</string>
+    <string name="home_diagnostics_subtitle">主畫面、導覽和焦點</string>
+    <string name="home_diagnostics_detail">畫面凍結後，請儲存報告。報告會記錄螢幕開關事件、焦點變更、介面延遲和錯誤。</string>
+    <string name="home_diagnostics_privacy">報告不含螢幕截圖或訊息內容。OML 會將檔案儲存在你選擇的位置，不會自動傳送。</string>
+    <string name="home_diagnostics_export">儲存文字報告</string>
+    <string name="home_diagnostics_saving">正在儲存報告…</string>
+    <string name="home_diagnostics_saved">已儲存報告。</string>
+    <string name="home_diagnostics_canceled">已取消儲存。</string>
+    <string name="home_diagnostics_failed">無法儲存報告。請選擇其他位置。</string>
+</resources>

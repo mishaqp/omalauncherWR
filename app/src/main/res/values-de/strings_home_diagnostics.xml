@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnose</string>
+    <string name="home_diagnostics_subtitle">Startbildschirm, Navigation und Fokus</string>
+    <string name="home_diagnostics_detail">Wenn die Oberfläche hängt, speichere danach einen Bericht über das Ein- und Ausschalten des Bildschirms, Fokuswechsel, Verzögerungen und Fehler.</string>
+    <string name="home_diagnostics_privacy">Der Bericht enthält weder Screenshots noch Nachrichteninhalte. OML speichert ihn am gewählten Ort und versendet ihn nie automatisch.</string>
+    <string name="home_diagnostics_export">Textbericht speichern</string>
+    <string name="home_diagnostics_saving">Bericht wird gespeichert…</string>
+    <string name="home_diagnostics_saved">Bericht gespeichert.</string>
+    <string name="home_diagnostics_canceled">Speichern abgebrochen.</string>
+    <string name="home_diagnostics_failed">Der Bericht konnte nicht gespeichert werden. Wähle einen anderen Speicherort.</string>
+</resources>

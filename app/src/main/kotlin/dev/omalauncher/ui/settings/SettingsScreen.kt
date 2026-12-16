@@ -90,6 +90,7 @@ fun SettingsScreen(
     onLicenses: () -> Unit,
     onGestures: () -> Unit,
     onPermissions: () -> Unit,
+    onDiagnostics: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
 ) {
@@ -170,6 +171,7 @@ fun SettingsScreen(
                     null
                 },
                 SettingsRow(R.string.settings_permissions, stringResource(R.string.settings_permissions_subtitle), onPermissions),
+                SettingsRow(R.string.home_diagnostics_title, stringResource(R.string.home_diagnostics_subtitle), onDiagnostics),
                 SettingsRow(R.string.settings_android, stringResource(R.string.settings_android_subtitle)) {
                     context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },

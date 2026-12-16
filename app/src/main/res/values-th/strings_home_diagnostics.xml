@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">การวินิจฉัย</string>
+    <string name="home_diagnostics_subtitle">หน้าจอหลัก การนำทาง และโฟกัส</string>
+    <string name="home_diagnostics_detail">หลังจากหน้าจอค้าง ให้บันทึกรายงานการเปิดและปิดหน้าจอ การเปลี่ยนโฟกัส ความล่าช้าของอินเทอร์เฟซ และข้อผิดพลาด</string>
+    <string name="home_diagnostics_privacy">รายงานไม่มีภาพหน้าจอหรือเนื้อหาข้อความ OML จะบันทึกในตำแหน่งที่คุณเลือกและไม่ส่งรายงานโดยอัตโนมัติ</string>
+    <string name="home_diagnostics_export">บันทึกรายงานข้อความ</string>
+    <string name="home_diagnostics_saving">กำลังบันทึกรายงาน…</string>
+    <string name="home_diagnostics_saved">บันทึกรายงานแล้ว</string>
+    <string name="home_diagnostics_canceled">ยกเลิกการบันทึกแล้ว</string>
+    <string name="home_diagnostics_failed">บันทึกรายงานไม่ได้ ลองเลือกตำแหน่งอื่น</string>
+</resources>

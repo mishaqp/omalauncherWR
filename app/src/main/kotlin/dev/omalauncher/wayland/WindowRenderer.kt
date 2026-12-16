@@ -2,6 +2,7 @@ package dev.omalauncher.wayland
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.view.Choreographer
 import androidx.annotation.AnyThread
 import java.util.concurrent.atomic.AtomicBoolean
@@ -111,6 +112,34 @@ class WindowRenderer(
     fun release() {
         detach()
         thread.quitSafely()
+    }
+
+    internal fun attachTexture(surface: android.view.Surface, w: Int, h: Int, retry: () -> Unit): Boolean? {
+        if (!lock.tryLock()) {
+            val main = Handler(Looper.getMainLooper())
+            return if (handler.postAtFrontOfQueue { main.post(retry) }) null else false
+        }
+        return try {
+            attach(surface, w, h)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    internal fun releaseTexture(complete: () -> Unit): Boolean {
+        if (lock.tryLock()) {
+            try {
+                release()
+            } finally {
+                lock.unlock()
+            }
+            return false
+        }
+        val main = Handler(Looper.getMainLooper())
+        return handler.postAtFrontOfQueue {
+            release()
+            main.post(complete)
+        }
     }
 
     @AnyThread

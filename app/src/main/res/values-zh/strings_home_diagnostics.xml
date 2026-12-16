@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">诊断</string>
+    <string name="home_diagnostics_subtitle">主屏幕、导航和焦点</string>
+    <string name="home_diagnostics_detail">屏幕卡死后，请保存报告。报告会记录亮屏和息屏事件、焦点变化、界面延迟及错误。</string>
+    <string name="home_diagnostics_privacy">报告不含屏幕截图或消息内容。OML 会将文件保存在你选择的位置，不会自动发送。</string>
+    <string name="home_diagnostics_export">保存文本报告</string>
+    <string name="home_diagnostics_saving">正在保存报告…</string>
+    <string name="home_diagnostics_saved">已保存报告。</string>
+    <string name="home_diagnostics_canceled">已取消保存。</string>
+    <string name="home_diagnostics_failed">无法保存报告。请选择其他位置。</string>
+</resources>

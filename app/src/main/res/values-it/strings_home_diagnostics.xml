@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnostica</string>
+    <string name="home_diagnostics_subtitle">Schermata Home, navigazione e finestra attiva</string>
+    <string name="home_diagnostics_detail">Se l’interfaccia si blocca, salva un rapporto su accensioni e spegnimenti dello schermo, cambi di finestra attiva, ritardi dell’interfaccia ed errori.</string>
+    <string name="home_diagnostics_privacy">Il rapporto non contiene schermate né contenuti dei messaggi. OML lo salva dove vuoi e non lo invia mai automaticamente.</string>
+    <string name="home_diagnostics_export">Salva rapporto di testo</string>
+    <string name="home_diagnostics_saving">Salvataggio del rapporto…</string>
+    <string name="home_diagnostics_saved">Rapporto salvato.</string>
+    <string name="home_diagnostics_canceled">Salvataggio annullato.</string>
+    <string name="home_diagnostics_failed">Impossibile salvare il rapporto. Scegli un’altra posizione.</string>
+</resources>

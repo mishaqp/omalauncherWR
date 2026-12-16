@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.56 (versionCode 189)
+
+- Release interrupted Android tile touches on focus loss, pause and detach.
+- Move busy Linux tile surface cleanup and resize retries off the home
+  screen's critical path. Keep the existing Linux process and window.
+- Add a local, anonymized text report in Settings → Diagnostics to compare
+  navigation and unlock delays on original and Hyprland pages.
+
 ## 1.21.0-oml.55 (versionCode 188)
 
 - Enable experimental Android windows in FOSS settings. Hold a Hyprland

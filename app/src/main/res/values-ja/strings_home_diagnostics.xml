@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">診断</string>
+    <string name="home_diagnostics_subtitle">ホーム画面、ナビゲーション、フォーカス</string>
+    <string name="home_diagnostics_detail">画面がフリーズしたら、画面のオンとオフ、フォーカスの変更、操作の遅延、エラーを記録したレポートを保存してください。</string>
+    <string name="home_diagnostics_privacy">レポートにスクリーンショットやメッセージの内容は含まれません。OML は選択した場所に保存し、自動送信は行いません。</string>
+    <string name="home_diagnostics_export">テキストレポートを保存</string>
+    <string name="home_diagnostics_saving">レポートを保存中…</string>
+    <string name="home_diagnostics_saved">レポートを保存しました。</string>
+    <string name="home_diagnostics_canceled">保存をキャンセルしました。</string>
+    <string name="home_diagnostics_failed">レポートを保存できませんでした。別の保存先を選択してください。</string>
+</resources>

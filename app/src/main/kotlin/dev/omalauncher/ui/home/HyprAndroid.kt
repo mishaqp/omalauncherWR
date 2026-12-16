@@ -27,7 +27,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import dev.omalauncher.HomeDiagnostics
+import dev.omalauncher.RecoveryEvent
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.androidwindow.AndroidRaster
@@ -85,8 +88,16 @@ internal fun HyprAndroid(
             texture?.pause()
         }
     }
-    val enabled = visible && started && interactive && windows.live
-    BackHandler(enabled && selected) { windows.back(owner) }
+    var resumed by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(owner) {
+        resumed = true
+        onPauseOrDispose {
+            resumed = false
+            texture?.endInput()
+        }
+    }
+    val enabled = visible && interactive && windows.live
+    BackHandler(started && resumed && enabled && selected) { windows.back(owner) }
     Box(modifier.testTag("android_tile"), contentAlignment = Alignment.Center) {
         val error = windows.error
         if (windows.status != AndroidStatus.Failed) {
@@ -96,7 +107,7 @@ internal fun HyprAndroid(
                 onRelease = { it.pause() },
                 update = { view ->
                     view.select = select
-                    view.update(visible && started, enabled && error == null, windows.settings, dpi)
+                    view.update(visible && started, started && resumed && enabled && error == null, windows.settings, dpi)
                 },
             )
         }
@@ -138,6 +149,7 @@ private class AppTexture(
     private val owner: AndroidTile,
 ) : TextureView(context), TextureView.SurfaceTextureListener {
     var select: () -> Unit = {}
+    private var capturing = false
     private var running = false
     private var interactive = false
     private var texture: SurfaceTexture? = null
@@ -152,7 +164,7 @@ private class AppTexture(
     }
 
     fun update(active: Boolean, acceptsInput: Boolean, settings: AndroidWindowSettings, dpi: Int) {
-        if (interactive && !acceptsInput) windows.cancel(owner, this)
+        if (interactive && !acceptsInput) endInput()
         interactive = acceptsInput
         config = settings
         hostDpi = dpi
@@ -162,9 +174,24 @@ private class AppTexture(
         } else pause()
     }
 
+    private fun releaseTouch(cancel: Boolean) {
+        if (!capturing) return
+        capturing = false
+        parent?.requestDisallowInterceptTouchEvent(false)
+        if (cancel) {
+            windows.cancel(owner, this)
+            HomeDiagnostics.record(RecoveryEvent.DISPLAY_CANCEL)
+        }
+    }
+
+    fun endInput() {
+        interactive = false
+        releaseTouch(cancel = true)
+    }
+
     fun pause() {
         running = false
-        interactive = false
+        endInput()
         windows.hide(owner, this)
         raster = null
     }
@@ -185,6 +212,7 @@ private class AppTexture(
     }
 
     override fun onDetachedFromWindow() {
+        releaseTouch(cancel = true)
         windows.hide(owner, this)
         raster = null
         super.onDetachedFromWindow()
@@ -204,6 +232,7 @@ private class AppTexture(
 
     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
         if (st === texture) {
+            releaseTouch(cancel = true)
             windows.hide(owner, this)
             surface?.release()
             surface = null
@@ -216,14 +245,19 @@ private class AppTexture(
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!interactive || !isAttachedToWindow) return false
+        if (!interactive || !isAttachedToWindow) {
+            releaseTouch(cancel = true)
+            return false
+        }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            releaseTouch(cancel = true)
+            capturing = true
             parent?.requestDisallowInterceptTouchEvent(true)
             select()
-        }
+        } else if (!capturing) return false
         val handled = windows.motion(owner, this, event, width, height)
         if (!handled || event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-            parent?.requestDisallowInterceptTouchEvent(false)
+            releaseTouch(cancel = !handled)
         }
         return handled
     }

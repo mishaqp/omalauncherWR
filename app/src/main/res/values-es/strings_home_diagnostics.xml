@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnóstico</string>
+    <string name="home_diagnostics_subtitle">Pantalla de inicio, navegación y foco</string>
+    <string name="home_diagnostics_detail">Si la pantalla se congela, guarda un informe de los encendidos y apagados de la pantalla, los cambios de foco, las demoras de la interfaz y los errores.</string>
+    <string name="home_diagnostics_privacy">El informe no incluye capturas de pantalla ni el contenido de los mensajes. OML lo guarda donde elijas y nunca lo envía automáticamente.</string>
+    <string name="home_diagnostics_export">Guardar informe de texto</string>
+    <string name="home_diagnostics_saving">Guardando informe…</string>
+    <string name="home_diagnostics_saved">Informe guardado.</string>
+    <string name="home_diagnostics_canceled">Se canceló el guardado.</string>
+    <string name="home_diagnostics_failed">No se pudo guardar el informe. Prueba otra ubicación.</string>
+</resources>

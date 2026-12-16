@@ -32,6 +32,7 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.ui.LinuxTile
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.wayland.WindowRenderer
+import java.lang.ref.WeakReference
 
 internal fun Runtime.linuxTitle(tile: LinuxTile) =
     tile.window.title.trim().ifEmpty { displayName(tile.window.appId, "") }
@@ -85,7 +86,7 @@ internal fun HyprLinux(
             },
             modifier = Modifier.fillMaxSize().testTag("hypr_linux_surface"),
             onRelease = { it.stop() },
-            update = { it.update(active && started, ink.surface.toArgb()) },
+            update = { it.update(active && started && !owner.draining, ink.surface.toArgb()) },
         )
         Box(
             Modifier.fillMaxSize().testTag("hypr_linux_input")
@@ -125,6 +126,7 @@ private class LinuxTextureView(
     private var pixelHeight = 0
     private var color = android.graphics.Color.BLACK
     private var running = false
+    private var pending: WindowRenderer? = null
 
     init {
         surfaceTextureListener = this
@@ -135,29 +137,41 @@ private class LinuxTextureView(
     fun update(active: Boolean, background: Int) {
         color = background
         if (!active) return stop()
-        if (!running) {
-            running = true
-            connect()
-        } else if (ready()) output?.background = color
+        running = true
+        if (ready()) output?.background = color else connect()
     }
 
     fun stop() {
         running = false
+        disconnect()
+    }
+
+    private fun disconnect() {
+        pending = null
         output?.let(owner::drop)
         output = null
+    }
+
+    private fun retry(renderer: WindowRenderer) {
+        if (pending !== renderer) return
+        pending = null
+        if (output === renderer && owner.owns(renderer)) connect()
     }
 
     private fun connect() {
         val surface = target ?: return
         if (!running || !isAttachedToWindow || pixelWidth < 1 || pixelHeight < 1) return
         val renderer = output ?: owner.acquire(runtime.server)?.also { output = it } ?: return
-        if (!owner.owns(renderer)) return
+        if (!owner.owns(renderer) || pending === renderer) return
         renderer.background = color
-        if (renderer.attach(surface, pixelWidth, pixelHeight)) {
-            runtime.wm.applyAppLayout(owner.window, pixelWidth, pixelHeight)
-        } else {
-            stop()
-            failed()
+        val view = WeakReference(this)
+        when (renderer.attachTexture(surface, pixelWidth, pixelHeight) { view.get()?.retry(renderer) }) {
+            true -> runtime.wm.applyAppLayout(owner.window, pixelWidth, pixelHeight)
+            null -> pending = renderer
+            false -> {
+                stop()
+                failed()
+            }
         }
     }
 
@@ -167,13 +181,12 @@ private class LinuxTextureView(
     }
 
     override fun onDetachedFromWindow() {
-        output?.let(owner::drop)
-        output = null
+        disconnect()
         super.onDetachedFromWindow()
     }
 
     override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
-        output?.takeIf { owner.owns(it) }?.detach()
+        disconnect()
         target?.release()
         texture = st
         target = Surface(st)
@@ -191,8 +204,7 @@ private class LinuxTextureView(
 
     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
         if (texture === st) {
-            output?.let(owner::drop)
-            output = null
+            disconnect()
             target?.release()
             target = null
             texture = null

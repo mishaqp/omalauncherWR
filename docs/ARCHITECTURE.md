@@ -142,6 +142,30 @@ a device with a release build before changing one.
   stream and post data run away from UI work. Deliver updates in order and
   propagate cancellation when the widget stops.
 
+## Home recovery diagnostics
+
+`HomeRecovery` follows MainActivity, focus changes, power broadcasts and
+interruptions of edge touches. It arms one frame-commit callback on resume
+or unlock. FIRST_DRAW is the software fallback. FOCUS_IN, FIRST_COMMIT and
+READY are independent signals. A committed frame is a submission to the
+swap chain. It does not measure when the user saw the frame. The main
+queue probe runs only on transitions and edge contact. At 400 ms it can
+record a coarse blocking category. No stack frames are saved.
+
+`HomeDiagnostics` uses a fixed-size journal of 240 typed events. The first
+column is elapsed time since process creation, including sleep. Durations
+use uptime to exclude deep sleep. The worker coalesces writes to an atomic
+file in no-backup storage. Only the previous process's validated rows and
+the current in-memory ring can appear in the report. Recent Android exit
+reason codes are included when available. Export uses the system document
+picker. There is no upload, wake lock or permanent polling loop.
+
+The launcher observes touches dispatched to its window. Quickstep observes
+system navigation independently. An EDGE_CANCEL can indicate successful
+system interception. A missing event cannot identify what consumed a
+gesture. Compare the same gesture on ordinary and Hyprland pages and check
+the focused activity and display in Android when running device tests.
+
 ## An Android task on a Hyprland page
 
 The opt-in FOSS feature owns one session in `AndroidWindows`, keyed by page
@@ -185,6 +209,13 @@ References include [AOSP multi-display launch policy](https://source.android.com
 [scrcpy virtual displays](https://github.com/Genymobile/scrcpy/blob/master/doc/virtual_display.md).
 
 ## A live Linux window on a Hyprland page
+
+For a Linux TextureView, retiring the renderer releases its logical owner
+immediately. If a frame holds the native draw lock, the rendering thread
+performs teardown after the frame. Reattachment waits for completion
+without blocking the UI. A busy resize retries with the most recent size
+only while the same target is owned. SurfaceHolder clients still detach
+synchronously as required by their lifecycle contract.
 
 Start a graphical Linux app, go home and hold the Music title. Choose
 **Replace content → Linux app** and select a window by name, title and

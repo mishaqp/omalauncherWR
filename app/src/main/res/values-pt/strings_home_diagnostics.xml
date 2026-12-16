@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnóstico</string>
+    <string name="home_diagnostics_subtitle">Tela inicial, navegação e foco</string>
+    <string name="home_diagnostics_detail">Após um travamento, salve um relatório das ativações e desativações da tela, mudanças de foco, atrasos da interface e erros.</string>
+    <string name="home_diagnostics_privacy">O relatório não contém capturas de tela nem o conteúdo das mensagens. O OML o salva onde você escolher e nunca o envia automaticamente.</string>
+    <string name="home_diagnostics_export">Salvar relatório de texto</string>
+    <string name="home_diagnostics_saving">Salvando relatório…</string>
+    <string name="home_diagnostics_saved">Relatório salvo.</string>
+    <string name="home_diagnostics_canceled">Salvamento cancelado.</string>
+    <string name="home_diagnostics_failed">Não foi possível salvar o relatório. Escolha outro local.</string>
+</resources>

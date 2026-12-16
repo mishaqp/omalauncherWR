@@ -2,6 +2,8 @@ package dev.omalauncher.androidwindow
 
 import android.content.ComponentName
 import android.content.Context
+import dev.omalauncher.HomeDiagnostics
+import dev.omalauncher.RecoveryEvent
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
@@ -155,6 +157,7 @@ internal class AndroidWindows(context: Context) {
     }
 
     private fun fail(code: String) {
+        HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
         disconnect()
         status = AndroidStatus.Failed
         error = code
@@ -189,6 +192,7 @@ internal class AndroidWindows(context: Context) {
         target = null
         if (sent != null) {
             sent = null
+            HomeDiagnostics.record(RecoveryEvent.DISPLAY_HIDE)
             send(Wire.PAUSE)
         }
     }
@@ -204,6 +208,7 @@ internal class AndroidWindows(context: Context) {
             send(Wire.RESIZE) { Wire.writeRaster(this, next.size) }
             return
         }
+        HomeDiagnostics.record(RecoveryEvent.DISPLAY_SHOW)
         val code = if (mounted) Wire.ATTACH else Wire.OPEN
         mounted = true
         watch()

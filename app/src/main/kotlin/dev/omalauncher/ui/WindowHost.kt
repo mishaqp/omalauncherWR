@@ -1,9 +1,12 @@
 package dev.omalauncher.ui
 
+import android.os.SystemClock
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.HomeDiagnostics
+import dev.omalauncher.RecoveryEvent
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
@@ -21,6 +24,7 @@ open class WindowHost internal constructor(
     internal fun acquire(server: WaylandServer): WindowRenderer? {
         if (!valid || window.surface.destroyed) return null
         current?.let(::drop)
+        if (this is LinuxTile && draining) return null
         return WindowRenderer(server, window).also {
             current = it
             window.renderer = it
@@ -34,7 +38,7 @@ open class WindowHost internal constructor(
         if (current !== renderer) return
         current = null
         if (window.renderer === renderer) window.renderer = null
-        renderer.release()
+        if (this is LinuxTile) releaseTexture(renderer) else renderer.release()
     }
 
     @MainThread
@@ -49,4 +53,16 @@ open class WindowHost internal constructor(
     }
 }
 
-class LinuxTile internal constructor(val pageId: String, window: XdgToplevel) : WindowHost(window)
+class LinuxTile internal constructor(val pageId: String, window: XdgToplevel) : WindowHost(window) {
+    internal var draining by mutableStateOf(false)
+        private set
+
+    internal fun releaseTexture(renderer: WindowRenderer) {
+        val at = SystemClock.uptimeMillis()
+        draining = renderer.releaseTexture {
+            draining = false
+            HomeDiagnostics.record(RecoveryEvent.LINUX_RELEASED, SystemClock.uptimeMillis() - at)
+        }
+        if (draining) HomeDiagnostics.record(RecoveryEvent.LINUX_RETIRE)
+    }
+}

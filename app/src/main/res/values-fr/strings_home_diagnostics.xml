@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnostic</string>
+    <string name="home_diagnostics_subtitle">Écran d’accueil, navigation et focus</string>
+    <string name="home_diagnostics_detail">Après un blocage, enregistrez un rapport sur les allumages et extinctions de l’écran, les changements de focus, les lenteurs de l’interface et les erreurs.</string>
+    <string name="home_diagnostics_privacy">Le rapport ne contient ni captures d’écran ni contenu des messages. OML le sauvegarde à l’endroit choisi et ne l’envoie jamais automatiquement.</string>
+    <string name="home_diagnostics_export">Enregistrer le rapport texte</string>
+    <string name="home_diagnostics_saving">Enregistrement du rapport…</string>
+    <string name="home_diagnostics_saved">Rapport enregistré.</string>
+    <string name="home_diagnostics_canceled">Enregistrement annulé.</string>
+    <string name="home_diagnostics_failed">Impossible d’enregistrer le rapport. Essayez un autre emplacement.</string>
+</resources>

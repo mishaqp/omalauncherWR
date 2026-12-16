@@ -77,6 +77,20 @@ and keyboards restrict secondary displays. Protected content can appear
 blank. If a launch fails, note the code shown in the tile or settings and
 try **Open normally**. Ordinary app launches need no extra privileges.
 
+### Diagnosing unlock and navigation delays
+
+If a system swipe fails or home takes a long time to return, open
+**Settings → Diagnostics → Save text report** soon afterwards. Choose where
+to save the text file. Nothing is sent automatically. When reporting
+a problem, mention whether a Linux or Android tile was active and
+whether the same gesture worked on an ordinary page.
+
+The report covers the last two launcher processes. It includes relative
+timings for screen power, unlock, activity focus, frame delivery and
+cancelled gestures. It contains no touch coordinates, input text, app
+names, screenshots or raw stack traces. Android handles system gestures
+outside the launcher, so the file cannot prove that Overview opened.
+
 ### The `omalauncher` command
 
 Scripts and agents in Linux reach the phone through `omalauncher`:

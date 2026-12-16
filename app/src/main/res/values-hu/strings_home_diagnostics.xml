@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_diagnostics_title">Diagnosztika</string>
+    <string name="home_diagnostics_subtitle">Kezdőképernyő, navigáció és fókusz</string>
+    <string name="home_diagnostics_detail">Lefagyás után ments jelentést a képernyő be- és kikapcsolásáról, a fókuszváltásokról, a felület késéseiről és a hibákról.</string>
+    <string name="home_diagnostics_privacy">A jelentés nem tartalmaz képernyőképeket és üzenettartalmat. Az OML a választott helyre menti, és nem küldi el automatikusan.</string>
+    <string name="home_diagnostics_export">Szöveges jelentés mentése</string>
+    <string name="home_diagnostics_saving">Jelentés mentése…</string>
+    <string name="home_diagnostics_saved">Jelentés mentve.</string>
+    <string name="home_diagnostics_canceled">Mentés megszakítva.</string>
+    <string name="home_diagnostics_failed">Nem sikerült menteni a jelentést. Válassz másik helyet.</string>
+</resources>
