@@ -42,9 +42,13 @@ class HomeStore(
     private var ready = false
 
     private var applying = false
+    private var edit = 0L
 
     fun changed() {
-        if (ready && !applying) synced.save()
+        if (ready && !applying) {
+            edit++
+            synced.save()
+        }
     }
 
     suspend fun settle() = synced.settle()
@@ -70,6 +74,7 @@ class HomeStore(
         text: String,
         atStart: Boolean,
     ) {
+        val request = ++edit
         if (text.isBlank()) {
             synced.readable = true
             synced.setProblems(emptyList())
@@ -94,10 +99,25 @@ class HomeStore(
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
-        for (screen in Screen.entries) {
+        val desktops = Screen.entries.associateWith { screen ->
             val pages = decoded.screens[screen]?.pages.orEmpty()
             val numbers = HomeFile.numbers(pages)
-            val desks = pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.hyprland?.let { numbers[i] to it } }.toMap()
+            pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.hyprland?.let { numbers[i] to it } }.toMap()
+        }
+        fun displaced() = desktops.flatMap { (screen, desks) -> engine.displacedAndroid(desks, screen) }.distinct()
+        val returning = displaced()
+        if (returning.isNotEmpty()) {
+            val before = Screen.entries.associateWith { layout.desks(it) }
+            synced.readable = false
+            synced.setProblems(listOf("$FILE: waiting for Android tasks to return. If blocked, restore the tiles and save the file again."))
+            runtime.androidWindows.restoreBefore(returning) {
+                if (edit == request && before.all { (screen, desks) -> desks == layout.desks(screen) } && displaced().isEmpty()) {
+                    read(text, atStart)
+                }
+            }
+            return
+        }
+        for ((screen, desks) in desktops) {
             applying = true
             try {
                 engine.replaceDesks(desks, screen)

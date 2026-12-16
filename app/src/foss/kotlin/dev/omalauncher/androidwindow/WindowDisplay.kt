@@ -101,7 +101,9 @@ internal class WindowDisplay(
         val visible = try {
             platform("TASK_QUERY") { tracker.windows() }
         } catch (_: Exception) {
-            finish("TASK_QUERY")
+            active = false
+            if (!deadline && !handler.hasCallbacks(verify)) handler.postDelayed(verify, 250)
+            if (owner == null) finish("TASK_QUERY")
             return
         }
         val previous = owner
@@ -112,13 +114,15 @@ internal class WindowDisplay(
         }
         if (current == null) {
             active = false
-            if (previous != null) finish(null)
-            else if (deadline) finish("TARGET_DISPLAY")
+            if (previous != null && visible.isEmpty()) {
+                if (deadline) finish(null)
+                else if (!handler.hasCallbacks(verify)) handler.postDelayed(verify, 250)
+            } else if (previous == null && deadline) finish("TARGET_DISPLAY")
             return
         }
+        handler.removeCallbacks(verify)
         if (previous == null) {
             owner = current
-            handler.removeCallbacks(verify)
         }
         if (!attached) hideTask(current)
         active = visible.first() === current && current.topPackage != null
@@ -198,6 +202,7 @@ internal class WindowDisplay(
         dpi: Int,
         refresh: Int,
         recent: RecentWindow? = null,
+        prepareInput: (Int) -> Unit,
     ) {
         check(display == null && !reported) { "ALREADY_OPEN" }
         check(surface.isValid) { "SURFACE" }
@@ -221,6 +226,7 @@ internal class WindowDisplay(
                 check(tracker.windows().isEmpty())
                 tracker.observe()
             }
+            prepareInput(id)
             val intent = Intent.makeMainActivity(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             check(platform("DISPLAY_POLICY") {
                 val am = checkNotNull(context.getSystemService(ActivityManager::class.java))
@@ -304,18 +310,17 @@ internal class WindowDisplay(
         }
     }
 
-    fun fullscreen() {
-        platform("FULLSCREEN_UNAVAILABLE") {
+    fun returnToPhone(onTop: Boolean) {
+        platform(if (onTop) "FULLSCREEN_UNAVAILABLE" else "TASK_RESTORE") {
             val tracker = checkNotNull(tasks)
             val current = checkNotNull(owner)
             showTask()
             try {
-                tracker.moveToMain(current, onTop = true)
+                tracker.moveToMain(current, onTop)
             } finally {
                 if (!attached) hideTask()
             }
         }
-        close()
     }
 
     fun close(restore: Boolean = false) {
@@ -371,6 +376,15 @@ internal class DisplayTask(
 
     fun canReturn(current: DisplayTask) =
         sameTask(current) && current.topPackage == (basePackage ?: topPackage)
+
+    fun returnVerified(source: () -> List<DisplayTask>, move: (Int) -> Unit, primary: () -> List<DisplayTask>): Boolean {
+        val roots = source()
+        if (roots.isNotEmpty()) {
+            if (roots.singleOrNull()?.let(::canReturn) != true) return false
+            move(id)
+        }
+        return primary().any(::sameTask) && source().isEmpty()
+    }
 }
 
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi")
@@ -491,10 +505,11 @@ private class DisplayTasks(
     }
 
     fun moveToMain(origin: DisplayTask, onTop: Boolean) {
-        val current = windows().single()
-        check(origin.canReturn(current))
-        move(current.id, Display.DEFAULT_DISPLAY, onTop)
-        check(windows(Display.DEFAULT_DISPLAY).any { origin.sameTask(it) })
+        check(origin.returnVerified(
+            source = { windows() },
+            move = { id -> move(id, Display.DEFAULT_DISPLAY, onTop) },
+            primary = { windows(Display.DEFAULT_DISPLAY) },
+        ))
     }
 
     private fun move(root: Int, destination: Int, onTop: Boolean) {

@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+apk=$(realpath "${1:?usage: bash scripts/check-window-return/run <x86_64-foss-debug.apk> [evidence-directory]}")
+evidence=$(realpath -m "${2:-$(mktemp -d)}")
+src=$(cd "$(dirname "$0")" && pwd)
+export PATH="${ANDROID_HOME:?}/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+sdk="$ANDROID_HOME/platforms/android-37.1/android.jar"
+work=$(mktemp -d)
+cd "$work"
+cleanup() {
+  if [[ -n ${emu:-} ]]; then
+    kill "$emu" 2>/dev/null || true
+    timeout 10 tail --pid="$emu" -f /dev/null || kill -KILL "$emu" 2>/dev/null || true
+    wait "$emu" || true
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir -p "$evidence"
+aapt2 dump badging "$apk" > badging
+grep -Fq "name='dev.omalauncher.oml'" badging
+grep -Fq "application-debuggable" badging
+grep -Eq "^native-code:.*'x86_64'" badging
+grep -E '^(package|native-code):' badging
+
+export ANDROID_SERIAL=emulator-5554 ANDROID_AVD_HOME="$work/avd"
+mkdir "$ANDROID_AVD_HOME"
+adb start-server
+if adb devices | grep -q "^$ANDROID_SERIAL"; then echo "$ANDROID_SERIAL already in use"; exit 1; fi
+avd=wr61_$$
+image='system-images;android-37.0;default;x86_64'
+echo no | avdmanager create avd --name "$avd" --path "$work/avd/$avd.avd" --package "$image" >/dev/null
+sed -i '/^hw\.lcd\./d; /^hw\.keyboard=/d; /^hw\.mainKeys=/d' "avd/$avd.avd/config.ini"
+printf 'hw.lcd.width=720\nhw.lcd.height=1280\nhw.lcd.density=320\nhw.keyboard=no\nhw.mainKeys=no\n' >> "avd/$avd.avd/config.ini"
+emulator -avd "$avd" -port 5554 -accel on -cores 2 -memory 3072 -no-window -gpu swiftshader -no-snapshot -no-boot-anim -no-audio -no-metrics >emulator.log 2>&1 &
+emu=$!
+
+keytool -genkeypair -storepass android -keypass android -alias androiddebugkey -keystore test.p12 -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Ephemeral Emulator'
+sign() { apksigner sign --ks "$work/test.p12" --ks-pass pass:android --key-pass pass:android --out "$1" "$2"; }
+sign launcher.apk "$apk"
+for name in notes fresh tester; do
+  mkdir -p "$name"/{classes,dex}
+  (
+    cd "$name"
+    if [[ "$name" == tester ]]; then
+      cp "$src"/tester/* .
+    else
+      for f in "$src"/guest/*; do sed "s/test\.wr\.notes/test.wr.$name/g" "$f" > "${f##*/}"; done
+    fi
+    javac --release 11 -classpath "$sdk" -d classes *.java
+    d8 --min-api 29 --lib "$sdk" --output dex $(find classes -name '*.class')
+    aapt2 link -I "$sdk" --manifest AndroidManifest.xml -o base.apk
+    (cd dex && zip -q ../base.apk classes.dex)
+    zipalign -f -P 16 4 base.apk aligned.apk
+    sign "../$name.apk" aligned.apk
+  )
+done
+curl -fLSs --retry 3 'https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk' -o Shizuku.apk
+echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  Shizuku.apk' | sha256sum --check
+for i in {1..120}; do
+  if ! kill -0 "$emu" 2>/dev/null; then tail -40 emulator.log; exit 1; fi
+  if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 2
+done
+[[ "$(timeout 10 adb emu avd name | tr -d '\r' | sed -n 1p)" == "$avd" ]]
+[[ "$(adb shell getprop ro.kernel.qemu)" == 1 && "$(adb shell getprop ro.build.version.sdk)" == 37 ]]
+[[ "$(adb shell getenforce)" == Enforcing ]]
+adb shell getprop ro.build.fingerprint
+adb shell input keyevent 82
+adb shell wm dismiss-keyguard
+adb logcat -G 16M || true
+for file in Shizuku notes fresh launcher tester; do timeout 45 adb install -t "$file.apk"; done
+adb shell 'pm_path=$(pm path moe.shizuku.privileged.api) && apk_path=${pm_path#package:} && $(dirname $apk_path)/lib/*/libshizuku.so'
+sleep 3
+echo "Evidence $evidence"
+timeout --kill-after=10s 5m python3 -u "$src/check.py" "$avd" "$evidence" | tee "$evidence/result.txt"

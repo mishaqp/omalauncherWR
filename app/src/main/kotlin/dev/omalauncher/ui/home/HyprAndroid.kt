@@ -97,7 +97,7 @@ internal fun HyprAndroid(
             texture?.endInput()
         }
     }
-    val enabled = visible && interactive && owner.live
+    val enabled = visible && interactive && owner.live && !owner.returning
     BackHandler(started && resumed && enabled && selected) {
         if (owner.placement === placement) windows.back(owner)
     }
@@ -132,10 +132,10 @@ internal fun HyprAndroid(
                 }
                 if (error != null) {
                     BasicText(error, Modifier.testTag("android_reason"), style = text.copy(color = ink.muted, fontSize = 11.sp))
-                    if (owner.live) action(R.string.hypr_android_back, "android_continue") { owner.error = null }
+                    if (owner.live) action(R.string.hypr_android_back, "android_continue") { windows.retry(owner) }
                     else action(R.string.hypr_android_retry, "android_retry") { windows.retry(owner) }
-                    if (!owner.live) action(R.string.hypr_android_launch, "android_regular") {
-                        windows.close(owner)
+                    if (windows.canLaunchNormally(owner)) action(R.string.hypr_android_launch, "android_regular") {
+                        windows.restore(owner)
                         runtime.androidApps.open(owner.component, null)
                     }
                 }

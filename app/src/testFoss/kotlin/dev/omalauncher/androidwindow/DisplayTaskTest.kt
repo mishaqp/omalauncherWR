@@ -1,5 +1,6 @@
 package dev.omalauncher.androidwindow
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,5 +56,33 @@ class DisplayTaskTest {
         assertTrue(owner.canReturn(task(root = 6, token = null, uid = null)))
         assertFalse(owner.canReturn(task(root = 6, leaf = 50, token = null, uid = null)))
         assertFalse(owner.canReturn(task(root = 7, token = null, uid = null)))
+    }
+
+    @Test fun anExternalActivityOrASecondWindowKeepsTheTaskInTheTileUntilRetry() {
+        val notes = task()
+        var moves = 0
+        for (stack in listOf(listOf(task(top = "picker")), listOf(task(top = null)),
+            listOf(task(), task(root = 43)), listOf(task(token = Any())), listOf(task(uid = 10002)))) {
+            assertFalse(notes.returnVerified({ stack }, { moves++ }, { listOf(notes) }))
+        }
+        assertEquals(0, moves)
+        var source = listOf(notes)
+        assertTrue(notes.returnVerified({ source }, { id ->
+            assertEquals(42, id)
+            moves++
+            source = emptyList()
+        }, { listOf(task(root = 99), task()) }))
+        assertEquals(1, moves)
+    }
+
+    @Test fun aMoveIsNotAConfirmationWithoutTheSameTaskOnThePhone() {
+        val notes = task()
+        for (phone in listOf(emptyList(), listOf(task(root = 43)), listOf(task(leaf = 44)),
+            listOf(task(token = Any())), listOf(task(uid = 10002)), listOf(task(base = "mail")))) {
+            var source = listOf(notes)
+            assertFalse(notes.returnVerified({ source }, { source = emptyList() }, { phone }))
+        }
+        assertFalse(notes.returnVerified({ listOf(notes) }, {}, { listOf(notes) }))
+        assertTrue(notes.returnVerified({ emptyList() }, { error("already on phone") }, { listOf(notes) }))
     }
 }

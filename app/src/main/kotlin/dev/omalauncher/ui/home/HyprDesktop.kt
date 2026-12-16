@@ -389,7 +389,7 @@ private fun WindowTiles(
                             if (header > 0.dp) {
                                 val move = if (!available || !showing || zoomed ||
                                     (plan.tiles.size == 1 && !floating && left == null && right == null)) Modifier else Modifier.dragWindow(
-                                    interaction, kind, frame,
+                                    interaction, kind, frame, plan,
                                     end = { position ->
                                         val bounds = interaction.drag?.bounds
                                         val proposal = if (position != null) drop else null
@@ -461,12 +461,12 @@ private fun WindowTiles(
             }
         }
         for ((index, handle) in plan.handles.withIndex()) key(index, handle.horizontal) {
-            WindowDivider(state, handle, interaction, index, motion, effect, style.decorated, change = { ratio, end ->
+            WindowDivider(state, plan, interaction, index, motion, effect, style.decorated, change = { ratio, end ->
                 val next = handle.resize(scene, ratio)
                 if (end) {
                     interaction.finishResize()
-                    save(next)
-                } else interaction.preview = layoutFor(next)
+                    if (next != scene) save(next)
+                } else interaction.preview = if (next === scene) plan else layoutFor(next)
             })
         }
         if (interaction.drag != null) {
@@ -545,11 +545,12 @@ private fun Modifier.dragWindow(
     interaction: TileInteraction,
     kind: HyprWindow,
     frame: WindowFrame,
+    plan: WindowPlan,
     end: (Offset?) -> Unit,
 ): Modifier {
     val onEnd by rememberUpdatedState(end)
     val title = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    return onPlaced { title[0] = it }.pointerInput(interaction, kind) {
+    return onPlaced { title[0] = it }.pointerInput(interaction, kind, plan) {
         fun position(point: Offset): Offset? {
             val window = title[0]?.takeIf { it.isAttached } ?: return null
             return interaction.viewport?.takeIf { it.isAttached }?.localPositionOf(window, point)
@@ -571,7 +572,7 @@ private fun Modifier.dragWindow(
                     if (live != null) {
                         change.consume()
                         live.position = point
-                        if (!change.pressed) release = point
+                        if (!change.pressed && (point - anchor).getDistance() >= .5f) release = point
                     }
                     if (!change.pressed) break
                 }
@@ -610,7 +611,7 @@ internal fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = f
 @Composable
 private fun WindowDivider(
     state: LauncherState,
-    handle: WindowHandle,
+    plan: WindowPlan,
     interaction: TileInteraction,
     index: Int,
     motion: HyprMotion,
@@ -618,7 +619,7 @@ private fun WindowDivider(
     decorated: Boolean,
     change: (Float, Boolean) -> Unit,
 ) {
-    val current by rememberUpdatedState(handle)
+    val handle = plan.handles[index]
     val update by rememberUpdatedState(change)
     val frame = interaction.tracks[index]
     val box = frame.bounds(handle.track, motion, effect) {
@@ -632,14 +633,14 @@ private fun WindowDivider(
     val tag = when (index) { 0 -> "window_split_primary"; 1 -> "window_split_secondary"; else -> "window_split_$index" }
     var held by remember { mutableStateOf(false) }
     val press = motionLevel(held, motion, MotionEffect.Resize)
-    fun Modifier.adjust() = pointerInput(handle.primary, horizontal, interaction) {
+    fun Modifier.adjust() = pointerInput(plan, index, interaction) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             state.windowPointer = down.id
             down.consume()
-            val initial = current
             val track = frame.current()
-            var delta = if (horizontal) track.top - initial.track.y else track.left - initial.track.x
+            val motionOffset = if (horizontal) track.top - handle.track.y else track.left - handle.track.x
+            var delta = 0f
             var moved = false
             var ended = false
             held = true
@@ -654,7 +655,7 @@ private fun WindowDivider(
                     delta += step
                     move.consume()
                     ended = !move.pressed
-                    if (moved) update(initial.ratio(delta), ended)
+                    if (moved) update(handle.gestureRatio(delta, motionOffset, ended), ended)
                     if (ended) break
                 }
             } finally {

@@ -45,6 +45,8 @@ internal class AndroidTile(
 
     var live by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    var afterReturn by mutableStateOf<(() -> Unit)?>(null)
+    val returning get() = afterReturn != null
 }
 
 internal class AndroidSlots {
@@ -63,19 +65,34 @@ internal class AndroidSlots {
         tiles = tiles + tile
     }
 
-    fun remove(tile: AndroidTile) {
+    fun requestReturn(tile: AndroidTile, confirmed: () -> Unit): Boolean {
+        if (tile !in tiles || tile.returning) return false
+        tile.afterReturn = confirmed
+        return true
+    }
+
+    fun refuseReturn(tile: AndroidTile) {
+        tile.afterReturn = null
+    }
+
+    fun remove(tile: AndroidTile, returned: Boolean = false) {
+        if (tile !in tiles) return
+        val confirmed = tile.afterReturn
+        tile.afterReturn = null
         tiles = tiles - tile
+        if (returned) confirmed?.invoke()
     }
 
     fun transfer(tile: AndroidTile, pageId: String, kind: HyprWindow): Boolean {
-        if (tile !in tiles || pageId.isBlank() || pageId == tile.pageId || at(pageId, kind) != null) return false
+        if (tile !in tiles || tile.returning || pageId.isBlank() || pageId == tile.pageId || at(pageId, kind) != null) return false
         tile.place(pageId, kind)
         return true
     }
 
     fun move(tile: AndroidTile, to: HyprWindow): Boolean {
-        if (tile !in tiles || tile.kind == to) return false
+        if (tile !in tiles || tile.returning || tile.kind == to) return false
         val other = at(tile.pageId, to)
+        if (other?.returning == true) return false
         other?.place(tile.pageId, tile.kind)
         tile.place(tile.pageId, to)
         return true
@@ -97,7 +114,7 @@ private class WindowEvents(
     private val report: (WindowEvents, Reply) -> Unit,
 ) : Binder() {
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-        if (code !in Wire.READY..Wire.PREVIEW) return super.onTransact(code, data, reply, flags)
+        if (code !in Wire.READY..Wire.UPDATE_FAILED) return super.onTransact(code, data, reply, flags)
         val sender = getCallingUid()
         if (sender != 0 && sender != 2000) return false
         data.enforceInterface(Wire.NAME)
@@ -148,7 +165,8 @@ internal class AndroidWindows(context: Context) {
     private val previewLimit = Semaphore(2)
     private val sessions = mutableMapOf<Int, Session>()
     private val pendingReturns = linkedMapOf<RecentWindow, IBinder>()
-    private val busy get() = listing != 0 || sessions.values.any { it.mounted || it.owner.error == null }
+    private val recovering = mutableMapOf<Int, RecentWindow>()
+    private val busy get() = listing != 0 || sessions.values.any { it.mounted || it.owner.returning || it.owner.error == null }
     private var method: AndroidMethod? = null
     private var events: WindowEvents? = null
     private var binder: IBinder? = null
@@ -165,27 +183,34 @@ internal class AndroidWindows(context: Context) {
     private fun ready() = status == AndroidStatus.Root || status == AndroidStatus.Shizuku
     private fun nextId(): Int {
         do { sequence = if (sequence == Int.MAX_VALUE) 1 else sequence + 1 }
-        while (sequence in sessions || sequence == listing)
+        while (sequence in sessions || sequence in recovering || sequence == listing)
         return sequence
     }
 
     fun update(value: AndroidWindowSettings) {
         if (value == settings) return
-        val reset = settings.releasesWindow(value)
-        settings = value
-        value.save(app)
-        if (reset) clear() else if (status == AndroidStatus.Off) status = idle()
-    }
-
-    private fun clear() {
-        clearRecents()
-        tiles.forEach { release(it, restore = true) }
-        disconnect()
+        val previous = settings
+        val reset = previous.releasesWindow(value)
+        fun apply() {
+            if (previous != settings || reset && active) return
+            settings = value
+            value.save(app)
+            if (reset) {
+                clearRecents()
+                disconnect()
+            } else if (status == AndroidStatus.Off) status = idle()
+        }
+        if (reset) restoreBefore(tiles, ::apply) else apply()
     }
 
     fun restart() {
-        clear()
-        if (idle() != AndroidStatus.Off) connect()
+        restoreBefore(tiles) {
+            if (!active) {
+                clearRecents()
+                disconnect()
+                if (idle() != AndroidStatus.Off) connect()
+            }
+        }
     }
 
     fun open(pageId: String, kind: HyprWindow, component: ComponentName, label: String): Boolean =
@@ -196,13 +221,17 @@ internal class AndroidWindows(context: Context) {
         return place(pageId, kind, entry.component, label, entry)
     }
 
-    private fun place(pageId: String, kind: HyprWindow, component: ComponentName, label: String, recent: RecentWindow?): Boolean {
+    fun canPlace(pageId: String, kind: HyprWindow, component: ComponentName, recent: RecentWindow?): Boolean {
         if (idle() == AndroidStatus.Off || component.packageName == app.packageName) return false
         if (!slots.canPlace(pageId, kind, recent?.taskId)) {
             error = if (recent != null && tiles.any { it.recent?.taskId == recent.taskId }) "TASK_IN_USE" else "WINDOW_LIMIT"
             return false
         }
-        tile(pageId, kind)?.let { release(it, restore = true) }
+        return true
+    }
+
+    private fun place(pageId: String, kind: HyprWindow, component: ComponentName, label: String, recent: RecentWindow?): Boolean {
+        if (tile(pageId, kind) != null || !canPlace(pageId, kind, component, recent)) return false
         val owner = AndroidTile(pageId, kind, component, label, recent, nextId())
         slots.add(owner)
         sessions[owner.channel] = Session(owner)
@@ -222,28 +251,64 @@ internal class AndroidWindows(context: Context) {
         return true
     }
 
-    fun restore(owner: AndroidTile) = release(owner, restore = true)
+    fun restore(owner: AndroidTile) = requestReturn(owner, onTop = false) {}
 
-    fun close(owner: AndroidTile) = release(owner, restore = false)
+    fun restoreBefore(owners: List<AndroidTile>, confirmed: () -> Unit) {
+        if (owners.isEmpty()) return confirmed()
+        if (owners.any { it.returning || session(it) == null }) return
+        var remaining = owners.size
+        owners.forEach { tile ->
+            requestReturn(tile, onTop = false) { if (--remaining == 0) confirmed() }
+        }
+    }
 
-    private fun release(owner: AndroidTile, restore: Boolean, notify: Boolean = true) {
+    private fun requestReturn(owner: AndroidTile, onTop: Boolean, confirmed: () -> Unit) {
+        val session = session(owner) ?: return
+        if (!slots.requestReturn(owner, confirmed)) return
+        if (!session.mounted) {
+            val entry = owner.recent
+            if (entry == null || entry !in pendingReturns) return release(owner, returned = true)
+            session.watch()
+            ensureConnection()
+            if (ready()) recover(entry, pendingReturns.getValue(entry))
+            return
+        }
+        if (error == owner.error) error = null
+        owner.error = null
+        session.watch()
+        send(if (onTop) Wire.RESTORE else Wire.RELEASE, owner.channel)
+    }
+
+    fun close(owner: AndroidTile) {
+        if (owner.returning) return
+        if (session(owner)?.mounted == true) send(Wire.CLOSE, owner.channel)
+        release(owner)
+    }
+
+    private fun release(owner: AndroidTile, returned: Boolean = false) {
         val session = session(owner) ?: return
         sessions.remove(owner.channel)
-        slots.remove(owner)
         session.clear()
-        if (notify && session.mounted) send(if (restore) Wire.RELEASE else Wire.CLOSE, owner.channel)
+        slots.remove(owner, returned)
         scheduleIdle()
     }
 
-    fun dropPage(id: String) {
-        tiles.filter { it.pageId == id }.forEach { release(it, restore = true) }
+    fun retry(owner: AndroidTile) {
+        val session = session(owner) ?: return
+        if (owner.returning || owner.error == null) return
+        if (error == owner.error) error = null
+        if (session.mounted) {
+            owner.error = null
+            session.resume()
+        } else {
+            restoreBefore(listOf(owner)) {
+                place(owner.pageId, owner.kind, owner.component, owner.label, owner.recent)
+            }
+        }
     }
 
-    fun retry(owner: AndroidTile) {
-        if (session(owner) == null || owner.live || owner.error == null) return
-        release(owner, restore = true)
-        place(owner.pageId, owner.kind, owner.component, owner.label, owner.recent)
-    }
+    fun canLaunchNormally(owner: AndroidTile) = session(owner)?.mounted == false && owner.error != null &&
+        !owner.returning && owner.recent !in pendingReturns
 
     fun loadRecents() {
         clearRecents()
@@ -317,19 +382,38 @@ internal class AndroidWindows(context: Context) {
         }, { code -> if (events === listener) fail(Wire.diagnostic(code, "CONNECTION_FAILED")) }, recovery)
     }
 
+    private fun recover(entry: RecentWindow, token: IBinder) {
+        if (entry in recovering.values) return
+        val channel = nextId()
+        recovering[channel] = entry
+        send(Wire.RECOVER, channel) {
+            Wire.writeRecent(this, entry)
+            writeStrongBinder(token)
+        }
+    }
+
     private fun receive(listener: WindowEvents, reply: Reply) {
         if (events !== listener) return
+        val recovery = recovering.remove(reply.channel)
+        if (recovery != null) {
+            val waiting = sessions.values.firstOrNull { !it.mounted && it.owner.recent == recovery && it.owner.returning }
+            if (reply.code == Wire.RECOVERED) {
+                pendingReturns.remove(recovery)
+                if (waiting != null) release(waiting.owner, returned = true)
+            } else {
+                val reason = reply.detail ?: "TASK_RECOVER"
+                error = reason
+                waiting?.warning(reason)
+            }
+            return
+        }
         when (reply.code) {
             Wire.READY -> {
                 main.removeCallbacks(timeout)
                 status = if (method == AndroidMethod.Root) AndroidStatus.Root else AndroidStatus.Shizuku
                 for ((entry, token) in pendingReturns.toMap()) {
-                    send(Wire.RECOVER, nextId()) {
-                        Wire.writeRecent(this, entry)
-                        writeStrongBinder(token)
-                    }
+                    recover(entry, token)
                     if (events !== listener) return
-                    pendingReturns.remove(entry)
                 }
                 if (listing != 0) requestList()
                 sessions.values.toList().forEach { it.sync() }
@@ -370,6 +454,7 @@ internal class AndroidWindows(context: Context) {
             previews.clear()
         }
         sessions.values.forEach {
+            slots.refuseReturn(it.owner)
             it.clear()
             it.mounted = false
             it.owner.error = code
@@ -386,6 +471,7 @@ internal class AndroidWindows(context: Context) {
     private fun disconnect() {
         main.removeCallbacks(timeout)
         main.removeCallbacks(releaseIdle)
+        recovering.clear()
         events = null
         binder = null
         method = null
@@ -417,7 +503,7 @@ internal class AndroidWindows(context: Context) {
 
     fun motion(owner: AndroidTile, view: Any, event: MotionEvent, width: Int, height: Int): Boolean {
         val output = session(owner)?.sent?.takeIf { it.view === view } ?: return false
-        if (!owner.live) return false
+        if (!owner.live || owner.returning) return false
         val mapped = tileMotion(event, width, height, output.size.width, output.size.height) ?: return false
         try {
             send(Wire.MOTION, owner.channel) { mapped.writeToParcel(this, 0) }
@@ -432,16 +518,11 @@ internal class AndroidWindows(context: Context) {
     }
 
     fun back(owner: AndroidTile) {
-        if (owner.live && session(owner)?.sent != null) send(Wire.BACK, owner.channel)
+        if (owner.live && !owner.returning && session(owner)?.sent != null) send(Wire.BACK, owner.channel)
     }
 
     fun fullscreen(owner: AndroidTile) {
-        val session = session(owner) ?: return
-        if (owner.live) {
-            owner.error = null
-            session.watch()
-            send(Wire.RESTORE, owner.channel)
-        }
+        if (owner.live) requestReturn(owner, onTop = true) {}
     }
 
     private inner class Session(val owner: AndroidTile) {
@@ -450,15 +531,30 @@ internal class AndroidWindows(context: Context) {
         var recoveryToken: IBinder? = null
         var target: Target? = null
         var sent: Target? = null
+        private var retryAttach = false
         val channel get() = owner.channel
         private val deadline = Runnable {
             if (sessions[channel] === this) {
-                failed("WINDOW_TIMEOUT")
-                send(Wire.RELEASE, channel)
+                warning("WINDOW_TIMEOUT")
             }
         }
 
+        fun warning(reason: String) {
+            main.removeCallbacks(deadline)
+            slots.refuseReturn(owner)
+            HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
+            owner.error = reason
+            error = reason
+            scheduleIdle()
+        }
+
+        fun resume() {
+            if (retryAttach) sent = null
+            sync()
+        }
+
         private fun failed(reason: String) {
+            slots.refuseReturn(owner)
             clear()
             mounted = false
             HomeDiagnostics.record(RecoveryEvent.DISPLAY_ERROR)
@@ -482,21 +578,27 @@ internal class AndroidWindows(context: Context) {
 
         fun receive(reply: Reply) {
             if (!mounted) return
-            main.removeCallbacks(deadline)
+            if (!owner.returning || reply.code != Wire.SHOWN && reply.code != Wire.UPDATE_FAILED) main.removeCallbacks(deadline)
             when (reply.code) {
                 Wire.SHOWN -> {
+                    retryAttach = false
                     owner.live = true
                     recoveryToken = reply.token
                     if (sent != null) mayBeHidden = false
                 }
-                Wire.WARNING -> owner.error = reply.detail ?: "FULLSCREEN_UNAVAILABLE"
-                Wire.CLOSED -> if (reply.detail == null) release(owner, restore = false, notify = false)
+                Wire.WARNING -> warning(reply.detail ?: "FULLSCREEN_UNAVAILABLE")
+                Wire.UPDATE_FAILED -> {
+                    retryAttach = true
+                    if (!owner.returning) warning(reply.detail ?: "DISPLAY_FAILED")
+                }
+                Wire.RETURNED -> release(owner, returned = true)
+                Wire.CLOSED -> if (reply.detail == null) release(owner)
                 else failed(reply.detail)
             }
         }
 
         fun sync() {
-            if (!ready() || !owner.live && owner.error != null) return
+            if (!ready() || owner.returning || owner.error != null) return
             val next = target ?: return
             val previous = sent
             if (next == previous || !next.surface.isValid) return

@@ -92,4 +92,42 @@ class AndroidSlotsTest {
         slots.remove(slots.tiles.first())
         assertTrue(slots.canPlace("desk0", HyprWindow.Music, 101))
     }
+
+    @Test fun restoreWaitsForAcknowledgementAndRefusalKeepsTheLiveSession() {
+        val notes = attach("desk", HyprWindow.Files, 7)
+        val other = attach("desk", HyprWindow.Terminal, 8)
+        notes.live = true
+        var committed = 0
+        assertTrue(slots.requestReturn(notes) { committed++ })
+        assertSame(notes, slots.at("desk", HyprWindow.Files))
+        assertTrue(notes.returning)
+        assertFalse(slots.requestReturn(notes) { error("duplicate request") })
+        assertFalse(slots.move(other, HyprWindow.Files))
+        assertFalse(slots.move(notes, HyprWindow.Music))
+        assertFalse(slots.transfer(notes, "another", HyprWindow.Music))
+        slots.refuseReturn(notes)
+        assertEquals(0, committed)
+        assertFalse(notes.returning)
+        assertTrue(notes.live)
+        assertSame(notes, slots.at("desk", HyprWindow.Files))
+        assertEquals(107, notes.recent?.taskId)
+        assertTrue(slots.requestReturn(notes) {
+            assertNull(slots.at("desk", HyprWindow.Files))
+            committed++
+        })
+        slots.remove(notes, returned = true)
+        slots.remove(notes, returned = true)
+        assertEquals(1, committed)
+        assertSame(other, slots.at("desk", HyprWindow.Terminal))
+    }
+
+    @Test fun anUnexpectedDisconnectDoesNotCommitThePendingReplacement() {
+        val lost = attach("desk", HyprWindow.Files, 11)
+        assertTrue(slots.requestReturn(lost) { error("there was no positive acknowledgement") })
+        slots.remove(lost)
+        val new = attach("desk", HyprWindow.Files, 12)
+        slots.remove(lost, returned = true)
+        assertFalse(slots.requestReturn(lost) {})
+        assertSame(new, slots.at("desk", HyprWindow.Files))
+    }
 }

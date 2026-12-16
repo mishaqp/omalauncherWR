@@ -6,6 +6,7 @@ import dev.omalauncher.widgets.FloatRect
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
 import dev.omalauncher.widgets.TileMode
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal data class WindowBox(val x: Int, val y: Int, val width: Int, val height: Int) {
@@ -47,23 +48,26 @@ internal data class WindowHandle(
     val cut: Int,
     val range: ClosedFloatingPointRange<Float>,
     private val weight: Float,
-    private val clearDocking: Boolean = false,
 ) {
     val primary get() = index == 0
 
     fun ratio(delta: Float) = ((cut + delta) / length).coerceIn(range)
 
+    fun gestureRatio(travel: Float, motionOffset: Float, ended: Boolean) =
+        ratio(if (ended && abs(travel) < .5f) 0f else travel + motionOffset)
+
     fun resize(scene: HyprLayout, ratio: Float): HyprLayout {
-        val value = ratio.coerceIn(range).weighted(1f / weight).coerceIn(.1f, .9f)
-        return storeRatio(scene, value)
+        val bounded = ratio.coerceIn(range)
+        if ((bounded * length).roundToInt() == cut) return scene
+        return storeRatio(scene, bounded.weighted(1f / weight).coerceIn(.1f, .9f))
     }
 
     fun storeRatio(scene: HyprLayout, value: Float): HyprLayout {
-        val layout = if (clearDocking) scene.copy(docking = "") else scene
+        if (value == scene.ratioAt(index)) return scene
         return when (index) {
-            0 -> layout.copy(primary = value)
-            1 -> layout.copy(secondary = value)
-            else -> layout.copy(splits = List(maxOf(index - 1, scene.splits.size)) {
+            0 -> scene.copy(primary = value)
+            1 -> scene.copy(secondary = value)
+            else -> scene.copy(splits = List(maxOf(index - 1, scene.splits.size)) {
                 if (it == index - 2) value else scene.splits.getOrElse(it) { .5f }
             })
         }
@@ -213,8 +217,7 @@ internal fun windowPlan(
         fun region(offset: Int, length: Int) =
             if (horizontal) box.copy(y = box.y + offset, height = length)
             else box.copy(x = box.x + offset, width = length)
-        handles += WindowHandle(index, horizontal, region(cut, gap), size, cut, range, shape.weight,
-            !docked && scene.docking.isNotEmpty())
+        handles += WindowHandle(index, horizontal, region(cut, gap), size, cut, range, shape.weight)
         val first = place(shape.first, region(0, cut))
         val second = place(shape.second, region(cut + gap, size - cut))
         return DockNode.Split(horizontal, first, second, cut.toFloat() / size)

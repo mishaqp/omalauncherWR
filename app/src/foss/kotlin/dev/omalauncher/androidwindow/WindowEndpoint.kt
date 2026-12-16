@@ -62,8 +62,13 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
     }
 
     private fun failed(channel: Int, code: String) {
-        if (channel == 0) dispose()
-        else sessions[channel]?.finish(code, restore = true) ?: report(Wire.CLOSED, channel, code)
+        val session = sessions[channel]
+        when {
+            channel == 0 -> dispose()
+            session == null -> report(Wire.CLOSED, channel, code)
+            session.opened -> report(Wire.UPDATE_FAILED, channel, code)
+            else -> session.finish(code, restore = true)
+        }
     }
 
     private fun submit(channel: Int, cleanup: () -> Unit = {}, job: () -> Unit) {
@@ -136,8 +141,10 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
         private var input: WindowInput? = null
         private var target: Surface? = null
         private var size: AndroidRaster? = null
+        var opened = false
+            private set
 
-        fun finish(reason: String?, restore: Boolean) {
+        fun finish(reason: String?, restore: Boolean, returned: Boolean = false) {
             if (sessions[channel] !== this) return
             sessions.remove(channel)
             val old = display
@@ -148,7 +155,7 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
             target?.release()
             target = null
             size = null
-            report(Wire.CLOSED, channel, reason)
+            report(if (returned) Wire.RETURNED else Wire.CLOSED, channel, reason)
         }
 
         fun show(component: ComponentName?, recent: RecentWindow?, surface: Surface, raster: AndroidRaster) {
@@ -159,9 +166,10 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
                     submit(channel) { finish(reason, restore = true) }
                 }
                 display = current
-                current.open(component, surface, raster.width, raster.height, raster.dpi, raster.refresh, recent)
-                check(current.displayId > 0) { "INVALID_DISPLAY" }
-                input = WindowInput(context, current.displayId)
+                current.open(component, surface, raster.width, raster.height, raster.dpi, raster.refresh, recent) { id ->
+                    input = WindowInput(context, id)
+                }
+                opened = true
                 size = raster
             } else {
                 val current = display ?: error("WINDOW_GONE")
@@ -183,7 +191,7 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
         }
 
         fun pause() {
-            input?.cancel()
+            runCatching { input?.cancel() }.onFailure { diagnostic("CANCEL", it) }
             display?.surface(null)
             target?.release()
             target = null
@@ -199,24 +207,27 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
             if (target != null && display?.inputReady == true) input?.back()
         }
 
-        fun restore() {
+        fun restore(onTop: Boolean) {
             val current = display ?: return
-            input?.cancel()
-            try {
-                current.fullscreen()
-            } catch (e: Exception) {
-                report(Wire.WARNING, channel, Wire.diagnostic(e.message, "FULLSCREEN_UNAVAILABLE"))
+            runCatching {
+                input?.cancel()
+                current.returnToPhone(onTop)
+            }.onFailure {
+                report(Wire.WARNING, channel, if (onTop) "FULLSCREEN_UNAVAILABLE" else "TASK_RESTORE")
                 return
             }
-            finish(null, restore = false)
+            finish(null, restore = false, returned = true)
         }
     }
 
-    private fun recover(entry: RecentWindow, token: IBinder, remaining: Int = 3) {
-        if (disposed.get() || inUse(entry.taskId)) return
+    private fun recover(channel: Int, entry: RecentWindow, token: IBinder, remaining: Int = 3) {
+        if (disposed.get()) return
+        if (inUse(entry.taskId)) return report(Wire.WARNING, channel, "TASK_IN_USE")
         val restored = runCatching { recoverReturnedTask(context, entry, token) }
             .onFailure { diagnostic("TASK_RECOVER", it) }.getOrDefault(false)
-        if (!restored && remaining > 0) worker.postDelayed({ recover(entry, token, remaining - 1) }, 250)
+        if (restored) report(Wire.RECOVERED, channel)
+        else if (remaining > 0) worker.postDelayed({ recover(channel, entry, token, remaining - 1) }, 250)
+        else report(Wire.WARNING, channel, "TASK_RECOVER")
     }
 
     private fun Parcel.readRaster() = Wire.raster(readInt(), readInt(), readInt(), readInt())
@@ -267,12 +278,12 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
             }
             Wire.CANCEL -> owned { sessions[channel]?.cancel() }
             Wire.BACK -> owned { sessions[channel]?.back() }
-            Wire.RESTORE -> owned { sessions[channel]?.restore() }
-            Wire.CLOSE, Wire.RELEASE -> owned { sessions[channel]?.finish(null, restore = code == Wire.RELEASE) }
+            Wire.RESTORE, Wire.RELEASE -> owned { sessions[channel]?.restore(onTop = code == Wire.RESTORE) }
+            Wire.CLOSE -> owned { sessions[channel]?.finish(null, restore = false) }
             Wire.RECOVER -> {
                 val entry = Wire.readRecent(data)
                 val token = data.readStrongBinder() ?: return false
-                owned { recover(entry, token) }
+                owned { recover(channel, entry, token) }
             }
             Wire.LIST -> owned { list(channel) }
             Wire.THUMBNAIL -> {

@@ -493,19 +493,31 @@ class WidgetEngine(
         return true
     }
 
-    internal fun replaceDesks(scenes: Map<Int, HyprLayout>, screen: Screen = layout.screen) {
+    internal fun displacedAndroid(scenes: Map<Int, HyprLayout>, screen: Screen) =
+        runtime.androidWindows.tiles.filter { tile ->
+            val previous = layout.desks(screen).values.firstOrNull { it.id == tile.pageId }
+            previous != null && scenes.values.none { it.acceptsGuest(previous, tile.kind) }
+        }
+
+    internal fun replaceDesks(
+        scenes: Map<Int, HyprLayout>,
+        screen: Screen = layout.screen,
+        applied: () -> Unit = {},
+    ) {
         val before = layout.desks(screen)
         if (before == scenes) return
-        fun keepsGuest(id: String, slot: HyprWindow): Boolean {
-            val previous = before.values.firstOrNull { it.id == id } ?: return true
-            return scenes.values.any { it.acceptsGuest(previous, slot) }
+        val returning = displacedAndroid(scenes, screen)
+        if (returning.isNotEmpty()) {
+            runtime.androidWindows.restoreBefore(returning) {
+                if (layout.desks(screen) == before && displacedAndroid(scenes, screen).isEmpty()) {
+                    replaceDesks(scenes, screen, applied)
+                }
+            }
+            return
         }
         runtime.wm.tile?.let { tile ->
-            if (!keepsGuest(tile.pageId, tile.kind) && !runtime.wm.restore(tile)) return
-        }
-        val android = runtime.androidWindows
-        for (tile in android.tiles) {
-            if (!keepsGuest(tile.pageId, tile.kind)) android.restore(tile)
+            val previous = before.values.firstOrNull { it.id == tile.pageId }
+            if (previous != null && scenes.values.none { it.acceptsGuest(previous, tile.kind) } && !runtime.wm.restore(tile)) return
         }
         for (old in before.values) {
             val next = scenes.values.firstOrNull { it.id == old.id }
@@ -523,6 +535,7 @@ class WidgetEngine(
             }
         }
         layout.setDesks(scenes, screen)
+        applied()
     }
 
     internal fun makeHome(page: Int) {
@@ -546,11 +559,14 @@ class WidgetEngine(
         if (!loaded) return
         val desk = layout.desks()[page]
         if (desk != null) {
-            replaceDesks(layout.desks() - page)
             if (desk.enabled) {
-                arrangePages(pages)
+                val screen = layout.screen
+                replaceDesks(layout.desks(screen) - page, screen) {
+                    if (layout.screen == screen) arrangePages(pages)
+                }
                 return
             }
+            replaceDesks(layout.desks() - page)
         }
         for (item in itemsOn(page)) {
             when (item) {

@@ -10,7 +10,7 @@ internal object WindowProtocol {
     const val MAX_WINDOWS = 3
     const val MAX_RECENTS = 32
     const val MAX_PREVIEW = 96 * 1024
-    const val NAME = "dev.omalauncher.androidwindow.Session.v2"
+    const val NAME = "dev.omalauncher.androidwindow.Session.v3"
     const val HELLO = IBinder.FIRST_CALL_TRANSACTION
     const val OPEN = HELLO + 1
     const val ATTACH = HELLO + 2
@@ -35,6 +35,9 @@ internal object WindowProtocol {
 
     const val RECENTS = 104
     const val PREVIEW = 105
+    const val RETURNED = 106
+    const val RECOVERED = 107
+    const val UPDATE_FAILED = 108
 
     fun writeRecent(data: Parcel, entry: RecentWindow) {
         data.writeInt(entry.taskId)

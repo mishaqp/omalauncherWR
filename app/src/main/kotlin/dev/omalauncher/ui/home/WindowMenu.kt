@@ -147,8 +147,8 @@ internal fun WindowMenu(
         scene.add(TileSpec(type, value))?.let(::apply)
     }
     fun available(kind: HyprWindow) = runtime.wm.tile?.let { it.kind != kind || it.pageId != id } != false
-    fun put(kind: HyprWindow, choice: AndroidChoice, expected: AndroidTile? = null, next: HyprLayout = scene) {
-        val accepted = available(kind) && android.tile(id, kind) === expected && if (choice.recent != null) {
+    fun put(kind: HyprWindow, choice: AndroidChoice, next: HyprLayout = scene) {
+        val accepted = available(kind) && android.tile(id, kind) == null && if (choice.recent != null) {
             android.take(id, kind, choice.recent, choice.app.label)
         } else {
             android.open(id, kind, choice.app.component, choice.app.label)
@@ -188,7 +188,7 @@ internal fun WindowMenu(
                 }
                 WindowTool(WindowIcon.Close, stringResource(R.string.link_close), "window_menu_close", { close() })
             }
-            if (failed) {
+            if (failed || pending?.owner?.error != null) {
                 val isApp = picker || page == MenuPage.Move
                 val message = when {
                     !isApp -> R.string.hypr_linux_failed
@@ -218,7 +218,20 @@ internal fun WindowMenu(
                                 "window_android_use_$kind") { put(kind, pending.choice) }
                         }
                         WindowMenuItem(WindowIcon.Phone, R.string.style_replace, "window_android_confirm", danger = true) {
-                            put(pending.owner.kind, pending.choice, pending.owner)
+                            val owner = pending.owner
+                            val kind = owner.kind
+                            val choice = pending.choice
+                            if (android.tile(id, kind) === owner && available(kind) &&
+                                (choice.recent == null || choice.recent in android.recents.orEmpty()) &&
+                                android.canPlace(id, kind, choice.app.component, choice.recent)) {
+                                failed = false
+                                android.restoreBefore(listOf(owner)) {
+                                    if (state.windowMenuId == id && replacement === pending &&
+                                        runtime.widgets.layout.desks().values.any { it == scene }) {
+                                        put(kind, choice)
+                                    }
+                                }
+                            } else failed = true
                         }
                         WindowMenuItem(WindowIcon.Restore, R.string.files_cancel, "window_android_cancel", action = { back() })
                     }
@@ -259,10 +272,10 @@ internal fun WindowMenu(
                                 close()
                             }
                         }
-                        if (!local.live && local.error != null) {
+                        if (android.canLaunchNormally(local)) {
                             WindowMenuItem(WindowIcon.Phone, stringResource(R.string.hypr_android_launch),
                                 "window_android_regular", detail = local.menuLabel) {
-                                android.close(local)
+                                android.restore(local)
                                 close()
                                 runtime.androidApps.open(local.component, null)
                             }
@@ -281,7 +294,7 @@ internal fun WindowMenu(
                         } else {
                             WindowMenuItem(WindowIcon.Restore, stringResource(R.string.hypr_android_close),
                                 "window_android_close", detail = stringResource(scene.spec(local.kind).content.title)) {
-                                android.close(local)
+                                android.restore(local)
                                 close()
                             }
                         }

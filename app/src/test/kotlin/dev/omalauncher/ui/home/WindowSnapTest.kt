@@ -91,6 +91,56 @@ class WindowSnapTest {
         }
     }
 
+    @Test fun returningTheDividerToItsPixelAfterRotationPreservesTheSavedRows() {
+        val rows = scene.toggleFloating(Music).drop(Music, 180, 352)!!.scene
+        assertEquals("hh021", rows.docking)
+        val landscape = windowPlan(rows, 720, 360, 1f, 1f)
+        assertFalse(landscape.docked)
+        for (handle in landscape.handles) {
+            for (shift in listOf(0f, .25f, -.25f)) {
+                val next = handle.resize(rows, handle.ratio(shift))
+                val restored = HyprLayout.restore(HyprLayout.cache(mapOf(1 to next))).getValue(1)
+                assertEquals(rows.docking, restored.docking)
+                assertEquals(rows, restored)
+                assertEquals(rows.plan().tiles, restored.plan().tiles)
+            }
+        }
+    }
+
+    @Test fun resizingTheTemporaryPartitionDoesNotDiscardTheDockingTree() {
+        val rows = scene.toggleFloating(Music).drop(Music, 180, 352)!!.scene
+        fun wide(layout: HyprLayout) = windowPlan(layout, 720, 360, 1f, 1f)
+        val handle = wide(rows).handles.first()
+        val resized = handle.resize(rows, handle.ratio(35f))
+        assertEquals(handle.cut + 35, wide(resized).handles.first().cut)
+        assertEquals(rows.docking, resized.docking)
+        assertTrue(resized.plan().docked)
+        assertEquals(listOf(true, true), resized.plan().handles.map { it.horizontal })
+    }
+
+    @Test fun unchangedPixelLeavesClampedAndWeightedSavedRatiosAlone() {
+        for (mode in TileMode.entries) for (value in listOf(.1f, .49f, .9f)) {
+            val layout = scene.copy(mode = mode, order = HyprWindow.entries, primary = value, secondary = value)
+            val handles = layout.plan().handles
+            assertEquals(5, handles.size)
+            for (handle in handles) {
+                assertEquals(layout, handle.resize(layout, handle.ratio(0f)))
+                assertEquals(layout, handle.resize(layout, handle.ratio(.25f)))
+            }
+        }
+    }
+
+    @Test fun releasingAtTheGrabPointDuringAnimationDoesNotCommitTheAnimationOffset() {
+        val handle = scene.plan().handles.first()
+        val offset = 32f
+        val preview = handle.resize(scene, handle.gestureRatio(16f, offset, false))
+        assertEquals(handle.cut + 48, preview.plan().handles.first().cut)
+        assertEquals(scene, handle.resize(scene, handle.gestureRatio(.2f, offset, true)))
+        assertEquals(scene, handle.resize(scene, handle.gestureRatio(0f, offset, true)))
+        val resized = handle.resize(scene, handle.gestureRatio(16f, offset, true))
+        assertEquals(preview, resized)
+    }
+
     @Test fun reorderKeepsHiddenSlotsOutsideTheCustomSplit() {
         val sparse = scene.hide(Files).toggleFloating(Music).drop(Music, 28, 180)!!.scene
         assertEquals("v20", sparse.docking)
