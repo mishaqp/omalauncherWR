@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ class StepCounter(
     private val manager = context.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? = manager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val boot = runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(StepDay.UNKNOWN_BOOT)
 
     var ask: ((granted: (Boolean) -> Unit) -> Unit)? = null
 
@@ -48,7 +50,10 @@ class StepCounter(
     private val listener =
         object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                val next = StepDay.next(day, event.values[0].toLong(), System.currentTimeMillis(), SystemClock.elapsedRealtime(), ZoneId.systemDefault())
+                val elapsedMs = SystemClock.elapsedRealtime()
+                val stepElapsedMs = (event.timestamp / 1_000_000).coerceIn(0, elapsedMs)
+                val nowMs = System.currentTimeMillis()
+                val next = StepDay.next(day, event.values[0].toLong(), nowMs - (elapsedMs - stepElapsedMs), nowMs, stepElapsedMs, boot, ZoneId.systemDefault())
                 day = next
                 next.save(prefs)
             }
@@ -134,16 +139,17 @@ data class StepDay(
     val last: Long,
     val from: Long,
     val uptimeMs: Long,
+    val boot: Int = UNKNOWN_BOOT,
 ) {
     fun today(
         nowMs: Long,
         zone: ZoneId,
-    ): Long = if (epochDay(nowMs, zone) == day) (last - base).coerceAtLeast(0) else 0
+    ): Long = if (epochDay(nowMs, zone) <= day) (last - base).coerceAtLeast(0) else 0
 
     fun since(
         nowMs: Long,
         zone: ZoneId,
-    ): Long = if (epochDay(nowMs, zone) == day) from else startOfDay(epochDay(nowMs, zone), zone)
+    ): Long = if (epochDay(nowMs, zone) <= day) from else startOfDay(epochDay(nowMs, zone), zone)
 
     fun save(prefs: android.content.SharedPreferences) =
         prefs.edit {
@@ -152,6 +158,7 @@ data class StepDay(
             putLong("last", last)
             putLong("from", from)
             putLong("uptime", uptimeMs)
+            putInt("boot", boot)
         }
 
     companion object {
@@ -159,27 +166,35 @@ data class StepDay(
             if (!prefs.contains("day")) {
                 null
             } else {
-                StepDay(prefs.getLong("day", 0), prefs.getLong("base", 0), prefs.getLong("last", 0), prefs.getLong("from", 0), prefs.getLong("uptime", 0))
+                StepDay(prefs.getLong("day", 0), prefs.getLong("base", 0), prefs.getLong("last", 0), prefs.getLong("from", 0), prefs.getLong("uptime", 0), prefs.getInt("boot", UNKNOWN_BOOT))
             }
 
         fun next(
             before: StepDay?,
             counter: Long,
+            stepMs: Long,
             nowMs: Long,
             uptimeMs: Long,
+            boot: Int,
             zone: ZoneId,
         ): StepDay {
-            val today = epochDay(nowMs, zone)
-            if (before == null) return StepDay(today, counter, counter, nowMs / 1000, uptimeMs)
-            val restarted = counter < before.last || uptimeMs < before.uptimeMs
+            val fresh = StepDay(epochDay(nowMs, zone), counter, counter, nowMs / 1000, uptimeMs, boot)
+            if (before == null) return fresh
+            val beforeDay = minOf(before.day, epochDay(nowMs, zone))
+            val today = maxOf(epochDay(stepMs, zone), beforeDay)
+            val restarted =
+                counter < before.last ||
+                    if (boot != UNKNOWN_BOOT && before.boot != UNKNOWN_BOOT) boot != before.boot else uptimeMs < before.uptimeMs
             val last = if (restarted) 0L else before.last
             val base = if (restarted) before.base - before.last else before.base
-            return if (before.day == today) {
-                StepDay(today, base, counter, before.from, uptimeMs)
-            } else {
-                StepDay(today, last, counter, startOfDay(today, zone), uptimeMs)
+            return when {
+                beforeDay == today -> StepDay(today, base, counter, before.from, uptimeMs, boot)
+                today - beforeDay > 1 -> fresh
+                else -> StepDay(today, last, counter, startOfDay(today, zone), uptimeMs, boot)
             }
         }
+
+        const val UNKNOWN_BOOT = -1
 
         fun epochDay(
             ms: Long,
