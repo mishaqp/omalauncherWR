@@ -10,10 +10,12 @@ internal enum class EtaRunStopCause { UserStop, PromotionFailed, ServiceEnded }
 internal class EtaRunLease(
     private val started: Deferred<Boolean>,
     private val updateWaiting: (Boolean) -> Unit,
+    private val updateQueue: (Boolean) -> Unit = {},
     private val release: (EtaRunOutcome) -> Unit,
 ) {
     suspend fun awaitStarted(): Boolean = started.await()
     fun setWaitingForUser(waiting: Boolean) = updateWaiting(waiting)
+    fun setQueued(queued: Boolean) = updateQueue(queued)
     fun finish(outcome: EtaRunOutcome) = release(outcome)
 }
 
@@ -25,13 +27,15 @@ internal class EtaRunRegistry {
         var onStop: ((EtaRunStopCause) -> Unit)?,
         val workshop: Boolean = false,
         var waitingForUser: Boolean = false,
+        var queued: Boolean = false,
     )
 
     private val active = linkedMapOf<String, Run>()
     private val awaitingStart = mutableMapOf<String, CompletableDeferred<Boolean>>()
 
     val latest: Run? get() = active.values.lastOrNull()
-    val foreground: Run? get() = active.values.lastOrNull { it.onStop != null && !it.isWaiting }
+    val foreground: Run? get() = active.values.lastOrNull { it.onStop != null && !it.isWaiting && !it.queued }
+        ?: active.values.lastOrNull { it.onStop != null && it.isWaiting }
         ?: active.values.lastOrNull { it.onStop != null } ?: latest
     val waiting: List<Run> get() = active.values.filter { it.isWaiting }
     val canStop get() = active.isEmpty() && awaitingStart.isEmpty()
@@ -72,6 +76,13 @@ internal class EtaRunRegistry {
         val run = active[id] ?: return false
         if (run.onStop == null || run.waitingForUser == waiting) return false
         run.waitingForUser = waiting
+        return true
+    }
+
+    fun setQueued(id: String, queued: Boolean): Boolean {
+        val run = active[id] ?: return false
+        if (run.onStop == null || run.queued == queued) return false
+        run.queued = queued
         return true
     }
 

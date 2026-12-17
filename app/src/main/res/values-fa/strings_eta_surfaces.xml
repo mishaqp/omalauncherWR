@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">دکمهٔ Eta در نوار راه‌انداز</string>
+    <string name="eta_surface_hold">Eta در منوی لمس طولانی صفحهٔ اصلی</string>
+    <string name="eta_surface_search">پرسش از Eta در جستجوی برنامه‌ها</string>
+    <string name="eta_surface_button">دکمهٔ شناور</string>
+    <string name="eta_surface_edge">کشیدن دستگیرهٔ سمت راست به داخل</string>
+    <string name="eta_surface_quick">خط فرمان بالای نوار راه‌انداز</string>
+    <string name="eta_surface_side">نوار کناری سنجاق‌شدهٔ Hyprland</string>
+    <string name="eta_surface_mono">پنل‌های تک‌رنگ</string>
+    <string name="eta_surface_detail">جستجو روی دستگاه انجام می‌شود. «پرسش از Eta» جستجو را به پیش‌نویس منتقل می‌کند. پیش از ارسال آن را مرور کنید.</string>
+    <string name="eta_surface_ask">پرسش از Eta</string>
+    <string name="eta_surface_app">برنامهٔ انتخاب‌شده · %1$s</string>
+    <string name="eta_surface_tasks">کارها</string>
+    <string name="eta_surface_tools">فضای کار</string>
+    <string name="eta_surface_expand">گفتگوی کامل</string>
+    <string name="eta_surface_entry">پیام…</string>
+    <string name="eta_surface_command">از Eta بپرسید یا فرمانی اجرا کنید</string>
+    <string name="eta_surface_local">فرمان‌های محلی</string>
+    <string name="eta_surface_files">فایل‌ها · %1$d</string>
+    <string name="eta_surface_review">مرور در گفتگوی کامل</string>
+    <string name="eta_surface_context">پیش از ارسال، پیش‌نویس و پیوست‌ها را در گفتگوی کامل مرور کنید.</string>
+</resources>

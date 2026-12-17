@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Eta-Taste in der Launcher-Leiste</string>
+    <string name="eta_surface_hold">Eta im Menü bei langem Drücken auf den Startbildschirm</string>
+    <string name="eta_surface_search">Eta in der App-Suche fragen</string>
+    <string name="eta_surface_button">Schwebende Taste</string>
+    <string name="eta_surface_edge">Vom rechten Griff nach innen wischen</string>
+    <string name="eta_surface_quick">Befehlszeile über der Launcher-Leiste</string>
+    <string name="eta_surface_side">Angeheftete Hyprland-Seitenleiste</string>
+    <string name="eta_surface_mono">Einfarbige Bereiche</string>
+    <string name="eta_surface_detail">Die Suche bleibt auf deinem Gerät. „Eta fragen“ kopiert deine Anfrage in einen Entwurf. Prüfe ihn vor dem Senden.</string>
+    <string name="eta_surface_ask">Eta fragen</string>
+    <string name="eta_surface_app">Gewählte App · %1$s</string>
+    <string name="eta_surface_tasks">Aufgaben</string>
+    <string name="eta_surface_tools">Arbeitsbereich</string>
+    <string name="eta_surface_expand">Vollständiger Chat</string>
+    <string name="eta_surface_entry">Nachricht…</string>
+    <string name="eta_surface_command">Eta fragen oder Befehl ausführen</string>
+    <string name="eta_surface_local">Lokale Befehle</string>
+    <string name="eta_surface_files">Dateien · %1$d</string>
+    <string name="eta_surface_review">Im vollständigen Chat prüfen</string>
+    <string name="eta_surface_context">Prüfe vor dem Senden den Entwurf und die Anhänge im vollständigen Chat.</string>
+</resources>

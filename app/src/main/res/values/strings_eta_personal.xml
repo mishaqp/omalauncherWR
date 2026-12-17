@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memory and commands</string>
+    <string name="eta_personal_user">Account</string>
+    <string name="eta_personal_workspace">Desktop</string>
+    <string name="eta_personal_project">Project</string>
+    <string name="eta_personal_commands">Commands</string>
+    <string name="eta_personal_note">Notes</string>
+    <string name="eta_personal_disclosure">Saved notes are sent to the model for this scope. Never include secrets. To delete, clear and save.</string>
+    <string name="eta_personal_page">Desktop %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Review WR.64 notes</string>
+    <string name="eta_personal_unavailable">Unavailable for this account.</string>
+    <string name="eta_personal_conflict">Changed elsewhere. Refresh first.</string>
+    <string name="eta_personal_new">New command</string>
+    <string name="eta_personal_local">Local</string>
+    <string name="eta_personal_command">Command</string>
+    <string name="eta_personal_examples">Run offline with development, battery, oml, hyprland or a JSON action list.</string>
+    <string name="eta_personal_run">Run locally</string>
+    <string name="eta_personal_pin">Add to Home</string>
+    <string name="eta_personal_unpin">Remove from Home</string>
+    <string name="eta_personal_no_page">Create an OML page first.</string>
+    <string name="eta_personal_remove">Delete %1$s and its shortcut?</string>
+</resources>

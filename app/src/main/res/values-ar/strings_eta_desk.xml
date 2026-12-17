@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">إعادة إلى النظام</string>
+    <string name="eta_desk_save">حفظ الإعداد المسبق</string>
+    <string name="eta_desk_zoom">تبديل التكبير</string>
+    <string name="eta_desk_split">تقسيم المساحة</string>
+    <string name="eta_desk_value">المحتوى</string>
+    <string name="eta_desk_window">معرّف النافذة</string>
+    <string name="eta_desk_destination">صفحة الوجهة</string>
+    <string name="eta_desk_target">معرّف النافذة المستهدفة</string>
+    <string name="eta_desk_divider">الفاصل</string>
+    <string name="eta_desk_ratio">النسبة</string>
+    <string name="eta_desk_side">الجانب</string>
+    <string name="eta_desk_width">العرض</string>
+    <string name="eta_desk_kind">النوع</string>
+    <string name="eta_desk_preset">الإعداد المسبق</string>
+    <string name="eta_desk_new">صفحة جديدة</string>
+</resources>

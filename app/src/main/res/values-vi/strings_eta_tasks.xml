@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Đang chờ</string>
+    <string name="eta_tasks_limit">Tác vụ song song</string>
+    <string name="eta_tasks_unlimited">Không giới hạn</string>
+    <string name="eta_tasks_adaptive">Eta điều chỉnh số tác vụ theo bộ nhớ trống. Các phiên dòng lệnh có quyền ghi chạy lần lượt.</string>
+    <string name="eta_tasks_empty">Tài khoản này chưa có tác vụ nào.</string>
+    <string name="eta_tasks_redraft">Bản nháp mới</string>
+</resources>

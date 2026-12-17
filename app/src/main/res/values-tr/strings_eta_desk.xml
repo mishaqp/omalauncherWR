@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Sisteme geri gönder</string>
+    <string name="eta_desk_save">Ön ayarı kaydet</string>
+    <string name="eta_desk_zoom">Büyüt veya geri yükle</string>
+    <string name="eta_desk_split">Alanı böl</string>
+    <string name="eta_desk_value">İçerik</string>
+    <string name="eta_desk_window">Pencere kimliği</string>
+    <string name="eta_desk_destination">Hedef sayfa</string>
+    <string name="eta_desk_target">Hedef pencere kimliği</string>
+    <string name="eta_desk_divider">Ayırıcı</string>
+    <string name="eta_desk_ratio">Oran</string>
+    <string name="eta_desk_side">Taraf</string>
+    <string name="eta_desk_width">Genişlik</string>
+    <string name="eta_desk_kind">Tür</string>
+    <string name="eta_desk_preset">Ön ayar</string>
+    <string name="eta_desk_new">Yeni sayfa</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">대기 중</string>
+    <string name="eta_tasks_limit">동시 작업 수</string>
+    <string name="eta_tasks_unlimited">제한 없음</string>
+    <string name="eta_tasks_adaptive">Eta는 사용 가능한 메모리에 따라 동시 작업 수를 조절합니다. 쓰기 권한이 있는 콘솔 세션은 하나씩 실행합니다.</string>
+    <string name="eta_tasks_empty">아직 이 계정에 작업이 없습니다.</string>
+    <string name="eta_tasks_redraft">새 초안</string>
+</resources>

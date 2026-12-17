@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">待機中</string>
+    <string name="eta_tasks_limit">同時実行数</string>
+    <string name="eta_tasks_unlimited">制限なし</string>
+    <string name="eta_tasks_adaptive">Eta は空きメモリに応じて同時実行数を調整します。書き込み可能なコンソールは順番に実行されます。</string>
+    <string name="eta_tasks_empty">このアカウントにはまだタスクがありません。</string>
+    <string name="eta_tasks_redraft">新規下書き</string>
+</resources>

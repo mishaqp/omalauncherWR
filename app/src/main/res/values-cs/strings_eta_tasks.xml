@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Ve frontě</string>
+    <string name="eta_tasks_limit">Souběžné úlohy</string>
+    <string name="eta_tasks_unlimited">Bez omezení</string>
+    <string name="eta_tasks_adaptive">Eta upravuje počet úloh podle dostupné paměti. Relace konzole s právem zápisu běží postupně.</string>
+    <string name="eta_tasks_empty">Tento účet zatím nemá žádné úlohy.</string>
+    <string name="eta_tasks_redraft">Nový koncept</string>
+</resources>

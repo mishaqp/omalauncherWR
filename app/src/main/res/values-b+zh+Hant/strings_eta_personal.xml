@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">記憶與指令</string>
+    <string name="eta_personal_user">帳戶</string>
+    <string name="eta_personal_workspace">桌面</string>
+    <string name="eta_personal_project">專案</string>
+    <string name="eta_personal_commands">指令</string>
+    <string name="eta_personal_note">筆記</string>
+    <string name="eta_personal_disclosure">在此範圍內，儲存的筆記會傳送給模型。請勿輸入機密資料。如要刪除，請清空後儲存。</string>
+    <string name="eta_personal_page">桌面 %1$d</string>
+    <string name="eta_personal_offline">離線</string>
+    <string name="eta_personal_import">檢視 WR.64 筆記</string>
+    <string name="eta_personal_unavailable">此帳戶無法使用。</string>
+    <string name="eta_personal_conflict">資料已變更，請先重新整理。</string>
+    <string name="eta_personal_new">新增指令</string>
+    <string name="eta_personal_local">本機</string>
+    <string name="eta_personal_command">指令</string>
+    <string name="eta_personal_examples">可離線使用 development、battery、oml、hyprland 或 JSON 動作清單。</string>
+    <string name="eta_personal_run">在本機執行</string>
+    <string name="eta_personal_pin">新增至主畫面</string>
+    <string name="eta_personal_unpin">從主畫面移除</string>
+    <string name="eta_personal_no_page">請先建立 OML 頁面。</string>
+    <string name="eta_personal_remove">要刪除「%1$s」及其捷徑嗎？</string>
+</resources>

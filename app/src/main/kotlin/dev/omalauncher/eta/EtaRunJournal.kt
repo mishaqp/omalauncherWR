@@ -10,7 +10,7 @@ private const val JOURNAL_TEXT_LIMIT = 900
 internal fun boundEtaRunJournal(cards: List<EtaToolCard>): List<EtaToolCard> =
     cards.takeLast(ETA_RUN_JOURNAL_CARD_LIMIT).mapNotNull { card ->
         val name = card.name.etaTextPrefix(JOURNAL_NAME_LIMIT).filterNot(Char::isISOControl).trim()
-        if (name.isBlank()) null else EtaToolCard(name, card.status, card.text?.etaTextPrefix(JOURNAL_TEXT_LIMIT), category = card.category)
+        if (name.isBlank()) null else EtaToolCard(name, card.status, card.text?.etaTextPrefix(JOURNAL_TEXT_LIMIT), category = card.category, commandLabel = card.commandLabel)
     }
 
 internal fun encodeEtaRunJournal(cards: List<EtaToolCard>): JSONArray = JSONArray(boundEtaRunJournal(cards).map { card ->

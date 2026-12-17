@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">ปุ่ม Eta บนแถบตัวเรียกใช้งาน</string>
+    <string name="eta_surface_hold">Eta ในเมนูกดหน้าจอหลักค้างไว้</string>
+    <string name="eta_surface_search">ถาม Eta ในการค้นหาแอป</string>
+    <string name="eta_surface_button">ปุ่มลอย</string>
+    <string name="eta_surface_edge">ปัดจากแถบด้านขวาเข้าด้านใน</string>
+    <string name="eta_surface_quick">บรรทัดคำสั่งเหนือแถบตัวเรียกใช้งาน</string>
+    <string name="eta_surface_side">ตรึงแถบด้านข้าง Hyprland</string>
+    <string name="eta_surface_mono">แผงสีเดียว</string>
+    <string name="eta_surface_detail">การค้นหาทำงานในอุปกรณ์ «ถาม Eta» จะคัดลอกคำค้นหาไปยังฉบับร่าง โปรดตรวจสอบก่อนส่ง</string>
+    <string name="eta_surface_ask">ถาม Eta</string>
+    <string name="eta_surface_app">แอปที่เลือก · %1$s</string>
+    <string name="eta_surface_tasks">งาน</string>
+    <string name="eta_surface_tools">พื้นที่ทำงาน</string>
+    <string name="eta_surface_expand">แชตแบบเต็ม</string>
+    <string name="eta_surface_entry">ข้อความ…</string>
+    <string name="eta_surface_command">ถาม Eta หรือเรียกใช้คำสั่ง</string>
+    <string name="eta_surface_local">คำสั่งในอุปกรณ์</string>
+    <string name="eta_surface_files">ไฟล์ · %1$d</string>
+    <string name="eta_surface_review">ตรวจสอบในแชตแบบเต็ม</string>
+    <string name="eta_surface_context">ตรวจสอบฉบับร่างและไฟล์แนบในแชตแบบเต็มก่อนส่ง</string>
+</resources>

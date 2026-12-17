@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Bellek ve komutlar</string>
+    <string name="eta_personal_user">Hesap</string>
+    <string name="eta_personal_workspace">Masaüstü</string>
+    <string name="eta_personal_project">Proje</string>
+    <string name="eta_personal_commands">Komutlar</string>
+    <string name="eta_personal_note">Notlar</string>
+    <string name="eta_personal_disclosure">Kaydedilen notlar bu kapsamda modele gönderilir. Gizli bilgi girmeyin. Silmek için alanı temizleyip kaydedin.</string>
+    <string name="eta_personal_page">Masaüstü %1$d</string>
+    <string name="eta_personal_offline">Çevrimdışı</string>
+    <string name="eta_personal_import">WR.64 notlarını incele</string>
+    <string name="eta_personal_unavailable">Bu hesapta kullanılamıyor.</string>
+    <string name="eta_personal_conflict">Veriler başka bir yerde değiştirildi. Önce yenileyin.</string>
+    <string name="eta_personal_new">Yeni komut</string>
+    <string name="eta_personal_local">Yerel</string>
+    <string name="eta_personal_command">Komut</string>
+    <string name="eta_personal_examples">Çevrimdışı olarak development, battery, oml, hyprland veya JSON eylem listesi kullanın.</string>
+    <string name="eta_personal_run">Yerel olarak çalıştır</string>
+    <string name="eta_personal_pin">Ana ekrana ekle</string>
+    <string name="eta_personal_unpin">Ana ekrandan kaldır</string>
+    <string name="eta_personal_no_page">Önce bir OML sayfası oluşturun.</string>
+    <string name="eta_personal_remove">“%1$s” ve kısayolu silinsin mi?</string>
+</resources>

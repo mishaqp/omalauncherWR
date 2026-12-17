@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
     private var away = false
 
     private fun iconBlocker(): QuickstepResult? = when {
-        !state.drawerClosed || state.windowMenuId != null || state.pulled != null || state.homeMenuOpen || state.shared != null ||
+        state.etaPanelOpen || !state.drawerClosed || state.windowMenuId != null || state.pulled != null || state.homeMenuOpen || state.shared != null ||
             state.sharing != null || runtime.widgets.openScreen != null || state.editing != null -> QuickstepResult.COVERED
         state.homeMoving() || !state.iconLayoutReady() -> QuickstepResult.LAYOUT_CHANGED
         else -> null
@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) recovery?.event(RecoveryEvent.HOME_INTENT)
         super.onNewIntent(intent)
         val nothingOpen =
-            state.drawer.value == 0f && state.windowMenuId == null && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
+            !state.etaPanelOpen && state.drawer.value == 0f && state.windowMenuId == null && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
         val home = intent.hasCategory(Intent.CATEGORY_HOME)
         val returning = integration.onHome(this, intent, initial = false, ::iconBlocker)

@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Vissza a rendszerbe</string>
+    <string name="eta_desk_save">Beállítás mentése</string>
+    <string name="eta_desk_zoom">Maximalizálás váltása</string>
+    <string name="eta_desk_split">Terület felosztása</string>
+    <string name="eta_desk_value">Tartalom</string>
+    <string name="eta_desk_window">Ablakazonosító</string>
+    <string name="eta_desk_destination">Céloldal</string>
+    <string name="eta_desk_target">Célablak azonosítója</string>
+    <string name="eta_desk_divider">Elválasztó</string>
+    <string name="eta_desk_ratio">Arány</string>
+    <string name="eta_desk_side">Oldal</string>
+    <string name="eta_desk_width">Szélesség</string>
+    <string name="eta_desk_kind">Típus</string>
+    <string name="eta_desk_preset">Előbeállítás</string>
+    <string name="eta_desk_new">Új oldal</string>
+</resources>

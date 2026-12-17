@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Na fila</string>
+    <string name="eta_tasks_limit">Tarefas paralelas</string>
+    <string name="eta_tasks_unlimited">Sem limite</string>
+    <string name="eta_tasks_adaptive">A Eta ajusta o número de tarefas à memória disponível. As sessões de console com acesso de escrita são executadas uma por vez.</string>
+    <string name="eta_tasks_empty">Ainda não há tarefas nesta conta.</string>
+    <string name="eta_tasks_redraft">Novo rascunho</string>
+</resources>

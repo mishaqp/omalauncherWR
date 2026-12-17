@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
+import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.annotation.MainThread
@@ -49,35 +50,40 @@ internal class EtaHomeCapture(private val context: Context) {
         windows.removeAll { it.get()?.let { candidate -> candidate === window } ?: true }
     }
 
-    private fun focusedWindow(): Window? = windows.firstNotNullOfOrNull { it.get()?.takeIf(::visible) }
+    private fun focusedWindow(): Window? = windows.firstNotNullOfOrNull { entry -> entry.get()?.takeIf { visible(it) } }
 
-    private fun visible(window: Window): Boolean = window.peekDecorView()?.let { decor ->
-        decor.isShown && decor.hasWindowFocus() && decor.width >= 12 && decor.height >= 12 &&
+    private fun visible(window: Window, dialog: View? = null): Boolean = window.peekDecorView()?.let { decor ->
+        decor.isShown && (decor.hasWindowFocus() || dialog?.hasWindowFocus() == true) && decor.width >= 12 && decor.height >= 12 &&
             window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
     } == true
 
     suspend fun capture(
         origin: Activity, chatVisible: () -> Boolean, current: () -> Boolean = { true },
+        area: ((Window) -> Rect?)? = null, dialog: View? = null,
     ): EtaAttachment.Image? = withContext(Dispatchers.Main.immediate) {
         val ready = awaitEtaCaptureFocus(
             available = { chatVisible() && current() && !origin.isFinishing && !origin.isDestroyed },
-            focused = origin::hasWindowFocus,
+            focused = { origin.hasWindowFocus() || dialog?.hasWindowFocus() == true },
         )
         if (!ready || !captureLock.tryLock()) return@withContext null
         val task = origin.taskId
         try {
-            val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { origin.startActivity(intent) }.isFailure) return@withContext null
-            val window = withTimeoutOrNull(4_000L) {
-                var focused = focusedWindow()
-                while (focused == null) {
-                    delay(70L)
-                    focused = focusedWindow()
-                }
-                focused
-            } ?: return@withContext null
-            if (!current() || !awaitFrame(window) || !current()) return@withContext null
-            val image = copyFrame(window) ?: return@withContext null
+            val same = area != null && origin is MainActivity
+            val window = if (same) origin.window else {
+                val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { origin.startActivity(intent) }.isFailure) return@withContext null
+                withTimeoutOrNull(4_000L) {
+                    var focused = focusedWindow()
+                    while (focused == null) {
+                        delay(70L)
+                        focused = focusedWindow()
+                    }
+                    focused
+                } ?: return@withContext null
+            }
+            val overlay = dialog.takeIf { same }
+            if (!current() || !awaitFrame(window, overlay) || !current()) return@withContext null
+            val image = copyFrame(window, area, overlay) ?: return@withContext null
             try {
                 if (current()) withContext(Dispatchers.Default) { encode(image) } else null
             } finally {
@@ -85,7 +91,7 @@ internal class EtaHomeCapture(private val context: Context) {
             }
         } finally {
             withContext(NonCancellable) {
-                if (!origin.isFinishing && !origin.isDestroyed && focusedWindow() != null) {
+                if (origin !is MainActivity && !origin.isFinishing && !origin.isDestroyed && focusedWindow() != null) {
                     runCatching {
                         context.getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
                             val info = it.taskInfo ?: return@firstOrNull false
@@ -98,13 +104,13 @@ internal class EtaHomeCapture(private val context: Context) {
         }
     }
 
-    private suspend fun awaitFrame(window: Window): Boolean {
+    private suspend fun awaitFrame(window: Window, dialog: View?): Boolean {
         val decor = window.peekDecorView() ?: return false
         val observer = decor.viewTreeObserver
-        if (!observer.isAlive || !decor.isHardwareAccelerated || !visible(window)) return false
+        if (!observer.isAlive || !decor.isHardwareAccelerated || !visible(window, dialog)) return false
         return withTimeoutOrNull(1_000L) {
             suspendCancellableCoroutine { result ->
-                val committed = Runnable { main.post { if (result.isActive) result.resume(visible(window)) } }
+                val committed = Runnable { main.post { if (result.isActive) result.resume(visible(window, dialog)) } }
                 observer.registerFrameCommitCallback(committed)
                 result.invokeOnCancellation { main.post { if (observer.isAlive) observer.unregisterFrameCommitCallback(committed) } }
                 decor.postInvalidateOnAnimation()
@@ -113,18 +119,20 @@ internal class EtaHomeCapture(private val context: Context) {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun copyFrame(window: Window): Bitmap? {
-        val decor = window.peekDecorView()?.takeIf { visible(window) } ?: return null
-        val area = Rect(0, 0, decor.width, decor.height)
+    private suspend fun copyFrame(window: Window, crop: ((Window) -> Rect?)?, dialog: View?): Bitmap? {
+        val decor = window.peekDecorView()?.takeIf { visible(window, dialog) } ?: return null
+        val full = Rect(0, 0, decor.width, decor.height)
+        val area = if (crop == null) full else crop(window) ?: return null
+        if (!full.contains(area) || area.width() < 12 || area.height() < 12) return null
         val scale = minOf(1f, 1440f / maxOf(area.width(), area.height()))
         return withTimeoutOrNull(1_000L) {
             suspendCancellableCoroutine { result ->
                 val bitmap = Bitmap.createBitmap((area.width() * scale).roundToInt().coerceAtLeast(1),
                     (area.height() * scale).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                 try {
-                    PixelCopy.request(window, area, bitmap, { code ->
-                        if (result.isActive && code == PixelCopy.SUCCESS && visible(window) &&
-                            decor.width == area.width() && decor.height == area.height()) {
+                    PixelCopy.request(window, Rect(area), bitmap, { code ->
+                        if (result.isActive && code == PixelCopy.SUCCESS && visible(window, dialog) &&
+                            decor.width == full.width() && decor.height == full.height() && (crop == null || crop(window) == area)) {
                             result.resume(bitmap) { _, snapshot, _ -> snapshot.recycle() }
                         } else {
                             bitmap.recycle()

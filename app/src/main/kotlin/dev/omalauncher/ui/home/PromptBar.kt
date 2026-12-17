@@ -100,8 +100,24 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.tile
+import dev.omalauncher.widgets.lang.Global
+import dev.omalauncher.widgets.lang.Num
+import dev.omalauncher.widgets.lang.Str
+import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.apps.recentApps
+
+internal fun matchingDrawerSelection(text: String, displayed: String?, chosen: Double?) =
+    !displayed.isNullOrBlank() && displayed == text.trim() && chosen != null && chosen >= 0.0 && chosen.isFinite()
+
+private fun WidgetInstance.keyboardCanSubmit(text: String): Boolean {
+    val slots = program.globals
+    val choice = slots.indexOfFirst { it is Global.Let && it.name == "chosen" }
+    val typed = slots.indexOfFirst { it is Global.Let && it.name == "typed" }
+    if (choice < 0 && typed < 0) return true
+    if (choice < 0 || typed < 0) return false
+    return matchingDrawerSelection(text, (read(typed) as? Str)?.v, (read(choice) as? Num)?.v)
+}
 
 enum class PromptRequest { Type, Send, Listen, Release }
 
@@ -154,11 +170,13 @@ internal fun PromptBar(
 
     fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
-    fun submit() {
+    fun submit(explicit: Boolean = false) {
+        val target = drawer()
+        if (!explicit && target?.keyboardCanSubmit(text) != true) return
         val submitted = runtime.androidApps.openAnimation.integration.fromPanel(dev.omalauncher.apps.IconSource.DRAWER) {
-            drawer()?.submit(text) == true
+            target?.submit(text) == true
         }
-        if (submitted) state.query = "" else send(text)
+        if (submitted) state.query = "" else if (explicit) send(text)
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
@@ -238,7 +256,6 @@ internal fun PromptBar(
     var frame by remember { mutableIntStateOf(0) }
     val gap = with(LocalDensity.current) { HomeGap.roundToPx() }
     val edge = with(LocalDensity.current) { EdgeGap.roundToPx() }
-    LaunchedEffect(frame, panelShown, gap, edge) { if (frame > 0 && !panelShown) state.barHeight = frame + gap + edge }
     Column(
         modifier
             .fillMaxWidth()
@@ -264,6 +281,14 @@ internal fun PromptBar(
                 style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
             )
         }
+        val entries = LocalEtaEntries.current
+        var extra by remember { mutableIntStateOf(0) }
+        if (EtaEntry.Quick in entries && !panelShown) {
+            EtaQuickLine(state, Modifier.onSizeChanged { extra = it.height })
+        }
+        LaunchedEffect(extra, entries, frame, panelShown, gap, edge) {
+            if (frame > 0 && !panelShown) state.barHeight = frame + gap + edge + if (EtaEntry.Quick in entries) extra else 0
+        }
         Box(Modifier.onSizeChanged { frame = it.height }) {
             Row(
                 Modifier
@@ -273,6 +298,9 @@ internal fun PromptBar(
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!listening && (if (panelShown) EtaEntry.Search else EtaEntry.Panel) in entries) {
+                    EtaBarButton(state, panelShown)
+                }
                 AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
@@ -338,7 +366,7 @@ internal fun PromptBar(
                 val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
-                        Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
+                        Modifier.clickable { submit(explicit = true) }.padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
                 }
                 MicButton(

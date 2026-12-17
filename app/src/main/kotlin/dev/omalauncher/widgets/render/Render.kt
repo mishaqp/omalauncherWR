@@ -189,6 +189,8 @@ internal interface PanelIconHost {
     fun activate(open: () -> Unit)
 }
 
+internal val LocalPanelMenuAction = compositionLocalOf<(@Composable (WidgetInstance, () -> Unit) -> Unit)?> { null }
+
 internal val LocalPanelIcons = compositionLocalOf<PanelIconHost?> { null }
 
 val LocalInputFocus = staticCompositionLocalOf { false }
@@ -1383,7 +1385,10 @@ private fun PopupNode(
                 (if (framed) mod else Modifier.frame(2.dp, Palette.accent, Palette.background).then(mod).then(if (p.has("padding")) Modifier else Modifier.padding(4.dp))).holdsKeys(),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalAlignment = align,
-            ) { Nodes(el.children, env, inst, this) }
+            ) {
+                Nodes(el.children, env, inst, this)
+                LocalPanelMenuAction.current?.invoke(inst) { el.handlers["onDismiss"]?.run(env, emptyList()) }
+            }
         }
     }
 }

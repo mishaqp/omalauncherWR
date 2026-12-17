@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -23,13 +22,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.omalauncher.InstantActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.apps.androidAppKey
-import dev.omalauncher.eta.EtaChatActivity
-import dev.omalauncher.eta.EtaEntryOrigin
-import dev.omalauncher.eta.EtaLaunchContext
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
@@ -39,7 +34,6 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.render.BrowserView
 import dev.omalauncher.widgets.render.EmbeddedBrowser
-import java.util.UUID
 
 internal fun hyprOwlChoices(runtime: Runtime): List<WidgetSpec> {
     val engine = runtime.widgets
@@ -71,7 +65,7 @@ internal fun HyprContent(
     val input = active && !state.homeCovered && state.windowMenuId == null && !state.homeMenuOpen && !state.homeMoving()
     key(spec.uid, spec.content, spec.value) {
         when (spec.content) {
-            TileContent.Agent -> AgentActions(runtime, input, modifier.testTag("hypr_content_agent"))
+            TileContent.Agent -> EtaEmbeddedChat(runtime, state, input, focused, modifier.testTag("hypr_content_agent"))
             TileContent.Web -> WebWindow(runtime, spec.value, input && focused, modifier.testTag("hypr_content_web"))
             TileContent.Owl, TileContent.OwlApp -> HyprOwl(runtime, spec, active, input, input && focused, modifier)
             TileContent.Shortcut -> {
@@ -140,20 +134,6 @@ private fun WebWindow(runtime: Runtime, value: String, focused: Boolean, modifie
     }
     BrowserView(browser, modifier)
     BackHandler(enabled = focused && browser.canGoBack) { browser.back() }
-}
-
-@Composable
-private fun AgentActions(runtime: Runtime, active: Boolean, modifier: Modifier) {
-    val context = LocalContext.current
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center) {
-        ContentAction(WindowIcon.Agent, stringResource(R.string.eta_chat_title), "hypr_chat", active) {
-            runtime.openAiChat(EtaEntryOrigin.Home)
-        }
-        ContentAction(WindowIcon.Add, stringResource(R.string.eta_chat_new), "hypr_chat_new", active) {
-            val entry = EtaLaunchContext(EtaEntryOrigin.Home, null, runtime.widgets.layout.screen.key, runtime.widgets.activePage)
-            InstantActivity.startInstantly(context, EtaChatActivity.intent(context, entry, UUID.randomUUID().toString()))
-        }
-    }
 }
 
 @Composable

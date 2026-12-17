@@ -3,7 +3,6 @@ package dev.omalauncher.eta
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +24,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,18 +53,20 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
-internal const val ETA_MESSAGE_TEXT_SP = 13
+internal const val ETA_MESSAGE_TEXT_SP = 15
 private val etaDefaultMarkdownStyle = TextStyle(fontSize = ETA_MESSAGE_TEXT_SP.sp, lineHeight = (ETA_MESSAGE_TEXT_SP + 6).sp)
 
 @Composable
@@ -75,6 +78,7 @@ internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier, bodyStyle:
                 val job = currentCoroutineContext()
                 parseEtaMarkdown(source) { job.ensureActive() }
             }
+            delay(32)
         }
     }
     SelectionContainer(modifier) {
@@ -151,38 +155,60 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, style: TextStyl
 private fun MdCode(block: EtaMd.Code) {
     val context = LocalContext.current
     val colors = etaUi
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(14.dp)
     val copy = stringResource(R.string.files_copy)
     val wrap = stringResource(R.string.eta_chat_code_wrap)
     var wrapsLines by rememberSaveable { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    if (copied) LaunchedEffect(Unit) { delay(1300L); copied = false }
     val scroll = rememberScrollState()
-    Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.outline, shape)) {
+    val syntax = remember(block, colors) {
+        buildAnnotatedString {
+            append(block.text)
+            for (span in block.spans) {
+                val style = when (span.kind) {
+                    EtaCodeKind.Comment -> SpanStyle(color = colors.secondary, fontStyle = FontStyle.Italic)
+                    EtaCodeKind.Keyword -> SpanStyle(color = colors.accent, fontWeight = FontWeight.Bold)
+                    EtaCodeKind.StringValue -> SpanStyle(color = colors.success)
+                    EtaCodeKind.Key -> SpanStyle(color = colors.accent)
+                    EtaCodeKind.Literal -> SpanStyle(color = colors.success, fontWeight = FontWeight.SemiBold)
+                    EtaCodeKind.Function -> SpanStyle(fontWeight = FontWeight.SemiBold)
+                }
+                addStyle(style, span.start, span.end)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().testTag("eta_md_code").clip(shape).background(colors.surface)) {
         DisableSelection {
             Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 if (block.language.isEmpty()) Spacer(Modifier.weight(1f))
                 else EtaText(block.language, Modifier.weight(1f).padding(start = 3.dp), color = colors.secondary, size = 11, maxLines = 1)
                 Row(
-                    Modifier.toggleable(wrapsLines, role = Role.Checkbox) { wrapsLines = it }
-                        .heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 2.dp),
+                    Modifier.testTag("eta_md_wrap").toggleable(wrapsLines, role = Role.Checkbox) { wrapsLines = it }
+                        .heightIn(min = 40.dp).padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (wrapsLines) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(11.dp))
                     EtaText(wrap, size = 11, color = if (wrapsLines) colors.accent else colors.secondary, maxLines = 1)
                 }
-                Box(Modifier.clickable(role = Role.Button) {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copy, block.text))
-                }.heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
-                    EtaText(copy, size = 11, color = colors.accent, maxLines = 1)
+                Box(Modifier.testTag("eta_md_copy").clickable(role = Role.Button, onClickLabel = copy) {
+                    context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
+                        clipboard.setPrimaryClip(ClipData.newPlainText(copy, block.text))
+                        copied = true
+                    }
+                }.heightIn(min = 40.dp).padding(horizontal = 6.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+                    if (copied) EtaMark(EtaIcon.Check, colors.success, Modifier.size(16.dp))
+                    else EtaText(copy, size = 12, color = colors.accent, maxLines = 1)
                 }
             }
         }
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.outline))
         val overflow = if (wrapsLines) Modifier else Modifier.horizontalScroll(scroll)
-        BasicText(block.text, Modifier.fillMaxWidth().then(overflow).padding(horizontal = 8.dp, vertical = 6.dp),
-            softWrap = wrapsLines, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                lineHeight = 17.sp, color = colors.text))
+        BasicText(syntax, Modifier.fillMaxWidth().then(overflow).padding(12.dp),
+            softWrap = wrapsLines, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                lineHeight = 19.sp, color = colors.text))
     }
 }
 
@@ -190,14 +216,21 @@ private fun MdCode(block: EtaMd.Code) {
 private fun MdTable(block: EtaMd.Table) {
     val colors = etaUi
     val shape = RoundedCornerShape(10.dp)
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(shape).border(1.dp, colors.outline, shape)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(shape)) {
         val width = (maxWidth / block.rows.first().size).coerceAtLeast(108.dp)
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
+        Column(Modifier.testTag("eta_md_table").horizontalScroll(rememberScrollState())) {
             block.rows.forEachIndexed { index, cells ->
                 if (index > 0) Spacer(Modifier.width(width * cells.size).height(1.dp).background(colors.outline))
                 Row(Modifier.background(if (index == 0) colors.raised else colors.surface)) {
-                    cells.forEach { body ->
-                        MdText(body, Modifier.width(width).padding(horizontal = 8.dp, vertical = 6.dp), bold = index == 0)
+                    cells.forEachIndexed { column, body ->
+                        val align = when (block.alignments.getOrNull(column)) {
+                            EtaColumn.Right -> TextAlign.Right
+                            EtaColumn.Left -> TextAlign.Left
+                            EtaColumn.Center -> TextAlign.Center
+                            else -> TextAlign.Start
+                        }
+                        MdText(body, Modifier.width(width).padding(horizontal = 10.dp, vertical = 9.dp),
+                            style = TextStyle(textAlign = align, fontSize = 14.sp, lineHeight = 19.sp), bold = index == 0)
                     }
                 }
             }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">En attente</string>
+    <string name="eta_tasks_limit">Tâches en parallèle</string>
+    <string name="eta_tasks_unlimited">Sans limite</string>
+    <string name="eta_tasks_adaptive">Eta adapte le nombre de tâches à la mémoire disponible. Les sessions de console avec accès en écriture se succèdent.</string>
+    <string name="eta_tasks_empty">Aucune tâche pour ce compte pour le moment.</string>
+    <string name="eta_tasks_redraft">Brouillon</string>
+</resources>

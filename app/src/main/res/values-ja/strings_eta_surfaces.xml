@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">ランチャーバーの Eta ボタン</string>
+    <string name="eta_surface_hold">ホーム画面を長押ししたときに Eta を表示</string>
+    <string name="eta_surface_search">アプリ検索で Eta に質問</string>
+    <string name="eta_surface_button">フローティングボタン</string>
+    <string name="eta_surface_edge">右のハンドルから内側へスワイプ</string>
+    <string name="eta_surface_quick">ランチャーバーの上にコマンド欄を表示</string>
+    <string name="eta_surface_side">Hyprland のサイドバーを固定</string>
+    <string name="eta_surface_mono">モノクロのパネル</string>
+    <string name="eta_surface_detail">検索は端末内で行われます。「Eta に質問」で検索語を下書きにコピーします。送信前に確認してください。</string>
+    <string name="eta_surface_ask">Eta に質問</string>
+    <string name="eta_surface_app">選択したアプリ · %1$s</string>
+    <string name="eta_surface_tasks">タスク</string>
+    <string name="eta_surface_tools">ワークスペース</string>
+    <string name="eta_surface_expand">チャット全体</string>
+    <string name="eta_surface_entry">メッセージ…</string>
+    <string name="eta_surface_command">Eta に質問またはコマンドを実行</string>
+    <string name="eta_surface_local">ローカルコマンド</string>
+    <string name="eta_surface_files">ファイル · %1$d</string>
+    <string name="eta_surface_review">チャット全体で確認</string>
+    <string name="eta_surface_context">送信前にチャット全体で下書きと添付ファイルを確認してください。</string>
+</resources>

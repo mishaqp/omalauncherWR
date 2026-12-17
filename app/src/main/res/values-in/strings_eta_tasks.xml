@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Dalam antrean</string>
+    <string name="eta_tasks_limit">Tugas paralel</string>
+    <string name="eta_tasks_unlimited">Tanpa batas</string>
+    <string name="eta_tasks_adaptive">Eta menyesuaikan jumlah tugas dengan memori yang tersedia. Sesi konsol dengan akses tulis berjalan bergantian.</string>
+    <string name="eta_tasks_empty">Akun ini belum memiliki tugas.</string>
+    <string name="eta_tasks_redraft">Draf baru</string>
+</resources>

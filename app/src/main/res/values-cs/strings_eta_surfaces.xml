@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Tlačítko Eta na liště spouštěče</string>
+    <string name="eta_surface_hold">Eta v nabídce po podržení na ploše</string>
+    <string name="eta_surface_search">Zeptat se Eta při hledání aplikací</string>
+    <string name="eta_surface_button">Plovoucí tlačítko</string>
+    <string name="eta_surface_edge">Potažení za pravé madlo dovnitř</string>
+    <string name="eta_surface_quick">Příkazový řádek nad lištou spouštěče</string>
+    <string name="eta_surface_side">Připnutý postranní panel Hyprland</string>
+    <string name="eta_surface_mono">Jednobarevné panely</string>
+    <string name="eta_surface_detail">Vyhledávání zůstává v zařízení. Volba Zeptat se Eta zkopíruje dotaz do konceptu. Před odesláním ho zkontrolujte.</string>
+    <string name="eta_surface_ask">Zeptat se Eta</string>
+    <string name="eta_surface_app">Vybraná aplikace · %1$s</string>
+    <string name="eta_surface_tasks">Úlohy</string>
+    <string name="eta_surface_tools">Pracovní prostor</string>
+    <string name="eta_surface_expand">Celý chat</string>
+    <string name="eta_surface_entry">Zpráva…</string>
+    <string name="eta_surface_command">Zeptejte se Eta nebo spusťte příkaz</string>
+    <string name="eta_surface_local">Místní příkazy</string>
+    <string name="eta_surface_files">Soubory · %1$d</string>
+    <string name="eta_surface_review">Zkontrolovat v celém chatu</string>
+    <string name="eta_surface_context">Před odesláním zkontrolujte koncept a přílohy v celém chatu.</string>
+</resources>

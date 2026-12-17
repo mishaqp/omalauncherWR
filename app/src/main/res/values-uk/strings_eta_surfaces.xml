@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Кнопка Eta на панелі лаунчера</string>
+    <string name="eta_surface_hold">Eta в меню довгого натискання на робочому столі</string>
+    <string name="eta_surface_search">Запитати Eta в пошуку застосунків</string>
+    <string name="eta_surface_button">Плаваюча кнопка</string>
+    <string name="eta_surface_edge">Змах усередину від правого маркера</string>
+    <string name="eta_surface_quick">Командний рядок над панеллю лаунчера</string>
+    <string name="eta_surface_side">Закріплена бічна панель Hyprland</string>
+    <string name="eta_surface_mono">Монохромні панелі</string>
+    <string name="eta_surface_detail">Пошук виконується на пристрої. «Запитати Eta» копіює запит до чернетки. Перевірте її перед надсиланням.</string>
+    <string name="eta_surface_ask">Запитати Eta</string>
+    <string name="eta_surface_app">Вибраний застосунок · %1$s</string>
+    <string name="eta_surface_tasks">Завдання</string>
+    <string name="eta_surface_tools">Робочий простір</string>
+    <string name="eta_surface_expand">Повний чат</string>
+    <string name="eta_surface_entry">Повідомлення…</string>
+    <string name="eta_surface_command">Запитайте Eta або виконайте команду</string>
+    <string name="eta_surface_local">Локальні команди</string>
+    <string name="eta_surface_files">Файли · %1$d</string>
+    <string name="eta_surface_review">Перевірити в повному чаті</string>
+    <string name="eta_surface_context">Перед надсиланням перевірте чернетку та вкладення в повному чаті.</string>
+</resources>

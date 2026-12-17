@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Başlatıcı çubuğunda Eta düğmesi</string>
+    <string name="eta_surface_hold">Ana ekrana uzun basma menüsünde Eta</string>
+    <string name="eta_surface_search">Uygulama aramasında Eta’ya sor</string>
+    <string name="eta_surface_button">Yüzen düğme</string>
+    <string name="eta_surface_edge">Sağ tutamaçtan içeri kaydır</string>
+    <string name="eta_surface_quick">Başlatıcı çubuğunun üstünde komut satırı</string>
+    <string name="eta_surface_side">Sabit Hyprland kenar çubuğu</string>
+    <string name="eta_surface_mono">Tek renkli paneller</string>
+    <string name="eta_surface_detail">Arama cihazda kalır. «Eta’ya sor» sorguyu taslağa kopyalar. Göndermeden önce gözden geçir.</string>
+    <string name="eta_surface_ask">Eta’ya sor</string>
+    <string name="eta_surface_app">Seçilen uygulama · %1$s</string>
+    <string name="eta_surface_tasks">Görevler</string>
+    <string name="eta_surface_tools">Çalışma alanı</string>
+    <string name="eta_surface_expand">Tam sohbet</string>
+    <string name="eta_surface_entry">Mesaj…</string>
+    <string name="eta_surface_command">Eta’ya sor veya bir komut çalıştır</string>
+    <string name="eta_surface_local">Yerel komutlar</string>
+    <string name="eta_surface_files">Dosyalar · %1$d</string>
+    <string name="eta_surface_review">Tam sohbette incele</string>
+    <string name="eta_surface_context">Göndermeden önce taslağı ve ekleri tam sohbette kontrol et.</string>
+</resources>

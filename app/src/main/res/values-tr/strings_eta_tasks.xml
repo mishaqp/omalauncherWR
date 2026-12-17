@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Sırada</string>
+    <string name="eta_tasks_limit">Eş zamanlı görevler</string>
+    <string name="eta_tasks_unlimited">Sınırsız</string>
+    <string name="eta_tasks_adaptive">Eta görev sayısını boş belleğe göre ayarlar. Yazma izinli konsol oturumları sırayla çalışır.</string>
+    <string name="eta_tasks_empty">Bu hesapta henüz görev yok.</string>
+    <string name="eta_tasks_redraft">Yeni taslak</string>
+</resources>

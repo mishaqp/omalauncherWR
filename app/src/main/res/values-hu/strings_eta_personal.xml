@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memória és parancsok</string>
+    <string name="eta_personal_user">Fiók</string>
+    <string name="eta_personal_workspace">Asztal</string>
+    <string name="eta_personal_project">Projekt</string>
+    <string name="eta_personal_commands">Parancsok</string>
+    <string name="eta_personal_note">Jegyzetek</string>
+    <string name="eta_personal_disclosure">A mentett jegyzeteket ebben a körben megkapja a modell. Ne adj meg bizalmas adatokat. Törléshez ürítsd ki a mezőt és mentsd el.</string>
+    <string name="eta_personal_page">%1$d. asztal</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">WR.64-jegyzetek áttekintése</string>
+    <string name="eta_personal_unavailable">Ezzel a fiókkal nem érhető el.</string>
+    <string name="eta_personal_conflict">Az adatok máshol megváltoztak. Előbb frissítsd őket.</string>
+    <string name="eta_personal_new">Új parancs</string>
+    <string name="eta_personal_local">Helyi</string>
+    <string name="eta_personal_command">Parancs</string>
+    <string name="eta_personal_examples">Offline használható a development, battery, oml, hyprland vagy egy JSON-műveletlista.</string>
+    <string name="eta_personal_run">Futtatás helyben</string>
+    <string name="eta_personal_pin">Kezdőképernyőre</string>
+    <string name="eta_personal_unpin">Levétel a kezdőképernyőről</string>
+    <string name="eta_personal_no_page">Előbb hozz létre egy OML-oldalt.</string>
+    <string name="eta_personal_remove">Törlöd a(z) „%1$s” parancsot és a parancsikonját?</string>
+</resources>

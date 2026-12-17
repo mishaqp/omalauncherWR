@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">У черзі</string>
+    <string name="eta_tasks_limit">Паралельні завдання</string>
+    <string name="eta_tasks_unlimited">Без обмежень</string>
+    <string name="eta_tasks_adaptive">Eta враховує доступну пам’ять. Консольні завдання з правом запису виконуються по черзі.</string>
+    <string name="eta_tasks_empty">У цьому обліковому записі ще немає завдань.</string>
+    <string name="eta_tasks_redraft">До чернетки</string>
+</resources>

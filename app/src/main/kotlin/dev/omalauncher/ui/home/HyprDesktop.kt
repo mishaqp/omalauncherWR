@@ -147,9 +147,15 @@ internal fun HyprDesktop(
             }
             Column(Modifier.fillMaxSize().padding(bottom = keys + bottom)) {
                 if (showBar && !bar.bottom) panelBar()
-                Box(Modifier.weight(1f).fillMaxWidth().padding(gap)) {
-                    LeftToRight {
-                        WindowTiles(runtime, state, scene, interaction, active, available, ime > 0, tight, motion, { open(it) }, { update(it) })
+                Row(Modifier.weight(1f).fillMaxWidth().padding(gap)) {
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        LeftToRight {
+                            WindowTiles(runtime, state, scene, interaction, active, available, ime > 0, tight, motion, { open(it) }, { update(it) })
+                        }
+                    }
+                    if (EtaEntry.Side in LocalEtaEntries.current && scene.zoom == null && !tight) {
+                        Spacer(Modifier.width(gap.coerceAtMost(12.dp)))
+                        EtaEmbeddedChat(runtime, state, available, false, Modifier.fillMaxWidth(.42f).fillMaxHeight().testTag("eta_surface_side"), sidebar = true)
                     }
                 }
                 if (scene.dock && !tight && !typing) {
@@ -399,6 +405,7 @@ private fun WindowTiles(
                 result.copy(tiles = result.tiles.mapValues { WindowBox(0, strip, w, h - strip) })
             } else result
         }
+        dev.omalauncher.EtaDeskViewport(runtime, scene, active, w, h, keyboard, plan)
         val desks = runtime.widgets.layout.desks()
         val left = remember(desks, id) { adjacentDesktop(desks, id, -1) }
         val right = remember(desks, id) { adjacentDesktop(desks, id, 1) }
@@ -477,6 +484,7 @@ private fun WindowTiles(
                             alpha = visibility * if (hint) .54f else (1f - .11f * rise)
                             clip = true
                         }.testTag("window_$kind")
+                        .then(dev.omalauncher.eta.etaPrivacyAnchor(runtime, scene, kind, active && showing, stack))
                         .windowFrame(style, ink, focus)
                         .then(if (showing) Modifier.ownsWindowGesture(state) {
                             if (!focused && available && interaction.held < 0 && interaction.drag == null) save(scene.show(kind))

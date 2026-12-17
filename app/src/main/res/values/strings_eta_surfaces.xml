@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Eta button in the launcher bar</string>
+    <string name="eta_surface_hold">Eta in the home long-press menu</string>
+    <string name="eta_surface_search">Ask Eta in app search</string>
+    <string name="eta_surface_button">Floating button</string>
+    <string name="eta_surface_edge">Swipe in from the right handle</string>
+    <string name="eta_surface_quick">Command line above the launcher bar</string>
+    <string name="eta_surface_side">Pinned Hyprland sidebar</string>
+    <string name="eta_surface_mono">Monochrome panels</string>
+    <string name="eta_surface_detail">Search stays local. Ask Eta copies your query to a draft. Review it before sending.</string>
+    <string name="eta_surface_ask">Ask Eta</string>
+    <string name="eta_surface_app">Selected app · %1$s</string>
+    <string name="eta_surface_tasks">Tasks</string>
+    <string name="eta_surface_tools">Workspace</string>
+    <string name="eta_surface_expand">Full chat</string>
+    <string name="eta_surface_entry">Message…</string>
+    <string name="eta_surface_command">Ask Eta or run a command</string>
+    <string name="eta_surface_local">Local commands</string>
+    <string name="eta_surface_files">Files · %1$d</string>
+    <string name="eta_surface_review">Review in full chat</string>
+    <string name="eta_surface_context">Check the draft and attachments in full chat before sending.</string>
+</resources>

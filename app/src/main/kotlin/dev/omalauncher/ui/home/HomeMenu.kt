@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.eta.EtaEntryOrigin
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlCommand
 import kotlinx.coroutines.delay
@@ -134,9 +133,8 @@ fun HomeMenu(
                 state.show()
             }
         }
-        MenuItem(stringResource(R.string.eta_chat_title)) {
-            state.homeMenuOpen = false
-            runtime.openAiChat(EtaEntryOrigin.Home)
+        if (EtaEntry.Hold in LocalEtaEntries.current) {
+            MenuItem(stringResource(R.string.eta_surface_ask)) { state.openEta() }
         }
         MenuItem(stringResource(R.string.home_browse_store)) {
             state.homeMenuOpen = false

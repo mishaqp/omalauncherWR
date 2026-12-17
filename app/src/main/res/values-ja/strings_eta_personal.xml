@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">メモリとコマンド</string>
+    <string name="eta_personal_user">アカウント</string>
+    <string name="eta_personal_workspace">デスクトップ</string>
+    <string name="eta_personal_project">プロジェクト</string>
+    <string name="eta_personal_commands">コマンド</string>
+    <string name="eta_personal_note">メモ</string>
+    <string name="eta_personal_disclosure">保存したメモはこの範囲でモデルに送信されます。機密情報は入力しないでください。削除するには内容を空にして保存します。</string>
+    <string name="eta_personal_page">デスクトップ %1$d</string>
+    <string name="eta_personal_offline">オフライン</string>
+    <string name="eta_personal_import">WR.64 のメモを確認</string>
+    <string name="eta_personal_unavailable">このアカウントでは利用できません。</string>
+    <string name="eta_personal_conflict">別の場所で変更されました。先に更新してください。</string>
+    <string name="eta_personal_new">新規コマンド</string>
+    <string name="eta_personal_local">ローカル</string>
+    <string name="eta_personal_command">コマンド</string>
+    <string name="eta_personal_examples">オフラインでは development、battery、oml、hyprland または JSON 形式の操作リストを使えます。</string>
+    <string name="eta_personal_run">ローカルで実行</string>
+    <string name="eta_personal_pin">ホームに追加</string>
+    <string name="eta_personal_unpin">ホームから削除</string>
+    <string name="eta_personal_no_page">先に OML ページを作成してください。</string>
+    <string name="eta_personal_remove">「%1$s」とそのショートカットを削除しますか？</string>
+</resources>

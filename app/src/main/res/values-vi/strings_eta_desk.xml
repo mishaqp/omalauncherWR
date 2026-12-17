@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Trả về hệ thống</string>
+    <string name="eta_desk_save">Lưu thiết lập sẵn</string>
+    <string name="eta_desk_zoom">Phóng to hoặc khôi phục</string>
+    <string name="eta_desk_split">Chia không gian</string>
+    <string name="eta_desk_value">Nội dung</string>
+    <string name="eta_desk_window">ID cửa sổ</string>
+    <string name="eta_desk_destination">Trang đích</string>
+    <string name="eta_desk_target">ID cửa sổ đích</string>
+    <string name="eta_desk_divider">Vạch chia</string>
+    <string name="eta_desk_ratio">Tỷ lệ</string>
+    <string name="eta_desk_side">Phía</string>
+    <string name="eta_desk_width">Chiều rộng</string>
+    <string name="eta_desk_kind">Loại</string>
+    <string name="eta_desk_preset">Thiết lập sẵn</string>
+    <string name="eta_desk_new">Trang mới</string>
+</resources>

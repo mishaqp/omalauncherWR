@@ -489,6 +489,13 @@ fun HomeScreen(
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
+                        if (app != null && !runtime.androidApps.paused(app.profile)) {
+                            val seed = etaAppDraft(app)
+                            EditAction(stringResource(R.string.eta_surface_ask)) {
+                                arrange.folder = null
+                                state.openEta(seed)
+                            }
+                        }
                         if (item is WidgetItem) EditAction(stringResource(R.string.home_widget_ai)) {
                             state.editing = null
                             runtime.openOwlWidgetChat(item.spec)

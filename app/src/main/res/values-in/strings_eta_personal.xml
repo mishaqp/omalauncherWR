@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memori dan perintah</string>
+    <string name="eta_personal_user">Akun</string>
+    <string name="eta_personal_workspace">Desktop</string>
+    <string name="eta_personal_project">Proyek</string>
+    <string name="eta_personal_commands">Perintah</string>
+    <string name="eta_personal_note">Catatan</string>
+    <string name="eta_personal_disclosure">Catatan tersimpan dikirim ke model dalam cakupan ini. Jangan masukkan rahasia. Untuk menghapus, kosongkan kolom lalu simpan.</string>
+    <string name="eta_personal_page">Desktop %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Tinjau catatan WR.64</string>
+    <string name="eta_personal_unavailable">Tidak tersedia untuk akun ini.</string>
+    <string name="eta_personal_conflict">Data berubah di tempat lain. Muat ulang dahulu.</string>
+    <string name="eta_personal_new">Perintah baru</string>
+    <string name="eta_personal_local">Lokal</string>
+    <string name="eta_personal_command">Perintah</string>
+    <string name="eta_personal_examples">Gunakan development, battery, oml, hyprland, atau daftar tindakan JSON saat offline.</string>
+    <string name="eta_personal_run">Jalankan secara lokal</string>
+    <string name="eta_personal_pin">Tambahkan ke layar utama</string>
+    <string name="eta_personal_unpin">Hapus dari layar utama</string>
+    <string name="eta_personal_no_page">Buat halaman OML dahulu.</string>
+    <string name="eta_personal_remove">Hapus %1$s beserta pintasannya?</string>
+</resources>

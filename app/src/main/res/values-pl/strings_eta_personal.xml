@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Pamięć i polecenia</string>
+    <string name="eta_personal_user">Konto</string>
+    <string name="eta_personal_workspace">Pulpit</string>
+    <string name="eta_personal_project">Projekt</string>
+    <string name="eta_personal_commands">Polecenia</string>
+    <string name="eta_personal_note">Notatki</string>
+    <string name="eta_personal_disclosure">Zapisane notatki są wysyłane do modelu w tym zakresie. Nie wpisuj poufnych danych. Aby usunąć notatki, wyczyść pole i zapisz zmiany.</string>
+    <string name="eta_personal_page">Pulpit %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Przejrzyj notatki z WR.64</string>
+    <string name="eta_personal_unavailable">Niedostępne dla tego konta.</string>
+    <string name="eta_personal_conflict">Dane zmieniono w innym miejscu. Najpierw je odśwież.</string>
+    <string name="eta_personal_new">Nowe polecenie</string>
+    <string name="eta_personal_local">Lokalnie</string>
+    <string name="eta_personal_command">Polecenie</string>
+    <string name="eta_personal_examples">Offline możesz użyć development, battery, oml, hyprland lub listy działań w formacie JSON.</string>
+    <string name="eta_personal_run">Uruchom lokalnie</string>
+    <string name="eta_personal_pin">Dodaj do ekranu głównego</string>
+    <string name="eta_personal_unpin">Usuń z ekranu głównego</string>
+    <string name="eta_personal_no_page">Najpierw utwórz stronę OML.</string>
+    <string name="eta_personal_remove">Usunąć polecenie „%1$s” i jego skrót?</string>
+</resources>

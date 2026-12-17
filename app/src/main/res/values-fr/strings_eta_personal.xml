@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Mémoire et commandes</string>
+    <string name="eta_personal_user">Compte</string>
+    <string name="eta_personal_workspace">Bureau</string>
+    <string name="eta_personal_project">Projet</string>
+    <string name="eta_personal_commands">Commandes</string>
+    <string name="eta_personal_note">Notes</string>
+    <string name="eta_personal_disclosure">Les notes enregistrées sont transmises au modèle dans ce contexte. N’ajoutez aucun secret. Pour les supprimer, videz le champ et enregistrez.</string>
+    <string name="eta_personal_page">Bureau %1$d</string>
+    <string name="eta_personal_offline">Hors ligne</string>
+    <string name="eta_personal_import">Consulter les notes de WR.64</string>
+    <string name="eta_personal_unavailable">Indisponible pour ce compte.</string>
+    <string name="eta_personal_conflict">Les données ont été modifiées ailleurs. Actualisez-les d’abord.</string>
+    <string name="eta_personal_new">Nouvelle commande</string>
+    <string name="eta_personal_local">Local</string>
+    <string name="eta_personal_command">Commande</string>
+    <string name="eta_personal_examples">Hors ligne, utilisez development, battery, oml, hyprland ou une liste d’actions JSON.</string>
+    <string name="eta_personal_run">Exécuter en local</string>
+    <string name="eta_personal_pin">Ajouter à l’accueil</string>
+    <string name="eta_personal_unpin">Retirer de l’accueil</string>
+    <string name="eta_personal_no_page">Créez d’abord une page OML.</string>
+    <string name="eta_personal_remove">Supprimer « %1$s » et son raccourci ?</string>
+</resources>

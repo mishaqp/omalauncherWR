@@ -4,6 +4,20 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.65 (versionCode 199)
+
+- Continue an Eta task across the bottom panel, Hyprland tiles, sidebar
+  and full chat. Open an app or search query as a draft.
+- Use the compact composer, searchable conversation drawer, grouped tool
+  activity, highlighted code and scrolling tables in the new chat layout.
+  Choose AMOLED, Graphite or a saved theme.
+- Review desktop plans, arrange windows, edit folders and the Hyprland
+  dock, save presets and install limited-permission OWL drafts.
+- Track queued, active and interrupted requests. Stop a single task or
+  open a new draft from an eligible completed request.
+- Manage account, desktop and project notes, saved commands and shortcuts.
+  Review individual window images and terminal excerpts before sharing.
+
 ## 1.21.0-oml.64 (versionCode 198)
 
 - Keep track of the launched app when a Home intent arrives without a

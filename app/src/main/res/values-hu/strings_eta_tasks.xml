@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Sorban áll</string>
+    <string name="eta_tasks_limit">Párhuzamos feladatok</string>
+    <string name="eta_tasks_unlimited">Korlátlan</string>
+    <string name="eta_tasks_adaptive">Az Eta a szabad memória alapján állítja be a feladatok számát. Az írási joggal rendelkező konzolmunkamenetek egymás után futnak.</string>
+    <string name="eta_tasks_empty">Ehhez a fiókhoz még nincsenek feladatok.</string>
+    <string name="eta_tasks_redraft">Új piszkozat</string>
+</resources>

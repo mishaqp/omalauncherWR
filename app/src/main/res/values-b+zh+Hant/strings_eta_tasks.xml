@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">排隊中</string>
+    <string name="eta_tasks_limit">並行工作</string>
+    <string name="eta_tasks_unlimited">不設上限</string>
+    <string name="eta_tasks_adaptive">Eta 會根據可用記憶體調整並行工作數。可寫入的終端機工作會依序執行。</string>
+    <string name="eta_tasks_empty">此帳號尚無工作。</string>
+    <string name="eta_tasks_redraft">新草稿</string>
+</resources>

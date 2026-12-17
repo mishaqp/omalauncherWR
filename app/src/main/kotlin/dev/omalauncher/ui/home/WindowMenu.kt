@@ -490,6 +490,9 @@ internal fun WindowMenu(
                                     WindowMenuItem(WindowIcon.Terminal, R.string.window_end, "window_end", danger = true) { page = MenuPage.End }
                                 }
                             }
+                            if (EtaEntry.Hold in LocalEtaEntries.current) {
+                                WindowMenuItem(WindowIcon.Agent, R.string.eta_surface_ask, "window_ask_eta") { state.openEta() }
+                            }
                             if (slots || scene.hidden.isNotEmpty() || scene.icons.size < 24) {
                                 WindowMenuItem(WindowIcon.Add, R.string.window_add, "window_menu_add") { adding = true; page = MenuPage.Add }
                             }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">في الانتظار</string>
+    <string name="eta_tasks_limit">مهام متوازية</string>
+    <string name="eta_tasks_unlimited">بلا حدود</string>
+    <string name="eta_tasks_adaptive">تضبط Eta عدد المهام حسب الذاكرة المتاحة. تعمل جلسات الطرفية التي يمكنها الكتابة بالتتابع.</string>
+    <string name="eta_tasks_empty">لا توجد مهام لهذا الحساب بعد.</string>
+    <string name="eta_tasks_redraft">مسودة جديدة</string>
+</resources>

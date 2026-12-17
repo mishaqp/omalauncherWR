@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">普通</string>
+    <string name="eta_privacy_developer">开发者</string>
+    <string name="eta_privacy_custom">自定义</string>
+    <string name="eta_privacy_tools">工具权限</string>
+    <string name="eta_privacy_share">共享窗口或终端</string>
+    <string name="eta_privacy_image">窗口截图</string>
+    <string name="eta_privacy_text">终端文字</string>
+    <string name="eta_privacy_layout">编辑工作区</string>
+    <string name="eta_privacy_notice">开发者模式可直接新建项目文件。执行命令、安装软件包和覆盖文件仍需确认。控制台智能体使用独立权限。</string>
+    <string name="eta_privacy_approve">允许此操作吗？</string>
+    <string name="eta_privacy_pick">选择可见的 Hyprland 窗口。Eta 将读取终端选中的文字或最近最多 48 行。</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">请先在 Hyprland 中打开窗口。</string>
+    <string name="eta_privacy_review">请检查隐私数据。发送草稿时，此副本将共享给 %1$s，可能由云端处理。</string>
+    <string name="eta_privacy_attach">添加到草稿</string>
+    <string name="eta_privacy_unavailable">请检查窗口可见性、权限和附件限制。</string>
+</resources>

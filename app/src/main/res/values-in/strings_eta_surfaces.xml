@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Tombol Eta di bilah peluncur</string>
+    <string name="eta_surface_hold">Eta di menu tekan lama layar utama</string>
+    <string name="eta_surface_search">Tanya Eta di pencarian aplikasi</string>
+    <string name="eta_surface_button">Tombol mengambang</string>
+    <string name="eta_surface_edge">Geser ke dalam dari pegangan kanan</string>
+    <string name="eta_surface_quick">Baris perintah di atas bilah peluncur</string>
+    <string name="eta_surface_side">Bilah samping Hyprland tersemat</string>
+    <string name="eta_surface_mono">Panel monokrom</string>
+    <string name="eta_surface_detail">Pencarian tetap di perangkat. Tanya Eta menyalin kueri ke draf. Tinjau sebelum mengirim.</string>
+    <string name="eta_surface_ask">Tanya Eta</string>
+    <string name="eta_surface_app">Aplikasi terpilih · %1$s</string>
+    <string name="eta_surface_tasks">Tugas</string>
+    <string name="eta_surface_tools">Ruang kerja</string>
+    <string name="eta_surface_expand">Obrolan lengkap</string>
+    <string name="eta_surface_entry">Pesan…</string>
+    <string name="eta_surface_command">Tanya Eta atau jalankan perintah</string>
+    <string name="eta_surface_local">Perintah lokal</string>
+    <string name="eta_surface_files">File · %1$d</string>
+    <string name="eta_surface_review">Tinjau di obrolan lengkap</string>
+    <string name="eta_surface_context">Periksa draf dan lampiran di obrolan lengkap sebelum mengirim.</string>
+</resources>

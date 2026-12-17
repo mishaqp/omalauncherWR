@@ -17,6 +17,7 @@ internal class LauncherEtaTools(
     entry: EtaLaunchContext = EtaLaunchContext.Settings,
     private val canPresentWindows: () -> Boolean = { true },
     private val captureHome: (suspend (Int) -> EtaAttachment.Image?)? = null,
+    private val model: EtaChatModel? = null,
 ) : EtaTools {
     private var entry = entry
     private val target get() = entry.target
@@ -27,7 +28,9 @@ internal class LauncherEtaTools(
     private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
     private var vision = false
     private var captureDeclined = false
-    override val specs = nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
+    internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
+    private val workspaceTools = if (model != null && target == null) etaWorkspaceSpecs else emptyList()
+    override val specs = workspaceTools + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
         listOf(EtaToolSpec("home_capture",
             "Ask the user to share one current launcher frame for visual verification of the active main grid. " +
                 "Text-only connections receive pixel statistics only. Respect denial.",
@@ -50,6 +53,25 @@ internal class LauncherEtaTools(
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
             return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
         }
+        val owner = model?.privacyKey()
+        if (model != null && !EtaPrivacy.authorize(context, model, name, arguments)) {
+            return@withContext etaError("Permission declined. Do not retry or use another tool to bypass the decision.")
+        }
+        if (owner != model?.privacyKey()) return@withContext etaError("Account changed.")
+        if (workspaceTools.any { it.name == name }) {
+            val controller = requireNotNull(model).tools.desk
+            return@withContext if (name == "workspace_state") controller.state(arguments) else controller.change(arguments)
+        }
+        if (name in setOf("arch_run", "arch_write_file", "arch_install_package", "arch_open_app", "android_open_app", "owl_write")) {
+            return@withContext EtaWorkspaceWrites.mutex.withLock {
+                if (model != null && (owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model))) etaError("Permission withdrawn.")
+                else invokeTool(name, arguments)
+            }
+        }
+        invokeTool(name, arguments)
+    }
+
+    private suspend fun invokeTool(name: String, arguments: JSONObject): EtaToolResult =
         when (name) {
             "home_capture" -> capture(arguments)
             "launcher_state" -> if (arguments.length() == 0) launcherState() else etaError("launcher_state takes no arguments.")
@@ -58,7 +80,6 @@ internal class LauncherEtaTools(
             "arch_open_app" -> openApp(arguments)
             else -> routed[name]?.execute(name, arguments) ?: etaError("Unknown Eta tool.")
         }
-    }
 
     private suspend fun capture(arguments: JSONObject): EtaToolResult {
         val page = arguments.opt("page") as? Int

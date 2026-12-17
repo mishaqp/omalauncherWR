@@ -59,6 +59,7 @@ class UiImportTest {
         val AGENT_SCREENS = setOf(
             "eta/EtaApiSettings.kt", "eta/EtaArtifactReader.kt", "eta/EtaChatScreen.kt",
             "eta/EtaImageViewer.kt", "eta/EtaV4ChatBody.kt", "eta/EtaWorkshopScreen.kt",
+            "eta/EtaPrivacyUi.kt", "eta/EtaWorkspaceUi.kt",
         )
         const val MESSAGE =
             "Only ui/, agent screens, widgets/render/ and the package root may use dev.omalauncher.ui. Move what the code below needs " +

@@ -34,7 +34,7 @@ internal fun EtaToolCard.activityLabel(): Int {
         "android_list_apps", "arch_list_apps" -> return R.string.eta_activity_apps
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
         "home_capture" -> return R.string.eta_chat_live_capture
-        "launcher_state" -> return R.string.eta_activity_launcher
+        "workspace_change", "workspace_state", "launcher_state" -> return R.string.eta_activity_launcher
     }
     return (category ?: cliCategory() ?: etaApiToolCategory(name).category).activityLabel()
 }

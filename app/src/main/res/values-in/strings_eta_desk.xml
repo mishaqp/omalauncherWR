@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Kembalikan ke sistem</string>
+    <string name="eta_desk_save">Simpan prasetel</string>
+    <string name="eta_desk_zoom">Perbesar atau pulihkan</string>
+    <string name="eta_desk_split">Bagi ruang</string>
+    <string name="eta_desk_value">Konten</string>
+    <string name="eta_desk_window">ID jendela</string>
+    <string name="eta_desk_destination">Halaman tujuan</string>
+    <string name="eta_desk_target">ID jendela tujuan</string>
+    <string name="eta_desk_divider">Pemisah</string>
+    <string name="eta_desk_ratio">Proporsi</string>
+    <string name="eta_desk_side">Sisi</string>
+    <string name="eta_desk_width">Lebar</string>
+    <string name="eta_desk_kind">Jenis</string>
+    <string name="eta_desk_preset">Prasetel</string>
+    <string name="eta_desk_new">Halaman baru</string>
+</resources>

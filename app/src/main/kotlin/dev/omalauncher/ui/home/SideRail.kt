@@ -278,6 +278,9 @@ private fun PromptRail(
             .clickable { state.open() },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (EtaEntry.Panel in LocalEtaEntries.current || EtaEntry.Quick in LocalEtaEntries.current) {
+            EtaBarButton(state, search = false)
+        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
             val line = with(LocalDensity.current) { style.fontSize.toDp() } * 1.3f
             val room = (maxHeight / line).toInt() - 2

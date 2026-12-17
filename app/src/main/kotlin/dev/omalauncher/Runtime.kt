@@ -115,7 +115,7 @@ import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.PhoneFolders
 
 class Runtime(
-    private val context: Context,
+    internal val context: Context,
 ) {
     val proot = Proot(context)
     val wm = WindowManager()
@@ -750,6 +750,7 @@ class Runtime(
     private fun openOmaterminal() = terminal(null, OMATERMINAL_COMMAND, builtIn = TerminalLibrary.available)
 
     fun open(shortcut: Shortcut) {
+        if (shortcut.key.startsWith("eta:")) return dev.omalauncher.eta.etaOpenScenario(context, shortcut.key.removePrefix("eta:"))
         shortcut.linux?.let { pinned -> launch(linuxApps.apps.firstOrNull { it.id == pinned.id } ?: pinned) }
         shortcut.component?.let { c -> androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile) }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }

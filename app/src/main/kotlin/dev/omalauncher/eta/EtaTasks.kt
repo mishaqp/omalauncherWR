@@ -1,0 +1,183 @@
+package dev.omalauncher.eta
+
+import android.app.ActivityManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.SystemClock
+import androidx.annotation.MainThread
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.lifecycle.compose.LifecycleStartEffect
+import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.lang.sha256Hex
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+internal data class EtaActiveTask(
+    val model: EtaChatModel,
+    val record: EtaTaskRecord,
+    val ticket: EtaTaskScheduler.Ticket,
+)
+
+@MainThread
+internal object EtaTasks {
+    var current by mutableStateOf<EtaChatModel?>(null)
+        private set
+    var limit by mutableStateOf(2)
+        private set
+    var records by mutableStateOf<List<EtaTaskRecord>>(emptyList())
+        private set
+    val active = mutableStateListOf<EtaActiveTask>()
+    var last by mutableStateOf<EtaTaskRecord?>(null)
+        private set
+    var lastAt by mutableStateOf(0L)
+        private set
+
+    private lateinit var preferences: SharedPreferences
+    private var lowRam = false
+    private val scheduler = EtaTaskScheduler {
+        val heap = java.lang.Runtime.getRuntime()
+        etaTaskCapacity(limit, heap.maxMemory() - heap.totalMemory() + heap.freeMemory(), lowRam)
+    }
+
+    fun initialize(context: Context) {
+        if (::preferences.isInitialized) return
+        val app = context.applicationContext
+        lowRam = app.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+        preferences = app.getSharedPreferences("eta-work-queue", Context.MODE_PRIVATE)
+        limit = preferences.getInt("limit", 2).coerceIn(0, 4)
+        records = restoreEtaTasks(preferences.getString("records", null))
+    }
+
+    fun setLimit(context: Context, value: Int) {
+        initialize(context)
+        require(value in 0..4)
+        limit = value
+        preferences.edit { putInt("limit", value) }
+        scheduler.drain()
+    }
+
+    fun select(model: EtaChatModel) {
+        current = model
+    }
+
+    fun open(context: Context, runtime: Runtime, entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed()): EtaChatModel {
+        initialize(context)
+        return EtaChatSessions.open(context, runtime, entry, id, seed).also {
+            it.reopen(entry)
+            select(it)
+        }
+    }
+
+    private fun home(runtime: Runtime) = EtaLaunchContext(EtaEntryOrigin.Home, null, runtime.widgets.layout.screen.key, runtime.widgets.activePage)
+
+    fun newChat(context: Context, runtime: Runtime, seed: EtaChatSeed = EtaChatSeed()): EtaChatModel =
+        open(context, runtime, home(runtime), UUID.randomUUID().toString(), seed.copy(restoreLegacyDraft = false))
+
+    suspend fun load(context: Context, runtime: Runtime) {
+        if (current != null) return
+        initialize(context)
+        val id = try {
+            EtaChatSessions.recentId(context, null)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (current == null) open(context, runtime, home(runtime), id ?: UUID.randomUUID().toString())
+    }
+
+    fun fullscreen(context: Context, model: EtaChatModel) {
+        select(model)
+        context.startActivity(EtaChatActivity.intent(context, model.taskEntry, model.sessionId))
+    }
+
+    private fun entry(record: EtaTaskRecord) = EtaLaunchContext(
+        if (record.target == null) EtaEntryOrigin.Home else EtaEntryOrigin.Widget, record.target, null, null,
+    )
+
+    fun show(context: Context, record: EtaTaskRecord) {
+        context.startActivity(EtaChatActivity.intent(context, entry(record), record.sessionId))
+    }
+
+    suspend fun redraft(context: Context, runtime: Runtime, record: EtaTaskRecord): EtaChatModel? {
+        val selected = current ?: return null
+        if (!record.repeatable || record.outcome != EtaRunOutcome.Completed || owner(selected) != record.owner) return null
+        val seed = withContext(Dispatchers.IO) {
+            etaReadChatPart {
+                val snapshot = EtaChatStore(context.applicationContext, record.target).archive.history(record.sessionId)
+                if (snapshot.inFlight) return@etaReadChatPart null
+                val draft = etaRepeatDraft(snapshot.messages, record.turn) ?: return@etaReadChatPart null
+                EtaChatSeed(localChat = snapshot.localCodex?.let { EtaLocalChat(agent = it.agent, settings = it.settings) },
+                    profileKey = snapshot.profileKey, workspace = snapshot.workspace, initialDraft = draft, restoreLegacyDraft = false)
+            }.getOrNull()
+        } ?: return null
+        if (selected !== current || owner(selected) != record.owner || record !in records) return null
+        if (seed.localChat?.agent != selected.consoleAgent) return null
+        if (seed.localChat == null && (seed.profileKey == null ||
+                seed.profileKey.etaRecipient() != selected.config?.conversationKey.etaRecipient())) return null
+        return open(context, runtime, entry(record), UUID.randomUUID().toString(), seed)
+    }
+
+    fun owner(model: EtaChatModel) = sha256Hex(etaPersonalOwner(model).toByteArray())
+
+    fun submit(context: Context, model: EtaChatModel, prompt: EtaMessage, writer: Boolean): EtaActiveTask {
+        initialize(context)
+        val turn = requireNotNull(prompt.artifactTurnId)
+        val record = EtaTaskRecord(model.sessionId, model.historyTarget, owner(model), turn, System.currentTimeMillis(),
+            repeatable = etaRepeatDraft(listOf(prompt), turn) != null)
+        val task = EtaActiveTask(model, record, scheduler.submit(writer))
+        active.add(task)
+        last = null
+        persist(etaRememberTask(records, record))
+        return task
+    }
+
+    fun finish(task: EtaActiveTask, outcome: EtaRunOutcome, duration: Long) {
+        if (!active.remove(task)) return
+        val record = task.record.copy(outcome = outcome, duration = duration.coerceAtLeast(0))
+        lastAt = SystemClock.elapsedRealtime()
+        last = record
+        persist(etaRememberTask(records, record))
+        scheduler.finish(task.ticket)
+    }
+
+    fun forget(model: EtaChatModel) {
+        if (!::preferences.isInitialized) return
+        fun belongs(row: EtaTaskRecord) = row.sessionId == model.sessionId && row.target == model.historyTarget
+        persist(records.filterNot(::belongs))
+        if (last?.let(::belongs) == true) last = null
+    }
+
+    private fun persist(value: List<EtaTaskRecord>) {
+        records = value
+        preferences.edit { putString("records", etaTaskArchive(records)) }
+    }
+}
+
+@Composable
+internal fun rememberEtaTask(runtime: Runtime, visible: Boolean = true): EtaChatModel? {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val model = EtaTasks.current
+    LaunchedEffect(runtime, visible) { if (visible) EtaTasks.load(context, runtime) }
+    if (model != null && visible) {
+        val owner = remember(model) { Any() }
+        LifecycleStartEffect(model) {
+            model.setSurfaceVisible(true, owner)
+            onStopOrDispose { model.setSurfaceVisible(false, owner) }
+        }
+        DisposableEffect(model) {
+            onDispose { model.closeSurface(owner) }
+        }
+    }
+    return model
+}

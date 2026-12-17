@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">返回系統</string>
+    <string name="eta_desk_save">儲存預設</string>
+    <string name="eta_desk_zoom">切換最大化</string>
+    <string name="eta_desk_split">分割空間</string>
+    <string name="eta_desk_value">內容</string>
+    <string name="eta_desk_window">視窗 ID</string>
+    <string name="eta_desk_destination">目標頁面</string>
+    <string name="eta_desk_target">目標視窗 ID</string>
+    <string name="eta_desk_divider">分隔線</string>
+    <string name="eta_desk_ratio">比例</string>
+    <string name="eta_desk_side">方向</string>
+    <string name="eta_desk_width">寬度</string>
+    <string name="eta_desk_kind">類型</string>
+    <string name="eta_desk_preset">預設</string>
+    <string name="eta_desk_new">新頁面</string>
+</resources>

@@ -231,6 +231,16 @@ class Shortcuts(
         page: Int,
     ) = add(Shortcut(keyOf(spec), page, spec.name, owl = spec.file.name))
 
+    internal fun addScenario(id: String, label: String, page: Int) =
+        add(Shortcut("eta:$id", page, label))
+
+    internal fun renameScenario(id: String, label: String) {
+        val i = items.indexOfFirst { it.key == "eta:$id" }
+        if (i < 0 || items[i].label == label) return
+        items[i] = items[i].copy(label = label)
+        save()
+    }
+
     fun addStore(
         label: String,
         page: Int,

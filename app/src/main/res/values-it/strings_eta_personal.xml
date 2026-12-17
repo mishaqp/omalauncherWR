@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memoria e comandi</string>
+    <string name="eta_personal_user">Account</string>
+    <string name="eta_personal_workspace">Desktop</string>
+    <string name="eta_personal_project">Progetto</string>
+    <string name="eta_personal_commands">Comandi</string>
+    <string name="eta_personal_note">Note</string>
+    <string name="eta_personal_disclosure">Le note salvate in questo ambito vengono inviate al modello. Non includere dati riservati. Per eliminarle, svuota il campo e salva.</string>
+    <string name="eta_personal_page">Desktop %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Controlla le note di WR.64</string>
+    <string name="eta_personal_unavailable">Non disponibile per questo account.</string>
+    <string name="eta_personal_conflict">Dati modificati altrove. Aggiornali prima.</string>
+    <string name="eta_personal_new">Nuovo comando</string>
+    <string name="eta_personal_local">Locale</string>
+    <string name="eta_personal_command">Comando</string>
+    <string name="eta_personal_examples">Offline puoi usare development, battery, oml, hyprland o un elenco di azioni JSON.</string>
+    <string name="eta_personal_run">Esegui in locale</string>
+    <string name="eta_personal_pin">Aggiungi alla schermata Home</string>
+    <string name="eta_personal_unpin">Rimuovi dalla schermata Home</string>
+    <string name="eta_personal_no_page">Prima crea una pagina OML.</string>
+    <string name="eta_personal_remove">Eliminare «%1$s» e la relativa scorciatoia?</string>
+</resources>

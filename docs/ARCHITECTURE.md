@@ -323,6 +323,37 @@ named library lives in the launcher preferences under `hyprland.presets`.
 All controls work on Android launcher pages. The Wayland compositor and
 Linux configuration files remain independent.
 
+## Eta Workspace
+
+`EtaTasks` selects the existing account-bound `EtaChatModel` from
+`EtaChatSessions`. The launcher sheet, tile and activity attach separate
+visibility tokens. Opening a surface only reads the session. A submission
+gets a queue ticket before it can run. `EtaRunRegistry` and the existing
+foreground service cover active work. A restored unfinished record is
+paused. The task index stores identifiers and outcomes, with message
+content kept in the chat store. Local plans can run without a provider.
+
+`LauncherEtaTools` routes `workspace_state` and `workspace_change` to
+the selected model. A summary contains page counts. Request one page
+for details, `help` for the action grammar or `since` for a delta.
+Window images and terminal excerpts require user selection. Tool policy
+is checked at the point of use. Data supplied by a tool cannot authorize
+another call.
+
+`EtaDeskPlanner` uses the same tiling and placement rules as the desktop.
+`EtaDeskState` distinguishes projected geometry from measured bounds.
+An approved plan must still match its original state and owner under
+the shared write lock. Existing guests move through the window managers.
+The most recent reversible plan can restore its saved layout while the
+installed state still matches. Launch and return requests have no inverse.
+
+New OWL files pass compilation, a local action and source allowlist, and
+rendering with restricted preview services. The controller checks the
+reviewed content hash, publishes a fresh filename and waits for the widget
+engine before committing placement. Cleanup only removes the original
+bytes. Project notes from builds without an account binding require an
+explicit import. Saved shortcuts contain opaque command identifiers.
+
 ## Hyprland window motion
 
 Open **Pages → Hyprland → Window appearance → Animations**. Each page has

@@ -39,12 +39,14 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
     val canEditImages = model.canEditAttachments && model.canAttachImages
     val canRefreshOptions = model.canChooseOptions && model.archAvailable
     var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
-    var notes by remember(model.sessionId, model.projectWorkspace) { mutableStateOf<String?>(null) }
+    val owner = etaPersonalOwner(model)
+    val desk = etaPersonalDesktop(model.runtime)
+    var notes by remember(model.sessionId, model.projectWorkspace, owner, desk, model.accessMode) { mutableStateOf<String?>(null) }
     var showNotes by remember { mutableStateOf(false) }
     var showBrief by remember { mutableStateOf(false) }
-    LaunchedEffect(model.sessionId, model.projectWorkspace) {
+    LaunchedEffect(model.sessionId, model.projectWorkspace, owner, desk, model.accessMode) {
         try {
-            notes = model.loadProjectNotes(model.projectWorkspace).takeIf(String::isNotBlank)
+            notes = model.loadPersonalNotes().takeIf(String::isNotBlank)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

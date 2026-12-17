@@ -2,27 +2,38 @@ package dev.omalauncher.eta
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.theme.Palette
 
 @Composable
 internal fun EtaChatSettingsSheet(canConfigure: Boolean, onAppearance: () -> Unit, onProviders: () -> Unit, onClose: () -> Unit) {
@@ -36,7 +47,9 @@ internal fun EtaChatSettingsSheet(canConfigure: Boolean, onAppearance: () -> Uni
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)) {
             item {
-                EtaActionRow(stringResource(R.string.eta_chat_appearance), EtaIcon.Theme, prominent = true, onClick = onAppearance)
+                Box(Modifier.fillMaxWidth().testTag("eta_appearance_open")) {
+                    EtaActionRow(stringResource(R.string.eta_chat_appearance), EtaIcon.Theme, prominent = true, onClick = onAppearance)
+                }
             }
             item {
                 EtaActionRow(stringResource(R.string.eta_chat_settings), EtaIcon.Terminal, enabled = canConfigure, onClick = onProviders)
@@ -74,18 +87,17 @@ internal fun EtaChatAppearanceSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     EtaText(stringResource(R.string.eta_chat_theme), Modifier.semantics { heading() }, size = 14, strong = true)
-                    EtaPill(stringResource(R.string.eta_chat_wordmark), selected = appearance.theme == EtaChatTheme.Owl,
-                        modifier = Modifier.fillMaxWidth()) { onChange(appearance.copy(theme = EtaChatTheme.Owl)) }
-                    EtaPill(stringResource(R.string.eta_chat_theme_launcher), selected = appearance.theme == EtaChatTheme.Launcher,
-                        modifier = Modifier.fillMaxWidth()) { onChange(appearance.copy(theme = EtaChatTheme.Launcher)) }
-                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().selectableGroup()) {
                         for ((choice, label) in listOf(
-                            EtaChatTheme.Light to R.string.eta_chat_theme_light, EtaChatTheme.Dark to R.string.eta_chat_theme_dark,
+                            EtaChatTheme.Amoled to R.string.eta_palette_amoled,
+                            EtaChatTheme.Graphite to R.string.eta_palette_graphite,
+                            EtaChatTheme.Launcher to R.string.eta_chat_theme_launcher,
+                            EtaChatTheme.Owl to R.string.eta_chat_wordmark,
+                            EtaChatTheme.Light to R.string.eta_chat_theme_light,
+                            EtaChatTheme.Dark to R.string.eta_chat_theme_dark,
                             EtaChatTheme.System to R.string.eta_chat_theme_system,
                         )) {
-                            EtaPill(stringResource(label), selected = appearance.theme == choice, modifier = Modifier.weight(1f)) {
-                                onChange(appearance.copy(theme = choice))
-                            }
+                            EtaThemeChoice(appearance, choice, label) { onChange(appearance.copy(theme = choice)) }
                         }
                     }
                 }
@@ -104,5 +116,34 @@ internal fun EtaChatAppearanceSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EtaThemeChoice(appearance: EtaChatAppearance, choice: EtaChatTheme, label: Int, onClick: () -> Unit) {
+    val selected = appearance.theme == choice
+    val colors = etaUi
+    val launcher = if (choice == EtaChatTheme.Launcher) Palette.current else null
+    val systemDark = isSystemInDarkTheme()
+    val preview = remember(choice, appearance.monochrome, launcher, systemDark) {
+        etaThemePalette(appearance.copy(theme = choice), systemDark, launcher)
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (selected) colors.raised else Color.Transparent)
+            .testTag("eta_theme_${choice.name}").selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val shape = RoundedCornerShape(7.dp)
+        Box(Modifier.size(34.dp, 26.dp).background(Color(preview.background), shape)
+            .border(1.dp, colors.outline, shape).padding(5.dp)) {
+            Box(Modifier.align(Alignment.TopEnd).size(14.dp, 7.dp)
+                .background(Color(preview.bubble), RoundedCornerShape(4.dp)))
+            Box(Modifier.align(Alignment.BottomStart).size(16.dp, 2.dp)
+                .background(Color(preview.text), RoundedCornerShape(1.dp)))
+        }
+        EtaText(stringResource(label), Modifier.weight(1f), size = 15, strong = selected)
+        if (selected) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(18.dp))
     }
 }

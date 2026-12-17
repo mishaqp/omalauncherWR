@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">หน่วยความจำและคำสั่ง</string>
+    <string name="eta_personal_user">บัญชี</string>
+    <string name="eta_personal_workspace">เดสก์ท็อป</string>
+    <string name="eta_personal_project">โปรเจกต์</string>
+    <string name="eta_personal_commands">คำสั่ง</string>
+    <string name="eta_personal_note">บันทึก</string>
+    <string name="eta_personal_disclosure">ระบบจะส่งบันทึกที่บันทึกไว้ไปยังโมเดลในขอบเขตนี้ อย่าใส่ข้อมูลลับ หากต้องการลบ ให้ล้างช่องแล้วบันทึก</string>
+    <string name="eta_personal_page">เดสก์ท็อป %1$d</string>
+    <string name="eta_personal_offline">ออฟไลน์</string>
+    <string name="eta_personal_import">ตรวจสอบบันทึก WR.64</string>
+    <string name="eta_personal_unavailable">บัญชีนี้ใช้ไม่ได้</string>
+    <string name="eta_personal_conflict">ข้อมูลเปลี่ยนแปลงจากที่อื่น รีเฟรชก่อน</string>
+    <string name="eta_personal_new">คำสั่งใหม่</string>
+    <string name="eta_personal_local">ในเครื่อง</string>
+    <string name="eta_personal_command">คำสั่ง</string>
+    <string name="eta_personal_examples">ใช้งานแบบออฟไลน์ด้วย development, battery, oml, hyprland หรือรายการการทำงานแบบ JSON</string>
+    <string name="eta_personal_run">เรียกใช้ในเครื่อง</string>
+    <string name="eta_personal_pin">เพิ่มไปยังหน้าจอหลัก</string>
+    <string name="eta_personal_unpin">นำออกจากหน้าจอหลัก</string>
+    <string name="eta_personal_no_page">สร้างหน้า OML ก่อน</string>
+    <string name="eta_personal_remove">ลบ %1$s และทางลัดหรือไม่</string>
+</resources>

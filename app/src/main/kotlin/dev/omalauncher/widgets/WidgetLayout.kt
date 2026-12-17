@@ -317,6 +317,13 @@ class WidgetLayout(
         return null
     }
 
+    internal fun clearPageOverride(name: String) {
+        if (pages.remove(name) != null) {
+            pageStamp++
+            save()
+        }
+    }
+
     fun clearCell(
         name: String,
         screen: Screen = this.screen,

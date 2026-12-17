@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Speicher und Befehle</string>
+    <string name="eta_personal_user">Konto</string>
+    <string name="eta_personal_workspace">Desktop</string>
+    <string name="eta_personal_project">Projekt</string>
+    <string name="eta_personal_commands">Befehle</string>
+    <string name="eta_personal_note">Notizen</string>
+    <string name="eta_personal_disclosure">Gespeicherte Notizen werden in diesem Bereich an das Modell gesendet. Keine Geheimnisse eintragen. Zum Löschen Text entfernen und speichern.</string>
+    <string name="eta_personal_page">Desktop %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Notizen aus WR.64 prüfen</string>
+    <string name="eta_personal_unavailable">Für dieses Konto nicht verfügbar.</string>
+    <string name="eta_personal_conflict">Daten wurden anderswo geändert. Bitte zuerst aktualisieren.</string>
+    <string name="eta_personal_new">Neuer Befehl</string>
+    <string name="eta_personal_local">Lokal</string>
+    <string name="eta_personal_command">Befehl</string>
+    <string name="eta_personal_examples">Offline funktionieren development, battery, oml, hyprland und Aktionslisten im JSON-Format.</string>
+    <string name="eta_personal_run">Lokal ausführen</string>
+    <string name="eta_personal_pin">Zum Startbildschirm hinzufügen</string>
+    <string name="eta_personal_unpin">Vom Startbildschirm entfernen</string>
+    <string name="eta_personal_no_page">Zuerst eine OML-Seite erstellen.</string>
+    <string name="eta_personal_remove">„%1$s“ und die Verknüpfung löschen?</string>
+</resources>

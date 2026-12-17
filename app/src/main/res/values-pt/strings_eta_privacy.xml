@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">Normal</string>
+    <string name="eta_privacy_developer">Desenvolvedor</string>
+    <string name="eta_privacy_custom">Personalizado</string>
+    <string name="eta_privacy_tools">Permissões de ferramentas</string>
+    <string name="eta_privacy_share">Compartilhar janela ou terminal</string>
+    <string name="eta_privacy_image">Captura da janela</string>
+    <string name="eta_privacy_text">Texto do terminal</string>
+    <string name="eta_privacy_layout">Editar área de trabalho</string>
+    <string name="eta_privacy_notice">O modo desenvolvedor permite criar arquivos de projeto sem perguntar. Comandos, instalações de pacotes e substituições exigem confirmação. Os agentes de console têm permissões separadas.</string>
+    <string name="eta_privacy_approve">Permitir esta operação?</string>
+    <string name="eta_privacy_pick">Escolha uma janela visível do Hyprland. A Eta lê a seleção do terminal ou até 48 linhas recentes.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Abra uma janela no Hyprland primeiro.</string>
+    <string name="eta_privacy_review">Verifique os dados privados. O envio do rascunho compartilha esta cópia com %1$s. Ela pode ser processada na nuvem.</string>
+    <string name="eta_privacy_attach">Adicionar ao rascunho</string>
+    <string name="eta_privacy_unavailable">Verifique a visibilidade, as permissões e os limites de anexos.</string>
+</resources>

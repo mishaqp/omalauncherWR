@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Вернуть в систему</string>
+    <string name="eta_desk_save">Сохранить пресет</string>
+    <string name="eta_desk_zoom">Развернуть или восстановить</string>
+    <string name="eta_desk_split">Разделить пространство</string>
+    <string name="eta_desk_value">Содержимое</string>
+    <string name="eta_desk_window">ID окна</string>
+    <string name="eta_desk_destination">На страницу</string>
+    <string name="eta_desk_target">ID соседнего окна</string>
+    <string name="eta_desk_divider">Разделитель</string>
+    <string name="eta_desk_ratio">Доля</string>
+    <string name="eta_desk_side">Сторона</string>
+    <string name="eta_desk_width">Ширина</string>
+    <string name="eta_desk_kind">Тип</string>
+    <string name="eta_desk_preset">Пресет</string>
+    <string name="eta_desk_new">Новая страница</string>
+</resources>

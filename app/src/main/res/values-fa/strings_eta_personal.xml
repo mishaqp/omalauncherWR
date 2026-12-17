@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">حافظه و فرمان‌ها</string>
+    <string name="eta_personal_user">حساب</string>
+    <string name="eta_personal_workspace">میزکار</string>
+    <string name="eta_personal_project">پروژه</string>
+    <string name="eta_personal_commands">فرمان‌ها</string>
+    <string name="eta_personal_note">یادداشت‌ها</string>
+    <string name="eta_personal_disclosure">یادداشت‌های ذخیره‌شده در این محدوده به مدل فرستاده می‌شوند. اطلاعات محرمانه وارد نکنید. برای حذف، متن را پاک و ذخیره کنید.</string>
+    <string name="eta_personal_page">میزکار %1$d</string>
+    <string name="eta_personal_offline">آفلاین</string>
+    <string name="eta_personal_import">بررسی یادداشت‌های WR.64</string>
+    <string name="eta_personal_unavailable">برای این حساب در دسترس نیست.</string>
+    <string name="eta_personal_conflict">داده‌ها جای دیگری تغییر کرده‌اند. ابتدا به‌روز کنید.</string>
+    <string name="eta_personal_new">فرمان جدید</string>
+    <string name="eta_personal_local">محلی</string>
+    <string name="eta_personal_command">فرمان</string>
+    <string name="eta_personal_examples">در حالت آفلاین از development، battery، oml، hyprland یا فهرست اقدامات JSON استفاده کنید.</string>
+    <string name="eta_personal_run">اجرای محلی</string>
+    <string name="eta_personal_pin">افزودن به صفحهٔ اصلی</string>
+    <string name="eta_personal_unpin">برداشتن از صفحهٔ اصلی</string>
+    <string name="eta_personal_no_page">ابتدا یک صفحهٔ OML بسازید.</string>
+    <string name="eta_personal_remove">«%1$s» و میانبرش حذف شوند؟</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Paměť a příkazy</string>
+    <string name="eta_personal_user">Účet</string>
+    <string name="eta_personal_workspace">Plocha</string>
+    <string name="eta_personal_project">Projekt</string>
+    <string name="eta_personal_commands">Příkazy</string>
+    <string name="eta_personal_note">Poznámky</string>
+    <string name="eta_personal_disclosure">Uložené poznámky se v tomto rozsahu odesílají modelu. Nezadávejte tajné údaje. Pro smazání vymažte text a uložte změny.</string>
+    <string name="eta_personal_page">Plocha %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Prohlédnout poznámky WR.64</string>
+    <string name="eta_personal_unavailable">Pro tento účet není k dispozici.</string>
+    <string name="eta_personal_conflict">Data se jinde změnila. Nejprve je obnovte.</string>
+    <string name="eta_personal_new">Nový příkaz</string>
+    <string name="eta_personal_local">Místní</string>
+    <string name="eta_personal_command">Příkaz</string>
+    <string name="eta_personal_examples">Offline lze použít development, battery, oml, hyprland nebo seznam akcí ve formátu JSON.</string>
+    <string name="eta_personal_run">Spustit místně</string>
+    <string name="eta_personal_pin">Přidat na plochu</string>
+    <string name="eta_personal_unpin">Odebrat z plochy</string>
+    <string name="eta_personal_no_page">Nejprve vytvořte stránku OML.</string>
+    <string name="eta_personal_remove">Smazat „%1$s“ i zástupce?</string>
+</resources>

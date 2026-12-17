@@ -36,6 +36,26 @@ class LauncherState {
 
     var homeMenuOpen by mutableStateOf(false)
 
+    var etaPanelOpen by mutableStateOf(false)
+        private set
+    internal var etaSeed by mutableStateOf("")
+    internal var etaQuick by mutableStateOf(false)
+
+    fun openEta(draft: String = "") {
+        editing = null
+        homeMenuOpen = false
+        windowMenuId = null
+        if (!drawerClosed) close()
+        etaSeed = draft
+        etaPanelOpen = true
+    }
+
+    internal fun closeEta() {
+        etaPanelOpen = false
+        etaSeed = ""
+        etaQuick = false
+    }
+
     internal var windowWallpaperId by mutableStateOf<String?>(null)
     internal var windowMenuId by mutableStateOf<String?>(null)
     internal var windowPointer: PointerId? = null
@@ -43,10 +63,11 @@ class LauncherState {
     internal val drawerClosed by derivedStateOf { drawer.value == 0f }
 
     val homeCovered by derivedStateOf {
-        windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
+        etaPanelOpen || windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
     }
 
     fun closeScreens() {
+        closeEta()
         windowMenuId = null
         homeMenuOpen = false
         shared = null
@@ -59,7 +80,7 @@ class LauncherState {
 
     val stripEntry = FocusRequester()
 
-    fun focusHome() = windowMenuId == null && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
+    fun focusHome() = !etaPanelOpen && windowMenuId == null && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
 
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 

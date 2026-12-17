@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">Normal</string>
+    <string name="eta_privacy_developer">Geliştirici</string>
+    <string name="eta_privacy_custom">Özel</string>
+    <string name="eta_privacy_tools">Araç izinleri</string>
+    <string name="eta_privacy_share">Pencere veya terminal paylaş</string>
+    <string name="eta_privacy_image">Pencere görüntüsü</string>
+    <string name="eta_privacy_text">Terminal metni</string>
+    <string name="eta_privacy_layout">Çalışma alanını düzenle</string>
+    <string name="eta_privacy_notice">Geliştirici modunda yeni proje dosyaları sorulmadan oluşturulur. Kabuk komutları, paket kurulumları ve üzerine yazma için onay gerekir. Konsol aracıları ayrı izinler kullanır.</string>
+    <string name="eta_privacy_approve">Bu işleme izin verilsin mi?</string>
+    <string name="eta_privacy_pick">Görünür bir Hyprland penceresi seçin. Eta terminalde seçili metni veya en fazla son 48 satırı okur.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Önce Hyprland içinde bir pencere açın.</string>
+    <string name="eta_privacy_review">Özel verileri kontrol edin. Taslağı gönderdiğinizde kopya %1$s ile paylaşılır. Bulutta işlenebilir.</string>
+    <string name="eta_privacy_attach">Taslağa ekle</string>
+    <string name="eta_privacy_unavailable">Görünürlüğü, izinleri ve ek sınırlarını kontrol edin.</string>
+</resources>

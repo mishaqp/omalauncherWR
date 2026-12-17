@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Devolver ao sistema</string>
+    <string name="eta_desk_save">Salvar predefinição</string>
+    <string name="eta_desk_zoom">Maximizar ou restaurar</string>
+    <string name="eta_desk_split">Dividir espaço</string>
+    <string name="eta_desk_value">Conteúdo</string>
+    <string name="eta_desk_window">ID da janela</string>
+    <string name="eta_desk_destination">Página de destino</string>
+    <string name="eta_desk_target">ID da janela de destino</string>
+    <string name="eta_desk_divider">Divisória</string>
+    <string name="eta_desk_ratio">Proporção</string>
+    <string name="eta_desk_side">Lado</string>
+    <string name="eta_desk_width">Largura</string>
+    <string name="eta_desk_kind">Tipo</string>
+    <string name="eta_desk_preset">Predefinição</string>
+    <string name="eta_desk_new">Nova página</string>
+</resources>

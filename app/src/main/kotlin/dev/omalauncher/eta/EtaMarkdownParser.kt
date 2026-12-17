@@ -19,6 +19,7 @@ import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.LinkMap
 import org.intellij.markdown.parser.MarkdownParser
 
+internal enum class EtaColumn { Default, Left, Right, Center }
 internal enum class EtaMdMark { Bold, Italic, Code, Strike, Link }
 internal data class EtaSpan(val kind: EtaMdMark, val start: Int, val end: Int, val url: String? = null)
 internal data class EtaRich(val text: String, val marks: List<EtaSpan> = emptyList())
@@ -26,11 +27,13 @@ internal data class EtaRich(val text: String, val marks: List<EtaSpan> = emptyLi
 internal sealed interface EtaMd {
     data class Paragraph(val body: EtaRich) : EtaMd
     data class Heading(val level: Int, val body: EtaRich) : EtaMd
-    data class Code(val language: String, val text: String) : EtaMd
+    data class Code(val language: String, val text: String) : EtaMd {
+        val spans = etaCodeSpans(language, text)
+    }
     data class Quote(val blocks: List<EtaMd>) : EtaMd
     data class Item(val marker: String, val blocks: List<EtaMd>)
     data class Items(val items: List<Item>) : EtaMd
-    data class Table(val rows: List<List<EtaRich>>) : EtaMd
+    data class Table(val rows: List<List<EtaRich>>, val alignments: List<EtaColumn> = emptyList()) : EtaMd
     data object Rule : EtaMd
 }
 
@@ -131,10 +134,20 @@ private class EtaDocument(private val source: String, private val links: LinkMap
         val columns = rows.first().children.count { it.type == GT.CELL }
         if (columns !in 1..12 || rows.size * columns > 160) return EtaMd.Paragraph(EtaRich(node.raw()))
         displayed += rows.size * columns
+        val alignments = node.child(GT.TABLE_SEPARATOR)?.raw().orEmpty().trim()
+            .removePrefix("|").removeSuffix("|").split('|').map {
+                val rule = it.trim()
+                when {
+                    rule.startsWith(':') && rule.endsWith(':') -> EtaColumn.Center
+                    rule.endsWith(':') -> EtaColumn.Right
+                    rule.startsWith(':') -> EtaColumn.Left
+                    else -> EtaColumn.Default
+                }
+            }
         return EtaMd.Table(rows.map { row ->
             val cells = row.children.filter { it.type == GT.CELL }
             List(columns) { pos -> inline(cells.getOrNull(pos)?.children.orEmpty()) }
-        })
+        }, alignments)
     }
 
     private fun inline(nodes: List<ASTNode>): EtaRich {

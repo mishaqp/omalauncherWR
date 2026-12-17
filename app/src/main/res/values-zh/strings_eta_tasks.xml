@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">排队中</string>
+    <string name="eta_tasks_limit">并行任务</string>
+    <string name="eta_tasks_unlimited">不设上限</string>
+    <string name="eta_tasks_adaptive">Eta 会根据可用内存调整并行任务数。具有写入权限的终端任务会依次执行。</string>
+    <string name="eta_tasks_empty">此账号暂无任务。</string>
+    <string name="eta_tasks_redraft">新建草稿</string>
+</resources>

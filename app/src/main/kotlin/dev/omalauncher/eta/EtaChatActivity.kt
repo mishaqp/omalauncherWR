@@ -34,21 +34,22 @@ class EtaChatActivity : InstantActivity() {
 
     private var surface by mutableStateOf<Surface?>(null)
     private var generation = 0L
+    private val owner = Any()
+    private var requestedScenario: String? = null
     private var started = false
     private var openJob: Job? = null
-    private val appearancePrefs by lazy { getSharedPreferences("eta-chat-appearance", Context.MODE_PRIVATE) }
+    private val appearancePrefs by lazy { etaAppearancePreferences() }
     private var appearance by mutableStateOf(EtaChatAppearance())
     private var workshopProject by mutableStateOf<String?>(null)
 
     override fun create(savedInstanceState: Bundle?) {
         runtime.start()
+        requestedScenario = intent.getStringExtra(EXTRA_SCENARIO).takeIf { savedInstanceState == null }
         workshopProject = savedInstanceState?.getString(EXTRA_WORKSHOP)
             ?: intent.getStringExtra(EXTRA_WORKSHOP).takeIf { savedInstanceState == null }
         attach(savedInstanceState?.takeIf { it.containsKey(EXTRA_ORIGIN) } ?: intent.extras)
         if (isTaskRoot) describeTask(getString(R.string.eta_chat_title), null)
-        val savedTheme = appearancePrefs.getString("theme", null)
-        appearance = EtaChatAppearance(EtaChatTheme.entries.firstOrNull { it.name == savedTheme } ?: EtaChatTheme.Owl,
-            appearancePrefs.getBoolean("monochrome", false))
+        appearance = appearancePrefs.etaAppearance()
         val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         setInstantContent(lightBars = !appearance.dark(systemDark), lightOverride = { !appearance.dark(isSystemInDarkTheme()) }) {
             val current = surface ?: return@setInstantContent
@@ -59,7 +60,7 @@ class EtaChatActivity : InstantActivity() {
                 keyboard?.hide()
             }
             LaunchedEffect(current.generation, workshopProject == null) {
-                current.model.setSurfaceVisible(started && workshopProject == null)
+                current.model.setSurfaceVisible(started && workshopProject == null, owner)
             }
             val close = {
                 focus.clearFocus(force = true)
@@ -91,7 +92,7 @@ class EtaChatActivity : InstantActivity() {
                     onWorkshop = {
                         focus.clearFocus(force = true)
                         keyboard?.hide()
-                        current.model.closeSurface()
+                        current.model.closeSurface(owner)
                         workshopProject = ""
                     },
                     onLiveCapture = {
@@ -111,12 +112,13 @@ class EtaChatActivity : InstantActivity() {
         super.onNewIntent(intent)
         if (!intent.hasExtra(EXTRA_ORIGIN) || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(EXTRA_WORKSHOP)?.let {
-            surface?.model?.closeSurface()
+            surface?.model?.closeSurface(owner)
             workshopProject = it
             if (surface == null) attach(intent.extras)
             return
         }
         setIntent(intent)
+        requestedScenario = intent.getStringExtra(EXTRA_SCENARIO)
         workshopProject = null
         attach(intent.extras)
     }
@@ -124,17 +126,21 @@ class EtaChatActivity : InstantActivity() {
     override fun onStart() {
         super.onStart()
         started = true
-        surface?.model?.setSurfaceVisible(workshopProject == null)
+        val selected = EtaTasks.current
+        if (selected != null && surface != null && surface?.model !== selected && workshopProject == null && openJob?.isActive != true) {
+            showChat(selected.taskEntry, selected.sessionId)
+        }
+        surface?.model?.setSurfaceVisible(workshopProject == null, owner)
     }
 
     override fun onStop() {
         started = false
-        surface?.model?.setSurfaceVisible(false)
+        surface?.model?.setSurfaceVisible(false, owner)
         super.onStop()
     }
 
     override fun onDestroy() {
-        if (isFinishing && !isChangingConfigurations) surface?.model?.closeSurface()
+        if (isFinishing && !isChangingConfigurations) surface?.model?.closeSurface(owner)
         super.onDestroy()
     }
 
@@ -168,7 +174,8 @@ class EtaChatActivity : InstantActivity() {
             showChat(entry, menuId, EtaChatSeed(restoreLegacyDraft = false))
             return
         }
-        val requested = restored ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
+        val requested = restored ?: EtaTasks.current?.takeIf { it.historyTarget == entry.target }?.sessionId
+            ?: surface?.takeIf { it.entry.target == entry.target }?.model?.sessionId
         if (requested != null) {
             showChat(entry, requested)
             return
@@ -188,13 +195,16 @@ class EtaChatActivity : InstantActivity() {
     private fun showChat(entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed(), hit: EtaHistoryHit? = null) {
         val previous = surface
         if (previous?.entry?.target != entry.target || previous?.model?.sessionId != id) {
-            previous?.model?.closeSurface()
+            previous?.model?.closeSurface(owner)
         }
-        val next = EtaChatSessions.open(applicationContext, runtime, entry, id, seed)
-        next.reopen(entry)
+        val next = EtaTasks.open(applicationContext, runtime, entry, id, seed)
         hit?.let(next::jumpToHistory)
-        if (started && workshopProject == null) next.setSurfaceVisible(true)
+        if (started && workshopProject == null) next.setSurfaceVisible(true, owner)
         surface = Surface(next, entry, ++generation)
+        requestedScenario?.let {
+            requestedScenario = null
+            EtaPersonalSelection.showScenario(next, it)
+        }
     }
 
     private fun openCodexBrowser(model: EtaChatModel, uri: Uri) {
@@ -212,8 +222,7 @@ class EtaChatActivity : InstantActivity() {
 
     private fun closeChat(model: EtaChatModel) {
         if (surface?.model !== model) return
-        model.setSurfaceVisible(false)
-        model.closeSurface()
+        model.closeSurface(owner)
         if (!isTaskRoot || !moveTaskToBack(true)) finish()
     }
 
@@ -224,6 +233,12 @@ class EtaChatActivity : InstantActivity() {
         private const val EXTRA_PAGE = "eta_page"
         private const val EXTRA_CONVERSATION = "eta_conversation"
         private const val EXTRA_WORKSHOP = "eta_workshop_project"
+        private const val EXTRA_SCENARIO = "eta_workspace_scenario"
+
+        internal fun scenarioIntent(context: Context, scenarioId: String): Intent = intent(context, EtaLaunchContext.Settings).apply {
+            putExtra(EXTRA_SCENARIO, scenarioId)
+            data = Uri.Builder().scheme("omalauncher-eta").authority("scenario").appendPath(scenarioId).build()
+        }
 
         internal fun workshopIntent(context: Context, projectId: String): Intent = intent(context, EtaLaunchContext.Settings).apply {
             putExtra(EXTRA_WORKSHOP, projectId)

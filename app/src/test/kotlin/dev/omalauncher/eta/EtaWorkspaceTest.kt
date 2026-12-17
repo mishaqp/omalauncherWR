@@ -1,85 +1,102 @@
 package dev.omalauncher.eta
 
-import java.io.File
-import java.nio.file.Files
-import kotlinx.coroutines.runBlocking
+import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.lang.sha256Hex
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import java.nio.file.Files
 
 class EtaWorkspaceTest {
-    private fun arch(home: File, selected: () -> String? = { null }, running: Boolean = true) = EtaArchTools(
-        { running },
-        { script -> ProcessBuilder("/bin/sh", "-c", script).directory(home).start() },
-        { it.destroyForcibly() },
-        workspace = selected,
-    )
+    @Test fun editingAPlanDoesNotChangeTheOriginalOrDropItsDestination() {
+        val template = etaLocalActions("development", 1)
+        val edited = etaRevisePlan(template, "https://developer.android.com/")
+        assertFalse(template.getJSONObject(0).has("url"))
+        assertEquals("https://developer.android.com/", edited.getJSONObject(0).getString("url"))
+        val app = etaLocalActions("owl app", 1)
+        app.getJSONObject(0).put("page", 3)
+        val next = etaRevisePlan(app, ETA_BATTERY).getJSONObject(0)
+        assertEquals(3, next.getInt("page"))
+        assertEquals(ETA_BATTERY, next.getString("source"))
+        assertEquals(ETA_SAMPLE_APP, app.getJSONObject(0).getString("source"))
+    }
 
-    @Test fun presetsMatchTheLauncherGuestAndPathsRemainLiteral() {
-        assertEquals("/root", EtaWorkspace.HOME)
-        assertEquals("/root/.config/omalauncher/widgets", EtaWorkspace.WIDGETS)
-        assertEquals("/root/.config/omalauncher/style", EtaWorkspace.STYLE)
-        for (path in listOf("/", "/project with a space", "/a/'.git", "/root/документы")) {
-            assertTrue(path, EtaWorkspace.valid(path))
+    @Test fun delayedCompileObservesTheSelectedDesktopWithoutCloningUnchangedWidgets() {
+        val spec = dev.omalauncher.widgets.WidgetSpec(java.io.File("monitor.owl"), "RAM", 1, 0, null)
+        assertSame(spec, spec.withPlacement(null))
+        assertSame(spec, spec.withPlacement(1))
+        assertEquals(3, spec.withPlacement(3).page)
+    }
+
+    @Test fun localPresetsRunThroughTheRestrictedCompiler() {
+        assertEquals(OwlKind.App, etaCompileWorkspaceOwl(ETA_SAMPLE_APP).kind)
+        assertEquals(OwlKind.Widget, etaCompileWorkspaceOwl(ETA_MONITOR).kind)
+        assertEquals(OwlKind.Widget, etaCompileWorkspaceOwl(ETA_BATTERY).kind)
+        assertThrows(IllegalArgumentException::class.java) { etaCompileWorkspaceOwl(ETA_MONITOR + "\n") }
+        assertThrows(dev.omalauncher.widgets.lang.CompileError::class.java) { etaCompileWorkspaceOwl(ETA_BATTERY.replace("android.battery", "android.system")) }
+    }
+
+    @Test fun aliasesAndExplicitPlansSelectTheSameActions() {
+        assertEquals(etaLocalActions("Батарея", 3).toString(), etaLocalActions("""{"op":"battery","page":3}""", 4).toString())
+        assertEquals(etaLocalActions("development", 1).toString(), etaLocalActions("разработка", 2).toString())
+        assertEquals("owl", etaLocalActions("owl app", 2).getJSONObject(0).getString("op"))
+        assertEquals(2, etaLocalActions("""[{"op":"create"},{"op":"pin"}]""", 1).length())
+        assertThrows(IllegalArgumentException::class.java) { etaLocalActions("""{"op":"create"} {"op":"move"}""", 1) }
+        assertThrows(IllegalArgumentException::class.java) { etaLocalActions("a".repeat(96001), 1) }
+    }
+
+    @Test fun compactSnapshotsDoNotReturnIconsOrWindowContentsByDefault() {
+        val diff = EtaWorkspaceDiff()
+        val snapshot = JSONObject("""{"page":1,"pages":[{"page":1,"kind":"oml","icons":["org.private"]},{"page":2,"kind":"hyprland","windows":[{"kind":"web"}]}]}""")
+        val overview = diff.encode(snapshot, null, null, false)
+        val rev = overview.getString("revision")
+        assertFalse(overview.toString().contains("org.private"))
+        assertFalse(overview.has("usage"))
+        assertEquals(1, overview.getJSONArray("pages").getJSONObject(1).getInt("windows"))
+        assertTrue(diff.matches(rev) { snapshot })
+        val cached = diff.encode(snapshot, null, rev, false)
+        assertTrue(cached.getBoolean("unchanged"))
+        assertFalse(cached.has("pages"))
+        snapshot.getJSONArray("pages").remove(1)
+        assertFalse(diff.matches(rev) { snapshot })
+        val delta = diff.encode(snapshot, null, rev, true)
+        assertEquals(0, delta.getJSONArray("pages").length())
+        assertEquals(2, delta.getJSONArray("removed").getInt(0))
+        assertTrue(delta.has("usage"))
+        assertTrue(diff.encode(snapshot, 1, rev, false).toString().contains("org.private"))
+    }
+
+    @Test fun uncertainWorkspaceWritesDoNotReplay() {
+        val name = "workspace_change"
+        val args = JSONObject().put("actions", JSONArray().put(JSONObject().put("op", "create")))
+        val key = etaCallKey(name, args)
+        val guard = EtaToolLoopGuard()
+        guard.receipt(key, name, JSONObject().put("ok", true))
+        assertEquals("ALREADY_EXECUTED", guard.replayCode(key, name))
+        guard.receipt("other", name, null)
+        assertEquals("OUTCOME_UNKNOWN", guard.replayCode("next", name))
+        assertNull(guard.replayCode("read", "workspace_state"))
+    }
+
+    @Test fun rollbackOnlyDeletesTheExactApprovedBytes() {
+        val dir = Files.createTempDirectory("workspace-test").toFile()
+        try {
+            val image = EtaAttachment.Image("test.jpg", byteArrayOf())
+            val preview = EtaWidgetPreview(image, "", false, null, sha256Hex(ETA_BATTERY.toByteArray()))
+            val asset = EtaWorkspaceFile(ETA_BATTERY, OwlKind.Widget, preview)
+            asset.publish(dir)
+            val file = dir.resolve(asset.name)
+            assertTrue(asset.unchanged(dir))
+            file.appendText("\n")
+            assertFalse(asset.unchanged(dir))
+            assertThrows(IllegalArgumentException::class.java) { asset.remove(dir) }
+            assertTrue(file.isFile)
+            file.writeText(ETA_BATTERY)
+            asset.remove(dir)
+            assertFalse(file.exists())
+        } finally {
+            dir.deleteRecursively()
         }
-        for (path in listOf("", "relative", "~", "content://picker/path", "/bad\u0000dir", "/a\nb", "/\ud800", "/" + "я".repeat(512))) {
-            assertFalse(path, EtaWorkspace.valid(path))
-        }
-    }
-
-    @Test fun customPathIsProbedAsAnActualDirectoryInTheGuest() = runBlocking {
-        val temp = Files.createTempDirectory("eta-workspace").toFile()
-        try {
-            val selected = File(temp, "selected ' \$(touch injected)").also { assertTrue(it.mkdir()) }
-            val text = File(temp, "document").also { it.writeText("a") }
-            val client = arch(temp)
-            assertEquals(EtaWorkspaceCheck.Ready, client.checkWorkspace(selected.path))
-            assertEquals(EtaWorkspaceCheck.Missing, client.checkWorkspace(text.path))
-            assertEquals(EtaWorkspaceCheck.Missing, client.checkWorkspace(File(temp, "deleted").path))
-            assertFalse(File(temp, "injected").exists())
-            assertEquals(EtaWorkspaceCheck.Invalid, client.checkWorkspace("./relative"))
-            assertEquals(EtaWorkspaceCheck.Unavailable, arch(temp, running = false).checkWorkspace(selected.path))
-        } finally { temp.deleteRecursively() }
-    }
-
-    @Test fun shellReadWriteAndSearchUseSelectionAndExplicitOverride() = runBlocking {
-        val home = Files.createTempDirectory("eta-workspace").toFile()
-        try {
-            val folder = File(home, "one ' selected").also { assertTrue(it.mkdir()) }
-            val sub = File(folder, "sub").also { assertTrue(it.mkdir()) }
-            val marker = "selected-document"
-            val client = arch(home, { folder.path })
-            suspend fun output(tool: String, args: JSONObject): String {
-                val result = client.execute(tool, args)
-                assertFalse(result.text, result.isError)
-                return JSONObject(result.text).getString("stdout")
-            }
-            val shell = JSONObject().put("command", "pwd")
-            assertEquals(folder.canonicalPath, output("arch_run", shell).trim())
-            assertEquals(sub.canonicalPath, output("arch_run", JSONObject(shell.toString()).put("cwd", "sub")).trim())
-            assertEquals(home.canonicalPath, output("arch_run", JSONObject(shell.toString()).put("cwd", home.path)).trim())
-            output("arch_write_file", JSONObject().put("path", "doc.txt").put("text", marker))
-            assertFalse(File(home, "doc.txt").exists())
-            assertEquals(marker, output("arch_read_file", JSONObject().put("path", "doc.txt")))
-            assertTrue(output("arch_search_files", JSONObject().put("query", marker)).contains("doc.txt:1:"))
-            assertEquals(marker, File(folder, "doc.txt").readText())
-        } finally { home.deleteRecursively() }
-    }
-
-    @Test fun missingSelectionFailsClosedForRelativeWorkAndNoSelectionKeepsOriginalGuestCwd() = runBlocking {
-        val home = Files.createTempDirectory("eta-workspace").toFile()
-        try {
-            val base = arch(home)
-            val shell = JSONObject().put("command", "pwd")
-            assertEquals(home.canonicalPath, JSONObject(base.execute("arch_run", shell).text).getString("stdout").trim())
-            assertTrue(base.execute("arch_search_files", JSONObject().put("query", "test")).isError)
-            val missing = arch(home, { File(home, "gone").path })
-            assertTrue(missing.execute("arch_write_file", JSONObject().put("path", "new").put("text", "lost")).isError)
-            assertFalse(File(home, "new").exists())
-            val absolute = File(home, "outside").also { it.writeText("absolute") }
-            val result = missing.execute("arch_read_file", JSONObject().put("path", absolute.path))
-            assertFalse(result.text, result.isError)
-            assertEquals("absolute", JSONObject(result.text).getString("stdout"))
-        } finally { home.deleteRecursively() }
     }
 }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">در صف</string>
+    <string name="eta_tasks_limit">کارهای هم‌زمان</string>
+    <string name="eta_tasks_unlimited">نامحدود</string>
+    <string name="eta_tasks_adaptive">Eta تعداد کارها را با حافظهٔ موجود تنظیم می‌کند. نشست‌های کنسول با دسترسی نوشتن یکی پس از دیگری اجرا می‌شوند.</string>
+    <string name="eta_tasks_empty">این حساب هنوز کاری ندارد.</string>
+    <string name="eta_tasks_redraft">پیش‌نویس تازه</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Eta gomb az indítósávban</string>
+    <string name="eta_surface_hold">Eta a kezdőképernyő hosszan nyomva megjelenő menüjében</string>
+    <string name="eta_surface_search">Az Eta megkérdezése az alkalmazáskeresőben</string>
+    <string name="eta_surface_button">Lebegő gomb</string>
+    <string name="eta_surface_edge">Húzza befelé a jobb oldali fogantyút</string>
+    <string name="eta_surface_quick">Parancssor az indítósáv felett</string>
+    <string name="eta_surface_side">Rögzített Hyprland-oldalsáv</string>
+    <string name="eta_surface_mono">Egyszínű panelek</string>
+    <string name="eta_surface_detail">A keresés helyben marad. Az Eta megkérdezése a lekérdezést piszkozatba másolja. Küldés előtt ellenőrizze.</string>
+    <string name="eta_surface_ask">Az Eta megkérdezése</string>
+    <string name="eta_surface_app">Kiválasztott alkalmazás · %1$s</string>
+    <string name="eta_surface_tasks">Feladatok</string>
+    <string name="eta_surface_tools">Munkaterület</string>
+    <string name="eta_surface_expand">Teljes csevegés</string>
+    <string name="eta_surface_entry">Üzenet…</string>
+    <string name="eta_surface_command">Kérdezze az Etát vagy futtasson parancsot</string>
+    <string name="eta_surface_local">Helyi parancsok</string>
+    <string name="eta_surface_files">Fájlok · %1$d</string>
+    <string name="eta_surface_review">Ellenőrzés a teljes csevegésben</string>
+    <string name="eta_surface_context">Küldés előtt ellenőrizze a piszkozatot és a mellékleteket a teljes csevegésben.</string>
+</resources>

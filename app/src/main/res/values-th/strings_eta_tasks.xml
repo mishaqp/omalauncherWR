@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">อยู่ในคิว</string>
+    <string name="eta_tasks_limit">งานพร้อมกัน</string>
+    <string name="eta_tasks_unlimited">ไม่จำกัด</string>
+    <string name="eta_tasks_adaptive">Eta ปรับจำนวนงานตามหน่วยความจำที่เหลือ เซสชันคอนโซลที่มีสิทธิ์เขียนจะทำงานทีละรายการ</string>
+    <string name="eta_tasks_empty">บัญชีนี้ยังไม่มีงาน</string>
+    <string name="eta_tasks_redraft">ร่างใหม่</string>
+</resources>

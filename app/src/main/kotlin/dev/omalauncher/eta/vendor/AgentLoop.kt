@@ -19,6 +19,7 @@ import dev.omalauncher.eta.EtaToolLoopGuard
 import dev.omalauncher.eta.EtaToolResult
 import dev.omalauncher.eta.EtaTools
 import dev.omalauncher.eta.etaApiToolCategory
+import dev.omalauncher.eta.etaStepCommand
 import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
 import dev.omalauncher.eta.etaRecipient
@@ -226,7 +227,8 @@ internal class AgentLoop(
             if (key != null) loopGuard.receipt(key, call.name, body)
             if (key != null && loopGuard.record(key, call.name, result)) body.put("hint", LOOP_REDIRECT)
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
-            onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null)))
+            val commandLabel = if (call.name == "arch_run" && outcome == null) etaStepCommand(arguments?.opt("command") as? String) else null
+            onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null), commandLabel))
         }
         if (loopGuard.stopAfterBatch(skipped == calls.size)) throw EtaRunLimitException(toolLoop = true)
         if (loopGuard.stalled(results)) throw EtaRunLimitException(toolLoop = false)

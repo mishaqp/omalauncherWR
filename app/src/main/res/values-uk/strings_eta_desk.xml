@@ -1,0 +1,17 @@
+<resources>
+    <string name="eta_desk_return">Повернути до системи</string>
+    <string name="eta_desk_save">Зберегти пресет</string>
+    <string name="eta_desk_zoom">Розгорнути або відновити</string>
+    <string name="eta_desk_split">Поділити простір</string>
+    <string name="eta_desk_value">Вміст</string>
+    <string name="eta_desk_window">ID вікна</string>
+    <string name="eta_desk_destination">Цільова сторінка</string>
+    <string name="eta_desk_target">ID цільового вікна</string>
+    <string name="eta_desk_divider">Роздільник</string>
+    <string name="eta_desk_ratio">Частка</string>
+    <string name="eta_desk_side">Сторона</string>
+    <string name="eta_desk_width">Ширина</string>
+    <string name="eta_desk_kind">Тип</string>
+    <string name="eta_desk_preset">Пресет</string>
+    <string name="eta_desk_new">Нова сторінка</string>
+</resources>

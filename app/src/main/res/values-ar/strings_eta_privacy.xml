@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">عادي</string>
+    <string name="eta_privacy_developer">مطور</string>
+    <string name="eta_privacy_custom">مخصص</string>
+    <string name="eta_privacy_tools">أذونات الأدوات</string>
+    <string name="eta_privacy_share">مشاركة نافذة أو طرفية</string>
+    <string name="eta_privacy_image">لقطة النافذة</string>
+    <string name="eta_privacy_text">نص الطرفية</string>
+    <string name="eta_privacy_layout">تعديل مساحة العمل</string>
+    <string name="eta_privacy_notice">يتيح وضع المطور إنشاء ملفات المشروع دون سؤال. تتطلب أوامر الصدفة وتثبيت الحزم واستبدال الملفات موافقتك. لوكلاء الطرفية أذونات مستقلة.</string>
+    <string name="eta_privacy_approve">هل تسمح بهذه العملية؟</string>
+    <string name="eta_privacy_pick">اختر نافذة Hyprland ظاهرة. يقرأ Eta النص المحدد في الطرفية أو آخر 48 سطرًا كحد أقصى.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">افتح نافذة في Hyprland أولًا.</string>
+    <string name="eta_privacy_review">تحقق من البيانات الخاصة. عند إرسال المسودة ستتم مشاركة النسخة مع %1$s. قد تتم معالجتها سحابيًا.</string>
+    <string name="eta_privacy_attach">إضافة إلى المسودة</string>
+    <string name="eta_privacy_unavailable">تحقق من ظهور النافذة والأذونات وحدود المرفقات.</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Bouton Eta dans la barre du lanceur</string>
+    <string name="eta_surface_hold">Eta dans le menu par appui long sur l’accueil</string>
+    <string name="eta_surface_search">Demander à Eta dans la recherche d’applis</string>
+    <string name="eta_surface_button">Bouton flottant</string>
+    <string name="eta_surface_edge">Glisser vers l’intérieur depuis la poignée droite</string>
+    <string name="eta_surface_quick">Ligne de commande au-dessus de la barre du lanceur</string>
+    <string name="eta_surface_side">Volet latéral Hyprland épinglé</string>
+    <string name="eta_surface_mono">Volets monochromes</string>
+    <string name="eta_surface_detail">La recherche reste locale. « Demander à Eta » copie la requête dans un brouillon à vérifier avant l’envoi.</string>
+    <string name="eta_surface_ask">Demander à Eta</string>
+    <string name="eta_surface_app">Appli choisie · %1$s</string>
+    <string name="eta_surface_tasks">Tâches</string>
+    <string name="eta_surface_tools">Espace de travail</string>
+    <string name="eta_surface_expand">Discussion complète</string>
+    <string name="eta_surface_entry">Message…</string>
+    <string name="eta_surface_command">Interroger Eta ou exécuter une commande</string>
+    <string name="eta_surface_local">Commandes locales</string>
+    <string name="eta_surface_files">Fichiers · %1$d</string>
+    <string name="eta_surface_review">Vérifier dans la discussion complète</string>
+    <string name="eta_surface_context">Vérifiez le brouillon et les pièces jointes dans la discussion complète avant l’envoi.</string>
+</resources>

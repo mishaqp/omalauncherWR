@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Pulsante Eta nella barra del launcher</string>
+    <string name="eta_surface_hold">Eta nel menu della pressione prolungata sulla schermata Home</string>
+    <string name="eta_surface_search">Chiedi a Eta nella ricerca app</string>
+    <string name="eta_surface_button">Pulsante mobile</string>
+    <string name="eta_surface_edge">Scorri verso l’interno dalla maniglia destra</string>
+    <string name="eta_surface_quick">Riga di comando sopra la barra del launcher</string>
+    <string name="eta_surface_side">Barra laterale Hyprland fissata</string>
+    <string name="eta_surface_mono">Pannelli monocromatici</string>
+    <string name="eta_surface_detail">La ricerca resta locale. «Chiedi a Eta» copia la richiesta in una bozza da controllare prima dell’invio.</string>
+    <string name="eta_surface_ask">Chiedi a Eta</string>
+    <string name="eta_surface_app">App selezionata · %1$s</string>
+    <string name="eta_surface_tasks">Attività</string>
+    <string name="eta_surface_tools">Spazio di lavoro</string>
+    <string name="eta_surface_expand">Chat completa</string>
+    <string name="eta_surface_entry">Messaggio…</string>
+    <string name="eta_surface_command">Chiedi a Eta o esegui un comando</string>
+    <string name="eta_surface_local">Comandi locali</string>
+    <string name="eta_surface_files">File · %1$d</string>
+    <string name="eta_surface_review">Controlla nella chat completa</string>
+    <string name="eta_surface_context">Controlla la bozza e gli allegati nella chat completa prima dell’invio.</string>
+</resources>

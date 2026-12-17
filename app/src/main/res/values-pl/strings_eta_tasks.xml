@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">W kolejce</string>
+    <string name="eta_tasks_limit">Zadania równoległe</string>
+    <string name="eta_tasks_unlimited">Bez ograniczeń</string>
+    <string name="eta_tasks_adaptive">Eta dostosowuje liczbę zadań do dostępnej pamięci. Sesje konsoli z prawem zapisu działają po kolei.</string>
+    <string name="eta_tasks_empty">To konto nie ma jeszcze zadań.</string>
+    <string name="eta_tasks_redraft">Nowy szkic</string>
+</resources>

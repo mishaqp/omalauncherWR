@@ -75,6 +75,36 @@ class EtaMarkdownTest {
         assertEquals("5 < 7 & 🌦 и &lt; и &amp;", body.text)
     }
 
+@Test fun gfmPreservesCellAlignmentAndInlineCode() {
+        val table = parseEtaMarkdown("|left|middle|right|\n|:---|:---:|---:|\n|a|`b`|12|").single() as EtaMd.Table
+        assertEquals(listOf(EtaColumn.Left, EtaColumn.Center, EtaColumn.Right), table.alignments)
+        assertEquals("b", table.rows.last()[1].styled(EtaMdMark.Code))
+    }
+
+    @Test fun highlightsKeepSourceIntactAndIgnoreCommentMarkersInsideStrings() {
+        val source = "val title = \"https://example.org\" // 42\nprint(12)"
+        val block = parseEtaMarkdown("```kotlin\n$source\n```").single() as EtaMd.Code
+        assertEquals(source, block.text)
+        assertEquals(listOf(EtaCodeKind.Keyword, EtaCodeKind.StringValue, EtaCodeKind.Comment, EtaCodeKind.Function,
+            EtaCodeKind.Literal), block.spans.map { it.kind })
+        assertEquals(listOf("val", "\"https://example.org\"", "// 42", "print", "12"),
+            block.spans.map { source.substring(it.start, it.end) })
+    }
+
+    @Test fun partialStringsAndDifferentLanguagesAreBounded() {
+        val shell = "echo '# ok' # comment\n"
+        val comment = etaCodeSpans("bash", shell).last()
+        assertEquals(EtaCodeKind.Comment, comment.kind)
+        assertEquals("# comment", shell.substring(comment.start, comment.end))
+        assertEquals(EtaCodeKind.Key, etaCodeSpans("json", "{\"a\":1}").first().kind)
+        assertEquals(EtaCodeKind.Comment, etaCodeSpans("sql", "SELECT 12 -- ok").last().kind)
+        val unclosed = "val value = \"unfinished\\"
+        assertEquals(unclosed.length, etaCodeSpans("kt", unclosed).last().end)
+        assertTrue(etaCodeSpans("text", unclosed).isEmpty())
+        assertTrue(etaCodeSpans("kt", "val ".repeat(6000)).size <= 1800)
+    }
+
+
     private fun EtaRich.styled(mark: EtaMdMark): String {
         val span = marks.single { it.kind == mark }
         return text.substring(span.start, span.end)

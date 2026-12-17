@@ -22,6 +22,7 @@ internal fun etaDraftFiles(
     val rows = etaContextWindow(history).rows
     val reuse = when {
         draft.referenceOverride == true -> true
+        references.any { it.privacySource() != null } -> false
         interrupted && (draft.text.isBlank() || etaReferenceContinuation(draft.text)) ->
             pending.isEmpty() && etaCheckpointReference(rows, references)
         else -> etaShouldReuseImage(draft.text, rows.lastOrNull { it.role == "user" && !it.liveClarification }, references, null)

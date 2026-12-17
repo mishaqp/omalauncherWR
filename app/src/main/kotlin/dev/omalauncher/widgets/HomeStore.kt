@@ -376,6 +376,7 @@ class HomeStore(
 
     private fun shortcutKey(name: String): String? {
         val n = name.trim()
+        if (n.startsWith("eta:")) return n.takeIf { key -> shortcuts.items.any { it.key == key } }
         if (PREFIXES.any { n.startsWith(it) }) return n
         if ('/' in n) return APP + n
         runtime.androidApps.apps.firstOrNull { it.profile == null && it.component.packageName == n }?.let { return APP + it.key }

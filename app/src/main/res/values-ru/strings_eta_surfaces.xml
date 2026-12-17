@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Кнопка Eta в панели лаунчера</string>
+    <string name="eta_surface_hold">Eta в меню долгого нажатия на рабочем столе</string>
+    <string name="eta_surface_search">«Спросить Eta» в поиске приложений</string>
+    <string name="eta_surface_button">Плавающая кнопка</string>
+    <string name="eta_surface_edge">Свайп от метки у правого края</string>
+    <string name="eta_surface_quick">Строка команд над панелью лаунчера</string>
+    <string name="eta_surface_side">Закреплённая панель Hyprland</string>
+    <string name="eta_surface_mono">Монохромные панели</string>
+    <string name="eta_surface_detail">Поиск работает на устройстве. «Спросить Eta» переносит запрос в черновик. Перед отправкой его можно проверить.</string>
+    <string name="eta_surface_ask">Спросить Eta</string>
+    <string name="eta_surface_app">Выбрано приложение · %1$s</string>
+    <string name="eta_surface_tasks">Задачи</string>
+    <string name="eta_surface_tools">Рабочее пространство</string>
+    <string name="eta_surface_expand">Полный чат</string>
+    <string name="eta_surface_entry">Сообщение…</string>
+    <string name="eta_surface_command">Спросить Eta или выполнить команду</string>
+    <string name="eta_surface_local">Локальные команды</string>
+    <string name="eta_surface_files">Файлы · %1$d</string>
+    <string name="eta_surface_review">Открыть в полном чате</string>
+    <string name="eta_surface_context">Перед отправкой проверьте черновик и вложения в полном чате.</string>
+</resources>

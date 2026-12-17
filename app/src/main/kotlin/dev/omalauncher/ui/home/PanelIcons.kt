@@ -10,6 +10,7 @@ import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.apps.IconSource
 import dev.omalauncher.apps.iconKey
 import dev.omalauncher.widgets.render.LocalPanelIcons
+import dev.omalauncher.widgets.render.LocalPanelMenuAction
 import dev.omalauncher.widgets.render.PanelIconHost
 
 @Composable
@@ -23,7 +24,12 @@ internal fun WithPanelIcons(
     val host = if (integration.enabled && integration.isHome) {
         remember(apps, state, source) { PanelIcons(apps, state, source) }
     } else null
-    CompositionLocalProvider(LocalHomeIntegration provides integration, LocalPanelIcons provides host, content = content)
+    CompositionLocalProvider(
+        LocalHomeIntegration provides integration,
+        LocalPanelIcons provides host,
+        LocalPanelMenuAction provides { inst, dismiss -> EtaAppMenu(apps, state, inst, dismiss) },
+        content = content,
+    )
 }
 
 private class PanelIcons(

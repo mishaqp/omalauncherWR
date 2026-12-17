@@ -132,6 +132,9 @@ class EtaRunService : Service() {
             return EtaRunLease(acknowledged, updateWaiting = { waiting ->
                 checkMainThread()
                 if (runs.setWaitingForUser(id, waiting)) current?.refresh()
+            }, updateQueue = { queued ->
+                checkMainThread()
+                if (runs.setQueued(id, queued)) current?.refresh()
             }) { outcome ->
                 checkMainThread()
                 val run = runs.finish(id) ?: return@EtaRunLease
@@ -175,7 +178,11 @@ class EtaRunService : Service() {
 
         private fun activeNotification(context: Context, waiting: List<EtaRunRegistry.Run> = runs.waiting): Notification {
             val run = runs.foreground
-            val title = if (run in waiting) R.string.eta_chat_status_wait else R.string.eta_run_active
+            val title = when {
+                run in waiting -> R.string.eta_chat_status_wait
+                run?.queued == true -> R.string.eta_tasks_queued
+                else -> R.string.eta_run_active
+            }
             val builder = notification(context, title).setOngoing(true)
             if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             if (run != null) {

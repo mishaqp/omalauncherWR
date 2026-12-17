@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memória e comandos</string>
+    <string name="eta_personal_user">Conta</string>
+    <string name="eta_personal_workspace">Área de trabalho</string>
+    <string name="eta_personal_project">Projeto</string>
+    <string name="eta_personal_commands">Comandos</string>
+    <string name="eta_personal_note">Notas</string>
+    <string name="eta_personal_disclosure">As notas salvas são enviadas ao modelo neste contexto. Não inclua segredos. Para excluir, limpe o campo e salve.</string>
+    <string name="eta_personal_page">Área de trabalho %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Revisar notas da WR.64</string>
+    <string name="eta_personal_unavailable">Indisponível para esta conta.</string>
+    <string name="eta_personal_conflict">Os dados foram alterados em outro lugar. Atualize primeiro.</string>
+    <string name="eta_personal_new">Novo comando</string>
+    <string name="eta_personal_local">Local</string>
+    <string name="eta_personal_command">Comando</string>
+    <string name="eta_personal_examples">Use development, battery, oml, hyprland ou uma lista de ações em JSON sem conexão.</string>
+    <string name="eta_personal_run">Executar localmente</string>
+    <string name="eta_personal_pin">Adicionar à tela inicial</string>
+    <string name="eta_personal_unpin">Remover da tela inicial</string>
+    <string name="eta_personal_no_page">Primeiro crie uma página OML.</string>
+    <string name="eta_personal_remove">Excluir “%1$s” e seu atalho?</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">Обычный</string>
+    <string name="eta_privacy_developer">Разработчик</string>
+    <string name="eta_privacy_custom">Пользовательский</string>
+    <string name="eta_privacy_tools">Доступ инструментов</string>
+    <string name="eta_privacy_share">Показать окно или терминал</string>
+    <string name="eta_privacy_image">Снимок окна</string>
+    <string name="eta_privacy_text">Текст терминала</string>
+    <string name="eta_privacy_layout">Изменение рабочего стола</string>
+    <string name="eta_privacy_notice">В режиме разработчика новые файлы проекта создаются без запроса. Для команд оболочки, установки пакетов и перезаписи нужно подтверждение. У консольных агентов свои разрешения.</string>
+    <string name="eta_privacy_approve">Разрешить операцию?</string>
+    <string name="eta_privacy_pick">Выберите видимое окно Hyprland. Из терминала Eta возьмёт выделенный текст или до 48 последних строк.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Сначала откройте окно в Hyprland.</string>
+    <string name="eta_privacy_review">Проверьте, нет ли личных данных. При отправке черновика копию получит %1$s. Возможна обработка в облаке.</string>
+    <string name="eta_privacy_attach">Добавить в черновик</string>
+    <string name="eta_privacy_unavailable">Проверьте видимость окна, разрешения и ограничения вложений.</string>
+</resources>

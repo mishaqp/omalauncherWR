@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">В очереди</string>
+    <string name="eta_tasks_limit">Параллельные задачи</string>
+    <string name="eta_tasks_unlimited">Без ограничений</string>
+    <string name="eta_tasks_adaptive">Eta учитывает свободную память. Консольные задачи с правом записи выполняются по очереди.</string>
+    <string name="eta_tasks_empty">У этого аккаунта пока нет задач.</string>
+    <string name="eta_tasks_redraft">В черновик</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Memoria y comandos</string>
+    <string name="eta_personal_user">Cuenta</string>
+    <string name="eta_personal_workspace">Escritorio</string>
+    <string name="eta_personal_project">Proyecto</string>
+    <string name="eta_personal_commands">Comandos</string>
+    <string name="eta_personal_note">Notas</string>
+    <string name="eta_personal_disclosure">Las notas guardadas se envían al modelo en este ámbito. No incluyas secretos. Para borrarlas, vacía el campo y guarda.</string>
+    <string name="eta_personal_page">Escritorio %1$d</string>
+    <string name="eta_personal_offline">Sin conexión</string>
+    <string name="eta_personal_import">Revisar notas de WR.64</string>
+    <string name="eta_personal_unavailable">No disponible para esta cuenta.</string>
+    <string name="eta_personal_conflict">Los datos han cambiado. Actualízalos primero.</string>
+    <string name="eta_personal_new">Nuevo comando</string>
+    <string name="eta_personal_local">Local</string>
+    <string name="eta_personal_command">Comando</string>
+    <string name="eta_personal_examples">Sin conexión puedes usar development, battery, oml, hyprland o una lista de acciones en JSON.</string>
+    <string name="eta_personal_run">Ejecutar en el dispositivo</string>
+    <string name="eta_personal_pin">Añadir a Inicio</string>
+    <string name="eta_personal_unpin">Quitar de Inicio</string>
+    <string name="eta_personal_no_page">Primero crea una página OML.</string>
+    <string name="eta_personal_remove">¿Eliminar «%1$s» y su acceso directo?</string>
+</resources>

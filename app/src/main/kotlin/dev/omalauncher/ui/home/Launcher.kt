@@ -112,7 +112,12 @@ fun LauncherRoot(
             .then(if (showOwnBackground) Modifier.background(Palette.background) else Modifier)
             .keysRoot(),
     ) {
-        if (ready) DesktopScreen(runtime, state) else SetupScreen(runtime)
+        if (ready) {
+            CompositionLocalProvider(LocalEtaEntries provides rememberEtaEntries(runtime)) {
+                DesktopScreen(runtime, state)
+                EtaDesktop(runtime, state)
+            }
+        } else SetupScreen(runtime)
     }
 }
 

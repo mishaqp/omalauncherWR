@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">الذاكرة والأوامر</string>
+    <string name="eta_personal_user">الحساب</string>
+    <string name="eta_personal_workspace">سطح المكتب</string>
+    <string name="eta_personal_project">المشروع</string>
+    <string name="eta_personal_commands">الأوامر</string>
+    <string name="eta_personal_note">الملاحظات</string>
+    <string name="eta_personal_disclosure">تُرسل الملاحظات المحفوظة إلى النموذج ضمن هذا النطاق. لا تُدخل أسرارًا. للحذف، امسح النص واحفظ.</string>
+    <string name="eta_personal_page">سطح المكتب %1$d</string>
+    <string name="eta_personal_offline">بلا اتصال</string>
+    <string name="eta_personal_import">مراجعة ملاحظات WR.64</string>
+    <string name="eta_personal_unavailable">غير متاح لهذا الحساب.</string>
+    <string name="eta_personal_conflict">تغيرت البيانات في مكان آخر. حدّثها أولًا.</string>
+    <string name="eta_personal_new">أمر جديد</string>
+    <string name="eta_personal_local">محلي</string>
+    <string name="eta_personal_command">أمر</string>
+    <string name="eta_personal_examples">يمكنك استخدام development أو battery أو oml أو hyprland أو قائمة إجراءات JSON بلا اتصال.</string>
+    <string name="eta_personal_run">تشغيل محلي</string>
+    <string name="eta_personal_pin">إضافة إلى الشاشة الرئيسية</string>
+    <string name="eta_personal_unpin">إزالة من الشاشة الرئيسية</string>
+    <string name="eta_personal_no_page">أنشئ صفحة OML أولًا.</string>
+    <string name="eta_personal_remove">هل تريد حذف %1$s واختصاره؟</string>
+</resources>

@@ -7,6 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaComposerLayoutTest {
+    @Test fun keepTheModelReadableAsOtherActionsAppear() {
+        assertTrue(etaFitsComposerSettings(330f, 1f, access = false, capture = false, expand = false))
+        assertTrue(etaFitsComposerSettings(330f, 1f, access = true, capture = false, expand = true))
+        assertFalse(etaFitsComposerSettings(300f, 1.4f, access = true, capture = true, expand = true))
+        assertFalse(etaFitsComposerSettings(192f, 1f, access = false, capture = false, expand = false))
+        assertTrue(etaFitsComposerSettings(500f, 2f, access = true, capture = true, expand = true))
+    }
+
     @Test fun aShortViewportReservesTheActionRowAndOneInputLineBeforeDraftDetails() {
         for (height in listOf(0f, 60f, 110f, 180f, 240f, 540f, 900f)) {
             for (scale in listOf(1f, 1.4f, 2f)) {

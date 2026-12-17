@@ -78,6 +78,9 @@ class WidgetSpec(
 ) {
     val isFace get() = kind == OwlKind.Face
 
+    internal fun withPlacement(override: Int?): WidgetSpec =
+        if (override == null || page == override) this else onPage(override)
+
     fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind)
 }
 
@@ -697,12 +700,26 @@ class WidgetEngine(
         return (widgets + shortcuts.onGrid(screen)).groupBy { it.page }
     }
 
+    private val staging = mutableStateMapOf<String, Unit>()
+
+    internal suspend fun <T> stagePlacement(name: String, publish: suspend () -> T): T {
+        check(name !in staging)
+        staging[name] = Unit
+        try {
+            return publish()
+        } finally {
+            staging.remove(name)
+        }
+    }
+
+    private fun onGrid(spec: WidgetSpec) = onHome(spec) && spec.file.name !in staging
+
     private val itemsByPage by derivedStateOf {
-        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid()).groupBy { it.page }
+        (specs.filter(::onGrid).map(::WidgetItem) + shortcuts.onGrid()).groupBy { it.page }
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page } + layout.desks().keys).distinct().sorted().ifEmpty { listOf(1) }
+        (specs.filter(::onGrid).map { it.page } + shortcuts.onGrid().map { it.page } + layout.desks().keys).distinct().sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -894,7 +911,7 @@ class WidgetEngine(
                         }
                     }.awaitAll()
             }
-        val parsed = compiled.map { it.first }
+        val parsed = compiled.map { (spec, _) -> spec.withPlacement(layout.chosenPage(spec.file.name)) }
         val kept = compiled.mapNotNull { (spec, k) -> k?.let { spec.file.name to it } }.toMap()
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {

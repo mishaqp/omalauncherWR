@@ -173,5 +173,5 @@ internal sealed interface EtaEvent {
         val name: String, val expectedWrite: EtaExpectedWrite? = null,
         val classification: EtaToolClassification = etaApiToolCategory(name),
     ) : EtaEvent
-    data class ToolFinished(val name: String, val result: EtaToolResult) : EtaEvent
+    data class ToolFinished(val name: String, val result: EtaToolResult, val commandLabel: String? = null) : EtaEvent
 }

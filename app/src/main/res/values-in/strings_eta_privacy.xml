@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">Biasa</string>
+    <string name="eta_privacy_developer">Pengembang</string>
+    <string name="eta_privacy_custom">Khusus</string>
+    <string name="eta_privacy_tools">Izin alat</string>
+    <string name="eta_privacy_share">Bagikan jendela atau terminal</string>
+    <string name="eta_privacy_image">Cuplikan jendela</string>
+    <string name="eta_privacy_text">Teks terminal</string>
+    <string name="eta_privacy_layout">Edit ruang kerja</string>
+    <string name="eta_privacy_notice">Mode pengembang mengizinkan pembuatan berkas proyek baru tanpa bertanya. Perintah shell, pemasangan paket, dan penimpaan perlu persetujuan. Agen konsol memiliki izin terpisah.</string>
+    <string name="eta_privacy_approve">Izinkan operasi ini?</string>
+    <string name="eta_privacy_pick">Pilih jendela Hyprland yang terlihat. Eta membaca teks yang dipilih atau hingga 48 baris terakhir di terminal.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Buka jendela di Hyprland terlebih dahulu.</string>
+    <string name="eta_privacy_review">Periksa data pribadi. Saat draf dikirim, salinan ini dibagikan dengan %1$s dan dapat diproses di cloud.</string>
+    <string name="eta_privacy_attach">Tambahkan ke draf</string>
+    <string name="eta_privacy_unavailable">Periksa visibilitas, izin, dan batas lampiran.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">En cola</string>
+    <string name="eta_tasks_limit">Tareas en paralelo</string>
+    <string name="eta_tasks_unlimited">Sin límite</string>
+    <string name="eta_tasks_adaptive">Eta ajusta el número de tareas a la memoria disponible. Las sesiones de consola con permiso de escritura se ejecutan de una en una.</string>
+    <string name="eta_tasks_empty">Esta cuenta aún no tiene tareas.</string>
+    <string name="eta_tasks_redraft">Nuevo borrador</string>
+</resources>

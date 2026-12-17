@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">In coda</string>
+    <string name="eta_tasks_limit">Attività parallele</string>
+    <string name="eta_tasks_unlimited">Nessun limite</string>
+    <string name="eta_tasks_adaptive">Eta regola il numero di attività in base alla memoria disponibile. Le sessioni della console con permessi di scrittura vengono eseguite una alla volta.</string>
+    <string name="eta_tasks_empty">Nessuna attività per questo account.</string>
+    <string name="eta_tasks_redraft">Nuova bozza</string>
+</resources>

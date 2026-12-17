@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Память и команды</string>
+    <string name="eta_personal_user">Аккаунт</string>
+    <string name="eta_personal_workspace">Стол</string>
+    <string name="eta_personal_project">Проект</string>
+    <string name="eta_personal_commands">Команды</string>
+    <string name="eta_personal_note">Заметки</string>
+    <string name="eta_personal_disclosure">Модель получит сохранённые заметки для выбранной области. Не вводите секреты. Для удаления очистите поле и сохраните.</string>
+    <string name="eta_personal_page">Рабочий стол %1$d</string>
+    <string name="eta_personal_offline">Без сети</string>
+    <string name="eta_personal_import">Просмотреть заметки WR.64</string>
+    <string name="eta_personal_unavailable">Недоступно для этого аккаунта.</string>
+    <string name="eta_personal_conflict">Данные изменились. Обновите их.</string>
+    <string name="eta_personal_new">Новая команда</string>
+    <string name="eta_personal_local">Локально</string>
+    <string name="eta_personal_command">Команда</string>
+    <string name="eta_personal_examples">Без сети работают «разработка», «батарея», oml, hyprland и список действий в JSON.</string>
+    <string name="eta_personal_run">Выполнить локально</string>
+    <string name="eta_personal_pin">На рабочий стол</string>
+    <string name="eta_personal_unpin">Убрать со стола</string>
+    <string name="eta_personal_no_page">Сначала создайте страницу OML.</string>
+    <string name="eta_personal_remove">Удалить «%1$s» и ярлык?</string>
+</resources>

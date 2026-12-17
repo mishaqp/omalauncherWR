@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">Queued</string>
+    <string name="eta_tasks_limit">Parallel tasks</string>
+    <string name="eta_tasks_unlimited">Unlimited</string>
+    <string name="eta_tasks_adaptive">Eta adjusts concurrency to available memory. Console sessions with write access run one at a time.</string>
+    <string name="eta_tasks_empty">No tasks for this account yet.</string>
+    <string name="eta_tasks_redraft">New draft</string>
+</resources>

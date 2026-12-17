@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Botón de Eta en la barra del lanzador</string>
+    <string name="eta_surface_hold">Eta al mantener pulsada la pantalla de inicio</string>
+    <string name="eta_surface_search">Preguntar a Eta en la búsqueda de apps</string>
+    <string name="eta_surface_button">Botón flotante</string>
+    <string name="eta_surface_edge">Deslizar hacia dentro desde el tirador derecho</string>
+    <string name="eta_surface_quick">Línea de comandos sobre la barra del lanzador</string>
+    <string name="eta_surface_side">Panel lateral fijo de Hyprland</string>
+    <string name="eta_surface_mono">Paneles monocromos</string>
+    <string name="eta_surface_detail">La búsqueda es local. «Preguntar a Eta» copia la consulta en un borrador para que lo revises antes de enviarlo.</string>
+    <string name="eta_surface_ask">Preguntar a Eta</string>
+    <string name="eta_surface_app">App seleccionada · %1$s</string>
+    <string name="eta_surface_tasks">Tareas</string>
+    <string name="eta_surface_tools">Espacio de trabajo</string>
+    <string name="eta_surface_expand">Chat completo</string>
+    <string name="eta_surface_entry">Mensaje…</string>
+    <string name="eta_surface_command">Pregunta a Eta o ejecuta un comando</string>
+    <string name="eta_surface_local">Comandos locales</string>
+    <string name="eta_surface_files">Archivos · %1$d</string>
+    <string name="eta_surface_review">Revisar en el chat completo</string>
+    <string name="eta_surface_context">Revisa el borrador y los adjuntos en el chat completo antes de enviarlos.</string>
+</resources>

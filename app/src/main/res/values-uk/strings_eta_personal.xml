@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_personal_title">Пам’ять і команди</string>
+    <string name="eta_personal_user">Обліковий запис</string>
+    <string name="eta_personal_workspace">Стіл</string>
+    <string name="eta_personal_project">Проєкт</string>
+    <string name="eta_personal_commands">Команди</string>
+    <string name="eta_personal_note">Нотатки</string>
+    <string name="eta_personal_disclosure">Збережені нотатки для вибраної області надсилаються моделі. Не вводьте секретні дані. Щоб видалити, очистьте поле та збережіть.</string>
+    <string name="eta_personal_page">Робочий стіл %1$d</string>
+    <string name="eta_personal_offline">Без мережі</string>
+    <string name="eta_personal_import">Переглянути нотатки WR.64</string>
+    <string name="eta_personal_unavailable">Недоступно для цього облікового запису.</string>
+    <string name="eta_personal_conflict">Дані змінилися. Спочатку оновіть їх.</string>
+    <string name="eta_personal_new">Нова команда</string>
+    <string name="eta_personal_local">Локально</string>
+    <string name="eta_personal_command">Команда</string>
+    <string name="eta_personal_examples">Без мережі працюють development, battery, oml, hyprland і список дій у форматі JSON.</string>
+    <string name="eta_personal_run">Виконати локально</string>
+    <string name="eta_personal_pin">На робочий стіл</string>
+    <string name="eta_personal_unpin">Прибрати зі столу</string>
+    <string name="eta_personal_no_page">Спочатку створіть сторінку OML.</string>
+    <string name="eta_personal_remove">Видалити «%1$s» та ярлик?</string>
+</resources>

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +120,7 @@ internal fun EtaChatWorkPanels(
             onNewConversation(seed)
         }
         EtaWorkPanel.Compact -> EtaCompactContextPanel(model, close, back)
-        EtaWorkPanel.Memory -> EtaProjectNotesPanel(model, close, back)
+        EtaWorkPanel.Memory -> key(model, etaPersonalOwner(model)) { EtaProjectNotesPanel(model, close, back) }
         EtaWorkPanel.Diagnostics -> EtaDiagnosticsSheet(onBack = back, onClose = close)
         EtaWorkPanel.Recovery -> {
             var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
@@ -204,6 +205,7 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
 @Composable
 private fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     val path = model.projectWorkspace
+    val owner = etaPersonalOwner(model)
     var initial by remember(path) { mutableStateOf<String?>(null) }
     var error by remember(path) { mutableStateOf<Int?>(null) }
     var saving by remember(path) { mutableStateOf(false) }
@@ -225,7 +227,7 @@ private fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBac
         }
     } else EtaProjectMemorySheet(path, loaded, saving, error, onSave = { value ->
         saving = true
-        model.saveProjectNotes(path, value) { problem ->
+        model.saveProjectNotes(path, value, owner, loaded) { problem ->
             saving = false
             error = problem
             if (problem == null) onClose()

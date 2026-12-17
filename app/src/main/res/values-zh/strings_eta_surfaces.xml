@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">启动栏中的 Eta 按钮</string>
+    <string name="eta_surface_hold">长按主屏幕时显示 Eta</string>
+    <string name="eta_surface_search">在应用搜索中询问 Eta</string>
+    <string name="eta_surface_button">悬浮按钮</string>
+    <string name="eta_surface_edge">从右侧手柄向内轻扫</string>
+    <string name="eta_surface_quick">启动栏上方的命令行</string>
+    <string name="eta_surface_side">固定 Hyprland 侧栏</string>
+    <string name="eta_surface_mono">单色面板</string>
+    <string name="eta_surface_detail">搜索在本机进行。“询问 Eta”会将搜索词复制到草稿中，请在发送前检查。</string>
+    <string name="eta_surface_ask">询问 Eta</string>
+    <string name="eta_surface_app">已选应用 · %1$s</string>
+    <string name="eta_surface_tasks">任务</string>
+    <string name="eta_surface_tools">工作区</string>
+    <string name="eta_surface_expand">完整聊天</string>
+    <string name="eta_surface_entry">消息…</string>
+    <string name="eta_surface_command">询问 Eta 或运行命令</string>
+    <string name="eta_surface_local">本地命令</string>
+    <string name="eta_surface_files">文件 · %1$d</string>
+    <string name="eta_surface_review">在完整聊天中检查</string>
+    <string name="eta_surface_context">发送前请在完整聊天中检查草稿和附件。</string>
+</resources>

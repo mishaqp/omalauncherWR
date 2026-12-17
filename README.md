@@ -40,9 +40,8 @@ has the themes, wallpapers, Android apps and the widgets that don't run commands
 
 The bar: the one input at the bottom of the home screen opens apps and asks
 coding agents. Focusing it opens the list of Linux and Android apps; typing
-narrows the list, and Enter opens the highlighted app or sends the text to the
-agent. Short queries that name an app open it, sentences go to the agent; Tab
-and the arrow keys move the highlight. Tap the agent's name to pick another
+narrows the list, and Enter opens the highlighted app. Choose the visible
+agent action to send a request. Tab and the arrow keys move the highlight. Tap the agent's name to pick another
 installed one; the choice is saved in `~/.config/omalauncher/agent`. Hold the mic to talk and release to send, or tap it to dictate
 into the field. Speech is recognized by Android (on the device when the phone
 supports it), so only text reaches Linux.
@@ -51,6 +50,80 @@ The app drawer is a widget too, `drawer.owl` in the widgets folder, so an
 agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
+
+### WR.65 · Eta Workspace
+
+Open **Eta** from the launcher bar and tap the window icon in the chat
+header. **Workspace** controls the floating button, right-edge handle,
+long-press menu, command line, search shortcut, pinned Hyprland sidebar
+and monochrome panels. **Ask Eta** copies an app or a search into a draft.
+Check it before sending. You can also add Eta to a Hyprland tile and
+move, float or resize it like any other window.
+
+Open the menu at the top left to search your history. The pencil starts
+a new chat. Choose AMOLED, Graphite or the launcher theme under
+**Settings → Appearance**. Tap a completed action group to inspect the
+tools, results and elapsed time. Swipe wide Markdown tables horizontally.
+The code block copy button copies the original code.
+
+Try **Development desktop** for a terminal, browser and OWL memory monitor.
+For a first offline test, choose a page and tap **Battery widget**. Check
+the isolated rendering and placement. Edit the proposal and preview it
+again, apply it or cancel.
+**Restore layout** is available for the latest reversible change in this session.
+Close a newly started terminal before undoing its layout. A changed
+desktop or edited file can invalidate an old plan.
+
+**Run locally** accepts `battery`, `development`, `owl app`, `oml`,
+`hyprland` and structured actions. For example, this plan creates a
+Hyprland desktop with two tiles. Page zero in a plan means the new page.
+
+```json
+[
+  {"op":"create","kind":"hyprland"},
+  {"op":"add","page":0,"kind":"terminal"},
+  {"op":"add","page":0,"kind":"eta"}
+]
+```
+
+- **Tasks** starts with two concurrent requests. Choose one to four or
+  **Unlimited** for memory-based scheduling. Writes share a lock. Android
+  can stop background work. Reopen interrupted tasks and check the last
+  action before continuing. Opening a task never submits it again.
+- **Memory and commands** stores private notes by account, desktop and
+  project. Review older WR.64 project notes before saving them under
+  an account. Clear a note and save to remove it. Save a local plan or
+  a prompt, mark it as a favorite or add a shortcut to an OML page.
+- **Access and privacy** controls native Eta tools and context sources.
+  A selected window crop or terminal excerpt goes through review before
+  attachment. Inspect it for private content before sending. External CLI
+  agents keep their own access rules.
+- Live Android and Linux windows use the existing WR services. For Android
+  guests you still need Root or Shizuku. A return request can be declined
+  by the system. Keep the guest open until the move is confirmed.
+
+See [how Eta sessions and workspace plans work](docs/ARCHITECTURE.md#eta-workspace).
+
+#### Eta Workspace on Android 17
+
+These captures show the same chat on a clean AOSP emulator. A local
+HTTP fixture supplied the example conversation. The launcher handled
+the tools, layout, OWL previews and task transitions. Linux has yet to
+be configured on this image.
+
+<p>
+  <a href="art/wr65-chat-full.png"><img src="art/wr65-chat-full.png" width="19%" alt="Full chat"></a>
+  <a href="art/wr65-chat-compact.png"><img src="art/wr65-chat-compact.png" width="19%" alt="OML bottom sheet"></a>
+  <a href="art/wr65-chat-tile.png"><img src="art/wr65-chat-tile.png" width="19%" alt="Hyprland tile"></a>
+  <a href="art/wr65-chat-floating.png"><img src="art/wr65-chat-floating.png" width="19%" alt="Floating window"></a>
+  <a href="art/wr65-chat-sidebar.png"><img src="art/wr65-chat-sidebar.png" width="19%" alt="Sidebar"></a>
+</p>
+
+- **Appearance** · [AMOLED](art/wr65-theme-amoled-chat.png) · [Graphite](art/wr65-theme-graphite-chat.png) · [Launcher](art/wr65-theme-launcher-chat.png) · [Selector](art/wr65-theme-graphite-selector.png)
+- **Chat** · [Quick entry](art/wr65-eta-quick-entry.png) · [Search](art/wr65-search-opt-in.png) · [History](art/wr65-answer-history.png) · [Actions](art/wr65-answer-steps.png) · [Tool details](art/wr65-answer-tool.png) · [Code](art/wr65-answer-kotlin.png) · [Table](art/wr65-answer-table.png)
+- **Workspace** · [Controls](art/wr65-workspace-hub.png) · [Review](art/wr65-development-review.png) · [After restart](art/wr65-development-restart.png) · [Battery widget](art/wr65-battery-home.png) · [OWL app preview](art/wr65-app-review.png) · [Running app](art/wr65-owl-app-increment.png)
+- **Tasks** · [In progress](art/wr65-answer-active.png) · [In a tile](art/wr65-active-in-tile.png) · [Status capsule](art/wr65-active-tasks-capsule.png) · [Interrupted request](art/wr65-restored-interrupted.png)
+
 
 ### WR.64 · Android system integration
 

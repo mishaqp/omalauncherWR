@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">In Warteschlange</string>
+    <string name="eta_tasks_limit">Parallele Aufgaben</string>
+    <string name="eta_tasks_unlimited">Unbegrenzt</string>
+    <string name="eta_tasks_adaptive">Eta richtet die Anzahl der Aufgaben nach dem freien Speicher. Konsolen mit Schreibzugriff laufen nacheinander.</string>
+    <string name="eta_tasks_empty">Noch keine Aufgaben für dieses Konto.</string>
+    <string name="eta_tasks_redraft">Neuer Entwurf</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Przycisk Eta na pasku programu uruchamiającego</string>
+    <string name="eta_surface_hold">Eta w menu po przytrzymaniu ekranu głównego</string>
+    <string name="eta_surface_search">Zapytaj Eta w wyszukiwarce aplikacji</string>
+    <string name="eta_surface_button">Pływający przycisk</string>
+    <string name="eta_surface_edge">Przeciągnięcie do środka z prawego uchwytu</string>
+    <string name="eta_surface_quick">Wiersz poleceń nad paskiem programu uruchamiającego</string>
+    <string name="eta_surface_side">Przypięty pasek boczny Hyprland</string>
+    <string name="eta_surface_mono">Panele monochromatyczne</string>
+    <string name="eta_surface_detail">Wyszukiwanie odbywa się lokalnie. „Zapytaj Eta” kopiuje zapytanie do szkicu. Sprawdź go przed wysłaniem.</string>
+    <string name="eta_surface_ask">Zapytaj Eta</string>
+    <string name="eta_surface_app">Wybrana aplikacja · %1$s</string>
+    <string name="eta_surface_tasks">Zadania</string>
+    <string name="eta_surface_tools">Obszar roboczy</string>
+    <string name="eta_surface_expand">Pełny czat</string>
+    <string name="eta_surface_entry">Wiadomość…</string>
+    <string name="eta_surface_command">Zapytaj Eta lub wykonaj polecenie</string>
+    <string name="eta_surface_local">Polecenia lokalne</string>
+    <string name="eta_surface_files">Pliki · %1$d</string>
+    <string name="eta_surface_review">Sprawdź na pełnym czacie</string>
+    <string name="eta_surface_context">Przed wysłaniem sprawdź szkic i załączniki na pełnym czacie.</string>
+</resources>

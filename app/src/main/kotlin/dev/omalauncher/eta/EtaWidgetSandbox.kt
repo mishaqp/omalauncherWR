@@ -23,6 +23,7 @@ import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Program
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
@@ -47,6 +48,7 @@ internal data class EtaWidgetPreview(
     val likelyEmpty: Boolean,
     val differencePercent: Int?,
     val sha: String,
+    val workspaceDraft: EtaDeskDraft? = null,
 )
 
 internal fun etaCompileWidgetDraft(source: String): Program {
@@ -76,9 +78,17 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
         }
     }
 
-    suspend fun render(source: String, reference: EtaAttachment.Image? = null): EtaWidgetPreview = withContext(Dispatchers.IO) {
+    suspend fun render(source: String, reference: EtaAttachment.Image? = null): EtaWidgetPreview =
+        withContext(Dispatchers.Default) { renderChecked(source, etaCompileWidgetDraft(source), reference) }
+
+    suspend fun workspace(source: String): EtaWidgetPreview =
+        withContext(Dispatchers.Default) {
+            val program = etaCompileWorkspaceOwl(source)
+            renderChecked(source, program, null).copy(workspaceDraft = EtaDeskDraft(program))
+        }
+
+    private suspend fun renderChecked(source: String, program: Program, reference: EtaAttachment.Image?): EtaWidgetPreview = withContext(Dispatchers.IO) {
         display.rendering.withLock {
-            val program = etaCompileWidgetDraft(source)
             val output = File.createTempFile("owl-draft-", ".png", app.cacheDir)
             try {
                 val background = capture(program, output)
@@ -129,8 +139,16 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
             linux = { false }, foreground = { true })
         try {
             instance.start(this) { true }
-            val ok = display.previews.render(spec, instance, cells, width, height, output) {
-                snapshotFlow { instance.loaded() }.first { it }
+            val ready: suspend () -> Unit = { snapshotFlow { instance.loaded() }.first { it } }
+            val ok = when (program.kind) {
+                OwlKind.App -> display.previews.renderScreen(spec, instance, width, height, output, ready)
+                OwlKind.Widget -> {
+                    val size = program.size ?: (3 to 3)
+                    val w = width * size.first.coerceIn(1, cells.first) / cells.first
+                    val h = height * size.second.coerceIn(1, cells.second) / cells.second
+                    display.previews.render(spec, instance, size, w, h, output, ready)
+                }
+                else -> display.previews.render(spec, instance, cells, width, height, output, ready)
             }
             ensureActive()
             failure?.let { error(it) }
@@ -161,6 +179,7 @@ private object DraftServices : Services {
     override suspend fun android(name: String): Value = when (name) {
         "device" -> Obj(mapOf("model" to Str("Phone"), "maker" to Str("Android"), "android" to Str("15"),
             "sdk" to Num(35.0), "soc" to Str("")))
+        "system" -> Obj(mapOf("memory" to Obj(mapOf("used" to Num(3758096384.0), "total" to Num(8589934592.0)))))
         "battery" -> Obj(mapOf("level" to Num(80.0), "charging" to bool(false), "status" to Str("on battery"),
             "temp" to Num(28.0), "voltage" to Num(4.0), "health" to Str("good"), "plugged" to Null,
             "technology" to Str("Li-ion"), "cycles" to Num(120.0)))
