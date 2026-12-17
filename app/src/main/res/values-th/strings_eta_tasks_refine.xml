@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">ทำงานอยู่</string>
+    <string name="eta_tasks_history">ประวัติ</string>
+    <string name="eta_tasks_idle">ไม่มีงานที่กำลังทำงาน</string>
+</resources>

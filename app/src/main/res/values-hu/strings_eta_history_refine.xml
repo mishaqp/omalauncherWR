@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Ma</string>
+    <string name="eta_history_yesterday">Tegnap</string>
+    <string name="eta_history_week">Elmúlt 7 nap</string>
+    <string name="eta_history_earlier">Korábban</string>
+    <string name="eta_history_drafts">Piszkozatok</string>
+    <string name="eta_history_preview">Üzenet-előnézetek megjelenítése</string>
+    <string name="eta_history_compact">Tömör előzmények</string>
+    <string name="eta_history_pin">Rögzítés</string>
+    <string name="eta_history_unpin">Rögzítés feloldása</string>
+    <string name="eta_history_rename">Beszélgetés átnevezése</string>
+    <string name="eta_history_delete">Beszélgetés törlése</string>
+</resources>

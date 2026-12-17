@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Керування завданням</string>
+    <string name="eta_opt_files">Файли й артефакти</string>
+    <string name="eta_opt_tools">Інструменти</string>
+    <string name="eta_opt_context">Контекст і пам’ять</string>
+    <string name="eta_opt_diagnostics">Діагностика</string>
+</resources>

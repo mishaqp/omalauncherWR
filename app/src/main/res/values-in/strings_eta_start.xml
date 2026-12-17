@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Tindakan cepat</string>
+    <string name="eta_start_desktop">Buat desktop</string>
+    <string name="eta_start_project">Jelajahi proyek</string>
+    <string name="eta_start_project_prompt">Tinjau struktur proyek ini dan jelaskan langkah awalnya. Jangan edit berkas.</string>
+    <string name="eta_start_widget">Buat widget OWL</string>
+</resources>

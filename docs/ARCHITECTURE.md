@@ -325,6 +325,17 @@ Linux configuration files remain independent.
 
 ## Eta Workspace
 
+The full chat and embedded sessions share the current message anchor.
+A width or scroll-direction change restores the message without reusing
+a pixel offset from a different layout. User-chosen names live in the
+existing encrypted index. Older summaries still load. The history drawer
+groups saved messages by the modification time of the corresponding
+revision in the local time zone. Unknown timestamps get a separate group.
+
+The launcher keeps the idle Eta overlay out of composition when optional
+entry points are disabled and no review or sheet is open. An active task
+can use spare title space in Hyprland or vacant grid space in OML.
+
 `EtaTasks` selects the existing account-bound `EtaChatModel` from
 `EtaChatSessions`. The launcher sheet, tile and activity attach separate
 visibility tokens. Opening a surface only reads the session. A submission

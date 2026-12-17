@@ -6,22 +6,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -38,13 +33,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.omalauncher.R
 
 @Composable
@@ -141,22 +132,11 @@ internal fun EtaReasoningEffort?.label(): Int = when (this) {
 
 @Composable
 private fun EtaOptionSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    val back = stringResource(R.string.eta_chat_back)
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            Box(Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = back, onClick = onClose))
-            val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
-            Column(
-                Modifier.align(Alignment.BottomCenter).widthIn(max = 540.dp).fillMaxWidth().heightIn(max = maxHeight * .96f)
-                    .padding(horizontal = 8.dp, vertical = 4.dp).clip(shape).background(etaUi.raised)
-                    .semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                Box(Modifier.align(Alignment.CenterHorizontally).size(28.dp, 3.dp).background(etaUi.outline, CircleShape))
-                EtaText(title, Modifier.padding(bottom = 2.dp).semantics { heading() }, size = 21, strong = true)
-                content()
-            }
-        }
+    EtaMobileSheet(title, onClose) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) { content() }
     }
 }
 
@@ -171,9 +151,9 @@ private fun EtaOptionRow(
     onClick: () -> Unit,
 ) {
     val colors = etaUi
-    val shape = RoundedCornerShape(13.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(shape)
-        .background(if (selected) colors.accentSoft else colors.raised)
+    val shape = EtaShapes.row
+    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(shape)
+        .background(if (selected) colors.raised else colors.surface)
         .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {

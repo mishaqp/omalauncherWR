@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Aktif</string>
+    <string name="eta_tasks_history">Riwayat</string>
+    <string name="eta_tasks_idle">Tidak ada tugas aktif</string>
+</resources>

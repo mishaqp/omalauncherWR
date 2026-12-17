@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Feladatkezelés</string>
+    <string name="eta_opt_files">Fájlok és eredmények</string>
+    <string name="eta_opt_tools">Eszközök</string>
+    <string name="eta_opt_context">Kontextus és memória</string>
+    <string name="eta_opt_diagnostics">Diagnosztika</string>
+</resources>

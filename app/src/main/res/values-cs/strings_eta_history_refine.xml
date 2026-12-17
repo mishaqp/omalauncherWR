@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Dnes</string>
+    <string name="eta_history_yesterday">Včera</string>
+    <string name="eta_history_week">Posledních 7 dní</string>
+    <string name="eta_history_earlier">Dříve</string>
+    <string name="eta_history_drafts">Koncepty</string>
+    <string name="eta_history_preview">Zobrazovat náhledy zpráv</string>
+    <string name="eta_history_compact">Kompaktní historie</string>
+    <string name="eta_history_pin">Připnout</string>
+    <string name="eta_history_unpin">Odepnout</string>
+    <string name="eta_history_rename">Přejmenovat chat</string>
+    <string name="eta_history_delete">Smazat chat</string>
+</resources>

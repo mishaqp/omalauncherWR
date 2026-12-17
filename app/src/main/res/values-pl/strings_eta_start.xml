@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Szybkie działania</string>
+    <string name="eta_start_desktop">Utwórz pulpit</string>
+    <string name="eta_start_project">Przejrzyj projekt</string>
+    <string name="eta_start_project_prompt">Przejrzyj strukturę bieżącego projektu i wyjaśnij, od czego zacząć. Nie zmieniaj plików.</string>
+    <string name="eta_start_widget">Utwórz widżet OWL</string>
+</resources>

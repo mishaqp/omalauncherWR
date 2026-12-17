@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Thao tác nhanh</string>
+    <string name="eta_start_desktop">Tạo màn hình làm việc</string>
+    <string name="eta_start_project">Khám phá dự án</string>
+    <string name="eta_start_project_prompt">Xem cấu trúc dự án hiện tại và giải thích nên bắt đầu từ đâu. Không chỉnh sửa tệp.</string>
+    <string name="eta_start_widget">Tạo một tiện ích OWL</string>
+</resources>

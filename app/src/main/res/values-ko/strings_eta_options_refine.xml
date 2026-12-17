@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">작업 관리</string>
+    <string name="eta_opt_files">파일 및 결과물</string>
+    <string name="eta_opt_tools">도구</string>
+    <string name="eta_opt_context">컨텍스트 및 메모리</string>
+    <string name="eta_opt_diagnostics">진단</string>
+</resources>

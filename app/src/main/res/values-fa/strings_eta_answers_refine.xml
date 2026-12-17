@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_view_changes">تغییرات</string>
+    <string name="eta_elapsed_ms">%1$d میلی‌ثانیه</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">%1$d اقدام انجام شد</item>
+        <item quantity="other">%1$d اقدام انجام شد</item>
+    </plurals>
+</resources>

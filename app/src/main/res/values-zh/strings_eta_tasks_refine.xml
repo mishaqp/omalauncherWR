@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">进行中</string>
+    <string name="eta_tasks_history">历史记录</string>
+    <string name="eta_tasks_idle">没有正在进行的任务</string>
+</resources>

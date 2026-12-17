@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -27,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 
-internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics }
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics, Personal, Access, Workspace, Tasks, Request }
 
 internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
     key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.conversationKey
@@ -66,13 +69,22 @@ internal fun EtaChatWorkPanels(
     when (panel) {
         EtaWorkPanel.Actions -> EtaMobileSheet(stringResource(R.string.eta_chat_actions), onClose = close) {
             LazyColumn(
-                Modifier.fillMaxWidth().weight(1f, fill = false),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().weight(1f, fill = false).testTag("eta_action_list"),
+                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 12.dp),
             ) {
+                item { EtaOptionHeading(R.string.eta_opt_task, first = true) }
                 if (model.hasInterruptedRun && !model.running) item {
-                    EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search) { onPanel(EtaWorkPanel.Recovery) }
+                    EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search, prominent = true) { onPanel(EtaWorkPanel.Recovery) }
                 }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_ws_tasks), EtaIcon.Clock) { onPanel(EtaWorkPanel.Tasks) }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_handoff_title), EtaIcon.Chat, enabled = model.hasChatContext) {
+                        onPanel(EtaWorkPanel.Handoff)
+                    }
+                }
+                item { EtaOptionHeading(R.string.eta_opt_files) }
                 item {
                     EtaActionRow(stringResource(R.string.eta_artifacts_title), EtaIcon.File) { onPanel(EtaWorkPanel.Materials) }
                 }
@@ -82,20 +94,23 @@ internal fun EtaChatWorkPanels(
                     }
                 }
                 if (model.activeConversationId != null) item {
-                    EtaActionRow(stringResource(R.string.eta_project_history_title), EtaIcon.File, enabled = model.canChooseOptions) {
+                    EtaActionRow(stringResource(R.string.eta_project_history_title), EtaIcon.Clock, enabled = model.canChooseOptions) {
                         onPanel(EtaWorkPanel.Undo)
                     }
                 }
+                item { EtaOptionHeading(R.string.eta_opt_tools) }
                 item {
-                    EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { onPanel(EtaWorkPanel.Diagnostics) }
+                    EtaActionRow(stringResource(R.string.eta_ws_title), EtaIcon.Workspace) { onPanel(EtaWorkPanel.Workspace) }
                 }
                 item {
-                    EtaActionRow(stringResource(R.string.eta_handoff_title), EtaIcon.Chat, enabled = model.hasChatContext) {
-                        onPanel(EtaWorkPanel.Handoff)
-                    }
+                    EtaActionRow(stringResource(R.string.eta_ws_privacy), EtaIcon.Check) { onPanel(EtaWorkPanel.Access) }
+                }
+                item { EtaOptionHeading(R.string.eta_opt_context) }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_personal_title), EtaIcon.Star) { onPanel(EtaWorkPanel.Personal) }
                 }
                 item {
-                    EtaActionRow(stringResource(R.string.eta_project_memory), EtaIcon.Star, detail = model.projectWorkspace) {
+                    EtaActionRow(stringResource(R.string.eta_project_memory), EtaIcon.Terminal, detail = model.projectWorkspace) {
                         onPanel(EtaWorkPanel.Memory)
                     }
                 }
@@ -106,6 +121,26 @@ internal fun EtaChatWorkPanels(
                         onPanel(EtaWorkPanel.Compact)
                     }
                 }
+                item { EtaOptionHeading(R.string.eta_opt_diagnostics) }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_request_preview), EtaIcon.Search, enabled = !model.loading) { onPanel(EtaWorkPanel.Request) }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { onPanel(EtaWorkPanel.Diagnostics) }
+                }
+            }
+        }
+        EtaWorkPanel.Tasks -> EtaTaskManager(model.runtime, close)
+        EtaWorkPanel.Workspace -> EtaWorkspaceSheet(model, close)
+        EtaWorkPanel.Request -> EtaRequestPreview(model, back)
+        EtaWorkPanel.Personal -> EtaPersonalSheet(model.runtime, model, close, { text ->
+            close()
+            model.tools.desk.local(text)
+        })
+        EtaWorkPanel.Access -> EtaMobileSheet(stringResource(R.string.eta_ws_privacy), close, secure = true) {
+            Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EtaPrivacySettings(model.runtime, model)
             }
         }
         EtaWorkPanel.Materials -> EtaArtifactShelf(

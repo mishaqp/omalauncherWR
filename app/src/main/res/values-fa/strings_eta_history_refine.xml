@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">امروز</string>
+    <string name="eta_history_yesterday">دیروز</string>
+    <string name="eta_history_week">۷ روز گذشته</string>
+    <string name="eta_history_earlier">قدیمی‌تر</string>
+    <string name="eta_history_drafts">پیش‌نویس‌ها</string>
+    <string name="eta_history_preview">نمایش پیش‌نمایش پیام‌ها</string>
+    <string name="eta_history_compact">تاریخچهٔ فشرده</string>
+    <string name="eta_history_pin">سنجاق کردن</string>
+    <string name="eta_history_unpin">برداشتن سنجاق</string>
+    <string name="eta_history_rename">تغییر نام گفتگو</string>
+    <string name="eta_history_delete">حذف گفتگو</string>
+</resources>

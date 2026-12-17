@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Быстрые действия</string>
+    <string name="eta_start_desktop">Создать рабочий стол</string>
+    <string name="eta_start_project">Изучить проект</string>
+    <string name="eta_start_project_prompt">Изучи структуру текущего проекта и объясни, с чего начать. Не меняй файлы.</string>
+    <string name="eta_start_widget">Создать OWL-виджет</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_view_changes">Thay đổi</string>
+    <string name="eta_elapsed_ms">%1$d ms</string>
+    <plurals name="eta_steps_done">
+        <item quantity="other">Đã hoàn thành %1$d thao tác</item>
+    </plurals>
+</resources>

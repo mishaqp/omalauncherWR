@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Attive</string>
+    <string name="eta_tasks_history">Cronologia</string>
+    <string name="eta_tasks_idle">Nessuna attività in corso</string>
+</resources>

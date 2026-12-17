@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">오늘</string>
+    <string name="eta_history_yesterday">어제</string>
+    <string name="eta_history_week">지난 7일</string>
+    <string name="eta_history_earlier">이전</string>
+    <string name="eta_history_drafts">임시 저장</string>
+    <string name="eta_history_preview">메시지 미리보기 표시</string>
+    <string name="eta_history_compact">간결한 기록</string>
+    <string name="eta_history_pin">고정</string>
+    <string name="eta_history_unpin">고정 해제</string>
+    <string name="eta_history_rename">채팅 이름 변경</string>
+    <string name="eta_history_delete">채팅 삭제</string>
+</resources>

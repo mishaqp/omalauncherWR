@@ -1,11 +1,16 @@
 package dev.omalauncher.eta
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -107,6 +112,13 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
     val byFile = remember(entries) { entries?.groupBy { it.name } }
     val choice = selected
     val versions = file?.let { byFile?.get(it) }
+    var changes by remember(choice?.token) { mutableStateOf(false) }
+    val diff by produceState<List<EtaChangeRow>?>(null, changes, choice?.token) {
+        value = null
+        if (changes && choice != null) {
+            value = withContext(Dispatchers.Default) { etaChangeRows(choice.before, choice.after) }
+        }
+    }
     val request = choice?.let { edit ->
         model.messages.firstOrNull {
             it.role == "user" && it.requestId == edit.requestId && !it.recoveryContinuation && !it.liveClarification
@@ -119,7 +131,7 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
     EtaMobileSheet(stringResource(R.string.eta_project_history_title), secure = true,
         onClose = { if (!busy) onClose() }, onBack = ::back,
     ) {
-        key(file, choice?.token, choice?.selectAfter, confirming) {
+        key(file, choice?.token, choice?.selectAfter, confirming, changes) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,7 +173,11 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
                         item {
                             val number = versions.size - versions.indexOfFirst { it.token == choice.token }
                             val label = stringResource(R.string.eta_project_history_version, number)
-                            val side = stringResource(if (choice.selectAfter) R.string.eta_chat_capture_after else R.string.eta_chat_capture_before)
+                            val side = stringResource(when {
+                                changes -> R.string.eta_view_changes
+                                choice.selectAfter -> R.string.eta_chat_capture_after
+                                else -> R.string.eta_chat_capture_before
+                            })
                             EtaText("$label · ${choice.timestamp()} · $side", size = 13, color = etaUi.secondary)
                         }
                         if (request != null) item { EtaText(request, size = 14, color = etaUi.secondary, maxLines = 4) }
@@ -181,25 +197,51 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
                         } else {
                             item {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    EtaPill(stringResource(R.string.eta_chat_capture_before), selected = !choice.selectAfter,
-                                        modifier = Modifier.weight(1f)) { selected = choice.copy(selectAfter = false) }
-                                    EtaPill(stringResource(R.string.eta_chat_capture_after), selected = choice.selectAfter,
-                                        modifier = Modifier.weight(1f)) { selected = choice.copy(selectAfter = true) }
+                                    EtaPill(stringResource(R.string.eta_chat_capture_before), selected = !changes && !choice.selectAfter,
+                                        modifier = Modifier.weight(1f)) { changes = false; selected = choice.copy(selectAfter = false) }
+                                    EtaPill(stringResource(R.string.eta_chat_capture_after), selected = !changes && choice.selectAfter,
+                                        modifier = Modifier.weight(1f)) { changes = false; selected = choice.copy(selectAfter = true) }
                                 }
                             }
                             item {
-                                when {
-                                    choice.available -> EtaPill(stringResource(choice.actionLabel()), primary = true,
-                                        enabled = model.canChooseOptions, modifier = Modifier.fillMaxWidth()) { confirming = true }
-                                    choice.current -> EtaText(stringResource(R.string.eta_project_history_current), color = etaUi.success)
-                                    else -> EtaText(stringResource(if (choice.mismatch == EtaHistoryMismatch.Disconnected)
-                                        R.string.eta_project_history_gap else R.string.eta_undo_conflict), color = etaUi.danger)
-                                }
+                                EtaPill(stringResource(R.string.eta_view_changes), selected = changes,
+                                    modifier = Modifier.fillMaxWidth()) { changes = !changes }
                             }
-                            if (choice.selectedSource == null) item { EtaText(stringResource(R.string.eta_project_history_missing)) }
-                            items(chunks) { text ->
-                                BasicText(text, style = TextStyle(fontFamily = FontFamily.Monospace, color = etaUi.text,
-                                    fontSize = 13.sp, lineHeight = 18.sp))
+                            if (changes) {
+                                if (diff == null) item { EtaText(stringResource(R.string.settings_checking)) }
+                                items(diff.orEmpty()) { row ->
+                                    val ink = when (row.edit) {
+                                        EtaLineEdit.Added -> etaUi.success
+                                        EtaLineEdit.Removed -> etaUi.danger
+                                        EtaLineEdit.Same, EtaLineEdit.Gap -> etaUi.secondary
+                                    }
+                                    val prefix = when (row.edit) {
+                                        EtaLineEdit.Added -> "+ "
+                                        EtaLineEdit.Removed -> "− "
+                                        else -> "  "
+                                    }
+                                    val surface = if (row.edit == EtaLineEdit.Added || row.edit == EtaLineEdit.Removed)
+                                        ink.copy(alpha = .09f) else etaUi.background
+                                    BasicText(prefix + row.text, Modifier.fillMaxWidth().background(surface)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        style = TextStyle(fontFamily = FontFamily.Monospace, color = ink,
+                                            fontSize = 13.sp, lineHeight = 18.sp))
+                                }
+                            } else {
+                                item {
+                                    when {
+                                        choice.available -> EtaPill(stringResource(choice.actionLabel()), primary = true,
+                                            enabled = model.canChooseOptions, modifier = Modifier.fillMaxWidth()) { confirming = true }
+                                        choice.current -> EtaText(stringResource(R.string.eta_project_history_current), color = etaUi.success)
+                                        else -> EtaText(stringResource(if (choice.mismatch == EtaHistoryMismatch.Disconnected)
+                                            R.string.eta_project_history_gap else R.string.eta_undo_conflict), color = etaUi.danger)
+                                    }
+                                }
+                                if (choice.selectedSource == null) item { EtaText(stringResource(R.string.eta_project_history_missing)) }
+                                items(chunks) { text ->
+                                    BasicText(text, style = TextStyle(fontFamily = FontFamily.Monospace, color = etaUi.text,
+                                        fontSize = 13.sp, lineHeight = 18.sp))
+                                }
                             }
                         }
                     }

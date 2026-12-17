@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Quản lý tác vụ</string>
+    <string name="eta_opt_files">Tệp và sản phẩm</string>
+    <string name="eta_opt_tools">Công cụ</string>
+    <string name="eta_opt_context">Ngữ cảnh và bộ nhớ</string>
+    <string name="eta_opt_diagnostics">Chẩn đoán</string>
+</resources>

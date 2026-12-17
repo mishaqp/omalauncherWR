@@ -51,6 +51,23 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.65.1 · Eta UI Refinement
+
+Open a new chat for **Quick actions**. The chevron remembers whether
+you want them shown. Creating a desktop opens a local preview. The OWL
+and project prompts fill the editor so you can review them before sending.
+
+- Long-press a chat to pin, rename or delete it. In the history menu,
+  choose compact rows or hide message previews. Conversation titles are
+  shortened on the device. Renaming a chat never sends a request.
+- Open **Tasks** from the chat menu to see active work and history.
+  The settings button changes how many tasks can run at once.
+- Expand a step to inspect the available command, result and elapsed time.
+  Copy a reply or reopen an eligible text request as a draft. In OWL
+  file history, compare saved versions before restoring a change.
+
+[Compare WR.65 and WR.65.1 on Android 17](docs/WR65-1.md)
+
 ### WR.65 · Eta Workspace
 
 Open **Eta** from the launcher bar and tap the window icon in the chat

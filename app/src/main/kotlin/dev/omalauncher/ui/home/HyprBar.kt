@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.eta.EtaTaskCapsule
+import dev.omalauncher.eta.EtaTaskSlot
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.widgets.BarModule
@@ -91,20 +93,32 @@ internal fun WindowBar(
                 when (module) {
                     BarModule.Menu -> {
                         val width = 40.dp + extra.coerceAtLeast(0.dp)
-                        val title = width >= (42f + scale * 70f).dp
-                        Row(
-                            Modifier.width(width).fillMaxHeight().testTag("window_bar_menu")
-                                .semantics { contentDescription = menu }.combinedClickable(role = Role.Button, onClick = more)
-                                .padding(horizontal = if (title) 9.dp else 0.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, if (title) Alignment.Start else Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            WindowGlyph(WindowIcon.Grid, ink.accent, Modifier.size(19.dp))
-                            if (title) BasicText(
-                                stringResource(R.string.hyprland_title),
-                                style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 14.sp),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
+                        val plainMenu: @Composable () -> Unit = {
+                            val title = width >= (42f + scale * 70f).dp
+                            Row(
+                                Modifier.width(width).fillMaxHeight().testTag("window_bar_menu")
+                                    .semantics { contentDescription = menu }.combinedClickable(role = Role.Button, onClick = more)
+                                    .padding(horizontal = if (title) 9.dp else 0.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, if (title) Alignment.Start else Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                WindowGlyph(WindowIcon.Grid, ink.accent, Modifier.size(19.dp))
+                                if (title) BasicText(
+                                    stringResource(R.string.hyprland_title),
+                                    style = TextStyle(fontFamily = FontFamily.Monospace, color = ink.text, fontSize = 14.sp),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (extra < 94.dp || scene.id != runtime.widgets.hyprLayout(state.currentPage)?.id) plainMenu()
+                        else EtaTaskSlot(empty = plainMenu) {
+                            Row(Modifier.width(width).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(40.dp).testTag("window_bar_menu").semantics { contentDescription = menu }
+                                    .combinedClickable(role = Role.Button, onClick = more), contentAlignment = Alignment.Center) {
+                                    WindowGlyph(WindowIcon.Grid, ink.accent, Modifier.size(19.dp))
+                                }
+                                EtaTaskCapsule(Modifier.etaHiddenInCaptures())
+                            }
                         }
                     }
                     BarModule.Workspaces -> if (slots > 0) {

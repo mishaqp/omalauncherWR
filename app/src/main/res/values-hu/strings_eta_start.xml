@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Gyorsműveletek</string>
+    <string name="eta_start_desktop">Asztal létrehozása</string>
+    <string name="eta_start_project">Projekt áttekintése</string>
+    <string name="eta_start_project_prompt">Nézd át az aktuális projekt szerkezetét, és magyarázd el, hol kezdjem. Ne módosíts fájlokat.</string>
+    <string name="eta_start_widget">Készíts egy OWL-widgetet</string>
+</resources>

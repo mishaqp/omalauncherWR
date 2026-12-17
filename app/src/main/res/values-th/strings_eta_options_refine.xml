@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">จัดการงาน</string>
+    <string name="eta_opt_files">ไฟล์และผลงาน</string>
+    <string name="eta_opt_tools">เครื่องมือ</string>
+    <string name="eta_opt_context">บริบทและความจำ</string>
+    <string name="eta_opt_diagnostics">การวินิจฉัย</string>
+</resources>

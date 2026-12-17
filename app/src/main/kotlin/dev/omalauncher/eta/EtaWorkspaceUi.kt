@@ -1,6 +1,12 @@
 package dev.omalauncher.eta
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
@@ -34,10 +40,8 @@ private fun WorkspaceList(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Entry(tag: String, title: Int, icon: EtaIcon, detail: Int? = null, enabled: Boolean = true, click: () -> Unit) {
-    val colors = etaUi
-    EtaPill(stringResource(title), enabled = enabled, icon = icon,
-        modifier = Modifier.fillMaxWidth().testTag("eta_workspace_$tag"), onClick = click)
-    if (detail != null) EtaText(stringResource(detail), size = 12, color = colors.secondary)
+    EtaActionRow(stringResource(title), icon, detail?.let { stringResource(it) }, enabled = enabled,
+        modifier = Modifier.testTag("eta_workspace_$tag"), onClick = click)
 }
 
 @Composable
@@ -59,23 +63,24 @@ internal fun EtaWorkspaceSheet(model: EtaChatModel, close: () -> Unit) {
         }
         else -> EtaMobileSheet(stringResource(R.string.eta_ws_title), close, secure = command.isNotEmpty()) {
             Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                .padding(horizontal = 15.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 EtaWorkspaceResult(model)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaPill(stringResource(R.string.eta_ws_tasks), icon = EtaIcon.Clock,
-                        modifier = Modifier.weight(1f).testTag("eta_workspace_tasks")) { section = 1 }
-                    EtaPill(stringResource(R.string.eta_ws_personal), icon = EtaIcon.Star,
-                        modifier = Modifier.weight(1.7f).testTag("eta_workspace_personal")) { section = 2 }
+                Column(Modifier.fillMaxWidth()) {
+                    Entry("tasks", R.string.eta_ws_tasks, EtaIcon.Clock) { section = 1 }
+                    Entry("personal", R.string.eta_ws_personal, EtaIcon.Star) { section = 2 }
                 }
-                EtaText(stringResource(R.string.eta_ws_local), size = 14, strong = true)
+                EtaText(stringResource(R.string.eta_ws_local), Modifier.padding(start = 9.dp, top = 5.dp),
+                    size = 13, color = etaUi.secondary, strong = true)
                 EtaField(command, { command = it.take(96000) }, stringResource(R.string.eta_ws_hint),
-                    Modifier.fillMaxWidth().testTag("eta_workspace_input"), multiline = true)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaPill(stringResource(R.string.eta_ws_run), primary = true, enabled = !desk.busy && command.isNotBlank(),
-                        modifier = Modifier.testTag("eta_workspace_run")) { run(command) }
-                    if (command.isNotBlank()) EtaPill(stringResource(R.string.eta_ws_save)) { section = 2 }
+                    Modifier.fillMaxWidth().testTag("eta_workspace_input"), multiline = true, icon = EtaIcon.Terminal)
+                AnimatedVisibility(command.isNotBlank()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EtaPill(stringResource(R.string.eta_ws_run), primary = true, enabled = !desk.busy && command.isNotBlank(),
+                            modifier = Modifier.testTag("eta_workspace_run")) { run(command) }
+                        EtaPill(stringResource(R.string.eta_ws_save)) { section = 2 }
+                    }
                 }
-                Entry("development", R.string.eta_ws_development, EtaIcon.Terminal, R.string.eta_ws_dev_detail, !desk.busy) { run("development") }
+                Entry("development", R.string.eta_ws_development, EtaIcon.Workspace, R.string.eta_ws_dev_detail, !desk.busy) { run("development") }
                 val pages = runtime.widgets.pages.filter { it > 0 }
                 var selected by rememberSaveable { mutableIntStateOf(runtime.widgets.activePage) }
                 val page = selected.takeIf { it in pages } ?: pages.firstOrNull()
@@ -86,6 +91,7 @@ internal fun EtaWorkspaceSheet(model: EtaChatModel, close: () -> Unit) {
                     run(JSONObject().put("op", "battery").put("page", page).toString())
                 }
                 Entry("app", R.string.eta_ws_app, EtaIcon.Plus, enabled = !desk.busy) { run("owl app") }
+                Spacer(Modifier.fillMaxWidth().height(.7.dp).background(etaUi.outline))
                 Entry("privacy", R.string.eta_ws_privacy, EtaIcon.Settings) { section = 3 }
                 EtaSurfaceSettings(runtime)
             }
@@ -120,7 +126,7 @@ internal fun EtaWorkspaceApproval(model: EtaChatModel) {
         LaunchedEffect(review) { review.approval.complete(false) }
         return
     }
-val cancel: () -> Unit = { review.approval.complete(false) }
+    val cancel: () -> Unit = { review.approval.complete(false) }
     key(review) {
         val scope = rememberCoroutineScope()
         var editing by remember { mutableStateOf(false) }
@@ -158,12 +164,21 @@ val cancel: () -> Unit = { review.approval.complete(false) }
                         }
                         EtaText(stringResource(R.string.eta_ws_isolated), size = 13, color = etaUi.secondary)
                         var show by remember { mutableStateOf(false) }
-                        EtaPill(stringResource(R.string.eta_ws_source), selected = show) { show = !show }
-                        if (show) EtaText(file.source, size = 12)
+                        EtaPill(stringResource(R.string.eta_ws_source), selected = show,
+                            icon = if (show) EtaIcon.Expand else EtaIcon.Chevron) { show = !show }
+                        if (show) {
+                            SelectionContainer {
+                                BasicText(file.source, Modifier.fillMaxWidth().clip(EtaShapes.row).background(etaUi.background)
+                                    .horizontalScroll(rememberScrollState()).padding(12.dp),
+                                    style = TextStyle(color = etaUi.text, fontSize = 12.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace))
+                            }
+                        }
                     }
                     val details = if (review.development) review.actions.getJSONObject(1).getString("url")
                         else etaDeskSummary(review.request)
-                    EtaText(if (review.development) etaDeskReviewField(details) else details, size = 13, color = etaUi.secondary)
+                    if (details.isNotBlank() && (file == null || details != stringResource(R.string.eta_ws_source))) {
+                        EtaText(if (review.development) etaDeskReviewField(details) else details, size = 13, color = etaUi.secondary)
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -210,7 +225,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
         val grid = page.optJSONArray("grid")
         if (windows != null || grid != null) {
             BoxWithConstraints(Modifier.fillMaxWidth().height(if (sample == null) 158.dp else 228.dp)
-                .clip(RoundedCornerShape(13.dp)).background(etaUi.background).padding(4.dp)) {
+                .clip(EtaShapes.row).background(etaUi.background).border(.7.dp, etaUi.outline, EtaShapes.row).padding(4.dp)) {
                 val groups = if (windows != null) listOf(windows)
                     else listOfNotNull(page.optJSONArray("icons"), page.optJSONArray("folders"), page.optJSONArray("widgets"))
                 for (group in groups) for (j in 0 until group.length()) {
@@ -227,7 +242,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
                     val stroke = if (item.optBoolean("active")) etaUi.text else etaUi.outline
                     Box(Modifier.absoluteOffset(maxWidth * unit("x"), maxHeight * unit("y"))
                         .size(w, h).padding(2.dp).clip(shape).background(etaUi.background)
-                        .border(1.dp, stroke, shape).padding(5.dp), contentAlignment = Alignment.Center) {
+                        .border(.75.dp, stroke, shape).padding(7.dp), contentAlignment = Alignment.Center) {
                         if (windows == null || w < 90.dp || h < 54.dp) {
                             EtaText(name, size = 11, maxLines = 1)
                         } else {
@@ -242,6 +257,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
                                     EtaMark(icon, etaUi.secondary, Modifier.size(14.dp))
                                     EtaText(name, size = 12, maxLines = 1, strong = true)
                                 }
+                                Spacer(Modifier.fillMaxWidth().height(.6.dp).background(etaUi.outline))
                                 if (sample != null && kind == "owl") {
                                     Image(sample, name, Modifier.fillMaxWidth().weight(1f))
                                 } else {

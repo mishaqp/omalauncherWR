@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Đang chạy</string>
+    <string name="eta_tasks_history">Lịch sử</string>
+    <string name="eta_tasks_idle">Không có tác vụ đang chạy</string>
+</resources>

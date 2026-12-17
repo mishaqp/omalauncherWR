@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Швидкі дії</string>
+    <string name="eta_start_desktop">Створити стільницю</string>
+    <string name="eta_start_project">Дослідити проєкт</string>
+    <string name="eta_start_project_prompt">Досліди структуру поточного проєкту й поясни, з чого почати. Не змінюй файли.</string>
+    <string name="eta_start_widget">Створи OWL-віджет</string>
+</resources>

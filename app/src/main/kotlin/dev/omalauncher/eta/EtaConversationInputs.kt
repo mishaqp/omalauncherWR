@@ -34,12 +34,24 @@ internal fun etaConsumeSentDraft(sent: EtaDraft, next: EtaDraft): EtaDraft =
         quote = next.quote.takeUnless { it == sent.quote },
     )
 
-internal fun etaApplyToolUpdate(cards: List<EtaToolCard>, update: EtaToolCard): List<EtaToolCard> {
+internal fun EtaToolCard.elapsedAt(now: Long?): Long? = durationMs ?: startedAt?.let { start ->
+    now?.takeIf { it >= start }?.minus(start)
+}
+
+internal fun etaApplyToolUpdate(cards: List<EtaToolCard>, update: EtaToolCard, now: Long? = null): List<EtaToolCard> {
     val index = if (update.toolId != null) cards.indexOfFirst { it.toolId == update.toolId }
         else if (update.status == EtaToolStatus.Running) -1
         else cards.indexOfFirst { it.toolId == null && it.name == update.name && it.status == EtaToolStatus.Running }
-    if (index < 0) return (cards + update).takeLast(32)
+    val running = update.status == EtaToolStatus.Running
+    if (index < 0) return (cards + if (running) update.copy(startedAt = update.startedAt ?: now) else update)
+        .takeLast(ETA_RUN_JOURNAL_CARD_LIMIT)
     val previous = cards[index]
     if (previous.status != EtaToolStatus.Running && update.status == EtaToolStatus.Running) return cards
-    return cards.toMutableList().apply { set(index, update.copy(text = update.text ?: previous.text, category = update.category ?: previous.category)) }
+    return cards.toMutableList().apply {
+        set(index, update.copy(
+            text = update.text ?: previous.text, category = update.category ?: previous.category,
+            startedAt = if (running) previous.startedAt ?: update.startedAt else null,
+            durationMs = if (running) null else previous.elapsedAt(now) ?: update.durationMs,
+        ))
+    }
 }

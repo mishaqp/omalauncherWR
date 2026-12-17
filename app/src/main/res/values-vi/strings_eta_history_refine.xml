@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Hôm nay</string>
+    <string name="eta_history_yesterday">Hôm qua</string>
+    <string name="eta_history_week">7 ngày qua</string>
+    <string name="eta_history_earlier">Trước đó</string>
+    <string name="eta_history_drafts">Bản nháp</string>
+    <string name="eta_history_preview">Hiển thị bản xem trước tin nhắn</string>
+    <string name="eta_history_compact">Lịch sử thu gọn</string>
+    <string name="eta_history_pin">Ghim</string>
+    <string name="eta_history_unpin">Bỏ ghim</string>
+    <string name="eta_history_rename">Đổi tên cuộc trò chuyện</string>
+    <string name="eta_history_delete">Xóa cuộc trò chuyện</string>
+</resources>

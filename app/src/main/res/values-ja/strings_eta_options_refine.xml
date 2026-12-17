@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">タスク管理</string>
+    <string name="eta_opt_files">ファイルと成果物</string>
+    <string name="eta_opt_tools">ツール</string>
+    <string name="eta_opt_context">コンテキストとメモリ</string>
+    <string name="eta_opt_diagnostics">診断</string>
+</resources>

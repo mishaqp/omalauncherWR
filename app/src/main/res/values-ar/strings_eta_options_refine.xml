@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">إدارة المهام</string>
+    <string name="eta_opt_files">الملفات والمخرجات</string>
+    <string name="eta_opt_tools">الأدوات</string>
+    <string name="eta_opt_context">السياق والذاكرة</string>
+    <string name="eta_opt_diagnostics">التشخيص</string>
+</resources>

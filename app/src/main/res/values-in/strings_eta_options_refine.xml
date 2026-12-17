@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Pengelolaan tugas</string>
+    <string name="eta_opt_files">File dan artefak</string>
+    <string name="eta_opt_tools">Alat</string>
+    <string name="eta_opt_context">Konteks dan memori</string>
+    <string name="eta_opt_diagnostics">Diagnostik</string>
+</resources>

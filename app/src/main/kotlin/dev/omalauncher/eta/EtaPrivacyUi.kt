@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -62,12 +62,12 @@ private fun Option(
 ) {
     val ink = if (enabled) etaUi.text else etaUi.secondary
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("eta_privacy_$tag")
-        .background(if (selected == true) etaUi.accentSoft else etaUi.raised, RoundedCornerShape(10.dp))
+        .clip(EtaShapes.row).background(if (selected == true) etaUi.raised else etaUi.surface)
         .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             EtaText(text, color = ink, size = 14)
-            if (detail != null) EtaText(detail, color = etaUi.secondary, size = 12)
+            if (detail != null) EtaText(detail, color = etaUi.secondary, size = 13)
         }
         when (selected) {
             null -> EtaMark(EtaIcon.Chevron, ink, Modifier.size(15.dp))

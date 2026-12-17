@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">مدیریت کارها</string>
+    <string name="eta_opt_files">فایل‌ها و خروجی‌ها</string>
+    <string name="eta_opt_tools">ابزارها</string>
+    <string name="eta_opt_context">زمینه و حافظه</string>
+    <string name="eta_opt_diagnostics">عیب‌یابی</string>
+</resources>

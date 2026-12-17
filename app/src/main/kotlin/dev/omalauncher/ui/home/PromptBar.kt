@@ -369,6 +369,7 @@ internal fun PromptBar(
                         Modifier.clickable { submit(explicit = true) }.padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
                 }
+                if (!panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) EtaPromptCapsule()
                 MicButton(
                     listening = listening,
                     voice = opensVoice,

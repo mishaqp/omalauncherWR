@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">اقدام‌های سریع</string>
+    <string name="eta_start_desktop">ایجاد میزکار</string>
+    <string name="eta_start_project">بررسی پروژه</string>
+    <string name="eta_start_project_prompt">ساختار پروژه فعلی را بررسی کن و توضیح بده از کجا شروع کنم. فایلی را تغییر نده.</string>
+    <string name="eta_start_widget">یک ابزارک OWL بساز</string>
+</resources>

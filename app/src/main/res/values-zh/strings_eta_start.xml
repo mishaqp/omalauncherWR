@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">快捷操作</string>
+    <string name="eta_start_desktop">创建桌面</string>
+    <string name="eta_start_project">探索项目</string>
+    <string name="eta_start_project_prompt">查看当前项目的结构并说明从哪里开始。不要修改文件。</string>
+    <string name="eta_start_widget">创建一个 OWL 小部件</string>
+</resources>

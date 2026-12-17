@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">การทำงานด่วน</string>
+    <string name="eta_start_desktop">สร้างเดสก์ท็อป</string>
+    <string name="eta_start_project">สำรวจโปรเจกต์</string>
+    <string name="eta_start_project_prompt">ตรวจสอบโครงสร้างโปรเจกต์ปัจจุบันและอธิบายว่าควรเริ่มจากจุดใด ห้ามแก้ไขไฟล์</string>
+    <string name="eta_start_widget">สร้างวิดเจ็ต OWL</string>
+</resources>

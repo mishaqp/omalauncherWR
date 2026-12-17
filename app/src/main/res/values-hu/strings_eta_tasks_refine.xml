@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Aktív</string>
+    <string name="eta_tasks_history">Előzmények</string>
+    <string name="eta_tasks_idle">Nincs aktív feladat</string>
+</resources>

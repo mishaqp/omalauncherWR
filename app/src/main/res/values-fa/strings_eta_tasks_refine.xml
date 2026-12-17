@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">فعال</string>
+    <string name="eta_tasks_history">تاریخچه</string>
+    <string name="eta_tasks_idle">کار فعالی وجود ندارد</string>
+</resources>

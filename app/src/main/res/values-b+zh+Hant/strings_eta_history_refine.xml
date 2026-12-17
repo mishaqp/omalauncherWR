@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">今天</string>
+    <string name="eta_history_yesterday">昨天</string>
+    <string name="eta_history_week">過去 7 天</string>
+    <string name="eta_history_earlier">更早</string>
+    <string name="eta_history_drafts">草稿</string>
+    <string name="eta_history_preview">顯示訊息預覽</string>
+    <string name="eta_history_compact">精簡歷史記錄</string>
+    <string name="eta_history_pin">釘選</string>
+    <string name="eta_history_unpin">取消釘選</string>
+    <string name="eta_history_rename">重新命名對話</string>
+    <string name="eta_history_delete">刪除對話</string>
+</resources>

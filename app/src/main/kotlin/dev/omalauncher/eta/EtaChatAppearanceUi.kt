@@ -36,27 +36,38 @@ import dev.omalauncher.R
 import dev.omalauncher.theme.Palette
 
 @Composable
-internal fun EtaChatSettingsSheet(canConfigure: Boolean, onAppearance: () -> Unit, onProviders: () -> Unit, onClose: () -> Unit) {
+internal fun EtaChatSettingsSheet(
+    canConfigure: Boolean,
+    onAppearance: () -> Unit,
+    onProviders: () -> Unit,
+    onAgents: () -> Unit,
+    onWorkspace: () -> Unit,
+    onTasks: () -> Unit,
+    onMemory: () -> Unit,
+    onAccess: () -> Unit,
+    onClose: () -> Unit,
+) {
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     if (diagnostics) {
         EtaDiagnosticsSheet(onBack = { diagnostics = false }, onClose = onClose)
         return
     }
     EtaMobileSheet(stringResource(R.string.eta_chat_drawer_settings), onClose = onClose) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("eta_settings_list"),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 12.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().testTag("eta_appearance_open")) {
-                    EtaActionRow(stringResource(R.string.eta_chat_appearance), EtaIcon.Theme, prominent = true, onClick = onAppearance)
-                }
+                EtaActionRow(stringResource(R.string.eta_chat_appearance), EtaIcon.Theme,
+                    modifier = Modifier.testTag("eta_appearance_open"), onClick = onAppearance)
             }
-            item {
-                EtaActionRow(stringResource(R.string.eta_chat_settings), EtaIcon.Terminal, enabled = canConfigure, onClick = onProviders)
-            }
-            item {
-                EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { diagnostics = true }
-            }
+            item { EtaActionRow(stringResource(R.string.eta_ws_title), EtaIcon.Workspace, onClick = onWorkspace) }
+            item { EtaOptionHeading(R.string.eta_opt_tools) }
+            item { EtaActionRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, onClick = onAgents) }
+            item { EtaActionRow(stringResource(R.string.eta_chat_settings), EtaIcon.Settings, enabled = canConfigure, onClick = onProviders) }
+            item { EtaActionRow(stringResource(R.string.eta_ws_tasks), EtaIcon.Clock, onClick = onTasks) }
+            item { EtaOptionHeading(R.string.eta_opt_context) }
+            item { EtaActionRow(stringResource(R.string.eta_personal_title), EtaIcon.Star, onClick = onMemory) }
+            item { EtaActionRow(stringResource(R.string.eta_ws_privacy), EtaIcon.Check, onClick = onAccess) }
+            item { EtaActionRow(stringResource(R.string.eta_diagnostics_title), EtaIcon.Info) { diagnostics = true } }
         }
     }
 }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Aktivní</string>
+    <string name="eta_tasks_history">Historie</string>
+    <string name="eta_tasks_idle">Žádné aktivní úlohy</string>
+</resources>

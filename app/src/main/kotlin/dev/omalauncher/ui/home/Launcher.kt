@@ -113,7 +113,10 @@ fun LauncherRoot(
             .keysRoot(),
     ) {
         if (ready) {
-            CompositionLocalProvider(LocalEtaEntries provides rememberEtaEntries(runtime)) {
+            CompositionLocalProvider(
+                LocalEtaEntries provides rememberEtaEntries(runtime),
+                LocalEtaPromptSlot provides remember { mutableStateOf(false) },
+            ) {
                 DesktopScreen(runtime, state)
                 EtaDesktop(runtime, state)
             }

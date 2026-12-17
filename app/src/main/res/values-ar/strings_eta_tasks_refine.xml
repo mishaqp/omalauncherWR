@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">النشطة</string>
+    <string name="eta_tasks_history">السجلّ</string>
+    <string name="eta_tasks_idle">لا توجد مهام نشطة</string>
+</resources>

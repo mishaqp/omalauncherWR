@@ -45,6 +45,7 @@ internal enum class EtaToolStatus { Running, Done, Failed, Stopped, PackageMayCo
 internal data class EtaToolCard(
     val name: String, val status: EtaToolStatus, val text: String? = null, val toolId: String? = null,
     val category: EtaToolCategory? = null, val commandLabel: String? = null,
+    val startedAt: Long? = null, val durationMs: Long? = null,
 )
 
 private object EtaVisualTools : EtaTools {
@@ -69,6 +70,7 @@ internal class EtaChatModel(
     private var entry = entry
     internal val taskEntry get() = entry
     private val surfaces = EtaTaskSurfaces()
+    internal var readingPosition: EtaReadingPosition? = null
     var taskQueued by mutableStateOf(false)
         private set
     private var runLease: EtaRunLease? = null
@@ -453,10 +455,11 @@ internal class EtaChatModel(
         retryOpen()
         consoleFavorites = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
         directory.acknowledge(sessionId)
-        revealLatestMessage()
+        if (readingPosition == null) revealLatestMessage()
     }
 
     private fun revealLatestMessage() {
+        readingPosition = null
         historyJump = null
         revealLatest++
     }
@@ -1426,12 +1429,19 @@ internal class EtaChatModel(
 
     fun canPinConversation(id: String): Boolean = canChooseOptions && directory.canPin(id)
 
-    fun setConversationPinned(id: String, pinned: Boolean) {
+    fun setConversationPinned(id: String, pinned: Boolean) = editConversation(id) { store.archive.setPinned(id, pinned) }
+
+    fun renameConversation(id: String, title: String) {
+        val safe = redactContext(etaHistoryNameInput(title))
+        if (safe.isNotBlank()) editConversation(id) { store.archive.rename(id, safe) }
+    }
+
+    private fun editConversation(id: String, update: () -> Unit) {
         if (!canPinConversation(id)) return
         saving = true
         viewModelScope.launch {
             try {
-                withinStore { store.archive.setPinned(id, pinned) }.getOrThrow()
+                withinStore { update() }.getOrThrow()
                 refreshDirectory()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -2728,7 +2738,8 @@ internal class EtaChatModel(
                                 }
                                 val base = if (event.name == "owl_write") EtaWorkspace.HOME else project
                                 recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base))
-                                cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running, category = event.classification.category))
+                                cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running,
+                                    category = event.classification.category, startedAt = SystemClock.elapsedRealtime()))
                                     .takeLast(ETA_RUN_JOURNAL_CARD_LIMIT)
                             }
                             is EtaEvent.ToolFinished -> {
@@ -3127,15 +3138,17 @@ internal class EtaChatModel(
     }
 
     private fun markTool(name: String, status: EtaToolStatus, text: String, toolId: String? = null, commandLabel: String? = null) {
-        cards = etaApplyToolUpdate(cards, EtaToolCard(name, status, text.takeIf(String::isNotBlank), toolId, commandLabel = commandLabel))
+        cards = etaApplyToolUpdate(cards, EtaToolCard(name, status, text.takeIf(String::isNotBlank), toolId,
+            commandLabel = commandLabel), SystemClock.elapsedRealtime())
     }
 
     private fun stopActiveTools(status: EtaToolStatus) {
+        val now = SystemClock.elapsedRealtime()
         cards = cards.map { card ->
-            when {
-                card.status != EtaToolStatus.Running -> card
-                status == EtaToolStatus.Stopped && card.name == "arch_install_package" -> card.copy(status = EtaToolStatus.PackageMayContinue)
-                else -> card.copy(status = status)
+            if (card.status != EtaToolStatus.Running) card else {
+                val end = if (status == EtaToolStatus.Stopped && card.name == "arch_install_package")
+                    EtaToolStatus.PackageMayContinue else status
+                card.copy(status = end, durationMs = card.elapsedAt(now), startedAt = null)
             }
         }
     }

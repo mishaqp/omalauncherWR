@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Görev yönetimi</string>
+    <string name="eta_opt_files">Dosyalar ve çıktılar</string>
+    <string name="eta_opt_tools">Araçlar</string>
+    <string name="eta_opt_context">Bağlam ve bellek</string>
+    <string name="eta_opt_diagnostics">Tanılama</string>
+</resources>

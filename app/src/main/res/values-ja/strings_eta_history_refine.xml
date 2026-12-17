@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">今日</string>
+    <string name="eta_history_yesterday">昨日</string>
+    <string name="eta_history_week">過去7日間</string>
+    <string name="eta_history_earlier">それ以前</string>
+    <string name="eta_history_drafts">下書き</string>
+    <string name="eta_history_preview">メッセージのプレビューを表示</string>
+    <string name="eta_history_compact">コンパクトな履歴</string>
+    <string name="eta_history_pin">固定</string>
+    <string name="eta_history_unpin">固定を解除</string>
+    <string name="eta_history_rename">チャット名を変更</string>
+    <string name="eta_history_delete">チャットを削除</string>
+</resources>

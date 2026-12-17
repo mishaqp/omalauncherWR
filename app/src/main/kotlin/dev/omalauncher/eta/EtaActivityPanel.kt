@@ -1,6 +1,9 @@
 package dev.omalauncher.eta
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,22 +84,51 @@ internal fun etaCheckpointLabel(name: String): String =
     stringResource(EtaToolCard(name, EtaToolStatus.Stopped).activityLabel())
 
 @Composable
+internal fun etaElapsedLabel(duration: Long): String {
+    val seconds = duration.coerceAtLeast(0L) / 1000
+    return when {
+        duration < 1000L -> stringResource(R.string.eta_elapsed_ms, duration.coerceAtLeast(0L))
+        seconds < 60L -> stringResource(R.string.eta_run_seconds_format, seconds)
+        else -> stringResource(R.string.eta_run_time_format, seconds / 60, seconds % 60)
+    }
+}
+
+@Composable
 private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean) {
     val colors = etaUi
-    val output = remember(tool) { listOfNotNull(tool.commandLabel, tool.activityOutput()?.let(::formatEtaToolOutput)).joinToString("\n").takeIf(String::isNotEmpty) }
-    var expanded by rememberSaveable(tool.name, tool.toolId, output) { mutableStateOf(false) }
+    var expanded by rememberSaveable(tool.name, tool.toolId) { mutableStateOf(false) }
     LaunchedEffect(focused) { if (focused) expanded = true }
-    val action = if (output == null) Modifier else {
-        val label = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
-        Modifier.testTag("eta_step_call").clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
-    }
+    val label = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
+    val action = Modifier.testTag("eta_step_call").clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
     val highlight = if (focused) Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp)) else Modifier
-    Column(Modifier.fillMaxWidth().then(highlight)) {
-        EtaActivityRow(tool.activityLabel(), tool.status, 1, action, expanded.takeIf { output != null })
-        if (expanded && output != null) {
-            SelectionContainer(Modifier.fillMaxWidth().testTag("eta_step_output").padding(start = 13.dp, end = 2.dp, bottom = 8.dp)) {
-                BasicText(output, style = TextStyle(
-                    color = colors.text, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
+    Column(Modifier.fillMaxWidth().then(highlight).animateContentSize(tween(145))) {
+        val title = when (tool.name) {
+            "workspace_state" -> R.string.eta_ws_title
+            "workspace_change" -> R.string.eta_view_changes
+            else -> tool.activityLabel()
+        }
+        EtaActivityRow(title, tool.status, 1, action, expanded)
+        if (expanded) {
+            val command = tool.commandLabel
+            val output = remember(tool) { tool.activityOutput()?.let(::formatEtaToolOutput) }
+            val detail = tool.durationMs?.let { etaElapsedLabel(it) }
+            SelectionContainer(Modifier.fillMaxWidth().testTag("eta_step_output").padding(bottom = 8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.raised).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val name = remember(tool.name) {
+                            tool.name.etaTextPrefix(96).filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
+                        }
+                        BasicText(name, Modifier.weight(1f), style = TextStyle(color = colors.secondary,
+                            fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
+                        if (detail != null) EtaText(detail, size = 12, color = colors.secondary)
+                    }
+                    val style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 17.sp,
+                        fontFamily = FontFamily.Monospace)
+                    if (command != null) BasicText(command, style = style)
+                    if (output != null) BasicText(output, style = if (tool.status == EtaToolStatus.Failed)
+                        style.copy(color = colors.danger) else style)
+                }
             }
         }
     }
@@ -122,7 +154,7 @@ private fun EtaActivityRow(
     Row(
         modifier.fillMaxWidth()
             .semantics { if (state != null) stateDescription = state }
-            .heightIn(min = if (expanded == null) 28.dp else 48.dp)
+            .heightIn(min = if (expanded == null) 28.dp else 42.dp)
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,7 +174,14 @@ private fun EtaActivityRow(
             EtaToolStatus.Running, EtaToolStatus.Done -> counted
             else -> stringResource(status.label(), counted)
         }
-        EtaText(text, Modifier.weight(1f), size = 14, color = if (status == EtaToolStatus.Failed) color else colors.text)
-        if (expanded != null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (expanded) 0f else -90f))
+        EtaText(text, Modifier.weight(1f), size = 14, color = when (status) {
+            EtaToolStatus.Failed -> colors.danger
+            EtaToolStatus.Done -> colors.text.copy(alpha = .82f)
+            else -> colors.text
+        })
+        if (expanded != null) {
+            val angle by animateFloatAsState(if (expanded) 0f else -90f, tween(145), label = "activity")
+            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(angle))
+        }
     }
 }

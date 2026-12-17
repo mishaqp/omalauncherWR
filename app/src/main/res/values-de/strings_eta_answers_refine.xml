@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_view_changes">änderungen</string>
+    <string name="eta_elapsed_ms">%1$d ms</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">%1$d aktion erledigt</item>
+        <item quantity="other">%1$d aktionen erledigt</item>
+    </plurals>
+</resources>

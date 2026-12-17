@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Zarządzanie zadaniami</string>
+    <string name="eta_opt_files">Pliki i artefakty</string>
+    <string name="eta_opt_tools">Narzędzia</string>
+    <string name="eta_opt_context">Kontekst i pamięć</string>
+    <string name="eta_opt_diagnostics">Diagnostyka</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">วันนี้</string>
+    <string name="eta_history_yesterday">เมื่อวาน</string>
+    <string name="eta_history_week">7 วันที่ผ่านมา</string>
+    <string name="eta_history_earlier">เก่ากว่านั้น</string>
+    <string name="eta_history_drafts">ฉบับร่าง</string>
+    <string name="eta_history_preview">แสดงตัวอย่างข้อความ</string>
+    <string name="eta_history_compact">ประวัติแบบย่อ</string>
+    <string name="eta_history_pin">ปักหมุด</string>
+    <string name="eta_history_unpin">เลิกปักหมุด</string>
+    <string name="eta_history_rename">เปลี่ยนชื่อแชต</string>
+    <string name="eta_history_delete">ลบแชต</string>
+</resources>

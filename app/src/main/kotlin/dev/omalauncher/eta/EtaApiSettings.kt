@@ -20,6 +20,13 @@ import dev.omalauncher.ui.LeftToRight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 
+internal fun etaProfileCaption(profile: EtaConfig): Pair<String, String?> {
+    if (profile.provider == EtaProviderId.CUSTOM && profile.baseUrl != null) {
+        return profile.model to profile.modelLabel.removePrefix(profile.model + " · ")
+    }
+    return profile.modelLabel to profile.model.takeUnless { it.equals(profile.modelLabel, ignoreCase = true) }
+}
+
 @Composable
 internal fun EtaServerAddress(
     address: String,
@@ -33,7 +40,7 @@ internal fun EtaServerAddress(
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 112.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(saved, key = { it }) { url ->
                 LeftToRight {
-                    EtaPill(url, enabled, selected = url == base, modifier = Modifier.fillMaxWidth()) { onChange(url) }
+                    EtaChoice(url, null, url == base, enabled) { onChange(url) }
                 }
             }
         }
@@ -103,11 +110,12 @@ internal fun EtaApiModels(
     notice?.let { EtaText(stringResource(it), size = 13, color = etaUi.secondary) }
     if (expanded && models.isNotEmpty()) {
         val matches = remember(models, search) { models.filter { it.contains(search.trim(), ignoreCase = true) } }
-        if (models.size > 5) EtaField(search, { search = it }, stringResource(R.string.eta_chat_search_models))
+        if (models.size > 5) EtaField(search, { search = it.etaTextPrefix(128) }, stringResource(R.string.eta_chat_search_models), icon = EtaIcon.Search)
+        if (matches.isEmpty()) EtaText(stringResource(R.string.eta_chat_no_matches), color = etaUi.secondary, size = 14)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 228.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(matches, key = { it }) { id ->
                 LeftToRight {
-                    EtaPill(id, enabled && !busy, selected = id == current, modifier = Modifier.fillMaxWidth()) {
+                    EtaChoice(id, null, id == current, enabled && !busy) {
                         onPick(id)
                         expanded = false
                     }

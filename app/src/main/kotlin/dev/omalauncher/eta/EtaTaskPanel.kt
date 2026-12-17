@@ -1,6 +1,28 @@
 package dev.omalauncher.eta
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -88,7 +111,23 @@ private fun taskTime(running: Boolean): Long {
 }
 
 @Composable
-private fun taskStatus(task: EtaActiveTask, now: Long, modifier: Modifier) {
+private fun TaskDuration(start: Long) {
+    EtaText(taskElapsed(taskTime(true) - start), size = 12, color = etaUi.secondary, maxLines = 1)
+}
+
+@Composable
+private fun DenseTaskStatus(model: EtaChatModel, modifier: Modifier) {
+    val operation by remember(model) { derivedStateOf { model.taskLabel() } }
+    val start by remember(model) { derivedStateOf { model.telemetry?.began } }
+    val label = stringResource(operation)
+    val elapsed = start?.let { taskElapsed(taskTime(true) - it) }
+    EtaText(elapsed ?: label, modifier.clearAndSetSemantics {
+        contentDescription = if (elapsed == null) label else "$label, $elapsed"
+    }, size = 12, maxLines = 1)
+}
+
+@Composable
+private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean = false) {
     val model = task.model
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
@@ -96,10 +135,52 @@ private fun taskStatus(task: EtaActiveTask, now: Long, modifier: Modifier) {
         val steps = model.messages.lastOrNull { it.artifactTurnId == task.record.turn && it.role == "user" }?.turnPlan?.steps
         if (steps.isNullOrEmpty()) null else "${steps.count { it.status == EtaPlanStatus.Done }}/${steps.size}"
     } }
+    val waiting = model.requiresInput()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        EtaText(stringResource(operation), Modifier.weight(1f, fill = false), size = 13, strong = true, maxLines = 1)
+        if (!compact) {
+            when {
+                waiting -> EtaMark(EtaIcon.Alert, etaUi.text, Modifier.size(15.dp))
+                model.taskQueued -> EtaMark(EtaIcon.Clock, etaUi.secondary, Modifier.size(15.dp))
+                else -> Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
+            }
+        }
+        EtaText(stringResource(if (waiting && !compact) R.string.eta_chat_status_wait else operation),
+            Modifier.weight(1f, fill = !compact), size = 13, color = if (compact || waiting) etaUi.text else etaUi.secondary,
+            strong = compact, maxLines = if (compact) 1 else 2)
         progress?.let { EtaText(it, size = 12, maxLines = 1) }
-        start?.let { EtaText(taskElapsed(now - it), size = 12, color = etaUi.secondary, maxLines = 1) }
+        start?.let { TaskDuration(it) }
+    }
+}
+
+@Composable
+private fun TaskStop(onStop: () -> Unit) {
+    val stop = stringResource(R.string.eta_run_stop)
+    Box(Modifier.size(40.dp).testTag("eta_task_stop").clip(CircleShape).semantics { contentDescription = stop }
+        .clickable(role = Role.Button, onClick = onStop), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(25.dp).background(etaUi.text, CircleShape), contentAlignment = Alignment.Center) {
+            EtaMark(EtaIcon.Stop, etaUi.background, Modifier.size(13.dp))
+        }
+    }
+}
+
+internal fun etaCapsuleRemaining(now: Long, finishedAt: Long) = (5_000 - (now - finishedAt)).coerceIn(0, 5_000)
+
+@Composable
+internal fun EtaTaskSlot(empty: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    val active = EtaTasks.active.isNotEmpty()
+    val finish = EtaTasks.lastAt
+    if (!active && EtaTasks.last == null) return empty()
+    var remaining by remember(finish) { mutableStateOf(etaCapsuleRemaining(SystemClock.elapsedRealtime(), finish) > 0) }
+    if (!active && remaining) LaunchedEffect(finish) {
+        delay(etaCapsuleRemaining(SystemClock.elapsedRealtime(), finish))
+        remaining = false
+    }
+    val transition = remember { MutableTransitionState(false) }
+    transition.targetState = active || remaining
+    if (!transition.targetState && !transition.currentState && transition.isIdle) return empty()
+    AnimatedVisibility(transition, enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { it / 12 },
+        exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 12 }) {
+        content()
     }
 }
 
@@ -107,47 +188,43 @@ private fun taskStatus(task: EtaActiveTask, now: Long, modifier: Modifier) {
 internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
     val tasks = EtaTasks.active
     val last = EtaTasks.last
-    if (tasks.isEmpty() && last == null) return
     val context = LocalContext.current
     val task = tasks.firstOrNull { it.model.requiresInput() }
         ?: tasks.lastOrNull { it.model == EtaTasks.current && !it.model.taskQueued }
         ?: tasks.lastOrNull { !it.model.taskQueued } ?: tasks.firstOrNull()
-    val finish = EtaTasks.lastAt
-    var showEnd by remember(finish) { mutableStateOf(SystemClock.elapsedRealtime() - finish < 5_000) }
-    LaunchedEffect(finish) {
-        delay((finish + 5_000 - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-        showEnd = false
-    }
-    if (task == null && !showEnd) return
-    val now = taskTime(task != null)
-    val shape = RoundedCornerShape(18.dp)
+    if (task == null && last == null) return
     EtaChatColors(rememberEtaAppearance().copy(monochrome = true), isSystemInDarkTheme()) {
-        val stop = stringResource(R.string.eta_run_stop)
-        Row(modifier.widthIn(max = 250.dp).testTag("eta_task_capsule").clip(shape)
-            .background(etaUi.surface).border(1.dp, etaUi.outline, shape), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f, fill = false).clickable(role = Role.Button) {
-                if (task != null) EtaTasks.fullscreen(context, task.model)
-                else if (last != null) EtaTasks.show(context, last)
-            }.heightIn(min = 36.dp).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                EtaText(stringResource(R.string.eta_chat_assistant), size = 13, color = etaUi.accent, strong = true)
-                if (task != null) {
-                    val executing = tasks.count { !it.model.taskQueued }
-                    EtaText(if (executing == tasks.size) executing.toString() else "$executing/${tasks.size}", size = 13, strong = true)
-                    taskStatus(task, now, Modifier.weight(1f, fill = false))
-                } else if (last != null) {
-                    EtaText(stringResource(last.outcome.taskLabel()), size = 13, maxLines = 1, strong = true,
-                        color = if (last.outcome == EtaRunOutcome.Failed) etaUi.danger else etaUi.text)
-                    EtaText(taskElapsed(last.duration), size = 12, color = etaUi.secondary)
+        BoxWithConstraints(modifier.widthIn(max = 254.dp).testTag("eta_task_capsule").clip(CircleShape)
+            .background(etaUi.surface).border(1.dp, etaUi.outline, CircleShape)) {
+            val dense = maxWidth < 168.dp
+            val tiny = maxWidth < 125.dp
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f, fill = false).clickable(role = Role.Button) {
+                    if (task != null) EtaTasks.fullscreen(context, task.model)
+                    else if (last != null) EtaTasks.show(context, last)
+                }.widthIn(min = 54.dp).heightIn(min = 40.dp).padding(start = if (tiny) 8.dp else 12.dp, end = if (task == null) 12.dp else 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (task != null) {
+                        val executing = tasks.count { !it.model.taskQueued }
+                        val label = if (executing == tasks.size) executing.toString() else "$executing/${tasks.size}"
+                        if (task.model.requiresInput()) EtaMark(EtaIcon.Alert, etaUi.text, Modifier.size(15.dp))
+                        else Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
+                        if (tasks.size > 1 || tiny) EtaText(label, size = 12, strong = true, maxLines = 1)
+                        if (!dense) TaskStatus(task, Modifier.weight(1f, fill = false), compact = true)
+                        else if (!tiny) DenseTaskStatus(task.model, Modifier.weight(1f, fill = false))
+                    } else if (last != null) {
+                        EtaMark(if (last.outcome == EtaRunOutcome.Completed) EtaIcon.Check else EtaIcon.Info,
+                            etaUi.text, Modifier.size(15.dp))
+                        EtaText(stringResource(last.outcome.taskLabel()), Modifier.weight(1f, fill = false), size = 13, maxLines = 1, strong = true)
+                        if (!dense) EtaText(taskElapsed(last.duration), size = 12, color = etaUi.secondary)
+                    }
                 }
-            }
-            if (task != null) Box(Modifier.size(36.dp).semantics { contentDescription = stop }
-                .clickable(role = Role.Button) { task.model.cancel() }, contentAlignment = Alignment.Center) {
-                EtaMark(EtaIcon.Stop, etaUi.danger, Modifier.size(15.dp))
+                if (task != null) TaskStop { task.model.cancel() }
             }
         }
     }
 }
+
 
 @Composable
 internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
@@ -158,83 +235,117 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var redrafting by remember(owner) { mutableStateOf(false) }
     var changed by remember(owner) { mutableStateOf(false) }
+    var showHistory by rememberSaveable(owner) { mutableStateOf(false) }
+    var showLimit by rememberSaveable { mutableStateOf(false) }
     val active = EtaTasks.active
-    val now = taskTime(active.isNotEmpty())
+    val queued = active.count { it.model.taskQueued }
     val history = remember(EtaTasks.records, owner) { EtaTasks.records.filter { it.owner == owner && it.outcome != null } }
     val dates = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-    EtaMobileSheet(stringResource(R.string.eta_run_channel), onClose, secure = true) {
-        LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().testTag("eta_task_manager"),
-            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaText(stringResource(R.string.eta_tasks_limit), Modifier.weight(1f), size = 15, strong = true)
-                    EtaPill(stringResource(R.string.eta_chat_new), primary = true, icon = EtaIcon.Plus) {
+    val title = stringResource(R.string.eta_ws_tasks)
+    val secure = if (active.isNotEmpty() || history.isNotEmpty()) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, securePolicy = secure)) {
+        Box(Modifier.fillMaxSize().background(etaUi.background).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 620.dp).fillMaxSize().testTag("eta_task_manager").semantics { paneTitle = title }) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TaskButton(EtaIcon.Collapse, R.string.eta_chat_back, action = onClose)
+                    EtaText(title, Modifier.padding(start = 4.dp).weight(1f).semantics { heading() }, size = 21,
+                        strong = true, maxLines = 1)
+                    TaskButton(EtaIcon.NewChat, R.string.eta_chat_new, Modifier.testTag("eta_tasks_new")) {
                         val fresh = EtaTasks.newChat(context, runtime, model?.taskSeed() ?: EtaChatSeed())
                         onClose()
                         EtaTasks.fullscreen(context, fresh)
                     }
-                }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (n in 1..4) EtaPill(n.toString(), selected = EtaTasks.limit == n, modifier = Modifier.weight(1f)) {
-                        EtaTasks.setLimit(context, n)
+                    TaskButton(EtaIcon.Settings, R.string.eta_tasks_limit, Modifier.testTag("eta_tasks_limit"), showLimit) {
+                        showLimit = !showLimit
                     }
                 }
-                EtaPill(stringResource(R.string.eta_tasks_unlimited), selected = EtaTasks.limit == 0,
-                    modifier = Modifier.padding(top = 6.dp).fillMaxWidth()) { EtaTasks.setLimit(context, 0) }
-                if (EtaTasks.limit == 0) EtaText(stringResource(R.string.eta_tasks_adaptive), Modifier.padding(top = 6.dp),
-                    size = 13, color = etaUi.secondary)
-            }
-            items(active, key = { it.record.turn }) { task ->
-                val chat = task.model
-                val title by remember(task, owner) { derivedStateOf {
-                    if (task.record.owner != owner) null else chat.messages.lastOrNull {
-                        it.role == "user" && it.artifactTurnId == task.record.turn
-                    }?.text?.take(100) ?: chat.conversations.firstOrNull { it.id == chat.sessionId }?.title
-                } }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(etaUi.raised),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable(role = Role.Button) {
-                        onClose()
-                        EtaTasks.fullscreen(context, chat)
-                    }.padding(12.dp)) {
-                        EtaText(title?.takeIf(String::isNotBlank) ?: dates.format(Date(task.record.created)), size = 14, maxLines = 1)
-                        taskStatus(task, now, Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(16.dp))
+                    .background(etaUi.surface).padding(4.dp).selectableGroup()) {
+                    for (historyTab in listOf(false, true)) {
+                        val selected = showHistory == historyTab
+                        val fill by animateColorAsState(if (selected) etaUi.raised else Color.Transparent, tween(150))
+                        Row(Modifier.weight(1f).testTag(if (historyTab) "eta_tasks_history" else "eta_tasks_active")
+                            .clip(RoundedCornerShape(12.dp)).background(fill)
+                            .selectable(selected, role = Role.Tab) { showHistory = historyTab }
+                            .heightIn(min = 40.dp).padding(horizontal = 6.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            EtaText(stringResource(if (historyTab) R.string.eta_tasks_history else R.string.eta_tasks_active),
+                                Modifier.weight(1f, fill = false), size = 14, strong = selected,
+                                color = if (selected) etaUi.text else etaUi.secondary, maxLines = 2)
+                            if (!historyTab) EtaText((active.size - queued).toString(), size = 13, color = etaUi.secondary)
+                        }
                     }
-                    EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), onClick = { chat.cancel() })
                 }
-            }
-            if (active.isEmpty() && history.isEmpty()) item {
-                EtaText(stringResource(R.string.eta_tasks_empty), color = etaUi.secondary, size = 14)
-            }
-            if (changed) item { EtaText(stringResource(R.string.eta_chat_history_changed), color = etaUi.danger, size = 13) }
-            if (history.isNotEmpty()) item { EtaText(stringResource(R.string.eta_chat_history), strong = true) }
-            items(history, key = { it.turn }) { record ->
-                val same = model?.takeIf { it.sessionId == record.sessionId && it.historyTarget == record.target }
-                val draft = if (record.outcome == EtaRunOutcome.Completed && same != null && !same.running && !same.hasInterruptedRun)
-                    same.taskDraft(record.turn) else null
-                val title = if (record.target == model?.historyTarget) model?.conversations?.firstOrNull { it.id == record.sessionId }?.title else null
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable(role = Role.Button) {
-                        onClose()
-                        EtaTasks.show(context, record)
-                    }.padding(vertical = 6.dp)) {
-                        EtaText(draft?.text ?: title?.takeIf(String::isNotBlank) ?: stringResource(record.outcome.taskLabel()),
-                            maxLines = 1, size = 14, strong = true)
-                        EtaText(listOf(dates.format(Date(record.created)), stringResource(record.outcome.taskLabel()),
-                            taskElapsed(record.duration)).joinToString(" · "), size = 12, color = etaUi.secondary)
+                val scroll = rememberLazyListState()
+                LaunchedEffect(showLimit, showHistory) { scroll.scrollToItem(0) }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll, contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showLimit) item(key = "limits") { TaskLimits() }
+                    if (changed) item(key = "changed") {
+                        EtaText(stringResource(R.string.eta_chat_history_changed), color = etaUi.danger, size = 13)
                     }
-                    if (record.repeatable && record.outcome == EtaRunOutcome.Completed && (same == null || draft != null)) {
-                        EtaPill(stringResource(R.string.eta_tasks_redraft), enabled = !redrafting) {
-                            if (!redrafting) scope.launch {
-                                redrafting = true
-                                val fresh = EtaTasks.redraft(context, runtime, record)
-                                redrafting = false
-                                changed = fresh == null
-                                if (fresh != null) {
+                    if (!showHistory) {
+                        if (active.isEmpty()) item(key = "idle") {
+                            TaskEmpty(R.string.eta_tasks_idle, EtaIcon.Clock)
+                        }
+                        if (queued > 0) item(key = "queued") {
+                            EtaText(stringResource(R.string.eta_tasks_queued) + " · $queued", size = 13, color = etaUi.secondary)
+                        }
+                        items(active, key = { it.record.turn }) { task ->
+                            val chat = task.model
+                            val label by remember(task, owner) { derivedStateOf {
+                                if (task.record.owner != owner) null else chat.messages.lastOrNull {
+                                    it.role == "user" && it.artifactTurnId == task.record.turn
+                                }?.text?.take(100) ?: chat.conversations.firstOrNull { it.id == chat.sessionId }?.title
+                            } }
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(etaUi.surface)
+                                .padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).clickable(role = Role.Button) {
                                     onClose()
-                                    EtaTasks.fullscreen(context, fresh)
+                                    EtaTasks.fullscreen(context, chat)
+                                }.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    EtaText(label?.takeIf(String::isNotBlank) ?: dates.format(Date(task.record.created)),
+                                        size = 15, strong = true, maxLines = 2)
+                                    TaskStatus(task, Modifier.fillMaxWidth())
+                                }
+                                TaskStop { chat.cancel() }
+                            }
+                        }
+                    } else {
+                        if (history.isEmpty()) item(key = "empty") { TaskEmpty(R.string.eta_tasks_empty, EtaIcon.Clock) }
+                        items(history, key = { it.turn }) { record ->
+                            val same = model?.takeIf { it.sessionId == record.sessionId && it.historyTarget == record.target }
+                            val draft = if (record.outcome == EtaRunOutcome.Completed && same != null && !same.running && !same.hasInterruptedRun)
+                                same.taskDraft(record.turn) else null
+                            val heading = if (record.target == model?.historyTarget)
+                                model?.conversations?.firstOrNull { it.id == record.sessionId }?.title else null
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(etaUi.surface)
+                                .padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).clickable(role = Role.Button) {
+                                    onClose()
+                                    EtaTasks.show(context, record)
+                                }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    EtaText(draft?.text ?: heading?.takeIf(String::isNotBlank) ?: stringResource(record.outcome.taskLabel()),
+                                        maxLines = 2, size = 15, strong = true)
+                                    EtaText(listOf(stringResource(record.outcome.taskLabel()), taskElapsed(record.duration),
+                                        dates.format(Date(record.created))).joinToString(" · "), size = 12, color = etaUi.secondary)
+                                }
+                                if (record.repeatable && record.outcome == EtaRunOutcome.Completed && (same == null || draft != null)) {
+                                    TaskButton(EtaIcon.NewChat, R.string.eta_tasks_redraft) {
+                                        if (!redrafting) scope.launch {
+                                            redrafting = true
+                                            val fresh = EtaTasks.redraft(context, runtime, record)
+                                            redrafting = false
+                                            changed = fresh == null
+                                            if (fresh != null) {
+                                                onClose()
+                                                EtaTasks.fullscreen(context, fresh)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -244,6 +355,42 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun TaskEmpty(label: Int, icon: EtaIcon) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EtaMark(icon, etaUi.secondary, Modifier.size(26.dp))
+        EtaText(stringResource(label), color = etaUi.secondary, size = 15)
+    }
+}
+
+@Composable
+private fun TaskButton(icon: EtaIcon, label: Int, modifier: Modifier = Modifier, selected: Boolean = false, action: () -> Unit) {
+    val description = stringResource(label)
+    Box(modifier.size(44.dp).clip(CircleShape).background(if (selected) etaUi.raised else Color.Transparent)
+        .semantics { contentDescription = description }.clickable(role = Role.Button, onClick = action),
+        contentAlignment = Alignment.Center) {
+        EtaMark(icon, etaUi.text, Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun TaskLimits() {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        EtaText(stringResource(R.string.eta_tasks_limit), size = 15, strong = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (n in 1..4) EtaPill(n.toString(), selected = EtaTasks.limit == n, modifier = Modifier.weight(1f)) {
+                EtaTasks.setLimit(context, n)
+            }
+        }
+        EtaPill(stringResource(R.string.eta_tasks_unlimited), selected = EtaTasks.limit == 0,
+            modifier = Modifier.fillMaxWidth()) { EtaTasks.setLimit(context, 0) }
+        if (EtaTasks.limit == 0) EtaText(stringResource(R.string.eta_tasks_adaptive), size = 13, color = etaUi.secondary)
+    }
+}
+
 
 private fun EtaChatModel.taskSeed() = EtaChatSeed(
     localChat = consoleAgent?.let { EtaLocalChat(agent = it, settings = consoleSettings) },

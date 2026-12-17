@@ -186,13 +186,29 @@ internal class EtaConversationArchive(
             val profileKey = if (row.isNull("profile_key")) null else {
                 (row.opt("profile_key") as? String)?.takeIf(::etaProfileKeyValid) ?: throw IOException("Invalid Eta profile key")
             }
-            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned")), revision,
+            Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned"),
+                row.optBoolean("renamed")), revision,
                 row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey,
                 row.opt("codex_network_interrupted") == true)
         }
     }
 
     fun conversations(): List<EtaConversationSummary> = synchronized(lock) { index().map { it.summary } }
+
+    private val dates = mutableMapOf<String, Long>()
+
+    fun datedConversations(modified: (String) -> Long): List<EtaConversationSummary> {
+        val entries = synchronized(lock) { index() }
+        return synchronized(dates) {
+            val names = entries.map(::bodyName)
+            dates.keys.retainAll(names.toSet())
+            entries.mapIndexed { i, entry ->
+                val name = names[i]
+                val updated = dates[name] ?: modified(name).also { if (it > 0) dates[name] = it }
+                entry.summary.copy(updatedAt = updated)
+            }
+        }
+    }
 
     fun searchConversations(checkActive: () -> Unit): Sequence<EtaHistorySearchConversation> = sequence {
         checkActive()
@@ -214,11 +230,19 @@ internal class EtaConversationArchive(
         return EtaHistorySearchConversation(entry.summary, entry.revision, etaDisplayHistory(decodeBody(body)))
     }
 
-    fun setPinned(id: String, pinned: Boolean): List<EtaConversationSummary> = synchronized(lock) {
+    fun setPinned(id: String, pinned: Boolean) = updateSummary(id) { it.copy(pinned = pinned) }
+
+    fun rename(id: String, title: String) = updateSummary(id) {
+        val safe = etaHistoryNameInput(title)
+        require(safe.isNotEmpty())
+        it.copy(title = safe, renamed = true)
+    }
+
+    private fun updateSummary(id: String, update: (EtaConversationSummary) -> EtaConversationSummary): List<EtaConversationSummary> = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entries = index()
         val next = entries.map { entry ->
-            if (entry.summary.id == id) entry.copy(summary = entry.summary.copy(pinned = pinned)) else entry
+            if (entry.summary.id == id) entry.copy(summary = update(entry.summary)) else entry
         }
         if (next != entries) write(indexName, encodeIndex(next))
         next.map { it.summary }
@@ -422,7 +446,9 @@ internal class EtaConversationArchive(
         val remaining = entries.filter { it.summary.id != id }
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
-            Entry(summary(id, messages, old?.summary?.pinned == true), UUID.randomUUID().toString(), inFlight,
+            val automatic = summary(id, messages, old?.summary?.pinned == true)
+            val named = old?.summary?.takeIf { it.renamed }?.let { automatic.copy(title = it.title, renamed = true) }
+            Entry(named ?: automatic, UUID.randomUUID().toString(), inFlight,
                 if (old == null) initialWorkspace else old.workspace, old?.reference,
                 if (retireLocalThread) localCodex?.let(::encodeEtaLocalChat) else localChatRecord(old?.localCodex, localCodex),
                 old?.lastStep.takeUnless { resetStep || retireLocalThread }, profileKey ?: old?.profileKey, codexNetworkInterrupted)
@@ -490,7 +516,8 @@ internal class EtaConversationArchive(
                 .put("preview", entry.summary.preview).put("revision", entry.revision)
                 .apply { if (entry.inFlight) put("in_flight", true) }
                 .apply { if (entry.codexNetworkInterrupted) put("codex_network_interrupted", true) }
-                    .apply { if (entry.summary.pinned) put("pinned", true) }
+                .apply { if (entry.summary.pinned) put("pinned", true) }
+                .apply { if (entry.summary.renamed) put("renamed", true) }
                 .put("arch_workspace", entry.workspace)
                 .put("local_codex", entry.localCodex)
                 .put("profile_key", entry.profileKey)

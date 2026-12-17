@@ -4,6 +4,17 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.65.1 (versionCode 200)
+
+- Use a shared composer with a distinct input surface, compact attachments,
+  responsive controls and a model picker across Eta chat views.
+- Start from contextual actions and find chats by day. Pin, rename and
+  delete chats by long-pressing a row in history.
+- Inspect actual tool timings, code and OWL file changes. Resume reading
+  at the same message when changing surfaces.
+- Switch between queued tasks, active work and history. The launcher
+  shows a compact status control where it can fit without covering tiles.
+
 ## 1.21.0-oml.65 (versionCode 199)
 
 - Continue an Eta task across the bottom panel, Hyprland tiles, sidebar

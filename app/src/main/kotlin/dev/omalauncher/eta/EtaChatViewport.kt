@@ -1,5 +1,77 @@
 package dev.omalauncher.eta
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalWindowInfo
+import kotlinx.coroutines.flow.first
+
+internal data class EtaReadingPosition(val message: Int, val offset: Int, val reverse: Boolean, val width: Int) {
+    fun offsetFor(reverseLayout: Boolean, viewportWidth: Int) =
+        if (reverseLayout == reverse && width == viewportWidth) offset else 0
+}
+
+internal class EtaReadingCursor {
+    private var seen: EtaReadingPosition? = null
+
+    fun update(mark: EtaReadingPosition?): Boolean {
+        if (seen == mark) return false
+        seen = mark
+        return true
+    }
+}
+
+@Composable
+internal fun EtaSharedPosition(
+    model: EtaChatModel,
+    state: LazyListState,
+    indices: List<Int>,
+    active: Boolean,
+    onRestore: (atBottom: Boolean) -> Unit = {},
+) {
+    val cursor = remember(model, state) { EtaReadingCursor() }
+    val mapping by rememberUpdatedState(indices)
+    val focused = active && LocalWindowInfo.current.isWindowFocused
+    val restored by rememberUpdatedState(onRestore)
+    val ready = focused && !model.loading && indices.isNotEmpty()
+    LaunchedEffect(model, state, ready) {
+        if (!ready) return@LaunchedEffect
+        val layout = snapshotFlow { state.layoutInfo }.first { it.totalItemsCount > 0 }
+        val mark = model.readingPosition
+        if (model.historyJump == null && cursor.update(mark)) {
+            val row = mark?.let { mapping.indexOf(it.message) } ?: -1
+            if (mark != null && row >= 0) {
+                restored(false)
+                state.scrollToItem(row, mark.offsetFor(layout.reverseLayout, layout.viewportSize.width))
+            } else {
+                cursor.update(null)
+                model.readingPosition = null
+                restored(true)
+                if (layout.reverseLayout && state.canScrollBackward) state.scrollToItem(0)
+            }
+        }
+        var moving = false
+        snapshotFlow {
+            val current = state.layoutInfo
+            val bottom = if (current.reverseLayout) !state.canScrollBackward else !state.canScrollForward
+            val index = mapping.getOrNull(state.firstVisibleItemIndex)
+            val anchor = if (bottom || index == null || index < 0) null else
+                EtaReadingPosition(index, state.firstVisibleItemScrollOffset, current.reverseLayout, current.viewportSize.width)
+            state.isScrollInProgress to anchor
+        }.collect { (scrolling, anchor) ->
+            if (scrolling || moving) {
+                cursor.update(anchor)
+                model.readingPosition = anchor
+            }
+            moving = scrolling
+        }
+    }
+}
+
 internal class EtaChatViewportEvents(initialReveal: Int) {
     private var lastReveal = initialReveal
     private var wasScrolling = false

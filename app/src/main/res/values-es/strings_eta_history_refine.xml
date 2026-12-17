@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Hoy</string>
+    <string name="eta_history_yesterday">Ayer</string>
+    <string name="eta_history_week">Últimos 7 días</string>
+    <string name="eta_history_earlier">Anteriores</string>
+    <string name="eta_history_drafts">Borradores</string>
+    <string name="eta_history_preview">Mostrar vistas previas</string>
+    <string name="eta_history_compact">Historial compacto</string>
+    <string name="eta_history_pin">Fijar</string>
+    <string name="eta_history_unpin">Desfijar</string>
+    <string name="eta_history_rename">Renombrar chat</string>
+    <string name="eta_history_delete">Eliminar chat</string>
+</resources>

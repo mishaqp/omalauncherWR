@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">クイック操作</string>
+    <string name="eta_start_desktop">デスクトップを作成</string>
+    <string name="eta_start_project">プロジェクトを確認</string>
+    <string name="eta_start_project_prompt">現在のプロジェクトの構造を調べ、どこから始めればよいか説明してください。ファイルは変更しないでください。</string>
+    <string name="eta_start_widget">OWL ウィジェットを作成</string>
+</resources>

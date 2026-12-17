@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Hari ini</string>
+    <string name="eta_history_yesterday">Kemarin</string>
+    <string name="eta_history_week">7 hari terakhir</string>
+    <string name="eta_history_earlier">Lebih lama</string>
+    <string name="eta_history_drafts">Draf</string>
+    <string name="eta_history_preview">Tampilkan pratinjau pesan</string>
+    <string name="eta_history_compact">Riwayat ringkas</string>
+    <string name="eta_history_pin">Sematkan</string>
+    <string name="eta_history_unpin">Lepas sematan</string>
+    <string name="eta_history_rename">Ganti nama obrolan</string>
+    <string name="eta_history_delete">Hapus obrolan</string>
+</resources>

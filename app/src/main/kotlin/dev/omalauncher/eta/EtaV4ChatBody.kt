@@ -3,7 +3,16 @@
 // https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L380-L556
 package dev.omalauncher.eta
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.testTag
@@ -62,8 +71,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = etaUi
-    val visibleMessages = remember(model.messages) {
-        model.messages.filter { row ->
+    val visibleIndices = remember(model.messages) {
+        model.messages.indices.filter { index ->
+            val row = model.messages[index]
             when (row.role) {
                 "user" -> row.text.isNotBlank() || row.attachmentNames.isNotEmpty()
                 "assistant" -> row.text.isNotBlank()
@@ -72,7 +82,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             }
         }
     }
+    val visibleMessages = remember(model.messages) { visibleIndices.map { model.messages[it] } }
     val rows = remember(visibleMessages) { etaTimelineRows(visibleMessages) }
+    val positionIndices = remember(rows, visibleIndices) { rows.map { visibleIndices[it.messageIndex] } }
     val activeRequest = remember(visibleMessages) { visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification } }
     val owner = remember(model, model.config, model.consoleAgent, model.profileMissing) { EtaTasks.owner(model) }
     val archive = remember(EtaTasks.records, owner, model.sessionId, model.historyTarget) {
@@ -90,7 +102,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     val scope = rememberCoroutineScope()
     val dragging by state.interactionSource.collectIsDraggedAsState()
     val viewport = remember(model) { EtaChatViewportEvents(model.revealLatest) }
-    var followBottom by rememberSaveable { mutableStateOf(true) }
+    var followBottom by rememberSaveable(model.sessionId) { mutableStateOf(model.readingPosition == null) }
+    EtaSharedPosition(model, state, positionIndices, active = true) { followBottom = it }
     var searchHighlight by remember { mutableStateOf<Pair<Int, EtaHistoryHit>?>(null) }
     var quoteHighlight by remember { mutableStateOf<Int?>(null) }
     val scrolling = dragging || state.isScrollInProgress
@@ -105,7 +118,9 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         followBottom = viewport.followAfterScroll(followBottom, scrolling, state.canScrollForward) &&
             searchHighlight == null && quoteHighlight == null
     }
-    val latestImageRow = visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
+    val latestImageRow = remember(visibleMessages) {
+        visibleMessages.lastOrNull { it.role == "user" && it.imageAttachmentNames.isNotEmpty() }
+    }
     val conversationId = model.activeConversationId
     val chatFiles = etaChatFiles(model)
     var reading by remember(model.sessionId, model.historyTarget) { mutableStateOf<EtaArtifact?>(null) }
@@ -122,6 +137,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
     LaunchedEffect(bottomTarget) {
         bottomTarget?.let { state.scrollToItem(it.index) }
     }
+    val hasStream by remember(model) { derivedStateOf { model.streamed.isNotEmpty() } }
     LaunchedEffect(model.revealLatest) {
         if (viewport.reveal(model.revealLatest, jumping = model.historyJump != null)) {
             searchHighlight = null
@@ -146,14 +162,14 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         model.clearHistoryJump(hit)
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gutter = if (maxWidth < 360.dp) 12.dp else 16.dp
+        val gutter = if (maxWidth < 360.dp) 12.dp else 14.dp
         val header = if (maxHeight >= etaChatHeaderHeight) etaChatHeaderHeight else 0.dp
         LazyColumn(
             Modifier.fillMaxSize(), state = state,
             contentPadding = PaddingValues(start = gutter, end = gutter, top = header + 4.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(rows, key = { "message-${it.messageIndex}" }) { row ->
+            items(rows, key = { "message-${it.messageIndex}" }, contentType = { visibleMessages[it.messageIndex].role }) { row ->
                 val index = row.messageIndex
                 val message = visibleMessages[index]
                 val detailsRow = reportRows[index] ?: row.takeUnless { index in relocatedRequests }
@@ -192,7 +208,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
                         active -> etaLiveWorkStatus(plan, requestRun, cards, approval != null || etaWorkspacePending(model),
-                            model.streamed.isNotEmpty(), model.consoleAgent).text()
+                            hasStream, model.consoleAgent).text()
                         showPending -> stringResource(R.string.eta_chat_progress_paused)
                         else -> etaTurnStatusText(plan, requestRun, cards, false)
                             ?: etaTurnStatusResource(record?.outcome)?.let { stringResource(it) }
@@ -230,7 +246,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                             followBottom = true
                         }
                     })
-                    Column(Modifier.fillMaxWidth().then(mark)) {
+                    Column(Modifier.fillMaxWidth().then(mark).animateItem(
+                        fadeInSpec = tween(130), placementSpec = null, fadeOutSpec = null)) {
                         @Composable
                         fun Message() {
                             EtaTimelineMessage(message, images, files = chatFiles[message.artifactTurnId].orEmpty(),
@@ -242,26 +259,46 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         }
                         val before = message.role == "assistant"
                         if (!before) Message()
-                        if (hasDetails) {
-                            EtaStepHeader(cards, status, requestRun, record, expanded, toggle)
-                            if (expanded) {
-                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.surface)
-                                    .padding(horizontal = 11.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    plan?.let { EtaTurnPlanSteps(it) }
-                                    EtaActivityPanel(cards, focusedTool, flat = true)
-                                    requestRun?.let { EtaRunMetrics(it) }
-                                    if (review != null) {
-                                        val detail = model.lastStep?.let { step ->
-                                            val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
-                                            stringResource(label, etaCheckpointLabel(step.label))
-                                        }
-                                        EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search, detail = detail, onClick = review)
-                                    }
+                        val metricsOnly = before && plan == null && cards.isEmpty() && review == null && status == null
+                        val separateMetrics = requestRun != null && (cards.isNotEmpty() || plan != null || review != null)
+                        var showMetrics by rememberSaveable(expanded, active) { mutableStateOf(false) }
+                        if (hasDetails && !metricsOnly) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                EtaStepHeader(cards, status, requestRun, record, expanded, toggle, Modifier.weight(1f))
+                                if (separateMetrics && expanded) {
+                                    EtaAnswerButton(EtaIcon.Clock, stringResource(R.string.eta_chat_completed_details),
+                                        "eta_step_metrics") { showMetrics = !showMetrics }
                                 }
-                                if (before) Spacer(Modifier.height(12.dp))
                             }
                         }
-                        if (before) Message()
+                        if (hasDetails) {
+                            Column(Modifier.fillMaxWidth().animateContentSize(tween(160))) {
+                                if (expanded) {
+                                    val shape = RoundedCornerShape(14.dp)
+                                    Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface)
+                                        .border(.5.dp, colors.outline.copy(alpha = .65f), shape)
+                                        .padding(horizontal = 11.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        if (requestRun != null && (!separateMetrics || showMetrics)) {
+                                            Box(Modifier.padding(vertical = 7.dp)) { EtaRunMetrics(requestRun) }
+                                        }
+                                        plan?.let { EtaTurnPlanSteps(it) }
+                                        EtaActivityPanel(cards, focusedTool, flat = true)
+                                        if (review != null) {
+                                            val detail = model.lastStep?.let { step ->
+                                                val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
+                                                stringResource(label, etaCheckpointLabel(step.label))
+                                            }
+                                            EtaActionRow(stringResource(R.string.eta_recovery_review), EtaIcon.Search, detail = detail, onClick = review)
+                                        }
+                                    }
+                                    if (before) Spacer(Modifier.height(12.dp))
+                                }
+                            }
+                        }
+                        if (before) {
+                            Message()
+                            EtaAnswerActions(message.text, model, record, if (metricsOnly && hasDetails) toggle else null)
+                        }
                         val fileTurn = detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }
                         for (file in chatFiles[fileTurn].orEmpty().filter { it.slot == null }) {
                             val item = file.artifact
@@ -272,7 +309,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     }
                 }
             }
-            if (model.streamed.isNotEmpty()) item(key = "live") {
+            if (hasStream) item(key = "live") {
                 EtaTimelineMessage(EtaMessage("assistant", model.streamed))
             }
             if (approval != null) item(key = "approval-${approval.id}") {
@@ -285,15 +322,62 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
             item(key = "chat-bottom") { Spacer(Modifier.height(1.dp)) }
         }
         if (!followBottom && !dragging && state.canScrollForward) {
-            EtaPill(
-                stringResource(R.string.eta_chat_latest), primary = true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = gutter, bottom = 7.dp),
-            ) {
-                searchHighlight = null
-                quoteHighlight = null
-                followBottom = true
+            val latest = stringResource(R.string.eta_chat_latest)
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(end = gutter, bottom = 7.dp).size(42.dp)
+                    .clip(CircleShape).background(colors.raised).border(.5.dp, colors.outline, CircleShape)
+                    .semantics { contentDescription = latest }
+                    .clickable(role = Role.Button) {
+                        searchHighlight = null
+                        quoteHighlight = null
+                        model.readingPosition = null
+                        followBottom = true
+                    },
+                contentAlignment = Alignment.Center,
+            ) { EtaMark(EtaIcon.Send, colors.text, Modifier.size(20.dp).rotate(180f)) }
+        }
+    }
+}
+
+@Composable
+private fun EtaAnswerActions(text: String, model: EtaChatModel, record: EtaTaskRecord?, metrics: (() -> Unit)?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var copied by remember(text) { mutableStateOf(false) }
+    var redrafting by remember(record) { mutableStateOf(false) }
+    var changed by remember(record) { mutableStateOf(false) }
+    if (copied) LaunchedEffect(Unit) { delay(1200); copied = false }
+    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        val copy = stringResource(R.string.files_copy)
+        EtaAnswerButton(if (copied) EtaIcon.Check else EtaIcon.Copy, copy, "eta_answer_copy") {
+            context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
+                clipboard.setPrimaryClip(ClipData.newPlainText(copy, text))
+                copied = true
             }
         }
+        if (record != null && record.repeatable && record.outcome == EtaRunOutcome.Completed &&
+            model.canChooseOptions && !model.hasInterruptedRun && !redrafting) {
+            EtaAnswerButton(EtaIcon.Retry, stringResource(R.string.eta_tasks_redraft), "eta_answer_redraft") {
+                if (!redrafting) scope.launch {
+                    redrafting = true
+                    val fresh = EtaTasks.redraft(context, model.runtime, record)
+                    redrafting = false
+                    changed = fresh == null
+                    if (fresh != null) EtaTasks.fullscreen(context, fresh)
+                }
+            }
+        }
+        if (metrics != null) EtaAnswerButton(EtaIcon.Clock, stringResource(R.string.eta_chat_completed_details),
+            "eta_answer_metrics", metrics)
+        if (changed) EtaText(stringResource(R.string.eta_chat_history_changed), color = etaUi.danger, size = 12)
+    }
+}
+
+@Composable
+private fun EtaAnswerButton(icon: EtaIcon, label: String, tag: String, action: () -> Unit) {
+    Box(Modifier.size(40.dp).testTag(tag).clip(CircleShape).semantics { contentDescription = label }
+        .clickable(role = Role.Button, onClick = action), contentAlignment = Alignment.Center) {
+        EtaMark(icon, etaUi.secondary, Modifier.size(17.dp))
     }
 }
 
@@ -319,19 +403,20 @@ internal fun etaAnswerReportRows(
 @Composable
 private fun EtaStepHeader(
     cards: List<EtaToolCard>, status: String?, run: EtaRunTelemetry?, record: EtaTaskRecord?, expanded: Boolean, toggle: () -> Unit,
+    modifier: Modifier,
 ) {
     val count = cards.size
     val error = cards.any { it.status == EtaToolStatus.Failed }
     val complete = cards.all { it.status == EtaToolStatus.Done }
     val title = when {
         status != null -> status
-        count > 0 && complete -> stringResource(R.string.eta_run_actions_done, count)
+        count > 0 && complete -> pluralStringResource(R.plurals.eta_steps_done, count, count)
         count > 0 -> stringResource(R.string.eta_activity_calls, count)
         else -> stringResource(R.string.eta_chat_completed_details)
     }
     val rotation by animateFloatAsState(if (expanded) 0f else -90f, tween(145), label = "steps")
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 45.dp).clip(RoundedCornerShape(10.dp)).testTag("eta_step_group")
+        modifier.heightIn(min = 45.dp).clip(RoundedCornerShape(10.dp)).testTag("eta_step_group")
             .semantics { if (expanded) collapse { toggle(); true } else expand { toggle(); true } }
             .clickable(role = Role.Button, onClickLabel = title, onClick = toggle),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -344,13 +429,7 @@ private fun EtaStepHeader(
             if (run != null && run.ended == null) EtaRunClock(run)
             else {
                 val duration = run?.ended?.let { it - run.began } ?: record?.duration ?: 0L
-                val seconds = duration.coerceAtLeast(0L) / 1000
-                val elapsed = when {
-                    duration < 1000L -> stringResource(R.string.eta_run_precise_seconds_format, duration / 1000.0)
-                    seconds < 60L -> stringResource(R.string.eta_run_seconds_format, seconds)
-                    else -> stringResource(R.string.eta_run_time_format, seconds / 60, seconds % 60)
-                }
-                EtaText(elapsed, size = 13, color = etaUi.secondary, maxLines = 1)
+                EtaText(etaElapsedLabel(duration), size = 13, color = etaUi.secondary, maxLines = 1)
             }
         }
     }
@@ -391,7 +470,7 @@ private fun EtaPermissionCard(detail: String, onDecision: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun EtaEmptyChat(model: EtaChatModel, target: String?, modifier: Modifier = Modifier, onPick: () -> Unit) {
+internal fun EtaPromptChoices(model: EtaChatModel, target: String?, modifier: Modifier = Modifier, onPick: () -> Unit) {
     val colors = etaUi
     if (model.saving || model.importingAttachment || model.draft.isNotBlank() || model.attachments.isNotEmpty()) return
     val suggestions = if (target == null) listOf(
@@ -434,14 +513,17 @@ private fun EtaTimelineMessage(
     val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            val shape = RoundedCornerShape(if (compactSize == null) 18.dp else 14.dp)
+            val shape = RoundedCornerShape(if (compactSize == null) 17.dp else 14.dp)
             Column(
-                Modifier.widthIn(max = minOf(maxWidth * (if (compactSize == null) .81f else .91f), 520.dp)).then(quoteGesture).background(colors.bubble, shape)
+                Modifier.widthIn(max = minOf(maxWidth * (if (compactSize == null) .80f else .93f), 520.dp)).then(quoteGesture).background(colors.bubble, shape)
                     .padding(horizontal = if (compactSize == null) 14.dp else 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 message.quote?.let { EtaQuoteExcerpt(it, onJump = onJumpToQuote) }
-                if (message.text.isNotBlank()) SelectionContainer { EtaText(message.text, size = compactSize ?: 15) }
+                if (message.text.isNotBlank()) SelectionContainer {
+                    val size = compactSize ?: 15
+                    BasicText(message.text, style = TextStyle(fontSize = size.sp, lineHeight = (size + 5).sp, color = colors.text))
+                }
                 if (message.attachmentNames.isNotEmpty()) {
                     EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark,
                         files, onRead)

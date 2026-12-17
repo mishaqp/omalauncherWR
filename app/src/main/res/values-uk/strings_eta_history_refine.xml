@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Сьогодні</string>
+    <string name="eta_history_yesterday">Учора</string>
+    <string name="eta_history_week">Останні 7 днів</string>
+    <string name="eta_history_earlier">Раніше</string>
+    <string name="eta_history_drafts">Чернетки</string>
+    <string name="eta_history_preview">Показувати попередній перегляд</string>
+    <string name="eta_history_compact">Компактна історія</string>
+    <string name="eta_history_pin">Закріпити</string>
+    <string name="eta_history_unpin">Відкріпити</string>
+    <string name="eta_history_rename">Перейменувати чат</string>
+    <string name="eta_history_delete">Видалити чат</string>
+</resources>

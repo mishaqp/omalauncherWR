@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Rychlé akce</string>
+    <string name="eta_start_desktop">Vytvořit plochu</string>
+    <string name="eta_start_project">Prozkoumat projekt</string>
+    <string name="eta_start_project_prompt">Prozkoumej strukturu aktuálního projektu a vysvětli, kde začít. Soubory neměň.</string>
+    <string name="eta_start_widget">Vytvoř widget OWL</string>
+</resources>

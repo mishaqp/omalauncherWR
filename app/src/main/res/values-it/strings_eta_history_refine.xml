@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Oggi</string>
+    <string name="eta_history_yesterday">Ieri</string>
+    <string name="eta_history_week">Ultimi 7 giorni</string>
+    <string name="eta_history_earlier">Precedenti</string>
+    <string name="eta_history_drafts">Bozze</string>
+    <string name="eta_history_preview">Mostra anteprime dei messaggi</string>
+    <string name="eta_history_compact">Cronologia compatta</string>
+    <string name="eta_history_pin">Fissa</string>
+    <string name="eta_history_unpin">Rimuovi dai preferiti</string>
+    <string name="eta_history_rename">Rinomina chat</string>
+    <string name="eta_history_delete">Elimina chat</string>
+</resources>

@@ -52,10 +52,26 @@ private fun markdownText(value: String): String = escapedOrEntity.replace(value)
     if (code != null && code in 1..0x10ffff && code !in 0xd800..0xdfff) String(Character.toChars(code)) else match.value
 }
 
+private fun longFence(text: String): EtaMd.Code? {
+    if (text.length > 96_000 || !text.startsWith("```")) return null
+    val newline = text.indexOf('\n')
+    if (newline !in 3..48) return null
+    val prefix = text.substring(3, newline).trim()
+    if (prefix.any { !it.isLetterOrDigit() && it !in "_-.+#" }) return null
+    val end = text.indexOf("\n```", newline)
+    if (end <= newline || end + 4 != text.trimEnd().length) return null
+    val body = text.substring(newline + 1, end).removeSuffix("\r").replace("\r\n", "\n")
+    if (body.count { it == '\n' } > 1600) return null
+    return EtaMd.Code(prefix, body)
+}
+
 internal fun parseEtaMarkdown(text: String, checkCancelled: () -> Unit = {}): List<EtaMd> {
     if (text.isEmpty()) return emptyList()
     val plain = listOf(EtaMd.Paragraph(EtaRich(text)))
-    if (text.length > 32_000 || text.count { it == '\n' } > 512) return plain
+    if (text.length > 32_000 || text.count { it == '\n' } > 512) {
+        checkCancelled()
+        return longFence(text)?.let { listOf(it) } ?: plain
+    }
     val source = text.replace("\r\n", "\n").replace('\r', '\n')
     return try {
         val parser = MarkdownParser(GFMFlavourDescriptor(), assertionsEnabled = false, cancellationToken = CancellationToken(checkCancelled))

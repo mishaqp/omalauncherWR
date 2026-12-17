@@ -2,7 +2,12 @@
 // https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatInputBar.kt#L336-L547
 package dev.omalauncher.eta
 
+import android.os.SystemClock
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +43,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,6 +59,41 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
+import java.lang.ref.WeakReference
+
+internal enum class EtaComposerRoute { Models, Settings, History }
+
+private class EtaPanelRequest(model: EtaChatModel, val route: EtaComposerRoute) {
+    val target = WeakReference(model)
+    val created = SystemClock.elapsedRealtime()
+}
+
+private var panelRequest by mutableStateOf<EtaPanelRequest?>(null)
+
+internal fun etaOpenFromPanel(model: EtaChatModel, route: EtaComposerRoute) {
+    panelRequest = EtaPanelRequest(model, route)
+}
+
+@Composable
+internal fun EtaComposerNavigation(
+    model: EtaChatModel,
+    onModels: () -> Unit,
+    onSettings: () -> Unit,
+    onHistory: () -> Unit,
+) {
+    val request = panelRequest ?: return
+    if (model.loading || !LocalWindowInfo.current.isWindowFocused || request.target.get() !== model) return
+    LaunchedEffect(model, request) {
+        if (panelRequest !== request) return@LaunchedEffect
+        panelRequest = null
+        if (SystemClock.elapsedRealtime() - request.created > 10_000 || EtaTasks.current !== model) return@LaunchedEffect
+        when (request.route) {
+            EtaComposerRoute.Models -> if (model.canChooseOptions) onModels()
+            EtaComposerRoute.Settings -> onSettings()
+            EtaComposerRoute.History -> onHistory()
+        }
+    }
+}
 
 @Composable
 internal fun EtaAgentChatInputBar(
@@ -125,19 +166,22 @@ internal fun EtaAgentChatInputBar(
         val available = minOf(maxHeight.value, viewportDp)
         val detailsHeight = etaComposerDetailsHeight(available, density.fontScale)
         val extras = if (showReport) detailsHeight else minOf(draftExtrasDp, detailsHeight)
-        val lines = if (editing) etaComposerLineLimit(available, density.fontScale, expanded, extras) else 1
-        val gutter = if (maxWidth < 360.dp) 8.dp else 11.dp
+        val lines = if (editing || model.draft.isNotBlank()) etaComposerLineLimit(available, density.fontScale, expanded, extras) else 1
+        val gutter = if (maxWidth < 480.dp) 6.dp else 10.dp
         val compact = etaCompactChatControls(maxWidth.value, density.fontScale)
         val compactSteer = compact && clarify && model.draft.isNotBlank()
-        val showExpand = editing && (expanded || !compactSteer && etaComposerLineLimit(available, density.fontScale, true, extras) > lines)
-        val showCapture = editing && !compact && !model.checkingAccess && model.canAttachImages && !compacting
+        val showExpand = editing && (expanded || !compactSteer && maxWidth >= 280.dp &&
+            etaComposerLineLimit(available, density.fontScale, true, extras) > lines)
+        val showCapture = editing && !compact && !model.checkingAccess && model.canAttachImages && !compacting &&
+            etaFitsComposerSettings(maxWidth.value - 2 * gutter.value - 8f, density.fontScale,
+                model.consoleAgent != null, capture = true, expand = showExpand)
         val showSettings = !model.running && !compacting && !model.checkingAccess &&
             etaFitsComposerSettings(maxWidth.value - 2 * gutter.value - 8f, density.fontScale,
                 model.consoleAgent != null, showCapture, showExpand)
         Column(
-            Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 2.dp, bottom = 8.dp)
+            Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 3.dp, bottom = 6.dp)
                 .etaComposerSkin()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 3.dp),
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = detailsHeight.dp).verticalScroll(detailsScroll)) {
                 if (reviewAccess) {
@@ -227,7 +271,7 @@ internal fun EtaAgentChatInputBar(
                     if (!overLimit) model.updateDraft(value, fromTyping = true)
                 },
                 enabled = canInput || compacting,
-                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().testTag("eta_chat_input").onFocusChanged {
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().testTag("eta_chat_input").animateContentSize(tween(145), Alignment.BottomStart).onFocusChanged {
                     focused = it.isFocused
                     if (!focused) expanded = false
                 },
@@ -236,7 +280,7 @@ internal fun EtaAgentChatInputBar(
                 minLines = if (expanded) minOf(lines, 5) else 1,
                 maxLines = lines,
                 decorationBox = { input ->
-                    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 11.dp, end = 11.dp, top = 10.dp, bottom = 4.dp)) {
                         if (model.draft.isEmpty()) {
                             val placeholder = if (clarify) R.string.eta_console_steer else R.string.eta_surface_ask
                             EtaText(stringResource(placeholder), size = 16, color = colors.secondary, maxLines = 1)
@@ -248,9 +292,7 @@ internal fun EtaAgentChatInputBar(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 EtaComposerAction(EtaIcon.Plus, stringResource(R.string.eta_chat_attach),
                     Modifier.testTag("eta_chat_attach"), enabled = canAttach, onClick = onAttach)
-                if (model.consoleAgent != null && !compacting) {
-                    EtaAccessButton(model, showLabel = false, onClick = onPermissions)
-                }
+                if (!compacting && !model.running && !model.checkingAccess) EtaComposerDivider()
                 if (compacting) {
                     EtaText(stringResource(R.string.eta_context_codex_compact_running),
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
@@ -258,8 +300,10 @@ internal fun EtaAgentChatInputBar(
                     EtaText(stringResource(R.string.eta_access_checking),
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, size = 12, maxLines = 2)
                 } else if (!model.running) {
-                    if (model.consoleAgent == null) Spacer(Modifier.width(1.dp).height(18.dp).background(colors.secondary.copy(alpha = .46f)))
                     EtaComposerModel(model, Modifier.weight(1f).testTag("eta_chat_model"), onClick = onConfigure)
+                }
+                if (model.consoleAgent != null && !compacting) {
+                    EtaAccessButton(model, showLabel = false, onClick = onPermissions)
                 }
                 if (showCapture) {
                     EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_chat_live_capture), canAttach, onClick = onCapture)
@@ -368,7 +412,15 @@ internal fun etaComposerLineLimit(viewportDp: Float, fontScale: Float, expanded:
 }
 
 @Composable
-internal fun Modifier.etaComposerSkin() = clip(RoundedCornerShape(20.dp)).background(etaUi.input)
+internal fun Modifier.etaComposerSkin(compact: Boolean = false): Modifier {
+    val shape = if (compact) RoundedCornerShape(19.dp) else EtaShapes.panel
+    return clip(shape).background(etaUi.input).border(.5.dp, etaUi.outline.copy(alpha = .70f), shape)
+}
+
+@Composable
+internal fun EtaComposerDivider() {
+    Spacer(Modifier.width(1.dp).height(19.dp).background(etaUi.secondary.copy(alpha = .50f)))
+}
 
 @Composable
 internal fun EtaComposerAction(
@@ -388,10 +440,13 @@ internal fun EtaComposerAction(
         contentAlignment = Alignment.Center,
     ) {
         if (primary) {
-            val fill = if (enabled) colors.text else colors.text.copy(alpha = .55f)
+            val fill by animateColorAsState(
+                if (enabled) colors.text else colors.text.copy(alpha = .85f), tween(135), label = "sendFill")
+            val ink by animateColorAsState(
+                if (enabled) colors.background else colors.background.copy(alpha = .62f), tween(135), label = "sendInk")
             Box(Modifier.size(if (compact) 32.dp else 36.dp).background(fill, CircleShape),
                 contentAlignment = Alignment.Center) {
-                EtaMark(icon, colors.background, Modifier.size(if (compact) 20.dp else 22.dp))
+                EtaMark(icon, ink, Modifier.size(if (compact) 20.dp else 22.dp))
             }
         } else {
             EtaMark(icon, if (enabled) colors.text else colors.secondary, Modifier.size(if (compact) 20.dp else 23.dp))
@@ -399,25 +454,42 @@ internal fun EtaComposerAction(
     }
 }
 
+internal fun etaComposerModelName(config: EtaConfig, profiles: List<EtaConfig>): String {
+    fun name(item: EtaConfig) = if (item.provider == EtaProviderId.CUSTOM) item.model else item.modelLabel
+    val label = name(config)
+    val matches = profiles.filter { name(it) == label }
+    if (matches.none { it.conversationKey != config.conversationKey }) return label
+    val same = matches.filter { it.provider == config.provider }
+    val suffix = if (same.any { it.conversationKey != config.conversationKey }) {
+        val index = same.indexOfFirst { it.conversationKey == config.conversationKey }
+        if (index < 0) return config.modelLabel
+        " ${index + 1}"
+    } else ""
+    return "${config.provider.label}$suffix · $label"
+}
+
 @Composable
 internal fun EtaComposerModel(model: EtaChatModel, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
     val console = model.consoleAgent
     val current = model.consoleSettings.model ?: model.consoleDefaultModel
     val label = when {
-        console != null -> current?.let { "${console.label} · $it" } ?: console.label
-        else -> model.config?.modelLabel ?: stringResource(R.string.eta_chat_select_model)
+        console != null -> current?.let { etaCompactModelName(it) }?.takeIf { it.isNotBlank() } ?: console.label
+        else -> model.config?.let { config ->
+            remember(config, model.profiles) { etaComposerModelName(config, model.profiles) }
+        } ?: stringResource(R.string.eta_chat_select_model)
     }
+    val recipient = if (console != null) listOfNotNull(console.label, current).joinToString(" · ") else model.config?.modelLabel ?: label
     val action = stringResource(if (console == null) R.string.eta_chat_select_model else R.string.eta_console_options_title)
     Row(
         modifier.heightIn(min = if (compact) 42.dp else 48.dp).clip(RoundedCornerShape(16.dp))
-            .semantics { stateDescription = label }
+            .semantics { stateDescription = recipient }
             .clickable(enabled = model.canChooseOptions, role = Role.Button, onClickLabel = action, onClick = onClick)
-            .padding(horizontal = if (compact) 6.dp else 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+            .padding(horizontal = if (compact) 6.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         EtaText(label, Modifier.weight(1f, fill = false), size = if (compact) 13 else 14, maxLines = 1)
-        EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(11.dp))
+        EtaMark(EtaIcon.Chevron, etaUi.text, Modifier.size(12.dp))
     }
 }
 

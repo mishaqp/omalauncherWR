@@ -153,7 +153,14 @@ internal object EtaProfilesCodec {
     }
 }
 
-internal data class EtaConversationSummary(val id: String, val title: String, val preview: String, val pinned: Boolean = false)
+internal data class EtaConversationSummary(
+    val id: String,
+    val title: String,
+    val preview: String,
+    val pinned: Boolean = false,
+    val renamed: Boolean = false,
+    val updatedAt: Long = 0,
+)
 
 private fun EtaMessage.wideReplyLength(): Int =
     if (role == "assistant" && providerOrigin == null && text.length > ETA_REPLY_LIMIT) minOf(text.length, ETA_CLI_REPLY_LIMIT) else 0
@@ -243,6 +250,8 @@ internal class EtaChatStore(context: Context, private val target: String?) {
     fun draft(id: String): EtaDraft? = drafts.load(id)
 
     fun saveDraft(id: String, value: EtaDraft?) = drafts.save(id, value)
+
+    fun datedConversations() = archive.datedConversations { name -> File(directory, name).lastModified() }
 
     fun draftConversations(): List<EtaConversationSummary> = drafts.conversations()
 

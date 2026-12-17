@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">Azioni rapide</string>
+    <string name="eta_start_desktop">Crea desktop</string>
+    <string name="eta_start_project">Esplora progetto</string>
+    <string name="eta_start_project_prompt">Esamina la struttura del progetto attuale e spiega da dove iniziare. Non modificare i file.</string>
+    <string name="eta_start_widget">Crea un widget OWL</string>
+</resources>

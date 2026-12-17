@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
@@ -13,6 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -50,6 +53,12 @@ internal fun rememberEtaAppearance(): EtaChatAppearance {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return appearance
+}
+
+internal object EtaShapes {
+    val panel = RoundedCornerShape(24.dp)
+    val control = RoundedCornerShape(16.dp)
+    val row = RoundedCornerShape(14.dp)
 }
 
 internal class EtaUiColors(colors: EtaColorPalette, val monochrome: Boolean = false) {
@@ -119,25 +128,25 @@ private val etaOwlColors = EtaColorPalette(
 
 private val etaAmoledColors = EtaColorPalette(
     background = 0xff000000.toInt(),
-    surface = 0xff191919.toInt(),
-    raised = 0xff2a2a2a.toInt(),
-    input = 0xff212121.toInt(),
+    surface = 0xff181818.toInt(),
+    raised = 0xff292929.toInt(),
+    input = 0xff252525.toInt(),
     bubble = 0xff262626.toInt(),
-    text = 0xfff7f7f7.toInt(),
-    secondary = 0xffb5b5b5.toInt(),
-    outline = 0xff383838.toInt(),
+    text = 0xfff5f5f5.toInt(),
+    secondary = 0xffa8a8a8.toInt(),
+    outline = 0xff393939.toInt(),
     accent = 0xffffffff.toInt(),
-    onAccent = 0xff090909.toInt(),
+    onAccent = 0xff000000.toInt(),
     accentSoft = 0xff333333.toInt(),
     danger = 0xffffa6a6.toInt(),
-    success = 0xff9fdfc0.toInt(),
+    success = 0xffededed.toInt(),
 )
 
 private val etaGraphiteColors = etaAmoledColors.copy(
     background = 0xff18191b.toInt(),
     surface = 0xff222326.toInt(),
     raised = 0xff323337.toInt(),
-    input = 0xff2a2b2e.toInt(),
+    input = 0xff303135.toInt(),
     bubble = 0xff343539.toInt(),
     secondary = 0xffc2c3c6.toInt(),
     outline = 0xff434448.toInt(),
@@ -182,8 +191,10 @@ private fun etaLauncherPalette(palette: ThemePalette): EtaColorPalette {
     val ink = palette.foreground
     val secondary = palette.muted.readable(ink, bg).readable(ink, palette.surface)
     val accent = palette.accent.readable(ink, bg)
+    val input = lerp(palette.surface, ink, .09f).takeIf { etaContrast(it.toArgb(), bg.toArgb()) > 1.15 }
+        ?: ink.copy(alpha = .15f).compositeOver(palette.surface)
     return EtaColorPalette(bg.toArgb(), palette.surface.toArgb(), lerp(palette.surface, ink, .08f).toArgb(),
-        lerp(bg, ink, .04f).toArgb(), lerp(palette.surface, ink, .10f).toArgb(), ink.toArgb(), secondary.toArgb(), palette.border.toArgb(),
+        input.toArgb(), lerp(palette.surface, ink, .10f).toArgb(), ink.toArgb(), secondary.toArgb(), palette.border.toArgb(),
         accent.toArgb(), bg.toArgb(), lerp(bg, accent, .14f).toArgb(),
         (palette.named["bright_red"] ?: palette.red).readable(ink, bg).toArgb(), palette.green.readable(ink, bg).toArgb())
 }

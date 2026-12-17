@@ -2,6 +2,8 @@ package dev.omalauncher.ui.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -80,6 +83,12 @@ internal fun EtaPanelBody(
     var tasks by remember(model) { mutableStateOf(false) }
     val expand = { if (active && EtaTasks.current === model) EtaTasks.fullscreen(context, model) }
     val tools = { workspace = true }
+    val navigate: (EtaComposerRoute) -> Unit = { route ->
+        if (active && EtaTasks.current === model) {
+            etaOpenFromPanel(model, route)
+            expand()
+        }
+    }
     key(model.sessionId) {
         BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))) {
             if (maxHeight < 108.dp || maxWidth < 118.dp) {
@@ -90,19 +99,28 @@ internal fun EtaPanelBody(
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 232.dp
+            val scale = LocalDensity.current.fontScale
             val roomy = wide && maxHeight >= 225.dp
+            val composer = etaPanelControls(maxWidth.value, maxHeight.value, scale, model.attachments.isNotEmpty())
             val showTasks = maxWidth >= 164.dp || !sidebar && !sheet
-            val showNew = etaHeaderFitsNewChat(maxWidth, LocalDensity.current.fontScale, sidebar || sheet)
-            Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 10.dp else 4.dp)) {
+            val showNew = etaHeaderFitsNewChat(maxWidth, scale, sidebar || sheet)
+            val actions = 1 + (if (sidebar || sheet) 1 else 0) + (if (showTasks) 1 else 0) + (if (showNew) 2 else 0)
+            val titleSpace = maxWidth - 38.dp * actions - if (wide) 12.dp else 8.dp
+            val showHeading = titleSpace >= 28.dp + 28.dp * scale
+            Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 6.dp else 4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (showNew) PanelIcon(EtaIcon.ChatMenu, R.string.eta_chat_history, "history", active) {
+                        navigate(EtaComposerRoute.History)
+                    }
                     val workspaceLabel = stringResource(R.string.eta_surface_tools)
                     Row(Modifier.weight(1f).height(42.dp).clip(CircleShape)
                         .testTag("eta_surface_workspace").semantics { contentDescription = workspaceLabel }
-                        .clickable(enabled = active, role = Role.Button, onClick = tools).padding(horizontal = 7.dp),
+                        .clickable(enabled = active, role = Role.Button, onClick = tools).padding(horizontal = if (wide) 7.dp else 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        EtaMark(EtaIcon.ChatMenu, if (focused || sheet || sidebar) etaUi.text else etaUi.secondary, Modifier.size(21.dp))
-                        if (wide) {
-                            EtaText(stringResource(R.string.eta_surface_name), size = 17, strong = true, maxLines = 1)
+                        if (!showHeading) EtaMark(EtaIcon.Workspace, if (focused || sheet || sidebar) etaUi.text else etaUi.secondary, Modifier.size(20.dp))
+                        if (showHeading) {
+                            EtaText(stringResource(R.string.eta_surface_name), Modifier.weight(1f, fill = false),
+                                size = if (wide) 17 else 15, strong = true, maxLines = 1)
                             EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(12.dp))
                         }
                     }
@@ -117,7 +135,7 @@ internal fun EtaPanelBody(
                 }
                 EtaPanelMessages(model, active, roomy, Modifier.weight(1f).fillMaxWidth(), expand, tools)
                 if (roomy && active) EtaWorkspaceResult(model)
-                EtaPanelComposer(model, state, active, sheet, wide, roomy, expand)
+                EtaPanelComposer(model, state, active, sheet, wide, composer, navigate, expand)
             }
         }
         if (active && workspace) EtaWorkspaceSheet(model) { workspace = false }
@@ -152,11 +170,16 @@ private fun EtaPanelMessages(
     expand: () -> Unit,
     tools: () -> Unit,
 ) {
-    val rows = remember(model.messages) {
-        model.messages.asReversed().asSequence().filter { it.role == "user" || it.role == "assistant" }.take(30).toList()
-    }
+    val messages = model.messages
+    val indices = remember(messages) { etaPanelIndices(messages) }
     val list = rememberLazyListState()
-    LaunchedEffect(model.messages.size) { if (model.messages.lastOrNull()?.role == "user") list.scrollToItem(0) }
+    val viewport = remember(model) { EtaChatViewportEvents(model.revealLatest) }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(model.revealLatest) {
+        if (viewport.reveal(model.revealLatest, jumping = model.historyJump != null) && active && focused) {
+            list.scrollToItem(0)
+        }
+    }
     val status = when {
         model.localApproval != null || model.hasInterruptedRun || model.readFailed -> R.string.eta_surface_review
         model.loading -> R.string.eta_chat_running
@@ -164,6 +187,25 @@ private fun EtaPanelMessages(
         model.notice != null && !model.running -> R.string.eta_surface_review
         else -> null
     }
+    if (!model.loading && indices.isEmpty() && !model.running) {
+        Column(modifier) {
+            EtaEmptyChat(model, model.focusTarget, Modifier.weight(1f).fillMaxWidth(), onWorkspace = tools)
+            if (status != null) {
+                EtaText(stringResource(status), Modifier.fillMaxWidth().clip(EtaShapes.row)
+                    .clickable(enabled = active, onClick = expand).padding(horizontal = 10.dp, vertical = 6.dp),
+                    size = if (roomy) 13 else 12, color = etaUi.secondary, maxLines = 2)
+            }
+        }
+        return
+    }
+    val mapping = remember(indices, model.running, status) {
+        buildList {
+            if (status != null) add(-1)
+            if (model.running) add(-1)
+            addAll(indices)
+        }
+    }
+    EtaSharedPosition(model, list, mapping, active)
     LazyColumn(modifier, state = list, reverseLayout = true, contentPadding = PaddingValues(vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
         if (status != null) item {
@@ -181,22 +223,30 @@ private fun EtaPanelMessages(
             }
             EtaPanelProgress(model, active, expand)
         }
-        if (!model.loading && rows.isEmpty() && !model.running) item {
-            Column(Modifier.fillMaxWidth().padding(6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (roomy) EtaText(stringResource(R.string.eta_chat_empty), Modifier.padding(start = 4.dp),
-                    size = 20, strong = true)
-                Row(Modifier.clip(CircleShape).background(etaUi.raised)
-                    .clickable(enabled = active, role = Role.Button, onClick = tools)
-                    .padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    EtaMark(EtaIcon.Terminal, etaUi.text, Modifier.size(16.dp))
-                    EtaText(stringResource(if (roomy) R.string.eta_surface_local else R.string.eta_personal_commands),
-                        size = if (roomy) 13 else 12)
-                }
-            }
-        }
-        items(rows.size) { index -> EtaPanelMessage(rows[index], roomy, active, expand) }
+        items(indices.size) { index -> EtaPanelMessage(messages[indices[index]], roomy, active, expand) }
     }
+}
+
+internal fun etaPanelIndices(messages: List<EtaMessage>) = messages.indices.reversed().filter { index ->
+    val row = messages[index]
+    when (row.role) {
+        "user" -> row.text.isNotBlank() || row.attachmentNames.isNotEmpty()
+        "assistant" -> row.text.isNotBlank()
+        else -> false
+    }
+}
+
+internal data class EtaPanelControls(val stacked: Boolean, val settings: Boolean, val lines: Int, val tray: Boolean, val model: Boolean)
+
+internal fun etaPanelControls(width: Float, height: Float, fontScale: Float, files: Boolean): EtaPanelControls {
+    val scale = fontScale.coerceAtLeast(1f)
+    val stacked = width >= 140f && height >= 160f + 36f * scale
+    val model = stacked && width >= 156f + 37f * scale
+    val settings = stacked && (!model || width >= 160f + 82f * scale)
+    val tray = stacked && files && height >= 222f + 36f * scale
+    val space = height - 157f - if (tray) 52f else 0f
+    val lines = if (stacked) (space / (22f * scale)).toInt().coerceIn(1, 4) else 1
+    return EtaPanelControls(stacked, settings, lines, tray, model)
 }
 
 @Composable
@@ -206,7 +256,8 @@ private fun EtaPanelComposer(
     active: Boolean,
     sheet: Boolean,
     wide: Boolean,
-    roomy: Boolean,
+    controls: EtaPanelControls,
+    navigate: (EtaComposerRoute) -> Unit,
     expand: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
@@ -220,62 +271,77 @@ private fun EtaPanelComposer(
     val files = model.attachments.size
     val needsReview = model.hasInterruptedRun || model.queuedMessage != null || model.quote != null ||
         model.accessMode.full || !model.accessSelection.allowsSending || model.nextRequestFiles.includesReference
-    if (roomy && (files > 0 || needsReview)) {
+    val compact = !controls.stacked
+    if (!compact && (files > 0 && !controls.tray || needsReview)) {
         val label = when {
             needsReview -> stringResource(R.string.eta_surface_context)
             else -> stringResource(R.string.eta_surface_files, files) + " · " + model.attachments.joinToString { it.name }
         }
         EtaText(label, Modifier.fillMaxWidth().clickable(enabled = active, onClick = expand).padding(6.dp),
-            color = etaUi.text, size = 12, maxLines = 2)
+            color = etaUi.secondary, size = 12, maxLines = 1)
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = if (wide) 10.dp else 5.dp).etaComposerSkin().padding(3.dp)) {
-        if (roomy && model.configured) {
-            val name = model.consoleAgent?.label ?: model.config?.modelLabel
-            if (!name.isNullOrBlank()) {
-                EtaText(name, Modifier.fillMaxWidth().clickable(enabled = active, onClick = expand)
-                    .padding(start = 12.dp, end = 12.dp, top = 5.dp),
-                    size = 12, color = etaUi.secondary, maxLines = 1)
-            }
+    val attach = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (EtaTasks.current === model && uris.isNotEmpty()) model.addAttachments(uris)
+    }
+    val add = {
+        try {
+            attach.launch(arrayOf("text/*", "image/jpeg", "image/png", "image/webp"))
+        } catch (_: android.content.ActivityNotFoundException) {
+            expand()
         }
+    }
+    val messageLabel = stringResource(R.string.eta_surface_entry)
+    val field: @Composable (Modifier) -> Unit = { modifier ->
+        BasicTextField(
+            value = model.draft,
+            onValueChange = { if (EtaTasks.current === model) model.updateDraft(it, fromTyping = true) },
+            modifier = modifier.testTag("eta_surface_input").semantics { contentDescription = messageLabel }
+                .focusRequester(focus).animateContentSize(tween(145), Alignment.BottomStart)
+                .padding(start = if (compact && wide && sheet) 3.dp else 10.dp, end = 7.dp),
+            enabled = edit,
+            maxLines = controls.lines,
+            textStyle = TextStyle(color = etaUi.text, fontSize = if (wide) 15.sp else 14.sp, lineHeight = 21.sp),
+            cursorBrush = SolidColor(etaUi.text),
+            decorationBox = { input ->
+                Box(Modifier.heightIn(min = 34.dp).padding(vertical = 5.dp), contentAlignment = Alignment.CenterStart) {
+                    if (model.draft.isEmpty()) EtaText(
+                        stringResource(if (wide || !compact && LocalDensity.current.fontScale <= 1.1f) R.string.eta_surface_ask else R.string.eta_surface_name),
+                        color = etaUi.secondary, size = if (wide) 15 else 13, maxLines = 1)
+                    input()
+                }
+            },
+        )
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = if (wide) 6.dp else 4.dp).etaComposerSkin(compact = true).padding(3.dp)) {
+        if (controls.tray) EtaAttachmentTray(model.attachments, edit, model::removeAttachment)
+        if (!compact) field(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (wide && sheet) {
-                val attach = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-                    if (EtaTasks.current === model && uris.isNotEmpty()) model.addAttachments(uris)
-                }
+            if (!compact || wide && sheet) {
                 EtaComposerAction(EtaIcon.Plus, stringResource(R.string.eta_chat_attach),
-                    Modifier.testTag("eta_surface_attach"), enabled = edit, compact = true) {
-                    try {
-                        attach.launch(arrayOf("text/*", "image/jpeg", "image/png", "image/webp"))
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        expand()
+                    Modifier.testTag("eta_surface_attach"), enabled = edit, compact = true, onClick = add)
+            }
+            if (compact) {
+                field(Modifier.weight(1f))
+            } else {
+                if (controls.model) {
+                    EtaComposerDivider()
+                    EtaComposerModel(model, Modifier.weight(1f).testTag("eta_surface_model"), compact = true) {
+                        navigate(EtaComposerRoute.Models)
+                    }
+                } else Spacer(Modifier.weight(1f))
+                if (controls.settings) {
+                    EtaComposerAction(EtaIcon.Settings, stringResource(R.string.eta_chat_drawer_settings),
+                        Modifier.testTag("eta_surface_settings"), enabled = active, compact = true) {
+                        navigate(EtaComposerRoute.Settings)
                     }
                 }
+                if (!controls.model) Spacer(Modifier.weight(1f))
             }
-            val messageLabel = stringResource(R.string.eta_surface_entry)
-            BasicTextField(
-                value = model.draft,
-                onValueChange = { if (EtaTasks.current === model) model.updateDraft(it, fromTyping = true) },
-                modifier = Modifier.weight(1f).testTag("eta_surface_input").semantics { contentDescription = messageLabel }
-                    .focusRequester(focus)
-                    .padding(start = if (wide && sheet) 3.dp else 9.dp, end = 4.dp),
-                enabled = edit,
-                maxLines = if (roomy) 3 else 1,
-                textStyle = TextStyle(color = etaUi.text, fontSize = if (wide) 15.sp else 14.sp, lineHeight = 20.sp),
-                cursorBrush = SolidColor(etaUi.text),
-                decorationBox = { field ->
-                    Box(Modifier.heightIn(min = 34.dp), contentAlignment = Alignment.CenterStart) {
-                        if (model.draft.isEmpty()) EtaText(
-                            stringResource(if (wide) R.string.eta_surface_ask else R.string.eta_surface_name),
-                            color = etaUi.secondary, size = if (wide) 15 else 13, maxLines = 1)
-                        field()
-                    }
-                },
-            )
             if (model.running) {
                 EtaComposerAction(EtaIcon.Stop, stringResource(R.string.eta_run_stop),
                     Modifier.testTag("eta_surface_stop"), enabled = active, primary = true, compact = true) { model.cancel() }
             } else {
-                val review = needsReview || !model.configured || !roomy && files > 0
+                val review = needsReview || !model.configured || !controls.tray && files > 0
                 val allowed = edit && !model.checkingAccess && (model.draft.isNotBlank() || files > 0 || review)
                 EtaComposerAction(if (review) EtaIcon.Expand else EtaIcon.Send,
                     stringResource(if (review) R.string.eta_surface_review else R.string.voice_send),

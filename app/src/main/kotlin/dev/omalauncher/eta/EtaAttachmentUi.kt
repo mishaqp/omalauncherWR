@@ -5,7 +5,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -36,14 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -112,7 +108,7 @@ internal fun EtaAttachmentPicker(
             Modifier.fillMaxWidth().weight(1f, fill = false),
             state = key(sessionId, page, directory) { rememberLazyListState() },
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             when (page) {
                 EtaAttachPage.Menu -> {
@@ -209,32 +205,39 @@ internal fun EtaAttachmentTray(
     var reading by remember(attachments) { mutableStateOf<EtaAttachment.Text?>(null) }
     reading?.let { text -> EtaTextFileReader(text.name, text, { reading = null }) { text.content } }
     LazyRow(
-        modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier.fillMaxWidth().testTag("eta_attachment_tray"),
+        contentPadding = PaddingValues(start = 5.dp, end = 5.dp, top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         items(attachments) { attachment ->
-            val shape = RoundedCornerShape(11.dp)
+            val shape = RoundedCornerShape(15.dp)
+            val image = attachment as? EtaAttachment.Image
+            val label = if (image == null) stringResource(R.string.eta_file_read)
+                else stringResource(R.string.eta_chat_view_image, attachment.name)
             Row(
-                Modifier.widthIn(max = 190.dp).clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .55f), shape)
-                    .padding(start = 4.dp, end = 2.dp),
+                Modifier.widthIn(max = 164.dp).clip(shape).background(colors.surface)
+                    .border(.5.dp, colors.outline.copy(alpha = .7f), shape),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (attachment is EtaAttachment.Image) key(attachment.jpeg) {
-                    EtaAttachmentThumbnail(attachment, onOpen = { opened = attachment })
+                Row(
+                    Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClickLabel = label) {
+                            when (attachment) {
+                                is EtaAttachment.Image -> opened = attachment
+                                is EtaAttachment.Text -> reading = attachment
+                            }
+                        }
+                        .padding(start = if (image == null) 10.dp else 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (image != null) key(image.jpeg) { EtaAttachmentThumbnail(image) }
+                    else EtaMark(EtaIcon.File, colors.secondary, Modifier.size(18.dp))
+                    EtaText(attachment.name, Modifier.weight(1f, fill = false), size = 13, maxLines = 1)
                 }
-                val open = if (attachment is EtaAttachment.Text) Modifier.clickable(role = Role.Button,
-                    onClickLabel = stringResource(R.string.eta_file_read)) { reading = attachment } else Modifier
-                Row(Modifier.weight(1f, fill = false).then(open).heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (attachment is EtaAttachment.Text) EtaAttachmentMark(Modifier.size(24.dp))
-                    Column(Modifier.weight(1f, fill = false)) {
-                        EtaText(attachment.name, size = 13, strong = true, maxLines = 1)
-                        EtaText(stringResource(if (attachment is EtaAttachment.Image) R.string.eta_chat_attach_image else R.string.eta_file_read),
-                            color = colors.secondary, size = 12, maxLines = 1)
-                    }
+                EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, attachment.name), canRemove) {
+                    onRemove(attachment)
                 }
-                EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, attachment.name), canRemove) { onRemove(attachment) }
             }
         }
     }
@@ -263,7 +266,7 @@ internal fun EtaSentAttachments(
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val available = images.toMutableList()
         for ((slot, name) in names.withIndex()) {
-            val shape = RoundedCornerShape(10.dp)
+            val shape = RoundedCornerShape(14.dp)
             val image = available.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let(available::removeAt)
             val file = files.singleOrNull { it.slot == slot && it.artifact.label == name }?.artifact
             val tap = when {
@@ -274,14 +277,14 @@ internal fun EtaSentAttachments(
                 else -> Modifier
             }
             Row(
-                Modifier.clip(shape).background(colors.raised).border(1.dp, colors.outline.copy(alpha = .46f), shape)
+                Modifier.clip(shape).background(colors.surface).border(.5.dp, colors.outline.copy(alpha = .65f), shape)
                     .then(tap).heightIn(min = if (image == null && file == null) 28.dp else 48.dp)
                     .padding(start = if (image == null) 8.dp else 4.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 if (image == null && name in imageNames) EtaMark(EtaIcon.Frame, colors.secondary, Modifier.size(17.dp))
-                else if (image == null) EtaAttachmentMark(Modifier.size(17.dp))
+                else if (image == null) EtaMark(EtaIcon.File, colors.secondary, Modifier.size(18.dp))
                 else key(image.jpeg) { EtaAttachmentThumbnail(image) }
                 EtaText(name, Modifier.weight(1f, fill = false), size = 13, maxLines = 2)
                 if (file != null) EtaMark(EtaIcon.Expand, colors.secondary, Modifier.size(14.dp))
@@ -325,19 +328,7 @@ internal fun EtaAttachmentThumbnail(file: EtaAttachment.Image, onOpen: (() -> Un
     val tap = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onOpen)
     Box(Modifier.size(if (onOpen == null) 38.dp else 48.dp).clip(RoundedCornerShape(8.dp)).then(tap),
         contentAlignment = Alignment.Center) {
-        if (image == null) EtaAttachmentMark(Modifier.size(24.dp))
+        if (image == null) EtaMark(EtaIcon.Frame, etaUi.secondary, Modifier.size(22.dp))
         else Image(image, contentDescription = null, Modifier.size(38.dp), contentScale = ContentScale.Crop)
-    }
-}
-
-@Composable
-private fun EtaAttachmentMark(modifier: Modifier) {
-    val ink = etaUi.accent
-    Canvas(modifier) {
-        val stroke = Stroke(width = 1.5.dp.toPx())
-        drawRect(ink, Offset(size.width * .22f, size.height * .13f), Size(size.width * .56f, size.height * .74f), style = stroke)
-        for (line in listOf(.40f, .58f)) {
-            drawLine(ink, Offset(size.width * .35f, size.height * line), Offset(size.width * .65f, size.height * line), stroke.width, StrokeCap.Round)
-        }
     }
 }

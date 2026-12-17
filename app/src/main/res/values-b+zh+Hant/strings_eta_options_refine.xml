@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">工作管理</string>
+    <string name="eta_opt_files">檔案和成品</string>
+    <string name="eta_opt_tools">工具</string>
+    <string name="eta_opt_context">上下文與記憶</string>
+    <string name="eta_opt_diagnostics">診斷</string>
+</resources>

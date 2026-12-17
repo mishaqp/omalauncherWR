@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Сегодня</string>
+    <string name="eta_history_yesterday">Вчера</string>
+    <string name="eta_history_week">Последние 7 дней</string>
+    <string name="eta_history_earlier">Более ранние</string>
+    <string name="eta_history_drafts">Черновики</string>
+    <string name="eta_history_preview">Превью сообщений</string>
+    <string name="eta_history_compact">Компактная история</string>
+    <string name="eta_history_pin">Закрепить</string>
+    <string name="eta_history_unpin">Открепить</string>
+    <string name="eta_history_rename">Переименовать чат</string>
+    <string name="eta_history_delete">Удалить чат</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Bugün</string>
+    <string name="eta_history_yesterday">Dün</string>
+    <string name="eta_history_week">Son 7 gün</string>
+    <string name="eta_history_earlier">Daha eski</string>
+    <string name="eta_history_drafts">Taslaklar</string>
+    <string name="eta_history_preview">Mesaj önizlemelerini göster</string>
+    <string name="eta_history_compact">Kompakt geçmiş</string>
+    <string name="eta_history_pin">Sabitle</string>
+    <string name="eta_history_unpin">Sabitlemeyi kaldır</string>
+    <string name="eta_history_rename">Sohbeti yeniden adlandır</string>
+    <string name="eta_history_delete">Sohbeti sil</string>
+</resources>

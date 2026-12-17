@@ -3,6 +3,7 @@ package dev.omalauncher.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,6 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -125,6 +130,11 @@ internal fun HyprLayout.hasEtaPanel(side: Boolean, guest: (HyprWindow) -> Boolea
 @Composable
 internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
     val entries = LocalEtaEntries.current
+    val buttons = EtaEntry.Floating in entries || EtaEntry.Edge in entries
+    val transition = remember { MutableTransitionState(false) }
+    transition.targetState = state.etaPanelOpen
+    if (!buttons && !transition.targetState && !transition.currentState && transition.isIdle &&
+        !etaWorkspacePending(EtaTasks.current ?: return)) return
     val available by remember(runtime, state) { derivedStateOf {
         state.drawerClosed && !state.homeCovered && state.pulled == null && !state.homeMenuOpen &&
             state.editing == null && runtime.widgets.openScreen == null && !state.homeMoving() && !runtime.terminals.locked
@@ -134,16 +144,10 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
         runtime.androidWindows.tile(desk.id, slot) != null ||
             runtime.wm.tile?.let { it.pageId == desk.id && it.kind == slot } == true
     }
-    var resumed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        resumed = true
-        onPauseOrDispose { resumed = false }
-    }
-    if (available) {
+    if (buttons && available && !embedded) {
         val label = stringResource(R.string.eta_surface_ask)
         Box(Modifier.fillMaxSize().etaHiddenInCaptures().windowInsetsPadding(WindowInsets.safeGestures.union(WindowInsets.safeDrawing))) {
-            EtaTaskCapsule(Modifier.align(Alignment.TopCenter).padding(top = 5.dp))
-            if (!embedded && EtaEntry.Floating in entries) EtaLauncherColors {
+            if (EtaEntry.Floating in entries) EtaLauncherColors {
                 Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 118.dp)
                     .size(48.dp).clip(CircleShape).background(etaUi.text)
                     .testTag("eta_surface_float").semantics { contentDescription = label }
@@ -151,7 +155,7 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
                     EtaMark(EtaIcon.Chat, etaUi.background, Modifier.size(23.dp))
                 }
             }
-            if (!embedded && EtaEntry.Edge in entries) EtaLauncherColors {
+            if (EtaEntry.Edge in entries) EtaLauncherColors {
                 Box(Modifier.align(AbsoluteAlignment.CenterRight).testTag("eta_surface_edge")
                     .semantics { contentDescription = label }
                     .width(22.dp).height(78.dp).pointerInput(state) {
@@ -173,7 +177,7 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
         }
     }
     BackHandler(enabled = state.etaPanelOpen) { state.closeEta() }
-    AnimatedVisibility(state.etaPanelOpen, modifier = Modifier.etaHiddenInCaptures(), enter = fadeIn(tween(160)), exit = fadeOut(tween(150))) {
+    AnimatedVisibility(transition, modifier = Modifier.etaHiddenInCaptures(), enter = fadeIn(tween(160)), exit = fadeOut(tween(150))) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .46f))
                 .clickable(onClick = state::closeEta))
@@ -221,8 +225,88 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
             }
         }
     }
-    if (resumed && (state.etaPanelOpen || available && embedded)) {
+    if (state.etaPanelOpen || available && embedded) {
         val model = EtaTasks.current ?: return
-        EtaLauncherColors { EtaWorkspaceApproval(model) }
+        if (!etaWorkspacePending(model)) return
+        var resumed by remember { mutableStateOf(false) }
+        LifecycleResumeEffect(Unit) {
+            resumed = true
+            onPauseOrDispose { resumed = false }
+        }
+        if (resumed) EtaLauncherColors { EtaWorkspaceApproval(model) }
+    }
+}
+
+internal fun etaCapsuleArea(
+    area: IntRect, occupied: List<IntRect>, target: Int, minimum: Int, height: Int,
+): IntRect? {
+    if (area.width < minimum || area.height < height || minimum < 1 || height < 1 || target < minimum) return null
+    val candidates = (listOf(area.top) + occupied.map { it.bottom }).filter { it in area.top..area.bottom - height }.distinct().sorted()
+    val blocks = occupied.sortedBy { it.left }
+    var best: IntRect? = null
+    for (top in candidates) {
+        var left = area.left
+        fun consider(end: Int) {
+            val width = minOf(target, end - left)
+            if (width < minimum) return
+            val start = (area.center.x - width / 2).coerceIn(left, end - width)
+            val previous = best
+            if (previous == null || width > previous.width || width == previous.width && top == previous.top &&
+                kotlin.math.abs(start + width / 2 - area.center.x) < kotlin.math.abs(previous.center.x - area.center.x)) {
+                best = IntRect(start, top, start + width, top + height)
+            }
+        }
+        for (block in blocks) {
+            if (block.top >= top + height || block.bottom <= top) continue
+            consider(minOf(block.left, area.right))
+            left = maxOf(left, block.right)
+            if (left >= area.right) break
+        }
+        consider(area.right)
+        if (best?.width == target) break
+    }
+    return best
+}
+
+internal val LocalEtaPromptSlot = staticCompositionLocalOf { mutableStateOf(false) }
+
+@Composable
+internal fun EtaPromptCapsule() {
+    if (!LocalEtaPromptSlot.current.value) return
+    EtaTaskSlot {
+        BoxWithConstraints(Modifier.heightIn(max = PromptBarHeight)) {
+            val free = maxWidth - PromptBarHeight - 48.dp
+            if (free >= 94.dp) EtaTaskCapsule(Modifier.widthIn(max = free).etaHiddenInCaptures())
+        }
+    }
+}
+
+@Composable
+internal fun EtaGridCapsule(area: IntRect, occupied: List<IntRect>) {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = WindowInsets.safeGestures
+    with(density) {
+        val available = IntRect(
+            maxOf(area.left, safe.getLeft(this, direction)), maxOf(area.top, safe.getTop(this)),
+            minOf(area.right, LocalWindowInfo.current.containerSize.width - safe.getRight(this, direction)),
+            minOf(area.bottom, LocalWindowInfo.current.containerSize.height - safe.getBottom(this)),
+        )
+        val target = remember(available, occupied, this) {
+            val space = 2.dp.roundToPx()
+            etaCapsuleArea(available, occupied.map { it.inflate(space) }, 254.dp.roundToPx(), 94.dp.roundToPx(), 42.dp.roundToPx())
+        }
+        if (target == null) {
+            val slot = LocalEtaPromptSlot.current
+            DisposableEffect(slot) {
+                slot.value = true
+                onDispose { slot.value = false }
+            }
+            return
+        }
+        Box(Modifier.offset { target.topLeft }.size(target.width.toDp(), target.height.toDp()).etaHiddenInCaptures(),
+            contentAlignment = Alignment.Center) {
+            EtaTaskCapsule()
+        }
     }
 }

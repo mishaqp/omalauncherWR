@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_view_changes">Změny</string>
+    <string name="eta_elapsed_ms">%1$d ms</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">Dokončena %1$d akce</item>
+        <item quantity="other">Dokončeno %1$d akcí</item>
+        <item quantity="few">Dokončeny %1$d akce</item>
+        <item quantity="many">Dokončeno %1$d akcí</item>
+    </plurals>
+</resources>

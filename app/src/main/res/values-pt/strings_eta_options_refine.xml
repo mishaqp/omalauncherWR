@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Gestão de tarefas</string>
+    <string name="eta_opt_files">Arquivos e artefatos</string>
+    <string name="eta_opt_tools">Ferramentas</string>
+    <string name="eta_opt_context">Contexto e memória</string>
+    <string name="eta_opt_diagnostics">Diagnóstico</string>
+</resources>

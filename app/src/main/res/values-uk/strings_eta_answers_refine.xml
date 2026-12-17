@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_view_changes">Зміни</string>
+    <string name="eta_elapsed_ms">%1$d мс</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">Виконано %1$d дію</item>
+        <item quantity="other">Виконано %1$d дій</item>
+        <item quantity="few">Виконано %1$d дії</item>
+        <item quantity="many">Виконано %1$d дій</item>
+    </plurals>
+</resources>

@@ -831,6 +831,20 @@ internal fun HomeGrid(
                 }
             }
         }
+        dev.omalauncher.eta.EtaTaskSlot {
+            if (!locked && selected == null && !arrange.holding && arrange.folder == null &&
+                !pager.isScrollInProgress && !LocalHomeCovered.current()) {
+                val shown = pagesAt(pager.currentPage, slots)
+                val page = shown.first()
+                if (page !in windowPages && !latestFull(page)) {
+                    val g = gridFor(shown, grid to wide)
+                    EtaGridCapsule(
+                        IntRect(g.pad.left, g.pad.top, g.width - g.pad.right, g.height - g.pad.bottom),
+                        placedOn(page, g).map { (item, cell) -> g.rect(item, cell) },
+                    )
+                }
+            }
+        }
     }
 }
 

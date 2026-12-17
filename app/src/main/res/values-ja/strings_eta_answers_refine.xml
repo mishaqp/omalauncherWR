@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_view_changes">変更内容</string>
+    <string name="eta_elapsed_ms">%1$d ミリ秒</string>
+    <plurals name="eta_steps_done">
+        <item quantity="other">%1$d 件の操作が完了</item>
+    </plurals>
+</resources>

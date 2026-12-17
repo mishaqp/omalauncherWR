@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">اليوم</string>
+    <string name="eta_history_yesterday">أمس</string>
+    <string name="eta_history_week">آخر 7 أيام</string>
+    <string name="eta_history_earlier">أقدم</string>
+    <string name="eta_history_drafts">المسودات</string>
+    <string name="eta_history_preview">إظهار معاينات الرسائل</string>
+    <string name="eta_history_compact">سجل مضغوط</string>
+    <string name="eta_history_pin">تثبيت</string>
+    <string name="eta_history_unpin">إلغاء التثبيت</string>
+    <string name="eta_history_rename">إعادة تسمية المحادثة</string>
+    <string name="eta_history_delete">حذف المحادثة</string>
+</resources>

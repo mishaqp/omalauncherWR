@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Etkin</string>
+    <string name="eta_tasks_history">Geçmiş</string>
+    <string name="eta_tasks_idle">Etkin görev yok</string>
+</resources>

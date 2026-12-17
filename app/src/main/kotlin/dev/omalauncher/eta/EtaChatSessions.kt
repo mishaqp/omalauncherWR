@@ -130,7 +130,7 @@ internal object EtaChatSessions {
             val app = context.applicationContext
             val store = EtaChatStore(app, entry.target)
             val directory = directories[entry.target]?.get()
-                ?: EtaChatDirectory(store.archive::conversations, store::draftConversations).also { directories[entry.target] = WeakReference(it) }
+                ?: EtaChatDirectory(store::datedConversations, store::draftConversations).also { directories[entry.target] = WeakReference(it) }
             val owner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

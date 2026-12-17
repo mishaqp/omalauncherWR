@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_view_changes">التغييرات</string>
+    <string name="eta_elapsed_ms">%1$d مللي ثانية</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">اكتمل إجراء واحد (%1$d)</item>
+        <item quantity="other">اكتمل %1$d إجراء</item>
+        <item quantity="few">اكتملت %1$d إجراءات</item>
+        <item quantity="many">اكتمل %1$d إجراءً</item>
+        <item quantity="zero">اكتمل %1$d إجراء</item>
+        <item quantity="two">اكتمل إجراءان (%1$d)</item>
+    </plurals>
+</resources>

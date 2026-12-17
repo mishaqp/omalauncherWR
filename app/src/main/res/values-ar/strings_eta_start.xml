@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_start_quick">إجراءات سريعة</string>
+    <string name="eta_start_desktop">إنشاء سطح مكتب</string>
+    <string name="eta_start_project">استكشاف المشروع</string>
+    <string name="eta_start_project_prompt">راجع بنية المشروع الحالي واشرح من أين أبدأ. لا تعدّل الملفات.</string>
+    <string name="eta_start_widget">أنشئ أداة OWL مصغّرة</string>
+</resources>

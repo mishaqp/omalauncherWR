@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Activas</string>
+    <string name="eta_tasks_history">Historial</string>
+    <string name="eta_tasks_idle">No hay tareas activas</string>
+</resources>

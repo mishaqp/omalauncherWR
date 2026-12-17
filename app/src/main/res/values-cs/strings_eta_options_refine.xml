@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Správa úloh</string>
+    <string name="eta_opt_files">Soubory a výstupy</string>
+    <string name="eta_opt_tools">Nástroje</string>
+    <string name="eta_opt_context">Kontext a paměť</string>
+    <string name="eta_opt_diagnostics">Diagnostika</string>
+</resources>
