@@ -120,4 +120,12 @@
     <string name="settings_days_ago">%1$d ngày trước</string>
     <string name="permissions_steps">hoạt động thể chất</string>
     <string name="permissions_steps_uses">số bước hôm nay của bạn, từ bộ đếm bước · tiện ích bước chân · tác nhân qua omalauncher steps</string>
+    <string name="home_integration_title">tích hợp hệ thống</string>
+    <string name="home_integration_toggle">chuyển cảnh về biểu tượng</string>
+    <string name="home_integration_detail">Android có thể tạo hiệu ứng mở ứng dụng từ biểu tượng và thu về biểu tượng. Không cần quyền root.</string>
+    <string name="home_integration_default">Omalauncher là ứng dụng màn hình chính mặc định.</string>
+    <string name="home_integration_select">Đặt Omalauncher làm ứng dụng màn hình chính mặc định để dùng hiệu ứng này.</string>
+    <string name="home_integration_counts">Quickstep · phiên này\nYêu cầu %1$d · vị trí đã gửi %2$d</string>
+    <string name="home_integration_test">Mở ứng dụng đã ghim trên màn hình chính hoặc thanh dock. Vuốt lên để về màn hình chính. Nếu Quickstep không yêu cầu vị trí biểu tượng, Android sẽ dùng hiệu ứng thông thường.</string>
+    <string name="home_integration_manual">Chọn ứng dụng màn hình chính mặc định trong phần cài đặt Android.</string>
 </resources>

@@ -106,4 +106,12 @@
     <string name="settings_days_ago">%1$d gün önce</string>
     <string name="permissions_steps">fiziksel etkinlik</string>
     <string name="permissions_steps_uses">bugünkü adımların, adım sayardan · adım widget’ları · omalauncher steps ile ajanlar</string>
+    <string name="home_integration_title">sistem entegrasyonu</string>
+    <string name="home_integration_toggle">uygulama simgelerine geçişler</string>
+    <string name="home_integration_detail">Android, uygulamaların simgelerinden açılıp simgelerine dönmesini animasyonla gösterebilir. Root gerekmez.</string>
+    <string name="home_integration_default">Varsayılan ana ekran uygulamanız Omalauncher.</string>
+    <string name="home_integration_select">Bu geçişler için Omalauncher’ı varsayılan ana ekran uygulaması olarak ayarlayın.</string>
+    <string name="home_integration_counts">Quickstep · bu oturum\nİstekler %1$d · gönderilen konumlar %2$d</string>
+    <string name="home_integration_test">Ana ekrana veya alt çubuğa sabitlenmiş bir uygulamayı açın. Ana ekrana dönmek için yukarı kaydırın. Quickstep simgenin konumunu istemezse Android normal geçişi kullanır.</string>
+    <string name="home_integration_manual">Android ayarlarından varsayılan ana ekran uygulamanızı seçin.</string>
 </resources>

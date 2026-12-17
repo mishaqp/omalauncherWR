@@ -107,4 +107,12 @@
     <string name="settings_days_ago">há %1$d d</string>
     <string name="permissions_steps">atividade física</string>
     <string name="permissions_steps_uses">seus passos de hoje, do contador de passos · widgets de passos · agentes com omalauncher steps</string>
+    <string name="home_integration_title">integração com o sistema</string>
+    <string name="home_integration_toggle">transições para os ícones</string>
+    <string name="home_integration_detail">O Android pode animar a abertura dos apps a partir dos ícones e o retorno a eles. Não é preciso root.</string>
+    <string name="home_integration_default">O Omalauncher é seu app de início padrão.</string>
+    <string name="home_integration_select">Defina o Omalauncher como app de início padrão para usar essas transições.</string>
+    <string name="home_integration_counts">Quickstep · nesta sessão\nSolicitações %1$d · posições enviadas %2$d</string>
+    <string name="home_integration_test">Abra um app fixado na tela inicial ou no dock. Deslize para cima para voltar ao início. Se o Quickstep não pedir a posição do ícone, o Android usará a transição normal.</string>
+    <string name="home_integration_manual">Escolha o app de início padrão nas configurações do Android.</string>
 </resources>

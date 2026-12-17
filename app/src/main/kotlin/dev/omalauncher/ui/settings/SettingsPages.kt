@@ -91,6 +91,7 @@ private fun SettingsPage(
                 onLinux = { stack.push(SettingsPage.Linux) },
                 onLicenses = { stack.push(SettingsPage.Licenses) },
                 onGestures = { stack.push(SettingsPage.Gestures) },
+                onIntegration = { stack.push(SettingsPage.Integration) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
                 onComputers = { stack.push(SettingsPage.Computers) },
@@ -131,6 +132,7 @@ private fun SettingsPage(
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
         SettingsPage.Diagnostics -> HomeDiagnosticsScreen(onDismiss = close)
+        SettingsPage.Integration -> HomeIntegrationScreen(runtime.androidApps.openAnimation.integration, close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }

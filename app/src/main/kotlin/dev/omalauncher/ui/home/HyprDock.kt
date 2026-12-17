@@ -69,6 +69,7 @@ private fun DeskAction(
     dock: Boolean,
 ) {
     val app by remember(runtime, component) { derivedStateOf { runtime.deskApp(component) } }
+    val origin = rememberHomeIcon(app?.component?.packageName)
     val label = app?.label ?: component.substringBefore('/')
     val haptics = LocalHapticFeedback.current
     val removeText = stringResource(R.string.home_remove)
@@ -82,7 +83,10 @@ private fun DeskAction(
             contentDescription = label
             if (available) customActions = listOf(CustomAccessibilityAction(removeText) { removeAction(); true })
         }.clickable(enabled = available, role = Role.Button) {
-            app?.let { AppHit.Android(it).open(runtime) } ?: removeAction()
+            val target = app
+            if (target == null) removeAction()
+            else if (origin != null) origin.launch { AppHit.Android(target).open(runtime) }
+            else AppHit.Android(target).open(runtime)
         }.pointerInput(available, component) {
             if (!available) return@pointerInput
             var delta = Offset.Zero
@@ -105,7 +109,7 @@ private fun DeskAction(
         },
         contentAlignment = Alignment.Center,
     ) {
-        DeskLogo(runtime, app, Modifier.fillMaxSize(if (dock) .68f else .78f).then(transform))
+        DeskLogo(runtime, app, Modifier.fillMaxSize(if (dock) .68f else .78f).then(transform).then(origin?.measure ?: Modifier))
     }
     if (editing && available) {
         Dialog(onDismissRequest = { editing = false }) {

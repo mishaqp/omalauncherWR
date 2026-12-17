@@ -102,4 +102,12 @@
     <string name="settings_days_ago">%1$d napja</string>
     <string name="permissions_steps">testmozgás</string>
     <string name="permissions_steps_uses">a mai lépéseid a lépésszámlálóból · lépésszámláló-widgetek · ügynököknek az omalauncher steps paranccsal</string>
+    <string name="home_integration_title">rendszerintegráció</string>
+    <string name="home_integration_toggle">átmenetek az alkalmazásikonokhoz</string>
+    <string name="home_integration_detail">Az Android animálhatja az alkalmazás megnyitását az ikonból és a visszatérést az ikonhoz. Nem kell root.</string>
+    <string name="home_integration_default">Az Omalauncher az alapértelmezett kezdőképernyőd.</string>
+    <string name="home_integration_select">Az átmenetekhez állítsd be az Omalaunchert alapértelmezett kezdőképernyőként.</string>
+    <string name="home_integration_counts">Quickstep · aktuális munkamenet\nKérések %1$d · elküldött pozíciók %2$d</string>
+    <string name="home_integration_test">Nyiss meg egy rögzített alkalmazást a kezdőképernyőről vagy a dokkból. A visszatéréshez húzd felfelé az ujjad. Ha a Quickstep nem kéri az ikon helyét, az Android a szokásos átmenetet használja.</string>
+    <string name="home_integration_manual">Válaszd ki az alapértelmezett kezdőképernyőt az Android beállításaiban.</string>
 </resources>

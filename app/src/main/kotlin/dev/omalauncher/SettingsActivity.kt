@@ -93,4 +93,5 @@ enum class SettingsPage {
     PanelStore,
     AndroidWindows,
     Diagnostics,
+    Integration,
 }

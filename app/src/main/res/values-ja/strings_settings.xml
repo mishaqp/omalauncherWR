@@ -105,4 +105,12 @@
     <string name="settings_days_ago">%1$d 日前</string>
     <string name="permissions_steps">身体活動</string>
     <string name="permissions_steps_uses">今日の歩数（歩数計から） · 歩数ウィジェット · omalauncher steps を使うエージェント</string>
+    <string name="home_integration_title">システム連携</string>
+    <string name="home_integration_toggle">アプリアイコンへの遷移</string>
+    <string name="home_integration_detail">Android でアイコンからアプリを開き、アイコンに戻る動きをアニメーション表示できます。root 権限は不要です。</string>
+    <string name="home_integration_default">Omalauncher が既定のホームアプリです。</string>
+    <string name="home_integration_select">この遷移を使うには、Omalauncher を既定のホームアプリに設定してください。</string>
+    <string name="home_integration_counts">Quickstep · 今回のセッション\nリクエスト数 %1$d · 位置の送信回数 %2$d</string>
+    <string name="home_integration_test">ホーム画面やドックに固定したアプリを開き、上にスワイプしてホームに戻ります。Quickstep がアイコンの位置を要求しない場合は、Android の通常の遷移になります。</string>
+    <string name="home_integration_manual">Android の設定で既定のホームアプリを選んでください。</string>
 </resources>

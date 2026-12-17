@@ -114,4 +114,12 @@
     <string name="settings_days_ago">vor %1$d tg</string>
     <string name="permissions_steps">körperliche aktivität</string>
     <string name="permissions_steps_uses">deine schritte heute, vom schrittzähler · schritt-widgets · agenten mit omalauncher steps</string>
+    <string name="home_integration_title">systemintegration</string>
+    <string name="home_integration_toggle">übergänge zu app-symbolen</string>
+    <string name="home_integration_detail">Android kann Apps vom Symbol aus öffnen und dorthin zurückführen. Root ist nicht nötig.</string>
+    <string name="home_integration_default">Omalauncher ist dein Standard-Startbildschirm.</string>
+    <string name="home_integration_select">Lege Omalauncher als Standard-Startbildschirm fest, um diese Übergänge zu nutzen.</string>
+    <string name="home_integration_counts">Quickstep · diese Sitzung\nAnfragen %1$d · Positionen gesendet %2$d</string>
+    <string name="home_integration_test">Öffne eine angeheftete App auf dem Startbildschirm oder im Dock. Wische nach oben, um zurückzukehren. Ohne Positionsanfrage von Quickstep nutzt Android den üblichen Übergang.</string>
+    <string name="home_integration_manual">Wähle in den Android-Einstellungen deinen Standard-Startbildschirm aus.</string>
 </resources>

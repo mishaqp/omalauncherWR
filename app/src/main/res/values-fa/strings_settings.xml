@@ -121,4 +121,12 @@
     <string name="settings_days_ago">%1$d روز پیش</string>
     <string name="permissions_steps">فعالیت بدنی</string>
     <string name="permissions_steps_uses">قدم‌های امروز شما از گام‌شمار · ابزارک‌های قدم · عامل‌ها با ⁨omalauncher steps⁩</string>
+    <string name="home_integration_title">یکپارچگی با سیستم</string>
+    <string name="home_integration_toggle">انتقال به نماد برنامه</string>
+    <string name="home_integration_detail">اندروید می‌تواند باز شدن برنامه از نماد آن و بازگشت به آن را متحرک کند. نیازی به روت نیست.</string>
+    <string name="home_integration_default">Omalauncher برنامهٔ پیش‌فرض صفحهٔ اصلی شماست.</string>
+    <string name="home_integration_select">برای این انتقال‌ها Omalauncher را به‌عنوان برنامهٔ پیش‌فرض صفحهٔ اصلی انتخاب کنید.</string>
+    <string name="home_integration_counts">Quickstep · این نشست\nدرخواست‌ها %1$d · مکان‌های ارسال‌شده %2$d</string>
+    <string name="home_integration_test">برنامه‌ای سنجاق‌شده را از صفحهٔ اصلی یا نوار پایین باز کنید. برای بازگشت، انگشتتان را به بالا بکشید. اگر Quickstep مکان نماد را درخواست نکند، اندروید از انتقال معمول استفاده می‌کند.</string>
+    <string name="home_integration_manual">برنامهٔ پیش‌فرض صفحهٔ اصلی را در تنظیمات اندروید انتخاب کنید.</string>
 </resources>

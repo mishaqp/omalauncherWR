@@ -1,5 +1,7 @@
 package dev.omalauncher.apps
 
+import dev.omalauncher.HomeDiagnostics
+import dev.omalauncher.RecoveryEvent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -184,8 +186,6 @@ class AndroidAppCatalog(
 
     val masks = mutableStateMapOf<String, ImageBitmap>()
 
-    val openAnimation = AppOpenAnimation()
-
     val labels by derivedStateOf { apps.associate { it.key to it.label } + shortcuts.associate { it.key to it.label } }
 
     internal val byKey by derivedStateOf { apps.associateBy { it.key } }
@@ -218,6 +218,7 @@ class AndroidAppCatalog(
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val openAnimation = AppOpenAnimation(HomeIntegration(context, scope))
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val iconDispatcher = Dispatchers.IO.limitedParallelism(4)
@@ -340,18 +341,20 @@ class AndroidAppCatalog(
     ): Dispatch =
         runCatching {
             if (if (wakeProfile) resume(user) else userManager.isQuietModeEnabled(user)) return Dispatch.ProfilePaused
-            val options = if (animated) openAnimation.options(true) else null
             if (user == Process.myUserHandle()) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
-                context.startActivity(
-                    Intent(Intent.ACTION_MAIN)
-                        .addCategory(Intent.CATEGORY_LAUNCHER)
-                        .setComponent(component)
-                        .addFlags(launchFlags(animated, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)),
-                    options,
-                )
+                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component)
+                val fromIcon = if (wakeProfile) openAnimation.integration.prepare(intent, component) else null
+                intent.addFlags(launchFlags(animated || fromIcon != null, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                try {
+                    context.startActivity(intent, fromIcon ?: openAnimation.options(animated))
+                    if (fromIcon != null) HomeDiagnostics.record(RecoveryEvent.ICON_LAUNCH)
+                } catch (e: RuntimeException) {
+                    if (fromIcon != null) openAnimation.integration.reset()
+                    throw e
+                }
             } else {
-                launcherApps.startMainActivity(component, user, null, options)
+                launcherApps.startMainActivity(component, user, null, openAnimation.options(animated))
             }
             Dispatch.Requested
         }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }.getOrDefault(Dispatch.Failed)

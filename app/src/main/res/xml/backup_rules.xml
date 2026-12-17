@@ -25,4 +25,5 @@
     <exclude domain="sharedpref" path="calls.xml" />
     <!-- Android's step counter counts from this phone's start, so the day's first count means nothing on another. -->
     <exclude domain="sharedpref" path="steps.xml" />
+    <exclude domain="sharedpref" path="home_integration.xml" />
 </full-backup-content>

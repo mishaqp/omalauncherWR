@@ -105,4 +105,12 @@
     <string name="settings_days_ago">%1$d hr lalu</string>
     <string name="permissions_steps">aktivitas fisik</string>
     <string name="permissions_steps_uses">langkahmu hari ini, dari penghitung langkah · widget langkah · agen dengan omalauncher steps</string>
+    <string name="home_integration_title">integrasi sistem</string>
+    <string name="home_integration_toggle">transisi ke ikon aplikasi</string>
+    <string name="home_integration_detail">Android dapat menampilkan animasi saat aplikasi dibuka dari ikon dan kembali ke ikon. Tidak perlu akses root.</string>
+    <string name="home_integration_default">Omalauncher adalah aplikasi layar utama default Anda.</string>
+    <string name="home_integration_select">Pilih Omalauncher sebagai aplikasi layar utama default untuk memakai transisi ini.</string>
+    <string name="home_integration_counts">Quickstep · sesi ini\nPermintaan %1$d · posisi terkirim %2$d</string>
+    <string name="home_integration_test">Buka aplikasi yang disematkan di layar utama atau dok. Geser ke atas untuk kembali ke layar utama. Jika Quickstep tidak meminta posisi ikon, Android memakai transisi biasa.</string>
+    <string name="home_integration_manual">Pilih aplikasi layar utama default di setelan Android.</string>
 </resources>

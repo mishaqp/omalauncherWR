@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
@@ -56,6 +58,8 @@ fun ShortcutTile(
     dot: Boolean = false,
     framed: Boolean = true,
 ) {
+    val origin = rememberHomeIcon(shortcut.component?.packageName?.takeIf { shortcut.profile == null && !paused })
+    val open by rememberUpdatedState(onTap)
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons
     val name = spokenLabel(label, shortcut.profile, clone)
@@ -64,7 +68,7 @@ fun ShortcutTile(
         modifier
             .alpha(if (paused) PausedAlpha else 1f)
             .then(if (framed) Modifier.tileFrame(focused) else Modifier)
-            .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
+            .pointerInput(shortcut.key, origin) { detectTapGestures(onTap = { origin?.launch(open) ?: open() }) }
             .padding(4.dp),
     ) {
         val showLabel = showsLabel()
@@ -75,7 +79,7 @@ fun ShortcutTile(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             val bmp = icon
-            Box(Modifier.notificationDot(dot)) {
+            Box(Modifier.notificationDot(dot).then(origin?.measure ?: Modifier)) {
                 when {
                     bare && (mono || bmp == null) ->
                         IconBadge(iconSize) {

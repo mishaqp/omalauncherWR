@@ -47,9 +47,11 @@ import dev.omalauncher.ui.home.PromptRequest
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.apps.repeatHome
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
+    private val integration get() = runtime.androidApps.openAnimation.integration
     private val state = LauncherState()
     private var recovery: HomeRecovery? = null
     private val imagePicker = ImagePicker(this) { runtime }
@@ -125,6 +127,7 @@ class MainActivity : ComponentActivity() {
         recovery?.event(RecoveryEvent.RESUME)
         super.onResume()
         away = false
+        if (integration.enabled) integration.refresh()
         runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
@@ -158,9 +161,10 @@ class MainActivity : ComponentActivity() {
         val nothingOpen =
             state.drawer.value == 0f && state.windowMenuId == null && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
-        val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
-        if (homePressed && nothingOpen) state.onHomeAgain()
-        if (homePressed) {
+        val home = intent.hasCategory(Intent.CATEGORY_HOME)
+        val returning = integration.enabled && integration.onHome(this, intent, nothingOpen && !state.homeMoving())
+        if (home && nothingOpen && repeatHome(away, hasWindowFocus(), intent.flags, returning)) state.onHomeAgain()
+        if (home && !away) {
             runtime.terminals.deactivate()
             currentFocus?.let {
                 getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
@@ -183,6 +187,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         recovery?.event(if (hasFocus) RecoveryEvent.FOCUS_IN else RecoveryEvent.FOCUS_OUT)
+        if (hasFocus && recovery != null) integration.regainedFocus()
         super.onWindowFocusChanged(hasFocus)
     }
 
@@ -195,6 +200,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val started = SystemClock.uptimeMillis()
         recovery?.touch(event)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) integration.reset()
         runtime.androidApps.openAnimation.touched(window.decorView, event)
         val handled = super.dispatchTouchEvent(event)
         val time = SystemClock.uptimeMillis() - started

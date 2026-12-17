@@ -104,4 +104,12 @@
     <string name="settings_days_ago">před %1$d d</string>
     <string name="permissions_steps">fyzická aktivita</string>
     <string name="permissions_steps_uses">vaše dnešní kroky z krokoměru · widgety kroků · agenti přes omalauncher steps</string>
+    <string name="home_integration_title">integrace se systémem</string>
+    <string name="home_integration_toggle">přechody k ikonám aplikací</string>
+    <string name="home_integration_detail">Android může animovat otevření aplikace z ikony i návrat k ní. Root není potřeba.</string>
+    <string name="home_integration_default">Omalauncher je výchozí domovská aplikace.</string>
+    <string name="home_integration_select">Pro tyto přechody nastavte Omalauncher jako výchozí domovskou aplikaci.</string>
+    <string name="home_integration_counts">Quickstep · tato relace\nPožadavky %1$d · odeslané polohy %2$d</string>
+    <string name="home_integration_test">Otevřete připnutou aplikaci z plochy nebo doku. Přejetím nahoru se vraťte na plochu. Pokud si Quickstep nevyžádá polohu ikony, Android použije obvyklý přechod.</string>
+    <string name="home_integration_manual">V nastavení Androidu vyberte výchozí domovskou aplikaci.</string>
 </resources>

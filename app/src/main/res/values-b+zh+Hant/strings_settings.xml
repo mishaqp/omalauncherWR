@@ -105,4 +105,12 @@
     <string name="settings_days_ago">%1$d 天前</string>
     <string name="permissions_steps">體能活動</string>
     <string name="permissions_steps_uses">你今天的步數，來自計步器 · 步數小工具 · AI 代理用 omalauncher steps</string>
+    <string name="home_integration_title">系統整合</string>
+    <string name="home_integration_toggle">應用程式圖示轉場</string>
+    <string name="home_integration_detail">Android 可顯示應用程式從圖示展開和縮回圖示的動畫，無需 root 權限。</string>
+    <string name="home_integration_default">Omalauncher 是預設的主畫面應用程式。</string>
+    <string name="home_integration_select">請將 Omalauncher 設為預設的主畫面應用程式以使用這些轉場。</string>
+    <string name="home_integration_counts">Quickstep · 本次工作階段\n要求次數 %1$d · 位置傳送次數 %2$d</string>
+    <string name="home_integration_test">開啟固定在主畫面或底部工具列的應用程式，然後向上滑動返回主畫面。如果 Quickstep 未要求圖示位置，Android 將使用一般轉場。</string>
+    <string name="home_integration_manual">請在 Android 設定中選擇預設的主畫面應用程式。</string>
 </resources>

@@ -108,4 +108,12 @@
     <string name="settings_days_ago">%1$d дн. назад</string>
     <string name="permissions_steps">физическая активность</string>
     <string name="permissions_steps_uses">ваши шаги за сегодня, со счётчика шагов · виджеты шагов · агенты через omalauncher steps</string>
+    <string name="home_integration_title">Системная интеграция</string>
+    <string name="home_integration_toggle">Переходы к значкам</string>
+    <string name="home_integration_detail">Android может разворачивать приложение из значка и сворачивать обратно. Root не нужен.</string>
+    <string name="home_integration_default">Omalauncher выбран по умолчанию.</string>
+    <string name="home_integration_select">Для этих переходов выберите Omalauncher лаунчером по умолчанию.</string>
+    <string name="home_integration_counts">Quickstep · за сеанс\nЗапросов %1$d · ответов %2$d</string>
+    <string name="home_integration_test">Откройте приложение со значка на рабочем столе или в доке. Смахните вверх, чтобы вернуться домой. Если Quickstep не запросит координаты значка, Android покажет обычный переход.</string>
+    <string name="home_integration_manual">Выберите лаунчер по умолчанию в настройках Android.</string>
 </resources>

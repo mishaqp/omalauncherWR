@@ -105,4 +105,12 @@
     <string name="settings_days_ago">%1$d 天前</string>
     <string name="permissions_steps">身体活动</string>
     <string name="permissions_steps_uses">你今天的步数，来自计步器 · 步数小组件 · 智能体用 omalauncher steps</string>
+    <string name="home_integration_title">系统集成</string>
+    <string name="home_integration_toggle">应用图标过渡动画</string>
+    <string name="home_integration_detail">Android 可显示应用从图标展开和缩回图标的动画，无需 root 权限。</string>
+    <string name="home_integration_default">Omalauncher 是默认桌面应用。</string>
+    <string name="home_integration_select">请将 Omalauncher 设为默认桌面应用以使用这些过渡动画。</string>
+    <string name="home_integration_counts">Quickstep · 本次会话\n请求次数 %1$d · 位置发送次数 %2$d</string>
+    <string name="home_integration_test">打开固定在桌面或底栏的应用，然后向上轻扫返回桌面。如果 Quickstep 未请求图标位置，Android 将使用常规过渡动画。</string>
+    <string name="home_integration_manual">请在 Android 设置中选择默认桌面应用。</string>
 </resources>

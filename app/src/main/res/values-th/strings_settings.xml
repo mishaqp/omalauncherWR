@@ -101,4 +101,12 @@
     <string name="settings_days_ago">เมื่อ %1$d วันที่แล้ว</string>
     <string name="permissions_steps">การเคลื่อนไหวร่างกาย</string>
     <string name="permissions_steps_uses">จำนวนก้าววันนี้จากตัวนับก้าว · วิดเจ็ตนับก้าว · เอเจนต์ที่ใช้ omalauncher steps</string>
+    <string name="home_integration_title">การผสานกับระบบ</string>
+    <string name="home_integration_toggle">การเปลี่ยนผ่านไปยังไอคอนแอป</string>
+    <string name="home_integration_detail">Android แสดงภาพเคลื่อนไหวเมื่อเปิดแอปจากไอคอนและกลับไปที่ไอคอนได้ โดยไม่ต้องรูท</string>
+    <string name="home_integration_default">Omalauncher เป็นแอปหน้าจอหลักเริ่มต้นของคุณ</string>
+    <string name="home_integration_select">ตั้ง Omalauncher เป็นแอปหน้าจอหลักเริ่มต้นเพื่อใช้การเปลี่ยนผ่านนี้</string>
+    <string name="home_integration_counts">Quickstep · เซสชันนี้\nคำขอ %1$d · ตำแหน่งที่ส่ง %2$d</string>
+    <string name="home_integration_test">เปิดแอปที่ปักหมุดไว้บนหน้าจอหลักหรือแถบ Dock แล้วปัดขึ้นเพื่อกลับหน้าจอหลัก หาก Quickstep ไม่ขอตำแหน่งไอคอน Android จะใช้การเปลี่ยนผ่านตามปกติ</string>
+    <string name="home_integration_manual">เลือกแอปหน้าจอหลักเริ่มต้นในการตั้งค่า Android</string>
 </resources>
