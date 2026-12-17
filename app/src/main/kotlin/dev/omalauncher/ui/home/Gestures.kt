@@ -23,8 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
@@ -148,16 +147,19 @@ internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
     return panels + listOfNotNull(keys, strip)
 }
 
+internal fun drawerDragFraction(deltaPx: Float, heightPx: Int): Float =
+    if (heightPx > 0) deltaPx / heightPx else 0f
+
 @Composable
 internal fun Modifier.drawerSwipe(
     state: LauncherState,
     enabled: Boolean = true,
 ): Modifier {
-    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenHeight = LocalWindowInfo.current.containerSize.height
     return draggable(
         orientation = Orientation.Vertical,
         enabled = enabled,
-        state = rememberDraggableState { dy -> state.dragBy(-dy / screenHeight) },
+        state = rememberDraggableState { dy -> state.dragBy(drawerDragFraction(-dy, screenHeight)) },
         onDragStopped = { velocity -> state.settle(velocity) },
     )
 }
@@ -178,7 +180,7 @@ internal fun Modifier.homeSwipe(
     val drawerShown by remember(state) { derivedStateOf { state.drawer.value > 0f } }
     // Box is inline in Compose: reading whether the drawer shows here would recompose all of home each time it opens or closes.
     val drags = gestures.swipeUp != Gestures.NONE || gestures.swipeDown != Gestures.NONE || drawerShown
-    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenHeight = LocalWindowInfo.current.containerSize.height
     val drag = remember { DragTrack() }
     // Compose drops a drag under way when its handler is replaced.
     return draggable(
@@ -196,8 +198,8 @@ internal fun Modifier.homeSwipe(
                         }
                 }
                 when (drag.kind) {
-                    HomeDrag.Drawer -> state.dragBy(-dy / screenHeight)
-                    HomeDrag.Pull -> state.pullBy(dy / screenHeight)
+                    HomeDrag.Drawer -> state.dragBy(drawerDragFraction(-dy, screenHeight))
+                    HomeDrag.Pull -> state.pullBy(drawerDragFraction(dy, screenHeight))
                     else -> {}
                 }
             },
@@ -218,7 +220,7 @@ internal fun Modifier.homeSwipe(
 
 @Composable
 internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
-    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenHeight = LocalWindowInfo.current.containerSize.height
     val pushToClose =
         remember(state, screenHeight) {
             object : NestedScrollConnection {
@@ -227,7 +229,7 @@ internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
                     source: NestedScrollSource,
                 ): Offset {
                     if (source != NestedScrollSource.UserInput || available.y <= 0f || state.pull.value >= 1f) return Offset.Zero
-                    state.pullBy(available.y / screenHeight)
+                    state.pullBy(drawerDragFraction(available.y, screenHeight))
                     return Offset(0f, available.y)
                 }
 
@@ -238,7 +240,7 @@ internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
                 ): Offset {
                     if (source != NestedScrollSource.UserInput || available.y >= 0f) return Offset.Zero
                     if (state.pull.value >= 1f) state.startPull()
-                    state.pullBy(available.y / screenHeight)
+                    state.pullBy(drawerDragFraction(available.y, screenHeight))
                     return Offset(0f, available.y)
                 }
 
@@ -251,7 +253,7 @@ internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
         }
     return nestedScroll(pushToClose).draggable(
         orientation = Orientation.Vertical,
-        state = rememberDraggableState { dy -> state.pullBy(dy / screenHeight) },
+        state = rememberDraggableState { dy -> state.pullBy(drawerDragFraction(dy, screenHeight)) },
         onDragStarted = { state.startPull() },
         onDragStopped = { velocity -> state.settlePull(velocity) },
     )

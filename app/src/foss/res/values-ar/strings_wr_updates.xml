@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">تحديثات WR</string>
+    <string name="wr_update_auto">البحث التلقائي عن التحديثات</string>
+    <string name="wr_update_stable">الإصدارات المستقرة فقط</string>
+    <string name="wr_update_preview">تضمين الإصدارات التجريبية</string>
+    <string name="wr_update_check">البحث الآن</string>
+    <string name="wr_update_current">لا يوجد إصدار أحدث في هذه القناة</string>
+    <string name="wr_update_notes">ملاحظات الإصدار</string>
+    <string name="wr_update_download">تنزيل APK</string>
+    <string name="wr_update_verify">جارٍ التحقق من APK…</string>
+    <string name="wr_update_install">تثبيت التحديث</string>
+    <string name="wr_update_permission">اسمح بالتثبيت من هذا المصدر في Android، ثم اضغط على «تثبيت التحديث» مجددًا.</string>
+    <string name="wr_update_network">يتعذر الاتصال بـ GitHub. حاول لاحقًا.</string>
+    <string name="wr_update_transfer">فشل التنزيل. تحقق من الاتصال والمساحة المتاحة.</string>
+    <string name="wr_update_unsafe">ملف APK غير صالح أو غير متوافق. تم منع التثبيت.</string>
+    <string name="wr_update_installer">تعذر فتح أداة تثبيت النظام.</string>
+    <string name="wr_update_busy">انتظر حتى تكتمل التحديثات الأخرى.</string>
+</resources>

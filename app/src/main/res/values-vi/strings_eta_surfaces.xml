@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Trò chuyện đầy đủ</string>
     <string name="eta_surface_entry">Tin nhắn…</string>
     <string name="eta_surface_command">Hỏi Eta hoặc chạy lệnh</string>
-    <string name="eta_surface_local">Lệnh cục bộ</string>
     <string name="eta_surface_files">Tệp · %1$d</string>
     <string name="eta_surface_review">Xem lại trong trò chuyện đầy đủ</string>
     <string name="eta_surface_context">Kiểm tra bản nháp và tệp đính kèm trong trò chuyện đầy đủ trước khi gửi.</string>

@@ -243,18 +243,20 @@ class Volume(
         }
 
         val OUTPUTS =
-            mapOf(
-                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP to "bluetooth",
-                AudioDeviceInfo.TYPE_BLE_HEADSET to "bluetooth",
-                AudioDeviceInfo.TYPE_BLE_SPEAKER to "bluetooth",
-                AudioDeviceInfo.TYPE_HEARING_AID to "bluetooth",
-                AudioDeviceInfo.TYPE_WIRED_HEADSET to "wired",
-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES to "wired",
-                AudioDeviceInfo.TYPE_USB_HEADSET to "usb",
-                AudioDeviceInfo.TYPE_USB_DEVICE to "usb",
-                AudioDeviceInfo.TYPE_HDMI to "hdmi",
-                AudioDeviceInfo.TYPE_DOCK to "dock",
-            )
+            buildMap {
+                put(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "bluetooth")
+                put(AudioDeviceInfo.TYPE_HEARING_AID, "bluetooth")
+                put(AudioDeviceInfo.TYPE_WIRED_HEADSET, "wired")
+                put(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, "wired")
+                put(AudioDeviceInfo.TYPE_USB_HEADSET, "usb")
+                put(AudioDeviceInfo.TYPE_USB_DEVICE, "usb")
+                put(AudioDeviceInfo.TYPE_HDMI, "hdmi")
+                put(AudioDeviceInfo.TYPE_DOCK, "dock")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    put(AudioDeviceInfo.TYPE_BLE_HEADSET, "bluetooth")
+                    put(AudioDeviceInfo.TYPE_BLE_SPEAKER, "bluetooth")
+                }
+            }
 
         /** The order Android routes media in when several are plugged in. */
         val ORDER = listOf("bluetooth", "wired", "usb", "hdmi", "dock")

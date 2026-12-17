@@ -3,6 +3,7 @@
     <string name="eta_elapsed_ms">%1$d ms</string>
     <plurals name="eta_steps_done">
         <item quantity="one">%1$d azione completata</item>
+        <item quantity="many">%1$d azioni completate</item>
         <item quantity="other">%1$d azioni completate</item>
     </plurals>
 </resources>

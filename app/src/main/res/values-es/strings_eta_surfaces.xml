@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Chat completo</string>
     <string name="eta_surface_entry">Mensaje…</string>
     <string name="eta_surface_command">Pregunta a Eta o ejecuta un comando</string>
-    <string name="eta_surface_local">Comandos locales</string>
     <string name="eta_surface_files">Archivos · %1$d</string>
     <string name="eta_surface_review">Revisar en el chat completo</string>
     <string name="eta_surface_context">Revisa el borrador y los adjuntos en el chat completo antes de enviarlos.</string>

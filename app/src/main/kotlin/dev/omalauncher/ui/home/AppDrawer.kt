@@ -19,7 +19,7 @@ import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.widgets.lang.Bool
 import dev.omalauncher.widgets.lang.Obj
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -88,8 +89,8 @@ internal fun stripRoom(
 
 @Composable
 private fun stripMax(vertical: Boolean): Dp {
-    val config = LocalConfiguration.current
-    return if (vertical) (config.screenWidthDp / 4).dp else (config.screenHeightDp / 3).dp
+    val size = LocalWindowInfo.current.containerSize
+    return with(LocalDensity.current) { if (vertical) size.width.toDp() / 4 else size.height.toDp() / 3 }
 }
 
 @Composable
@@ -157,7 +158,8 @@ internal fun rememberDrawerPull(
     state: LauncherState,
     onScrollDown: () -> Unit,
 ): NestedScrollConnection {
-    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenHeight = LocalWindowInfo.current.containerSize.height
+    val currentScrollDown = rememberUpdatedState(onScrollDown)
     return remember(state, screenHeight) {
         var keyboardDismissed = false
         object : NestedScrollConnection {
@@ -166,7 +168,7 @@ internal fun rememberDrawerPull(
                 source: NestedScrollSource,
             ): Offset {
                 if (source != NestedScrollSource.UserInput || available.y >= 0f || state.drawer.value >= 1f) return Offset.Zero
-                state.dragBy(-available.y / screenHeight)
+                state.dragBy(drawerDragFraction(-available.y, screenHeight))
                 return Offset(0f, available.y)
             }
 
@@ -177,10 +179,10 @@ internal fun rememberDrawerPull(
             ): Offset {
                 if (source == NestedScrollSource.UserInput && consumed.y != 0f && !keyboardDismissed) {
                     keyboardDismissed = true
-                    onScrollDown()
+                    currentScrollDown.value()
                 }
                 if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
-                state.dragBy(-available.y / screenHeight)
+                state.dragBy(drawerDragFraction(-available.y, screenHeight))
                 return Offset(0f, available.y)
             }
 

@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Celý chat</string>
     <string name="eta_surface_entry">Zpráva…</string>
     <string name="eta_surface_command">Zeptejte se Eta nebo spusťte příkaz</string>
-    <string name="eta_surface_local">Místní příkazy</string>
     <string name="eta_surface_files">Soubory · %1$d</string>
     <string name="eta_surface_review">Zkontrolovat v celém chatu</string>
     <string name="eta_surface_context">Před odesláním zkontrolujte koncept a přílohy v celém chatu.</string>

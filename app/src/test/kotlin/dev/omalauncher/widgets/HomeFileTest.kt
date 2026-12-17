@@ -108,4 +108,21 @@ class HomeFileTest {
             assertTrue(problems, part in problems)
         }
     }
+
+    @Test fun brokenPageDataCannotSilentlyRemoveAllShortcuts() {
+        for (text in listOf("page = 1", "[[page]]\ntiles = 1", "[[page]]\ntiles = [ { app = 1 } ]")) {
+            val result = HomeFile.decode(Toml.parse(text), 6)
+            assertTrue(text, result.problems.isNotEmpty() && !result.canApply)
+        }
+        for (text in listOf("[[page]]\ntiles = []", "[[page]]\nface = \"a.owl\"", "[[page]]\ntiles = [ { app = \"good\" }, { app = 1 } ]")) {
+            assertTrue(text, HomeFile.decode(Toml.parse(text), 6).canApply)
+        }
+    }
+
+    @Test fun splittingAFolderReusesItsOldIdOnlyOnce() {
+        val old = "folder:previous"
+        assertEquals(old, HomeFile.folderKey(old, emptySet()))
+        val split = HomeFile.folderKey(old, setOf(old))
+        assertTrue(split.startsWith("folder:") && split != old)
+    }
 }

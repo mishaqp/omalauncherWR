@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Aktualizace WR</string>
+    <string name="wr_update_auto">Automatické kontroly</string>
+    <string name="wr_update_stable">Jen stabilní verze</string>
+    <string name="wr_update_preview">Včetně předběžných verzí</string>
+    <string name="wr_update_check">Zkontrolovat nyní</string>
+    <string name="wr_update_current">V tomto kanálu není novější verze</string>
+    <string name="wr_update_notes">Poznámky k vydání</string>
+    <string name="wr_update_download">Stáhnout APK</string>
+    <string name="wr_update_verify">Ověřování APK…</string>
+    <string name="wr_update_install">Nainstalovat aktualizaci</string>
+    <string name="wr_update_permission">V Androidu povolte instalaci z tohoto zdroje a znovu klepněte na Nainstalovat aktualizaci.</string>
+    <string name="wr_update_network">GitHub není dostupný. Zkuste to později.</string>
+    <string name="wr_update_transfer">Stažení se nezdařilo. Zkontrolujte připojení a volné místo.</string>
+    <string name="wr_update_unsafe">APK je neplatné nebo nekompatibilní. Instalace byla zablokována.</string>
+    <string name="wr_update_installer">Nelze otevřít systémový instalátor.</string>
+    <string name="wr_update_busy">Počkejte na dokončení ostatních aktualizací.</string>
+</resources>

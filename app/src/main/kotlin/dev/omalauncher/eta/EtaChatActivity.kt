@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import dev.omalauncher.InstantActivity
 import dev.omalauncher.R
@@ -72,7 +73,10 @@ class EtaChatActivity : InstantActivity() {
                 EtaChatScreen(
                     current.model, appearance, onAppearance = { selection ->
                         appearance = selection
-                        appearancePrefs.edit().putString("theme", selection.theme.name).putBoolean("monochrome", selection.monochrome).apply()
+                        appearancePrefs.edit {
+                            putString("theme", selection.theme.name)
+                            putBoolean("monochrome", selection.monochrome)
+                        }
                     }, onClose = close,
                     onSelectConversation = { id -> showChat(current.entry, id) },
                     onHistoryHit = { hit ->

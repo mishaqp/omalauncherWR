@@ -263,11 +263,11 @@ internal fun EtaImageDrawing(
 
 @Composable
 private fun EtaImageEditSurface(
-    image: ImageBitmap, title: String, input: Modifier, content: @Composable BoxScope.() -> Unit,
+    image: ImageBitmap, title: String, modifier: Modifier, content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val scale = minOf(maxWidth.value / image.width, maxHeight.value / image.height)
-        Box(Modifier.size((image.width * scale).dp, (image.height * scale).dp).clipToBounds().then(input)) {
+        Box(Modifier.size((image.width * scale).dp, (image.height * scale).dp).clipToBounds().then(modifier)) {
             Image(image, contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             content()
         }

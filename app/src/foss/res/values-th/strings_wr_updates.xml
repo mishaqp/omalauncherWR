@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">อัปเดต WR</string>
+    <string name="wr_update_auto">ตรวจสอบอัตโนมัติ</string>
+    <string name="wr_update_stable">เฉพาะรุ่นเสถียร</string>
+    <string name="wr_update_preview">รวมรุ่นก่อนเผยแพร่</string>
+    <string name="wr_update_check">ตรวจสอบตอนนี้</string>
+    <string name="wr_update_current">ไม่มีรุ่นใหม่กว่าในช่องนี้</string>
+    <string name="wr_update_notes">บันทึกประจำรุ่น</string>
+    <string name="wr_update_download">ดาวน์โหลด APK</string>
+    <string name="wr_update_verify">กำลังตรวจสอบ APK…</string>
+    <string name="wr_update_install">ติดตั้งอัปเดต</string>
+    <string name="wr_update_permission">อนุญาตให้ติดตั้งจากแหล่งนี้ใน Android แล้วแตะ «ติดตั้งอัปเดต» อีกครั้ง</string>
+    <string name="wr_update_network">ไม่สามารถใช้ GitHub ได้ โปรดลองอีกครั้งภายหลัง</string>
+    <string name="wr_update_transfer">ดาวน์โหลดไม่สำเร็จ ตรวจสอบการเชื่อมต่อและพื้นที่ว่าง</string>
+    <string name="wr_update_unsafe">APK ไม่ถูกต้องหรือไม่เข้ากัน ระบบจึงบล็อกการติดตั้ง</string>
+    <string name="wr_update_installer">เปิดโปรแกรมติดตั้งของระบบไม่ได้</string>
+    <string name="wr_update_busy">รอให้การอัปเดตอื่นเสร็จสิ้น</string>
+</resources>

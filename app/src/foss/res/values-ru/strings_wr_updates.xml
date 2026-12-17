@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Обновления WR</string>
+    <string name="wr_update_auto">Автопроверка</string>
+    <string name="wr_update_stable">Только стабильные</string>
+    <string name="wr_update_preview">Включая предварительные</string>
+    <string name="wr_update_check">Проверить сейчас</string>
+    <string name="wr_update_current">В этом канале нет более новой сборки</string>
+    <string name="wr_update_notes">Что нового</string>
+    <string name="wr_update_download">Скачать APK</string>
+    <string name="wr_update_verify">Проверяю APK…</string>
+    <string name="wr_update_install">Установить обновление</string>
+    <string name="wr_update_permission">Разрешите установку из этого источника в Android и снова нажмите «Установить обновление».</string>
+    <string name="wr_update_network">GitHub недоступен. Повторите позже.</string>
+    <string name="wr_update_transfer">Сбой загрузки. Проверьте подключение и свободную память.</string>
+    <string name="wr_update_unsafe">APK повреждён или несовместим. Установка заблокирована.</string>
+    <string name="wr_update_installer">Не удалось открыть системный установщик.</string>
+    <string name="wr_update_busy">Дождитесь завершения других обновлений.</string>
+</resources>

@@ -5,7 +5,7 @@ plugins {
 
 kotlin { jvmToolchain(17) }
 
-val cli: SourceSet by sourceSets.creating {
+val cli = sourceSets.create("cli") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
 }

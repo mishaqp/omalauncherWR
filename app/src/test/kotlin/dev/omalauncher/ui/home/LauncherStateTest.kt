@@ -7,6 +7,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LauncherStateTest {
+    @Test fun drawerMotionTracksTheActualWindowAndIgnoresUnmeasuredFrames() {
+        assertEquals(.25f, drawerDragFraction(300f, 1200), .00001f)
+        assertEquals(.5f, drawerDragFraction(300f, 600), .00001f)
+        assertEquals(-.5f, drawerDragFraction(-300f, 600), .00001f)
+        assertEquals(0f, drawerDragFraction(300f, 0), 0f)
+        assertEquals(0f, drawerDragFraction(-300f, -1), 0f)
+    }
+
     @Test fun drawerDefaultsAndEtaCoverageRemainIndependent() = runBlocking {
         val state = LauncherState()
         assertTrue(state.drawerClosed)

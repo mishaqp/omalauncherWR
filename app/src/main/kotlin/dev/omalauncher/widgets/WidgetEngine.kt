@@ -43,6 +43,7 @@ import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.textsLanguage
 import dev.omalauncher.widgets.market.Shared
 import dev.omalauncher.widgets.runtime.WidgetInstance
+import dev.omalauncher.widgets.runtime.directoryWatches
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
@@ -514,7 +516,7 @@ class WidgetEngine(
 
     fun itemsByPageOn(screen: Screen): Map<Int, List<HomeItem>> {
         if (screen == layout.screen) return itemsByPage
-        val widgets = specs.filter(::onHome).map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
+        val widgets = specs.filter(::onGrid).map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
         return (widgets + shortcuts.onGrid(screen)).groupBy { it.page }
     }
 
@@ -537,7 +539,7 @@ class WidgetEngine(
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onGrid).map { it.page } + shortcuts.onGrid().map { it.page } + layout.pageIds().keys).distinct().sorted().ifEmpty { listOf(1) }
+        (itemsByPage.keys + layout.pageIds().keys).sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -606,15 +608,6 @@ class WidgetEngine(
 
     private var language = textsLanguage()
 
-    @Suppress("unused") // Held so it isn't collected, which would stop the events.
-    private var observer: FileObserver? = null
-
-    @Suppress("unused") // The same, for preview requests.
-    private var checkObserver: FileObserver? = null
-
-    @Suppress("unused") // The same, for owl-send.
-    private var inboxObserver: FileObserver? = null
-
     fun start() {
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -627,49 +620,40 @@ class WidgetEngine(
                 markets.forEach { it.load() }
             }
             // owl-check asks for a new preview by writing the file's hash to <file>.want, and takes the preview that's there once that's gone.
-            checkObserver =
-                object : FileObserver(checkDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".themes") && BuildConfig.DEBUG) {
-                            val file = File(checkDir, path)
-                            val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
-                            file.delete()
-                            scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
-                            return
-                        }
-                        if (path == null || !path.endsWith(".want")) return
-                        val want = File(checkDir, path)
-                        val hash = runCatching { want.readText().trim() }.getOrNull()
-                        val name = path.removeSuffix(".want")
-                        scope.launch {
-                            home.settle()
-                            if (hash != null && hashes[name] == hash) renewPreview(name, hash)
-                            withContext(Dispatchers.IO) { want.delete() }
-                        }
+            val writes = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO
+            val checks =
+                directoryWatches.observe(checkDir, writes) { path ->
+                    if (path.endsWith(".themes") && BuildConfig.DEBUG) {
+                        val file = File(checkDir, path)
+                        val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+                        file.delete()
+                        scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
+                        return@observe
                     }
-                }.also { it.startWatching() }
+                    if (!path.endsWith(".want")) return@observe
+                    val want = File(checkDir, path)
+                    val hash = runCatching { want.readText().trim() }.getOrNull()
+                    val name = path.removeSuffix(".want")
+                    scope.launch {
+                        home.settle()
+                        if (hash != null && hashes[name] == hash) renewPreview(name, hash)
+                        withContext(Dispatchers.IO) { want.delete() }
+                    }
+                }
             launch { for (name in previewQueue) preview(name) }
-            inboxObserver =
-                object : FileObserver(inboxDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
-                    }
-                }.also { it.startWatching() }
-            observer =
-                object : FileObserver(dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".owl")) changes.trySend(true)
-                    }
-                }.also { it.startWatching() }
+            val inbox =
+                directoryWatches.observe(inboxDir, writes) { path ->
+                    if (path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
+                }
+            val widgets =
+                directoryWatches.observe(dir, writes or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE) { path ->
+                    if (path.endsWith(".owl")) changes.trySend(true)
+                }
+            coroutineContext.job.invokeOnCompletion {
+                widgets.close()
+                inbox.close()
+                checks.close()
+            }
             launch {
                 snapshotFlow { loaded }.first { it }
                 snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.MAIN).values.toList()) }
@@ -729,7 +713,12 @@ class WidgetEngine(
                         }
                     }.awaitAll()
             }
-        val parsed = compiled.map { (spec, _) -> spec.withPlacement(layout.chosenPage(spec.file.name)) }
+        val parsed =
+            compiled.map { (spec, _) ->
+                val name = spec.file.name
+                val page = spec.program?.let { layout.pageOn(name, it.page) } ?: layout.chosenPage(name)
+                spec.withPlacement(page)
+            }
         val kept = compiled.mapNotNull { (spec, k) -> k?.let { spec.file.name to it } }.toMap()
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
@@ -741,8 +730,11 @@ class WidgetEngine(
             }
         }
         val changed = parsed.filter { old[it.file.name] !== it }.map { it.file.name }
-        specs.clear()
-        specs += parsed.sortedWith(compareBy({ it.page }, { it.order }, { it.file.name }))
+        val sorted = parsed.sortedWith(compareBy({ it.page }, { it.order }, { it.file.name }))
+        if (sorted != specs) {
+            specs.clear()
+            specs += sorted
+        }
         val previous = HashMap(instances)
         instances.clear()
         for (spec in parsed) {
@@ -1035,7 +1027,7 @@ class WidgetEngine(
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
-            WidgetSpec(file, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
+            WidgetSpec(file, p.name, p.page, p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
             broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
         } catch (e: RuntimeException) {

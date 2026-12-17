@@ -551,13 +551,19 @@ class Runtime(
     private var screens = 0
 
     fun screenStarted() {
-        if (screens++ == 0) proot.procShim.setActive(true)
+        if (screens++ == 0) {
+            proot.procShim.setActive(true)
+            launcherUpdates.foreground()
+        }
         if (linux) scope.launch { updates.check() }
     }
 
     fun screenStopped() {
         screens = (screens - 1).coerceAtLeast(0)
-        if (screens == 0) proot.procShim.setActive(false)
+        if (screens == 0) {
+            launcherUpdates.background()
+            proot.procShim.setActive(false)
+        }
     }
 
     val appsListed get() = androidApps.listed && linuxApps.listed && widgets.allLoaded

@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">المحادثة الكاملة</string>
     <string name="eta_surface_entry">رسالة…</string>
     <string name="eta_surface_command">اسأل Eta أو نفّذ أمرًا</string>
-    <string name="eta_surface_local">أوامر محلية</string>
     <string name="eta_surface_files">الملفات · %1$d</string>
     <string name="eta_surface_review">راجع في المحادثة الكاملة</string>
     <string name="eta_surface_context">تحقق من المسودة والمرفقات في المحادثة الكاملة قبل الإرسال.</string>

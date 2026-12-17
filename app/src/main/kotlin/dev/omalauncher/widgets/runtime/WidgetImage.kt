@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.core.graphics.withTranslation
 import com.caverock.androidsvg.SVG
 import java.io.File
 import java.nio.ByteBuffer
@@ -178,12 +179,11 @@ fun drawAnimated(
 ) {
     image.frame.intValue
     if (image.width <= 0 || image.height <= 0 || w <= 0f || h <= 0f) return
-    val save = canvas.save()
-    canvas.translate(x, y)
-    canvas.scale(w / image.width, h / image.height)
-    if (filter != null) canvas.saveLayer(0f, 0f, image.width.toFloat(), image.height.toFloat(), Paint().apply { colorFilter = filter })
-    image.drawable.draw(canvas)
-    canvas.restoreToCount(save)
+    canvas.withTranslation(x, y) {
+        scale(w / image.width, h / image.height)
+        if (filter != null) saveLayer(0f, 0f, image.width.toFloat(), image.height.toFloat(), Paint().apply { colorFilter = filter })
+        image.drawable.draw(this)
+    }
 }
 
 /** XML starts with '<' (after a BOM or blank space), which no PNG, JPEG or WebP does. */

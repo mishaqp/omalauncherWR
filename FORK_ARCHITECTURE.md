@@ -61,6 +61,32 @@ provide a standard OML grid. Old window recipes stay in the local archive.
 Do not start old guests, execute saved commands or reissue privileged work
 during conversion. Obsolete preferences can remain inert in private storage.
 
+## WR.66.1 integration checks
+
+Use the [source comparison](docs/WR661.md) and [warning inventory](docs/WR661-WARNINGS.md)
+when revisiting these changes. The upstream revision is unchanged. The
+OWL compiler sources, protocol level, built-in widgets, compositor and
+terminal are upstream code. The CLI source set uses the Gradle create API.
+
+- The launcher's foreground screen count arms and cancels a delayed FOSS
+  metadata check. The settings route exposes the existing flavor interface.
+  Play keeps its own updater. The WR FOSS feed lives in `WrFeed.kt`. Use a
+  `WrTransport` fixture in tests, never a configurable release URL. Only use
+  signed WR tags, matching uploaded ARM64 assets and their SHA-256 digests.
+- The release certificate in `WrPackage.kt` must match
+  `.github/ci/oml-release-cert.sha256`. Check the cache file again before
+  handing its private read URI to Android. Only FOSS declares
+  `REQUEST_INSTALL_PACKAGES`. No silent installs, periodic worker or new
+  service. Exercise both channels, cancellation, stale versions, wrong
+  signers and a changed file before shipping.
+- Keep the page IDs, cache validity check and guard against invalid page
+  lists together. All observers of a widget directory share one OS watch.
+  Compare profile access, shortcut selection and reloading an updated app
+  with an unmodified OML build.
+- The session pool owns Eta's lazy stores and tools. Keep history scoped
+  to the account, group contiguous activity rows without repeatedly copying
+  the prefix and test background recovery without repeating an operation.
+
 ## Next upstream sync
 
 1. Confirm the latest WR tag, save its commit and check the merge base with

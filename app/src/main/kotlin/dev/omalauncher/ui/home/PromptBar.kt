@@ -107,16 +107,21 @@ import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.apps.recentApps
 
-internal fun matchingDrawerSelection(text: String, displayed: String?, chosen: Double?) =
-    !displayed.isNullOrBlank() && displayed == text.trim() && chosen != null && chosen >= 0.0 && chosen.isFinite()
+internal fun matchingDrawerSelection(
+    text: String,
+    displayed: String?,
+    chosen: Double?,
+    explicit: Boolean = false,
+) = !displayed.isNullOrBlank() && displayed == text.trim() && chosen != null &&
+    ((chosen >= 0.0 && chosen % 1.0 == 0.0) || (explicit && chosen == -1.0))
 
-private fun WidgetInstance.keyboardCanSubmit(text: String): Boolean {
+private fun WidgetInstance.canSubmit(text: String, explicit: Boolean): Boolean {
     val slots = program.globals
     val choice = slots.indexOfFirst { it is Global.Let && it.name == "chosen" }
     val typed = slots.indexOfFirst { it is Global.Let && it.name == "typed" }
     if (choice < 0 && typed < 0) return true
-    if (choice < 0 || typed < 0) return false
-    return matchingDrawerSelection(text, (read(typed) as? Str)?.v, (read(choice) as? Num)?.v)
+    if (choice < 0 || typed < 0) return explicit
+    return matchingDrawerSelection(text, (read(typed) as? Str)?.v, (read(choice) as? Num)?.v, explicit)
 }
 
 enum class PromptRequest { Type, Send, Listen, Release }
@@ -171,10 +176,11 @@ internal fun PromptBar(
     fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
     fun submit(explicit: Boolean = false) {
+        if (state.query != text) return
         val target = drawer()
-        if (!explicit && target?.keyboardCanSubmit(text) != true) return
-        val submitted = target?.submit(text) == true
-        if (submitted) state.query = "" else if (explicit) send(text)
+        if (target != null && !target.canSubmit(text, explicit)) return
+        if (target?.submit(text) == true) state.query = ""
+        else if (explicit && target?.enterHint() == null) send(text)
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
@@ -361,10 +367,14 @@ internal fun PromptBar(
                     },
                 )
                 if (text.isNotEmpty() && !listening) ClearTextButton { state.query = "" }
-                val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
+                val shownDrawer = drawer()
+                val hint = shownDrawer?.enterHint()
+                val enter = hint ?: stringResource(R.string.prompt_enter_ask)
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
-                        Modifier.clickable { submit(explicit = true) }.padding(horizontal = 10.dp, vertical = 12.dp),
+                        Modifier.clickable {
+                            if (shownDrawer === drawer() && shownDrawer?.enterHint() == hint) submit(explicit = true)
+                        }.padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
                 }
                 if (!panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) EtaPromptCapsule()

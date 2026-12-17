@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">کارها</string>
     <string name="eta_ws_personal">حافظه و فرمان‌ها</string>
     <string name="eta_ws_privacy">دسترسی و حریم خصوصی</string>
-    <string name="eta_ws_personal_note">ذخیرهٔ فرمان یا ویرایش زمینه</string>
     <string name="eta_ws_local">روی این دستگاه</string>
     <string name="eta_ws_hint">فرمان یا اقدامات JSON</string>
     <string name="eta_ws_run">اجرای محلی</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">تغییرات تأیید نشد. پیش از تلاش دوباره چیدمان فعلی را بررسی کنید.</string>
     <string name="eta_ws_reverted">چیدمان بازیابی شد</string>
     <string name="eta_ws_review">بررسی تغییرات</string>
-    <string name="eta_ws_details">جزئیات اقدامات</string>
     <string name="eta_ws_source">کد منبع OWL</string>
     <string name="eta_ws_isolated">پیش‌نمایش جداگانه با داده‌های نمونه. پیش از نصب کد را بررسی کنید.</string>
     <string name="eta_ws_before">اکنون</string>

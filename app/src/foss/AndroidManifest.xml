@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Widgets' android.calls reads the phone's own calls from the call log, only after a tap on calls("request"). Play
          allows the call log only to the default phone app, so the Play build doesn't have it and keeps the phone's calls
          from the phone app's call notifications instead, as it does WhatsApp's (VoipCalls). -->

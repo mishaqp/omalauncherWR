@@ -1,11 +1,30 @@
 package dev.omalauncher.apps
 
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
 
 class LauncherActivityCatalogTest {
     private data class Entry(val component: String, val label: String)
+
+    @Test fun aBrokenBinderLabelFallsBackWithoutLosingTheRestOfTheCatalog() {
+        val labels = listOf("clock", "mail", "maps", "files").map { pkg ->
+            launcherLabel(pkg) {
+                when (pkg) {
+                    "mail" -> error("binder failure")
+                    "maps" -> "   "
+                    else -> pkg.uppercase()
+                }
+            }
+        }
+        assertEquals(listOf("CLOCK", "mail", "maps", "FILES"), labels)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun cancelledReloadCannotPublishFallbackLabels() {
+        launcherLabel("mail") { throw CancellationException() }
+    }
 
     @Test fun missingLocalActivitiesAreAddedAndLauncherMetadataWins() {
         val primary = Entry("org.example/.MainActivity", "Launcher label")

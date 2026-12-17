@@ -135,7 +135,7 @@ internal object EtaChatSessions {
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    EtaChatModel(app, runtime, entry, id, seed, store, directory) as T
+                    EtaChatModel(runtime, entry, id, seed, store, directory) as T
             }
             Slot(owner.viewModelStore, ViewModelProvider(owner, factory)[EtaChatModel::class.java])
         }.model

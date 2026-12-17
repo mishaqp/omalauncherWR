@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR updates</string>
+    <string name="wr_update_auto">Automatic checks</string>
+    <string name="wr_update_stable">Stable only</string>
+    <string name="wr_update_preview">Include pre-releases</string>
+    <string name="wr_update_check">Check now</string>
+    <string name="wr_update_current">No newer build in this channel</string>
+    <string name="wr_update_notes">Release notes</string>
+    <string name="wr_update_download">Download APK</string>
+    <string name="wr_update_verify">Verifying APK…</string>
+    <string name="wr_update_install">Install update</string>
+    <string name="wr_update_permission">Allow installs from this source in Android, then tap Install again.</string>
+    <string name="wr_update_network">GitHub unavailable. Try again later.</string>
+    <string name="wr_update_transfer">Download failed. Check the connection and free space.</string>
+    <string name="wr_update_unsafe">Invalid or incompatible APK. Installation blocked.</string>
+    <string name="wr_update_installer">Could not open the system installer.</string>
+    <string name="wr_update_busy">Wait for other updates to finish.</string>
+</resources>

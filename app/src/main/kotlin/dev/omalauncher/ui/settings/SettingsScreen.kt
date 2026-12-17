@@ -175,7 +175,7 @@ fun SettingsScreen(
                 SettingsRow(R.string.settings_licenses, stringResource(R.string.settings_licenses_subtitle), onLicenses),
             )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current)) {
-            UpdatesBox(runtime, installed)
+            UpdatesBox(runtime, installed, linux is LinuxState.Installing || linux == LinuxState.Removing)
             if (installed) SetupUpdates(runtime)
             SettingsRows(rows)
             CommunityChips(runtime, onHallOfFame)
@@ -256,6 +256,7 @@ private fun SetupUpdates(runtime: Runtime) {
 private fun UpdatesBox(
     runtime: Runtime,
     linux: Boolean,
+    changingLinux: Boolean,
 ) {
     val updates = runtime.updates
     val engine = runtime.widgets
@@ -280,6 +281,10 @@ private fun UpdatesBox(
     val busy = updates.job is JobState.Working || updates.checking || engine.updating || markets.any { it.loading } || launcher.checking
     val widgets = pending.isNotEmpty() || engine.updating || engine.updateError != null
     val launcherShown = launcher.available || launcher.failed
+    launcher.controls?.let { controls ->
+        val setup by runtime.bootstrap.updates.collectAsState()
+        controls(busy || changingLinux || setup is JobState.Working)
+    }
     if (!linux && !widgets && !launcherShown) return
     Column(
         Modifier.padding(bottom = 8.dp).card(),

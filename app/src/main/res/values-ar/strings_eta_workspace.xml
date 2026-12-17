@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">المهام</string>
     <string name="eta_ws_personal">الذاكرة والأوامر</string>
     <string name="eta_ws_privacy">الوصول والخصوصية</string>
-    <string name="eta_ws_personal_note">حفظ أمر أو تعديل السياق</string>
     <string name="eta_ws_local">على هذا الجهاز</string>
     <string name="eta_ws_hint">أمر أو إجراءات JSON</string>
     <string name="eta_ws_run">تشغيل محلي</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">تعذر تأكيد التغييرات. تحقق من التخطيط الحالي قبل المحاولة مجددًا.</string>
     <string name="eta_ws_reverted">تمت استعادة التخطيط</string>
     <string name="eta_ws_review">مراجعة التغييرات</string>
-    <string name="eta_ws_details">تفاصيل الإجراءات</string>
     <string name="eta_ws_source">شفرة OWL المصدرية</string>
     <string name="eta_ws_isolated">معاينة معزولة ببيانات نموذجية. راجع الشفرة قبل التثبيت.</string>
     <string name="eta_ws_before">الآن</string>

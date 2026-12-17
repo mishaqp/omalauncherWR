@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.Runtime
 import java.io.File
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -250,14 +251,14 @@ internal fun EtaWorkshopProject.withMessage(
 
 internal object EtaWorkshopSessions {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var runtime: Runtime? = null
+    private var runtime: WeakReference<Runtime>? = null
     private var session: EtaWorkshopSession? = null
 
     fun open(context: Context, runtime: Runtime): EtaWorkshopSession {
-        if (this.runtime !== runtime) {
-            this.runtime = runtime
+        if (this.runtime?.get() !== runtime) {
             val media = EtaChatStore(context.applicationContext, null).privateFiles("workshop-media-v1")
             session = EtaWorkshopSession(EtaWorkshopFiles(File(context.filesDir, "eta-workshop"), runtime.widgets.dir, media), scope)
+            this.runtime = WeakReference(runtime)
         }
         return checkNotNull(session)
     }

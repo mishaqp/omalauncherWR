@@ -619,7 +619,7 @@ internal class EtaLocalCodexProtocol(
             "dangerFullAccess" -> "danger-full-access"
             else -> return null
         }
-        val approval = result.opt("approvalPolicy")
+        val approval = result.opt("approvalPolicy") ?: return null
         if (approval is JSONObject) {
             val granular = approval.optJSONObject("granular") ?: return null
             if (approval.length() != 1 || !GRANULAR_REQUIRED.all { granular.opt(it) is Boolean } ||

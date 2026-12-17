@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Úlohy</string>
     <string name="eta_ws_personal">Paměť a příkazy</string>
     <string name="eta_ws_privacy">Přístup a soukromí</string>
-    <string name="eta_ws_personal_note">Uložit příkaz nebo upravit kontext</string>
     <string name="eta_ws_local">Na tomto zařízení</string>
     <string name="eta_ws_hint">Příkaz nebo akce JSON</string>
     <string name="eta_ws_run">Spustit místně</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Změny nelze potvrdit. Před dalším pokusem zkontrolujte rozložení.</string>
     <string name="eta_ws_reverted">Rozložení obnoveno</string>
     <string name="eta_ws_review">Zkontrolovat změny</string>
-    <string name="eta_ws_details">Podrobnosti akcí</string>
     <string name="eta_ws_source">Zdrojový kód OWL</string>
     <string name="eta_ws_isolated">Izolovaný náhled s ukázkovými daty. Před instalací zkontrolujte kód.</string>
     <string name="eta_ws_before">Nyní</string>

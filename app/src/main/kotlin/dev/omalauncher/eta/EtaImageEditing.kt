@@ -11,6 +11,7 @@ import android.graphics.PorterDuff
 import android.graphics.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import kotlin.math.roundToInt
@@ -36,8 +37,8 @@ internal suspend fun cropEtaImage(image: EtaAttachment.Image, selection: EtaImag
                 val edge = maxOf(crop.width, crop.height)
                 val scale = ETA_DETAIL_MIN_EDGE.coerceAtLeast(edge).coerceAtMost(ETA_ATTACHMENT_IMAGE_EDGE).toDouble() / edge
                 if (scale == 1.0) encodeEtaJpeg(crop, check)
-                else Bitmap.createScaledBitmap(
-                    crop, (scale * crop.width).roundToInt().coerceAtLeast(1),
+                else crop.scale(
+                    (scale * crop.width).roundToInt().coerceAtLeast(1),
                     (scale * crop.height).roundToInt().coerceAtLeast(1), true,
                 ).useEtaBitmap { encodeEtaJpeg(it, check) }
             }
@@ -188,7 +189,7 @@ internal fun encodeEtaJpeg(source: Bitmap, check: () -> Unit): ByteArray {
                 if (!encoded.overflow && encoded.size() > 0) return encoded.toByteArray()
             }
             if (maxOf(bitmap.width, bitmap.height) <= 64) throw EtaAttachmentLoadException(EtaAttachmentFailure.TooLarge)
-            val smaller = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width * 3 / 4), maxOf(1, bitmap.height * 3 / 4), true)
+            val smaller = bitmap.scale(maxOf(1, bitmap.width * 3 / 4), maxOf(1, bitmap.height * 3 / 4), true)
             if (bitmap !== source) bitmap.recycle()
             bitmap = smaller
         }

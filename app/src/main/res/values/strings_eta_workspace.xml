@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Tasks</string>
     <string name="eta_ws_personal">Memory and commands</string>
     <string name="eta_ws_privacy">Access and privacy</string>
-    <string name="eta_ws_personal_note">Save a command or edit context</string>
     <string name="eta_ws_local">On this device</string>
     <string name="eta_ws_hint">Command or JSON actions</string>
     <string name="eta_ws_run">Run locally</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Could not confirm the changes. Check the current layout before trying again.</string>
     <string name="eta_ws_reverted">Layout restored</string>
     <string name="eta_ws_review">Review changes</string>
-    <string name="eta_ws_details">Action details</string>
     <string name="eta_ws_source">OWL source</string>
     <string name="eta_ws_isolated">Isolated preview with sample data. Review the code before installing.</string>
     <string name="eta_ws_before">Now</string>
@@ -31,6 +29,6 @@
     <string name="eta_ws_undo">Restore layout</string>
     <string name="eta_ws_open">Open</string>
     <string name="eta_ws_dismiss">Dismiss</string>
-    <string name="eta_ws_summary">%1$d icons · %2$d folders · %3$d widgets</string>
+    <string name="eta_ws_summary">Icons %1$d · Folders %2$d · Widgets %3$d</string>
     <string name="eta_ws_save">Save as command</string>
 </resources>

@@ -134,7 +134,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val windows =
                 withContext(Dispatchers.IO) {
-                    getSystemService(ActivityManager::class.java).appTasks.mapNotNull { task ->
+                    val tasks = runCatching { getSystemService(ActivityManager::class.java).appTasks }
+                        .onFailure { Log.w("OML", "cannot list launcher tasks", it) }
+                        .getOrNull()
+                    tasks.orEmpty().mapNotNull { task ->
                         val data = runCatching { task.taskInfo?.baseIntent?.data }.getOrNull() ?: return@mapNotNull null
                         if (data.scheme == "omarchy" && data.host == "window") task to data.lastPathSegment else null
                     }

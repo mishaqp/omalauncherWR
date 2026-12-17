@@ -102,7 +102,7 @@ class EtaArchivePagesTest {
         var position: EtaArchivePosition? = EtaArchivePosition()
         val names = mutableListOf<String>()
         while (position != null) {
-            val page = input.inputStream().use { readEtaArchivePage(it, cache, "text.zip", position!!) {} }
+            val page = input.inputStream().use { readEtaArchivePage(it, cache, "text.zip", position) {} }
             val text = requireNotNull(page.attachment)
             etaAttachmentMessage("Read these files", listOf(text), EtaProviderId.OPENAI)
             names += page.rows.map(EtaArchiveRow::path)

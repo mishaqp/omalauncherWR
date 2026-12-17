@@ -106,6 +106,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import dev.omalauncher.upgrade.writeAtomically
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BelowAnchorStart
@@ -311,13 +312,36 @@ private fun BarFileOption(
     val spec = runtime.widgets.specs.firstOrNull { it.file.name == texts.file }
     val file = File(runtime.widgets.dir, texts.file)
     val stockFile = File(runtime.widgets.dir, texts.stockFile)
-    val stock = remember(spec) { spec != null && runCatching { spec.file.readBytes().contentEquals(stockFile.readBytes()) }.getOrDefault(false) }
+    val stock by produceState(spec != null, spec, stockFile) {
+        value = spec != null && withContext(Dispatchers.IO) {
+            try {
+                spec.file.length() == stockFile.length() && spec.file.readBytes().contentEquals(stockFile.readBytes())
+            } catch (_: java.io.IOException) {
+                false
+            }
+        }
+    }
+    var failure by remember(spec) { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var restoring by remember { mutableStateOf(false) }
     val actions = listOfNotNull(BarAction.Edit.takeIf { spec != null }, BarAction.Stock.takeIf { !stock })
 
     fun restore() {
-        scope.launch(Dispatchers.IO) { runCatching { stockFile.copyTo(file, overwrite = true) } }
+        if (saving) return
+        saving = true
+        failure = null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { writeAtomically(file, stockFile.readBytes()) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = e.message ?: file.name
+            } finally {
+                saving = false
+            }
+        }
     }
     DropdownOption(
         stringResource(texts.label),
@@ -344,6 +368,7 @@ private fun BarFileOption(
         }, label = { labels.getValue(it) })
     }
     OptionHint(if (spec == null) stringResource(texts.gone, file.name) else file.name)
+    failure?.let { BasicText(stringResource(R.string.style_failed, it), style = Mono.copy(color = Palette.red)) }
     if (restoring) {
         ConfirmDialog(
             stringResource(texts.restoreTitle),

@@ -340,7 +340,7 @@ class EtaDiagnosticsTest {
         files.write("trace-$key.json", "not-json".toByteArray())
         val summary = journal.read().second.single()
         assertTrue(summary.trace!!.calls.isEmpty())
-        assertEquals(2, summary.trace!!.toolCount)
+        assertEquals(2, summary.trace.toolCount)
     }
 
     @Test fun maximumTracesRemainBoundedAndAreEvictedWithTheirOwnRun() {

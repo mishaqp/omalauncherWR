@@ -8,6 +8,7 @@
 package dev.omalauncher.eta
 
 import android.net.Uri
+import androidx.core.net.toUri
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -38,7 +39,7 @@ internal class EtaCodexAuth(
     private val now: () -> Long = System::currentTimeMillis,
     private val callbackPort: Int = ETA_CODEX_PORT,
 ) {
-    suspend fun login(openBrowser: (Uri) -> Unit): EtaCodexSession = loginUrl { openBrowser(Uri.parse(it)) }
+    suspend fun login(openBrowser: (Uri) -> Unit): EtaCodexSession = loginUrl { openBrowser(it.toUri()) }
 
     internal suspend fun loginUrl(openBrowser: (String) -> Unit): EtaCodexSession {
         val caller = currentCoroutineContext().minusKey(Job)

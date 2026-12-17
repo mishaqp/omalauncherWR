@@ -13,6 +13,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.annotation.MainThread
+import androidx.core.graphics.createBitmap
 import dev.omalauncher.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,7 +128,7 @@ internal class EtaHomeCapture(private val context: Context) {
         val scale = minOf(1f, 1440f / maxOf(area.width(), area.height()))
         return withTimeoutOrNull(1_000L) {
             suspendCancellableCoroutine { result ->
-                val bitmap = Bitmap.createBitmap((area.width() * scale).roundToInt().coerceAtLeast(1),
+                val bitmap = createBitmap((area.width() * scale).roundToInt().coerceAtLeast(1),
                     (area.height() * scale).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                 try {
                     PixelCopy.request(window, Rect(area), bitmap, { code ->

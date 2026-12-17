@@ -25,6 +25,8 @@ internal class PageIds {
     private val seen = HashSet<String>()
     private val valid = Regex("[a-zA-Z0-9_-]{1,80}")
     val retired = HashSet<String>()
+    var cacheComplete = false
+        private set
     var oldCache = false
         private set
     var legacy = false
@@ -44,8 +46,9 @@ internal class PageIds {
     fun read(page: Map<*, *>): String? =
         if (LEGACY_PAGE in page) restore(page[LEGACY_PAGE]) else page[PAGE_ID]?.let(::unique)
 
-    fun cache(raw: String?): JSONObject? =
-        Versioned.read(raw, LAYOUT_VERSION) { from, data ->
+    fun cache(raw: String?): JSONObject? {
+        var complete = true
+        val cached = Versioned.read(raw, LAYOUT_VERSION) { from, data ->
             oldCache = true
             if (from == 2 && data is JSONObject) {
                 for (screen in Screen.entries) {
@@ -53,7 +56,11 @@ internal class PageIds {
                     val value = data.remove(LEGACY_PAGE + suffix) as? String ?: continue
                     legacy = true
                     val ids = JSONObject()
-                    val rows = runCatching { Toml.parse(value) }.getOrNull() ?: continue
+                    val rows = runCatching { Toml.parse(value) }.getOrNull()
+                    if (rows == null) {
+                        complete = false
+                        continue
+                    }
                     for ((key, record) in rows) {
                         val page = key.removePrefix("p").toIntOrNull()?.takeIf { it > 0 } ?: continue
                         ids.put(page.toString(), restore(record))
@@ -63,6 +70,9 @@ internal class PageIds {
             }
             data
         } as? JSONObject
+        cacheComplete = complete && cached?.optJSONObject("pages") != null && cached.optJSONObject("cells") != null
+        return cached
+    }
 }
 
 internal fun migratedHome(home: Int, pages: Collection<Int>, ids: Map<Int, String>, retired: Set<String>): Int {

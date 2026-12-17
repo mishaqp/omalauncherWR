@@ -106,6 +106,26 @@ class EtaMobileChatTest {
         assertEquals(R.string.eta_chat_progress_paused, etaTurnStatusResource(EtaRunOutcome.Paused))
     }
 
+    @Test fun denseJournalPreservesOrderAcrossClarificationsAndRequestBoundaries() {
+        val activity = EtaMessage("activity", "", journal = listOf(EtaToolCard("read", EtaToolStatus.Done)))
+        val messages = buildList {
+            add(activity)
+            add(EtaMessage("user", "First"))
+            repeat(2048) { add(activity) }
+            add(EtaMessage("user", "Clarification", liveClarification = true))
+            repeat(2048) { add(activity) }
+            add(EtaMessage("assistant", "Done"))
+            add(EtaMessage("user", "Second"))
+            add(activity)
+        }
+        val rows = etaTimelineRows(messages)
+        assertEquals(listOf(0, 1, 2050, 4099, 4100), rows.map(EtaTimelineRow::messageIndex))
+        assertEquals((2..2049) + (2051..4098), rows[1].journalIndices)
+        assertEquals(listOf(4101), rows.last().journalIndices)
+        assertTrue(rows.first().journalIndices.isEmpty())
+        assertEquals(rows[1], etaAnswerReportRows(rows, messages, pendingRequest = 4100)[4099])
+    }
+
     @Test fun journalsStayAttachedToTheirRequestAndCanStillBeFoundBySearch() {
         val activity = EtaMessage("activity", "", journal = listOf(EtaToolCard("read", EtaToolStatus.Done)))
         val rows = etaTimelineRows(etaDisplayHistory(listOf(

@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Cập nhật WR</string>
+    <string name="wr_update_auto">Tự động kiểm tra</string>
+    <string name="wr_update_stable">Chỉ bản ổn định</string>
+    <string name="wr_update_preview">Bao gồm bản phát hành trước</string>
+    <string name="wr_update_check">Kiểm tra ngay</string>
+    <string name="wr_update_current">Kênh này không có phiên bản mới hơn</string>
+    <string name="wr_update_notes">Ghi chú phát hành</string>
+    <string name="wr_update_download">Tải APK</string>
+    <string name="wr_update_verify">Đang xác minh APK…</string>
+    <string name="wr_update_install">Cài đặt bản cập nhật</string>
+    <string name="wr_update_permission">Cho phép cài đặt từ nguồn này trong Android rồi nhấn lại vào Cài đặt bản cập nhật.</string>
+    <string name="wr_update_network">Không truy cập được GitHub. Hãy thử lại sau.</string>
+    <string name="wr_update_transfer">Tải xuống không thành công. Hãy kiểm tra kết nối và dung lượng trống.</string>
+    <string name="wr_update_unsafe">APK không hợp lệ hoặc không tương thích. Đã chặn cài đặt.</string>
+    <string name="wr_update_installer">Không mở được trình cài đặt hệ thống.</string>
+    <string name="wr_update_busy">Chờ các bản cập nhật khác hoàn tất.</string>
+</resources>

@@ -10,6 +10,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,14 +34,14 @@ internal data class EtaActiveTask(
 internal object EtaTasks {
     var current by mutableStateOf<EtaChatModel?>(null)
         private set
-    var limit by mutableStateOf(2)
+    var limit by mutableIntStateOf(2)
         private set
     var records by mutableStateOf<List<EtaTaskRecord>>(emptyList())
         private set
     val active = mutableStateListOf<EtaActiveTask>()
     var last by mutableStateOf<EtaTaskRecord?>(null)
         private set
-    var lastAt by mutableStateOf(0L)
+    var lastAt by mutableLongStateOf(0L)
         private set
 
     private lateinit var preferences: SharedPreferences

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
 import dev.omalauncher.SpeakNowActivity
+import java.lang.ref.WeakReference
 import java.util.Locale
 
 /**
@@ -67,6 +68,7 @@ class Speech(
     private var onDone: ((String) -> Unit)? = null
 
     private var held = false
+    private var speakingNow = false
 
     private var quietStop: Long? = null
 
@@ -95,13 +97,13 @@ class Speech(
         onDone: (String) -> Unit,
     ) {
         cancel()
-        active?.takeIf { it !== this }?.cancel()
-        active = this
         error = null
         if (!available) {
             error = context.getString(R.string.prompt_speech_no_recognizer)
             return
         }
+        active.get()?.cancel()
+        active = WeakReference(this)
         held = hold
         this.quietStop = quietStop
         this.waitStop = waitStop
@@ -164,19 +166,12 @@ class Speech(
     /** Some phones' speech app has no recognizer for other apps, only its own "speak now" screen (FUTO Voice Input). */
     private fun speakNow() {
         Log.i(TAG, "no recognizer service, opening the speak-now screen")
-        val me = this
-        speakingNow = { heard ->
-            if (active === me && listening) {
-                text = heard.orEmpty()
-                finish()
-            }
-        }
+        speakingNow = true
         val open =
             Intent(context, SpeakNowActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, mainRegion())
         runCatching { context.startActivity(open) }.onFailure {
-            speakingNow = null
             error = context.getString(R.string.prompt_speech_no_recognizer)
             finish()
         }
@@ -185,7 +180,7 @@ class Speech(
     fun stop() {
         held = false
         parakeet?.let { return it.stop() }
-        if (listening && recognizer == null && pending == null && speakingNow != null) return
+        if (listening && speakingNow) return
         val r = recognizer?.takeIf { pending == null } ?: return finish()
         r.stopListening()
     }
@@ -204,7 +199,13 @@ class Speech(
         }
     }
 
+    private fun releaseMic() {
+        speakingNow = false
+        if (active.get() === this) active.clear()
+    }
+
     fun cancel() {
+        releaseMic()
         held = false
         onDone = null
         finished = ""
@@ -377,6 +378,7 @@ class Speech(
     }
 
     private fun finish() {
+        releaseMic()
         main.removeCallbacks(quiet)
         preparing = false
         parakeet = null
@@ -541,12 +543,11 @@ class Speech(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(context.packageManager) != null
 
         fun spoken(heard: String?) {
-            val deliver = speakingNow ?: return
-            speakingNow = null
-            deliver(heard)
+            val speech = active.get() ?: return
+            if (!speech.speakingNow || !speech.listening) return
+            speech.text = heard.orEmpty()
+            speech.finish()
         }
-
-        private var speakingNow: ((String?) -> Unit)? = null
 
         /**
          * Whether the on-device recognizer is there. Android's own check only reads which one the system names, so
@@ -587,6 +588,6 @@ class Speech(
         private val online = HashSet<Pair<Boolean, String>>()
 
         /** The phone has one microphone, and a second recognizer would get nothing. */
-        private var active: Speech? = null
+        private var active = WeakReference<Speech>(null)
     }
 }

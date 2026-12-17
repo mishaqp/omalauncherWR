@@ -647,7 +647,7 @@ private fun OnPage(
 @Composable
 private fun HomeTile(
     item: HomeItem,
-    placed: Modifier,
+    modifier: Modifier,
     selected: Boolean,
     runtime: Runtime,
     state: LauncherState,
@@ -680,7 +680,7 @@ private fun HomeTile(
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
     val measured = if (EtaPrivacyWindows.capturing && arrange.folder == null &&
-        !arrange.holding && !runtime.terminals.locked) placed.etaPrivacyAnchor(runtime, item, state) else placed
+        !arrange.holding && !runtime.terminals.locked) modifier.etaPrivacyAnchor(runtime, item, state) else modifier
     val tile = measured.passesKeys(state.homeEntry)
         .keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed

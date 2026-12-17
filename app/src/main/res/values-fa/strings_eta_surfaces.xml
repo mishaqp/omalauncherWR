@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">گفتگوی کامل</string>
     <string name="eta_surface_entry">پیام…</string>
     <string name="eta_surface_command">از Eta بپرسید یا فرمانی اجرا کنید</string>
-    <string name="eta_surface_local">فرمان‌های محلی</string>
     <string name="eta_surface_files">فایل‌ها · %1$d</string>
     <string name="eta_surface_review">مرور در گفتگوی کامل</string>
     <string name="eta_surface_context">پیش از ارسال، پیش‌نویس و پیوست‌ها را در گفتگوی کامل مرور کنید.</string>

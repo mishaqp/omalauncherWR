@@ -227,6 +227,9 @@ internal fun etaDisplayHistory(messages: List<EtaMessage>): List<EtaMessage> = m
 internal fun redactEtaKey(text: String, key: String): String =
     if (key.isEmpty()) text else text.replace(key, "[redacted]")
 
+private val etaPrivateNamespace = Regex("[a-z][a-z0-9-]{0,40}")
+private val etaPrivateFilename = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")
+
 internal class EtaChatStore(context: Context, private val target: String?) {
     private val directory = File(context.noBackupFilesDir, "eta-chat-v1")
     private val configFile = AtomicFile(File(directory, "config.bin"))
@@ -256,12 +259,12 @@ internal class EtaChatStore(context: Context, private val target: String?) {
     fun draftConversations(): List<EtaConversationSummary> = drafts.conversations()
 
     fun privateFiles(namespace: String, perTarget: Boolean = false): EtaPrivateFiles {
-        require(namespace.matches(Regex("[a-z][a-z0-9-]{0,40}")))
+        require(namespace.matches(etaPrivateNamespace))
         val folder = File(directory, namespace)
         val prefix = if (perTarget) "$historyName-" else ""
         return object : EtaPrivateFiles {
             private fun file(name: String, read: Boolean = false): AtomicFile {
-                require(name.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")) ||
+                require(name.matches(etaPrivateFilename) ||
                     (read && namespace == "archive-cursors-v1" && prefix.isEmpty() && name.endsWith(".bin") &&
                         etaHistoryNameValid(name.substringBefore("-document-")) &&
                         etaConversationIdValid(name.substringAfter("-document-", "").removeSuffix(".bin"))))

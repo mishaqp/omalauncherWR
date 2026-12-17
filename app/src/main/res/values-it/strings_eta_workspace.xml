@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Attività</string>
     <string name="eta_ws_personal">Memoria e comandi</string>
     <string name="eta_ws_privacy">Accesso e privacy</string>
-    <string name="eta_ws_personal_note">Salva un comando o modifica il contesto</string>
     <string name="eta_ws_local">Su questo dispositivo</string>
     <string name="eta_ws_hint">Comando o azioni JSON</string>
     <string name="eta_ws_run">Esegui in locale</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Impossibile confermare le modifiche. Controlla la disposizione attuale prima di riprovare.</string>
     <string name="eta_ws_reverted">Disposizione ripristinata</string>
     <string name="eta_ws_review">Verifica modifiche</string>
-    <string name="eta_ws_details">Dettagli azioni</string>
     <string name="eta_ws_source">Codice sorgente OWL</string>
     <string name="eta_ws_isolated">Anteprima isolata con dati di esempio. Controlla il codice prima di installarlo.</string>
     <string name="eta_ws_before">Attuale</string>
@@ -31,6 +29,6 @@
     <string name="eta_ws_undo">Ripristina disposizione</string>
     <string name="eta_ws_open">Apri</string>
     <string name="eta_ws_dismiss">Chiudi</string>
-    <string name="eta_ws_summary">%1$d icone · %2$d cartelle · %3$d widget</string>
+    <string name="eta_ws_summary">Icone %1$d · Cartelle %2$d · Widget %3$d</string>
     <string name="eta_ws_save">Salva come comando</string>
 </resources>

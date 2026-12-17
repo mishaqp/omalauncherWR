@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">任务</string>
     <string name="eta_ws_personal">记忆与命令</string>
     <string name="eta_ws_privacy">访问与隐私</string>
-    <string name="eta_ws_personal_note">保存命令或编辑上下文</string>
     <string name="eta_ws_local">在此设备上</string>
     <string name="eta_ws_hint">命令或 JSON 操作</string>
     <string name="eta_ws_run">在本地运行</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">无法确认更改，请先检查当前布局再重试。</string>
     <string name="eta_ws_reverted">已恢复布局</string>
     <string name="eta_ws_review">查看更改</string>
-    <string name="eta_ws_details">操作详情</string>
     <string name="eta_ws_source">OWL 源代码</string>
     <string name="eta_ws_isolated">使用示例数据的隔离预览。安装前请检查代码。</string>
     <string name="eta_ws_before">当前</string>

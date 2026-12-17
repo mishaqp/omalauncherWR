@@ -126,6 +126,7 @@ class WidgetLayout(
     val columns get() = columnsOf(screen)
 
     internal val checkPreviousFile: Boolean
+    internal val cacheComplete: Boolean
     internal var previousCache: String? = null
         private set
     internal var retiredPageIds: Set<String> = emptySet()
@@ -141,7 +142,8 @@ class WidgetLayout(
         val raw = prefs.getString(LAYOUT, null)
         val ids = PageIds()
         val data = ids.cache(raw)
-        checkPreviousFile = data == null || ids.oldCache
+        cacheComplete = ids.cacheComplete
+        checkPreviousFile = !cacheComplete || ids.oldCache
         if (data != null) {
             if (ids.legacy) {
                 previousCache = raw

@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Full chat</string>
     <string name="eta_surface_entry">Message…</string>
     <string name="eta_surface_command">Ask Eta or run a command</string>
-    <string name="eta_surface_local">Local commands</string>
     <string name="eta_surface_files">Files · %1$d</string>
     <string name="eta_surface_review">Review in full chat</string>
     <string name="eta_surface_context">Check the draft and attachments in full chat before sending.</string>

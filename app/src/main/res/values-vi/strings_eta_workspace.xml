@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Tác vụ</string>
     <string name="eta_ws_personal">Bộ nhớ và lệnh</string>
     <string name="eta_ws_privacy">Quyền truy cập và riêng tư</string>
-    <string name="eta_ws_personal_note">Lưu lệnh hoặc sửa ngữ cảnh</string>
     <string name="eta_ws_local">Trên thiết bị này</string>
     <string name="eta_ws_hint">Lệnh hoặc hành động JSON</string>
     <string name="eta_ws_run">Chạy cục bộ</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Không thể xác nhận thay đổi. Hãy kiểm tra bố cục hiện tại trước khi thử lại.</string>
     <string name="eta_ws_reverted">Đã khôi phục bố cục</string>
     <string name="eta_ws_review">Xem lại thay đổi</string>
-    <string name="eta_ws_details">Chi tiết hành động</string>
     <string name="eta_ws_source">Mã nguồn OWL</string>
     <string name="eta_ws_isolated">Bản xem trước biệt lập với dữ liệu mẫu. Hãy kiểm tra mã trước khi cài đặt.</string>
     <string name="eta_ws_before">Hiện tại</string>

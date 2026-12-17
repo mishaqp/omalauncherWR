@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Teljes csevegés</string>
     <string name="eta_surface_entry">Üzenet…</string>
     <string name="eta_surface_command">Kérdezze az Etát vagy futtasson parancsot</string>
-    <string name="eta_surface_local">Helyi parancsok</string>
     <string name="eta_surface_files">Fájlok · %1$d</string>
     <string name="eta_surface_review">Ellenőrzés a teljes csevegésben</string>
     <string name="eta_surface_context">Küldés előtt ellenőrizze a piszkozatot és a mellékleteket a teljes csevegésben.</string>

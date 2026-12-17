@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal suspend fun etaCaptureWorkshopPreview(window: Window, area: Rect): ImageBitmap? = withTimeoutOrNull(1_500L) {
     val size = etaImageFit(area.width(), area.height(), ETA_CAPTURE_IMAGE_EDGE)
     suspendCancellableCoroutine { result ->
-        val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
         try {
             PixelCopy.request(window, area, bitmap, { code ->
                 if (code == PixelCopy.SUCCESS && result.isActive) {
@@ -88,7 +89,7 @@ internal suspend fun etaWorkshopEditAttachment(frame: ImageBitmap, strokes: List
         val size = etaImageFit(area.width, area.height, ETA_ATTACHMENT_IMAGE_EDGE)
         val source = if (bitmap.config == Bitmap.Config.HARDWARE) checkNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false)) else bitmap
         try {
-            val result = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+            val result = createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
             try {
                 Canvas(result).apply {
                     drawColor(Color.WHITE)

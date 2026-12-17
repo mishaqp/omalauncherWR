@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR 更新</string>
+    <string name="wr_update_auto">自動檢查</string>
+    <string name="wr_update_stable">僅穩定版</string>
+    <string name="wr_update_preview">包含預先發行版</string>
+    <string name="wr_update_check">立即檢查</string>
+    <string name="wr_update_current">此管道沒有更新的版本</string>
+    <string name="wr_update_notes">更新說明</string>
+    <string name="wr_update_download">下載 APK</string>
+    <string name="wr_update_verify">正在驗證 APK…</string>
+    <string name="wr_update_install">安裝更新</string>
+    <string name="wr_update_permission">請在 Android 允許從此來源安裝應用程式，再次輕觸「安裝更新」。</string>
+    <string name="wr_update_network">無法連線至 GitHub，請稍後再試。</string>
+    <string name="wr_update_transfer">下載失敗。請檢查網路連線和可用空間。</string>
+    <string name="wr_update_unsafe">APK 無效或不相容，已封鎖安裝。</string>
+    <string name="wr_update_installer">無法開啟系統安裝程式。</string>
+    <string name="wr_update_busy">請等候其他更新完成。</string>
+</resources>

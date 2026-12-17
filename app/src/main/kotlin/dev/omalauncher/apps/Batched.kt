@@ -22,7 +22,7 @@ internal class Batched<K, V>(
         pending[key] = value
         when {
             now -> flush()
-            waiting == null ->
+            waiting?.isActive != true ->
                 waiting =
                     scope.launch {
                         nextFrame()

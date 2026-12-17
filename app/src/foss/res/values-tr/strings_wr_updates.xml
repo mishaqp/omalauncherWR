@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR güncellemeleri</string>
+    <string name="wr_update_auto">Otomatik denetim</string>
+    <string name="wr_update_stable">Yalnızca kararlı sürümler</string>
+    <string name="wr_update_preview">Ön sürümleri dahil et</string>
+    <string name="wr_update_check">Şimdi denetle</string>
+    <string name="wr_update_current">Bu kanalda daha yeni bir sürüm yok</string>
+    <string name="wr_update_notes">Sürüm notları</string>
+    <string name="wr_update_download">APK indir</string>
+    <string name="wr_update_verify">APK doğrulanıyor…</string>
+    <string name="wr_update_install">Güncellemeyi yükle</string>
+    <string name="wr_update_permission">Android’de bu kaynaktan yüklemeye izin verip «Güncellemeyi yükle» seçeneğine tekrar dokunun.</string>
+    <string name="wr_update_network">GitHub kullanılamıyor. Daha sonra tekrar deneyin.</string>
+    <string name="wr_update_transfer">İndirme başarısız oldu. Bağlantıyı ve boş alanı kontrol edin.</string>
+    <string name="wr_update_unsafe">APK geçersiz veya uyumsuz. Yükleme engellendi.</string>
+    <string name="wr_update_installer">Sistem yükleyicisi açılamadı.</string>
+    <string name="wr_update_busy">Diğer güncellemelerin tamamlanmasını bekleyin.</string>
+</resources>

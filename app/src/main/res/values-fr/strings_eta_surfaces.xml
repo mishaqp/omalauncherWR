@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Discussion complète</string>
     <string name="eta_surface_entry">Message…</string>
     <string name="eta_surface_command">Interroger Eta ou exécuter une commande</string>
-    <string name="eta_surface_local">Commandes locales</string>
     <string name="eta_surface_files">Fichiers · %1$d</string>
     <string name="eta_surface_review">Vérifier dans la discussion complète</string>
     <string name="eta_surface_context">Vérifiez le brouillon et les pièces jointes dans la discussion complète avant l’envoi.</string>

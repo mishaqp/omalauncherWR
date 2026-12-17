@@ -11,4 +11,5 @@
     <external-path name="phone" path="." />
     <!-- QR codes of widgets, for sharing as an image. -->
     <cache-path name="share" path="share/" />
+    <cache-path name="wr_update" path="wr-update/" />
 </paths>

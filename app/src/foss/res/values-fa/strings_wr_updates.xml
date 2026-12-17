@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">به‌روزرسانی‌های WR</string>
+    <string name="wr_update_auto">بررسی خودکار</string>
+    <string name="wr_update_stable">فقط نسخه‌های پایدار</string>
+    <string name="wr_update_preview">شامل نسخه‌های آزمایشی</string>
+    <string name="wr_update_check">بررسی اکنون</string>
+    <string name="wr_update_current">در این کانال نسخهٔ جدیدتری نیست</string>
+    <string name="wr_update_notes">یادداشت‌های انتشار</string>
+    <string name="wr_update_download">دانلود APK</string>
+    <string name="wr_update_verify">در حال تأیید APK…</string>
+    <string name="wr_update_install">نصب به‌روزرسانی</string>
+    <string name="wr_update_permission">در Android اجازهٔ نصب از این منبع را بدهید و دوباره روی «نصب به‌روزرسانی» بزنید.</string>
+    <string name="wr_update_network">GitHub در دسترس نیست. بعداً دوباره تلاش کنید.</string>
+    <string name="wr_update_transfer">دانلود انجام نشد. اتصال و فضای خالی را بررسی کنید.</string>
+    <string name="wr_update_unsafe">فایل APK نامعتبر یا ناسازگار است. نصب مسدود شد.</string>
+    <string name="wr_update_installer">نصب‌کنندهٔ سیستم باز نشد.</string>
+    <string name="wr_update_busy">تا پایان سایر به‌روزرسانی‌ها صبر کنید.</string>
+</resources>

@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Pełny czat</string>
     <string name="eta_surface_entry">Wiadomość…</string>
     <string name="eta_surface_command">Zapytaj Eta lub wykonaj polecenie</string>
-    <string name="eta_surface_local">Polecenia lokalne</string>
     <string name="eta_surface_files">Pliki · %1$d</string>
     <string name="eta_surface_review">Sprawdź na pełnym czacie</string>
     <string name="eta_surface_context">Przed wysłaniem sprawdź szkic i załączniki na pełnym czacie.</string>

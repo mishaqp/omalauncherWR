@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">작업</string>
     <string name="eta_ws_personal">메모리 및 명령어</string>
     <string name="eta_ws_privacy">액세스 및 개인정보 보호</string>
-    <string name="eta_ws_personal_note">명령어 저장 또는 컨텍스트 편집</string>
     <string name="eta_ws_local">이 기기에서</string>
     <string name="eta_ws_hint">명령어 또는 JSON 작업</string>
     <string name="eta_ws_run">로컬에서 실행</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">변경사항을 확인하지 못했습니다. 다시 시도하기 전에 현재 레이아웃을 확인하세요.</string>
     <string name="eta_ws_reverted">레이아웃 복원됨</string>
     <string name="eta_ws_review">변경사항 검토</string>
-    <string name="eta_ws_details">작업 세부정보</string>
     <string name="eta_ws_source">OWL 소스 코드</string>
     <string name="eta_ws_isolated">샘플 데이터를 사용하는 격리된 미리보기입니다. 설치하기 전에 코드를 검토하세요.</string>
     <string name="eta_ws_before">현재</string>

@@ -16,7 +16,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.EtaText
@@ -36,12 +38,12 @@ internal fun Set<EtaEntry>.hasEntryPoint() = any { it != EtaEntry.Mono }
 
 internal val LocalEtaEntries = staticCompositionLocalOf { EtaEntry.entries.filter { it.default }.toSet() }
 
-private fun entries(prefs: SharedPreferences) = EtaEntry.entries.filterTo(mutableSetOf()) { prefs.getBoolean(it.key, it.default) }
+private fun entries(prefs: SharedPreferences) = EtaEntry.entries.filter { prefs.getBoolean(it.key, it.default) }.toSet()
 
 private fun Context.etaEntries() = getSharedPreferences("eta-surfaces", Context.MODE_PRIVATE)
 
 internal fun Context.setEtaEntry(entry: EtaEntry, enabled: Boolean) {
-    etaEntries().edit().putBoolean(entry.key, enabled).apply()
+    etaEntries().edit { putBoolean(entry.key, enabled) }
 }
 
 @Composable
@@ -76,7 +78,7 @@ internal fun EtaSurfaceSettings(runtime: Runtime) {
                 val position by animateDpAsState(if (enabled) 18.dp else 0.dp, tween(145), label = "eta switch")
                 val track by animateColorAsState(if (enabled) etaUi.text else etaUi.raised, tween(145), label = "eta track")
                 Box(Modifier.size(42.dp, 24.dp).background(track, CircleShape).padding(3.dp)) {
-                    Box(Modifier.offset(x = position).size(18.dp)
+                    Box(Modifier.offset { IntOffset(position.roundToPx(), 0) }.size(18.dp)
                         .background(if (enabled) etaUi.background else etaUi.secondary, CircleShape))
                 }
             }

@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Завдання</string>
     <string name="eta_ws_personal">Пам’ять і команди</string>
     <string name="eta_ws_privacy">Доступ і приватність</string>
-    <string name="eta_ws_personal_note">Зберегти команду або змінити контекст</string>
     <string name="eta_ws_local">На пристрої</string>
     <string name="eta_ws_hint">Команда або дії у форматі JSON</string>
     <string name="eta_ws_run">Запустити локально</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Не вдалося підтвердити зміни. Перед наступною спробою перевірте поточну розкладку.</string>
     <string name="eta_ws_reverted">Розкладку відновлено</string>
     <string name="eta_ws_review">Перевірити зміни</string>
-    <string name="eta_ws_details">Подробиці дій</string>
     <string name="eta_ws_source">Вихідний код OWL</string>
     <string name="eta_ws_isolated">Ізольований перегляд зі зразками даних. Перед установленням перевірте код.</string>
     <string name="eta_ws_before">Зараз</string>

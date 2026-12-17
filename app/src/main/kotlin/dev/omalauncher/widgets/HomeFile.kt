@@ -44,6 +44,8 @@ data class HomeLayout(
 
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
 object HomeFile {
+    internal fun folderKey(old: String?, used: Set<String>) = old?.takeUnless { it in used } ?: "folder:${java.util.UUID.randomUUID()}"
+
     const val VERSION = 1
     private const val VERSION_KEY = "version"
     private const val COLUMNS = "columns"
@@ -80,7 +82,10 @@ object HomeFile {
         val problems: List<String>,
         val retired: Set<String>,
         val legacy: Boolean,
-    )
+    ) {
+        internal val canApply: Boolean
+            get() = problems.isEmpty() || layout.pages.any { it is FacePage || (it is TilePage && it.tiles.isNotEmpty()) }
+    }
 
     /**
      * Page numbers for [pages] in order, as [WidgetEngine.arrangePages] numbers them: the first page of tiles is

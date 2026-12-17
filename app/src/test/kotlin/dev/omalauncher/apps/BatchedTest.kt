@@ -1,6 +1,8 @@
 package dev.omalauncher.apps
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -15,6 +17,15 @@ class BatchedTest {
         frame = CompletableDeferred()
         yield()
     }
+
+    @Test fun aFrameThatCompletesInlineDoesNotBlockTheNextBatch() =
+        runBlocking {
+            val immediate = CoroutineScope(coroutineContext + Dispatchers.Unconfined)
+            val batched = Batched<String, Int>(immediate, {}) { writes += it }
+            batched.put("a", 1)
+            batched.put("b", 2)
+            assertEquals(listOf(mapOf("a" to 1), mapOf("b" to 2)), writes)
+        }
 
     @Test fun iconsThatLandTogetherAreWrittenOnce() =
         runBlocking {

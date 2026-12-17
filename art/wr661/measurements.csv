@@ -1,0 +1,33 @@
+metric,unit,n,OML 1.22.0,WR66,WR66.1
+cold am start -W TotalTime,ms,8,1837.0,1697.0,1735.5
+warm am start -W TotalTime,ms,8,271.0,263.5,245.5
+key wake to frame commit (first cycle excluded),ms,12,522.5,535.5,548.5
+activity start to frame commit after wake,ms,12,212.0,243.0,262.5
+home total PSS,MiB,6,109.614,116.177,117.117
+background CPU 10 s,% of 1 core,2,0.148,0.05,0.0
+pager Total frames rendered,frames,1,537,538,559
+pager Janky frames,frames,1,306,307,306
+pager jank,%,1,56.983,57.063,54.741
+separate initial trial initial create to commit,ms,3,1834,1754,1835
+separate initial trial key wake to commit,ms,6,739.0,653.0,692.0
+separate initial trial start to commit,ms,6,379.5,303.0,319.0
+Eta create to frame commit,ms,10,,116.0,136.0
+Eta total PSS,MiB,6,,118.605,118.163
+long chat PSS,MiB,3,,130.567,129.587
+long code PSS,MiB,3,,128.729,132.14
+stream Total frames rendered,frames,1,,236,219
+stream Janky frames,frames,1,,153,152
+stream Number Missed Vsync,frames,1,,19,10
+stream jank,%,1,,64.83,69.41
+stream p50,ms,1,,36,32
+stream p90,ms,1,,65,48
+stream p95,ms,1,,81,65
+stream p99,ms,1,,101,109
+code Total frames rendered,frames,1,,89,88
+code Janky frames,frames,1,,57,61
+code Number Missed Vsync,frames,1,,5,3
+code jank,%,1,,64.04,69.32
+code p50,ms,1,,38,40
+code p90,ms,1,,65,69
+code p95,ms,1,,101,73
+code p99,ms,1,,150,150

@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Aufgaben</string>
     <string name="eta_ws_personal">Speicher und Befehle</string>
     <string name="eta_ws_privacy">Zugriff und Datenschutz</string>
-    <string name="eta_ws_personal_note">Befehl speichern oder Kontext bearbeiten</string>
     <string name="eta_ws_local">Auf diesem Gerät</string>
     <string name="eta_ws_hint">Befehl oder JSON-Aktionen</string>
     <string name="eta_ws_run">Lokal ausführen</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Änderungen nicht bestätigt. Vor erneutem Versuch das aktuelle Layout prüfen.</string>
     <string name="eta_ws_reverted">Layout wiederhergestellt</string>
     <string name="eta_ws_review">Änderungen prüfen</string>
-    <string name="eta_ws_details">Aktionsdetails</string>
     <string name="eta_ws_source">OWL-Quellcode</string>
     <string name="eta_ws_isolated">Isolierte Vorschau mit Beispieldaten. Code vor der Installation prüfen.</string>
     <string name="eta_ws_before">Aktuell</string>
@@ -31,6 +29,6 @@
     <string name="eta_ws_undo">Layout wiederherstellen</string>
     <string name="eta_ws_open">Öffnen</string>
     <string name="eta_ws_dismiss">Schließen</string>
-    <string name="eta_ws_summary">%1$d Symbole · %2$d Ordner · %3$d Widgets</string>
+    <string name="eta_ws_summary">Symbole %1$d · Ordner %2$d · Widgets %3$d</string>
     <string name="eta_ws_save">Als Befehl speichern</string>
 </resources>

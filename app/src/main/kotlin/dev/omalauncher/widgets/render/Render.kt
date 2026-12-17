@@ -330,7 +330,7 @@ private fun FrameClock(
         inst.startClock(start)
         var frame = 0L
         var unread = 0
-        var due = start
+        var clock = WidgetFrameClock(start)
         var last = start
         while (true) {
             if (covered()) snapshotFlow { covered() }.first { !it }
@@ -344,15 +344,13 @@ private fun FrameClock(
                 rate = inst.frameRate()
                 val now = withFrameNanos { it }
                 start += now - last
-                due = now
+                clock = WidgetFrameClock(now)
                 last = now
                 inst.startClock(start)
             }
             val tick = (1e9 / rate).toLong()
             withFrameNanos { now ->
-                if (due - now > tick) due = now
-                if (now < due - tick / 4) return@withFrameNanos
-                due = if (now - due > tick) now + tick else due + tick
+                if (!clock.advance(now, tick)) return@withFrameNanos
                 if (inst.slow && frame++ % 2 != 0L) return@withFrameNanos
                 unread = if (inst.timeRead) 0 else unread + 1
                 inst.timeRead = false

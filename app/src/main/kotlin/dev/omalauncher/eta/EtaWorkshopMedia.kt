@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.core.graphics.scale
 import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ internal suspend fun loadEtaWorkshopAsset(context: Context, uri: Uri): EtaWorksh
             if (encoded.size() <= ETA_WORKSHOP_IMAGE_BYTES) {
                 return@withContext EtaWorkshopImage.imported(name ?: if (alpha) "image.png" else "image.jpg", encoded.toByteArray())
             }
-            val smaller = Bitmap.createScaledBitmap(frame, (frame.width * .72f).toInt().coerceAtLeast(1),
+            val smaller = frame.scale((frame.width * .72f).toInt().coerceAtLeast(1),
                 (frame.height * .72f).toInt().coerceAtLeast(1), true)
             if (smaller !== frame) {
                 frame.recycle()

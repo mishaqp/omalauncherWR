@@ -19,6 +19,14 @@ import dev.omalauncher.system.installerOf
 class LauncherUpdates(
     context: Context,
 ) {
+    internal val controls: (@androidx.compose.runtime.Composable (Boolean) -> Unit)? = null
+
+    fun background() = Unit
+
+    fun foreground() {
+        if (available) check()
+    }
+
     private val fromPlay = installerOf(context) == PLAY_STORE
     private val manager by lazy { AppUpdateManagerFactory.create(context) }
 

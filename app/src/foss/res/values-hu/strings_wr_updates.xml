@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR-frissítések</string>
+    <string name="wr_update_auto">Automatikus ellenőrzés</string>
+    <string name="wr_update_stable">Csak stabil verziók</string>
+    <string name="wr_update_preview">Előzetes verziók is</string>
+    <string name="wr_update_check">Ellenőrzés most</string>
+    <string name="wr_update_current">Nincs újabb verzió ezen a csatornán</string>
+    <string name="wr_update_notes">Kiadási megjegyzések</string>
+    <string name="wr_update_download">APK letöltése</string>
+    <string name="wr_update_verify">APK ellenőrzése…</string>
+    <string name="wr_update_install">Frissítés telepítése</string>
+    <string name="wr_update_permission">Az Android beállításaiban engedélyezd a telepítést ebből a forrásból, majd koppints újra a Frissítés telepítése gombra.</string>
+    <string name="wr_update_network">A GitHub nem érhető el. Próbáld újra később.</string>
+    <string name="wr_update_transfer">Sikertelen letöltés. Ellenőrizd a kapcsolatot és a szabad helyet.</string>
+    <string name="wr_update_unsafe">Érvénytelen vagy nem kompatibilis APK. A telepítés letiltva.</string>
+    <string name="wr_update_installer">Nem sikerült megnyitni a rendszer telepítőjét.</string>
+    <string name="wr_update_busy">Várd meg a többi frissítés befejezését.</string>
+</resources>

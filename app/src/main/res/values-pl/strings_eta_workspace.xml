@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">Zadania</string>
     <string name="eta_ws_personal">Pamięć i polecenia</string>
     <string name="eta_ws_privacy">Dostęp i prywatność</string>
-    <string name="eta_ws_personal_note">Zapisz polecenie lub edytuj kontekst</string>
     <string name="eta_ws_local">Na tym urządzeniu</string>
     <string name="eta_ws_hint">Polecenie lub działania JSON</string>
     <string name="eta_ws_run">Uruchom lokalnie</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">Nie udało się potwierdzić zmian. Przed kolejną próbą sprawdź bieżący układ.</string>
     <string name="eta_ws_reverted">Przywrócono układ</string>
     <string name="eta_ws_review">Sprawdź zmiany</string>
-    <string name="eta_ws_details">Szczegóły działań</string>
     <string name="eta_ws_source">Kod źródłowy OWL</string>
     <string name="eta_ws_isolated">Odizolowany podgląd z przykładowymi danymi. Przed instalacją sprawdź kod.</string>
     <string name="eta_ws_before">Teraz</string>

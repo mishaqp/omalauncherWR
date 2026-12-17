@@ -102,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.edit
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -644,8 +645,8 @@ internal fun EtaConversationPanePanel(
             }
             if (options && visible) EtaHistoryOptions(
                 canNavigate, canEditSettings, preview, compact,
-                changePreview = { preview = it; prefs.edit().putBoolean("history.preview", it).apply() },
-                changeCompact = { compact = it; prefs.edit().putBoolean("history.compact", it).apply() },
+                changePreview = { preview = it; prefs.edit { putBoolean("history.preview", it) } },
+                changeCompact = { compact = it; prefs.edit { putBoolean("history.compact", it) } },
                 onWorkshop, onAgents, onChatActions, if (showClear && canClear) onAskClear else null,
                 onClose = { options = false },
             )

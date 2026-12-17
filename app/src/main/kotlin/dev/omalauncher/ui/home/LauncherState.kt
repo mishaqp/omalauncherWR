@@ -9,9 +9,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,9 +105,12 @@ class LauncherState {
     private val scope get() = composeScope ?: CoroutineScope(Dispatchers.Main)
 
     @Composable
-    fun bindScope() {
+    fun BindScope() {
         val s = rememberCoroutineScope()
-        SideEffect { composeScope = s }
+        DisposableEffect(this, s) {
+            composeScope = s
+            onDispose { if (composeScope === s) composeScope = null }
+        }
     }
 
     private fun animate(

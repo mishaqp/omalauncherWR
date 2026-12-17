@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -59,7 +60,6 @@ private const val ETA_VISUAL_INSTRUCTIONS =
         "If the image is unavailable, say so plainly. Answer in the language of the request."
 
 internal class EtaChatModel(
-    context: Context,
     internal val runtime: Runtime,
     entry: EtaLaunchContext,
     val sessionId: String,
@@ -78,7 +78,7 @@ internal class EtaChatModel(
         runLease?.setWaitingForUser(value)
     }
     @Volatile private var visible = false
-    private val attachmentContext = context.applicationContext
+    private val attachmentContext get() = runtime.context.applicationContext
     private val connectivity = EtaAndroidNetwork(attachmentContext)
     private var networkSnapshot by mutableStateOf(EtaNetworkSnapshot())
     private val networkStatus get() = networkSnapshot.status
@@ -87,14 +87,17 @@ internal class EtaChatModel(
     private val focusPrefs = attachmentContext.getSharedPreferences("eta-chat-focus", Context.MODE_PRIVATE)
     private val favoritePrefs = attachmentContext.getSharedPreferences("eta-console-favorites", Context.MODE_PRIVATE)
     private val draftLock = Mutex()
-    val artifactLibrary = EtaArtifactLibrary(store.privateFiles("materials-v1"))
-    val archiveDocuments = etaArchiveDocuments(attachmentContext, store)
-    private val recoveryJournal = EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true))
-    private val restart = EtaRestart(store.privateFiles("codex-restart-v1", perTarget = true))
+    val artifactLibrary by lazy { EtaArtifactLibrary(store.privateFiles("materials-v1")) }
+    val archiveDocuments by lazy { etaArchiveDocuments(attachmentContext, store) }
+    private val recoveryJournal by lazy { EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true)) }
+    private val restart by lazy { EtaRestart(store.privateFiles("codex-restart-v1", perTarget = true)) }
     private var restartRequest by mutableStateOf<EtaRestartRequest?>(null)
-    val screenGallery = EtaScreenGallery(store.privateFiles("screen-gallery-v1", perTarget = true), sessionId)
-    private val undo = EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir,
-        onSavedWidget = screenGallery::capture)
+    val screenGallery by lazy { EtaScreenGallery(store.privateFiles("screen-gallery-v1", perTarget = true), sessionId) }
+    private val undoStore = lazy {
+        EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir,
+            onSavedWidget = screenGallery::capture)
+    }
+    private val undo by undoStore
     val designer = EtaScreenDesigner(attachmentContext, runtime, viewModelScope, this, entry,
         EtaScreenProjects(store.privateFiles("screen-drafts-v1", perTarget = true), runtime.widgets.dir),
         saveComposer = { persistComposer() }, onInstalled = ::recordScreen)
@@ -104,8 +107,8 @@ internal class EtaChatModel(
     private var pendingOpen: EtaChatSeed? = seed
     private var boundProfileKey by mutableStateOf<String?>(null)
     private var archivedProfileKey by mutableStateOf<String?>(null)
-    private val codexAuth = EtaCodexAuth()
-    private val codex = EtaCodexProvider(auth = codexAuth, currentSession = ::latestCodexSession, onRefreshed = ::replaceCodexSession)
+    private val codexAuth by lazy { EtaCodexAuth() }
+    private val codex by lazy { EtaCodexProvider(auth = codexAuth, currentSession = ::latestCodexSession, onRefreshed = ::replaceCodexSession) }
     internal val tools: LauncherEtaTools = LauncherEtaTools(runtime, attachmentContext, entry, canPresentWindows = { visible }, captureHome = ::requestHomeFrame, model = this)
     internal val toolNames get() = tools.specs.map { it.name }
     var pendingCapture by mutableStateOf<CompletableDeferred<Activity?>?>(null)
@@ -126,11 +129,11 @@ internal class EtaChatModel(
         } ?: return null
         return runtime.etaHomeCapture.capture(activity, { visible }, ::current)?.takeIf { current() }
     }
-    private val systemPrompt = etaApiSystemPrompt(BuildLimits.of(attachmentContext))
+    private val systemPrompt by lazy { etaApiSystemPrompt(BuildLimits.of(attachmentContext)) }
     private fun chatAgent(module: EtaTools) = EtaAgent(module, systemPrompt, codex = codex,
         describeLocalImage = { it.etaImageDetails().toString() })
-    private val agent = chatAgent(tools)
-    private val visualAgent = EtaAgent(EtaVisualTools, ETA_VISUAL_INSTRUCTIONS, codex = codex)
+    private val agent by lazy { chatAgent(tools) }
+    private val visualAgent by lazy { EtaAgent(EtaVisualTools, ETA_VISUAL_INSTRUCTIONS, codex = codex) }
     private val console = EtaLocalCodexRuntime(runtime, attachmentContext)
     private var runJob: Job? = null
     private var codexCompactionJob: Job? = null
@@ -173,7 +176,7 @@ internal class EtaChatModel(
     private var pendingSteer by mutableStateOf<EtaLocalSteerRequest?>(null)
     private var focusOverride by mutableStateOf<EtaChatFocus?>(null)
     private var latestVisualReview: Pair<String, String>? = null
-    var revealLatest by mutableStateOf(0)
+    var revealLatest by mutableIntStateOf(0)
         private set
     var historyJump by mutableStateOf<EtaHistoryHit?>(null)
         private set
@@ -429,7 +432,7 @@ internal class EtaChatModel(
                         rememberConsoleCatalogue(ConsoleOptionsKey(EtaConsoleAgent.Codex, workspace, null), seed.codexCatalogue)
                     }
                     focusOverride = EtaChatFocus.decode(focusPrefs.getString(sessionId, null)) ?: seed.initialFocus
-                    seed.initialFocus?.let { focusPrefs.edit().putString(sessionId, it.encode()).apply() }
+                    seed.initialFocus?.let { focusPrefs.edit { putString(sessionId, it.encode()) } }
                 }
                 composerReady = true
                 designer.reopen()
@@ -660,7 +663,7 @@ internal class EtaChatModel(
             if (localChat != null) {
                 EtaChatSessions.standby.hide(viewModelScope, console, console::canRemainWarm, ::discardWarmConsole)
             } else discardWarmConsole()
-            viewModelScope.launch(Dispatchers.IO) { undo.dropCache() }
+            if (undoStore.isInitialized()) viewModelScope.launch(Dispatchers.IO) { undo.dropCache() }
             publishDraft()
             viewModelScope.launch { persistComposer() }
         }
@@ -1018,7 +1021,7 @@ internal class EtaChatModel(
         if (!canChooseOptions || favorite.settings.model == null) return
         val latest = decodeEtaConsoleFavorites(favoritePrefs.getString("items", null))
         val next = if (favorite in latest) latest - favorite else listOf(favorite) + latest
-        favoritePrefs.edit().putString("items", encodeEtaConsoleFavorites(next)).apply()
+        favoritePrefs.edit { putString("items", encodeEtaConsoleFavorites(next)) }
         consoleFavorites = next
         consoleFavoriteError = null
     }
@@ -1522,7 +1525,7 @@ internal class EtaChatModel(
                     }
                     directory.updateStatus(sessionId, null)
                     EtaTasks.forget(this@EtaChatModel)
-                    focusPrefs.edit().remove(sessionId).apply()
+                    focusPrefs.edit { remove(sessionId) }
                     temporaryGrant = null
                     accessSelection = EtaAccessSelection()
                     accessEntries = emptyList()
@@ -1671,7 +1674,7 @@ internal class EtaChatModel(
     fun chooseFocus(focus: EtaChatFocus) {
         if (!canChooseOptions || focusChoices().none { it.focus == focus }) return
         focusOverride = focus
-        focusPrefs.edit().putString(sessionId, focus.encode()).apply()
+        focusPrefs.edit { putString(sessionId, focus.encode()) }
     }
 
     fun captureDisplayName(target: String) = runtime.widgets.specs.firstOrNull { it.file.name == target }?.name
@@ -1869,7 +1872,7 @@ internal class EtaChatModel(
             withinStore { store.saveDraft(sessionId, snapshot) }.fold(onSuccess = {
                 savedDraft = snapshot
                 if (notice == R.string.eta_chat_draft_limit) notice = null
-                legacyDraftKey?.also { drafts.edit().remove(it).apply() }
+                legacyDraftKey?.also { drafts.edit { remove(it) } }
                 legacyDraftKey = null
                 publishDraft()
                 if (refresh) refreshDirectory()

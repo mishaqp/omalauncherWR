@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Tam sohbet</string>
     <string name="eta_surface_entry">Mesaj…</string>
     <string name="eta_surface_command">Eta’ya sor veya bir komut çalıştır</string>
-    <string name="eta_surface_local">Yerel komutlar</string>
     <string name="eta_surface_files">Dosyalar · %1$d</string>
     <string name="eta_surface_review">Tam sohbette incele</string>
     <string name="eta_surface_context">Göndermeden önce taslağı ve ekleri tam sohbette kontrol et.</string>

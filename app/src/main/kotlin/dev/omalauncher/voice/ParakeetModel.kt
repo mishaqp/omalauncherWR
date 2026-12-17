@@ -5,11 +5,11 @@ import dev.omalauncher.voice.ModelFiles.Part
 import java.util.Locale
 
 internal object ParakeetModel {
-    private const val HF = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main"
+    private const val HF = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8"
     const val MODEL = "parakeet-tdt-0.6b-v3-int8"
     const val VAD = "silero_vad.onnx"
 
-    private val PARTS =
+    internal val parts =
         listOf(
             Part("$MODEL/encoder.int8.onnx", "$HF/encoder.int8.onnx", 652_282_294, "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479"),
             Part("$MODEL/decoder.int8.onnx", "$HF/decoder.int8.onnx", 11_845_274, "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"),
@@ -18,7 +18,7 @@ internal object ParakeetModel {
             Part(VAD, "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx", 643_854, "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
         )
 
-    val files = ModelFiles("parakeet", "speech", PARTS, pref = "parakeet")
+    val files = ModelFiles("parakeet", "speech", parts, pref = "parakeet")
 
     /** Parakeet TDT 0.6B v3's languages; it tells them apart itself. */
     private val LANGUAGES = setOf("bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk")

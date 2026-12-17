@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -137,7 +138,7 @@ private fun EtaMemoryEditor(
     var error by remember { mutableStateOf<Int?>(null) }
     var saved by remember { mutableStateOf(false) }
     var rejected by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     var desk by remember(reload) { mutableStateOf(etaPersonalDesktop(runtime)) }
     LaunchedEffect(reload) {
         busy = true
@@ -302,7 +303,7 @@ private fun EtaCommandList(
     var error by remember { mutableStateOf<Int?>(null) }
     var rejected by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     var pinnedTo by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(reload) {
         busy = true

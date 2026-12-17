@@ -695,13 +695,13 @@ private class Painter(
                     is WidgetImage.Vector ->
                         drawIntoCanvas {
                             val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
-                            drawPicture(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
+                            drawPicture(it.nativeCanvas, image, v[1], v[2], v[3], v[4], tint)
                         }
                     is WidgetImage.Animated -> {
                         if (kept.playing && kept.animated.add(image)) image.setPlaying(true)
                         drawIntoCanvas {
                             val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
-                            drawAnimated(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
+                            drawAnimated(it.nativeCanvas, image, v[1], v[2], v[3], v[4], tint)
                         }
                     }
                 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import dev.omalauncher.R
 
 private const val START_SUGGESTIONS = "quickActions"
@@ -86,7 +87,7 @@ private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(EtaShapes.row).testTag("eta_start_toggle")
             .clickable(role = Role.Button, onClickLabel = state) {
                 expanded = !expanded
-                prefs.edit().putBoolean(START_SUGGESTIONS, expanded).apply()
+                prefs.edit { putBoolean(START_SUGGESTIONS, expanded) }
             }.padding(horizontal = 11.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             EtaText(stringResource(R.string.eta_start_quick), Modifier.weight(1f), color = etaUi.secondary, size = 13)
             EtaMark(if (expanded) EtaIcon.Expand else EtaIcon.Chevron, etaUi.secondary, Modifier.size(15.dp))

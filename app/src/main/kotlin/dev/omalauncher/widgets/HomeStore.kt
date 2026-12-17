@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import android.content.Context
 import androidx.annotation.MainThread
 import androidx.core.content.edit
+import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.STORE_APP
@@ -30,7 +31,17 @@ class HomeStore(
 
     private val synced =
         SyncedFile(File(dir, FILE), File(dir, ERRORS), "home's layout") {
-            table = HomeFile.encode(table, snapshot(Screen.MAIN), Screen.entries.filter { it != Screen.MAIN && layout.has(it) }.associateWith(::snapshot))
+            val drawer = buildMap<String, AndroidApp?> {
+                if (shortcuts.items.any { it.key.startsWith(APP) }) {
+                    for (app in runtime.androidApps.apps) {
+                        if (app.profile != null) continue
+                        val pkg = app.component.packageName
+                        put(pkg, if (containsKey(pkg)) null else app)
+                    }
+                }
+            }
+            val others = Screen.entries.filter { it != Screen.MAIN && layout.has(it) }.associateWith { snapshot(it, drawer) }
+            table = HomeFile.encode(table, snapshot(Screen.MAIN, drawer), others)
             Toml.write(table, HomeFile.HEADER)
         }
 
@@ -88,7 +99,7 @@ class HomeStore(
         when {
             text == null -> synced.create()
             // Unedited since the launcher wrote it: the saved layout may be newer (a launcher before this file ran in between).
-            hash(text) == prefs.getString(WRITTEN, null) && (!upgrading || cache != null) -> {
+            layout.cacheComplete && hash(text) == prefs.getString(WRITTEN, null) && (!upgrading || cache != null) -> {
                 table = runCatching { Toml.parse(text) }.getOrDefault(emptyMap())
                 synced.setProblems(emptyList())
                 synced.save()
@@ -135,6 +146,11 @@ class HomeStore(
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
+        if (!decoded.canApply) {
+            synced.readable = false
+            synced.setProblems(problems)
+            return null
+        }
         if (decoded.legacy && !atStart) {
             synced.readable = false
             synced.setProblems(listOf("$FILE: restart the launcher to migrate a previous layout."))
@@ -158,7 +174,10 @@ class HomeStore(
         return decoded.retired
     }
 
-    private fun snapshot(screen: Screen): HomeLayout {
+    private fun snapshot(
+        screen: Screen,
+        drawer: Map<String, AndroidApp?>,
+    ): HomeLayout {
         val pages = ArrayList<PageEntry>()
         val byPage = engine.itemsByPageOn(screen)
         val ids = layout.pageIds(screen)
@@ -173,8 +192,8 @@ class HomeStore(
                         val cell = layout.cell(item.key, screen)
                         when (item) {
                             is WidgetItem -> WidgetTile(item.key, cell)
-                            is Shortcut -> AppTile(fileKey(item.key), cell)
-                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
+                            is Shortcut -> AppTile(fileKey(item.key, drawer), cell)
+                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key, drawer) }, cell)
                         }
                     }
             if (tiles.isNotEmpty() || page in ids) pages += TilePage(tiles, ids[page])
@@ -323,7 +342,7 @@ class HomeStore(
                             }
                             is FolderTile -> {
                                 val first = tile.apps.firstNotNullOfOrNull(::shortcutKey)
-                                val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
+                                val folder = HomeFile.folderKey(first?.let { known[it] }?.folder, cells.keys)
                                 val members = tile.apps.mapNotNull { app(it, page, folder, at) }
                                 if (members.isEmpty()) return@forEachIndexed
                                 folders += FolderEntry(folder, page, tile.name)
@@ -387,13 +406,15 @@ class HomeStore(
         return sized.rescaled(from, to)
     }
 
-    private fun fileKey(key: String): String {
+    private fun fileKey(
+        key: String,
+        drawer: Map<String, AndroidApp?>,
+    ): String {
         if (!key.startsWith(APP)) return key
         val app = key.removePrefix(APP)
         if ('@' in app) return app
         val pkg = app.substringBefore('/')
-        val drawer = runtime.androidApps.apps.filter { it.profile == null && it.component.packageName == pkg }
-        return if (drawer.size == 1 && drawer[0].key == app) pkg else app
+        return if (drawer[pkg]?.key == app) pkg else app
     }
 
     private fun shortcutKey(name: String): String? {

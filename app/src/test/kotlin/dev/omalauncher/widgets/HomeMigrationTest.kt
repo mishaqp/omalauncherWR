@@ -125,4 +125,17 @@ class HomeMigrationTest {
         assertTrue(runCatching { archiveLayout(saved, cache, layout) }.isFailure)
         assertEquals(layout, saved.readText())
     }
+
+    @Test fun onlyACompleteCacheCanTakePrecedenceOverTheLastWrittenLayout() {
+        val saved = JSONObject().put("pages", JSONObject()).put("cells", JSONObject())
+        fun complete(text: String?) = PageIds().also { it.cache(text) }.cacheComplete
+        assertFalse(complete(null))
+        assertFalse(complete(Versioned.write(LAYOUT_VERSION, JSONObject().put("pages", JSONObject()))))
+        assertTrue(complete(Versioned.write(LAYOUT_VERSION, saved)))
+        val malformed = saved.put("hyprland", "p1 = {")
+        val ids = PageIds()
+        ids.cache(Versioned.write(2, malformed))
+        assertTrue(ids.legacy)
+        assertFalse(ids.cacheComplete)
+    }
 }

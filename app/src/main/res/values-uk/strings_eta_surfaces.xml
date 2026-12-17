@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Повний чат</string>
     <string name="eta_surface_entry">Повідомлення…</string>
     <string name="eta_surface_command">Запитайте Eta або виконайте команду</string>
-    <string name="eta_surface_local">Локальні команди</string>
     <string name="eta_surface_files">Файли · %1$d</string>
     <string name="eta_surface_review">Перевірити в повному чаті</string>
     <string name="eta_surface_context">Перед надсиланням перевірте чернетку та вкладення в повному чаті.</string>

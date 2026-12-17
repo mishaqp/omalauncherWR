@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.66 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through `c4b3b4aa`. [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.66.1 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through `c4b3b4aa`. [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,7 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.66 · Eta on standard OML pages
+### WR.66.1 · Eta on standard OML pages
 
 Open **Eta** from the bar or launcher settings. Under **Workspace** you can
 turn its entry points on or off. **Ask Eta** copies an app or a search
@@ -100,7 +100,23 @@ Page zero in a follow-up action selects the page just created in that plan.
 
 ### Updating WR
 
-Install the signed WR APK over the previous version without clearing data.
+For the first upgrade from WR.66, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v1.22.0-oml.66.1/Omalauncher-OML-1.22.0-oml.66.1-arm64-v8a.apk)
+and install it over the previous WR without clearing data.
+
+From WR.66.1 open **Settings → WR updates**. Tap the channel to switch
+between stable releases only and stable plus pre-releases. The signed
+build checks GitHub when active, including pre-releases by default.
+Turn off **Automatic checks** to check manually. A channel change also
+checks that channel. Review the release notes, download the APK, then
+tap **Install update**. On Android's first prompt, allow WR to install
+apps from this source, return and tap **Install update** again. Confirm
+in Android. You can revoke this permission after installation.
+
+WR verifies the file against the GitHub asset digest, package name,
+release certificate, version, version code and ARM64 libraries. The
+updater never downloads an APK in the background without a request.
+
+
 The first load of a legacy layout keeps a private copy under
 `noBackupFilesDir/wr65-layout/`. Standard OML items stay on their pages.
 If your home page used the retired desktop, WR selects an ordinary page

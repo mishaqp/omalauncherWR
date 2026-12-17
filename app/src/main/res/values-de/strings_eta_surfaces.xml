@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Vollständiger Chat</string>
     <string name="eta_surface_entry">Nachricht…</string>
     <string name="eta_surface_command">Eta fragen oder Befehl ausführen</string>
-    <string name="eta_surface_local">Lokale Befehle</string>
     <string name="eta_surface_files">Dateien · %1$d</string>
     <string name="eta_surface_review">Im vollständigen Chat prüfen</string>
     <string name="eta_surface_context">Prüfe vor dem Senden den Entwurf und die Anhänge im vollständigen Chat.</string>

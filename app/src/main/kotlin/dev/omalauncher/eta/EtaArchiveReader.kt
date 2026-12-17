@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -95,7 +96,7 @@ internal fun EtaArchiveReader(
             try {
                 val loaded = withContext(Dispatchers.IO) {
                     val check = { coroutineContext.ensureActive() }
-                    val source = context.contentResolver.openInputStream(Uri.parse(selected.uri))
+                    val source = context.contentResolver.openInputStream(selected.uri.toUri())
                         ?: throw EtaArchiveException(EtaArchiveError.Unreadable)
                     source.use { readEtaArchivePage(it, context.cacheDir, selected.name, selected.next, check) }
                 }
@@ -191,13 +192,13 @@ internal fun etaArchiveDocuments(context: Context, store: EtaChatStore): EtaArch
     val resolver = context.contentResolver
     return EtaArchiveDocuments(store.privateFiles("archive-cursors-v1", perTarget = true), store.privateFiles("archive-cursors-v1"),
         takeReadGrant = { value ->
-            val uri = Uri.parse(value)
+            val uri = value.toUri()
             val acquire = resolver.persistedUriPermissions.none { it.uri == uri && it.isReadPermission }
             if (acquire) resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             acquire
         },
         releaseReadGrant = { value ->
-            val uri = Uri.parse(value)
+            val uri = value.toUri()
             if (resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && !it.isWritePermission }) {
                 resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

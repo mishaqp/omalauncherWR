@@ -20,22 +20,24 @@ internal class LauncherEtaTools(
     private val model: EtaChatModel? = null,
 ) : EtaTools {
     private var entry = entry
-    private val target get() = entry.target
+    private val target = entry.target
     private var workspace: String? = null
-    private val owl = EtaOwlTools(runtime, context, target)
-    private val arch = EtaArchTools(runtime) { workspace }
-    private val modules = listOf(owl, arch, EtaAndroidAppTools(runtime, context))
-    private val routed = modules.flatMap { module -> module.specs.map { it.name to module } }.toMap()
+    private val owl by lazy { EtaOwlTools(runtime, context, target) }
+    private val arch by lazy { EtaArchTools(runtime) { workspace } }
+    private val modules by lazy { listOf(owl, arch, EtaAndroidAppTools(runtime, context)) }
+    private val routed by lazy { modules.flatMap { module -> module.specs.map { it.name to module } }.toMap() }
     private var vision = false
     private var captureDeclined = false
     internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
-    private val workspaceTools = if (model != null && target == null) etaWorkspaceSpecs else emptyList()
-    override val specs = workspaceTools + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
-        listOf(EtaToolSpec("home_capture",
-            "Ask the user to share one current launcher frame for visual verification of the active main grid. " +
-                "Text-only connections receive pixel statistics only. Respect denial.",
-            JSONObject("""{"type":"object","additionalProperties":false,"required":["page"],"properties":{"page":{"type":"integer","minimum":1}}}""")))
-    } else emptyList()
+    private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs else emptyList() }
+    override val specs by lazy {
+        workspaceTools + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
+            listOf(EtaToolSpec("home_capture",
+                "Ask the user to share one current launcher frame for visual verification of the active main grid. " +
+                    "Text-only connections receive pixel statistics only. Respect denial.",
+                JSONObject("""{"type":"object","additionalProperties":false,"required":["page"],"properties":{"page":{"type":"integer","minimum":1}}}""")))
+        } else emptyList()
+    }
 
     suspend fun checkWorkspace(path: String): EtaWorkspaceCheck = arch.checkWorkspace(path)
 

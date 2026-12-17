@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">แชตแบบเต็ม</string>
     <string name="eta_surface_entry">ข้อความ…</string>
     <string name="eta_surface_command">ถาม Eta หรือเรียกใช้คำสั่ง</string>
-    <string name="eta_surface_local">คำสั่งในอุปกรณ์</string>
     <string name="eta_surface_files">ไฟล์ · %1$d</string>
     <string name="eta_surface_review">ตรวจสอบในแชตแบบเต็ม</string>
     <string name="eta_surface_context">ตรวจสอบฉบับร่างและไฟล์แนบในแชตแบบเต็มก่อนส่ง</string>

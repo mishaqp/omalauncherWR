@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">전체 채팅</string>
     <string name="eta_surface_entry">메시지…</string>
     <string name="eta_surface_command">Eta에 질문하거나 명령 실행</string>
-    <string name="eta_surface_local">로컬 명령</string>
     <string name="eta_surface_files">파일 · %1$d</string>
     <string name="eta_surface_review">전체 채팅에서 검토</string>
     <string name="eta_surface_context">전송 전에 전체 채팅에서 초안과 첨부 파일을 확인하세요.</string>

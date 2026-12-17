@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR の更新</string>
+    <string name="wr_update_auto">自動確認</string>
+    <string name="wr_update_stable">安定版のみ</string>
+    <string name="wr_update_preview">プレリリース版を含める</string>
+    <string name="wr_update_check">今すぐ確認</string>
+    <string name="wr_update_current">このチャンネルに新しいバージョンはありません</string>
+    <string name="wr_update_notes">リリースノート</string>
+    <string name="wr_update_download">APK をダウンロード</string>
+    <string name="wr_update_verify">APK を検証中…</string>
+    <string name="wr_update_install">更新をインストール</string>
+    <string name="wr_update_permission">Android でこの提供元からのインストールを許可し、もう一度「更新をインストール」をタップしてください。</string>
+    <string name="wr_update_network">GitHub を利用できません。後でもう一度お試しください。</string>
+    <string name="wr_update_transfer">ダウンロードできませんでした。接続と空き容量を確認してください。</string>
+    <string name="wr_update_unsafe">APK が無効か互換性がないため、インストールをブロックしました。</string>
+    <string name="wr_update_installer">システムのインストーラを開けませんでした。</string>
+    <string name="wr_update_busy">他の更新が完了するまでお待ちください。</string>
+</resources>

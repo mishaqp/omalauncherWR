@@ -141,8 +141,10 @@ internal class EtaWorkspaceFile private constructor(
                     written += entry
                 }
             } catch (failure: Exception) {
-                for (entry in written) runCatching {
+                for (entry in written) try {
                     if (entry.unchanged(root)) Files.delete(root.toPath().resolve(entry.name))
+                } catch (cleanup: Exception) {
+                    failure.addSuppressed(cleanup)
                 }
                 throw failure
             }

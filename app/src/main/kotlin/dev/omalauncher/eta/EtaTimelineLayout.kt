@@ -5,13 +5,20 @@ internal data class EtaTimelineRow(val messageIndex: Int, val journalIndices: Li
 internal fun etaTimelineRows(messages: List<EtaMessage>): List<EtaTimelineRow> {
     val rows = mutableListOf<EtaTimelineRow>()
     var requestRow: Int? = null
+    var journal: MutableList<Int>? = null
     messages.forEachIndexed { index, message ->
         val owner = requestRow
         if (message.role == "activity" && owner != null) {
-            val row = rows[owner]
-            rows[owner] = row.copy(journalIndices = row.journalIndices + index)
+            val indices = journal ?: mutableListOf<Int>().also {
+                rows[owner] = rows[owner].copy(journalIndices = it)
+                journal = it
+            }
+            indices.add(index)
         } else {
-            if (message.role == "user" && !message.liveClarification) requestRow = rows.size
+            if (message.role == "user" && !message.liveClarification) {
+                requestRow = rows.size
+                journal = null
+            }
             rows += EtaTimelineRow(index)
         }
     }

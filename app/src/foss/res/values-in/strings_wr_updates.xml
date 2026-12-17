@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Pembaruan WR</string>
+    <string name="wr_update_auto">Periksa otomatis</string>
+    <string name="wr_update_stable">Hanya versi stabil</string>
+    <string name="wr_update_preview">Sertakan versi prarilis</string>
+    <string name="wr_update_check">Periksa sekarang</string>
+    <string name="wr_update_current">Tidak ada versi lebih baru di saluran ini</string>
+    <string name="wr_update_notes">Catatan rilis</string>
+    <string name="wr_update_download">Unduh APK</string>
+    <string name="wr_update_verify">Memverifikasi APK…</string>
+    <string name="wr_update_install">Instal pembaruan</string>
+    <string name="wr_update_permission">Izinkan penginstalan dari sumber ini di Android, lalu ketuk Instal pembaruan lagi.</string>
+    <string name="wr_update_network">GitHub tidak tersedia. Coba lagi nanti.</string>
+    <string name="wr_update_transfer">Unduhan gagal. Periksa koneksi dan ruang kosong.</string>
+    <string name="wr_update_unsafe">APK tidak valid atau tidak kompatibel. Penginstalan diblokir.</string>
+    <string name="wr_update_installer">Tidak dapat membuka penginstal sistem.</string>
+    <string name="wr_update_busy">Tunggu hingga pembaruan lain selesai.</string>
+</resources>

@@ -17,6 +17,15 @@ class EtaSurfaceTest {
         assertTrue(matchingDrawerSelection("mail", "mail", 2.0))
     }
 
+    @Test fun explicitAskStillRequiresTheCurrentQueryAndValidDrawerAction() {
+        assertTrue(matchingDrawerSelection("  вопрос ", "вопрос", -1.0, explicit = true))
+        assertFalse(matchingDrawerSelection("вопрос", "вчера", -1.0, explicit = true))
+        assertFalse(matchingDrawerSelection("вопрос", "вчера", 0.0, explicit = true))
+        assertFalse(matchingDrawerSelection("вопрос", "вопрос", -2.0, explicit = true))
+        assertFalse(matchingDrawerSelection("вопрос", "вопрос", 1.5))
+        assertFalse(matchingDrawerSelection("вопрос", "вопрос", Double.POSITIVE_INFINITY))
+    }
+
     @Test fun openTakesForegroundAndCloseClearsOnlyTransientState() {
         val state = LauncherState()
         state.query = "private query"

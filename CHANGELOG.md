@@ -4,6 +4,19 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.22.0-oml.66.1 (versionCode 202)
+
+- Check for WR updates from GitHub in Settings. Choose a channel, review
+  changes and download a verified ARM64 APK for Android to install.
+- Refresh changed icons, keep search actions tied to the displayed result
+  and calculate drawer gestures from the current window size.
+- Protect saved pages when layout data is incomplete. Share OWL file
+  watches, schedule animations from elapsed time and restore stock bar
+  files atomically off the UI thread.
+- Defer Eta initialization and group long action histories in one pass.
+- Pin the voice model to the verified files and release speech callbacks
+  when a session ends. Support the Linux notification on older Android.
+
 ## 1.22.0-oml.66 (versionCode 201)
 
 - Return to standard Omalauncher pages, gestures, app launches and Linux

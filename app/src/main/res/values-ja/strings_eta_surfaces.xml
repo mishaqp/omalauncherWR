@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">チャット全体</string>
     <string name="eta_surface_entry">メッセージ…</string>
     <string name="eta_surface_command">Eta に質問またはコマンドを実行</string>
-    <string name="eta_surface_local">ローカルコマンド</string>
     <string name="eta_surface_files">ファイル · %1$d</string>
     <string name="eta_surface_review">チャット全体で確認</string>
     <string name="eta_surface_context">送信前にチャット全体で下書きと添付ファイルを確認してください。</string>

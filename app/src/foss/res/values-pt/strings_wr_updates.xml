@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Atualizações do WR</string>
+    <string name="wr_update_auto">Verificação automática</string>
+    <string name="wr_update_stable">Só versões estáveis</string>
+    <string name="wr_update_preview">Incluir versões preliminares</string>
+    <string name="wr_update_check">Verificar agora</string>
+    <string name="wr_update_current">Não há uma versão mais recente neste canal</string>
+    <string name="wr_update_notes">Notas da versão</string>
+    <string name="wr_update_download">Transferir APK</string>
+    <string name="wr_update_verify">A verificar APK…</string>
+    <string name="wr_update_install">Instalar atualização</string>
+    <string name="wr_update_permission">Permite a instalação a partir desta origem no Android e volta a tocar em «Instalar atualização».</string>
+    <string name="wr_update_network">O GitHub não está disponível. Tenta novamente mais tarde.</string>
+    <string name="wr_update_transfer">Falha na transferência. Verifica a ligação e o espaço disponível.</string>
+    <string name="wr_update_unsafe">APK inválido ou incompatível. Instalação bloqueada.</string>
+    <string name="wr_update_installer">Não foi possível abrir o instalador do sistema.</string>
+    <string name="wr_update_busy">Aguarda a conclusão das outras atualizações.</string>
+</resources>

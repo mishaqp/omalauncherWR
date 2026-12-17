@@ -3,7 +3,6 @@
     <string name="eta_ws_tasks">タスク</string>
     <string name="eta_ws_personal">メモリとコマンド</string>
     <string name="eta_ws_privacy">アクセスとプライバシー</string>
-    <string name="eta_ws_personal_note">コマンドの保存やコンテキストの編集</string>
     <string name="eta_ws_local">このデバイス上</string>
     <string name="eta_ws_hint">コマンドまたは JSON アクション</string>
     <string name="eta_ws_run">ローカルで実行</string>
@@ -21,7 +20,6 @@
     <string name="eta_ws_stale">変更を確認できませんでした。現在の配置を確認してからやり直してください。</string>
     <string name="eta_ws_reverted">配置を復元しました</string>
     <string name="eta_ws_review">変更を確認</string>
-    <string name="eta_ws_details">操作の詳細</string>
     <string name="eta_ws_source">OWL ソースコード</string>
     <string name="eta_ws_isolated">サンプルデータを使った隔離プレビューです。インストール前にコードを確認してください。</string>
     <string name="eta_ws_before">現在</string>

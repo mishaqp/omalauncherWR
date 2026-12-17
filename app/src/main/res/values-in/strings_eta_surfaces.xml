@@ -15,7 +15,6 @@
     <string name="eta_surface_expand">Obrolan lengkap</string>
     <string name="eta_surface_entry">Pesan…</string>
     <string name="eta_surface_command">Tanya Eta atau jalankan perintah</string>
-    <string name="eta_surface_local">Perintah lokal</string>
     <string name="eta_surface_files">File · %1$d</string>
     <string name="eta_surface_review">Tinjau di obrolan lengkap</string>
     <string name="eta_surface_context">Periksa draf dan lampiran di obrolan lengkap sebelum mengirim.</string>

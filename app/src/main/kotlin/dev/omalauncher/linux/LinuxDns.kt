@@ -44,7 +44,7 @@ class LinuxDns(
         domains: String?,
     ) {
         val file = File(rootfs, "etc/resolv.conf")
-        if (!file.parentFile.isDirectory) return
+        if (file.parentFile?.isDirectory != true) return
         val current = runCatching { file.readText() }.getOrNull()
         if (!managed(current)) return
         val text = resolvConf(servers, domains)
