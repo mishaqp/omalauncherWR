@@ -3,6 +3,7 @@ package dev.omalauncher.ui.home
 import dev.omalauncher.widgets.DockNode
 import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.HyprWindow
+import kotlin.math.abs
 
 internal enum class SnapSide(val horizontal: Boolean, val before: Boolean) {
     Left(false, true), Right(false, false), Top(true, true), Bottom(true, false)
@@ -18,18 +19,38 @@ internal fun WindowPlan.snapTarget(
     width: Int,
     height: Int,
     density: Float,
+): SnapTarget? = dragSnapTarget(source, x, y, width, height, density, 0f, 0f, null)
+
+internal fun WindowPlan.dragSnapTarget(
+    source: HyprWindow,
+    x: Float,
+    y: Float,
+    width: Int,
+    height: Int,
+    density: Float,
+    dx: Float,
+    dy: Float,
+    previous: SnapTarget?,
 ): SnapTarget? {
     if (switcher || source !in tiles || x !in 0f..width.toFloat() || y !in 0f..height.toFloat()) return null
-    val band = minOf((if (tree is DockNode.Split) 13f else 42f) * density, width * .19f)
-    val end = minOf(23f * density, height * .15f)
-    val edge = when {
-        y < end -> SnapSide.Top
-        y > height - end -> SnapSide.Bottom
-        x < band -> SnapSide.Left
-        x > width - band -> SnapSide.Right
+    val moving = dx != 0f || dy != 0f
+    val split = tree is DockNode.Split
+    val band = minOf((if (split) 13f else 42f) * density, width * .19f)
+    val end = minOf((if (split && moving) 12f else 23f) * density, height * .15f)
+    val slop = 5f * density
+    fun edge(side: SnapSide, distance: Float, motion: Float, across: Float, zone: Float): Boolean {
+        if (previous != null && previous.neighbor == null && previous.side == side) return distance < zone + slop
+        if (distance >= zone || moving && motion < maxOf(3f * density, abs(across) * .5f)) return false
+        return previous?.neighbor == null || previous.side != side || distance < zone - slop
+    }
+    val outer = when {
+        edge(SnapSide.Top, y, -dy, dx, end) -> SnapSide.Top
+        edge(SnapSide.Bottom, height - y, dy, dx, end) -> SnapSide.Bottom
+        edge(SnapSide.Left, x, -dx, dy, band) -> SnapSide.Left
+        edge(SnapSide.Right, width - x, dx, dy, band) -> SnapSide.Right
         else -> null
     }
-    if (edge != null) return SnapTarget(null, edge)
+    if (outer != null) return SnapTarget(null, outer)
     var nearest = Float.POSITIVE_INFINITY
     var slot: HyprWindow? = null
     var side: SnapSide? = null
@@ -39,21 +60,27 @@ internal fun WindowPlan.snapTarget(
         val top = y - box.y
         val right = box.width - left
         val bottom = box.height - top
-        val dx = minOf(left, right)
-        val dy = minOf(top, bottom)
+        val horizontal = minOf(left, right)
+        val vertical = minOf(top, bottom)
         if (id in floating) {
-            if (dx >= 0f && dy >= 0f) return null
+            if (horizontal >= 0f && vertical >= 0f) return null
             continue
         }
-        val gap = maxOf(0f, -dx, -dy)
-        if (gap > 16f * density || gap >= nearest) continue
-        nearest = gap
+        val keep = previous?.takeIf { it.neighbor == id }?.side
+        val gap = maxOf(0f, -horizontal, -vertical)
+        val distance = if (keep == null) gap else gap - slop
+        if (gap > 16f * density || distance >= nearest) continue
+        nearest = distance
         slot = id
-        val nearX = dx <= minOf(38f * density, box.width * .23f)
-        val nearY = dy <= minOf(24f * density, box.height * .23f)
+        val across = if (left < right) SnapSide.Left else SnapSide.Right
+        val along = if (top < bottom) SnapSide.Top else SnapSide.Bottom
+        val edgeX = if (keep == across) horizontal - slop else horizontal
+        val edgeY = if (keep == along) vertical - slop else vertical
+        val nearX = edgeX <= minOf(38f * density, box.width * .23f)
+        val nearY = edgeY <= minOf(24f * density, box.height * .23f)
         side = when {
-            nearX && (!nearY || dx < dy) -> if (left < right) SnapSide.Left else SnapSide.Right
-            nearY -> if (top < bottom) SnapSide.Top else SnapSide.Bottom
+            nearX && (!nearY || edgeX < edgeY) -> across
+            nearY -> along
             else -> null
         }
     }
@@ -80,6 +107,40 @@ private fun DockNode.insertions(near: HyprWindow?, source: HyprWindow, side: Sna
     return candidates(this)
 }
 
+private val WindowBox.right get() = x + width
+private val WindowBox.bottom get() = y + height
+private val WindowPlan.gapPx get() = handles.firstOrNull()?.let { if (it.horizontal) it.track.height else it.track.width } ?: 0
+
+private fun WindowBox.beside(other: WindowBox, side: SnapSide, gap: Int): Boolean {
+    if (side.horizontal) {
+        if (maxOf(x, other.x) >= minOf(right, other.right)) return false
+        return if (side.before) bottom + gap == other.y else other.bottom + gap == y
+    }
+    if (maxOf(y, other.y) >= minOf(bottom, other.bottom)) return false
+    return if (side.before) right + gap == other.x else other.right + gap == x
+}
+
+private fun WindowPlan.atEdge(box: WindowBox, side: SnapSide): Boolean {
+    if (tiles.size - floating.size == 1) return true
+    if (side.horizontal) {
+        val height = tiles.values.maxOf { it.bottom }
+        return box.height < height && (if (side.before) box.y == 0 else box.bottom == height)
+    }
+    val width = tiles.values.maxOf { it.right }
+    return box.width < width && (if (side.before) box.x == 0 else box.right == width)
+}
+
+private fun WindowPlan.movement(source: HyprWindow, proposed: WindowPlan): Long {
+    var total = 0L
+    for ((id, before) in tiles) {
+        if (id == source) continue
+        val after = proposed.tiles.getValue(id)
+        total += abs(before.x - after.x) + abs(before.right - after.right)
+        total += abs(before.y - after.y) + abs(before.bottom - after.bottom)
+    }
+    return total
+}
+
 internal fun WindowPlan.proposal(
     scene: HyprLayout,
     source: HyprWindow,
@@ -87,42 +148,60 @@ internal fun WindowPlan.proposal(
     layout: (HyprLayout) -> WindowPlan,
 ): SnapProposal? {
     if (source !in tiles || scene.zoom != null || switcher) return null
+    val neighbor = target.neighbor
+    if (neighbor != null && (neighbor == source || neighbor !in tiles || neighbor in floating)) return null
     val side = target.side
     if (side == null) {
-        val other = target.neighbor ?: return null
-        val swapped = scene.show(source).swap(source, other)
-        return SnapProposal(swapped, layout(swapped), swap = true)
+        if (neighbor == null || source in floating) return null
+        val swapped = scene.show(source).swap(source, neighbor)
+        val plan = layout(swapped)
+        if (plan.switcher || plan.tiles.keys != tiles.keys ||
+            plan.tiles[source] != tiles[neighbor] || plan.tiles[neighbor] != tiles[source]) return null
+        return SnapProposal(swapped, plan, swap = true)
     }
     val ready = scene.show(source).let { if (source in floating) it.toggleFloating(source) else it }
-    val rest = tree?.keep(tiles.keys - source)
-    if (rest == null) {
-        if (source !in floating) return null
-        return SnapProposal(ready, layout(ready), swap = false)
+    val opposite = if (neighbor == null) emptyList() else tiles.keys.filter {
+        it != source && it !in floating && tiles.getValue(it).beside(tiles.getValue(neighbor), side, gapPx)
     }
-    for (branch in rest.insertions(target.neighbor, source, side)) {
-        val next = branch.arrange(ready)
-        val proposed = layout(next)
-        if (proposed.docked && proposed.tiles.keys == tiles.keys) return SnapProposal(next, proposed, swap = false)
-    }
-    val order = (ready.order - source).toMutableList()
-    val neighbor = target.neighbor
-    val position = if (neighbor == null) {
-        if (side.before) 0 else order.size
-    } else order.indexOf(neighbor) + if (side.before) 0 else 1
-    order.add(position, source)
-    val auto = ready.copy(order = order, docking = "")
-    val result = layout(auto)
-    if (result.switcher || result.tiles.keys != tiles.keys) return null
-    if (neighbor != null) {
-        val box = result.tiles.getValue(source)
-        val beside = result.tiles.getValue(neighbor)
-        val fits = when (side) {
-            SnapSide.Left -> box.x + box.width <= beside.x
-            SnapSide.Right -> beside.x + beside.width <= box.x
-            SnapSide.Top -> box.y + box.height <= beside.y
-            SnapSide.Bottom -> beside.y + beside.height <= box.y
+    var winner: SnapProposal? = null
+    var between = false
+    var least = Long.MAX_VALUE
+    fun consider(next: HyprLayout, proposed: WindowPlan = layout(next)) {
+        if (proposed.switcher || proposed.tiles.keys != tiles.keys || source in proposed.floating ||
+            proposed !== this && next.docking.isNotEmpty() && proposed.tree is DockNode.Split && !proposed.docked) return
+        val placed = proposed.tiles.getValue(source)
+        if (neighbor == null) {
+            if (!proposed.atEdge(placed, side)) return
+        } else if (!placed.beside(proposed.tiles.getValue(neighbor), side, proposed.gapPx)) return
+        val bridges = opposite.any { proposed.tiles.getValue(it).beside(placed, side, proposed.gapPx) }
+        val cost = movement(source, proposed)
+        if (bridges && !between || bridges == between && cost < least) {
+            winner = SnapProposal(next, proposed, swap = false)
+            between = bridges
+            least = cost
         }
-        if (!fits) return null
     }
-    return SnapProposal(auto, result, swap = false)
+    if (source !in floating && tree is DockNode.Split) {
+        consider(ready, this)
+        if (winner != null && opposite.isEmpty()) return winner
+    }
+    val saved = DockNode.read(scene.docking, scene)
+    val rest = saved?.keep(scene.order - source) ?: tree?.keep(tiles.keys - source)
+    if (rest == null) {
+        if (source in floating) consider(ready)
+        return winner
+    }
+    for (branch in rest.insertions(neighbor, source, side)) consider(branch.arrange(ready))
+    if (winner == null && neighbor == null && rest is DockNode.Split && rest.horizontal == side.horizontal) {
+        val across = rest.copy(horizontal = !rest.horizontal)
+        val branch = across.insertions(null, source, side).single()
+        consider(branch.arrange(ready))
+    }
+    if (winner != null) return winner
+    val others = ready.order - source
+    for (index in 0..others.size) {
+        val order = others.toMutableList().apply { add(index, source) }
+        consider(ready.reorder(order))
+    }
+    return winner
 }

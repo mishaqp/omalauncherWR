@@ -46,18 +46,39 @@ internal fun rememberLayoutEffect(scene: HyprLayout): MotionEffect {
 
 internal fun WindowBox.rect() = Rect(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
 
+internal fun Rect.pixels(): WindowBox {
+    val size = windowSize()
+    return WindowBox(left.roundToInt(), top.roundToInt(), size.width, size.height)
+}
+
 internal class WindowFrame {
     private var handoff by mutableStateOf<Rect?>(null)
     private var settled: Rect? = null
     private var gesture = MotionEffect.Drag
+    private var held = false
     private var revision by mutableIntStateOf(0)
     private var previous: WindowBox? = null
     private var rendered: (() -> Rect)? = null
 
     fun current() = rendered?.invoke() ?: Rect.Zero
 
+    fun hold(): Rect {
+        val visible = current()
+        if (rendered == null) return visible
+        val start = visible.pixels().rect()
+        held = true
+        handoff = start
+        revision++
+        return start
+    }
+
+    fun cancelHold() {
+        if (held) release(checkNotNull(handoff), MotionEffect.Resize)
+    }
+
     fun release(bounds: Rect, effect: MotionEffect) {
         if (rendered == null || handoff == null && settled == bounds) return
+        held = false
         gesture = effect
         handoff = bounds
         revision++
@@ -90,28 +111,32 @@ internal class WindowFrame {
     fun bounds(target: WindowBox, motion: HyprMotion, effect: MotionEffect, manual: () -> Rect?): () -> Rect {
         val end = remember(target) { target.rect() }
         val anim = remember { Animatable(end, Rect.VectorConverter) }
-        val transition = remember(end, revision) { if (handoff != null) gesture else effect }
+        val generation = revision
+        val transition = remember(end, generation) { if (handoff != null) gesture else effect }
         val animate = motion.enabled(transition)
-        LaunchedEffect(end, revision, animate) {
+        LaunchedEffect(end, generation, animate) {
+            if (held || generation != revision) return@LaunchedEffect
             settled = null
             val start = handoff
             if (start != null) {
                 if (animate) anim.snapTo(start)
+                if (generation != revision) return@LaunchedEffect
                 handoff = null
             }
             if (anim.value != end) {
                 if (animate) anim.animateTo(end, motion.spec(transition, Rect(.5f, .5f, .5f, .5f))) else anim.snapTo(end)
             }
-            settled = end
+            if (generation == revision) settled = end
         }
         val live by rememberUpdatedState(manual)
         val bounds = remember(animate, end) {
-            { live() ?: if (animate) handoff ?: anim.value else end }
+            { live() ?: handoff ?: if (animate) anim.value else end }
         }
         DisposableEffect(this) {
             onDispose {
                 rendered = null
                 settled = null
+                held = false
                 handoff = null
             }
         }

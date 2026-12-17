@@ -129,11 +129,7 @@ internal fun WindowTool(icon: WindowIcon, label: String, tag: String, action: ()
     ) { WindowGlyph(icon, color) }
 }
 
-internal fun windowHeaderHeight(mode: TitleMode, scale: Float) = when (mode) {
-    TitleMode.Hidden -> 0.dp
-    TitleMode.Icon -> 36.dp
-    TitleMode.Full -> maxOf(40f, 20f * scale + 12f).dp
-}
+internal fun windowHeaderHeight(mode: TitleMode, scale: Float) = windowHeaderHeightDp(mode, scale).dp
 
 @Composable
 internal fun WindowHeader(

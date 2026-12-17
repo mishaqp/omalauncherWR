@@ -48,7 +48,8 @@ data class HyprLayout(
         val slot = originalWindows.firstOrNull { it.name == tile.content.name && it !in order }
             ?: HyprWindow.entries.firstOrNull { it !in order } ?: return null
         val unique = if (conflicts(tile)) tile.copy(uid = UUID.randomUUID().toString()) else tile
-        return copy(order = order + slot, docking = if (tile.floating == null) "" else docking, tiles = tiles.toMutableMap().apply { assign(id, slot, unique) }, focus = slot, zoom = null)
+        return copy(order = order + slot, tiles = tiles.toMutableMap().apply { assign(id, slot, unique) },
+            focus = slot, zoom = null).joinDocking(slot)
     }
 
     fun remove(slot: HyprWindow): HyprLayout {
@@ -60,9 +61,8 @@ data class HyprLayout(
 
     fun edit(slot: HyprWindow, tile: TileSpec): HyprLayout {
         if (slot !in order || conflicts(tile, slot) || tile == spec(slot)) return this
-        val attach = tile.floating == null && spec(slot).floating != null
-        return copy(tiles = tiles.toMutableMap().apply { assign(id, slot, tile) },
-            docking = if (attach && slot.ordinal.digitToChar() !in docking) "" else docking)
+        val next = copy(tiles = tiles.toMutableMap().apply { assign(id, slot, tile) })
+        return if (tile.floating == null && spec(slot).floating != null) next.joinDocking(slot) else next
     }
 
     fun transfer(slot: HyprWindow, target: HyprLayout): Pair<HyprLayout, HyprLayout>? {
@@ -81,10 +81,11 @@ data class HyprLayout(
         )
     }
 
-    internal fun show(kind: HyprWindow) = if (kind !in order) this else copy(
-        hidden = hidden - kind, focus = kind, zoom = zoom?.takeIf { it == kind },
-        docking = if (kind in hidden && tiles[kind]?.floating == null && kind.ordinal.digitToChar() !in docking) "" else docking,
-    )
+    internal fun show(kind: HyprWindow): HyprLayout {
+        if (kind !in order) return this
+        val next = copy(hidden = hidden - kind, focus = kind, zoom = zoom?.takeIf { it == kind })
+        return if (kind in hidden) next.joinDocking(kind) else next
+    }
 
     internal fun toggle(kind: HyprWindow) = if (kind !in order) this else show(kind).copy(zoom = if (zoom == kind) null else kind)
 
@@ -198,11 +199,13 @@ data class HyprArrangement(
             val current = scene.spec(slot)
             if (current.floating != floating[slot]) specs.assign(scene.id, slot, current.copy(floating = floating[slot]))
         }
-        return scene.copy(
+        val applied = scene.copy(
             mode = mode, order = next, hidden = parked, primary = primary, secondary = secondary, focus = active,
-            zoom = expanded, splits = splits, tiles = specs,
-            docking = if (next.size == order.size && shared.size == order.size) docking else "",
+            zoom = expanded, splits = splits, tiles = specs, docking = docking,
         )
+        if (docking.isEmpty() || next.size == order.size && shared.size == order.size) return applied
+        val pruned = DockNode.read(docking, applied)?.keep(next)?.arrange(applied) ?: return applied.copy(docking = "")
+        return next.fold(pruned) { page, slot -> page.joinDocking(slot) }
     }
 
     internal fun encode() = linkedMapOf<String, Any>(

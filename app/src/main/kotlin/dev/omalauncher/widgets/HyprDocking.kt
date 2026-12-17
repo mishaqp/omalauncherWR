@@ -85,3 +85,35 @@ internal fun HyprLayout.ratioAt(index: Int) = when (index) {
     1 -> secondary
     else -> splits.getOrElse(index - 2) { .5f }
 }
+
+internal fun HyprLayout.joinDocking(slot: HyprWindow): HyprLayout {
+    if (docking.isEmpty() || slot in hidden || tiles[slot]?.floating != null || slot.ordinal.digitToChar() in docking) return this
+    val root = DockNode.read(docking, this) as? DockNode.Split ?: return copy(docking = "")
+    val active = root.keep(visible.filter { tiles[it]?.floating == null }) ?: root
+    var best = 0f
+    var anchor: HyprWindow? = null
+    var horizontal = root.horizontal
+    fun choose(node: DockNode, area: Float, balance: Int) {
+        when (node) {
+            is DockNode.Leaf -> if (area > best) {
+                best = area
+                anchor = node.slot
+                horizontal = if (balance == 0) root.horizontal else balance > 0
+            }
+            is DockNode.Split -> {
+                val next = balance + if (node.horizontal) -1 else 1
+                choose(node.first, area * node.ratio, next)
+                choose(node.second, area * (1f - node.ratio), next)
+            }
+        }
+    }
+    choose(active, 1f, 0)
+    val nextRatio = ratioAt(docking.length / 2)
+    fun insert(node: DockNode): DockNode = when (node) {
+        is DockNode.Leaf -> if (node.slot == anchor) DockNode.Split(horizontal, node, DockNode.Leaf(slot), nextRatio) else node
+        is DockNode.Split -> node.copy(first = insert(node.first), second = insert(node.second))
+    }
+    val next = (order - slot).toMutableList()
+    next.add(next.indexOf(anchor) + 1, slot)
+    return insert(root).arrange(copy(order = next))
+}

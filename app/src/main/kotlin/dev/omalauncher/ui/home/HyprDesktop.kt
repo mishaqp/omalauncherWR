@@ -3,8 +3,7 @@ package dev.omalauncher.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.input.pointer.PointerId
 import dev.omalauncher.widgets.HyprMotion
 import dev.omalauncher.widgets.MotionProfile
 import dev.omalauncher.widgets.MotionEffect
@@ -126,11 +125,12 @@ internal fun HyprDesktop(
     val showBar = !tight && scene.hasWindowBar()
     val margin = bar.margin.dp + if (bar.floating) gap else 0.dp
     val motion = if (reducedMotion() || !active || typing) noMotion else style.motion
+    val interaction = remember(id) { TileInteraction() }
     val fallback = !showBar || BarModule.Menu in bar.hidden
     CompositionLocalProvider(LocalWindowInk provides ink) {
         Box(
             Modifier.fillMaxSize().testTag("window_desktop_$id").windowInsetsPadding(insets)
-                .windowMenuGesture(available && fallback) { open(WindowPanel.Menu) },
+                .windowMenuGesture(available && fallback, interaction) { open(WindowPanel.Menu) },
         ) {
             val panelBar: @Composable () -> Unit = {
                 LauncherDirection {
@@ -149,7 +149,7 @@ internal fun HyprDesktop(
                 if (showBar && !bar.bottom) panelBar()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(gap)) {
                     LeftToRight {
-                        WindowTiles(runtime, state, scene, active, available, ime > 0, tight, motion, { open(it) }, { update(it) })
+                        WindowTiles(runtime, state, scene, interaction, active, available, ime > 0, tight, motion, { open(it) }, { update(it) })
                     }
                 }
                 if (scene.dock && !tight && !typing) {
@@ -175,14 +175,16 @@ internal fun HyprDesktop(
 }
 
 @Composable
-private fun Modifier.windowMenuGesture(enabled: Boolean, open: () -> Unit): Modifier {
+private fun Modifier.windowMenuGesture(enabled: Boolean, interaction: TileInteraction, open: () -> Unit): Modifier {
     if (!enabled) return this
     val show by rememberUpdatedState(open)
     val description = stringResource(R.string.window_bar_menu)
     return semantics { customActions = listOf(CustomAccessibilityAction(description) { show(); true }) }
-        .pointerInput(Unit) {
+        .pointerInput(interaction) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                awaitPointerEvent(PointerEventPass.Final)
+                if (interaction.held >= 0) return@awaitEachGesture
                 var second: Offset? = null
                 while (true) {
                     val changes = awaitPointerEvent(PointerEventPass.Initial).changes
@@ -204,15 +206,69 @@ private fun Modifier.windowMenuGesture(enabled: Boolean, open: () -> Unit): Modi
         }
 }
 
-private class WindowDrag(val kind: HyprWindow, private val tile: Rect, private val grab: Offset) {
+internal class WindowDrag(
+    val kind: HyprWindow,
+    private val tile: Rect,
+    private val grab: Offset,
+    private val limit: Offset?,
+) {
     var position by mutableStateOf(grab)
-    val bounds get() = tile.translate(position - grab)
+    var destination by mutableStateOf<Pair<Int, String>?>(null)
+    var zone by mutableStateOf<SnapTarget?>(null)
+    var proposal by mutableStateOf<SnapProposal?>(null)
+    val delta get() = position - grab
+    val bounds: Rect get() {
+        val moved = tile.translate(delta)
+        val max = limit ?: return moved
+        return tile.translate(
+            moved.left.coerceIn(0f, max.x) - tile.left,
+            moved.top.coerceIn(0f, max.y) - tile.top,
+        )
+    }
+
+    fun target(next: SnapTarget?, propose: (SnapTarget) -> SnapProposal?) {
+        if (next != zone) {
+            zone = next
+            proposal = next?.let(propose)
+        }
+    }
+}
+
+internal class TileLayout(
+    val scene: HyprLayout,
+    val plan: WindowPlan,
+    val width: Int,
+    val height: Int,
+    private val density: Float,
+    private val left: Pair<Int, String>?,
+    private val right: Pair<Int, String>?,
+    val layout: (HyprLayout) -> WindowPlan,
+) {
+    private val edge = 20f * density
+
+    fun move(drag: WindowDrag) {
+        val pointer = drag.position
+        val delta = drag.delta
+        drag.destination = when {
+            pointer.y !in 0f..height.toFloat() -> null
+            pointer.x < edge && delta.x < -edge -> left
+            pointer.x > width - edge && delta.x > edge -> right
+            else -> null
+        }
+        val zone = if (drag.destination != null) null else plan.dragSnapTarget(
+            drag.kind, pointer.x, pointer.y, width, height, density, delta.x, delta.y, drag.zone,
+        )
+        drag.target(zone) { plan.proposal(scene, drag.kind, it, layout) }
+    }
 }
 
 private class TileInteraction {
     val tiles = HyprWindow.entries.associateWith { WindowFrame() }
     val tracks = List(HyprWindow.entries.size - 1) { WindowFrame() }
-    var viewport: LayoutCoordinates? = null
+    var pointer: PointerId? = null
+    var position = Offset.Zero
+    var layout: TileLayout? = null
+    var held by mutableIntStateOf(-1)
     var drag by mutableStateOf<WindowDrag?>(null)
     var preview by mutableStateOf<WindowPlan?>(null)
 
@@ -223,10 +279,79 @@ private class TileInteraction {
     }
 
     fun finishResize() {
-        val live = preview ?: return
-        live.tiles.forEach { (kind, box) -> tiles.getValue(kind).release(box.rect(), MotionEffect.Resize) }
-        live.handles.forEachIndexed { index, handle -> tracks[index].release(handle.track.rect(), MotionEffect.Resize) }
-        preview = null
+        preview?.let { live ->
+            live.tiles.forEach { (kind, box) -> tiles.getValue(kind).release(box.rect(), MotionEffect.Resize) }
+            live.handles.forEachIndexed { index, handle -> tracks[index].release(handle.track.rect(), MotionEffect.Resize) }
+            preview = null
+        }
+        tiles.values.forEach { it.cancelHold() }
+        tracks.forEach { it.cancelHold() }
+        held = -1
+    }
+}
+
+private fun Modifier.workspaceInput(runtime: Runtime, state: LauncherState, interaction: TileInteraction, enabled: Boolean): Modifier {
+    if (!enabled) return this
+    return pointerInput(interaction) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            interaction.pointer = down.id
+            interaction.position = down.position
+            do {
+                val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                val point = changes.firstOrNull { it.id == down.id } ?: break
+                interaction.position = point.position
+            } while (point.pressed)
+        }
+    }.pointerInput(state, interaction) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
+            val layout = interaction.layout ?: return@awaitEachGesture
+            if (layout.plan.handles.isEmpty() || state.homeMoving() || interaction.drag != null ||
+                interaction.preview != null) return@awaitEachGesture
+            fun saved() = runtime.widgets.layout.desks().values.firstOrNull { it.id == layout.scene.id }
+            val scene = saved() ?: return@awaitEachGesture
+            val plan = if (scene == layout.scene) layout.plan else layout.layout(scene)
+            if (plan.handles.size != layout.plan.handles.size ||
+                plan.floating.any { interaction.tiles.getValue(it).current().contains(down.position) }) return@awaitEachGesture
+            val index = plan.dividerAt(down.position.x, down.position.y, density) {
+                interaction.tracks[it].current().pixels()
+            } ?: return@awaitEachGesture
+            val handle = plan.handles[index]
+            if (handle.horizontal != layout.plan.handles[index].horizontal) return@awaitEachGesture
+            fun axis(point: Offset) = if (handle.horizontal) point.y else point.x
+            state.windowPointer = down.id
+            down.consume()
+            interaction.held = index
+            try {
+                for (slot in plan.tiles.keys) if (slot !in plan.floating) interaction.tiles.getValue(slot).hold()
+                for (i in plan.handles.indices) interaction.tracks[i].hold()
+                val track = interaction.tracks[index].current()
+                val drag = DividerDrag(scene, plan, index, axis(down.position), axis(track.topLeft), layout.layout)
+                while (true) {
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    val point = changes.firstOrNull { it.id == down.id } ?: break
+                    if (point.isConsumed || state.homeMoving()) break
+                    val now = interaction.layout ?: break
+                    if (now.width != layout.width || now.height != layout.height ||
+                        now.scene != layout.scene && now.scene != scene) break
+                    changes.forEach { it.consume() }
+                    val coord = axis(point.position)
+                    if (abs(coord - axis(down.position)) < .5f) {
+                        interaction.preview = null
+                        if (!point.pressed) break
+                        continue
+                    }
+                    interaction.preview = drag.move(coord, !point.pressed)
+                    if (!point.pressed) {
+                        if (drag.scene !== scene && saved() == scene) runtime.widgets.saveHyprland(drag.scene)
+                        break
+                    }
+                }
+            } finally {
+                interaction.finishResize()
+            }
+        }
     }
 }
 
@@ -235,6 +360,7 @@ private fun WindowTiles(
     runtime: Runtime,
     state: LauncherState,
     scene: HyprLayout,
+    interaction: TileInteraction,
     active: Boolean,
     available: Boolean,
     keyboard: Boolean,
@@ -251,7 +377,6 @@ private fun WindowTiles(
     val border = if (style.decorated) maxOf(style.border, style.inactiveBorder).dp else 0.dp
     val padding = if (style.decorated) style.padding.dp else 0.dp
     val effect = rememberLayoutEffect(scene)
-    val interaction = remember(id) { TileInteraction() }
     val linux = runtime.wm.tile?.takeIf { it.pageId == id }
     val android = runtime.androidWindows.tile(id, scene.focus)
     val typingWindow = when {
@@ -259,7 +384,8 @@ private fun WindowTiles(
         android != null -> android.kind
         else -> scene.focus ?: HyprWindow.Terminal
     }
-    BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape).onPlaced { interaction.viewport = it }) {
+    BoxWithConstraints(Modifier.fillMaxSize().clip(RectangleShape)
+        .workspaceInput(runtime, state, interaction, available)) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         fun layoutFor(layout: HyprLayout) =
@@ -276,32 +402,11 @@ private fun WindowTiles(
         val desks = runtime.widgets.layout.desks()
         val left = remember(desks, id) { adjacentDesktop(desks, id, -1) }
         val right = remember(desks, id) { adjacentDesktop(desks, id, 1) }
-        val edge = with(density) { 20.dp.toPx() }
-        fun target(x: Float) = when {
-            x < edge -> left
-            x > w - edge -> right
-            else -> null
-        }
-        val transfer by remember(interaction, left, right, w, edge) {
-            derivedStateOf { interaction.drag?.let { target(it.position.x) } }
-        }
+        SideEffect { interaction.layout = TileLayout(scene, plan, w, h, density.density, left, right, ::layoutFor) }
+        val transfer = interaction.drag?.destination
+        val targetZone = interaction.drag?.zone
+        val drop = interaction.drag?.proposal
         if (scene.icons.isNotEmpty()) DeskIcons(runtime, state, scene, available, save)
-        val targetZone by remember(plan, interaction, w, h, density, left, right) {
-            derivedStateOf(structuralEqualityPolicy()) {
-                interaction.drag?.let { drag ->
-                    val pointer = drag.position
-                    if (target(pointer.x) != null) null
-                    else plan.snapTarget(drag.kind, pointer.x, pointer.y, w, h, density.density)
-                }
-            }
-        }
-        val drop by remember(scene, plan, interaction, w, h, density, keyboard, typingWindow, left, right) {
-            derivedStateOf {
-                val source = interaction.drag?.kind
-                val zone = targetZone
-                if (source != null && zone != null) plan.proposal(scene, source, zone, ::layoutFor) else null
-            }
-        }
         if (plan.switcher && plan.tiles.values.first().y > 0) {
             WindowSwitcher(runtime, state, scene, plan.tiles.keys.first(), available, save)
         }
@@ -368,7 +473,9 @@ private fun WindowTiles(
                             clip = true
                         }.testTag("window_$kind")
                         .windowFrame(style, ink, focus)
-                        .then(if (showing) Modifier.ownsWindowGesture(state) { if (!focused && available) save(scene.show(kind)) }
+                        .then(if (showing) Modifier.ownsWindowGesture(state) {
+                            if (!focused && available && interaction.held < 0 && interaction.drag == null) save(scene.show(kind))
+                        }
                         else Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -389,19 +496,19 @@ private fun WindowTiles(
                             if (header > 0.dp) {
                                 val move = if (!available || !showing || zoomed ||
                                     (plan.tiles.size == 1 && !floating && left == null && right == null)) Modifier else Modifier.dragWindow(
-                                    interaction, kind, frame, plan,
-                                    end = { position ->
-                                        val bounds = interaction.drag?.bounds
-                                        val proposal = if (position != null) drop else null
+                                    interaction, kind, frame, plan, w, h,
+                                    end = { live ->
+                                        val bounds = live?.bounds
+                                        val proposal = live?.proposal
                                         interaction.finishDrag()
-                                        if (position != null) {
-                                            val destination = target(position.x)
+                                        if (live != null && !state.homeMoving() && scene in runtime.widgets.layout.desks().values) {
+                                            val destination = live.destination
                                             when {
                                                 destination != null -> state.transferTile(runtime, scene, kind, destination)
                                                 proposal != null -> save(proposal.scene)
                                                 floating && bounds != null -> {
-                                                    val moved = tile.copy(x = bounds.left.roundToInt(), y = bounds.top.roundToInt())
-                                                        .clamped(w, h, density.density).normalized(w, h)
+                                                    val moved = bounds.pixels()
+                                                        .clamped(w, h, density.density, plan.floatMinimum).normalized(w, h)
                                                     save(scene.show(kind).edit(kind, spec.copy(floating = moved)))
                                                 }
                                             }
@@ -453,21 +560,19 @@ private fun WindowTiles(
                         }
                     }
                     if (floating && showing && available && !keyboard) {
-                        ResizeCorner(kind, tile, state, interaction, Modifier.align(Alignment.BottomEnd), w, h) { next ->
-                            save(scene.show(kind).edit(kind, spec.copy(floating = next.normalized(w, h))))
+                        ResizeCorner(kind, tile, state, interaction, Modifier.align(Alignment.BottomEnd), w, h, plan.floatMinimum) { next ->
+                            if (scene in runtime.widgets.layout.desks().values) {
+                                save(scene.show(kind).edit(kind, spec.copy(floating = next.normalized(w, h))))
+                            }
                         }
                     }
                 }
             }
         }
         for ((index, handle) in plan.handles.withIndex()) key(index, handle.horizontal) {
-            WindowDivider(state, plan, interaction, index, motion, effect, style.decorated, change = { ratio, end ->
-                val next = handle.resize(scene, ratio)
-                if (end) {
-                    interaction.finishResize()
-                    if (next != scene) save(next)
-                } else interaction.preview = if (next === scene) plan else layoutFor(next)
-            })
+            WindowDivider(plan, interaction, index, motion, effect, style.decorated) { ratio ->
+                if (available && scene in runtime.widgets.layout.desks().values) save(handle.resize(scene, ratio))
+            }
         }
         if (interaction.drag != null) {
             val pages = runtime.widgets.pages
@@ -546,33 +651,40 @@ private fun Modifier.dragWindow(
     kind: HyprWindow,
     frame: WindowFrame,
     plan: WindowPlan,
-    end: (Offset?) -> Unit,
+    width: Int,
+    height: Int,
+    end: (WindowDrag?) -> Unit,
 ): Modifier {
     val onEnd by rememberUpdatedState(end)
-    val title = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    return onPlaced { title[0] = it }.pointerInput(interaction, kind, plan) {
-        fun position(point: Offset): Offset? {
-            val window = title[0]?.takeIf { it.isAttached } ?: return null
-            return interaction.viewport?.takeIf { it.isAttached }?.localPositionOf(window, point)
-        }
+    return pointerInput(interaction, kind, plan, width, height) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val anchor = position(down.position) ?: return@awaitEachGesture
+            if (down.isConsumed || interaction.held >= 0 || interaction.drag != null || interaction.preview != null) return@awaitEachGesture
+            if (down.id != interaction.pointer) return@awaitEachGesture
+            val workspace = interaction.layout ?: return@awaitEachGesture
+            val anchor = interaction.position
             var live: WindowDrag? = null
-            var release: Offset? = null
+            var release: WindowDrag? = null
             try {
                 while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull()?.takeIf { it.id == down.id } ?: break
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull { it.id == down.id } ?: break
                     if (change.isConsumed) break
-                    val point = position(change.position) ?: break
+                    if (workspace.scene != interaction.layout?.scene) break
+                    val point = interaction.position
                     if (live == null && (point - anchor).getDistance() > viewConfiguration.touchSlop) {
-                        live = WindowDrag(kind, frame.current(), anchor)
+                        if (interaction.drag != null || interaction.preview != null || interaction.held >= 0) break
+                        val rect = frame.hold()
+                        val limit = if (kind in plan.floating) Offset(
+                            (width - rect.width).coerceAtLeast(0f), (height - rect.height).coerceAtLeast(0f),
+                        ) else null
+                        live = WindowDrag(kind, rect, anchor, limit)
                         interaction.drag = live
                     }
                     if (live != null) {
                         change.consume()
                         live.position = point
-                        if (!change.pressed && (point - anchor).getDistance() >= .5f) release = point
+                        workspace.move(live)
+                        if (!change.pressed && live.delta.getDistance() >= .5f) release = live
                     }
                     if (!change.pressed) break
                 }
@@ -589,18 +701,21 @@ internal fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = f
     return pointerInput(state, modal) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (down.isConsumed) return@awaitEachGesture
             state.windowPointer = down.id
             var moved = false
             var vertical = false
+            var single = true
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.singleOrNull { it.id == down.id } ?: break
+                if (event.changes.size > 1) single = false
                 val delta = change.position - down.position
                 if (!moved && delta.getDistance() > viewConfiguration.touchSlop) {
                     moved = true
                     vertical = abs(delta.y) > abs(delta.x)
                 }
-                if (!change.pressed && !change.isConsumed && !moved && event.changes.size == 1) onTap()
+                if (!change.pressed && !change.isConsumed && !moved && single) onTap()
                 awaitPointerEvent(PointerEventPass.Main)
                 if (moved && (modal || vertical) && change.pressed) change.consume()
             } while (event.changes.any { it.pressed })
@@ -610,14 +725,13 @@ internal fun Modifier.ownsWindowGesture(state: LauncherState, modal: Boolean = f
 
 @Composable
 private fun WindowDivider(
-    state: LauncherState,
     plan: WindowPlan,
     interaction: TileInteraction,
     index: Int,
     motion: HyprMotion,
     effect: MotionEffect,
     decorated: Boolean,
-    change: (Float, Boolean) -> Unit,
+    change: (Float) -> Unit,
 ) {
     val handle = plan.handles[index]
     val update by rememberUpdatedState(change)
@@ -631,40 +745,8 @@ private fun WindowDivider(
     val hit = with(LocalDensity.current) { 24.dp.toPx() }
     val span = with(LocalDensity.current) { 90.dp.toPx() }
     val tag = when (index) { 0 -> "window_split_primary"; 1 -> "window_split_secondary"; else -> "window_split_$index" }
-    var held by remember { mutableStateOf(false) }
+    val held = interaction.held == index
     val press = motionLevel(held, motion, MotionEffect.Resize)
-    fun Modifier.adjust() = pointerInput(plan, index, interaction) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            state.windowPointer = down.id
-            down.consume()
-            val track = frame.current()
-            val motionOffset = if (horizontal) track.top - handle.track.y else track.left - handle.track.x
-            var delta = 0f
-            var moved = false
-            var ended = false
-            held = true
-            try {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val move = event.changes.singleOrNull()?.takeIf { it.id == down.id } ?: break
-                    if (move.isConsumed) break
-                    val distance = move.position - move.previousPosition
-                    val step = if (horizontal) distance.y else distance.x
-                    if (step != 0f) moved = true
-                    delta += step
-                    move.consume()
-                    ended = !move.pressed
-                    if (moved) update(handle.gestureRatio(delta, motionOffset, ended), ended)
-                    if (ended) break
-                }
-            } finally {
-                held = false
-                if (!ended) interaction.finishResize()
-            }
-        }
-    }
-    Spacer(Modifier.zIndex(2f).windowRect(box).adjust())
     Box(
         Modifier.zIndex(3f).windowRect {
             val r = box()
@@ -673,8 +755,8 @@ private fun WindowDivider(
         }.testTag(tag).semantics {
             contentDescription = name
             progressBarRangeInfo = ProgressBarRangeInfo(handle.ratio(0f), handle.range)
-            setProgress { update(it.coerceIn(handle.range),true); true }
-        }.adjust(),
+            setProgress { update(it.coerceIn(handle.range)); true }
+        },
         contentAlignment = Alignment.Center,
     ) {
         val ink = LocalWindowInk.current
@@ -709,34 +791,38 @@ private fun ResizeCorner(
     modifier: Modifier,
     width: Int,
     height: Int,
+    minimum: WindowMinimum?,
     save: (WindowBox) -> Unit,
 ) {
     val ink = LocalWindowInk.current
     val change by rememberUpdatedState(save)
     val description = stringResource(R.string.window_resize)
-    val viewport = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    Spacer(modifier.size(32.dp).testTag("window_corner_$slot").onPlaced { viewport[0] = it }
+    Spacer(modifier.size(32.dp).testTag("window_corner_$slot")
         .semantics { contentDescription = description }
-        .pointerInput(slot, width, height, tile) {
-            fun location(position: Offset): Offset? {
-                val corner = viewport[0]?.takeIf { it.isAttached } ?: return null
-                return interaction.viewport?.takeIf { it.isAttached }?.localPositionOf(corner, position)
-            }
+        .pointerInput(slot, width, height, tile, minimum) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                if (interaction.drag != null || interaction.preview != null) return@awaitEachGesture
-                val initial = location(down.position) ?: return@awaitEachGesture
+                if (down.isConsumed || interaction.held >= 0 || interaction.drag != null || interaction.preview != null) return@awaitEachGesture
+                if (down.id != interaction.pointer) return@awaitEachGesture
+                val initial = interaction.position
                 state.windowPointer = down.id
                 down.consume()
+                interaction.held = interaction.tracks.size
+                val origin = interaction.tiles.getValue(slot).hold().pixels()
                 var end: WindowBox? = null
                 try {
                     while (true) {
-                        val point = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull()
-                            ?.takeIf { it.id == down.id && !it.isConsumed } ?: break
-                        val delta = (location(point.position) ?: break) - initial
-                        point.consume()
-                        val size = tile.resized(delta.x, delta.y, width, height, density)
-                        interaction.preview = WindowPlan(mapOf(slot to size))
+                        val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                        val point = changes.firstOrNull { it.id == down.id && !it.isConsumed } ?: break
+                        val delta = interaction.position - initial
+                        changes.forEach { it.consume() }
+                        if (abs(delta.x) < .5f && abs(delta.y) < .5f) {
+                            interaction.preview = null
+                            if (!point.pressed) break
+                            continue
+                        }
+                        val size = origin.resized(delta.x, delta.y, width, height, density, minimum)
+                        if (interaction.preview?.tiles?.get(slot) != size) interaction.preview = WindowPlan(mapOf(slot to size))
                         if (!point.pressed) {
                             end = size
                             break

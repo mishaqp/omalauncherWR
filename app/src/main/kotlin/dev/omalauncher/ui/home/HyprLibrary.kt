@@ -166,9 +166,9 @@ internal fun LayoutControls(edit: HyprEdit, accent: Color) {
         val next = when {
             changed.isNotEmpty() -> scene.show(changed.first())
             removed.isNotEmpty() -> scene.hide(removed.first())
-            else -> scene.copy(zoom = null)
+            else -> scene.copy(zoom = null).reorder(order)
         }
-        edit.layout(next.reorder(order))
+        edit.layout(next)
     }
     Library(edit, true, accent)
 }
