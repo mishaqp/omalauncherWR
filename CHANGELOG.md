@@ -4,6 +4,16 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.64 (versionCode 198)
+
+- Keep track of the launched app when a Home intent arrives without a
+  Quickstep request. Resolve its current icon across OML and Hyprland.
+- Support Android shortcuts, folders, the app drawer, recent strip and
+  dock. Match the user profile and component before considering a package.
+- Recheck moved and obscured targets. Skip ambiguous or missing icons.
+- Show the latest Quickstep result and include anonymized reasons and
+  request numbers in the home recovery log.
+
 ## 1.21.0-oml.63 (versionCode 197)
 
 - Add optional Android app icon transitions to home shortcuts, Hyprland

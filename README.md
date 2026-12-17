@@ -52,36 +52,43 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.63 · Android system integration
+### WR.64 · Android system integration
 
-Choose Omalauncher as your default home app. In **Settings → System
-integration**, switch on **App icon transitions**. Tap a pinned Android app
-on the home grid or in the Hyprland dock, then swipe up to go Home.
-This also works for Hyprland wallpaper icons and app buttons inside tiles.
+Set Omalauncher as the default home app and enable **App icon transitions**
+in **Settings → System integration**. Keep the system launcher enabled for
+Recents and system gestures. This option is off by default and needs no
+extra permissions or modules.
 
-WR passes the measured icon bounds to Android when opening the app. For
-these taps the switch takes precedence over the style's app animation setting.
-When Quickstep asks where to end the return animation, WR can send the
-position of that same icon once. Android chooses how to animate each task.
-The settings page counts requests and positions sent in the current process.
-These counts confirm the exchange with Quickstep. The final animation
-depends on the system launcher and the active transition.
+Launch an app from the home grid, a folder, the app drawer, the recent
+apps strip or a Hyprland icon, dock or tile. WR passes the measured icon
+bounds to Android when available. For these launches the switch takes
+precedence over the style's app animation setting.
 
-The feature is off by default. It requires no module, root or additional
-permission. Keep the system launcher installed and enabled. It still owns
-Recents and system gestures. WR uses the
-[Launcher3 fallback gesture contract](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/heads/android17-release/quickstep/src/com/android/quickstep/FallbackSwipeHandler.java).
-WR keeps a single launch target for up to 30 minutes. The icon must
-still be visible in the current profile on the primary display. If the launcher restarts, the icon
-disappears, or a ROM update changes the contract, normal system navigation
-continues. No window surface or privileged service is shared.
+When you swipe Home, WR answers the [Quickstep gesture contract](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/heads/android17-release/quickstep/src/com/android/quickstep/FallbackSwipeHandler.java)
+with the current bounds of the matching icon or folder on the visible
+desktop. For example, an app launched in Hyprland can return to its icon
+on an OML page. An item in the closed drawer cannot be a return target.
+If the icon has gone or the match is ambiguous, Android handles the return.
 
-To turn it off, clear **App icon transitions**. To switch launchers, use the
-default home app action on that page or Android's default apps settings.
+WR remembers one launch in memory for up to 30 minutes. A matching request
+uses that launch once. Locking the phone, changing launcher or turning off
+the option clears it. An intermediate Home without a request allows a short
+window to switch pages. The app and Android user must match. For another
+profile WR additionally requires Android to identify the caller and confirm
+its Recents permission. If the ROM hides the caller, WR declines that
+profile’s request. WR sends only the reply token and bounds.
+Android controls the trajectory and fade.
 
-Android 17 emulator screenshots show [System integration](art/wr63-settings.png),
-[the return to Home](art/wr63-return.png) and
-[Hyprland after leaving Recents](art/wr63-hyprland.png).
+The settings screen shows the last outcome and session counts. In exported
+home diagnostics, pair Quickstep events by request number within one process.
+The log records the launch surface, destination, match type and outcome.
+It omits package names, shortcut IDs, user IDs and coordinates.
+
+Turn off **App icon transitions** to restore normal launches. The default
+home action on that page opens Android's launcher chooser.
+
+[System integration on an Android 17 emulator](art/wr64-settings.png)
+shows three Quickstep requests, including a return from Hyprland to OML.
 
 ### WR.62 · Position and resize Hyprland windows
 
