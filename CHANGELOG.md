@@ -4,6 +4,16 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.63 (versionCode 197)
+
+- Add optional Android app icon transitions to home shortcuts, Hyprland
+  wallpaper icons, dock and app buttons. Pass the launch bounds to Android
+  and answer supported Quickstep return gestures with the icon position.
+- Distinguish returning to the desktop from a second Home press.
+- Show the default Home role and Quickstep request and reply counts in
+  System integration. Provide a way back to Android's home app chooser
+  even when Omalauncher already holds the role.
+
 ## 1.21.0-oml.62 (versionCode 196)
 
 - Place a window against the chosen neighbor and use the same layout for

@@ -52,6 +52,37 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.63 · Android system integration
+
+Choose Omalauncher as your default home app. In **Settings → System
+integration**, switch on **App icon transitions**. Tap a pinned Android app
+on the home grid or in the Hyprland dock, then swipe up to go Home.
+This also works for Hyprland wallpaper icons and app buttons inside tiles.
+
+WR passes the measured icon bounds to Android when opening the app. For
+these taps the switch takes precedence over the style's app animation setting.
+When Quickstep asks where to end the return animation, WR can send the
+position of that same icon once. Android chooses how to animate each task.
+The settings page counts requests and positions sent in the current process.
+These counts confirm the exchange with Quickstep. The final animation
+depends on the system launcher and the active transition.
+
+The feature is off by default. It requires no module, root or additional
+permission. Keep the system launcher installed and enabled. It still owns
+Recents and system gestures. WR uses the
+[Launcher3 fallback gesture contract](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/heads/android17-release/quickstep/src/com/android/quickstep/FallbackSwipeHandler.java).
+WR keeps a single launch target for up to 30 minutes. The icon must
+still be visible in the current profile on the primary display. If the launcher restarts, the icon
+disappears, or a ROM update changes the contract, normal system navigation
+continues. No window surface or privileged service is shared.
+
+To turn it off, clear **App icon transitions**. To switch launchers, use the
+default home app action on that page or Android's default apps settings.
+
+Android 17 emulator screenshots show [System integration](art/wr63-settings.png),
+[the return to Home](art/wr63-return.png) and
+[Hyprland after leaving Recents](art/wr63-hyprland.png).
+
 ### WR.62 · Position and resize Hyprland windows
 
 Drag a title to a neighbor’s edge. Release when the outline shows the split
