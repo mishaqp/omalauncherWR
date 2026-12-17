@@ -6,7 +6,6 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
-import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
@@ -47,14 +46,10 @@ import dev.omalauncher.ui.home.PromptRequest
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
-import dev.omalauncher.apps.repeatHome
-import dev.omalauncher.apps.QuickstepResult
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
-    private val integration get() = runtime.androidApps.openAnimation.integration
     private val state = LauncherState()
-    private var recovery: HomeRecovery? = null
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
 
@@ -71,7 +66,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         applySystemBars(this, Palette.isLight)
-        recovery = HomeRecovery(window.decorView, runtime, state)
         runtime.start()
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
@@ -81,12 +75,10 @@ class MainActivity : ComponentActivity() {
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
-        if (savedInstanceState == null) integration.onHome(this, intent, initial = true, ::iconBlocker)
         handleDebugExec(intent)
         handleSharedWidget(intent)
         lifecycleScope.launch {
             snapshotFlow { runtime.launcherReady }.first { it }
-            recovery?.event(RecoveryEvent.READY)
             withResumed { requestHomeRole() }
         }
     }
@@ -126,10 +118,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() {
-        recovery?.event(RecoveryEvent.RESUME)
         super.onResume()
         away = false
-        if (integration.enabled) integration.refresh()
         runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
@@ -157,23 +147,14 @@ class MainActivity : ComponentActivity() {
 
     private var away = false
 
-    private fun iconBlocker(): QuickstepResult? = when {
-        state.etaPanelOpen || !state.drawerClosed || state.windowMenuId != null || state.pulled != null || state.homeMenuOpen || state.shared != null ||
-            state.sharing != null || runtime.widgets.openScreen != null || state.editing != null -> QuickstepResult.COVERED
-        state.homeMoving() || !state.iconLayoutReady() -> QuickstepResult.LAYOUT_CHANGED
-        else -> null
-    }
-
     override fun onNewIntent(intent: Intent) {
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) recovery?.event(RecoveryEvent.HOME_INTENT)
         super.onNewIntent(intent)
         val nothingOpen =
-            !state.etaPanelOpen && state.drawer.value == 0f && state.windowMenuId == null && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
+            !state.etaPanelOpen && state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
-        val home = intent.hasCategory(Intent.CATEGORY_HOME)
-        val returning = integration.onHome(this, intent, initial = false, ::iconBlocker)
-        if (home && nothingOpen && repeatHome(away, hasWindowFocus(), intent.flags, returning)) state.onHomeAgain()
-        if (home && !away) {
+        val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
+        if (homePressed && nothingOpen) state.onHomeAgain()
+        if (homePressed) {
             runtime.terminals.deactivate()
             currentFocus?.let {
                 getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
@@ -189,41 +170,17 @@ class MainActivity : ComponentActivity() {
         handleSharedWidget(intent)
     }
 
-    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
-        super.onTopResumedActivityChanged(isTopResumedActivity)
-        recovery?.event(if (isTopResumedActivity) RecoveryEvent.TOP_RESUMED else RecoveryEvent.TOP_LOST)
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        recovery?.event(if (hasFocus) RecoveryEvent.FOCUS_IN else RecoveryEvent.FOCUS_OUT)
-        if (hasFocus && recovery != null) integration.focus()
-        super.onWindowFocusChanged(hasFocus)
-    }
-
-    override fun onDestroy() {
-        recovery?.event(RecoveryEvent.DESTROY)
-        recovery = null
-        super.onDestroy()
-    }
-
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        val started = SystemClock.uptimeMillis()
-        recovery?.touch(event)
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) integration.cancelTransition()
         runtime.androidApps.openAnimation.touched(window.decorView, event)
-        val handled = super.dispatchTouchEvent(event)
-        val time = SystemClock.uptimeMillis() - started
-        if (time >= 80) HomeDiagnostics.record(RecoveryEvent.SLOW_TOUCH, time)
-        return handled
+        return super.dispatchTouchEvent(event)
     }
 
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
-        if (state.windowMenuId != null) return super.dispatchKeyEvent(event) || escapeAsBack(event)
         if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
-        if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.terminalInput && runtime.keyboard.handle(event)) return true
+        if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
         }
@@ -231,7 +188,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() {
-        recovery?.event(RecoveryEvent.START)
         super.onStart()
         runtime.widgets.homeStarted()
         runtime.etaHomeCapture.started(window)
@@ -241,20 +197,15 @@ class MainActivity : ComponentActivity() {
 
     /** Android sends the lift of keys held as home goes, like Super, elsewhere. */
     override fun onPause() {
-        recovery?.event(RecoveryEvent.PAUSE)
         super.onPause()
-        if (runtime.terminals.linuxInput) runtime.terminals.deactivate()
-        runtime.windowSessions.blur()
         runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
     }
 
     override fun onStop() {
-        recovery?.event(RecoveryEvent.STOP)
         super.onStop()
         away = true
-        integration.cancelTransition()
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()
@@ -265,7 +216,7 @@ class MainActivity : ComponentActivity() {
 
     private fun shortcut(keyCode: Int): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_ESCAPE -> if (runtime.terminals.terminalInput) runtime.terminals.deactivate() else return false
+            KeyEvent.KEYCODE_ESCAPE -> if (runtime.terminals.active != null) runtime.terminals.deactivate() else return false
             // Android keeps Super+Space (the Assistant on a Pixel) and Super+Enter (Home) for itself.
             KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_SPACE -> state.toggle()
             KeyEvent.KEYCODE_T, KeyEvent.KEYCODE_ENTER -> runtime.terminal(null, "Terminal")

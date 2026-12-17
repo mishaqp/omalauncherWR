@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Botão flutuante</string>
     <string name="eta_surface_edge">Deslizar para dentro a partir da alça direita</string>
     <string name="eta_surface_quick">Linha de comando acima da barra do inicializador</string>
-    <string name="eta_surface_side">Barra lateral fixa do Hyprland</string>
     <string name="eta_surface_mono">Painéis monocromáticos</string>
     <string name="eta_surface_detail">A busca permanece no dispositivo. «Perguntar ao Eta» copia a consulta para um rascunho. Confira antes de enviar.</string>
     <string name="eta_surface_ask">Perguntar ao Eta</string>

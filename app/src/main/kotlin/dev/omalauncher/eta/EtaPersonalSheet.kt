@@ -268,8 +268,8 @@ private fun pinScenario(runtime: Runtime, command: EtaSavedCommand): Int? {
     val engine = runtime.widgets
     val current = engine.activePage
     if (!engine.loaded) return null
-    val page = engine.pages.firstOrNull { it == current && it > 0 && engine.hyprLayout(it) == null }
-        ?: engine.pages.firstOrNull { it > 0 && engine.hyprLayout(it) == null } ?: return null
+    val page = engine.pages.firstOrNull { it == current && it > 0 }
+        ?: engine.pages.firstOrNull { it > 0 } ?: return null
     val id = command.id
     if (engine.shortcuts.items.none { it.key == "eta:$id" }) engine.shortcuts.addScenario(id, command.title, page)
     return page
@@ -444,7 +444,7 @@ private fun EtaCommandList(
         ) { change(entry.copy(local = true)) }
     }
     EtaField(
-        entry.title, { change(entry.copy(title = it)) }, stringResource(R.string.hypr_editor_name),
+        entry.title, { change(entry.copy(title = it)) }, stringResource(R.string.eta_personal_name),
         modifier = Modifier.testTag("eta_command_title"), enabled = !busy,
     )
     EtaField(

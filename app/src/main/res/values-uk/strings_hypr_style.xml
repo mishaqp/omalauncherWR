@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">Оформлення вікон</string>
-    <string name="hypr_accent">Колір фокуса</string>
-    <string name="hypr_inactive">Неактивна рамка</string>
-    <string name="hypr_gap">Відступи</string>
-    <string name="hypr_opacity">Непрозорість</string>
-    <string name="hypr_radius">Заокруглення</string>
-</resources>

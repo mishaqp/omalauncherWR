@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Pulsante mobile</string>
     <string name="eta_surface_edge">Scorri verso l’interno dalla maniglia destra</string>
     <string name="eta_surface_quick">Riga di comando sopra la barra del launcher</string>
-    <string name="eta_surface_side">Barra laterale Hyprland fissata</string>
     <string name="eta_surface_mono">Pannelli monocromatici</string>
     <string name="eta_surface_detail">La ricerca resta locale. «Chiedi a Eta» copia la richiesta in una bozza da controllare prima dell’invio.</string>
     <string name="eta_surface_ask">Chiedi a Eta</string>

@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Schwebende Taste</string>
     <string name="eta_surface_edge">Vom rechten Griff nach innen wischen</string>
     <string name="eta_surface_quick">Befehlszeile über der Launcher-Leiste</string>
-    <string name="eta_surface_side">Angeheftete Hyprland-Seitenleiste</string>
     <string name="eta_surface_mono">Einfarbige Bereiche</string>
     <string name="eta_surface_detail">Die Suche bleibt auf deinem Gerät. „Eta fragen“ kopiert deine Anfrage in einen Entwurf. Prüfe ihn vor dem Senden.</string>
     <string name="eta_surface_ask">Eta fragen</string>

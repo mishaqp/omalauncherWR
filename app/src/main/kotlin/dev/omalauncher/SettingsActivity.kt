@@ -91,7 +91,4 @@ enum class SettingsPage {
     HallOfFame,
 
     PanelStore,
-    AndroidWindows,
-    Diagnostics,
-    Integration,
 }

@@ -7,14 +7,17 @@ import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** [WidgetLayout] and [Shortcuts] keep their own saved copies for a launcher before layout.toml; the file wins when they differ. */
 @MainThread
 class HomeStore(
-    context: Context,
+    private val context: Context,
     private val engine: WidgetEngine,
     private val runtime: Runtime,
 ) {
@@ -42,30 +45,64 @@ class HomeStore(
     private var ready = false
 
     private var applying = false
-    private var edit = 0L
 
     fun changed() {
-        if (ready && !applying) {
-            edit++
-            synced.save()
-        }
+        if (ready && !applying) synced.save()
     }
 
     suspend fun settle() = synced.settle()
 
-    fun loaded() {
+    internal suspend fun migrating(): Boolean {
+        if (layout.previousCache != null) return true
+        if (!layout.checkPreviousFile) return false
+        return withContext(Dispatchers.IO) {
+            val file = File(dir, FILE)
+            file.exists() && runCatching { file.useLines { lines -> lines.any { LEGACY_PAGE in it } } }.getOrDefault(true)
+        }
+    }
+
+    internal suspend fun loaded() {
         if (ready) return
         val text = synced.open()
+        if (text == null && synced.exists) {
+            synced.readable = false
+            synced.setProblems(listOf("$FILE: cannot read the existing layout. Restart to retry."))
+            ready = true
+            return
+        }
+        val cache = layout.previousCache
+        val upgrading = cache != null || hasLegacyPages(text)
+        if (upgrading) {
+            val archived = withContext(Dispatchers.IO) {
+                runCatching { archiveLayout(File(context.noBackupFilesDir, "wr65-layout"), cache, text) }.isSuccess
+            }
+            if (!archived) {
+                synced.readable = false
+                synced.setProblems(listOf("$FILE: cannot preserve the previous layout. Free storage and restart to retry."))
+                ready = true
+                return
+            }
+        }
         ready = true
+        var retired = layout.retiredPageIds
         when {
             text == null -> synced.create()
             // Unedited since the launcher wrote it: the saved layout may be newer (a launcher before this file ran in between).
-            hash(text) == prefs.getString(WRITTEN, null) -> {
+            hash(text) == prefs.getString(WRITTEN, null) && (!upgrading || cache != null) -> {
                 table = runCatching { Toml.parse(text) }.getOrDefault(emptyMap())
                 synced.setProblems(emptyList())
                 synced.save()
             }
-            else -> read(text, atStart = true)
+            else -> retired = read(text, atStart = true) ?: retired
+        }
+        if (upgrading) {
+            val ids = layout.pageIds(Screen.MAIN)
+            val pages = engine.itemsByPageOn(Screen.MAIN).keys + ids.keys
+            runtime.style.update { style ->
+                val page = migratedHome(style[Style.HOME_PAGE], pages, ids, retired)
+                style.with(Style.HOME_PAGE, page.coerceIn(Style.HOME_PAGE.range))
+            }
+            layout.finishMigration()
         }
         synced.start { read(it, atStart = false) }
     }
@@ -73,14 +110,13 @@ class HomeStore(
     private fun read(
         text: String,
         atStart: Boolean,
-    ) {
-        val request = ++edit
+    ): Set<String>? {
         if (text.isBlank()) {
             synced.readable = true
             synced.setProblems(emptyList())
             table = emptyMap()
             synced.save()
-            return
+            return null
         }
         val parsed =
             try {
@@ -88,42 +124,27 @@ class HomeStore(
             } catch (e: Toml.Error) {
                 synced.readable = false
                 synced.setProblems(listOf("$FILE ${e.message}; nothing in it was applied, and moving things on home won't save it until it's fixed"))
-                return
+                return null
             }
         synced.readable = true
         table = parsed
         // Says nothing about pages, as a file of only `version`: nothing to move, and apps left out mustn't all come off.
         if ("page" !in parsed) {
             synced.setProblems(listOf("$FILE: no [[page]]; home stays as it is"))
-            return
+            return null
         }
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
-        val desktops = Screen.entries.associateWith { screen ->
-            val pages = decoded.screens[screen]?.pages.orEmpty()
-            val numbers = HomeFile.numbers(pages)
-            pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.hyprland?.let { numbers[i] to it } }.toMap()
-        }
-        fun displaced() = desktops.flatMap { (screen, desks) -> engine.displacedAndroid(desks, screen) }.distinct()
-        val returning = displaced()
-        if (returning.isNotEmpty()) {
-            val before = Screen.entries.associateWith { layout.desks(it) }
+        if (decoded.legacy && !atStart) {
             synced.readable = false
-            synced.setProblems(listOf("$FILE: waiting for Android tasks to return. If blocked, restore the tiles and save the file again."))
-            runtime.androidWindows.restoreBefore(returning) {
-                if (edit == request && before.all { (screen, desks) -> desks == layout.desks(screen) } && displaced().isEmpty()) {
-                    read(text, atStart)
-                }
-            }
-            return
+            synced.setProblems(listOf("$FILE: restart the launcher to migrate a previous layout."))
+            return null
         }
-        for ((screen, desks) in desktops) {
-            applying = true
-            try {
-                engine.replaceDesks(desks, screen)
-            } finally {
-                applying = false
-            }
+        applying = true
+        try {
+            for ((screen, section) in decoded.screens) layout.setPageIds(section.pageIds(), screen)
+        } finally {
+            applying = false
         }
         val gone = apply(decoded.layout, problems)
         for (screen in Screen.entries) {
@@ -133,14 +154,15 @@ class HomeStore(
         }
         if (atStart && gone) problems.removeAll { it.endsWith(MISSING) }
         synced.setProblems(problems)
-        if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
+        if (decoded.legacy || (atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
+        return decoded.retired
     }
 
     private fun snapshot(screen: Screen): HomeLayout {
         val pages = ArrayList<PageEntry>()
         val byPage = engine.itemsByPageOn(screen)
-        val desks = layout.desks(screen)
-        for (page in (byPage.keys + desks.keys).sorted()) {
+        val ids = layout.pageIds(screen)
+        for (page in (byPage.keys + ids.keys).sorted()) {
             val items = byPage[page].orEmpty()
             for (item in items) if (item is WidgetItem && item.isFace) pages += FacePage(item.key)
             val tiles =
@@ -155,7 +177,7 @@ class HomeStore(
                             is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
                         }
                     }
-            if (tiles.isNotEmpty() || page in desks) pages += TilePage(tiles, desks[page])
+            if (tiles.isNotEmpty() || page in ids) pages += TilePage(tiles, ids[page])
         }
         return HomeLayout(layout.columnsOf(screen), pages)
     }

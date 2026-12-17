@@ -112,16 +112,15 @@ examples aren't code comments and aren't covered.
 
 ## Permanent features of the OML fork
 
-- Preserve the built-in AI agent in `app/src/main/kotlin/dev/omalauncher/eta`,
-  including its chat, provider settings, permissions and prompts. Keep the
-  original OML interfaces and Linux environment available to the agent.
-- Preserve Hyprland as an optional desktop type in the existing Pages settings.
-  Original OML stays the default. Keep both types in the same swipe pager.
-  Retain ordinary tiles when switching types and preserve each desktop's
-  window order, splits, visibility, focus and appearance across reloads.
-  Keep terminal sessions and file locations tied to the stable desktop ID.
-- Keep the original OML windows, widgets, OWL faces and gestures working.
-  Check existing layouts and the mixed-page tests before a release.
+- Keep the original launcher independently usable. Preserve upstream pages,
+  gestures, OWL, terminal, Linux windows, Wayland and input behavior. Use
+  the original launcher APIs for integrations. Keep release infrastructure
+  and package identity local to WR.
+- Preserve the built-in Eta agent, its chat and task surfaces, providers,
+  account isolation, permissions, history, approvals, memory and recovery.
+  Keep integrations optional and prefer small changes at the boundary.
+  Test old layouts, page IDs and local plans on every update.
+- See [FORK_ARCHITECTURE.md](FORK_ARCHITECTURE.md) for merge and migration checks.
 - Ship FOSS ARM64 under `dev.omalauncher.oml` with increasing version codes
   and the permanent OML signing key in GitHub Actions. Verify the APK against
   `.github/ci/oml-release-cert.sha256` before publication.

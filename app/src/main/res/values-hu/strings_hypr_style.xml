@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">ablakok megjelenése</string>
-    <string name="hypr_accent">fókusz színe</string>
-    <string name="hypr_inactive">inaktív keret</string>
-    <string name="hypr_gap">térköz</string>
-    <string name="hypr_opacity">fedettség</string>
-    <string name="hypr_radius">saroksugár</string>
-</resources>

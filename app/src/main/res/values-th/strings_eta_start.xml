@@ -4,4 +4,7 @@
     <string name="eta_start_project">สำรวจโปรเจกต์</string>
     <string name="eta_start_project_prompt">ตรวจสอบโครงสร้างโปรเจกต์ปัจจุบันและอธิบายว่าควรเริ่มจากจุดใด ห้ามแก้ไขไฟล์</string>
     <string name="eta_start_widget">สร้างวิดเจ็ต OWL</string>
+    <string name="eta_start_terminal">เปิดเทอร์มินัล</string>
+    <string name="eta_start_show">แสดง</string>
+    <string name="eta_start_hide">ซ่อน</string>
 </resources>

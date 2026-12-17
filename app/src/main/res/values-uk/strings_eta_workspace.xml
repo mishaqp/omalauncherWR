@@ -18,7 +18,6 @@
     <string name="eta_ws_canceled">Скасовано. Змін немає.</string>
     <string name="eta_ws_applying">Застосування змін…</string>
     <string name="eta_ws_applied">Зміни застосовано</string>
-    <string name="eta_ws_sent">Запит надіслано в Android або Linux. Перевірте вікно.</string>
     <string name="eta_ws_stale">Не вдалося підтвердити зміни. Перед наступною спробою перевірте поточну розкладку.</string>
     <string name="eta_ws_reverted">Розкладку відновлено</string>
     <string name="eta_ws_review">Перевірити зміни</string>
@@ -32,9 +31,6 @@
     <string name="eta_ws_undo">Відновити розкладку</string>
     <string name="eta_ws_open">Відкрити</string>
     <string name="eta_ws_dismiss">Закрити</string>
-    <string name="eta_ws_external">Дія впливає на запущений застосунок. Скасувати зміну розкладки не вдасться.</string>
     <string name="eta_ws_summary">Значки %1$d · Папки %2$d · Віджети %3$d</string>
     <string name="eta_ws_save">Зберегти як команду</string>
-    <string name="eta_ws_windows">Вікна</string>
-    <string name="eta_ws_dock">Док</string>
 </resources>

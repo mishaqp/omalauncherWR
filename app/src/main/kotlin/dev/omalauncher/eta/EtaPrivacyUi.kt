@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -35,7 +37,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.ui.home.title
+import dev.omalauncher.ui.home.LauncherState
+import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.WidgetItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -139,6 +143,24 @@ internal fun EtaPrivacyApproval(model: EtaChatModel) {
 }
 
 @Composable
+internal fun Modifier.etaPrivacyAnchor(runtime: Runtime, item: HomeItem, state: LauncherState): Modifier {
+    if (item !is WidgetItem || !EtaPrivacyWindows.capturing) return this
+    val view = LocalView.current
+    val source = EtaWidgetSource(runtime.widgets.layout.screen, item)
+    val anchor = remember(runtime, view, state, source) {
+        EtaPrivacyAnchor(runtime, view, source) {
+            state.drawerClosed && state.shared == null && state.sharing == null && !state.homeMoving() &&
+                !state.homeMenuOpen && state.pulled == null && state.editing == null && !runtime.terminals.typing
+        }
+    }
+    DisposableEffect(anchor) {
+        EtaPrivacyWindows.add(anchor)
+        onDispose { EtaPrivacyWindows.remove(anchor) }
+    }
+    return onPlaced { anchor.coords = it }
+}
+
+@Composable
 private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, policy: EtaPrivacyPolicy, close: () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current ?: return
@@ -150,14 +172,13 @@ private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, 
     val text = policy.allowed(ETA_TERMINAL_TEXT)
     EtaMobileSheet(stringResource(R.string.eta_privacy_share), close, secure = true) {
         val dialog = LocalView.current
-        fun collect(target: EtaPrivacyTarget, terminal: Boolean) {
+        fun collect(read: suspend () -> EtaAttachment?) {
             if (busy) return
             busy = true
             failed = false
             scope.launch {
                 try {
-                    val item = if (terminal) EtaPrivacyWindows.excerpt(runtime, target, model)
-                        else EtaPrivacyWindows.image(runtime, target, activity, dialog)
+                    val item = read()
                     if (model.privacyKey() == key && EtaPrivacy.load(context, key) == policy) preview = item
                     failed = preview == null
                 } catch (cancelled: CancellationException) {
@@ -172,23 +193,24 @@ private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val attachment = preview
             if (attachment == null) {
-                val targets = EtaPrivacyTarget.list(runtime)
+                val engine = runtime.widgets
+                val widgets = if (images) engine.itemsOn(engine.activePage).filterIsInstance<WidgetItem>() else emptyList()
+                val terminals = if (text) runtime.terminalWindows.sessions() else emptyList()
                 EtaText(stringResource(R.string.eta_privacy_pick), size = 13, color = etaUi.secondary)
-                for (target in targets) {
-                    val slot = target.slot.ordinal
-                    val title = runtime.androidWindows.tile(target.scene.id, target.slot)?.label
-                        ?: stringResource(target.scene.spec(target.slot).content.title)
-                    val window = stringResource(R.string.eta_privacy_slot, slot + 1, title)
-                    Option(window, "window_$slot", stringResource(R.string.eta_privacy_image), enabled = images && !busy) {
-                        collect(target, false)
-                    }
-                    if (target.terminal) {
-                        Option(window, "terminal_$slot", stringResource(R.string.eta_privacy_text), enabled = text && !busy) {
-                            collect(target, true)
-                        }
+                for ((index, item) in widgets.withIndex()) {
+                    val source = EtaWidgetSource(engine.layout.screen, item)
+                    val title = stringResource(R.string.eta_privacy_slot, index + 1, item.spec.name)
+                    Option(title, "window_$index", stringResource(R.string.eta_privacy_image), enabled = !busy) {
+                        collect { EtaPrivacyWindows.image(runtime, source, index, activity, dialog) }
                     }
                 }
-                if (targets.isEmpty()) EtaText(stringResource(R.string.eta_privacy_empty))
+                for ((index, window) in terminals.withIndex()) {
+                    val title = stringResource(R.string.eta_privacy_slot, index + 1, window.name)
+                    Option(title, "terminal_$index", stringResource(R.string.eta_privacy_text), enabled = !busy) {
+                        collect { EtaPrivacyWindows.excerpt(runtime, window.id, index, model) }
+                    }
+                }
+                if (terminals.isEmpty() && widgets.isEmpty()) EtaText(stringResource(R.string.eta_privacy_empty))
             } else {
                 val recipient = model.consoleAgent?.label ?: model.config?.modelLabel ?: stringResource(R.string.eta_chat_title)
                 EtaText(stringResource(R.string.eta_privacy_review, recipient), size = 13)

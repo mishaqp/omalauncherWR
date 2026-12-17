@@ -6,7 +6,6 @@
     <string name="eta_surface_button">دکمهٔ شناور</string>
     <string name="eta_surface_edge">کشیدن دستگیرهٔ سمت راست به داخل</string>
     <string name="eta_surface_quick">خط فرمان بالای نوار راه‌انداز</string>
-    <string name="eta_surface_side">نوار کناری سنجاق‌شدهٔ Hyprland</string>
     <string name="eta_surface_mono">پنل‌های تک‌رنگ</string>
     <string name="eta_surface_detail">جستجو روی دستگاه انجام می‌شود. «پرسش از Eta» جستجو را به پیش‌نویس منتقل می‌کند. پیش از ارسال آن را مرور کنید.</string>
     <string name="eta_surface_ask">پرسش از Eta</string>

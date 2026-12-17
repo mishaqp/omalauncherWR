@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">Renvoyer au système</string>
-    <string name="eta_desk_save">Enregistrer le préréglage</string>
-    <string name="eta_desk_zoom">Agrandir ou rétablir</string>
-    <string name="eta_desk_split">Diviser l’espace</string>
     <string name="eta_desk_value">Contenu</string>
-    <string name="eta_desk_window">ID de fenêtre</string>
-    <string name="eta_desk_destination">Page de destination</string>
-    <string name="eta_desk_target">ID de la fenêtre cible</string>
-    <string name="eta_desk_divider">Séparateur</string>
-    <string name="eta_desk_ratio">Proportion</string>
-    <string name="eta_desk_side">Côté</string>
     <string name="eta_desk_width">Largeur</string>
     <string name="eta_desk_kind">Type</string>
-    <string name="eta_desk_preset">Préréglage</string>
     <string name="eta_desk_new">Nouvelle page</string>
+    <string name="eta_desk_web">Page web</string>
+    <string name="eta_desk_name">Nom</string>
+    <string name="eta_desk_height">hauteur</string>
+    <string name="eta_desk_shortcut">Raccourci</string>
+    <string name="eta_desk_profile">Profil</string>
 </resources>

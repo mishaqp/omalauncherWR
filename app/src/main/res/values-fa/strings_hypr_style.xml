@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">ظاهر پنجره‌ها</string>
-    <string name="hypr_accent">رنگ پنجرهٔ فعال</string>
-    <string name="hypr_inactive">حاشیهٔ غیرفعال</string>
-    <string name="hypr_gap">فاصله‌ها</string>
-    <string name="hypr_opacity">کدری</string>
-    <string name="hypr_radius">شعاع گوشه‌ها</string>
-</resources>

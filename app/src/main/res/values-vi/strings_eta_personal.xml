@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Lệnh mới</string>
     <string name="eta_personal_local">Cục bộ</string>
     <string name="eta_personal_command">Lệnh</string>
-    <string name="eta_personal_examples">Khi ngoại tuyến, hãy dùng development, battery, oml, hyprland hoặc danh sách hành động JSON.</string>
+    <string name="eta_personal_examples">Khi ngoại tuyến, hãy dùng development, battery, oml, owl app hoặc danh sách hành động JSON.</string>
     <string name="eta_personal_run">Chạy cục bộ</string>
     <string name="eta_personal_pin">Thêm vào màn hình chính</string>
     <string name="eta_personal_unpin">Xóa khỏi màn hình chính</string>
     <string name="eta_personal_no_page">Hãy tạo trang OML trước.</string>
     <string name="eta_personal_remove">Xóa “%1$s” và lối tắt của lệnh này?</string>
+    <string name="eta_personal_name">Tên</string>
 </resources>

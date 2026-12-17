@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Novo comando</string>
     <string name="eta_personal_local">Local</string>
     <string name="eta_personal_command">Comando</string>
-    <string name="eta_personal_examples">Use development, battery, oml, hyprland ou uma lista de ações em JSON sem conexão.</string>
+    <string name="eta_personal_examples">Use development, battery, oml, owl app ou uma lista de ações em JSON sem conexão.</string>
     <string name="eta_personal_run">Executar localmente</string>
     <string name="eta_personal_pin">Adicionar à tela inicial</string>
     <string name="eta_personal_unpin">Remover da tela inicial</string>
     <string name="eta_personal_no_page">Primeiro crie uma página OML.</string>
     <string name="eta_personal_remove">Excluir “%1$s” e seu atalho?</string>
+    <string name="eta_personal_name">Nome</string>
 </resources>

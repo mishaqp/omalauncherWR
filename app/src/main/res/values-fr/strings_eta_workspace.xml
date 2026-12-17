@@ -18,7 +18,6 @@
     <string name="eta_ws_canceled">Annulé. Aucune modification.</string>
     <string name="eta_ws_applying">Application des modifications…</string>
     <string name="eta_ws_applied">Modifications appliquées</string>
-    <string name="eta_ws_sent">Demande envoyée à Android ou Linux. Vérifiez la fenêtre.</string>
     <string name="eta_ws_stale">Impossible de confirmer les modifications. Vérifiez la disposition actuelle avant de réessayer.</string>
     <string name="eta_ws_reverted">Disposition restaurée</string>
     <string name="eta_ws_review">Vérifier les modifications</string>
@@ -32,9 +31,6 @@
     <string name="eta_ws_undo">Restaurer la disposition</string>
     <string name="eta_ws_open">Ouvrir</string>
     <string name="eta_ws_dismiss">Fermer</string>
-    <string name="eta_ws_external">Cette action affecte une application en cours d’exécution. La disposition ne pourra pas être restaurée.</string>
     <string name="eta_ws_summary">%1$d icônes · %2$d dossiers · %3$d widgets</string>
     <string name="eta_ws_save">Enregistrer comme commande</string>
-    <string name="eta_ws_windows">Fenêtres</string>
-    <string name="eta_ws_dock">Dock</string>
 </resources>

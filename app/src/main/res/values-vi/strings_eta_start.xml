@@ -4,4 +4,7 @@
     <string name="eta_start_project">Khám phá dự án</string>
     <string name="eta_start_project_prompt">Xem cấu trúc dự án hiện tại và giải thích nên bắt đầu từ đâu. Không chỉnh sửa tệp.</string>
     <string name="eta_start_widget">Tạo một tiện ích OWL</string>
+    <string name="eta_start_terminal">Mở dòng lệnh</string>
+    <string name="eta_start_show">Hiện</string>
+    <string name="eta_start_hide">Ẩn</string>
 </resources>

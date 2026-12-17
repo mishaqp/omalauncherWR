@@ -1,4 +1,6 @@
-# Omalauncher
+# Omalauncher WR · OML + Eta
+
+WR.66 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through `c4b3b4aa`. [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -51,7 +53,12 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.65.1 · Eta UI Refinement
+### WR.66 · Eta on standard OML pages
+
+Open **Eta** from the bar or launcher settings. Under **Workspace** you can
+turn its entry points on or off. **Ask Eta** copies an app or a search
+into a draft. Check it before sending. The expanded chat and the bottom
+sheet share the same session.
 
 Open a new chat for **Quick actions**. The chevron remembers whether
 you want them shown. Creating a desktop opens a local preview. The OWL
@@ -66,42 +73,17 @@ and project prompts fill the editor so you can review them before sending.
   Copy a reply or reopen an eligible text request as a draft. In OWL
   file history, compare saved versions before restoring a change.
 
-[Compare WR.65 and WR.65.1 on Android 17](docs/WR65-1.md)
+Choose a page and preview a **Battery widget** or an **OWL counter app**.
+**Development desktop** creates a grid page with a Linux terminal,
+a browser that loads its HTTPS address on tap and a memory monitor.
+The terminal needs Linux. Review the changes, apply or cancel.
+If the page has changed, prepare a new preview. **Restore layout** undoes
+the last eligible change in this session. Close an active terminal before
+undoing its placement.
 
-### WR.65 · Eta Workspace
-
-Open **Eta** from the launcher bar and tap the window icon in the chat
-header. **Workspace** controls the floating button, right-edge handle,
-long-press menu, command line, search shortcut, pinned Hyprland sidebar
-and monochrome panels. **Ask Eta** copies an app or a search into a draft.
-Check it before sending. You can also add Eta to a Hyprland tile and
-move, float or resize it like any other window.
-
-Open the menu at the top left to search your history. The pencil starts
-a new chat. Choose AMOLED, Graphite or the launcher theme under
-**Settings → Appearance**. Tap a completed action group to inspect the
-tools, results and elapsed time. Swipe wide Markdown tables horizontally.
-The code block copy button copies the original code.
-
-Try **Development desktop** for a terminal, browser and OWL memory monitor.
-For a first offline test, choose a page and tap **Battery widget**. Check
-the isolated rendering and placement. Edit the proposal and preview it
-again, apply it or cancel.
-**Restore layout** is available for the latest reversible change in this session.
-Close a newly started terminal before undoing its layout. A changed
-desktop or edited file can invalidate an old plan.
-
-**Run locally** accepts `battery`, `development`, `owl app`, `oml`,
-`hyprland` and structured actions. For example, this plan creates a
-Hyprland desktop with two tiles. Page zero in a plan means the new page.
-
-```json
-[
-  {"op":"create","kind":"hyprland"},
-  {"op":"add","page":0,"kind":"terminal"},
-  {"op":"add","page":0,"kind":"eta"}
-]
-```
+**Run locally** accepts `battery`, `development`, `owl app`, `oml` and
+structured actions. You can try `[{"op":"create","kind":"oml"}]` offline.
+Page zero in a follow-up action selects the page just created in that plan.
 
 - **Tasks** starts with two concurrent requests. Choose one to four or
   **Unlimited** for memory-based scheduling. Writes share a lock. Android
@@ -112,238 +94,23 @@ Hyprland desktop with two tiles. Page zero in a plan means the new page.
   an account. Clear a note and save to remove it. Save a local plan or
   a prompt, mark it as a favorite or add a shortcut to an OML page.
 - **Access and privacy** controls native Eta tools and context sources.
-  A selected window crop or terminal excerpt goes through review before
+  A selected OWL widget capture or terminal excerpt goes through review before
   attachment. Inspect it for private content before sending. External CLI
   agents keep their own access rules.
-- Live Android and Linux windows use the existing WR services. For Android
-  guests you still need Root or Shizuku. A return request can be declined
-  by the system. Keep the guest open until the move is confirmed.
 
-See [how Eta sessions and workspace plans work](docs/ARCHITECTURE.md#eta-workspace).
+### Updating WR
 
-#### Eta Workspace on Android 17
+Install the signed WR APK over the previous version without clearing data.
+The first load of a legacy layout keeps a private copy under
+`noBackupFilesDir/wr65-layout/`. Standard OML items stay on their pages.
+If your home page used the retired desktop, WR selects an ordinary page
+or provides a standard page when none exists. Experimental window sessions
+are not restored. Review any saved commands that referred to those windows.
+Previous source files and screenshots remain available in the
+[WR.65.1 archive](https://github.com/mishaqp/omalauncherWR/tree/archive/wr65-hyprland).
 
-These captures show the same chat on a clean AOSP emulator. A local
-HTTP fixture supplied the example conversation. The launcher handled
-the tools, layout, OWL previews and task transitions. Linux has yet to
-be configured on this image.
-
-<p>
-  <a href="art/wr65-chat-full.png"><img src="art/wr65-chat-full.png" width="19%" alt="Full chat"></a>
-  <a href="art/wr65-chat-compact.png"><img src="art/wr65-chat-compact.png" width="19%" alt="OML bottom sheet"></a>
-  <a href="art/wr65-chat-tile.png"><img src="art/wr65-chat-tile.png" width="19%" alt="Hyprland tile"></a>
-  <a href="art/wr65-chat-floating.png"><img src="art/wr65-chat-floating.png" width="19%" alt="Floating window"></a>
-  <a href="art/wr65-chat-sidebar.png"><img src="art/wr65-chat-sidebar.png" width="19%" alt="Sidebar"></a>
-</p>
-
-- **Appearance** · [AMOLED](art/wr65-theme-amoled-chat.png) · [Graphite](art/wr65-theme-graphite-chat.png) · [Launcher](art/wr65-theme-launcher-chat.png) · [Selector](art/wr65-theme-graphite-selector.png)
-- **Chat** · [Quick entry](art/wr65-eta-quick-entry.png) · [Search](art/wr65-search-opt-in.png) · [History](art/wr65-answer-history.png) · [Actions](art/wr65-answer-steps.png) · [Tool details](art/wr65-answer-tool.png) · [Code](art/wr65-answer-kotlin.png) · [Table](art/wr65-answer-table.png)
-- **Workspace** · [Controls](art/wr65-workspace-hub.png) · [Review](art/wr65-development-review.png) · [After restart](art/wr65-development-restart.png) · [Battery widget](art/wr65-battery-home.png) · [OWL app preview](art/wr65-app-review.png) · [Running app](art/wr65-owl-app-increment.png)
-- **Tasks** · [In progress](art/wr65-answer-active.png) · [In a tile](art/wr65-active-in-tile.png) · [Status capsule](art/wr65-active-tasks-capsule.png) · [Interrupted request](art/wr65-restored-interrupted.png)
-
-
-### WR.64 · Android system integration
-
-Set Omalauncher as the default home app and enable **App icon transitions**
-in **Settings → System integration**. Keep the system launcher enabled for
-Recents and system gestures. This option is off by default and needs no
-extra permissions or modules.
-
-Launch an app from the home grid, a folder, the app drawer, the recent
-apps strip or a Hyprland icon, dock or tile. WR passes the measured icon
-bounds to Android when available. For these launches the switch takes
-precedence over the style's app animation setting.
-
-When you swipe Home, WR answers the [Quickstep gesture contract](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/heads/android17-release/quickstep/src/com/android/quickstep/FallbackSwipeHandler.java)
-with the current bounds of the matching icon or folder on the visible
-desktop. For example, an app launched in Hyprland can return to its icon
-on an OML page. An item in the closed drawer cannot be a return target.
-If the icon has gone or the match is ambiguous, Android handles the return.
-
-WR remembers one launch in memory for up to 30 minutes. A matching request
-uses that launch once. Locking the phone, changing launcher or turning off
-the option clears it. An intermediate Home without a request allows a short
-window to switch pages. The app and Android user must match. For another
-profile WR additionally requires Android to identify the caller and confirm
-its Recents permission. If the ROM hides the caller, WR declines that
-profile’s request. WR sends only the reply token and bounds.
-Android controls the trajectory and fade.
-
-The settings screen shows the last outcome and session counts. In exported
-home diagnostics, pair Quickstep events by request number within one process.
-The log records the launch surface, destination, match type and outcome.
-It omits package names, shortcut IDs, user IDs and coordinates.
-
-Turn off **App icon transitions** to restore normal launches. The default
-home action on that page opens Android's launcher chooser.
-
-[System integration on an Android 17 emulator](art/wr64-settings.png)
-shows three Quickstep requests, including a return from Hyprland to OML.
-
-### WR.62 · Position and resize Hyprland windows
-
-Drag a title to a neighbor’s edge. Release when the outline shows the split
-you want. A local drop shares a boundary with that neighbor. The planner
-checks the content size and tries to keep the other windows in place.
-When no split fits, the outline disappears. A floating window stays free
-and a tiled window returns to its slot.
-
-Drag a divider from the line or its center grip. You can catch it again
-during an animation. The finger that started the resize controls it until
-release or cancellation. Adding and removing a tile preserves the existing
-custom splits. The workspace adapts to rotation, large text, the panel and
-the dock without replacing your saved layout.
-
-Install the signed ARM64 pre-release over WR.61 to keep your data.
-
-Android 17 emulator screenshots show the [snap preview](art/wr62-preview.png),
-[the same three Android apps after docking](art/wr62-docked.png)
-and [six tiles with Android and OWL](art/wr62-six.png).
-
-### WR.61 · Resume interrupted work
-
-Eta keeps compact tool results in long requests. It can read a retained
-result in pages without running the tool again. If a change might have
-happened before an interruption, check the result before giving a new
-instruction. Preview, Send and Continue share the same attachment selection.
-
-Older chats stay on the phone. Confirm the recipient before continuing a
-chat that predates account tracking. Changing a Codex access token for the
-same account keeps its chats. Changing an API key changes the recipient.
-
-If Android refuses to return a Hyprland window while a system picker is
-open, the tile stays available. Finish or dismiss the picker and try again.
-The launcher checks the task on the main display before releasing its
-virtual display. A stationary divider or a temporary lack of screen space
-keeps your saved layout intact.
-
-### WR.60 · Arrange windows by touch
-
-Drag a title **to the edge of a tile** to split it left/right or above/below.
-The outline shows the proposed placements. Release to apply. Drag to
-a divider to insert a window, or to another tile's center to swap tiled windows.
-At the very sides of the desktop, the numbered markers still move a window to
-the adjacent Hyprland page.
-
-Automatic tiling is the default. Hold a title and select **Floating window** for free
-movement. Move a floating window to a highlighted edge to dock it again.
-Drag a divider to resize both neighbors. Closing a tile frees its space.
-When there isn't enough room to show every window, tap the window icons to
-switch. Choose a layout in the appearance editor to return to its automatic
-arrangement. Master & Stack, Dwindle and Grid keep their existing defaults.
-
-WR.60 also includes upstream OWL fixes through `5f66f5da` for motion, compass
-and step readings, a smaller Canvas text cache and terminal font caching.
-
-See the Android 17 emulator screenshots of [the drop preview](art/wr60-preview.png),
-[three OWL windows](art/wr60-tiles.png), [the space reclaimed after closing a window](art/wr60-reflow.png)
-and [six tiles with three live Android apps](art/wr60-six.png).
-
-Install the signed ARM64 release over WR.59 to keep pages and presets.
-Save work in running apps before the update.
-
-### WR.59 · Choose your home and arrange Hyprland windows
-
-In **Settings → Pages**, choose **Set as home** on a regular page, an OWL
-face or a Hyprland desktop. Home follows that page when you reorder pages.
-
-New Hyprland desktops start empty. Existing desktops keep their windows.
-Tap **+** or hold the background and choose **Add window**. A desktop
-holds six windows, including hidden ones. Try two independent terminals,
-files, music, a web page or a folder of app shortcuts. The agent tile opens
-your chat or starts a new one. Web windows use the existing HTTPS viewer.
-Pick an installed OWL widget or app to run it in a tile. Different OWL
-components can run side by side using their usual permissions and state.
-
-- Drag a title to swap tiles or to the side edge to move to another
-  Hyprland desktop. Drag a divider to resize. Hold the title for a floating
-  window, then drag its lower right corner to resize it.
-- Choose whether the close button hides or removes each window. Use **+**
-  to reopen a hidden window. Removing a terminal ends that session.
-- Drag an Android app from the standard app list onto the wallpaper.
-  You can also add a shortcut from **+**. The dock and the panel can be
-  switched off independently. Tap with two fingers for the window menu
-  when the menu button is hidden.
-- Live apps still share the limit of three Android windows and one Linux
-  window across desktops. Open the Linux program first, then select its
-  running window.
-
-Screenshots from the Android 17 emulator show
-[two OWL apps and two widgets](art/wr59-owl.png),
-[six windows](art/wr59-six.png), a [floating folder](art/wr59-floating.png),
-[shortcuts and dock](art/wr59-dock.png) and the [home page setting](art/wr59-home.png).
-
-Install the signed FOSS ARM64 APK over WR.58 to keep your data. Save open
-work first. Android may end live sessions during an update.
-
-### WR.58
-
-This fork incorporates [Omalauncher through 0b5ce770](https://github.com/SimonSchubert/omalauncher/commit/0b5ce770e1b76fde84b37f0d953f2931e62d755f).
-
-OWL 33 adds compass, steps, acceleration, rotation speed and environmental
-readings. Check [sensor availability](app/src/main/assets/widgets/docs/android.md)
-before displaying a value. A widget can request physical activity access
-with `steps("request")` on a tap. Counting starts only after you grant access.
-On supported devices the launcher can then count steps even while the widget
-is hidden. Revoke physical activity access in Android settings to stop it.
-
-### Android windows in Hyprland (experimental, FOSS)
-
-1. In **Settings → Android windows**, enable the feature. Auto prefers root
-   on Android 14 and later. Grant OML access in KernelSU or start
-   [Shizuku](https://shizuku.rikka.app/) v13 or later and authorize OML.
-   On Android 10–13 use Shizuku started via ADB. No Xposed module is needed.
-2. Hold a tile title on a Hyprland page or use the window menu on the bar
-   for a borderless tile. Choose **Replace content → Recent apps** for a
-   running task or **Android app** for a new launch. Tap a row to place it.
-   Repeat in other tiles for up to three Android windows across all pages.
-3. Tap to focus a window. Use your usual keyboard and Back. Drag a title
-   onto another window to exchange positions, or use the move menu to swap
-   contents. Drag a divider to resize. If Android dismisses the keyboard
-   in a small tile, maximize the tile and tap the field again.
-4. **Move to Android** brings that task to the phone display. **Restore
-   tile** releases its display and requests a return in the background.
-   **Close** ends the embedded task. Save edits before closing.
-
-Recent apps shows running, full-screen tasks from the current profile on
-the phone display. A preview appears only when a suitable system thumbnail
-is available. A transfer keeps the task ID. Android and the app decide what
-survives a size or configuration change. If a move fails, **Open normally**
-is a separate choice. Split screen, locked profiles and some apps or ROMs
-can prevent a move. Protected content can appear blank.
-
-Switching pages or hiding a window keeps its session. Restarting the
-launcher does not reopen apps. A Linux window can occupy another tile.
-Scale changes the render resolution, density changes the size of controls,
-and the frame rate is a hint on Android 14 and later. Ordinary Android app
-launches need no extra privileges.
-
-Three test apps running on the Android 17 emulator in
-[Master & Stack](art/wr57-master.png), [Dwindle](art/wr57-dwindle.png)
-and [Grid](art/wr57-grid.png). The [Recent apps picker](art/wr57-recents.png)
-shows an available thumbnail and a protected task without a preview.
-
-### Diagnosing unlock and navigation delays
-
-If a system swipe fails or home takes a long time to return, open
-**Settings → Diagnostics → Save text report** soon afterwards. Choose where
-to save the text file. Nothing is sent automatically. When reporting
-a problem, mention whether a Linux or Android tile was active and
-whether the same gesture worked on an ordinary page.
-
-The report covers the last two launcher processes. It includes relative
-timings for screen power, unlock, activity focus, frame delivery and
-cancelled gestures. It contains no touch coordinates, input text, app
-names, screenshots or raw stack traces. Android handles system gestures
-outside the launcher, so the file cannot prove that Overview opened.
-
-Compare the same home page before opening an Android tile, with the tile
-on a different page, and after returning the app to Android. Flag 64
-includes hidden Android sessions as of WR.56.1. `TOP_RESUMED` and
-`FOCUS_IN` mark separate Android callbacks. `FOCUS_PENDING` means the main
-thread handled a check at least one second after resume and the window
-was still waiting for focus. `UNLOCK` records delivery of Android's
-user-present broadcast, which may arrive late.
+See the [integration guide](FORK_ARCHITECTURE.md) for data ownership and
+upstream sync checks.
 
 ### The `omalauncher` command
 

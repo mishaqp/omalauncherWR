@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Lebegő gomb</string>
     <string name="eta_surface_edge">Húzza befelé a jobb oldali fogantyút</string>
     <string name="eta_surface_quick">Parancssor az indítósáv felett</string>
-    <string name="eta_surface_side">Rögzített Hyprland-oldalsáv</string>
     <string name="eta_surface_mono">Egyszínű panelek</string>
     <string name="eta_surface_detail">A keresés helyben marad. Az Eta megkérdezése a lekérdezést piszkozatba másolja. Küldés előtt ellenőrizze.</string>
     <string name="eta_surface_ask">Az Eta megkérdezése</string>

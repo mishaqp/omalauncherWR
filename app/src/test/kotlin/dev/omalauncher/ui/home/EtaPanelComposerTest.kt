@@ -11,8 +11,8 @@ class EtaPanelComposerTest {
     @Test fun panelReservesSpaceForTheDraftAndControlsAtLargeFontSizes() {
         val sheet = etaPanelControls(338f, 308f, 1f, files = true)
         assertTrue(sheet.stacked && sheet.settings && sheet.tray && sheet.model)
-        val sidebar = etaPanelControls(141f, 450f, 1f, files = false)
-        assertTrue(sidebar.stacked && sidebar.settings && !sidebar.model && sidebar.lines > 1)
+        val narrow = etaPanelControls(141f, 450f, 1f, files = false)
+        assertTrue(narrow.stacked && narrow.settings && !narrow.model && narrow.lines > 1)
         assertTrue(sheet.lines in 2..4)
         val largeText = etaPanelControls(274f, 312f, 1.8f, files = true)
         assertTrue(largeText.stacked && largeText.tray)

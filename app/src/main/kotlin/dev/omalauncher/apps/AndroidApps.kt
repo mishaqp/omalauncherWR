@@ -216,7 +216,7 @@ class AndroidAppCatalog(
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    val openAnimation = AppOpenAnimation(HomeIntegration(context, scope))
+    val openAnimation = AppOpenAnimation()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val iconDispatcher = Dispatchers.IO.limitedParallelism(4)
@@ -306,7 +306,7 @@ class AndroidAppCatalog(
     }
 
     /** The system may ask for the work PIN before it turns work apps back on. */
-    fun open(app: AndroidApp) = open(app.component, app.user, app.profile)
+    fun open(app: AndroidApp) = open(app.component, app.user)
 
     internal enum class Dispatch { Requested, ProfilePaused, Failed }
 
@@ -321,15 +321,14 @@ class AndroidAppCatalog(
             Log.w(TAG, "cannot open $component: its profile $profile is gone")
             return
         }
-        open(component, user, profile)
+        open(component, user)
     }
 
     private fun open(
         component: ComponentName,
         user: UserHandle,
-        profile: Long?,
     ) {
-        dispatch(component, user, wakeProfile = true, animated = LauncherStyle.appAnimation, profile = profile)
+        dispatch(component, user, wakeProfile = true, animated = LauncherStyle.appAnimation)
     }
 
     private fun dispatch(
@@ -337,27 +336,22 @@ class AndroidAppCatalog(
         user: UserHandle,
         wakeProfile: Boolean,
         animated: Boolean = false,
-        profile: Long? = null,
     ): Dispatch =
         runCatching {
             if (if (wakeProfile) resume(user) else userManager.isQuietModeEnabled(user)) return Dispatch.ProfilePaused
-            val integration = openAnimation.integration
-            val start = if (wakeProfile) integration.prepare(IconKey(component.packageName, profile, component.className), user) else null
-            val options = if (start == null) openAnimation.options(animated) else start.options
+            val options = openAnimation.options(animated)
             if (user == Process.myUserHandle()) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component)
-                intent.addFlags(launchFlags(animated || start?.options != null, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
-                intent.sourceBounds = start?.rect
+                intent.addFlags(launchFlags(animated, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 context.startActivity(intent, options)
             } else {
-                launcherApps.startMainActivity(component, user, start?.rect, options)
+                launcherApps.startMainActivity(component, user, null, options)
             }
-            if (wakeProfile) integration.launched(start)
             Dispatch.Requested
         }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }.getOrDefault(Dispatch.Failed)
 
-    fun open(shortcut: AndroidShortcut) = open(shortcut.ref, shortcut.user, shortcut.profile)
+    fun open(shortcut: AndroidShortcut) = open(shortcut.ref, shortcut.user)
 
     fun open(
         ref: ShortcutRef,
@@ -368,19 +362,16 @@ class AndroidAppCatalog(
             Log.w(TAG, "cannot open shortcut $ref: its profile $profile is gone")
             return
         }
-        open(ref, user, profile)
+        open(ref, user)
     }
 
     private fun open(
         ref: ShortcutRef,
         user: UserHandle,
-        profile: Long?,
     ) {
         if (resume(user)) return
-        val start = openAnimation.integration.prepare(IconKey(ref.packageName, profile, shortcut = ref.id), user)
-        val options = if (start == null) openAnimation.options(LauncherStyle.appAnimation) else start.options
-        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, start?.rect, options, user) }
-            .onSuccess { openAnimation.integration.launched(start) }
+        val options = openAnimation.options(LauncherStyle.appAnimation)
+        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, options, user) }
             .onFailure { Log.w(TAG, "cannot open shortcut $ref in $user", it) }
     }
 
@@ -427,7 +418,7 @@ class AndroidAppCatalog(
         }
     }
 
-    fun open(shortcut: OfferedShortcut) = open(shortcut.ref, shortcut.user, serialOf(shortcut.user))
+    fun open(shortcut: OfferedShortcut) = open(shortcut.ref, shortcut.user)
 
     fun pin(
         shortcut: OfferedShortcut,

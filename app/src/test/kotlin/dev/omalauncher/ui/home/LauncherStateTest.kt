@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LauncherStateTest {
-    @Test fun drawerDefaultsAndMenuCoverageRemainIndependent() = runBlocking {
+    @Test fun drawerDefaultsAndEtaCoverageRemainIndependent() = runBlocking {
         val state = LauncherState()
         assertTrue(state.drawerClosed)
         assertFalse(state.fullScreen)
@@ -20,12 +20,15 @@ class LauncherStateTest {
         assertFalse(state.fullScreen)
         state.drawer.snapTo(.99f)
         assertFalse(state.homeCovered)
-        state.windowMenuId = "desktop"
+        state.drawer.snapTo(0f)
+        state.openEta()
+        assertTrue(state.homeCovered)
+        state.drawer.snapTo(.99f)
         assertTrue(state.homeCovered)
         state.drawer.snapTo(0f)
         assertTrue(state.drawerClosed)
         assertTrue(state.homeCovered)
-        state.windowMenuId = null
+        state.closeEta()
         assertFalse(state.homeCovered)
         state.shared = "widget"
         assertTrue(state.homeCovered)

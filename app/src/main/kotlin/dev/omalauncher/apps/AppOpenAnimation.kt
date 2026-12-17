@@ -20,7 +20,7 @@ internal fun tapStillFresh(
     now: Long,
 ) = tappedAt != 0L && now - tappedAt in 0..AppOpenAnimation.TAP_FRESH_MS
 
-class AppOpenAnimation internal constructor(internal val integration: HomeIntegration) {
+class AppOpenAnimation {
     private var view = WeakReference<View>(null)
     private var x = 0f
     private var y = 0f

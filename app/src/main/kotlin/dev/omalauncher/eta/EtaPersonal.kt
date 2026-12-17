@@ -2,7 +2,6 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.Runtime
 import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.widgets.HyprLayout
 import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,11 +19,15 @@ internal fun etaPersonalOwner(model: EtaChatModel): String {
     }
 }
 
+internal fun etaDesktopNoteKey(screen: String, pageId: String?, face: String?) =
+    (pageId ?: face)?.let { "$screen/$it" }.orEmpty()
+
 internal fun etaPersonalDesktop(runtime: Runtime): String {
     val engine = runtime.widgets
     val page = engine.activePage
-    val id = engine.layout.desks()[page]?.id ?: engine.itemsOn(page).firstOrNull { it.isFace }?.key
-    return if (id == null) "" else "${engine.layout.screen.key}/$id"
+    val id = engine.layout.pageIds()[page]
+    val face = if (id == null) engine.itemsOn(page).firstOrNull { it.isFace }?.key else null
+    return etaDesktopNoteKey(engine.layout.screen.key, id, face)
 }
 
 internal fun etaPersonalSaveDesktop(runtime: Runtime): String {
@@ -32,8 +35,7 @@ internal fun etaPersonalSaveDesktop(runtime: Runtime): String {
     val page = engine.activePage
     check(engine.loaded && page in engine.pages)
     if (etaPersonalDesktop(runtime).isEmpty()) {
-        val desks = engine.layout.desks()
-        engine.layout.setDesks(desks + (page to HyprLayout.empty().copy(enabled = false)))
+        engine.layout.setPageIds(engine.layout.pageIds() + (page to UUID.randomUUID().toString()))
     }
     return etaPersonalDesktop(runtime).also { check(it.isNotBlank()) }
 }

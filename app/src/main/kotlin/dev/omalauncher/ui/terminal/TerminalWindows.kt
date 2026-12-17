@@ -50,6 +50,8 @@ class TerminalWindows(
 
     operator fun get(id: String?): Window? = open[id]
 
+    internal fun sessions(): List<Window> = open.values.filter { !it.ended && it.session != null }.sortedBy { it.id }
+
     fun start(
         window: Window,
         cols: Int,

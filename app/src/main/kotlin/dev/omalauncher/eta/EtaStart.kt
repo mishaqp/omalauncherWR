@@ -80,7 +80,7 @@ private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val state = stringResource(if (expanded) R.string.window_hide else R.string.window_show)
+    val state = stringResource(if (expanded) R.string.eta_start_hide else R.string.eta_start_show)
     val actions = etaStartActions(target != null, model.workspace != null, model.runtime.linuxRunning, onWorkspace != null)
     Column(Modifier.widthIn(max = 284.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(EtaShapes.row).testTag("eta_start_toggle")
@@ -111,7 +111,7 @@ private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (
                             val prompt = stringResource(R.string.eta_chat_prompt_widget_review)
                             Suggestion(EtaIcon.Search, R.string.eta_chat_prompt_widget_review) { model.updateDraft(prompt) }
                         }
-                        EtaStartAction.Terminal -> Suggestion(EtaIcon.Terminal, R.string.window_open_terminal) {
+                        EtaStartAction.Terminal -> Suggestion(EtaIcon.Terminal, R.string.eta_start_terminal) {
                             model.runtime.terminal(null, "Terminal")
                         }
                         EtaStartAction.Workspace -> Suggestion(EtaIcon.Settings, R.string.eta_ws_title, requireNotNull(onWorkspace))

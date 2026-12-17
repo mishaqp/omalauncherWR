@@ -177,25 +177,9 @@ val LocalHomeCovered = staticCompositionLocalOf<() -> Boolean> { { false } }
 
 private val LocalScreenHidden = staticCompositionLocalOf<() -> Boolean> { { false } }
 
-internal interface DrawerDrag {
-    @Composable fun handle(key: String): Modifier
-    fun deferMenu(show: () -> Unit): Boolean
-}
-
-internal val LocalDrawerDrag = compositionLocalOf<DrawerDrag?> { null }
-
-internal interface PanelIconHost {
-    @Composable fun measure(key: String): Modifier
-    fun activate(open: () -> Unit)
-}
-
 internal val LocalPanelMenuAction = compositionLocalOf<(@Composable (WidgetInstance, () -> Unit) -> Unit)?> { null }
 
-internal val LocalPanelIcons = compositionLocalOf<PanelIconHost?> { null }
-
 val LocalInputFocus = staticCompositionLocalOf { false }
-
-internal val LocalOwlWindow = staticCompositionLocalOf<Any?> { null }
 
 /** A menu's window takes focus, which hides the keyboard. */
 val LocalMenuOpened = staticCompositionLocalOf<() -> Unit> { {} }
@@ -210,8 +194,7 @@ fun WidgetContent(
     insets: WindowInsets? = null,
 ) {
     val program = inst.program
-    val owner = LocalOwlWindow.current
-    SideEffect { inst.setTile(cells?.first, cells?.second, null, null, owner) }
+    SideEffect { inst.setTile(cells?.first, cells?.second, null, null) }
     ScreenRadius(inst)
     val density = LocalDensity.current.density
     if (program.animated) FrameClock(inst, LocalHomeCovered.current)
@@ -219,7 +202,7 @@ fun WidgetContent(
     OwnDirection(program.rtl) {
         Column(
             modifier
-                .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble(), owner) }
+                .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble()) }
                 .then(
                     if (bg != null) {
                         Modifier.drawBehind {
@@ -253,8 +236,7 @@ fun WallpaperContent(inst: WidgetInstance) {
 @Composable
 private fun ScreenRadius(inst: WidgetInstance) {
     val dp = with(LocalDensity.current) { LocalScreenShape.current.radius.toDp().value.toDouble() }
-    val owner = LocalOwlWindow.current
-    SideEffect { inst.setScreenRadius(dp, owner) }
+    SideEffect { inst.setScreenRadius(dp) }
 }
 
 @Composable
@@ -325,7 +307,7 @@ private fun ScreenNodes(
     if (inst.program.animated) FrameClock(inst, LocalScreenHidden.current)
     OwnDirection(inst.program.rtl && !keys) {
         BoxWithConstraints(modifier) {
-            inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble(), LocalOwlWindow.current)
+            inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble())
             Column(column) {
                 CompositionLocalProvider(LocalLongPress provides true, LocalRipple provides ripple) {
                     Nodes(nodes, inst.root, inst, this)
@@ -757,9 +739,7 @@ private fun Element(
                 is WidgetImage.Raster -> {
                     val bitmap = image.bitmap
                     val tint = p.observe("tint")?.let { p.color(it) } ?: Palette.foreground.takeIf { bitmap.config == ImageBitmapConfig.Alpha8 }
-                    val handle = if (src.startsWith("icon:a:")) LocalDrawerDrag.current?.handle(src.removePrefix("icon:a:")) else null
-                    val icon = if (src.startsWith("icon:") || src.startsWith("mask:")) LocalPanelIcons.current?.measure(src.substringAfter(':')) else null
-                    Image(bitmap, p.observe("label")?.toString(), mod.then(handle ?: Modifier).then(icon ?: Modifier), contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
+                    Image(bitmap, p.observe("label")?.toString(), mod, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
                 }
                 is WidgetImage.Vector -> {
                     val tint = p.observe("tint")?.let { p.color(it) }
@@ -1026,16 +1006,11 @@ private fun handlers(
     val haptics = LocalHapticFeedback.current
     val claim = LocalLongPressClaim.current
     if (tap != null || long != null) {
-        val drawer = if (long != null) LocalDrawerDrag.current else null
-        val panel = if (tap != null) LocalPanelIcons.current else null
-        fun activate(a: Action, x: Float, y: Float) {
-            if (panel != null && a === tap) panel.activate { fire(a, x, y) } else fire(a, x, y)
-        }
         val presses = remember { MutableInteractionSource() }
         val ripple = LocalRipple.current && p.observe("ripple")?.truthy != false
         if (ripple) m = m.ripple(presses, p.float("radius", if (el.kind == "Button" || p.has("border")) 8f * LauncherStyle.cornerScale else 0f))
         m =
-            m.pointerInput(el, p.env, long != null, ripple, drawer, panel) {
+            m.pointerInput(el, p.env, long != null, ripple) {
                 detectTapGestures(
                     onPress = { o -> if (ripple) press(presses, o) },
                     onLongPress =
@@ -1043,12 +1018,12 @@ private fun handlers(
                             { o ->
                                 claim?.claim()
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (drawer?.deferMenu { fire(a, o.x, o.y) } != true) fire(a, o.x, o.y)
+                                fire(a, o.x, o.y)
                             }
                         },
-                    onTap = tap?.let { a -> { o -> activate(a, o.x, o.y) } },
+                    onTap = tap?.let { a -> { o -> fire(a, o.x, o.y) } },
                 )
-            }.then(keyFocus(p, tap, long, ::activate))
+            }.then(keyFocus(p, tap, long) { a, x, y -> fire(a, x, y) })
     }
     el.handlers["onDrag"]?.let { a ->
         val end = el.handlers["onDragEnd"]

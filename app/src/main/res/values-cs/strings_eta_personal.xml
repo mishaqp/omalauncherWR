@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Nový příkaz</string>
     <string name="eta_personal_local">Místní</string>
     <string name="eta_personal_command">Příkaz</string>
-    <string name="eta_personal_examples">Offline lze použít development, battery, oml, hyprland nebo seznam akcí ve formátu JSON.</string>
+    <string name="eta_personal_examples">Offline lze použít development, battery, oml, owl app nebo seznam akcí ve formátu JSON.</string>
     <string name="eta_personal_run">Spustit místně</string>
     <string name="eta_personal_pin">Přidat na plochu</string>
     <string name="eta_personal_unpin">Odebrat z plochy</string>
     <string name="eta_personal_no_page">Nejprve vytvořte stránku OML.</string>
     <string name="eta_personal_remove">Smazat „%1$s“ i zástupce?</string>
+    <string name="eta_personal_name">Název</string>
 </resources>

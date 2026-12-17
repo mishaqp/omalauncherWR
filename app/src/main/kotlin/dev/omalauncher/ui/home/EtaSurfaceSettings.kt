@@ -29,9 +29,10 @@ internal enum class EtaEntry(val key: String, val label: Int, val default: Boole
     Floating("button", R.string.eta_surface_button),
     Edge("edge", R.string.eta_surface_edge),
     Quick("quick", R.string.eta_surface_quick),
-    Side("side", R.string.eta_surface_side),
     Mono("mono", R.string.eta_surface_mono),
 }
+
+internal fun Set<EtaEntry>.hasEntryPoint() = any { it != EtaEntry.Mono }
 
 internal val LocalEtaEntries = staticCompositionLocalOf { EtaEntry.entries.filter { it.default }.toSet() }
 

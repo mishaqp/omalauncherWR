@@ -18,7 +18,6 @@
     <string name="eta_ws_canceled">لغو شد. تغییری انجام نشد.</string>
     <string name="eta_ws_applying">در حال اعمال تغییرات…</string>
     <string name="eta_ws_applied">تغییرات اعمال شد</string>
-    <string name="eta_ws_sent">درخواست به Android یا Linux فرستاده شد. پنجره را بررسی کنید.</string>
     <string name="eta_ws_stale">تغییرات تأیید نشد. پیش از تلاش دوباره چیدمان فعلی را بررسی کنید.</string>
     <string name="eta_ws_reverted">چیدمان بازیابی شد</string>
     <string name="eta_ws_review">بررسی تغییرات</string>
@@ -32,9 +31,6 @@
     <string name="eta_ws_undo">بازیابی چیدمان</string>
     <string name="eta_ws_open">باز کردن</string>
     <string name="eta_ws_dismiss">بستن</string>
-    <string name="eta_ws_external">این اقدام روی برنامه‌ای در حال اجرا اثر دارد. بازگردانی چیدمان ممکن نیست.</string>
     <string name="eta_ws_summary">نمادها %1$d · پوشه‌ها %2$d · ویجت‌ها %3$d</string>
     <string name="eta_ws_save">ذخیره به‌عنوان فرمان</string>
-    <string name="eta_ws_windows">پنجره‌ها</string>
-    <string name="eta_ws_dock">نوار برنامه‌ها</string>
 </resources>

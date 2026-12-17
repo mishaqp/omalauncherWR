@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Плавающая кнопка</string>
     <string name="eta_surface_edge">Свайп от метки у правого края</string>
     <string name="eta_surface_quick">Строка команд над панелью лаунчера</string>
-    <string name="eta_surface_side">Закреплённая панель Hyprland</string>
     <string name="eta_surface_mono">Монохромные панели</string>
     <string name="eta_surface_detail">Поиск работает на устройстве. «Спросить Eta» переносит запрос в черновик. Перед отправкой его можно проверить.</string>
     <string name="eta_surface_ask">Спросить Eta</string>

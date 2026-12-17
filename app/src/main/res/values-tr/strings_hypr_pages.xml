@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ Hyprland sayfası ekle</string>
-    <string name="hypr_page_oml">Orijinal OML</string>
-    <string name="hypr_remove_info">Pencere düzeni silinecek ve terminal oturumu sona erecek. Varsa önceki OML içeriği yeniden görünecek.</string>
-</resources>

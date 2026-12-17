@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Perintah baru</string>
     <string name="eta_personal_local">Lokal</string>
     <string name="eta_personal_command">Perintah</string>
-    <string name="eta_personal_examples">Gunakan development, battery, oml, hyprland, atau daftar tindakan JSON saat offline.</string>
+    <string name="eta_personal_examples">Gunakan development, battery, oml, owl app, atau daftar tindakan JSON saat offline.</string>
     <string name="eta_personal_run">Jalankan secara lokal</string>
     <string name="eta_personal_pin">Tambahkan ke layar utama</string>
     <string name="eta_personal_unpin">Hapus dari layar utama</string>
     <string name="eta_personal_no_page">Buat halaman OML dahulu.</string>
     <string name="eta_personal_remove">Hapus %1$s beserta pintasannya?</string>
+    <string name="eta_personal_name">Nama</string>
 </resources>

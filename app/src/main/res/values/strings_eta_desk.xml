@@ -1,19 +1,13 @@
 <resources>
     <string name="eta_desk_url" translatable="false">URL</string>
-    <string name="eta_desk_hypr" translatable="false">Hyprland</string>
-    <string name="eta_desk_return">Return to the system</string>
-    <string name="eta_desk_save">Save preset</string>
-    <string name="eta_desk_zoom">Toggle maximization</string>
-    <string name="eta_desk_split">Split space</string>
     <string name="eta_desk_value">Content</string>
-    <string name="eta_desk_window">Window ID</string>
-    <string name="eta_desk_destination">Destination page</string>
-    <string name="eta_desk_target">Target window ID</string>
-    <string name="eta_desk_divider">Divider</string>
-    <string name="eta_desk_ratio">Proportion</string>
-    <string name="eta_desk_side">Side</string>
     <string name="eta_desk_width">Width</string>
     <string name="eta_desk_kind">Type</string>
-    <string name="eta_desk_preset">Preset</string>
     <string name="eta_desk_new">New page</string>
+    <string name="eta_desk_oml" translatable="false">OML</string>
+    <string name="eta_desk_web">Web page</string>
+    <string name="eta_desk_name">Name</string>
+    <string name="eta_desk_height">height</string>
+    <string name="eta_desk_shortcut">Shortcut</string>
+    <string name="eta_desk_profile">Profile</string>
 </resources>

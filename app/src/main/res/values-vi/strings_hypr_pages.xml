@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ thêm trang Hyprland</string>
-    <string name="hypr_page_oml">OML gốc</string>
-    <string name="hypr_remove_info">Bố cục cửa sổ sẽ bị xóa và phiên dòng lệnh sẽ kết thúc. Nội dung OML trước đây sẽ hiện lại nếu có.</string>
-</resources>

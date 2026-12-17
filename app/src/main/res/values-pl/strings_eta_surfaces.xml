@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Pływający przycisk</string>
     <string name="eta_surface_edge">Przeciągnięcie do środka z prawego uchwytu</string>
     <string name="eta_surface_quick">Wiersz poleceń nad paskiem programu uruchamiającego</string>
-    <string name="eta_surface_side">Przypięty pasek boczny Hyprland</string>
     <string name="eta_surface_mono">Panele monochromatyczne</string>
     <string name="eta_surface_detail">Wyszukiwanie odbywa się lokalnie. „Zapytaj Eta” kopiuje zapytanie do szkicu. Sprawdź go przed wysłaniem.</string>
     <string name="eta_surface_ask">Zapytaj Eta</string>

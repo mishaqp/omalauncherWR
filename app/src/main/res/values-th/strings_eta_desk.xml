@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">ส่งคืนระบบ</string>
-    <string name="eta_desk_save">บันทึกค่าที่ตั้งไว้</string>
-    <string name="eta_desk_zoom">ขยายหรือคืนขนาด</string>
-    <string name="eta_desk_split">แบ่งพื้นที่</string>
     <string name="eta_desk_value">เนื้อหา</string>
-    <string name="eta_desk_window">รหัสหน้าต่าง</string>
-    <string name="eta_desk_destination">หน้าปลายทาง</string>
-    <string name="eta_desk_target">รหัสหน้าต่างเป้าหมาย</string>
-    <string name="eta_desk_divider">เส้นแบ่ง</string>
-    <string name="eta_desk_ratio">สัดส่วน</string>
-    <string name="eta_desk_side">ด้าน</string>
     <string name="eta_desk_width">ความกว้าง</string>
     <string name="eta_desk_kind">ประเภท</string>
-    <string name="eta_desk_preset">ค่าที่ตั้งไว้</string>
     <string name="eta_desk_new">หน้าใหม่</string>
+    <string name="eta_desk_web">เว็บเพจ</string>
+    <string name="eta_desk_name">ชื่อ</string>
+    <string name="eta_desk_height">ความสูง</string>
+    <string name="eta_desk_shortcut">ทางลัด</string>
+    <string name="eta_desk_profile">โปรไฟล์</string>
 </resources>

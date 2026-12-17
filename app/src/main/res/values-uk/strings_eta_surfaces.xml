@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Плаваюча кнопка</string>
     <string name="eta_surface_edge">Змах усередину від правого маркера</string>
     <string name="eta_surface_quick">Командний рядок над панеллю лаунчера</string>
-    <string name="eta_surface_side">Закріплена бічна панель Hyprland</string>
     <string name="eta_surface_mono">Монохромні панелі</string>
     <string name="eta_surface_detail">Пошук виконується на пристрої. «Запитати Eta» копіює запит до чернетки. Перевірте її перед надсиланням.</string>
     <string name="eta_surface_ask">Запитати Eta</string>

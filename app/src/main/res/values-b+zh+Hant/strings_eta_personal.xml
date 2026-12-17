@@ -14,10 +14,11 @@
     <string name="eta_personal_new">新增指令</string>
     <string name="eta_personal_local">本機</string>
     <string name="eta_personal_command">指令</string>
-    <string name="eta_personal_examples">可離線使用 development、battery、oml、hyprland 或 JSON 動作清單。</string>
+    <string name="eta_personal_examples">可離線使用 development、battery、oml、owl app 或 JSON 動作清單。</string>
     <string name="eta_personal_run">在本機執行</string>
     <string name="eta_personal_pin">新增至主畫面</string>
     <string name="eta_personal_unpin">從主畫面移除</string>
     <string name="eta_personal_no_page">請先建立 OML 頁面。</string>
     <string name="eta_personal_remove">要刪除「%1$s」及其捷徑嗎？</string>
+    <string name="eta_personal_name">名稱</string>
 </resources>

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">wygląd okien</string>
-    <string name="hypr_accent">kolor aktywnego okna</string>
-    <string name="hypr_inactive">nieaktywna ramka</string>
-    <string name="hypr_gap">odstępy</string>
-    <string name="hypr_opacity">krycie</string>
-    <string name="hypr_radius">promień narożników</string>
-</resources>

@@ -14,10 +14,11 @@
     <string name="eta_personal_new">فرمان جدید</string>
     <string name="eta_personal_local">محلی</string>
     <string name="eta_personal_command">فرمان</string>
-    <string name="eta_personal_examples">در حالت آفلاین از development، battery، oml، hyprland یا فهرست اقدامات JSON استفاده کنید.</string>
+    <string name="eta_personal_examples">در حالت آفلاین از development، battery، oml، owl app یا فهرست اقدامات JSON استفاده کنید.</string>
     <string name="eta_personal_run">اجرای محلی</string>
     <string name="eta_personal_pin">افزودن به صفحهٔ اصلی</string>
     <string name="eta_personal_unpin">برداشتن از صفحهٔ اصلی</string>
     <string name="eta_personal_no_page">ابتدا یک صفحهٔ OML بسازید.</string>
     <string name="eta_personal_remove">«%1$s» و میانبرش حذف شوند؟</string>
+    <string name="eta_personal_name">نام</string>
 </resources>

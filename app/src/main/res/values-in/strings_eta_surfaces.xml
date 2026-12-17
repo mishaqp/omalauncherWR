@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Tombol mengambang</string>
     <string name="eta_surface_edge">Geser ke dalam dari pegangan kanan</string>
     <string name="eta_surface_quick">Baris perintah di atas bilah peluncur</string>
-    <string name="eta_surface_side">Bilah samping Hyprland tersemat</string>
     <string name="eta_surface_mono">Panel monokrom</string>
     <string name="eta_surface_detail">Pencarian tetap di perangkat. Tanya Eta menyalin kueri ke draf. Tinjau sebelum mengirim.</string>
     <string name="eta_surface_ask">Tanya Eta</string>

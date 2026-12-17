@@ -73,8 +73,8 @@ import dev.omalauncher.R
 import dev.omalauncher.widgets.render.LocalBackdrop
 import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
-import dev.omalauncher.widgets.render.LocalDrawerDrag
 import dev.omalauncher.widgets.render.LocalMenuOpened
+import dev.omalauncher.widgets.render.LocalPanelMenuAction
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LeftToRight
@@ -92,7 +92,6 @@ import dev.omalauncher.ui.store.SharedWidgetScreen
 import dev.omalauncher.graphics.drawWallpaper
 import dev.omalauncher.apps.AppHandlers
 import dev.omalauncher.apps.AppHit
-import dev.omalauncher.apps.IconSource
 import dev.omalauncher.apps.open
 import dev.omalauncher.apps.opensAnimated
 import dev.omalauncher.apps.shortcutMenu
@@ -113,12 +112,14 @@ fun LauncherRoot(
             .keysRoot(),
     ) {
         if (ready) {
+            val entries = rememberEtaEntries(runtime)
             CompositionLocalProvider(
-                LocalEtaEntries provides rememberEtaEntries(runtime),
+                LocalEtaEntries provides entries,
                 LocalEtaPromptSlot provides remember { mutableStateOf(false) },
             ) {
                 DesktopScreen(runtime, state)
-                EtaDesktop(runtime, state)
+                if (entries.hasEntryPoint()) EtaDesktop(runtime, state)
+                else if (state.etaPanelOpen) LaunchedEffect(state) { state.closeEta() }
             }
         } else SetupScreen(runtime)
     }
@@ -150,10 +151,7 @@ private fun DesktopScreen(
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
     val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.backdrop }, { state.wallpaperOffset }) }
-    CompositionLocalProvider(
-        LocalHomeCovered provides covered, LocalBackdrop provides backdrop,
-        LocalHomeIntegration provides runtime.androidApps.openAnimation.integration,
-    ) {
+    CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
         HomeScreen(runtime, state, Modifier.fillMaxSize())
     }
 
@@ -177,7 +175,7 @@ private fun DesktopScreen(
                 pin = { hit ->
                     when (hit) {
                         is AppHit.Linux -> runtime.widgets.shortcuts.addLinux(hit.app, state.currentPage)
-                        is AppHit.Android -> if (!runtime.pinToDesktop(context, state, hit.app)) runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
+                        is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
                         is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
                         is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
                         is AppHit.Store -> runtime.widgets.shortcuts.addStore(hit.label, state.currentPage)
@@ -215,7 +213,6 @@ private fun DesktopScreen(
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.widgets.drawerPanel()
-    val drawerDrag = rememberDrawerDrag(runtime, state, drawer)
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }
@@ -232,7 +229,7 @@ private fun DesktopScreen(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = if (drawerDrag?.dragging == true) 0f else state.drawer.value.coerceAtMost(1f)
+                    alpha = state.drawer.value.coerceAtMost(1f)
                     // A full-screen offscreen buffer each frame of the slide was most of a slow tablet's GPU time.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -245,12 +242,11 @@ private fun DesktopScreen(
     val locked = runtime.terminals.locked
     val side = homeSide()
     val railShown = side != null && !panelShown
+    val etaMenu = LocalPanelMenuAction provides etaPanelAction(runtime.androidApps, state)
     if (side != null && railShown && !runtime.terminals.typing) {
-        CompositionLocalProvider(LocalBackdrop provides backdrop) {
+        CompositionLocalProvider(LocalBackdrop provides backdrop, etaMenu) {
             LeftToRight {
-                WithPanelIcons(runtime.androidApps, state, IconSource.STRIP) {
-                    SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
-                }
+                SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
             }
         }
     }
@@ -265,7 +261,7 @@ private fun DesktopScreen(
             val slide =
                 Modifier.graphicsLayer {
                     val progress = state.drawer.value
-                    alpha = if (drawerDrag?.dragging == true) 0f else progress.coerceAtMost(1f)
+                    alpha = progress.coerceAtMost(1f)
                     // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     translationY = (1f - progress) * size.height * 0.6f
@@ -283,33 +279,26 @@ private fun DesktopScreen(
             if ((panelShown || drawerKept) && drawer != null) {
                 val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                 val hidden = remember(state) { { state.drawer.value <= 0.01f } }
-                CompositionLocalProvider(LocalMenuOpened provides release, LocalDrawerDrag provides drawerDrag) {
-                    WithPanelIcons(runtime.androidApps, state, IconSource.DRAWER) {
-                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
-                    }
+                CompositionLocalProvider(LocalMenuOpened provides release, etaMenu) {
+                    UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
                 }
             }
         }
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
-            Column(Modifier.graphicsLayer {
-                if (!panelShown) translationX = state.barShift() * size.width
-                alpha = if (drawerDrag?.dragging == true) 0f else 1f
-            }) {
-                CompositionLocalProvider(LocalBackdrop provides backdrop) {
+            Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
+                CompositionLocalProvider(LocalBackdrop provides backdrop, etaMenu) {
                     // Compose's focus search doesn't go between the strip and home's tiles.
                     if (LauncherStyle.recentApps && !drawerOpen) {
-                        WithPanelIcons(runtime.androidApps, state, IconSource.STRIP) {
-                            RecentStrip(
-                                runtime,
-                                Modifier
-                                    .leavesWith(state)
-                                    .homeSwipe(runtime, state, enabled = !locked)
-                                    .lockedTaps(locked)
-                                    .focusRequester(state.stripEntry)
-                                    .focusGroup(),
-                                home = state.homeEntry,
-                            )
-                        }
+                        RecentStrip(
+                            runtime,
+                            Modifier
+                                .leavesWith(state)
+                                .homeSwipe(runtime, state, enabled = !locked)
+                                .lockedTaps(locked)
+                                .focusRequester(state.stripEntry)
+                                .focusGroup(),
+                            home = state.homeEntry,
+                        )
                     }
                     PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }
@@ -317,7 +306,6 @@ private fun DesktopScreen(
         }
     }
 
-    drawerDrag?.Preview()
     HomeMenu(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)

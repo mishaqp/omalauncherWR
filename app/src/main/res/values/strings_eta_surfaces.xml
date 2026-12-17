@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Floating button</string>
     <string name="eta_surface_edge">Swipe in from the right handle</string>
     <string name="eta_surface_quick">Command line above the launcher bar</string>
-    <string name="eta_surface_side">Pinned Hyprland sidebar</string>
     <string name="eta_surface_mono">Monochrome panels</string>
     <string name="eta_surface_detail">Search stays local. Ask Eta copies your query to a draft. Review it before sending.</string>
     <string name="eta_surface_ask">Ask Eta</string>

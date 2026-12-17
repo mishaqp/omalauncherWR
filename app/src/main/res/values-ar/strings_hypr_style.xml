@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">مظهر النوافذ</string>
-    <string name="hypr_accent">لون التركيز</string>
-    <string name="hypr_inactive">حدود النوافذ غير النشطة</string>
-    <string name="hypr_gap">التباعد</string>
-    <string name="hypr_opacity">التعتيم</string>
-    <string name="hypr_radius">نصف قطر الزوايا</string>
-</resources>

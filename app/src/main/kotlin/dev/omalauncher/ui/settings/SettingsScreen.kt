@@ -4,7 +4,6 @@ import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.app.role.RoleManager
 import android.content.Intent
 import android.provider.Settings
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.annotation.WorkerThread
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -88,15 +87,12 @@ fun SettingsScreen(
     onDismiss: () -> Unit,
     onStyle: () -> Unit,
     onPages: () -> Unit,
-    onAndroidWindows: () -> Unit,
     onAgents: () -> Unit,
     onPackages: () -> Unit,
     onLinux: () -> Unit,
     onLicenses: () -> Unit,
     onGestures: () -> Unit,
-    onIntegration: () -> Unit,
     onPermissions: () -> Unit,
-    onDiagnostics: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
 ) {
@@ -114,7 +110,12 @@ fun SettingsScreen(
         localNetworkMissing = LocalNetwork.missing(context)
         onPauseOrDispose {}
     }
-    val askHome = rememberHomeChoice { notHome = homeRoleMissing() }
+    val askHome =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            notHome = homeRoleMissing()
+            // Android stops asking after earlier refusals: the choice is then in its home app settings.
+            if (notHome) context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     LaunchedEffect(Unit) { runtime.announcements.check() }
     AnnouncementDialog(runtime)
     OverlayPanel(stringResource(R.string.settings_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
@@ -134,16 +135,11 @@ fun SettingsScreen(
             listOfNotNull(
                 SettingsRow(R.string.settings_style, runtime.themes.current?.title ?: stringResource(R.string.settings_style_subtitle), onStyle),
                 SettingsRow(R.string.settings_pages, pluralStringResource(R.plurals.settings_pages_subtitle, runtime.widgets.pages.size, runtime.widgets.pages.size), onPages),
-                if (runtime.androidWindows.supported) {
-                    val status = stringResource(androidStatusLabel(runtime.androidWindows.status))
-                    SettingsRow(R.string.hypr_android_windows, stringResource(R.string.hyprland_title) + " · " + status, onAndroidWindows)
-                } else null,
                 SettingsRow(
                     R.string.settings_gestures,
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),
                     onGestures,
                 ),
-                SettingsRow(R.string.home_integration_title, stringResource(R.string.home_integration_toggle), onIntegration),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 SettingsRow(R.string.eta_chat_title, stringResource(R.string.settings_agents)) { runtime.openAiChat() },
@@ -159,7 +155,9 @@ fun SettingsScreen(
                 SettingsRow(R.string.settings_packages, if (installed) stringResource(R.string.settings_packages_subtitle) else needsLinux, if (installed) onPackages else onLinux),
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),
                 if (notHome) {
-                    SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle), askHome)
+                    SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle)) {
+                        askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                    }
                 } else {
                     null
                 },
@@ -171,7 +169,6 @@ fun SettingsScreen(
                     null
                 },
                 SettingsRow(R.string.settings_permissions, stringResource(R.string.settings_permissions_subtitle), onPermissions),
-                SettingsRow(R.string.home_diagnostics_title, stringResource(R.string.home_diagnostics_subtitle), onDiagnostics),
                 SettingsRow(R.string.settings_android, stringResource(R.string.settings_android_subtitle)) {
                     context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },
@@ -182,31 +179,6 @@ fun SettingsScreen(
             if (installed) SetupUpdates(runtime)
             SettingsRows(rows)
             CommunityChips(runtime, onHallOfFame)
-        }
-    }
-}
-
-@Composable
-internal fun rememberHomeChoice(onResult: () -> Unit): () -> Unit {
-    val context = LocalContext.current
-    val roles = remember(context) { context.getSystemService(RoleManager::class.java) }
-    fun settings() {
-        for (action in listOf(Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)) {
-            if (runCatching { context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
-        }
-        Toast.makeText(context, R.string.home_integration_manual, Toast.LENGTH_LONG).show()
-    }
-    val request =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            onResult()
-            // Android stops asking after earlier refusals: the choice is then in its home app settings.
-            if (!roles.isRoleHeld(RoleManager.ROLE_HOME)) settings()
-        }
-    return {
-        if (roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
-            runCatching { request.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME)) }.onFailure { settings() }
-        } else {
-            settings()
         }
     }
 }

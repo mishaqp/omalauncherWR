@@ -6,7 +6,6 @@
     <string name="eta_surface_button">زر عائم</string>
     <string name="eta_surface_edge">اسحب إلى الداخل من المقبض الأيمن</string>
     <string name="eta_surface_quick">سطر أوامر فوق شريط المشغّل</string>
-    <string name="eta_surface_side">شريط Hyprland الجانبي المثبت</string>
     <string name="eta_surface_mono">لوحات أحادية اللون</string>
     <string name="eta_surface_detail">يبقى البحث على الجهاز. ينقل «اسأل Eta» استعلامك إلى مسودة لمراجعتها قبل الإرسال.</string>
     <string name="eta_surface_ask">اسأل Eta</string>

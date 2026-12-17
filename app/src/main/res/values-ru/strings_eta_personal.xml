@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Новая команда</string>
     <string name="eta_personal_local">Локально</string>
     <string name="eta_personal_command">Команда</string>
-    <string name="eta_personal_examples">Без сети работают «разработка», «батарея», oml, hyprland и список действий в JSON.</string>
+    <string name="eta_personal_examples">Без сети работают «разработка», «батарея», oml, owl app и список действий в JSON.</string>
     <string name="eta_personal_run">Выполнить локально</string>
     <string name="eta_personal_pin">На рабочий стол</string>
     <string name="eta_personal_unpin">Убрать со стола</string>
     <string name="eta_personal_no_page">Сначала создайте страницу OML.</string>
     <string name="eta_personal_remove">Удалить «%1$s» и ярлык?</string>
+    <string name="eta_personal_name">Название</string>
 </resources>

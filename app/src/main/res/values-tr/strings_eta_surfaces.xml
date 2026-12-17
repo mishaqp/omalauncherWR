@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Yüzen düğme</string>
     <string name="eta_surface_edge">Sağ tutamaçtan içeri kaydır</string>
     <string name="eta_surface_quick">Başlatıcı çubuğunun üstünde komut satırı</string>
-    <string name="eta_surface_side">Sabit Hyprland kenar çubuğu</string>
     <string name="eta_surface_mono">Tek renkli paneller</string>
     <string name="eta_surface_detail">Arama cihazda kalır. «Eta’ya sor» sorguyu taslağa kopyalar. Göndermeden önce gözden geçir.</string>
     <string name="eta_surface_ask">Eta’ya sor</string>

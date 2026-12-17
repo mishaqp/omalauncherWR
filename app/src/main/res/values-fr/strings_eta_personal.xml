@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Nouvelle commande</string>
     <string name="eta_personal_local">Local</string>
     <string name="eta_personal_command">Commande</string>
-    <string name="eta_personal_examples">Hors ligne, utilisez development, battery, oml, hyprland ou une liste d’actions JSON.</string>
+    <string name="eta_personal_examples">Hors ligne, utilisez development, battery, oml, owl app ou une liste d’actions JSON.</string>
     <string name="eta_personal_run">Exécuter en local</string>
     <string name="eta_personal_pin">Ajouter à l’accueil</string>
     <string name="eta_personal_unpin">Retirer de l’accueil</string>
     <string name="eta_personal_no_page">Créez d’abord une page OML.</string>
     <string name="eta_personal_remove">Supprimer « %1$s » et son raccourci ?</string>
+    <string name="eta_personal_name">Nom</string>
 </resources>

@@ -4,4 +4,7 @@
     <string name="eta_start_project">探索專案</string>
     <string name="eta_start_project_prompt">檢視目前專案的結構並說明從何開始。請勿修改檔案。</string>
     <string name="eta_start_widget">建立一個 OWL 小工具</string>
+    <string name="eta_start_terminal">開啟終端機</string>
+    <string name="eta_start_show">顯示</string>
+    <string name="eta_start_hide">隱藏</string>
 </resources>

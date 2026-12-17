@@ -141,7 +141,7 @@ class WaylandServer(
     private val orphans = OrphanFrames()
 
     private inner class OrphanFrames {
-        private val main by lazy { Handler(Looper.getMainLooper()) }
+        private val main = Handler(Looper.getMainLooper())
         private val choreographer by lazy { Choreographer.getInstance() }
         private val waiting = LinkedHashSet<Surface>()
         private var scheduled = false

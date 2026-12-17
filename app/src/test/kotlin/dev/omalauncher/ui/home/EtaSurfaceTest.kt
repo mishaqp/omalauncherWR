@@ -2,10 +2,6 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.eta.etaDeskReviewField
-import dev.omalauncher.widgets.HyprLayout
-import dev.omalauncher.widgets.HyprWindow
-import dev.omalauncher.widgets.TileContent
-import dev.omalauncher.widgets.TileSpec
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -25,14 +21,12 @@ class EtaSurfaceTest {
         val state = LauncherState()
         state.query = "private query"
         state.homeMenuOpen = true
-        state.windowMenuId = "desktop"
         state.editing = "shortcut"
         state.openEta()
         assertTrue(state.etaPanelOpen)
         assertTrue(state.homeCovered)
         assertTrue(state.etaSeed.isEmpty())
         assertFalse(state.homeMenuOpen)
-        assertNull(state.windowMenuId)
         assertNull(state.editing)
         state.closeEta()
         assertEquals("private query", state.query)
@@ -48,32 +42,26 @@ class EtaSurfaceTest {
 
     @Test fun entryPointsAreIndependentAndOverlaysAreOptIn() {
         assertEquals(EtaEntry.entries.size, EtaEntry.entries.map { it.key }.distinct().size)
-        assertFalse(EtaEntry.Side.default)
         assertFalse(EtaEntry.Quick.default)
         assertFalse(EtaEntry.Floating.default)
         assertFalse(EtaEntry.Edge.default)
     }
 
-    @Test fun suppressRedundantControlsOnlyOnTheDeskShowingChat() {
-        val plain = HyprLayout()
-        val terminal = HyprWindow.Terminal
-        val withChat = plain.edit(terminal, TileSpec(TileContent.Agent))
-        assertFalse(plain.hasEtaPanel(false) { false })
-        assertTrue(plain.hasEtaPanel(true) { false })
-        assertFalse(plain.copy(zoom = terminal).hasEtaPanel(true) { false })
-        assertTrue(withChat.hasEtaPanel(false) { false })
-        assertFalse(withChat.hasEtaPanel(false) { it == terminal })
-        assertFalse(withChat.hide(terminal).hasEtaPanel(false) { false })
-        assertFalse(withChat.copy(zoom = HyprWindow.Files).hasEtaPanel(false) { false })
-        assertFalse(withChat.copy(enabled = false).hasEtaPanel(true) { false })
+    @Test fun disablingAllSurfacesRestoresThePlainLauncherRegardlessOfTheTheme() {
+        assertFalse(emptySet<EtaEntry>().hasEntryPoint())
+        assertFalse(setOf(EtaEntry.Mono).hasEntryPoint())
+        for (entry in EtaEntry.entries - EtaEntry.Mono) {
+            assertTrue(setOf(entry).hasEntryPoint())
+            assertTrue(setOf(entry, EtaEntry.Mono).hasEntryPoint())
+        }
     }
 
-    @Test fun compactHeaderPrefersTaskAndWindowControlsToAnOverlappingNewChatAction() {
-        assertFalse(etaHeaderFitsNewChat(140.dp, 1f, dismiss = true))
-        assertTrue(etaHeaderFitsNewChat(240.dp, 1f, dismiss = false))
-        assertFalse(etaHeaderFitsNewChat(240.dp, 1f, dismiss = true))
-        assertFalse(etaHeaderFitsNewChat(270.dp, 2f, dismiss = true))
-        assertTrue(etaHeaderFitsNewChat(325.dp, 2f, dismiss = true))
+    @Test fun compactHeaderPrefersTaskAndCloseControlsToAnOverlappingNewChatAction() {
+        assertFalse(etaHeaderFitsNewChat(140.dp, 1f))
+        assertFalse(etaHeaderFitsNewChat(240.dp, 1f))
+        assertTrue(etaHeaderFitsNewChat(264.dp, 1f))
+        assertFalse(etaHeaderFitsNewChat(270.dp, 2f))
+        assertTrue(etaHeaderFitsNewChat(325.dp, 2f))
     }
 
     @Test fun actionFieldsCannotInsertSpoofedLinesOrReorderFollowingLabels() {

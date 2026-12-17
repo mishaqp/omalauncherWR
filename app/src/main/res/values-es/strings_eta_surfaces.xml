@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Botón flotante</string>
     <string name="eta_surface_edge">Deslizar hacia dentro desde el tirador derecho</string>
     <string name="eta_surface_quick">Línea de comandos sobre la barra del lanzador</string>
-    <string name="eta_surface_side">Panel lateral fijo de Hyprland</string>
     <string name="eta_surface_mono">Paneles monocromos</string>
     <string name="eta_surface_detail">La búsqueda es local. «Preguntar a Eta» copia la consulta en un borrador para que lo revises antes de enviarlo.</string>
     <string name="eta_surface_ask">Preguntar a Eta</string>

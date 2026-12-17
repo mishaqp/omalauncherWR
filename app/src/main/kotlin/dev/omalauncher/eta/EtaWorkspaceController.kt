@@ -104,15 +104,26 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
             else -> single.only("op", "page", "source")
         })
         val kind = requireNotNull(OwlKind.of(source))
-        val page = if (single.has("page")) single.getInt("page") else runtime.widgets.activePage
-        val file = EtaWorkspaceFile(source, kind, EtaWidgetSandbox(context, runtime).workspace(source))
+        val page = if (single.has("page")) {
+            val value = single.opt("page")
+            require(value is Number && value.toDouble() == value.toInt().toDouble() && value.toInt() in 1..99)
+            value.toInt()
+        } else runtime.widgets.activePage
+        val url = if (op == "development") {
+            val raw = if (single.has("url")) single.opt("url") else "https://developer.android.com/"
+            require(raw is String && model.credentials.none { it.hasSecretIn(raw) })
+            etaDevelopmentUrl(raw)
+        } else null
+        val preview = EtaWidgetSandbox(context, runtime).workspace(source)
+        val file = if (url == null) EtaWorkspaceFile(source, kind, preview) else withContext(Dispatchers.IO) {
+            EtaWorkspaceFile.development(context, url, preview)
+        }
         if (kind == OwlKind.App && !single.has("page")) return EtaWorkspaceReview(user, actions, null, file)
-        val edit = if (op == "development") {
-            JSONArray().put(JSONObject().put("op", "create").put("kind", "hyprland"))
-                .put(JSONObject().put("op", "development").put("page", 0).put("value", file.name)
-                    .put("url", single.optString("url", "https://developer.android.com/")))
+        val edit = if (url != null) {
+            JSONArray().put(JSONObject().put("op", "create").put("kind", "oml"))
+                .put(JSONObject().put("op", "development").put("page", 0).put("value", file.name).put("url", url))
         } else JSONArray().put(JSONObject().put("op", "pin").put("value", file.name).put("page", page))
-        return EtaWorkspaceReview(user, edit, EtaDesk.plan(runtime, edit, file.name, requireNotNull(file.preview.workspaceDraft)), file, actions)
+        return EtaWorkspaceReview(user, edit, EtaDesk.plan(runtime, edit, file.drafts), file, actions)
     }
 
     suspend fun revise(current: EtaWorkspaceReview, text: String): Boolean {
@@ -131,8 +142,27 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
         }
     }
 
+    private suspend fun staged(file: EtaWorkspaceFile?, action: suspend () -> Unit) {
+        val names = file?.takeIf { it.kind == OwlKind.Widget }?.names.orEmpty()
+        suspend fun stage(index: Int) {
+            if (index == names.size) action()
+            else runtime.widgets.stagePlacement(names[index]) { stage(index + 1) }
+        }
+        stage(0)
+    }
+
+    private suspend fun remove(file: EtaWorkspaceFile) {
+        val root = runtime.widgets.dir
+        val names = file.names
+        withContext(Dispatchers.IO) { file.remove(root) }
+        val removed = withTimeoutOrNull(12_000) {
+            snapshotFlow { runtime.widgets.specs.none { it.file.name in names } }.first { it }
+        }
+        check(removed == true) { "Waiting for OML to refresh its widgets." }
+    }
+
     private suspend fun install(change: EtaWorkspaceReview) {
-        require(EtaPrivacy.workspaceAllowed(context, model, change.actions))
+        require(EtaPrivacy.workspaceAllowed(context, model, change.request))
         val root = runtime.widgets.dir
         val file = change.file
         val engine = runtime.widgets
@@ -142,10 +172,13 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
         }
         try {
             if (file != null) {
+                val drafts = file.drafts
                 val ready = withTimeoutOrNull(12_000) {
                     snapshotFlow {
-                        engine.specs.any { it.file.name == file.name && it.kind == file.kind && it.program != null &&
-                            engine.instance(it) != null }
+                        drafts.all { (name, draft) ->
+                            engine.specs.any { it.file.name == name && it.kind == draft.kind && it.program != null &&
+                                (engine.instance(it) != null || draft.terminal && engine.waitsForLinux(it)) }
+                        }
                     }.first { it }
                 }
                 check(ready == true && withContext(Dispatchers.IO) { file.unchanged(root) })
@@ -153,7 +186,7 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
             }
             change.plan?.let { EtaDesk.apply(runtime, it) }
         } catch (failure: Exception) {
-            if (file != null) withContext(Dispatchers.IO) { file.remove(root) }
+            if (file != null) remove(file)
             throw failure
         }
     }
@@ -181,19 +214,16 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
             require(args.only("actions", "revision"))
             if (args.has("revision")) require(viewer == user && diffs.matches(args.getString("revision"), ::snapshot)) { "Stale workspace state." }
             val initial = prepare(args.getJSONArray("actions"), user)
-            var change = initial
-            if (change.plan?.immediate != true) {
-                review = change
-                status = null
-                model.awaitingWorkspaceDecision(true)
-                val approved = withTimeoutOrNull(300_000) { change.approval.await() } == true
-                model.awaitingWorkspaceDecision(false)
-                change = requireNotNull(review)
-                review = null
-                if (!approved) {
-                    status = R.string.eta_ws_canceled
-                    return etaError("Plan canceled. No changes were made. Do not retry.")
-                }
+            review = initial
+            status = null
+            model.awaitingWorkspaceDecision(true)
+            val approved = withTimeoutOrNull(300_000) { initial.approval.await() } == true
+            model.awaitingWorkspaceDecision(false)
+            val change = requireNotNull(review)
+            review = null
+            if (!approved) {
+                status = R.string.eta_ws_canceled
+                return etaError("Plan canceled. No changes were made. Do not retry.")
             }
             status = R.string.eta_ws_applying
             EtaWorkspaceWrites.mutex.withLock {
@@ -201,16 +231,15 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
                 require(allowed(user))
                 attempted = true
                 withContext(NonCancellable) {
-                    val file = change.file
-                    if (file?.kind == OwlKind.Widget) runtime.widgets.stagePlacement(file.name) { install(change) }
-                    else install(change)
+                    staged(change.file) { install(change) }
                     applied = change
                     status = R.string.eta_ws_applied
                 }
             }
-            val receipt = JSONObject().put("status", if (change.plan?.reversible == false) "requested" else "applied")
+            val receipt = JSONObject().put("status", "applied")
                 .putOpt("file", change.file?.name).putOpt("sha256", change.file?.preview?.sha)
                 .put("operations", change.actions.length())
+            if (change.development) receipt.put("files", JSONArray(requireNotNull(change.file).names))
             if (initial !== change) receipt.put("userEdited", true)
             return EtaToolResult(receipt.toString())
         } catch (cancelled: CancellationException) {
@@ -230,7 +259,7 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
 
     fun undo() {
         val change = result ?: return
-        if (busy || change.plan?.reversible != true) return
+        if (busy || change.plan == null) return
         busy = true
         model.viewModelScope.launch {
             try {
@@ -243,8 +272,11 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
                         require(withContext(Dispatchers.IO) { file.unchanged(root) })
                     }
                     withContext(NonCancellable) {
-                        EtaDesk.undo(runtime, requireNotNull(change.plan))
-                        if (file != null) withContext(Dispatchers.IO) { file.remove(root) }
+                        require(allowed(change.owner) && EtaPrivacy.workspaceAllowed(context, model, change.request))
+                        staged(file) {
+                            EtaDesk.undo(runtime, change.plan)
+                            if (file != null) remove(file)
+                        }
                         applied = null
                         status = R.string.eta_ws_reverted
                     }

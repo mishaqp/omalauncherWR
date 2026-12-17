@@ -6,7 +6,6 @@
     <string name="eta_surface_button">悬浮按钮</string>
     <string name="eta_surface_edge">从右侧手柄向内轻扫</string>
     <string name="eta_surface_quick">启动栏上方的命令行</string>
-    <string name="eta_surface_side">固定 Hyprland 侧栏</string>
     <string name="eta_surface_mono">单色面板</string>
     <string name="eta_surface_detail">搜索在本机进行。“询问 Eta”会将搜索词复制到草稿中，请在发送前检查。</string>
     <string name="eta_surface_ask">询问 Eta</string>

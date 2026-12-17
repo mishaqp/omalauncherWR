@@ -107,9 +107,8 @@ internal fun EtaWorkspaceResult(model: EtaChatModel) {
     Row(Modifier.fillMaxWidth().background(etaUi.surface).padding(horizontal = 10.dp, vertical = 4.dp)
         .horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val label = if (change?.plan?.reversible == false) R.string.eta_ws_sent else status
-        EtaText(stringResource(label), Modifier.widthIn(max = 166.dp), size = 13)
-        if (change?.plan?.reversible == true) {
+        EtaText(stringResource(status), Modifier.widthIn(max = 166.dp), size = 13)
+        if (change?.plan != null) {
             EtaPill(stringResource(R.string.eta_ws_undo), !desk.busy, modifier = Modifier.testTag("eta_workspace_undo"), onClick = desk::undo)
         }
         val file = change?.file
@@ -154,7 +153,6 @@ internal fun EtaWorkspaceApproval(model: EtaChatModel) {
                         if (file != null) value = decodeEtaImage(file.preview.image, 880)
                     }
                     if (plan != null) {
-                        if (!plan.reversible) EtaText(stringResource(R.string.eta_ws_external), size = 13, color = etaUi.danger)
                         if (plan.before.getJSONArray("pages").length() > 0) DeskPreview(R.string.eta_ws_before, plan.before)
                         DeskPreview(R.string.eta_ws_after, plan.after, if (review.development) bitmap else null)
                     }
@@ -168,7 +166,7 @@ internal fun EtaWorkspaceApproval(model: EtaChatModel) {
                             icon = if (show) EtaIcon.Expand else EtaIcon.Chevron) { show = !show }
                         if (show) {
                             SelectionContainer {
-                                BasicText(file.source, Modifier.fillMaxWidth().clip(EtaShapes.row).background(etaUi.background)
+                                BasicText(file.code, Modifier.fillMaxWidth().clip(EtaShapes.row).background(etaUi.background)
                                     .horizontalScroll(rememberScrollState()).padding(12.dp),
                                     style = TextStyle(color = etaUi.text, fontSize = 12.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace))
                             }
@@ -221,29 +219,26 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
         val page = pages.getJSONObject(i)
         val label = stringResource(R.string.eta_ws_page, page.getInt("page"))
         EtaText("${stringResource(title)} · $label · ${etaDeskLabel(page.getString("kind"))}", size = 14, strong = true)
-        val windows = page.optJSONArray("windows")
         val grid = page.optJSONArray("grid")
-        if (windows != null || grid != null) {
+        if (grid != null) {
             BoxWithConstraints(Modifier.fillMaxWidth().height(if (sample == null) 158.dp else 228.dp)
                 .clip(EtaShapes.row).background(etaUi.background).border(.7.dp, etaUi.outline, EtaShapes.row).padding(4.dp)) {
-                val groups = if (windows != null) listOf(windows)
-                    else listOfNotNull(page.optJSONArray("icons"), page.optJSONArray("folders"), page.optJSONArray("widgets"))
+                val groups = listOfNotNull(page.optJSONArray("icons"), page.optJSONArray("folders"), page.optJSONArray("widgets"))
                 for (group in groups) for (j in 0 until group.length()) {
                     val item = group.getJSONObject(j)
-                    if (!item.has("x") || item.optBoolean("hidden")) continue
+                    if (!item.has("x")) continue
                     fun unit(key: String) = item.optDouble(key, 1.0).toFloat() /
-                        (grid?.optInt(if (key == "x" || key == "w") 0 else 1, 1) ?: 1).coerceAtLeast(1)
+                        grid.optInt(if (key == "x" || key == "w") 0 else 1, 1).coerceAtLeast(1)
                     val w = maxWidth * unit("w")
                     val h = maxHeight * unit("h")
                     val shape = RoundedCornerShape(8.dp)
                     val kind = item.optString("kind")
                     val name = if (kind.isNotBlank()) etaDeskLabel(kind)
                         else etaDeskReviewField(item.optString("name", item.optString("value", "")))
-                    val stroke = if (item.optBoolean("active")) etaUi.text else etaUi.outline
                     Box(Modifier.absoluteOffset(maxWidth * unit("x"), maxHeight * unit("y"))
                         .size(w, h).padding(2.dp).clip(shape).background(etaUi.background)
-                        .border(.75.dp, stroke, shape).padding(7.dp), contentAlignment = Alignment.Center) {
-                        if (windows == null || w < 90.dp || h < 54.dp) {
+                        .border(.75.dp, etaUi.outline, shape).padding(7.dp), contentAlignment = Alignment.Center) {
+                        if (w < 90.dp || h < 54.dp) {
                             EtaText(name, size = 11, maxLines = 1)
                         } else {
                             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,7 +246,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
                                     val icon = when (kind) {
                                         "terminal" -> EtaIcon.Terminal
                                         "web" -> EtaIcon.Search
-                                        "agent" -> EtaIcon.Chat
+                                        "eta" -> EtaIcon.Chat
                                         else -> EtaIcon.Frame
                                     }
                                     EtaMark(icon, etaUi.secondary, Modifier.size(14.dp))
@@ -261,11 +256,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
                                 if (sample != null && kind == "owl") {
                                     Image(sample, name, Modifier.fillMaxWidth().weight(1f))
                                 } else {
-                                    val detail = when (kind) {
-                                        "web" -> item.optString("host")
-                                        "terminal" -> item.optString("project")
-                                        else -> item.optString("android", item.optString("value"))
-                                    }
+                                    val detail = item.optString("value")
                                     if (detail.isNotEmpty()) EtaText(etaDeskReviewField(detail), size = 11, color = etaUi.secondary, maxLines = 3)
                                 }
                             }
@@ -274,9 +265,7 @@ private fun DeskPreview(title: Int, state: JSONObject, sample: ImageBitmap? = nu
                 }
             }
         }
-        if (windows == null) {
-            fun count(key: String) = page.optJSONArray(key)?.length() ?: 0
-            EtaText(stringResource(R.string.eta_ws_summary, count("icons"), count("folders"), count("widgets")), size = 12, color = etaUi.secondary)
-        }
+        fun count(key: String) = page.optJSONArray(key)?.length() ?: 0
+        EtaText(stringResource(R.string.eta_ws_summary, count("icons"), count("folders"), count("widgets")), size = 12, color = etaUi.secondary)
     }
 }

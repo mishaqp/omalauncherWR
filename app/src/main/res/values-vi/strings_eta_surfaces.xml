@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Nút nổi</string>
     <string name="eta_surface_edge">Vuốt vào trong từ tay nắm bên phải</string>
     <string name="eta_surface_quick">Dòng lệnh phía trên thanh trình khởi chạy</string>
-    <string name="eta_surface_side">Ghim thanh bên Hyprland</string>
     <string name="eta_surface_mono">Bảng đơn sắc</string>
     <string name="eta_surface_detail">Tìm kiếm diễn ra trên thiết bị. Hỏi Eta sao chép truy vấn vào bản nháp. Hãy xem lại trước khi gửi.</string>
     <string name="eta_surface_ask">Hỏi Eta</string>

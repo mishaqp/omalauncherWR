@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Új parancs</string>
     <string name="eta_personal_local">Helyi</string>
     <string name="eta_personal_command">Parancs</string>
-    <string name="eta_personal_examples">Offline használható a development, battery, oml, hyprland vagy egy JSON-műveletlista.</string>
+    <string name="eta_personal_examples">Offline használható a development, battery, oml, owl app vagy egy JSON-műveletlista.</string>
     <string name="eta_personal_run">Futtatás helyben</string>
     <string name="eta_personal_pin">Kezdőképernyőre</string>
     <string name="eta_personal_unpin">Levétel a kezdőképernyőről</string>
     <string name="eta_personal_no_page">Előbb hozz létre egy OML-oldalt.</string>
     <string name="eta_personal_remove">Törlöd a(z) „%1$s” parancsot és a parancsikonját?</string>
+    <string name="eta_personal_name">Név</string>
 </resources>

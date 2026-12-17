@@ -1,12 +1,13 @@
 # Architecture
 
+See [the WR integration guide](../FORK_ARCHITECTURE.md) for Eta, layout upgrades and release checks.
+
 How Omalauncher is put together, for anyone working on it.
 
 An Android home-screen launcher that runs Arch Linux ARM under proot and acts
 as its Wayland compositor. The home screen (widgets, pinned apps, the bar
-and its app list) uses Jetpack Compose. A graphical Linux window normally
-opens in its own Android task with a Recents card. A Hyprland page can host
-one of those windows in place of its Music module.
+and its app list) is Jetpack Compose; every Linux window opens as its own Android task,
+so it gets a Recents card and behaves like a separate app.
 
 Linux is optional. Without it the launcher still has Omarchy's themes and
 wallpapers, Android apps from the bar and the widgets that don't run commands.
@@ -60,7 +61,7 @@ a module folder; the OWL language is under
   KDE server decoration, and
   text-input-v3 for where a client's text cursor is) and
   `WindowRenderer`, which draws one window into its activity's SurfaceView
-  or a TextureView in a Hyprland tile or an OWL `Terminal`
+  (or, for a widget's `Terminal`, into a TextureView in the tile)
 - `linux/`: proot, the rootfs setup and its update steps, pacman, coding
   agents, and the bridges to Android (audio, URLs, /proc)
 - `ui/`: Compose. The package itself holds what every screen shares (text
@@ -164,229 +165,6 @@ a device with a release build before changing one.
   measure pass after each change to the filter: after a scroll, typing in the
   search spent up to 48 ms of a frame there on a Pixel 10. What it shows is
   filtered once, in `Shelf`, for the list and the tablet's detail pane.
-
-- **Cold start and return to home**. `AndroidAppCatalog` sends icons and
-  masks to Compose in one snapshot per display frame, with priority icons
-  available immediately. Speech availability is checked off the main thread.
-  The store grid and detail pane share a filtered list and the grid only
-  prefetches the next row.
-- **Widget frames**. `TextLayouts` keeps a bounded set of text layouts per
-  Canvas operation. Color is supplied at draw time. Font or environment
-  changes invalidate measurements. Device sources and parsing of JSON file,
-  stream and post data run away from UI work. Deliver updates in order and
-  propagate cancellation when the widget stops.
-
-## Home recovery diagnostics
-
-`HomeRecovery` follows MainActivity, focus changes, power broadcasts and
-interruptions of edge touches. It arms one frame-commit callback on resume
-or unlock. FIRST_DRAW is the software fallback. FOCUS_IN, FIRST_COMMIT and
-READY are independent signals. A committed frame is a submission to the
-swap chain. It does not measure when the user saw the frame. The main
-queue probe runs only on transitions and edge contact. At 400 ms it can
-record a coarse blocking category. No stack frames are saved.
-
-`HomeDiagnostics` uses a fixed-size journal of 240 typed events. The first
-column is elapsed time since process creation, including sleep. Durations
-use uptime to exclude deep sleep. The worker coalesces writes to an atomic
-file in no-backup storage. Only the previous process's validated rows and
-the current in-memory ring can appear in the report. Recent Android exit
-reason codes are included when available. Export uses the system document
-picker. There is no upload, wake lock or permanent polling loop.
-
-The launcher observes touches dispatched to its window. Quickstep observes
-system navigation independently. An EDGE_CANCEL can indicate successful
-system interception. A missing event cannot identify what consumed a
-gesture. Compare the same gesture on ordinary and Hyprland pages and check
-the focused activity and display in Android when running device tests.
-
-## Android tasks on Hyprland pages
-
-The opt-in FOSS feature tracks up to three Android sessions across pages.
-Each channel owns a task, display, input stream and output surface. Page
-and tile identify placement. Moving or exchanging tiles keeps the channel
-and its task. An old view cannot detach its replacement. The normal window
-frame hosts a TextureView so clipping, opacity and transforms still apply.
-Each private, non-secure VirtualDisplay renders to its Surface directly.
-Only settings and existing desktop layouts persist across process death.
-
-The root process and Shizuku UserService share one Binder endpoint. Both
-check the launcher UID and client identity. A worker validates the exported
-launcher activity in the current profile. A fresh launch uses
-`ActivityOptions.setLaunchDisplayId`. A recent task must be a live
-standalone full-screen task on the default display. The worker rechecks
-its UID, package, root and leaf IDs before moving the root. It verifies
-identity on the new display and never starts a replacement on that path.
-Before borrowing a task it checks that display removal will return content
-to the primary display. Background restore is available on Android 17.
-Earlier systems may bring the task to the front.
-
-A separate bounded queue reads only existing system thumbnails for the
-current picker. Synthetic, protected or mismatched snapshots are discarded.
-The launcher never captures the app for previews. No command, arbitrary
-input or frame capture interface is exposed. The worker routes gestures
-and Back only to an active task on the channel's own display.
-
-On Android 17 every hidden tile cancels input and hides its task via
-`WindowContainerTransaction.setHidden` before detaching its surface.
-This keeps a sleeping display out of unlock draw synchronization. The
-worker clears the flag after reattachment and before returning a task.
-If the privileged service dies with a hidden borrowed task, Android can
-move the task back to the phone while leaving it hidden. The launcher
-keeps its system Binder token in memory and tries the same backend once.
-The worker clears only the hidden flag after matching that exact token,
-root and leaf task ID, current profile, UID and package on the phone
-display. It does not launch or focus an app. This requires privileges to
-remain available. Pending identities can be retried on reconnection while
-the launcher is still alive.
-
-Android routes the selected input method to the focused app. While the
-phone keyboard is open, `AppViewport` fits the existing texture above it
-without changing the guest resolution or density. This avoids restarting
-the guest activity in the middle of input. No keyboard text travels through
-the launcher. The service does not change the system keyboard policy.
-
-The private display flags for touch (bit 6), fresh task cleanup (bit 8), trust
-(bit 10 from API 33) and independent focus (bit 14 from API 34) match AOSP
-DisplayManager. Independent focus keeps the editor connected while the user
-touches the phone keyboard. These flags are
-absent from the public SDK flag annotation. The local WrongConstant exception
-only applies to display creation. The service verifies the resulting display
-is private and non-secure before launching an app.
-
-The task observer is event-driven. Only the privileged process uses the
-version-specific Android task and input interfaces. Errors are surfaced as
-short operation codes. Taking over WindowManager Shell's TaskOrganizer or
-hooking system_server would affect unrelated tasks. The Play variant has no
-privileged backend or Shizuku dependency.
-
-References include [AOSP multi-display launch policy](https://source.android.com/docs/core/display/multi_display/activity-launch),
-[Android 17 task management](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskManagerService.java),
-[Shizuku API](https://github.com/RikkaApps/Shizuku-API) and
-[scrcpy virtual displays](https://github.com/Genymobile/scrcpy/blob/master/doc/virtual_display.md).
-
-## A live Linux window on a Hyprland page
-
-For a Linux TextureView, retiring the renderer releases its logical owner
-immediately. If a frame holds the native draw lock, the rendering thread
-performs teardown after the frame. Reattachment waits for completion
-without blocking the UI. A busy resize retries with the most recent size
-only while the same target is owned. SurfaceHolder clients still detach
-synchronously as required by their lifecycle contract.
-
-Start a graphical Linux app, go home and hold the Music title. Choose
-**Replace content → Linux app** and select a window by name, title and
-session number. The keyboard button opens the home screen input method.
-Use **Return to OML** in the window menu to move it back. Hiding the slot
-or switching pages suspends drawing. Closing the client frees the slot.
-
-`WindowManager` keeps the same Wayland toplevel in `appWindows` throughout.
-An Activity claims a `WindowHost` with its task handle. Embedding revokes
-that handle, drops the renderer and retires the task before `LinuxTile`
-can bind its TextureView. Return issues a fresh handle. Late callbacks from
-the former Activity cannot close the client or replace its renderer.
-An unsuccessful task launch restores the tile with a new owner.
-
-The running client belongs to one stable page ID for this session. Its
-Music slot keeps the page's splits, chrome and motion. Saved layouts and
-presets contain no process handles. OWL terminals keep their separate claim
-path in `TerminalTiles`.
-
-## Hyprland page settings
-
-Open **Pages → Window appearance** or tap the sliders on the Hyprland bar.
-The five sections cover palettes, windows, the bar, layout and motion.
-The preview uses the same split planner as the desktop. An editor holds a
-draft until Save. Undo rewinds one edit, including a whole slider drag. Reset
-applies to the selected section. Cancel discards page and library edits.
-
-- Choose a palette or enter six hexadecimal digits for each color. Active
-  and inactive frames have independent widths and opacity. Hide titles,
-  individual buttons or the entire decoration. If the bar menu is hidden,
-  tap with two fingers to bring up the window menu.
-- Set the bar edge, floating or pinned shape, height, opacity, margin and
-  spacing. Reorder modules with the arrows and disable unused ones. The
-  workspace module shows numbers, dots or the current page and page count.
-- Master & Stack keeps the WR.52 geometry. Dwindle splits the remaining
-  area recursively according to the screen shape. Grid gives the last
-  unpaired window a full row or column. The planner clamps the two split
-  ratios to the space available and falls back to one window on small screens.
-- In Themes or Layout enter a name, tap **+**, then Save. A named style
-  includes window, bar and motion settings. A named layout includes the
-  tiling mode, ratios, window order, visibility, focus and maximization.
-  Applying one preserves the destination page ID and its Linux sessions.
-
-The home layout and its existing cache carry the per-page values. Older
-pages inherit their outer gap from the old gap, inactive frame width from
-the border, and both inactive and bar opacity from window opacity. The
-named library lives in the launcher preferences under `hyprland.presets`.
-All controls work on Android launcher pages. The Wayland compositor and
-Linux configuration files remain independent.
-
-## Eta Workspace
-
-The full chat and embedded sessions share the current message anchor.
-A width or scroll-direction change restores the message without reusing
-a pixel offset from a different layout. User-chosen names live in the
-existing encrypted index. Older summaries still load. The history drawer
-groups saved messages by the modification time of the corresponding
-revision in the local time zone. Unknown timestamps get a separate group.
-
-The launcher keeps the idle Eta overlay out of composition when optional
-entry points are disabled and no review or sheet is open. An active task
-can use spare title space in Hyprland or vacant grid space in OML.
-
-`EtaTasks` selects the existing account-bound `EtaChatModel` from
-`EtaChatSessions`. The launcher sheet, tile and activity attach separate
-visibility tokens. Opening a surface only reads the session. A submission
-gets a queue ticket before it can run. `EtaRunRegistry` and the existing
-foreground service cover active work. A restored unfinished record is
-paused. The task index stores identifiers and outcomes, with message
-content kept in the chat store. Local plans can run without a provider.
-
-`LauncherEtaTools` routes `workspace_state` and `workspace_change` to
-the selected model. A summary contains page counts. Request one page
-for details, `help` for the action grammar or `since` for a delta.
-Window images and terminal excerpts require user selection. Tool policy
-is checked at the point of use. Data supplied by a tool cannot authorize
-another call.
-
-`EtaDeskPlanner` uses the same tiling and placement rules as the desktop.
-`EtaDeskState` distinguishes projected geometry from measured bounds.
-An approved plan must still match its original state and owner under
-the shared write lock. Existing guests move through the window managers.
-The most recent reversible plan can restore its saved layout while the
-installed state still matches. Launch and return requests have no inverse.
-
-New OWL files pass compilation, a local action and source allowlist, and
-rendering with restricted preview services. The controller checks the
-reviewed content hash, publishes a fresh filename and waits for the widget
-engine before committing placement. Cleanup only removes the original
-bytes. Project notes from builds without an account binding require an
-explicit import. Saved shortcuts contain opaque command identifiers.
-
-## Hyprland window motion
-
-Open **Pages → Hyprland → Window appearance → Animations**. Each page has
-its own settings in `hyprland.style.motion` in the corresponding page table.
-A WR.51 layout without that field uses Smooth. Profile, curve, duration in
-milliseconds, intensity and enabled effects travel with the page. Turning
-motion off keeps the selected effects. Switching back to Original OML
-preserves the Hyprland layout.
-
-`HyprDesktop` uses the ordinary home pager. The workspace transform follows
-the finger in the graphics layer and leaves page curl to its own renderer.
-`WindowMotion` tracks visible bounds for each tile and divider. Motion starts
-at the current bounds, including on interruption and release. While dragging,
-only a highlighted destination indicates a possible swap. Commit a swap or a
-split on release. Cancellation restores the saved plan. A hidden tile stays
-composed through its exit and its terminal session stays in `HyprSessions`.
-
-Window bodies are measured at their committed size during a transition.
-The shell clips them to the changing viewport so the terminal does not
-resize its PTY on every animation frame. Keep motion state out of the
-saved model and avoid polling, fixed frame delays and idle animation loops.
-Respect Android's disabled animations and give keyboard input priority.
 
 ## Page curl
 

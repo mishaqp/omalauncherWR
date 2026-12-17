@@ -14,10 +14,11 @@
     <string name="eta_personal_new">新建命令</string>
     <string name="eta_personal_local">本地</string>
     <string name="eta_personal_command">命令</string>
-    <string name="eta_personal_examples">离线时可使用 development、battery、oml、hyprland 或 JSON 操作列表。</string>
+    <string name="eta_personal_examples">离线时可使用 development、battery、oml、owl app 或 JSON 操作列表。</string>
     <string name="eta_personal_run">在本地运行</string>
     <string name="eta_personal_pin">添加到主屏幕</string>
     <string name="eta_personal_unpin">从主屏幕移除</string>
     <string name="eta_personal_no_page">请先创建 OML 页面。</string>
     <string name="eta_personal_remove">要删除“%1$s”及其快捷方式吗？</string>
+    <string name="eta_personal_name">名称</string>
 </resources>

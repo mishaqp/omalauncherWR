@@ -27,8 +27,6 @@ import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
-import dev.omalauncher.widgets.HyprMotion
-import dev.omalauncher.widgets.MotionEffect
 import dev.omalauncher.widgets.WidgetLayout
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -293,10 +291,6 @@ internal fun HomeGrid(
     onSelect: (String?) -> Unit,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
-    windowPages: Set<Int>,
-    windowMotion: (Int) -> HyprMotion?,
-    windowOwned: (PointerId) -> Boolean,
-    windowContent: @Composable (Int, Boolean) -> Unit,
     onLongPressEmpty: () -> Unit,
     onDoubleTap: (() -> Unit)?,
     feed: @Composable (Int) -> Unit,
@@ -328,10 +322,6 @@ internal fun HomeGrid(
             }
         }
     val latestSlots by rememberUpdatedState(slots)
-    val latestFull by rememberUpdatedState(full)
-    val currentWindows by rememberUpdatedState(windowPages)
-    val ownsTouch by rememberUpdatedState(windowOwned)
-    val longPressNow by rememberUpdatedState(onLongPressEmpty)
     val latestItemsOn by rememberUpdatedState(itemsOn)
     LaunchedEffect(tiles) {
         snapshotFlow { latestSlots.flatten().flatMap(latestItemsOn).flatMapTo(HashSet()) { listOf(it.key) + (it as? Folder)?.apps?.map { a -> a.key }.orEmpty() } }
@@ -370,7 +360,6 @@ internal fun HomeGrid(
             layout.geometry = Triple(grid.cellW, grid.cellH, gap)
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
-            if (slots.getOrNull(pager.currentPage)?.firstOrNull() in windowPages) layout.place(emptyList(), grid.cols, grid.rows)
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
@@ -384,7 +373,7 @@ internal fun HomeGrid(
         fun placedOn(
             page: Int,
             g: Grid,
-        ) = layout.placed(latestItemsOn(page), g)
+        ) = layout.placed(itemsOn(page), g)
 
         fun pagesAt(
             slot: Int,
@@ -394,12 +383,12 @@ internal fun HomeGrid(
         fun gridFor(
             shown: List<Int>,
             grids: Pair<Grid, Grid>,
-        ) = if (shown.size == 1 && latestFull(shown[0])) grids.second else grids.first
+        ) = if (shown.size == 1 && full(shown[0])) grids.second else grids.first
 
         fun sideOf(
             key: String?,
             shown: List<Int>,
-        ) = if (key == null) -1 else shown.indexOfFirst { page -> latestItemsOn(page).any { it.key == key } }
+        ) = if (key == null) -1 else shown.indexOfFirst { page -> itemsOn(page).any { it.key == key } }
 
         Box(
             Modifier
@@ -443,7 +432,7 @@ internal fun HomeGrid(
                             if (fg != null) {
                                 if (fg.panel.has(position)) {
                                     outSince = 0L
-                                    val apps = (latestItemsOn(from).firstOrNull { it.key == (item as Shortcut).folder } as? Folder)?.apps.orEmpty()
+                                    val apps = (itemsOn(from).firstOrNull { it.key == (item as Shortcut).folder } as? Folder)?.apps.orEmpty()
                                     val to = apps.indices.minByOrNull { (fg.app(it).center.toOffset() - position).getDistanceSquared() } ?: continue
                                     when {
                                         to == apps.indexOfFirst { it.key == item.key } -> aimSince = 0L
@@ -482,7 +471,7 @@ internal fun HomeGrid(
                             val side = g.side(position)
                             val at = g.local(position, side)
                             val page = over.getOrNull(side)
-                            if (page == null || page in currentWindows) {
+                            if (page == null) {
                                 arrange.page = from
                                 arrange.preview = null
                                 arrange.swapWith = null
@@ -509,7 +498,7 @@ internal fun HomeGrid(
                                 }
                         }
                         val page = arrange.page
-                        val target = arrange.swapWith?.let { key -> latestItemsOn(page).firstOrNull { it.key == key } }
+                        val target = arrange.swapWith?.let { key -> itemsOn(page).firstOrNull { it.key == key } }
                         val drop = arrange.preview
                         val grouping = arrange.grouping
                         arrange.drop()
@@ -592,17 +581,10 @@ internal fun HomeGrid(
                         val side = g.side(start)
                         val page = shown.getOrElse(side) { shown[0] }
                         val at = g.local(start, side)
-                        if (page in currentWindows) {
-                            awaitPointerEvent(PointerEventPass.Final)
-                            if (ownsTouch(down.id)) {
-                                doubleTaps.reset()
-                                return@awaitEachGesture
-                            }
-                        }
-                        val placed = if (side < shown.size && page !in currentWindows) placedOn(page, g) else emptyList()
+                        val placed = if (side < shown.size) placedOn(page, g) else emptyList()
 
                         val folderPage = shown.getOrNull(sideOf(arrange.folder, shown))
-                        val open = folderPage?.let { p -> latestItemsOn(p).firstOrNull { it.key == arrange.folder } as? Folder }
+                        val open = folderPage?.let { p -> itemsOn(p).firstOrNull { it.key == arrange.folder } as? Folder }
                         if (open == null) arrange.folder = null
                         if (open != null && folderPage != null) {
                             doubleTaps.reset()
@@ -700,14 +682,14 @@ internal fun HomeGrid(
                             }
                             if (hit == null) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                longPressNow()
+                                onLongPressEmpty()
                                 return@awaitEachGesture
                             }
                             val held = SystemClock.uptimeMillis()
                             withTimeoutOrNull(CLAIM_MS) { while (true) awaitPointerEvent(PointerEventPass.Initial) }
                             if (claims.at < held - viewConfiguration.longPressTimeoutMillis) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                longPressNow()
+                                onLongPressEmpty()
                             }
                             return@awaitEachGesture
                         }
@@ -744,19 +726,12 @@ internal fun HomeGrid(
                     }
                 }
                 val curl = remember(pager) { PageCurlStage(pager) }
-                val reduced = reducedMotion()
-                curl.on = pagesCurl(LauncherStyle.pageTurn, reduced)
+                curl.on = pagesCurl(LauncherStyle.pageTurn, reducedMotion())
                 curl.isSpread = { index -> (slots.getOrNull(index)?.size ?: 1) == 2 }
                 curl.backColor = Palette.background
                 LaunchedEffect(curl) { curl.run() }
                 val curlOver = remember(curl, curl.on) { curl.over() }
-                val pageMotion = if (windowPages.isEmpty() || reduced || curl.on) null else {
-                    slots.getOrNull(pager.settledPage)?.firstOrNull()?.let(windowMotion)
-                }
-                val flatFling = if (pageMotion != null && pageMotion.enabled(MotionEffect.Workspace)) {
-                    val settle = remember(pageMotion) { pageMotion.spec(MotionEffect.Workspace, .5f) }
-                    PagerDefaults.flingBehavior(pager, snapAnimationSpec = settle)
-                } else PagerDefaults.flingBehavior(pager)
+                val flatFling = PagerDefaults.flingBehavior(pager)
                 val curlFling = remember(curl, flatFling) { CurlFling(curl, flatFling) }
                 HorizontalPager(
                     pager,
@@ -776,15 +751,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().then(curl.slot(slot)).focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    if (page in windowPages) {
-                                        if (inSight) {
-                                            val motion = windowMotion(page)
-                                            val layer = if (motion != null && !reduced && !curl.on) Modifier.workspaceMotion(pager, slot, motion) else Modifier
-                                            Box(Modifier.fillMaxSize().then(layer)) { windowContent(page, pager.settledPage == slot) }
-                                        }
-                                    } else {
-                                        TiledPage(page, itemsOn(page), { inSight || it in made }, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
-                                    }
+                                    TiledPage(page, itemsOn(page), { inSight || it in made }, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
                                 }
                             }
                         }
@@ -831,12 +798,12 @@ internal fun HomeGrid(
                 }
             }
         }
-        dev.omalauncher.eta.EtaTaskSlot {
+        if (LocalEtaEntries.current.hasEntryPoint()) dev.omalauncher.eta.EtaTaskSlot {
             if (!locked && selected == null && !arrange.holding && arrange.folder == null &&
                 !pager.isScrollInProgress && !LocalHomeCovered.current()) {
                 val shown = pagesAt(pager.currentPage, slots)
-                val page = shown.first()
-                if (page !in windowPages && !latestFull(page)) {
+                val page = shown.firstOrNull() ?: return@EtaTaskSlot
+                if (!full(page)) {
                     val g = gridFor(shown, grid to wide)
                     EtaGridCapsule(
                         IntRect(g.pad.left, g.pad.top, g.width - g.pad.right, g.height - g.pad.bottom),

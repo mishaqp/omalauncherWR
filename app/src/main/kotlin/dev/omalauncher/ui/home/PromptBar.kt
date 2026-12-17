@@ -173,9 +173,7 @@ internal fun PromptBar(
     fun submit(explicit: Boolean = false) {
         val target = drawer()
         if (!explicit && target?.keyboardCanSubmit(text) != true) return
-        val submitted = runtime.androidApps.openAnimation.integration.fromPanel(dev.omalauncher.apps.IconSource.DRAWER) {
-            target?.submit(text) == true
-        }
+        val submitted = target?.submit(text) == true
         if (submitted) state.query = "" else if (explicit) send(text)
     }
 

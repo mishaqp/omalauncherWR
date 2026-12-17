@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Nuovo comando</string>
     <string name="eta_personal_local">Locale</string>
     <string name="eta_personal_command">Comando</string>
-    <string name="eta_personal_examples">Offline puoi usare development, battery, oml, hyprland o un elenco di azioni JSON.</string>
+    <string name="eta_personal_examples">Offline puoi usare development, battery, oml, owl app o un elenco di azioni JSON.</string>
     <string name="eta_personal_run">Esegui in locale</string>
     <string name="eta_personal_pin">Aggiungi alla schermata Home</string>
     <string name="eta_personal_unpin">Rimuovi dalla schermata Home</string>
     <string name="eta_personal_no_page">Prima crea una pagina OML.</string>
     <string name="eta_personal_remove">Eliminare «%1$s» e la relativa scorciatoia?</string>
+    <string name="eta_personal_name">Nome</string>
 </resources>

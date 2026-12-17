@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">giao diện cửa sổ</string>
-    <string name="hypr_accent">màu tiêu điểm</string>
-    <string name="hypr_inactive">viền không hoạt động</string>
-    <string name="hypr_gap">khoảng cách</string>
-    <string name="hypr_opacity">độ mờ đục</string>
-    <string name="hypr_radius">bán kính góc</string>
-</resources>

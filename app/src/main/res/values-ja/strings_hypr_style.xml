@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">ウィンドウの外観</string>
-    <string name="hypr_accent">フォーカス色</string>
-    <string name="hypr_inactive">非アクティブ枠</string>
-    <string name="hypr_gap">間隔</string>
-    <string name="hypr_opacity">不透明度</string>
-    <string name="hypr_radius">角の丸み</string>
-</resources>

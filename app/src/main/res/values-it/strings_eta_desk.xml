@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">Riporta al sistema</string>
-    <string name="eta_desk_save">Salva preimpostazione</string>
-    <string name="eta_desk_zoom">Ingrandisci o ripristina</string>
-    <string name="eta_desk_split">Dividi spazio</string>
     <string name="eta_desk_value">Contenuto</string>
-    <string name="eta_desk_window">ID finestra</string>
-    <string name="eta_desk_destination">Pagina di destinazione</string>
-    <string name="eta_desk_target">ID finestra di destinazione</string>
-    <string name="eta_desk_divider">Divisore</string>
-    <string name="eta_desk_ratio">Proporzione</string>
-    <string name="eta_desk_side">Lato</string>
     <string name="eta_desk_width">Larghezza</string>
     <string name="eta_desk_kind">Tipo</string>
-    <string name="eta_desk_preset">Preimpostazione</string>
     <string name="eta_desk_new">Nuova pagina</string>
+    <string name="eta_desk_web">Pagina web</string>
+    <string name="eta_desk_name">Nome</string>
+    <string name="eta_desk_height">altezza</string>
+    <string name="eta_desk_shortcut">Scorciatoia</string>
+    <string name="eta_desk_profile">Profilo</string>
 </resources>

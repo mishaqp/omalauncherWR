@@ -79,39 +79,22 @@ class WidgetInstanceFrameTest {
         errors: MutableList<String>,
     ) = WidgetInstance(Compiler.compile(src), Nothing(), { errors += it })
 
-    @Test fun activeWindowKeepsItsOwnTileMeasurementsUntilItUnmounts() {
+    @Test fun owlKeepsItsMeasuredSizeWhenCellsAndScreenChange() {
         val w = widget("""widget {
             meta { owl: 21 }
             Text { text: "ok" }
         }""", mutableListOf())
-        val first = Any()
-        val second = Any()
-        w.mountTile(first)
-        w.setTile(2, 3, 340.0, 176.0, first)
-        w.setTile(3, 2, 348.0, 195.0)
-        assertEquals(Num(340.0), w.tile("tileWidth"))
-        assertEquals(Num(3.0), w.tile("rows"))
-        w.mountTile(second)
-        w.unmountTile(first)
-        w.setTile(null, null, 189.0, 252.0, second)
-        w.setTile(null, null, 120.0, 300.0, first)
-        w.setTile(null, null, 348.0, 195.0)
+        w.setTile(2, 3, 340.0, 176.0)
+        w.setTile(null, null, 189.0, 252.0)
         assertEquals(Num(189.0), w.tile("tileWidth"))
         assertEquals(Num(252.0), w.tile("tileHeight"))
-        w.setScreen(189.0, 252.0, second)
-        w.setScreenRadius(6.0, second)
-        w.setScreen(360.0, 640.0)
-        w.setScreenRadius(20.0)
-        assertEquals(Num(189.0), w.tile("screenWidth"))
-        assertEquals(Num(252.0), w.tile("screenHeight"))
-        assertEquals(6.0, w.screenRadiusDp, 0.0)
-        w.unmountTile(second)
+        assertEquals(Num(3.0), w.tile("rows"))
         w.setScreen(360.0, 640.0)
         w.setScreenRadius(20.0)
         assertEquals(Num(640.0), w.tile("screenHeight"))
         assertEquals(20.0, w.screenRadiusDp, 0.0)
-        w.setTile(3, 2, 348.0, 195.0)
-        assertEquals(Num(348.0), w.tile("tileWidth"))
+        w.setTile(3, 2, null, null)
+        assertEquals(Num(189.0), w.tile("tileWidth"))
         assertEquals(Num(2.0), w.tile("rows"))
     }
 

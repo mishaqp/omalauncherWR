@@ -18,7 +18,6 @@
     <string name="eta_ws_canceled">Anulowano. Nie wprowadzono zmian.</string>
     <string name="eta_ws_applying">Wprowadzanie zmian…</string>
     <string name="eta_ws_applied">Wprowadzono zmiany</string>
-    <string name="eta_ws_sent">Żądanie wysłano do systemu Android lub Linux. Sprawdź okno.</string>
     <string name="eta_ws_stale">Nie udało się potwierdzić zmian. Przed kolejną próbą sprawdź bieżący układ.</string>
     <string name="eta_ws_reverted">Przywrócono układ</string>
     <string name="eta_ws_review">Sprawdź zmiany</string>
@@ -32,9 +31,6 @@
     <string name="eta_ws_undo">Przywróć układ</string>
     <string name="eta_ws_open">Otwórz</string>
     <string name="eta_ws_dismiss">Zamknij</string>
-    <string name="eta_ws_external">To działanie wpływa na uruchomioną aplikację. Nie można cofnąć zmiany układu.</string>
     <string name="eta_ws_summary">Ikony %1$d · Foldery %2$d · Widżety %3$d</string>
     <string name="eta_ws_save">Zapisz jako polecenie</string>
-    <string name="eta_ws_windows">Okna</string>
-    <string name="eta_ws_dock">Dok</string>
 </resources>

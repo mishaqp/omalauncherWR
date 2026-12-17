@@ -4,4 +4,7 @@
     <string name="eta_start_project">استكشاف المشروع</string>
     <string name="eta_start_project_prompt">راجع بنية المشروع الحالي واشرح من أين أبدأ. لا تعدّل الملفات.</string>
     <string name="eta_start_widget">أنشئ أداة OWL مصغّرة</string>
+    <string name="eta_start_terminal">فتح الطرفية</string>
+    <string name="eta_start_show">إظهار</string>
+    <string name="eta_start_hide">إخفاء</string>
 </resources>

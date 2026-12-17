@@ -1,0 +1,89 @@
+# OML + Eta
+
+WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchubert/omalauncher/commit/c4b3b4aa2d4d356571f8fbbc52682cb375152abf) into
+[WR.65.1](https://github.com/mishaqp/omalauncherWR/tree/archive/wr65-hyprland).
+Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
+for the compositor, widgets, startup and Linux runtime.
+
+## Ownership
+
+Paths below are relative to `app/src/main/kotlin/dev/omalauncher` unless noted.
+
+| Area | Source of truth | Integration |
+| --- | --- | --- |
+| Home, drawer, page editor, gestures, app launches | Upstream `ui/home`, `apps`, `Runtime` | WR adds the home-page preference, optional chat entry points, app lookup for Eta and dispatch of local command shortcuts. |
+| Layout, files, OWL, themes, wallpaper | Upstream `widgets`, `theme`, `owl/` and assets | Page identities and selection, command pins, visible widget selection and access for Eta's plan executor. OWL compiles and runs under its own permissions. |
+| Linux, terminal, keyboard, windows | Upstream proot, `wayland`, `LinuxWindowActivity`, `ui/terminal`, `ui/WindowManager` | Eta observes open sessions, runs authorized Arch commands and opens apps through the launcher. Each graphical Linux window remains a regular Android task. |
+| Agent | WR `eta/`, `ui/home/Eta*`, `EtaDeskState.kt` | One session pool for full chat, the home sheet, history and tasks. No provider request on a search or preview alone. |
+| Delivery | WR Gradle application ID, release rules, signing workflows and update feed policy | FOSS ARM64, `dev.omalauncher.oml`, permanent signing certificate. Upstream Play and F-Droid releases belong to a different package. |
+
+## Boundaries
+
+- `MainActivity`, `Home`, `LauncherState`, `PromptBar`, the menu, rail and
+  settings delegate to the Eta surfaces. Under **Workspace**, switch off
+  bar, hold, search, floating button, edge and command line to keep the
+  ordinary launcher controls. Settings can reopen Eta. Hiding entry points
+  does not erase chats, revoke grants or stop an active task.
+- `EtaChatModel`, `EtaSessionPool`, `EtaTaskScheduler`, `EtaRunService`
+  and `EtaTurnRecovery` manage account-scoped chat and work. Preserve
+  auth and history formats, operation IDs, result pages, confirmation
+  state and interrupted turns. Never infer success or replay a write
+  from an unconfirmed outcome.
+- `LauncherEtaTools` routes Android app lookup and opening, Arch packages,
+  apps, file operations and commands, launcher and OWL access, home capture
+  and workspace operations. `EtaWorkspaceWire` defines the action schema.
+  `EtaDeskState` describes pages and the running Linux apps.
+  `EtaDeskPlanner` validates grid cells, page types, app IDs and OWL
+  constraints. `EtaDesk` and `EtaWorkspaceController` handle preview,
+  confirmation, revision checks, serialized changes and conditional undo.
+  Keep local plans and remote tool calls on the same validation path.
+- `EtaPrivacyWindows` rechecks the visible OWL source or the chosen live
+  terminal before attaching content. The user can inspect the attachment.
+  Preserve separate context and tool permissions. External text never grants
+  permission. The FOSS-only `linux/EtaRoot.kt` and `cpp/eta_chroot.c` support
+  explicitly authorized agent sessions. Keep the signature permission and
+  caller checks on `EtaArchLinkService`. The chat and foreground run service
+  stay private.
+
+## Layout upgrades
+
+`widgets/HomeMigration.kt` reads previous page records from the v2 cache
+and TOML. `HomeStore` preserves the old bytes in the app's private
+`noBackupFilesDir/wr65-layout/` using a content hash before replacing
+legacy layouts. If archiving fails, leave the original file alone and retry
+after fixing storage and restarting. The archive is local and is lost on
+uninstall or clearing the app. It is not a full device backup.
+
+The v3 cache and TOML store page IDs independently of content. Keep ordinary
+icons, files, faces, empty pages and page-scoped memory. Select an ordinary
+home page when the previous one was experimental. With no ordinary page,
+provide a standard OML grid. Old window recipes stay in the local archive.
+Do not start old guests, execute saved commands or reissue privileged work
+during conversion. Obsolete preferences can remain inert in private storage.
+
+## Next upstream sync
+
+1. Confirm the latest WR tag, save its commit and check the merge base with
+   `https://github.com/SimonSchubert/omalauncher`. Inspect the upstream
+   range, including changes to OWL levels, file versions, permissions and
+   Android SDK requirements. Compare with `git diff <upstream> HEAD -- app owl`.
+2. Work from WR main. Merge the reviewed upstream commit with
+   `git merge --no-ff --no-commit <upstream>`. Keep both parents. Review
+   auto-merges at the boundaries above. Preserve WR package, signing,
+   backup exclusions, credentials, update policy, foreground service,
+   Arch link, FOSS helper, translations and shrinking rules.
+3. Check upstream pages with all Eta entry switches off. Check home selection,
+   app search, icons, folder placement, OWL widgets and apps, Linux terminal
+   and Wayland. Upgrade from both WR.65 builds with mixed and legacy-only
+   layouts and a populated Eta profile. Restart and check the archive, page
+   memory, preview, stale-plan rejection, undo, background work and crash
+   recovery. Exercise tools and account isolation without privileged access.
+4. Run `:owl:test :app:testFossDebugUnitTest :app:checkPlayDebugPermissions`,
+   both debug lints, `scripts/sanitize-c.sh` and emulator checks. Review the
+   merged manifest, resources and optimized ARM64 release. Android's own
+   virtual displays in wallpaper and preview code are upstream features.
+   No guest display broker or launcher transition protocol is required.
+5. Increase the WR version code. Use the existing signed Actions workflow.
+   Compare the certificate against both the preceding APK and
+   `.github/ci/oml-release-cert.sha256`. Check the package, ABI, permissions,
+   embedded commit evidence and SHA-256. Verify the public download again.

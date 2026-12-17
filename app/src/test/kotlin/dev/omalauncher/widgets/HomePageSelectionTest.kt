@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HomePageSelectionTest {
-    @Test fun followsOwlFacesAndBothKindsOfDesktopWhenRenumbered() {
+    @Test fun followsOwlFacesAndTilePagesWhenRenumbered() {
         val reordered = listOf(0, -1, 2, 1)
         assertEquals(-1, arrangedHome(reordered, 2, 0))
         assertEquals(0, arrangedHome(reordered, 2, -1))

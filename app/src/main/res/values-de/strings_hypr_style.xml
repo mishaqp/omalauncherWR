@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_appearance">fenstergestaltung</string>
-    <string name="hypr_accent">fokusfarbe</string>
-    <string name="hypr_inactive">inaktiver rahmen</string>
-    <string name="hypr_gap">abstände</string>
-    <string name="hypr_opacity">deckkraft</string>
-    <string name="hypr_radius">eckradius</string>
-</resources>

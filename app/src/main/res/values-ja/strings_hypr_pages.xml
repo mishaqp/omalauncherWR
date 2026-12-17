@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ Hyprland ページを追加</string>
-    <string name="hypr_page_oml">標準の OML</string>
-    <string name="hypr_remove_info">ウィンドウの配置が削除され、ターミナルのセッションが終了します。以前の OML のコンテンツがあれば再表示されます。</string>
-</resources>

@@ -78,6 +78,19 @@ class EtaPersonalTest {
         assertEquals("", library.context("", "/p"))
     }
 
+    @Test fun migratedPageIdsKeepTheirExistingOwnerNotesWithoutBindingOtherPages() {
+        val page = "bc4b39fb-97b8-4908-9067-3f9f15532ddc"
+        val before = "main/$page"
+        library.update(EtaNoteScope.Workspace, before, "/project", "", "Workspace note")
+        val key = etaDesktopNoteKey("main", page, null)
+        assertEquals(before, key)
+        assertEquals("Workspace note", library.read(EtaNoteScope.Workspace, key, "/project"))
+        assertEquals("", library.read(EtaNoteScope.Workspace, etaDesktopNoteKey("cover", page, null), "/project"))
+        assertEquals("", etaDesktopNoteKey("main", null, null))
+        assertEquals("main/face.owl", etaDesktopNoteKey("main", null, "face.owl"))
+        assertEquals(before, etaDesktopNoteKey("main", page, "other.owl"))
+    }
+
     @Test fun savedSequencesRemainInOrderUntilExplicitlyRunOrDeleted() {
         val command = EtaSavedCommand(title = "План", body = """[{"op":"create","kind":"oml"},{"op":"pin","page":0}]""", local = true)
         val draft = EtaSavedCommand(title = "Chat", body = "Review", favorite = true)

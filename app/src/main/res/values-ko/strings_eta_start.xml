@@ -4,4 +4,7 @@
     <string name="eta_start_project">프로젝트 살펴보기</string>
     <string name="eta_start_project_prompt">현재 프로젝트 구조를 살펴보고 어디서 시작해야 할지 설명해 줘. 파일은 수정하지 마.</string>
     <string name="eta_start_widget">OWL 위젯을 만들어 줘</string>
+    <string name="eta_start_terminal">터미널 열기</string>
+    <string name="eta_start_show">표시</string>
+    <string name="eta_start_hide">숨기기</string>
 </resources>

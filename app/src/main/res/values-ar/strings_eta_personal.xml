@@ -14,10 +14,11 @@
     <string name="eta_personal_new">أمر جديد</string>
     <string name="eta_personal_local">محلي</string>
     <string name="eta_personal_command">أمر</string>
-    <string name="eta_personal_examples">يمكنك استخدام development أو battery أو oml أو hyprland أو قائمة إجراءات JSON بلا اتصال.</string>
+    <string name="eta_personal_examples">يمكنك استخدام development أو battery أو oml أو owl app أو قائمة إجراءات JSON بلا اتصال.</string>
     <string name="eta_personal_run">تشغيل محلي</string>
     <string name="eta_personal_pin">إضافة إلى الشاشة الرئيسية</string>
     <string name="eta_personal_unpin">إزالة من الشاشة الرئيسية</string>
     <string name="eta_personal_no_page">أنشئ صفحة OML أولًا.</string>
     <string name="eta_personal_remove">هل تريد حذف %1$s واختصاره؟</string>
+    <string name="eta_personal_name">الاسم</string>
 </resources>

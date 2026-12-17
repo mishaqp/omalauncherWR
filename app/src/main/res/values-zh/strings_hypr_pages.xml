@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ 添加 Hyprland 页面</string>
-    <string name="hypr_page_oml">原版 OML</string>
-    <string name="hypr_remove_info">将删除窗口布局并结束终端会话。如果之前有 OML 内容，则会重新显示。</string>
-</resources>

@@ -51,16 +51,19 @@ import dev.omalauncher.eta.*
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.widgets.HyprLayout
-import dev.omalauncher.widgets.HyprWindow
-import dev.omalauncher.widgets.TileContent
 
 @Composable
 internal fun etaAppDraft(app: AndroidApp) =
     stringResource(R.string.eta_surface_app, app.component.flattenToShortString())
 
 @Composable
-internal fun EtaAppMenu(apps: AndroidAppCatalog, state: LauncherState, inst: WidgetInstance, dismiss: () -> Unit) {
+internal fun etaPanelAction(apps: AndroidAppCatalog, state: LauncherState): (@Composable (WidgetInstance, () -> Unit) -> Unit)? {
+    if (!LocalEtaEntries.current.hasEntryPoint()) return null
+    return { inst, dismiss -> EtaAppMenu(apps, state, inst, dismiss) }
+}
+
+@Composable
+private fun EtaAppMenu(apps: AndroidAppCatalog, state: LauncherState, inst: WidgetInstance, dismiss: () -> Unit) {
     val index = remember(inst) {
         val globals = inst.program.globals
         if (globals.none { it is Global.State && it.name == "menuShortcuts" && !it.secret }) -1
@@ -119,32 +122,18 @@ internal fun Modifier.etaHiddenInCaptures() = graphicsLayer {
     alpha = if (EtaPrivacyWindows.capturing) 0f else 1f
 }
 
-internal fun HyprLayout.hasEtaPanel(side: Boolean, guest: (HyprWindow) -> Boolean): Boolean {
-    if (!enabled) return false
-    if (side && zoom == null) return true
-    return order.any { slot ->
-        slot !in hidden && (zoom == null || zoom == slot) && spec(slot).content == TileContent.Agent && !guest(slot)
-    }
-}
-
 @Composable
 internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
     val entries = LocalEtaEntries.current
     val buttons = EtaEntry.Floating in entries || EtaEntry.Edge in entries
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = state.etaPanelOpen
-    if (!buttons && !transition.targetState && !transition.currentState && transition.isIdle &&
-        !etaWorkspacePending(EtaTasks.current ?: return)) return
+    if (!buttons && !transition.targetState && !transition.currentState && transition.isIdle) return
     val available by remember(runtime, state) { derivedStateOf {
         state.drawerClosed && !state.homeCovered && state.pulled == null && !state.homeMenuOpen &&
             state.editing == null && runtime.widgets.openScreen == null && !state.homeMoving() && !runtime.terminals.locked
     } }
-    val desk = runtime.widgets.hyprLayout(state.currentPage)
-    val embedded = desk != null && desk.hasEtaPanel(EtaEntry.Side in entries) { slot ->
-        runtime.androidWindows.tile(desk.id, slot) != null ||
-            runtime.wm.tile?.let { it.pageId == desk.id && it.kind == slot } == true
-    }
-    if (buttons && available && !embedded) {
+    if (buttons && available) {
         val label = stringResource(R.string.eta_surface_ask)
         Box(Modifier.fillMaxSize().etaHiddenInCaptures().windowInsetsPadding(WindowInsets.safeGestures.union(WindowInsets.safeDrawing))) {
             if (EtaEntry.Floating in entries) EtaLauncherColors {
@@ -219,13 +208,13 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
                         }, contentAlignment = Alignment.Center) {
                             Box(Modifier.size(32.dp, 4.dp).background(etaUi.secondary.copy(alpha = .50f), CircleShape))
                         }
-                        EtaPanelBody(runtime, state, model, active = state.etaPanelOpen, sheet = true)
+                        EtaPanelBody(runtime, state, model, active = state.etaPanelOpen)
                     }
                 }
             }
         }
     }
-    if (state.etaPanelOpen || available && embedded) {
+    if (state.etaPanelOpen) {
         val model = EtaTasks.current ?: return
         if (!etaWorkspacePending(model)) return
         var resumed by remember { mutableStateOf(false) }

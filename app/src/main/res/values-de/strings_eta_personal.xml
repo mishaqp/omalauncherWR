@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Neuer Befehl</string>
     <string name="eta_personal_local">Lokal</string>
     <string name="eta_personal_command">Befehl</string>
-    <string name="eta_personal_examples">Offline funktionieren development, battery, oml, hyprland und Aktionslisten im JSON-Format.</string>
+    <string name="eta_personal_examples">Offline funktionieren development, battery, oml, owl app und Aktionslisten im JSON-Format.</string>
     <string name="eta_personal_run">Lokal ausführen</string>
     <string name="eta_personal_pin">Zum Startbildschirm hinzufügen</string>
     <string name="eta_personal_unpin">Vom Startbildschirm entfernen</string>
     <string name="eta_personal_no_page">Zuerst eine OML-Seite erstellen.</string>
     <string name="eta_personal_remove">„%1$s“ und die Verknüpfung löschen?</string>
+    <string name="eta_personal_name">Name</string>
 </resources>

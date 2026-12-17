@@ -4,4 +4,7 @@
     <string name="eta_start_project">Projekt erkunden</string>
     <string name="eta_start_project_prompt">Sieh dir die Struktur des aktuellen Projekts an und erkläre, wo ich anfangen soll. Ändere keine Dateien.</string>
     <string name="eta_start_widget">Erstelle ein OWL-Widget</string>
+    <string name="eta_start_terminal">Terminal öffnen</string>
+    <string name="eta_start_show">Anzeigen</string>
+    <string name="eta_start_hide">Ausblenden</string>
 </resources>

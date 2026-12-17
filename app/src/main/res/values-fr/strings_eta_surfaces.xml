@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Bouton flottant</string>
     <string name="eta_surface_edge">Glisser vers l’intérieur depuis la poignée droite</string>
     <string name="eta_surface_quick">Ligne de commande au-dessus de la barre du lanceur</string>
-    <string name="eta_surface_side">Volet latéral Hyprland épinglé</string>
     <string name="eta_surface_mono">Volets monochromes</string>
     <string name="eta_surface_detail">La recherche reste locale. « Demander à Eta » copie la requête dans un brouillon à vérifier avant l’envoi.</string>
     <string name="eta_surface_ask">Demander à Eta</string>

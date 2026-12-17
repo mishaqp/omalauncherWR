@@ -14,10 +14,11 @@
     <string name="eta_personal_new">新規コマンド</string>
     <string name="eta_personal_local">ローカル</string>
     <string name="eta_personal_command">コマンド</string>
-    <string name="eta_personal_examples">オフラインでは development、battery、oml、hyprland または JSON 形式の操作リストを使えます。</string>
+    <string name="eta_personal_examples">オフラインでは development、battery、oml、owl app または JSON 形式の操作リストを使えます。</string>
     <string name="eta_personal_run">ローカルで実行</string>
     <string name="eta_personal_pin">ホームに追加</string>
     <string name="eta_personal_unpin">ホームから削除</string>
     <string name="eta_personal_no_page">先に OML ページを作成してください。</string>
     <string name="eta_personal_remove">「%1$s」とそのショートカットを削除しますか？</string>
+    <string name="eta_personal_name">名前</string>
 </resources>

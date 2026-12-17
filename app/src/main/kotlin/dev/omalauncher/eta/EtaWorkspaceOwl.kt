@@ -1,10 +1,12 @@
 package dev.omalauncher.eta
 
+import android.content.Context
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.File
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.util.UUID
@@ -67,31 +69,101 @@ internal fun etaCompileWorkspaceOwl(source: String): Program {
     return program
 }
 
-internal class EtaWorkspaceFile(val source: String, val kind: OwlKind, val preview: EtaWidgetPreview) {
-    val name = "eta-${UUID.randomUUID()}.owl"
+internal fun etaDevelopmentUrl(value: String): String {
+    val raw = value.trim()
+    require(raw.isNotEmpty() && raw.length <= 2048 && value.none { it.isISOControl() || it in "\$\"\\{}" })
+    require("://" !in raw || raw.startsWith("https://", true))
+    val text = if (raw.startsWith("https://", true)) "https://" + raw.substring(8) else "https://$raw"
+    val uri = runCatching { URI(text).parseServerAuthority() }.getOrNull()
+    require(uri != null && !uri.host.isNullOrBlank() && uri.userInfo == null && (uri.port == -1 || uri.port in 1..65535))
+    return uri.toASCIIString().also { require(it.length <= 2048) }
+}
+
+internal fun etaDevelopmentBrowser(url: String): String {
+    val address = etaDevelopmentUrl(url)
+    val host = URI(address).host
+    return """
+        widget "Eta · Web" {
+          meta { owl: 18 }
+          size: 4x3
+          minSize: 2x2
+          state opened = false
+          Column {
+            if opened {
+              Browser { url: "$address"; weight: 1 }
+            } else {
+              Button { text: "$host"; onTap: opened = true }
+            }
+          }
+        }
+    """.trimIndent()
+}
+
+internal class EtaWorkspaceFile private constructor(
+    val source: String,
+    val kind: OwlKind,
+    val preview: EtaWidgetPreview,
+    private val extras: List<Entry>,
+) {
+    constructor(source: String, kind: OwlKind, preview: EtaWidgetPreview) : this(source, kind, preview, emptyList())
+
+    private class Entry(val source: String, val draft: EtaDeskDraft?, val sha: String = sha256Hex(source.toByteArray())) {
+        val name = "eta-${UUID.randomUUID()}.owl"
+
+        fun publish(root: File) {
+            val dir = root.toPath()
+            val stage = Files.createTempFile(dir, ".eta-", ".tmp")
+            try {
+                stage.toFile().outputStream().use { it.write(source.toByteArray()); it.fd.sync() }
+                Files.move(stage, dir.resolve(name))
+            } finally {
+                Files.deleteIfExists(stage)
+            }
+        }
+
+        fun unchanged(root: File): Boolean = EtaOwlFiles(root, name).read(name).sha == sha
+    }
+
+    private val entries = listOf(Entry(source, preview.workspaceDraft, preview.sha)) + extras
+    val name get() = entries.first().name
+    val names get() = entries.map { it.name }
+    val drafts get() = entries.associate { it.name to requireNotNull(it.draft) }
+    val code get() = entries.joinToString("\n\n") { it.source }
 
     fun publish(root: File) {
-        val dir = root.toPath()
-        require(Files.isDirectory(dir, NOFOLLOW_LINKS))
-        val bytes = source.toByteArray()
-        require(sha256Hex(bytes) == preview.sha && etaCompileWorkspaceOwl(source).kind == kind)
-        val stage = Files.createTempFile(dir, ".eta-", ".tmp")
-        try {
-            stage.toFile().outputStream().use { it.write(bytes); it.fd.sync() }
-            synchronized(EtaOwlFiles.publishLock) {
-                Files.move(stage, dir.resolve(name))
+        require(Files.isDirectory(root.toPath(), NOFOLLOW_LINKS))
+        require(sha256Hex(source.toByteArray()) == preview.sha && etaCompileWorkspaceOwl(source).kind == kind)
+        synchronized(EtaOwlFiles.publishLock) {
+            val written = mutableListOf<Entry>()
+            try {
+                for (entry in entries) {
+                    entry.publish(root)
+                    written += entry
+                }
+            } catch (failure: Exception) {
+                for (entry in written) runCatching {
+                    if (entry.unchanged(root)) Files.delete(root.toPath().resolve(entry.name))
+                }
+                throw failure
             }
-        } finally {
-            Files.deleteIfExists(stage)
         }
     }
 
     fun unchanged(root: File): Boolean = synchronized(EtaOwlFiles.publishLock) {
-        EtaOwlFiles(root, name).read(name).sha == preview.sha
+        entries.all { it.unchanged(root) }
     }
 
     fun remove(root: File) = synchronized(EtaOwlFiles.publishLock) {
         require(unchanged(root)) { "OWL changed since installation." }
-        Files.delete(root.toPath().resolve(name))
+        for (entry in entries) Files.delete(root.toPath().resolve(entry.name))
+    }
+
+    companion object {
+        fun development(context: Context, url: String, monitor: EtaWidgetPreview): EtaWorkspaceFile {
+            val terminal = context.assets.open("widgets/45-terminal.owl").bufferedReader().use { it.readText() }
+            val sources = listOf(terminal, etaDevelopmentBrowser(url))
+            val extras = sources.map { Entry(it, EtaDeskDraft(Compiler.compile(it))) }
+            return EtaWorkspaceFile(ETA_MONITOR, OwlKind.Widget, monitor, extras)
+        }
     }
 }

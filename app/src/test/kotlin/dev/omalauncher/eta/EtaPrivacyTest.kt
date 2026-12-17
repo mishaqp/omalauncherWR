@@ -1,6 +1,10 @@
 package dev.omalauncher.eta
 
-import dev.omalauncher.widgets.TileContent
+import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.Shortcut
+import dev.omalauncher.widgets.WidgetItem
+import dev.omalauncher.widgets.WidgetSpec
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -73,15 +77,35 @@ class EtaPrivacyTest {
 
     @Test fun delegatedLauncherOperationsRespectSourceGrants() {
         val restricted = EtaPrivacyPolicy(EtaPrivacyProfile.Custom, setOf("android_open_app", "owl_write"))
-        fun plan(vararg operations: String) = JSONArray(operations.map { JSONObject().put("op", it).put("slot", 0) })
-        assertFalse(restricted.workspaceAllowed(plan("add", " owl ")) { _, _ -> null })
-        assertFalse(restricted.workspaceAllowed(plan("battery")) { _, _ -> null })
-        assertFalse(restricted.workspaceAllowed(plan("open")) { _, _ -> TileContent.Android })
-        assertFalse(restricted.workspaceAllowed(plan("open")) { _, _ -> null })
-        assertTrue(restricted.workspaceAllowed(plan("open")) { _, _ -> TileContent.Linux })
-        assertTrue(restricted.workspaceAllowed(plan("move")) { _, _ -> null })
+        fun plan(vararg operations: String) = JSONArray(operations.map { JSONObject().put("op", it) })
+        assertFalse(restricted.workspaceAllowed(plan("create", " owl ")))
+        assertFalse(restricted.workspaceAllowed(plan("battery")))
+        assertFalse(restricted.workspaceAllowed(plan("development")))
+        assertTrue(restricted.workspaceAllowed(plan("create", "pin", "folder")))
         val readOnly = restricted.copy(disabled = setOf("workspace_change"))
-        assertFalse(readOnly.workspaceAllowed(plan("move")) { _, _ -> null })
+        assertFalse(readOnly.workspaceAllowed(plan("pin")))
+        for (obsolete in listOf("add", "open", "return", "split", "move", "swap", "float", "style")) {
+            assertFalse(ordinary.workspaceAllowed(plan("create", obsolete)))
+        }
+        fun create(kind: String) = JSONArray().put(JSONObject().put("op", "create").put("kind", kind))
+        assertTrue(restricted.workspaceAllowed(create("oml")))
+        assertFalse(ordinary.workspaceAllowed(create("retired")))
+        assertFalse(ordinary.workspaceAllowed(JSONArray()))
+        assertFalse(ordinary.workspaceAllowed(JSONArray().put(7)))
+        assertTrue(ordinary.workspaceAllowed(plan("development")))
+    }
+
+    @Test fun widgetContextRequiresTheExactVisibleOmlSource() {
+        fun tile(stamp: Long = 1, page: Int = 1) = WidgetItem(WidgetSpec(File("clock.owl"), "Clock", page, 0, null, stamp = stamp))
+        val selected = EtaWidgetSource(Screen.MAIN, tile())
+        assertTrue(selected.matches(Screen.MAIN, 1, listOf(tile())))
+        assertFalse(selected.matches(Screen.COVER, 1, listOf(tile())))
+        assertFalse(selected.matches(Screen.MAIN, 2, listOf(tile())))
+        assertFalse(selected.matches(Screen.MAIN, 1, listOf(tile(page = 2))))
+        assertFalse(selected.matches(Screen.MAIN, 1, listOf(tile(stamp = 2))))
+        assertFalse(selected.matches(Screen.MAIN, 1, listOf(tile(), tile())))
+        assertFalse(selected.matches(Screen.MAIN, 1, listOf(Shortcut("clock.owl", 1, "Clock"))))
+        assertFalse(selected.matches(Screen.MAIN, 1, emptyList()))
     }
 
     @Test fun terminalSelectionIsBoundedAndRedactedBeforeReview() {

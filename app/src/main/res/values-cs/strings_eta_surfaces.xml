@@ -6,7 +6,6 @@
     <string name="eta_surface_button">Plovoucí tlačítko</string>
     <string name="eta_surface_edge">Potažení za pravé madlo dovnitř</string>
     <string name="eta_surface_quick">Příkazový řádek nad lištou spouštěče</string>
-    <string name="eta_surface_side">Připnutý postranní panel Hyprland</string>
     <string name="eta_surface_mono">Jednobarevné panely</string>
     <string name="eta_surface_detail">Vyhledávání zůstává v zařízení. Volba Zeptat se Eta zkopíruje dotaz do konceptu. Před odesláním ho zkontrolujte.</string>
     <string name="eta_surface_ask">Zeptat se Eta</string>

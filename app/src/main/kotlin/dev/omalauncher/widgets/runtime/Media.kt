@@ -22,7 +22,6 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import androidx.core.graphics.scale
 import dev.omalauncher.apps.AppLabels
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -194,11 +193,7 @@ class Media(
         )
     }
 
-    fun updates(): Flow<Value> = changes(progress = true)
-        .map { withContext(worker) { value() } }
-        .distinctUntilChanged()
-
-    private fun changes(progress: Boolean): Flow<Unit> =
+    fun updates(): Flow<Value> =
         callbackFlow {
             var current: MediaController? = null
             val callback =
@@ -250,10 +245,8 @@ class Media(
                             trySend(Unit)
                         }
                         // A session may start playing without the active list changing order.
-                        val previous = current?.sessionToken
                         if (listening) rebind(controller())
-                        val tick = if (progress) current?.playbackState?.state == PlaybackState.STATE_PLAYING else previous != current?.sessionToken
-                        if (tick) trySend(Unit)
+                        if (current?.playbackState?.state == PlaybackState.STATE_PLAYING) trySend(Unit)
                     }
                 }
             awaitClose {
@@ -264,54 +257,8 @@ class Media(
         }
             .flowOn(worker)
             .conflate()
-
-    internal fun windowMusic(): Flow<WindowMusic> = changes(progress = false)
-        .map { withContext(worker) { windowSnapshot() } }
-        .distinctUntilChanged()
-
-    private fun windowSnapshot(): WindowMusic {
-        if (!granted) return WindowMusic.Denied
-        val player = controller() ?: return WindowMusic.Idle
-        val metadata = player.metadata
-        fun label(key: String) = metadata?.getString(key)?.takeIf { it.isNotBlank() }?.take(512)
-        val title = label(MediaMetadata.METADATA_KEY_TITLE) ?: label(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-        val artist = label(MediaMetadata.METADATA_KEY_ARTIST) ?: label(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-            ?: label(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-        val cover = runCatching {
-            val art = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            if (art == null || art.isRecycled) return@runCatching null
-            val ratio = 640f / maxOf(art.width, art.height)
-            val small = if (ratio >= 1f) art else art.scale(
-                (art.width * ratio).toInt().coerceAtLeast(1), (art.height * ratio).toInt().coerceAtLeast(1), true,
-            )
-            if (small.config == Bitmap.Config.HARDWARE) small.copy(Bitmap.Config.ARGB_8888, false) else small
-        }.getOrNull()
-        return WindowMusic.Track(
-            player.sessionToken, metadata?.trackIdentity(), title ?: labels[player.packageName], artist, cover,
-            player.playbackState?.musicPlayback(metadata),
-        )
-    }
-
-    internal suspend fun windowCommand(track: WindowMusic.Track, action: MusicAction, position: Long): Unit =
-        withContext(worker) {
-            runCatching {
-                val player = controller() ?: return@runCatching
-                if (player.sessionToken != track.token) return@runCatching
-                val metadata = player.metadata
-                val playback = player.playbackState?.musicPlayback(metadata) ?: return@runCatching
-                if (!playback.supports(action) || !granted || metadata?.trackIdentity() != track.identity) return@runCatching
-                val controls = player.transportControls
-                when (action) {
-                    MusicAction.Play -> controls.play()
-                    MusicAction.Pause -> controls.pause()
-                    MusicAction.Previous -> controls.skipToPrevious()
-                    MusicAction.Next -> controls.skipToNext()
-                    MusicAction.Seek -> controls.seekTo(position.coerceIn(0L, playback.duration))
-                }
-            }.getOrDefault(Unit)
-        }
+            .map { withContext(worker) { value() } }
+            .distinctUntilChanged()
 
     fun control(
         command: String,
@@ -399,59 +346,4 @@ class Media(
     }
 
     private val labels = AppLabels(context)
-}
-
-internal sealed interface WindowMusic {
-    data object Denied : WindowMusic
-    data object Idle : WindowMusic
-    data class Track(
-        val token: MediaSession.Token,
-        val identity: List<String?>?,
-        val title: String,
-        val artist: String?,
-        val cover: Bitmap?,
-        val playback: MusicPlayback?,
-    ) : WindowMusic
-}
-
-private fun MediaMetadata.trackIdentity() = listOf(
-    getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
-    getString(MediaMetadata.METADATA_KEY_TITLE),
-    getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
-    getString(MediaMetadata.METADATA_KEY_ARTIST),
-)
-
-internal enum class MusicAction { Play, Pause, Previous, Next, Seek }
-
-private fun PlaybackState.musicPlayback(metadata: MediaMetadata?) = MusicPlayback(
-    state, actions, position, lastPositionUpdateTime, playbackSpeed, metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
-)
-
-internal data class MusicPlayback(
-    val state: Int,
-    val actions: Long,
-    val position: Long,
-    val updated: Long,
-    val speed: Float,
-    val duration: Long,
-) {
-    val playing get() = state == PlaybackState.STATE_PLAYING
-
-    fun supports(action: MusicAction): Boolean {
-        if (state == PlaybackState.STATE_ERROR) return false
-        fun allows(mask: Long) = actions and mask != 0L
-        return when (action) {
-            MusicAction.Play -> !playing && allows(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE)
-            MusicAction.Pause -> playing && allows(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
-            MusicAction.Previous -> allows(PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-            MusicAction.Next -> allows(PlaybackState.ACTION_SKIP_TO_NEXT)
-            MusicAction.Seek -> position >= 0 && duration > 0 && allows(PlaybackState.ACTION_SEEK_TO)
-        }
-    }
-
-    fun positionAt(now: Long): Long? {
-        if (position < 0) return null
-        val elapsed = if (playing && updated > 0 && now > updated && speed.isFinite()) (now - updated) * speed.toDouble() else 0.0
-        return (position + elapsed).toLong().coerceIn(0L, duration.takeIf { it > 0 } ?: Long.MAX_VALUE)
-    }
 }

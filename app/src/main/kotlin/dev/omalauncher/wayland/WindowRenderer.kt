@@ -2,7 +2,6 @@ package dev.omalauncher.wayland
 
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
 import android.view.Choreographer
 import android.view.Display
 import androidx.annotation.AnyThread
@@ -132,23 +131,16 @@ class WindowRenderer(
         surface: android.view.Surface,
         w: Int,
         h: Int,
-    ): Boolean {
+    ) {
         lock.withLock {
             if (native != 0L) Native.windowRelease(native)
-            native = 0L
-            native = try {
-                Native.windowCreate(surface, w, h, translucent)
-            } catch (_: RuntimeException) {
-                return false
-            }
-            if (native == 0L) return false
+            native = Native.windowCreate(surface, w, h, translucent)
             width = w
             height = h
             buffers = BufferDamage()
             redrawAll = true
         }
         requestFrame()
-        return true
     }
 
     /** SurfaceHolder requires that no frame uses the surface once this returns. */
@@ -161,34 +153,6 @@ class WindowRenderer(
     fun release() {
         detach()
         thread.quitSafely()
-    }
-
-    internal fun attachTexture(surface: android.view.Surface, w: Int, h: Int, retry: () -> Unit): Boolean? {
-        if (!lock.tryLock()) {
-            val main = Handler(Looper.getMainLooper())
-            return if (handler.postAtFrontOfQueue { main.post(retry) }) null else false
-        }
-        return try {
-            attach(surface, w, h)
-        } finally {
-            lock.unlock()
-        }
-    }
-
-    internal fun releaseTexture(complete: () -> Unit): Boolean {
-        if (lock.tryLock()) {
-            try {
-                release()
-            } finally {
-                lock.unlock()
-            }
-            return false
-        }
-        val main = Handler(Looper.getMainLooper())
-        return handler.postAtFrontOfQueue {
-            release()
-            main.post(complete)
-        }
     }
 
     @AnyThread
@@ -218,7 +182,6 @@ class WindowRenderer(
             scene = layers
         }
         synchronized(server) {
-            if (window.renderer !== this) return
             val time = (nanos / 1_000_000).toInt()
             for (l in scene) l.surface.flushFrames(time)
         }

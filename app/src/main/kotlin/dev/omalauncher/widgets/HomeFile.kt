@@ -29,13 +29,18 @@ data class FacePage(
 
 data class TilePage(
     val tiles: List<Tile>,
-    val hyprland: HyprLayout? = null,
+    val id: String? = null,
 ) : PageEntry
 
 data class HomeLayout(
     val columns: Int,
     val pages: List<PageEntry>,
-)
+) {
+    internal fun pageIds(): Map<Int, String> {
+        val numbers = HomeFile.numbers(pages)
+        return pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.id?.let { numbers[i] to it } }.toMap()
+    }
+}
 
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
 object HomeFile {
@@ -73,6 +78,8 @@ object HomeFile {
         val layout: HomeLayout,
         val screens: Map<Screen, HomeLayout>,
         val problems: List<String>,
+        val retired: Set<String>,
+        val legacy: Boolean,
     )
 
     /**
@@ -107,7 +114,7 @@ object HomeFile {
             when (page) {
                 is FacePage -> linkedMapOf<String, Any>("face" to page.file)
                 is TilePage -> linkedMapOf<String, Any>("tiles" to page.tiles.map(::encodeTile)).apply {
-                    page.hyprland?.let { put("hyprland", it.encode()) }
+                    page.id?.let { put(PAGE_ID, it) }
                 }
             }
         }
@@ -138,19 +145,19 @@ object HomeFile {
     ): Decoded {
         val problems = ArrayList<String>()
         val screens = LinkedHashMap<Screen, HomeLayout>()
-        val desks = HyprPages()
+        val ids = PageIds()
         for (screen in Screen.entries) {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
-            screens[screen] = decodeScreen(table, screen, columnsOf(screen), desks, problems)
+            screens[screen] = decodeScreen(table, screen, columnsOf(screen), ids, problems)
         }
-        return Decoded(screens.getValue(Screen.MAIN), screens, problems)
+        return Decoded(screens.getValue(Screen.MAIN), screens, problems, ids.retired, ids.legacy)
     }
 
     private fun decodeScreen(
         table: Map<String, Any>,
         screen: Screen,
         columns: Int,
-        desks: HyprPages,
+        ids: PageIds,
         problems: MutableList<String>,
     ): HomeLayout {
         val prefix = if (screen == Screen.MAIN) "" else "${screen.key}."
@@ -173,24 +180,20 @@ object HomeFile {
                 problems += "$where: write each page as [[$pageKey]]"
                 return@forEachIndexed
             }
-            for (k in p.keys) if (k != "face" && k != "tiles" && k != "hyprland") problems += "$where: $k isn't a page's; a page has a face or tiles"
+            for (k in p.keys) if (k != "face" && k != "tiles" && k != LEGACY_PAGE && k != PAGE_ID) problems += "$where: $k isn't a page's; a page has a face or tiles"
             val face = p["face"]
             if (face != null) {
                 if (face is String && face.isNotBlank()) pages += FacePage(face) else problems += "$where: face takes a widget file name in quotes"
             }
-            val scene = when (val rawScene = p["hyprland"]) {
-                null -> null
-                is Map<*, *> -> desks.read(rawScene)
-                else -> null.also { problems += "$where: hyprland takes a table" }
-            }
-            val tiles = p["tiles"] ?: if (scene != null) emptyList<Any>() else null
+            val id = ids.read(p)
+            val tiles = p["tiles"] ?: if (id != null) emptyList<Any>() else null
             if (tiles != null) {
                 if (face != null) problems += "$where: a face fills its page; its tiles went on the next"
                 if (tiles !is List<*>) {
                     problems += "$where: tiles takes a list, [ { widget = \"…\" }, … ]"
                 } else {
                     val decoded = tiles.mapIndexedNotNull { j, t -> tile(t, "$where, tile ${j + 1}", problems) }
-                    if (decoded.isNotEmpty() || scene != null) pages += TilePage(decoded, scene)
+                    if (decoded.isNotEmpty() || id != null) pages += TilePage(decoded, id)
                 }
             }
         }

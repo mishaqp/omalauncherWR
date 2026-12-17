@@ -3,12 +3,8 @@ package dev.omalauncher.eta
 import android.app.KeyguardManager
 import android.os.Looper
 import androidx.annotation.MainThread
-import dev.omalauncher.DeskEdit
-import dev.omalauncher.DeskGuest
-import dev.omalauncher.DeskViewport
 import dev.omalauncher.Runtime
 import dev.omalauncher.describe
-import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.widgets.*
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
@@ -18,27 +14,25 @@ import org.json.JSONObject
 internal class EtaDeskPlan internal constructor(
     val before: JSONObject,
     val after: JSONObject,
-    val immediate: Boolean,
-    val reversible: Boolean,
     private val change: (Runtime, Boolean) -> Unit,
 ) {
     private var phase = 0
 
     fun commit(runtime: Runtime, reverse: Boolean) {
-        require(if (reverse) phase == 1 && reversible else phase == 0) { "This workspace operation is no longer available." }
+        require(if (reverse) phase == 1 else phase == 0) { "This workspace operation is no longer available." }
         phase = -1
         change(runtime, reverse)
         phase = if (reverse) 2 else 1
     }
 }
 
-internal const val DESK_PRESETS = "hyprland.presets"
-
 internal class EtaDeskDraft(program: Program) {
     val name = program.name
     val kind = program.kind
     val size = program.size
     val minSize = program.minSize
+    val terminal = program.terminal
+    val browser = program.browser
 }
 
 internal data class DeskWidget(
@@ -49,25 +43,22 @@ internal data class DeskWidget(
     val size: Pair<Int, Int>?,
     val minSize: Pair<Int, Int>,
     val available: Boolean,
+    val terminal: Boolean = false,
+    val browser: Boolean = false,
 )
-
-internal data class DeskAddress(val id: String, val slot: HyprWindow)
 
 internal data class DeskState(
     val screen: Screen,
-    val desktops: Map<Int, HyprLayout>,
+    val pageIds: Map<Int, String>,
     val apps: List<Shortcut>,
     val folders: List<FolderEntry>,
     val cells: Map<String, Cell>,
     val widgets: Map<String, DeskWidget>,
-    val presets: HyprPresets,
-    val guests: Map<DeskAddress, DeskGuest>,
     val grid: Pair<Int, Int>?,
     val columns: Int,
-    val geometry: DeskViewport? = null,
 ) {
     val pages: List<Int>
-        get() = (desktops.keys + apps.filter { it.folder == null }.map { it.page } + folders.map { it.page } +
+        get() = (pageIds.keys + apps.filter { it.folder == null }.map { it.page } + folders.map { it.page } +
             widgets.values.filter { it.kind == OwlKind.Widget || it.kind == OwlKind.Face }.map { it.page }).sorted().ifEmpty { listOf(1) }
 
     fun matches(expected: DeskState, pending: Set<String>): Boolean {
@@ -81,23 +72,19 @@ internal data class DeskState(
             val layout = engine.layout
             require(engine.loaded) { "The launcher is still loading." }
             val shortcuts = engine.shortcuts
-            val folders = shortcuts.onGrid().filterIsInstance<Folder>().map { FolderEntry(it.key, it.page, it.name) }
-            val apps = if (layout.screen == Screen.MAIN) shortcuts.items.toList() else shortcuts.onGrid().filterIsInstance<Shortcut>()
-            val guests = buildMap {
-                for (tile in runtime.androidWindows.tiles) put(DeskAddress(tile.pageId, tile.kind), DeskGuest(android = tile, returning = tile.returning))
-                runtime.wm.tile?.let { put(DeskAddress(it.pageId, it.kind), DeskGuest(linux = it)) }
-            }
-            val metrics = runtime.context.resources.displayMetrics
+            val onGrid = shortcuts.onGrid()
+            val folders = onGrid.filterIsInstance<Folder>()
+            val apps = if (layout.screen == Screen.MAIN) shortcuts.items.toList() else
+                onGrid.filterIsInstance<Shortcut>() + folders.flatMap { it.apps }
             return DeskState(
-                layout.screen, layout.desks(), apps, folders, layout.cellSnapshot(),
+                layout.screen, layout.pageIds(), apps, folders.map { FolderEntry(it.key, it.page, it.name) }, layout.cellSnapshot(),
                 engine.specs.filter { engine.onHome(it) || it.kind == OwlKind.App }.associate {
                     val file = it.file.name
                     file to DeskWidget(it.page, layout.page(file), it.stamp, it.kind, it.size, it.minSize,
-                        engine.instance(it) != null && engine.missing[file].isNullOrEmpty())
+                        engine.instance(it) != null && engine.missing[file].isNullOrEmpty(),
+                        it.program?.terminal == true, it.program?.browser == true)
                 },
-                HyprPresets.decode(LauncherData.prefs(runtime.context).getString(DESK_PRESETS, null).orEmpty()),
-                guests, layout.grid, layout.columns,
-                DeskViewport(metrics.widthPixels, metrics.heightPixels, metrics.density, runtime.context.resources.configuration.fontScale),
+                layout.grid, layout.columns,
             )
         }
     }
@@ -114,23 +101,17 @@ internal object EtaDesk {
         return state.describe(runtime, page?.let { setOf(it) } ?: state.pages.toSet(), measured = true)
     }
 
-    fun plan(runtime: Runtime, actions: JSONArray): EtaDeskPlan = plan(runtime, actions, emptySet())
+    fun plan(runtime: Runtime, actions: JSONArray): EtaDeskPlan = plan(runtime, actions, emptyMap())
 
-    fun plan(runtime: Runtime, actions: JSONArray, file: String, draft: EtaDeskDraft): EtaDeskPlan =
-        plan(runtime, actions, setOf(file), draft)
-
-    fun plan(runtime: Runtime, actions: JSONArray, pendingWidgets: Set<String>, draft: EtaDeskDraft? = null): EtaDeskPlan {
+    fun plan(runtime: Runtime, actions: JSONArray, drafts: Map<String, EtaDeskDraft>): EtaDeskPlan {
         checkMain()
         val before = DeskState.capture(runtime)
-        val change = DeskEdit(runtime, before, pendingWidgets.toSet(), draft)
+        val change = DeskEdit(runtime, before, drafts.toMap())
         change.prepare(actions)
         val after = change.state
         val affected = change.affected
-        val needsConfirmation = !change.simple || pendingWidgets.isNotEmpty()
         var installed: DeskState? = null
-        return EtaDeskPlan(
-            before.describe(runtime, affected), after.describe(runtime, affected), !needsConfirmation, change.command == null,
-        ) { owner, reverse ->
+        return EtaDeskPlan(before.describe(runtime, affected), after.describe(runtime, affected)) { owner, reverse ->
             require(owner === runtime) { "Wrong launcher session." }
             require(runtime.context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true) { "Unlock the device first." }
             val current = DeskState.capture(runtime)
@@ -159,59 +140,25 @@ internal object EtaDesk {
     }
 }
 
-internal data class DeskTransfer(val from: DeskAddress, val to: DeskAddress)
-
-internal fun DeskEdit.install(current: DeskState, target: DeskState, reverse: Boolean) {
+private fun DeskEdit.install(current: DeskState, target: DeskState, reverse: Boolean) {
     val engine = runtime.widgets
     val layout = engine.layout
-    command?.let { return it() }
-    fun placeWidgets() {
-        for (name in placedWidgets) {
-            val item = target.widgets[name] ?: initialPlacements[name] ?: continue
-            engine.placeOnPage(name, item.page)
-            if (item.override == null) layout.clearPageOverride(name)
-        }
-    }
-    transfer?.let { move ->
-        if (!reverse) {
-            require(engine.transferWindow(move.from.id, move.from.slot, move.to.id)) { "Window transfer was declined." }
-        } else {
-            val guest = current.guests[move.to]
-            require(move.from !in current.guests) { "The original slot is occupied." }
-            guest?.android?.let { require(runtime.androidWindows.transfer(it, move.from.id, move.from.slot)) { "Android window is busy." } }
-            guest?.linux?.let { require(runtime.wm.transfer(it, move.from.id, move.from.slot)) { "Linux window is busy." } }
-            val spec = current.desktops.values.first { it.id == move.to.id }.spec(move.to.slot)
-            if (spec.content == TileContent.Terminal) runtime.windowSessions.blur(spec.sessionKey)
-            layout.setDesks(target.desktops)
-        }
-        placeWidgets()
-        return
-    }
     if (reverse) {
-        for (scene in current.desktops.values) for (slot in scene.order) {
-            val tile = scene.spec(slot)
-            if (tile.content == TileContent.Terminal && !target.desktops.values.keepsSession(tile.sessionKey, TileContent.Terminal)) {
-                require(!runtime.windowSessions.isLive(tile.sessionKey)) { "Close the new terminal before undo." }
-            }
+        for (spec in engine.specs) if (spec.file.name in pending && spec.program?.terminal == true) {
+            require(engine.instance(spec)?.hasLiveTerminal != true) { "Close the new terminal before undo." }
         }
-    }
-    require(engine.displacedAndroid(target.desktops, current.screen).isEmpty()) { "Move the live guest before changing its slot." }
-    runtime.wm.tile?.let { owner ->
-        val old = current.desktops.values.firstOrNull { it.id == owner.pageId }
-        require(old == null || target.desktops.values.any { it.acceptsGuest(old, owner.kind) }) { "Move the Linux window first." }
     }
     if (current.apps != target.apps || current.folders != target.folders) {
         require(current.screen == Screen.MAIN) { "Open the main screen first." }
         engine.shortcuts.replace(target.apps, target.folders)
     }
-    if (current.desktops != target.desktops) engine.replaceDesks(target.desktops)
-    placeWidgets()
-    if (current.cells != target.cells || placedWidgets.isNotEmpty()) {
-        for (name in current.cells.keys - target.cells.keys) layout.clearCell(name)
-        for ((key, cell) in target.cells) if (current.cells[key] != cell) layout.set(key, cell)
-        layout.save()
+    if (current.pageIds != target.pageIds) layout.setPageIds(target.pageIds)
+    for (name in placedWidgets) {
+        val item = target.widgets[name] ?: initialPlacements.getValue(name)
+        engine.placeOnPage(name, item.page)
+        if (item.override == null) layout.clearPageOverride(name)
     }
-    if (target.presets != current.presets) {
-        LauncherData.prefs(runtime.context).edit().putString(DESK_PRESETS, target.presets.encode()).apply()
-    }
+    for (name in current.cells.keys - target.cells.keys) layout.clearCell(name)
+    for ((key, cell) in target.cells) if (layout.cell(key) != cell) layout.set(key, cell)
+    layout.save()
 }

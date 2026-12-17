@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import dev.omalauncher.eta.EtaPrivacyWindows
+import dev.omalauncher.eta.etaPrivacyAnchor
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
@@ -134,19 +136,17 @@ fun HomeScreen(
         }
     SideEffect { engine.show(screen) }
     val per = if (showsTwoPages(windowSize())) 2 else 1
-    val desks = engine.layout.desks()
-    val windows = remember(desks) { desks.filterValues { it.enabled } }
     val pageNumbers =
         pagerPages(
             engine.pages,
-            lastEmpty = engine.pages.last() !in windows && engine.itemsOn(engine.pages.last()).isEmpty(),
+            lastEmpty = engine.itemsOn(engine.pages.last()).isEmpty(),
             // Compose's pager: a page added before the one on screen would shift it under the finger.
             emptyPageLeft = LauncherStyle.emptyPageLeft,
             emptyPageRight = LauncherStyle.emptyPageRight || arrange.carry != null,
         )
     fun faceOn(page: Int?) = page?.let { engine.layout.owner(engine.itemsOn(it)) as? WidgetItem }?.takeIf { it.isFace }
     fun full(page: Int?) = page != null && (isFacePage(page) || faceOn(page) != null)
-    val slots = if (engine.loaded) slotsOf(pageNumbers, per) { it in windows || full(it) } else emptyList()
+    val slots = if (engine.loaded) slotsOf(pageNumbers, per, ::full) else emptyList()
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
     val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
@@ -217,7 +217,7 @@ fun HomeScreen(
         showPage = lastPage[screen] ?: homePage()
     }
     val listed = remember { arrayOf(slots) }
-    OnPage(pager, slots, engine.loaded, windows.keys) {
+    OnPage(pager, slots, engine.loaded) {
         if (!engine.loaded) return@OnPage
         if (slots != listed[0]) {
             if (listed[0].isEmpty()) engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
@@ -230,52 +230,24 @@ fun HomeScreen(
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
-        val target = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
-        state.currentPage = if (target !in windows) target else {
-            engine.pages.firstOrNull { it >= 1 && it !in windows && !full(it) } ?: (engine.pages.last() + 1)
-        }
+        state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
     val shown = remember(pager, engine) { derivedStateOf(structuralEqualityPolicy()) { currentSlots.getOrElse(pager.currentPage) { listOf(1) } } }
-    val windowDeskId by remember(shown) { derivedStateOf { engine.hyprLayout(shown.value.first())?.id } }
-    LaunchedEffect(shown, state) {
-        snapshotFlow { windowDeskId }.collect { id ->
-            if (state.windowMenuId != id) state.windowMenuId = null
-        }
-    }
     val faceTyping = remember(shown, terminals) { derivedStateOf { shown.value.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(terminals::typingIn) == true } } }
     val faceShowing by remember(shown) { derivedStateOf { shown.value.all(::full) } }
     val statusBarAway by remember(shown) { derivedStateOf { shown.value.all { faceOn(it)?.let { f -> engine.instance(f.spec) }?.showsStatusBar() == false } } }
     LaunchedEffect(engine, shown) {
         snapshotFlow {
-            val showing = shown.value.filter { engine.hyprLayout(it) == null }.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
-            val desk = engine.hyprLayout(shown.value.first())
-            if (desk != null && state.windowWallpaperId != desk.id && state.windowMenuId != desk.id) {
-                hyprFocusedOwl(runtime, desk)?.let(showing::add)
-            }
+            val showing = shown.value.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
             showing to showing.filterTo(HashSet()) { it.holdsHome() }
         }.collect { (showing, holding) -> terminals.holdWidgets(showing, holding) }
     }
-    val fullSlots by rememberUpdatedState(slots.map { it.first() in windows || it.all(::full) })
+    val fullSlots by rememberUpdatedState(slots.map { it.all(::full) })
     val faceShowingNow = faceShowing
     val statusBarAwayNow = statusBarAway
     SideEffect {
         state.faceShowing = faceShowingNow
         state.statusBarAway = statusBarAwayNow
-    }
-    val tracking = runtime.androidApps.openAnimation.integration.enabled
-    val openFolder = arrange.folder
-    val cells = if (tracking) engine.layout.cellSnapshot() else null
-    val shortcuts = if (tracking) engine.shortcuts.items.toList() else null
-    val pageStamp = engine.layout.pageStamp
-    val columns = engine.layout.columns
-    SideEffect {
-        state.iconLayoutReady = {
-            tracking && engine.loaded && openFolder == arrange.folder && screen == engine.layout.screen && engine.layout.desks() == desks &&
-                cells == engine.layout.cellSnapshot() && shortcuts == engine.shortcuts.items.toList() &&
-                pageStamp == engine.layout.pageStamp && columns == engine.layout.columns &&
-                arrange.carry == null && !arrange.holding && showPage == null &&
-                pager.currentPage == pager.settledPage && pager.currentPageOffsetFraction == 0f
-        }
     }
     DisposableEffect(state, pager) {
         state.homeMoving = { pager.isScrollInProgress }
@@ -306,7 +278,7 @@ fun HomeScreen(
         }
     }
     OnPage(pager) { terminals.deactivate() }
-    val typing = terminals.terminalInput
+    val typing = terminals.active != null
     LaunchedEffect(typing) { if (!typing) terminals.keyboard?.hide() }
     DisposableEffect(state) {
         state.onHomeAgain = { if (arrange.folder != null) arrange.folder = null else state.requestedPage = homePage() }
@@ -353,11 +325,7 @@ fun HomeScreen(
             .collect { terminals.keyboardLeaving = it }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val extraKeys = terminals.terminalInput && extraKeysWanted() && (windowDeskId == null || with(density) {
-        val height = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
-        val keys = terminals.extraKeysHeight.takeIf { it > 0 } ?: ExtraKeysHeight.toPx()
-        height - ime.getBottom(this) - statusBar.getTop(this) >= keys + 84.dp.toPx()
-    })
+    val extraKeys = terminals.active != null && extraKeysWanted()
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
@@ -368,11 +336,7 @@ fun HomeScreen(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(terminals) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    state.windowPointer = null
-                    terminals.pressAt(origin + down.position)
-                }
+                awaitEachGesture { terminals.pressAt(origin + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position) }
             },
     ) {
         AndroidView(
@@ -399,7 +363,7 @@ fun HomeScreen(
             }
             .drawWithContent {
                 // Reading the keyboard's inset would draw this again on each frame it slides.
-                val keyboard = if (!terminals.typing || faceTyping.value || windowDeskId != null) 0 else ime.getBottom(density)
+                val keyboard = if (!terminals.typing || faceTyping.value) 0 else ime.getBottom(density)
                 if (keyboard == 0) {
                     drawContent()
                 } else {
@@ -432,18 +396,8 @@ fun HomeScreen(
             pager = pager,
             keepClear = keepClear,
             slots = slots,
-            full = { it in windows || full(it) },
-            itemsOn = { if (it in windows) emptyList() else engine.itemsOn(it) },
-            windowPages = windows.keys,
-            windowMotion = { windows[it]?.style?.motion },
-            windowOwned = { it == state.windowPointer },
-            windowContent = { number, active ->
-                windows[number]?.let { scene ->
-                    key(scene.id) {
-                        HyprDesktop(runtime, state, scene, active && !editing, extraKeys, engine::saveHyprland)
-                    }
-                }
-            },
+            full = ::full,
+            itemsOn = engine::itemsOn,
             layout = engine.layout,
             arrange = arrange,
             modifier =
@@ -489,16 +443,18 @@ fun HomeScreen(
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
-                        if (app != null && !runtime.androidApps.paused(app.profile)) {
-                            val seed = etaAppDraft(app)
-                            EditAction(stringResource(R.string.eta_surface_ask)) {
-                                arrange.folder = null
-                                state.openEta(seed)
+                        if (LocalEtaEntries.current.hasEntryPoint()) {
+                            if (app != null && !runtime.androidApps.paused(app.profile)) {
+                                val seed = etaAppDraft(app)
+                                EditAction(stringResource(R.string.eta_surface_ask)) {
+                                    arrange.folder = null
+                                    state.openEta(seed)
+                                }
                             }
-                        }
-                        if (item is WidgetItem) EditAction(stringResource(R.string.home_widget_ai)) {
-                            state.editing = null
-                            runtime.openOwlWidgetChat(item.spec)
+                            if (item is WidgetItem) EditAction(stringResource(R.string.home_widget_ai)) {
+                                state.editing = null
+                                runtime.openOwlWidgetChat(item.spec)
+                            }
                         }
                         if (spec != null && recognizer.value && runtime.voice.voiceAgents.isNotEmpty()) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
@@ -517,10 +473,7 @@ fun HomeScreen(
             turned = turned,
             side = side,
             per = per,
-            onLongPressEmpty = {
-                val desk = windowDeskId
-                if (desk != null) state.windowMenuId = desk else state.homeMenuOpen = true
-            },
+            onLongPressEmpty = { state.homeMenuOpen = true },
             onDoubleTap = doubleTap,
             feed = { page ->
                 val agent = runtime.agents.default?.name
@@ -726,14 +679,13 @@ private fun HomeTile(
     }
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
-    val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
+    val measured = if (EtaPrivacyWindows.capturing && arrange.folder == null &&
+        !arrange.holding && !runtime.terminals.locked) placed.etaPrivacyAnchor(runtime, item, state) else placed
+    val tile = measured.passesKeys(state.homeEntry)
+        .keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed
     when (item) {
         is WidgetItem -> {
-            val hosted by remember(engine, item.key) {
-                derivedStateOf { engine.hostsOwl(item.key) }
-            }
-            if (hosted) return Box(tile)
             val instance = engine.instance(item.spec)
             val typing = instance != null && terminals.typingIn(instance)
             WidgetTile(
@@ -758,8 +710,8 @@ private fun HomeTile(
                 onInstall = { engine.installDependencies(item.spec) },
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
                 onInstallLinux = { state.show(SettingsPage.Linux) },
+                onDiagnose = if (LocalEtaEntries.current.hasEntryPoint()) ({ runtime.diagnoseOwlWidget(item.spec) }) else null,
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
-                onDiagnose = { runtime.diagnoseOwlWidget(item.spec) },
             )
         }
         is Shortcut ->
@@ -770,7 +722,6 @@ private fun HomeTile(
                 focused = highlighted,
                 modifier = tile,
                 onTap = open,
-                visible = arrange.folder == item.folder,
                 paused = runtime.androidApps.paused(item.profile),
                 clone = runtime.androidApps.cloned(item.profile),
                 dot = dot,
@@ -784,8 +735,6 @@ private fun HomeTile(
                 modifier = tile,
                 onTap = open,
                 dot = dot,
-                paused = runtime.androidApps.pausedProfiles,
-                visible = arrange.folder == null,
             )
     }
 }

@@ -85,20 +85,16 @@ private fun SettingsPage(
                 onDismiss = close,
                 onStyle = { stack.push(SettingsPage.Style) },
                 onPages = { stack.push(SettingsPage.Pages) },
-                onAndroidWindows = { stack.push(SettingsPage.AndroidWindows) },
                 onAgents = { stack.push(SettingsPage.Agents) },
                 onPackages = { stack.push(SettingsPage.Packages) },
                 onLinux = { stack.push(SettingsPage.Linux) },
                 onLicenses = { stack.push(SettingsPage.Licenses) },
                 onGestures = { stack.push(SettingsPage.Gestures) },
-                onIntegration = { stack.push(SettingsPage.Integration) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
-                onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
-        SettingsPage.AndroidWindows -> AndroidWindowsScreen(runtime.androidWindows, close)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
             PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })
@@ -131,8 +127,6 @@ private fun SettingsPage(
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
-        SettingsPage.Diagnostics -> HomeDiagnosticsScreen(onDismiss = close)
-        SettingsPage.Integration -> HomeIntegrationScreen(runtime.androidApps.openAnimation.integration, close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }

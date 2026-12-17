@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">Zurück zum System</string>
-    <string name="eta_desk_save">Voreinstellung speichern</string>
-    <string name="eta_desk_zoom">Maximieren oder wiederherstellen</string>
-    <string name="eta_desk_split">Bereich teilen</string>
     <string name="eta_desk_value">Inhalt</string>
-    <string name="eta_desk_window">Fenster-ID</string>
-    <string name="eta_desk_destination">Zielseite</string>
-    <string name="eta_desk_target">Zielfenster-ID</string>
-    <string name="eta_desk_divider">Trennlinie</string>
-    <string name="eta_desk_ratio">Anteil</string>
-    <string name="eta_desk_side">Seite</string>
     <string name="eta_desk_width">Breite</string>
     <string name="eta_desk_kind">Typ</string>
-    <string name="eta_desk_preset">Voreinstellung</string>
     <string name="eta_desk_new">Neue Seite</string>
+    <string name="eta_desk_web">Webseite</string>
+    <string name="eta_desk_name">Name</string>
+    <string name="eta_desk_height">höhe</string>
+    <string name="eta_desk_shortcut">Verknüpfung</string>
+    <string name="eta_desk_profile">Profil</string>
 </resources>

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ dodaj stronę Hyprland</string>
-    <string name="hypr_page_oml">Oryginalny OML</string>
-    <string name="hypr_remove_info">Układ okien zostanie usunięty, a sesja terminala zakończona. Poprzednia zawartość OML pojawi się ponownie, jeśli istniała.</string>
-</resources>

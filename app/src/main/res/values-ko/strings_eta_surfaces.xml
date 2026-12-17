@@ -6,7 +6,6 @@
     <string name="eta_surface_button">플로팅 버튼</string>
     <string name="eta_surface_edge">오른쪽 핸들에서 안쪽으로 스와이프</string>
     <string name="eta_surface_quick">런처 바 위의 명령줄</string>
-    <string name="eta_surface_side">Hyprland 사이드바 고정</string>
     <string name="eta_surface_mono">단색 패널</string>
     <string name="eta_surface_detail">검색은 기기에서 처리됩니다. ‘Eta에 질문’은 검색어를 초안으로 복사합니다. 전송 전에 확인하세요.</string>
     <string name="eta_surface_ask">Eta에 질문</string>

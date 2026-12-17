@@ -4,4 +4,7 @@
     <string name="eta_start_project">Explorar el proyecto</string>
     <string name="eta_start_project_prompt">Revisa la estructura del proyecto actual y explica por dónde empezar. No edites archivos.</string>
     <string name="eta_start_widget">Crea un widget de OWL</string>
+    <string name="eta_start_terminal">Abrir terminal</string>
+    <string name="eta_start_show">Mostrar</string>
+    <string name="eta_start_hide">Ocultar</string>
 </resources>

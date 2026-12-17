@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ Hyprland-oldal hozzáadása</string>
-    <string name="hypr_page_oml">Eredeti OML</string>
-    <string name="hypr_remove_info">Az ablakelrendezés törlődik, a terminálmunkamenet véget ér. A korábbi OML-tartalom ismét megjelenik, ha volt ilyen.</string>
-</resources>

@@ -35,32 +35,8 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.eta.*
 
-@Composable
-internal fun EtaEmbeddedChat(
-    runtime: Runtime,
-    state: LauncherState,
-    input: Boolean,
-    focused: Boolean,
-    modifier: Modifier,
-    sidebar: Boolean = false,
-) {
-    val model = rememberEtaTask(runtime, input)
-    EtaLauncherColors {
-        val surface = if (sidebar) Modifier.ownsWindowGesture(state) {
-            runtime.widgets.hyprLayout(state.currentPage)?.let { runtime.windowSessions.blur(it) }
-            if (runtime.terminals.linuxInput) runtime.terminals.deactivate()
-        }.clip(RoundedCornerShape(20.dp)).background(etaUi.background) else Modifier.background(etaUi.background)
-        Box(modifier.then(surface).etaHiddenInCaptures()) {
-            if (input) EtaPanelBody(runtime, state, model, input, sidebar = sidebar, focused = focused)
-            else EtaMark(EtaIcon.Chat, etaUi.secondary, Modifier.align(Alignment.Center).size(20.dp))
-        }
-    }
-}
-
-internal fun etaHeaderFitsNewChat(width: Dp, fontScale: Float, dismiss: Boolean): Boolean {
-    val controls = if (dismiss) 264.dp else 232.dp
-    return width >= controls + 32.dp * (fontScale - 1f).coerceAtLeast(0f)
-}
+internal fun etaHeaderFitsNewChat(width: Dp, fontScale: Float): Boolean =
+    width >= 264.dp + 32.dp * (fontScale - 1f).coerceAtLeast(0f)
 
 @Composable
 internal fun EtaPanelBody(
@@ -68,9 +44,6 @@ internal fun EtaPanelBody(
     state: LauncherState,
     model: EtaChatModel?,
     active: Boolean,
-    sheet: Boolean = false,
-    sidebar: Boolean = false,
-    focused: Boolean = false,
 ) {
     val context = LocalContext.current
     if (model == null) {
@@ -102,9 +75,9 @@ internal fun EtaPanelBody(
             val scale = LocalDensity.current.fontScale
             val roomy = wide && maxHeight >= 225.dp
             val composer = etaPanelControls(maxWidth.value, maxHeight.value, scale, model.attachments.isNotEmpty())
-            val showTasks = maxWidth >= 164.dp || !sidebar && !sheet
-            val showNew = etaHeaderFitsNewChat(maxWidth, scale, sidebar || sheet)
-            val actions = 1 + (if (sidebar || sheet) 1 else 0) + (if (showTasks) 1 else 0) + (if (showNew) 2 else 0)
+            val showTasks = maxWidth >= 164.dp
+            val showNew = etaHeaderFitsNewChat(maxWidth, scale)
+            val actions = 2 + (if (showTasks) 1 else 0) + (if (showNew) 2 else 0)
             val titleSpace = maxWidth - 38.dp * actions - if (wide) 12.dp else 8.dp
             val showHeading = titleSpace >= 28.dp + 28.dp * scale
             Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 6.dp else 4.dp)) {
@@ -117,7 +90,7 @@ internal fun EtaPanelBody(
                         .testTag("eta_surface_workspace").semantics { contentDescription = workspaceLabel }
                         .clickable(enabled = active, role = Role.Button, onClick = tools).padding(horizontal = if (wide) 7.dp else 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!showHeading) EtaMark(EtaIcon.Workspace, if (focused || sheet || sidebar) etaUi.text else etaUi.secondary, Modifier.size(20.dp))
+                        if (!showHeading) EtaMark(EtaIcon.Workspace, etaUi.text, Modifier.size(20.dp))
                         if (showHeading) {
                             EtaText(stringResource(R.string.eta_surface_name), Modifier.weight(1f, fill = false),
                                 size = if (wide) 17 else 15, strong = true, maxLines = 1)
@@ -128,14 +101,12 @@ internal fun EtaPanelBody(
                         EtaTasks.newChat(context, runtime)
                     }
                     if (showTasks) PanelIcon(EtaIcon.More, R.string.eta_surface_tasks, "more", active) { tasks = true }
-                    PanelIcon(null, R.string.eta_surface_expand, "expand", active, expand)
-                    if (sheet || sidebar) PanelIcon(EtaIcon.Close, R.string.window_hide, "close", active) {
-                        if (sheet) state.closeEta() else context.setEtaEntry(EtaEntry.Side, false)
-                    }
+                    PanelIcon(EtaIcon.Fullscreen, R.string.eta_surface_expand, "expand", active, expand)
+                    PanelIcon(EtaIcon.Close, R.string.home_news_close, "close", active, state::closeEta)
                 }
                 EtaPanelMessages(model, active, roomy, Modifier.weight(1f).fillMaxWidth(), expand, tools)
                 if (roomy && active) EtaWorkspaceResult(model)
-                EtaPanelComposer(model, state, active, sheet, wide, composer, navigate, expand)
+                EtaPanelComposer(model, state, active, wide, composer, navigate, expand)
             }
         }
         if (active && workspace) EtaWorkspaceSheet(model) { workspace = false }
@@ -145,7 +116,7 @@ internal fun EtaPanelBody(
 
 @Composable
 private fun PanelIcon(
-    icon: EtaIcon?,
+    icon: EtaIcon,
     label: Int,
     tag: String,
     enabled: Boolean,
@@ -156,8 +127,7 @@ private fun PanelIcon(
         .semantics { contentDescription = title }.clickable(enabled = enabled, role = Role.Button, onClick = click),
         contentAlignment = Alignment.Center) {
         val tint = if (enabled) etaUi.text else etaUi.secondary
-        if (icon == null) WindowGlyph(WindowIcon.Expand, tint, Modifier.size(18.dp))
-        else EtaMark(icon, tint, Modifier.size(21.dp))
+        EtaMark(icon, tint, Modifier.size(21.dp))
     }
 }
 
@@ -254,7 +224,6 @@ private fun EtaPanelComposer(
     model: EtaChatModel,
     state: LauncherState,
     active: Boolean,
-    sheet: Boolean,
     wide: Boolean,
     controls: EtaPanelControls,
     navigate: (EtaComposerRoute) -> Unit,
@@ -263,7 +232,7 @@ private fun EtaPanelComposer(
     val focus = remember { FocusRequester() }
     val edit = active && model.canEditAttachments
     LaunchedEffect(model, edit, state.etaQuick) {
-        if (edit && sheet && state.etaQuick && state.etaSeed.isEmpty()) {
+        if (edit && state.etaQuick && state.etaSeed.isEmpty()) {
             state.etaQuick = false
             focus.requestFocus()
         }
@@ -297,7 +266,7 @@ private fun EtaPanelComposer(
             onValueChange = { if (EtaTasks.current === model) model.updateDraft(it, fromTyping = true) },
             modifier = modifier.testTag("eta_surface_input").semantics { contentDescription = messageLabel }
                 .focusRequester(focus).animateContentSize(tween(145), Alignment.BottomStart)
-                .padding(start = if (compact && wide && sheet) 3.dp else 10.dp, end = 7.dp),
+                .padding(start = if (compact && wide) 3.dp else 10.dp, end = 7.dp),
             enabled = edit,
             maxLines = controls.lines,
             textStyle = TextStyle(color = etaUi.text, fontSize = if (wide) 15.sp else 14.sp, lineHeight = 21.sp),
@@ -316,7 +285,7 @@ private fun EtaPanelComposer(
         if (controls.tray) EtaAttachmentTray(model.attachments, edit, model::removeAttachment)
         if (!compact) field(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (!compact || wide && sheet) {
+            if (!compact || wide) {
                 EtaComposerAction(EtaIcon.Plus, stringResource(R.string.eta_chat_attach),
                     Modifier.testTag("eta_surface_attach"), enabled = edit, compact = true, onClick = add)
             }

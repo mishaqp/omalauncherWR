@@ -3,7 +3,6 @@ package dev.omalauncher.ui.home
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -44,7 +43,6 @@ class LauncherState {
     fun openEta(draft: String = "") {
         editing = null
         homeMenuOpen = false
-        windowMenuId = null
         if (!drawerClosed) close()
         etaSeed = draft
         etaPanelOpen = true
@@ -56,19 +54,14 @@ class LauncherState {
         etaQuick = false
     }
 
-    internal var windowWallpaperId by mutableStateOf<String?>(null)
-    internal var windowMenuId by mutableStateOf<String?>(null)
-    internal var windowPointer: PointerId? = null
-
     internal val drawerClosed by derivedStateOf { drawer.value == 0f }
 
     val homeCovered by derivedStateOf {
-        etaPanelOpen || windowMenuId != null || drawer.value > 0.99f || shared != null || sharing != null
+        etaPanelOpen || drawer.value > 0.99f || shared != null || sharing != null
     }
 
     fun closeScreens() {
         closeEta()
-        windowMenuId = null
         homeMenuOpen = false
         shared = null
         sharing = null
@@ -80,7 +73,7 @@ class LauncherState {
 
     val stripEntry = FocusRequester()
 
-    fun focusHome() = !etaPanelOpen && windowMenuId == null && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
+    fun focusHome() = !etaPanelOpen && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
 
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 
@@ -89,8 +82,6 @@ class LauncherState {
     var faceShowing by mutableStateOf(false)
 
     var barShift by mutableStateOf<() -> Float>({ 0f })
-
-    internal var iconLayoutReady: () -> Boolean = { false }
 
     var homeMoving by mutableStateOf<() -> Boolean>({ false })
 
@@ -133,7 +124,6 @@ class LauncherState {
     /** Compose animations pause while the launcher is in the background, and could leave an invisible drawer catching touches. */
     fun closeNow() =
         scope.launch {
-            windowMenuId = null
             drawer.snapTo(0f)
             if (pulled != null && pull.targetValue > 0.5f) {
                 pull.snapTo(1f)

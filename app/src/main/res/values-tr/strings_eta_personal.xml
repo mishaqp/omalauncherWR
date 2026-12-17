@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Yeni komut</string>
     <string name="eta_personal_local">Yerel</string>
     <string name="eta_personal_command">Komut</string>
-    <string name="eta_personal_examples">Çevrimdışı olarak development, battery, oml, hyprland veya JSON eylem listesi kullanın.</string>
+    <string name="eta_personal_examples">Çevrimdışı olarak development, battery, oml, owl app veya JSON eylem listesi kullanın.</string>
     <string name="eta_personal_run">Yerel olarak çalıştır</string>
     <string name="eta_personal_pin">Ana ekrana ekle</string>
     <string name="eta_personal_unpin">Ana ekrandan kaldır</string>
     <string name="eta_personal_no_page">Önce bir OML sayfası oluşturun.</string>
     <string name="eta_personal_remove">“%1$s” ve kısayolu silinsin mi?</string>
+    <string name="eta_personal_name">Ad</string>
 </resources>

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ додати сторінку Hyprland</string>
-    <string name="hypr_page_oml">Оригінальний OML</string>
-    <string name="hypr_remove_info">Розташування вікон буде видалено, сеанс термінала завершиться. Якщо на сторінці були ярлики чи віджети OML, вони знову з’являться.</string>
-</resources>

@@ -4,4 +4,7 @@
     <string name="eta_start_project">Projeyi incele</string>
     <string name="eta_start_project_prompt">Geçerli projenin yapısını incele ve nereden başlayacağımı açıkla. Dosyaları değiştirme.</string>
     <string name="eta_start_widget">Bir OWL widget’ı oluştur</string>
+    <string name="eta_start_terminal">Terminali aç</string>
+    <string name="eta_start_show">Göster</string>
+    <string name="eta_start_hide">Gizle</string>
 </resources>

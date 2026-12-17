@@ -40,20 +40,21 @@ class EtaWorkspaceTest {
     @Test fun aliasesAndExplicitPlansSelectTheSameActions() {
         assertEquals(etaLocalActions("Батарея", 3).toString(), etaLocalActions("""{"op":"battery","page":3}""", 4).toString())
         assertEquals(etaLocalActions("development", 1).toString(), etaLocalActions("разработка", 2).toString())
+        assertEquals("oml", etaLocalActions("OML", 1).getJSONObject(0).getString("kind"))
         assertEquals("owl", etaLocalActions("owl app", 2).getJSONObject(0).getString("op"))
         assertEquals(2, etaLocalActions("""[{"op":"create"},{"op":"pin"}]""", 1).length())
         assertThrows(IllegalArgumentException::class.java) { etaLocalActions("""{"op":"create"} {"op":"move"}""", 1) }
         assertThrows(IllegalArgumentException::class.java) { etaLocalActions("a".repeat(96001), 1) }
     }
 
-    @Test fun compactSnapshotsDoNotReturnIconsOrWindowContentsByDefault() {
+    @Test fun compactSnapshotsDoNotReturnIconsOrWidgetContentsByDefault() {
         val diff = EtaWorkspaceDiff()
-        val snapshot = JSONObject("""{"page":1,"pages":[{"page":1,"kind":"oml","icons":["org.private"]},{"page":2,"kind":"hyprland","windows":[{"kind":"web"}]}]}""")
+        val snapshot = JSONObject("""{"page":1,"pages":[{"page":1,"kind":"oml","icons":["org.private"]},{"page":2,"kind":"oml","widgets":[{"kind":"web"}]}]}""")
         val overview = diff.encode(snapshot, null, null, false)
         val rev = overview.getString("revision")
         assertFalse(overview.toString().contains("org.private"))
         assertFalse(overview.has("usage"))
-        assertEquals(1, overview.getJSONArray("pages").getJSONObject(1).getInt("windows"))
+        assertEquals(1, overview.getJSONArray("pages").getJSONObject(1).getInt("widgets"))
         assertTrue(diff.matches(rev) { snapshot })
         val cached = diff.encode(snapshot, null, rev, false)
         assertTrue(cached.getBoolean("unchanged"))
@@ -63,7 +64,11 @@ class EtaWorkspaceTest {
         val delta = diff.encode(snapshot, null, rev, true)
         assertEquals(0, delta.getJSONArray("pages").length())
         assertEquals(2, delta.getJSONArray("removed").getInt(0))
-        assertTrue(delta.has("usage"))
+        val usage = delta.getString("usage")
+        for (operation in listOf("kind=oml", "pin page", "folder page", "android_open_app", "arch_open_app")) {
+            assertTrue(usage.contains(operation))
+        }
+        assertFalse(usage.contains("slot"))
         assertTrue(diff.encode(snapshot, 1, rev, false).toString().contains("org.private"))
     }
 

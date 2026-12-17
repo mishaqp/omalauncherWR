@@ -8,7 +8,7 @@
     <string name="eta_ws_hint">Command or JSON actions</string>
     <string name="eta_ws_run">Run locally</string>
     <string name="eta_ws_development">Development desktop</string>
-    <string name="eta_ws_dev_detail">Terminal, web browser and memory monitor</string>
+    <string name="eta_ws_dev_detail">New OML page with a Linux terminal, tap-to-load HTTPS browser and memory monitor.</string>
     <string name="eta_ws_battery">Battery widget</string>
     <string name="eta_ws_app">OWL counter app</string>
     <string name="eta_ws_page">Page %1$d</string>
@@ -18,7 +18,6 @@
     <string name="eta_ws_canceled">Canceled. No changes were made.</string>
     <string name="eta_ws_applying">Applying changes…</string>
     <string name="eta_ws_applied">Changes applied</string>
-    <string name="eta_ws_sent">Request sent to Android or Linux. Check the window.</string>
     <string name="eta_ws_stale">Could not confirm the changes. Check the current layout before trying again.</string>
     <string name="eta_ws_reverted">Layout restored</string>
     <string name="eta_ws_review">Review changes</string>
@@ -32,9 +31,6 @@
     <string name="eta_ws_undo">Restore layout</string>
     <string name="eta_ws_open">Open</string>
     <string name="eta_ws_dismiss">Dismiss</string>
-    <string name="eta_ws_external">This action affects a running application. Layout undo is unavailable.</string>
     <string name="eta_ws_summary">%1$d icons · %2$d folders · %3$d widgets</string>
     <string name="eta_ws_save">Save as command</string>
-    <string name="eta_ws_windows">Windows</string>
-    <string name="eta_ws_dock">Dock</string>
 </resources>

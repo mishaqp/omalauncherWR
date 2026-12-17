@@ -4,4 +4,7 @@
     <string name="eta_start_project">Projekt áttekintése</string>
     <string name="eta_start_project_prompt">Nézd át az aktuális projekt szerkezetét, és magyarázd el, hol kezdjem. Ne módosíts fájlokat.</string>
     <string name="eta_start_widget">Készíts egy OWL-widgetet</string>
+    <string name="eta_start_terminal">Terminál megnyitása</string>
+    <string name="eta_start_show">Mutatás</string>
+    <string name="eta_start_hide">Elrejtés</string>
 </resources>

@@ -56,12 +56,7 @@ class TerminalTiles(
     var browser by mutableStateOf<EmbeddedBrowser?>(null)
         private set
 
-    internal var linuxBounds: Rect? = null
-    internal val linuxInput get() = wm.tile?.let { it.window === wm.focused } == true
-
-    val terminalInput get() = active != null || runtime.windowSessions.typing || linuxInput
-
-    val typing get() = terminalInput || field != null || browser != null
+    val typing get() = active != null || field != null || browser != null
 
     private val holds = HomeLock()
 
@@ -123,9 +118,7 @@ class TerminalTiles(
     }
 
     fun deactivate() {
-        runtime.windowSessions.blur()
-        if (active != null || linuxInput) {
-            if (linuxInput) keyboard?.resetWindowInput()
+        if (active != null) {
             // Keys still down, like the Super of Super+Esc, would stay held for the terminal.
             runtime.keyboard.releaseHeld()
             wm.focus(null)
@@ -138,7 +131,7 @@ class TerminalTiles(
     }
 
     fun focused(f: TileField) {
-        if (active != null || linuxInput) wm.focus(null)
+        if (active != null) wm.focus(null)
         keyboard?.hide()
         tile = null
         releaseBrowser()
@@ -150,7 +143,7 @@ class TerminalTiles(
     }
 
     fun focused(b: EmbeddedBrowser) {
-        if (active != null || linuxInput) wm.focus(null)
+        if (active != null) wm.focus(null)
         keyboard?.hide()
         tile = null
         field?.release()
@@ -170,14 +163,6 @@ class TerminalTiles(
     private val surfaceBounds get() = browser?.bounds ?: active?.bounds
 
     fun pressAt(p: Offset) {
-        if (linuxInput) {
-            if (extraKeys?.contains(p) != true && linuxBounds?.contains(p) != true) deactivate()
-            return
-        }
-        if (runtime.windowSessions.typing) {
-            if (extraKeys?.contains(p) != true) runtime.windowSessions.pressAt(p)
-            return
-        }
         val bounds = typingBounds(field != null, tile, surfaceBounds) ?: return
         if (extraKeys?.contains(p) == true) return
         if (!bounds.translate(0f, -lift).contains(p)) deactivate()

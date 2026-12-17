@@ -123,17 +123,12 @@ class Runtime(
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
     val keyboard = KeyboardBridge(wm, guestImages)
     val terminals = TerminalTiles(this)
-    internal val windowSessions by lazy { dev.omalauncher.ui.home.HyprSessions(this) }
-    internal val windowDirectories by lazy { dev.omalauncher.ui.files.WindowDirectories() }
     val style = StyleStore(context)
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style)
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)
-    private val androidWindowSession = lazy { dev.omalauncher.androidwindow.AndroidWindows(context) }
-    internal val androidWindows by androidWindowSession
-    internal val hasLiveAndroidWindow get() = androidWindowSession.isInitialized() && androidWindows.tiles.any { it.live }
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     private val audio = AudioBridge(proot)
@@ -299,13 +294,6 @@ class Runtime(
         }
         wm.created = { window -> if (followsTerminalFont(window.appId)) terminalFont.track(window) }
         wm.focusGained = { window -> wm.zoom(window, terminalFont.catchUp(window)) }
-        wm.leavingHost = { window ->
-            keyboard.releaseHeld()
-            if (wm.tile?.window === window) {
-                terminals.keyboard?.resetWindowInput()
-                terminals.keyboard?.hide()
-            }
-        }
         wm.openAppWindow = { handle ->
             // Recents shows the activity's manifest label, not the task description's: hence the aliases in the manifest.
             val window = wm.windowByHandle(handle)
@@ -410,7 +398,6 @@ class Runtime(
             scope.launch {
                 before?.join()
                 linux = false
-                windowSessions.closeAll()
                 widgets.linuxChanged(false)
                 audio.stop()
                 sessionBus.stop()
@@ -438,7 +425,6 @@ class Runtime(
         linuxJob =
             scope.launch {
                 linux = false
-                windowSessions.closeAll()
                 proot.stopped = true
                 launcherFont.forget()
                 widgets.linuxChanged(false)
@@ -774,18 +760,12 @@ class Runtime(
     }
 
     private fun bringToFront(window: XdgToplevel): Boolean {
-        wm.tile?.takeIf { it.window === window }?.let {
-            wm.restore(it)
-            return true
-        }
         val handle = wm.handleOf(window) ?: return false
         val task =
             context.getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
                 runCatching { it.taskInfo?.baseIntent?.data?.lastPathSegment }.getOrNull() == handle
-            }
-        if (task != null && runCatching { task.moveToFront() }.isSuccess) return true
-        wm.reopen(handle)
-        return true
+            } ?: return false
+        return runCatching { task.moveToFront() }.isSuccess
     }
 
     fun displayName(

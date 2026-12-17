@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="hypr_add_page">+ افزودن صفحهٔ Hyprland</string>
-    <string name="hypr_page_oml">OML اصلی</string>
-    <string name="hypr_remove_info">چیدمان پنجره‌ها حذف می‌شود و نشست ترمینال به پایان می‌رسد. محتوای قبلی OML در صورت وجود دوباره نمایش داده می‌شود.</string>
-</resources>

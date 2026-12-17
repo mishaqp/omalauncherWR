@@ -6,7 +6,6 @@
     <string name="eta_surface_button">フローティングボタン</string>
     <string name="eta_surface_edge">右のハンドルから内側へスワイプ</string>
     <string name="eta_surface_quick">ランチャーバーの上にコマンド欄を表示</string>
-    <string name="eta_surface_side">Hyprland のサイドバーを固定</string>
     <string name="eta_surface_mono">モノクロのパネル</string>
     <string name="eta_surface_detail">検索は端末内で行われます。「Eta に質問」で検索語を下書きにコピーします。送信前に確認してください。</string>
     <string name="eta_surface_ask">Eta に質問</string>

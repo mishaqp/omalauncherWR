@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">بازگرداندن به سیستم</string>
-    <string name="eta_desk_save">ذخیرهٔ پیش‌تنظیم</string>
-    <string name="eta_desk_zoom">تغییر وضعیت بیشینه</string>
-    <string name="eta_desk_split">تقسیم فضا</string>
     <string name="eta_desk_value">محتوا</string>
-    <string name="eta_desk_window">شناسهٔ پنجره</string>
-    <string name="eta_desk_destination">صفحهٔ مقصد</string>
-    <string name="eta_desk_target">شناسهٔ پنجرهٔ مقصد</string>
-    <string name="eta_desk_divider">جداکننده</string>
-    <string name="eta_desk_ratio">نسبت</string>
-    <string name="eta_desk_side">سمت</string>
     <string name="eta_desk_width">عرض</string>
     <string name="eta_desk_kind">نوع</string>
-    <string name="eta_desk_preset">پیش‌تنظیم</string>
     <string name="eta_desk_new">صفحهٔ جدید</string>
+    <string name="eta_desk_web">صفحه وب</string>
+    <string name="eta_desk_name">نام</string>
+    <string name="eta_desk_height">ارتفاع</string>
+    <string name="eta_desk_shortcut">میان‌بر</string>
+    <string name="eta_desk_profile">نمایه</string>
 </resources>

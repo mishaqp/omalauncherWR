@@ -6,7 +6,6 @@
     <string name="eta_surface_button">ปุ่มลอย</string>
     <string name="eta_surface_edge">ปัดจากแถบด้านขวาเข้าด้านใน</string>
     <string name="eta_surface_quick">บรรทัดคำสั่งเหนือแถบตัวเรียกใช้งาน</string>
-    <string name="eta_surface_side">ตรึงแถบด้านข้าง Hyprland</string>
     <string name="eta_surface_mono">แผงสีเดียว</string>
     <string name="eta_surface_detail">การค้นหาทำงานในอุปกรณ์ «ถาม Eta» จะคัดลอกคำค้นหาไปยังฉบับร่าง โปรดตรวจสอบก่อนส่ง</string>
     <string name="eta_surface_ask">ถาม Eta</string>

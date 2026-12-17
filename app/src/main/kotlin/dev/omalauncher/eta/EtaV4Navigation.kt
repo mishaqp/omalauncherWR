@@ -108,7 +108,7 @@ import kotlinx.coroutines.delay
 
 internal enum class EtaIcon {
     Menu, Close, Collapse, Chevron, Expand, Send, Stop, Check, Plus, Search, Settings, Trash, Terminal, Chat, Frame, File, Theme, More,
-    Pin, Unpin, Star, Clock, Alert, Info, Crop, ChatMenu, NewChat, Copy, Retry, Workspace,
+    Pin, Unpin, Star, Clock, Alert, Info, Crop, ChatMenu, NewChat, Copy, Retry, Workspace, Fullscreen,
 }
 
 @Composable
@@ -170,6 +170,16 @@ internal fun EtaMark(icon: EtaIcon, color: Color, modifier: Modifier) {
                     Size(size.width * .70f, size.height * .70f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
                 line(.10f, .29f, .15f, .51f)
                 line(.15f, .51f, .35f, .43f)
+            }
+            EtaIcon.Fullscreen -> {
+                line(.17f, .42f, .17f, .17f)
+                line(.17f, .17f, .42f, .17f)
+                line(.58f, .17f, .83f, .17f)
+                line(.83f, .17f, .83f, .42f)
+                line(.83f, .58f, .83f, .83f)
+                line(.83f, .83f, .58f, .83f)
+                line(.42f, .83f, .17f, .83f)
+                line(.17f, .83f, .17f, .58f)
             }
             EtaIcon.Workspace -> {
                 drawRoundRect(color, Offset(size.width * .11f, size.height * .15f), Size(size.width * .78f, size.height * .70f),

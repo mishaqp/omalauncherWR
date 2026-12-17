@@ -6,7 +6,6 @@
     <string name="eta_surface_button">浮動按鈕</string>
     <string name="eta_surface_edge">從右側把手向內滑動</string>
     <string name="eta_surface_quick">啟動列上方的命令列</string>
-    <string name="eta_surface_side">固定 Hyprland 側欄</string>
     <string name="eta_surface_mono">單色面板</string>
     <string name="eta_surface_detail">搜尋會在裝置上進行。「詢問 Eta」會將搜尋字詞複製到草稿中，請在傳送前檢查。</string>
     <string name="eta_surface_ask">詢問 Eta</string>

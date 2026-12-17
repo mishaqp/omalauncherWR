@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">Vrátit do systému</string>
-    <string name="eta_desk_save">Uložit předvolbu</string>
-    <string name="eta_desk_zoom">Přepnout maximalizaci</string>
-    <string name="eta_desk_split">Rozdělit prostor</string>
     <string name="eta_desk_value">Obsah</string>
-    <string name="eta_desk_window">ID okna</string>
-    <string name="eta_desk_destination">Cílová stránka</string>
-    <string name="eta_desk_target">ID cílového okna</string>
-    <string name="eta_desk_divider">Oddělovač</string>
-    <string name="eta_desk_ratio">Poměr</string>
-    <string name="eta_desk_side">Strana</string>
     <string name="eta_desk_width">Šířka</string>
     <string name="eta_desk_kind">Typ</string>
-    <string name="eta_desk_preset">Předvolba</string>
     <string name="eta_desk_new">Nová stránka</string>
+    <string name="eta_desk_web">Webová stránka</string>
+    <string name="eta_desk_name">Název</string>
+    <string name="eta_desk_height">výška</string>
+    <string name="eta_desk_shortcut">Zástupce</string>
+    <string name="eta_desk_profile">Profil</string>
 </resources>

@@ -7,88 +7,55 @@ import android.view.Display
 import android.view.View
 import android.view.Window
 import androidx.annotation.MainThread
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalView
 import dev.omalauncher.Runtime
-import dev.omalauncher.widgets.HyprLayout
-import dev.omalauncher.widgets.HyprWindow
-import dev.omalauncher.widgets.TileContent
+import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.WidgetItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
 import kotlin.math.floor
 
+internal data class EtaWidgetSource(val screen: Screen, val page: Int, val file: String, val stamp: Long) {
+    constructor(screen: Screen, item: WidgetItem) : this(screen, item.page, item.key, item.spec.stamp)
+
+    fun matches(screen: Screen, page: Int, items: List<HomeItem>) =
+        this.screen == screen && this.page == page && items.singleOrNull { it.key == file }?.let {
+            it is WidgetItem && it.page == page && it.spec.stamp == stamp
+        } == true
+
+    fun current(runtime: Runtime): Boolean {
+        val engine = runtime.widgets
+        return engine.loaded && engine.openScreen == null &&
+            matches(engine.layout.screen, engine.activePage, engine.itemsOn(page)) && runtime.unlocked()
+    }
+}
+
+private fun Runtime.unlocked() = context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
+
 internal class EtaPrivacyAnchor(
     val runtime: Runtime,
     val view: View,
-    val id: String,
-    val slot: HyprWindow,
-    val uid: String,
-    val stack: Float,
+    val source: EtaWidgetSource,
+    private val visible: () -> Boolean,
 ) {
     var coords: LayoutCoordinates? = null
 
     fun frame(): Rect? {
+        if (!visible()) return null
         val position = coords?.takeIf { it.isAttached } ?: return null
         if (!view.isAttachedToWindow || view.display?.displayId != Display.DEFAULT_DISPLAY) return null
         val box = position.boundsInWindow()
         if (!box.isFinite || box.width < position.size.width - 1f || box.height < position.size.height - 1f) return null
         return Rect(ceil(box.left).toInt(), ceil(box.top).toInt(), floor(box.right).toInt(), floor(box.bottom).toInt())
             .takeUnless { it.isEmpty }
-    }
-}
-
-@Composable
-internal fun etaPrivacyAnchor(
-    runtime: Runtime, scene: HyprLayout, kind: HyprWindow, visible: Boolean, stack: Float,
-): Modifier {
-    if (!visible) return Modifier
-    val view = LocalView.current
-    val uid = scene.spec(kind).uid
-    val anchor = remember(runtime, view, scene.id, kind, uid, stack) {
-        EtaPrivacyAnchor(runtime, view, scene.id, kind, uid, stack)
-    }
-    DisposableEffect(anchor) {
-        EtaPrivacyWindows.add(anchor)
-        onDispose { EtaPrivacyWindows.remove(anchor) }
-    }
-    return remember(anchor) { Modifier.onPlaced { anchor.coords = it } }
-}
-
-internal class EtaPrivacyTarget(
-    val scene: HyprLayout, val slot: HyprWindow, val guest: Any?,
-) {
-    val terminal get() = guest == null && scene.spec(slot).content == TileContent.Terminal
-
-    fun current(runtime: Runtime): Boolean {
-        if (runtime.context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false) return false
-        val current = runtime.widgets.hyprLayout(runtime.widgets.activePage) ?: return false
-        return current.id == scene.id && slot in current.visible && (current.zoom == null || current.zoom == slot) &&
-            current.spec(slot) == scene.spec(slot) && guest === currentGuest(runtime, current, slot)
-    }
-
-    companion object {
-        private fun currentGuest(runtime: Runtime, scene: HyprLayout, slot: HyprWindow): Any? =
-            runtime.androidWindows.tile(scene.id, slot) ?: runtime.wm.tile?.takeIf { it.pageId == scene.id && it.kind == slot }
-
-        fun list(runtime: Runtime): List<EtaPrivacyTarget> {
-            val scene = runtime.widgets.hyprLayout(runtime.widgets.activePage) ?: return emptyList()
-            return scene.visible.filter { scene.zoom == null || it == scene.zoom }.mapNotNull { slot ->
-                val guest = currentGuest(runtime, scene, slot)
-                if (guest == null && scene.spec(slot).content == TileContent.Agent) null else EtaPrivacyTarget(scene, slot, guest)
-            }
-        }
     }
 }
 
@@ -102,49 +69,38 @@ internal object EtaPrivacyWindows {
 
     fun remove(anchor: EtaPrivacyAnchor) { anchors.remove(anchor) }
 
-    private fun anchor(runtime: Runtime, scene: HyprLayout, slot: HyprWindow) = anchors.singleOrNull {
-        it.runtime === runtime && it.id == scene.id && it.slot == slot && it.uid == scene.spec(slot).uid
+    private fun crop(runtime: Runtime, source: EtaWidgetSource, window: Window): Rect? {
+        val item = anchors.singleOrNull { it.runtime === runtime && it.source == source } ?: return null
+        if (item.view.rootView !== window.peekDecorView() || !item.view.isShown || !source.current(runtime)) return null
+        return item.frame()
     }
 
-    fun bounds(runtime: Runtime, scene: HyprLayout, slot: HyprWindow): Rect? =
-        runCatching { anchor(runtime, scene, slot)?.frame() }.getOrNull()
-
-    private fun crop(runtime: Runtime, target: EtaPrivacyTarget, window: Window): Rect? {
-        val item = anchor(runtime, target.scene, target.slot) ?: return null
-        if (item.view.rootView !== window.peekDecorView() || !item.view.isShown) return null
-        val frame = item.frame() ?: return null
-        for (other in anchors) {
-            if (other !== item && other.view === item.view && other.stack >= item.stack &&
-                other.frame()?.let { Rect.intersects(frame, it) } != false
-            ) return null
-        }
-        return frame
-    }
-
-    suspend fun image(runtime: Runtime, target: EtaPrivacyTarget, activity: Activity, dialog: View): EtaAttachment.Image? {
-        if (capturing || !target.current(runtime)) return null
+    suspend fun image(runtime: Runtime, source: EtaWidgetSource, index: Int, activity: Activity, dialog: View): EtaAttachment.Image? {
+        if (capturing || !source.current(runtime)) return null
         capturing = true
         try {
             withTimeoutOrNull(1_000L) { withFrameNanos { true } } ?: return null
             return runtime.etaHomeCapture.capture(
-                activity, { dialog.isAttachedToWindow }, { target.current(runtime) },
-                area = { window -> runCatching { crop(runtime, target, window) }.getOrNull() }, dialog = dialog,
-            )?.copy(name = "$ETA_WINDOW_PREFIX${target.slot.ordinal + 1}.jpg")
+                activity, { dialog.isAttachedToWindow }, { source.current(runtime) },
+                area = { window -> runCatching { crop(runtime, source, window) }.getOrNull() }, dialog = dialog,
+            )?.copy(name = "$ETA_WINDOW_PREFIX${index + 1}.jpg")
         } finally {
             capturing = false
         }
     }
 
-    suspend fun excerpt(runtime: Runtime, target: EtaPrivacyTarget, model: EtaChatModel): EtaAttachment.Text? {
-        if (!target.terminal || !target.current(runtime)) return null
-        val id = target.scene.sessionKey(target.slot)
-        val session = runtime.windowSessions[id] ?: return null
+    suspend fun excerpt(runtime: Runtime, id: String, index: Int, model: EtaChatModel): EtaAttachment.Text? {
+        val window = runtime.terminalWindows[id] ?: return null
+        val session = window.session ?: return null
+        fun current() = runtime.unlocked() && runtime.terminalWindows[window.id] === window &&
+            window.session === session && !window.ended
+        if (!current()) return null
         val credentials = model.credentials
         val content = withContext(Dispatchers.Default) {
             val text = session.vt.selectedText()?.takeIf(String::isNotBlank) ?: session.vt.text()
             etaTerminalExcerpt(credentials.fold(text) { result, config -> config.redact(result) })
         } ?: return null
-        if (!target.current(runtime) || session !== runtime.windowSessions[id]) return null
-        return EtaAttachment.Text("$ETA_TERMINAL_PREFIX${target.slot.ordinal + 1}.txt", content)
+        if (!current()) return null
+        return EtaAttachment.Text("$ETA_TERMINAL_PREFIX${index + 1}.txt", content)
     }
 }

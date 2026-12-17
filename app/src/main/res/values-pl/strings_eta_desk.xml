@@ -1,17 +1,11 @@
 <resources>
-    <string name="eta_desk_return">Przywróć do systemu</string>
-    <string name="eta_desk_save">Zapisz ustawienie</string>
-    <string name="eta_desk_zoom">Przełącz maksymalizację</string>
-    <string name="eta_desk_split">Podziel przestrzeń</string>
     <string name="eta_desk_value">Treść</string>
-    <string name="eta_desk_window">ID okna</string>
-    <string name="eta_desk_destination">Strona docelowa</string>
-    <string name="eta_desk_target">ID okna docelowego</string>
-    <string name="eta_desk_divider">Separator</string>
-    <string name="eta_desk_ratio">Proporcja</string>
-    <string name="eta_desk_side">Strona</string>
     <string name="eta_desk_width">Szerokość</string>
     <string name="eta_desk_kind">Typ</string>
-    <string name="eta_desk_preset">Ustawienie</string>
     <string name="eta_desk_new">Nowa strona</string>
+    <string name="eta_desk_web">Strona WWW</string>
+    <string name="eta_desk_name">Nazwa</string>
+    <string name="eta_desk_height">wysokość</string>
+    <string name="eta_desk_shortcut">Skrót</string>
+    <string name="eta_desk_profile">Profil</string>
 </resources>

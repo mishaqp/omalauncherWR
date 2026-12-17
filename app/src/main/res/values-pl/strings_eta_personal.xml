@@ -14,10 +14,11 @@
     <string name="eta_personal_new">Nowe polecenie</string>
     <string name="eta_personal_local">Lokalnie</string>
     <string name="eta_personal_command">Polecenie</string>
-    <string name="eta_personal_examples">Offline możesz użyć development, battery, oml, hyprland lub listy działań w formacie JSON.</string>
+    <string name="eta_personal_examples">Offline możesz użyć development, battery, oml, owl app lub listy działań w formacie JSON.</string>
     <string name="eta_personal_run">Uruchom lokalnie</string>
     <string name="eta_personal_pin">Dodaj do ekranu głównego</string>
     <string name="eta_personal_unpin">Usuń z ekranu głównego</string>
     <string name="eta_personal_no_page">Najpierw utwórz stronę OML.</string>
     <string name="eta_personal_remove">Usunąć polecenie „%1$s” i jego skrót?</string>
+    <string name="eta_personal_name">Nazwa</string>
 </resources>

@@ -82,7 +82,6 @@ class NativeTerminalView(
 
     /** As foot.ini's pad. */
     var padPx = 16
-        get() = if (windowTile) minOf(field, (height - cellHeight).coerceAtLeast(0) / 2) else field
         set(value) {
             if (value == field) return
             field = value
@@ -97,8 +96,6 @@ class NativeTerminalView(
             session?.vt?.colors(value.foreground, value.background, value.cursor, value.palette)
             invalidateRows()
         }
-
-    internal var windowTile = false
 
     var keyboardFocus = false
         set(value) {
@@ -200,10 +197,6 @@ class NativeTerminalView(
         if (grid.contentEquals(lastGrid)) return
         lastGrid = grid
         session?.resize(cols, rows, cellWidth, cellHeight)
-        if (windowTile && selection != null) {
-            selection = session?.vt?.selection()
-            if (selection == null) actionMode?.finish() else actionMode?.invalidateContentRect()
-        }
         onGrid(cols, rows, cellWidth, cellHeight)
     }
 
@@ -221,7 +214,7 @@ class NativeTerminalView(
         val atlas = atlas ?: return
         val read = session?.vt?.let(::read) == true
         val bg = if (cells.cols > 0) cells.defaultBg else colors.background
-        if (!windowTile || bg != colors.background) canvas.drawColor(bg)
+        canvas.drawColor(bg)
         if (cells.cols == 0) return
         if (read && !cells.blank) firstContent()
         val hardware = canvas.isHardwareAccelerated
@@ -593,16 +586,6 @@ class NativeTerminalView(
         }
     }
 
-    internal fun windowSelection(active: Boolean) {
-        if (active && isAttachedToWindow) {
-            if (session?.vt?.selection() != null || selection != null) refreshSelection()
-        } else {
-            actionMode?.finish()
-            selection = null
-            invalidate()
-        }
-    }
-
     private fun refreshSelection() {
         selection = session?.vt?.selection()
         if (selection == null) {
@@ -912,15 +895,12 @@ class NativeTerminalView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
-        val ends = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
-        if (windowTile && (action == MotionEvent.ACTION_DOWN || ends)) {
-            parent?.requestDisallowInterceptTouchEvent(!ends)
-        }
         if (action == MotionEvent.ACTION_DOWN) {
             scaling = false
             dragging = handleAt(event.x, event.y)
         }
         scale.onTouchEvent(event)
+        val ends = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
         if (dragging != 0) {
             if (action == MotionEvent.ACTION_MOVE && !scaling) dragSelection(event.x, event.y)
             if (dragging == 3) gestures.onTouchEvent(event)

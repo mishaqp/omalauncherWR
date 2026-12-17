@@ -4,8 +4,6 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.core.content.edit
-import dev.omalauncher.widgets.HyprWindow
-import dev.omalauncher.widgets.TileContent
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,29 +37,16 @@ internal data class EtaPrivacyPolicy(
         return tool != "arch_run" || disabled.none { it in shellFileTools }
     }
 
-    fun workspaceAllowed(actions: JSONArray, guest: (Int?, Int) -> TileContent?): Boolean {
+    fun workspaceAllowed(actions: JSONArray): Boolean {
         if (!allowed("workspace_change") || actions.length() !in 1..16) return false
         for (i in 0 until actions.length()) {
             val action = actions.optJSONObject(i) ?: return false
-            val tool = when (action.optString("op").trim()) {
-                "development", "battery", "owl" -> "owl_write"
-                "add" -> when (action.optString("kind").trim()) {
-                    "android" -> "android_open_app"
-                    "linux" -> "arch_open_app"
-                    else -> continue
-                }
-                "open", "return" -> {
-                    val page = (action.opt("page") as? Number)?.toInt()
-                    val slot = (action.opt("slot") as? Number)?.toInt() ?: return false
-                    when (guest(page, slot)) {
-                        TileContent.Android -> "android_open_app"
-                        TileContent.Linux -> "arch_open_app"
-                        else -> return false
-                    }
-                }
-                else -> continue
+            when (action.optString("op").trim()) {
+                "development", "battery", "owl" -> if (!allowed("owl_write")) return false
+                "create" -> if (action.has("kind") && action.optString("kind").trim() != "oml") return false
+                "pin", "folder" -> Unit
+                else -> return false
             }
-            if (!allowed(tool)) return false
         }
         return true
     }
@@ -147,17 +132,7 @@ internal object EtaPrivacy {
         items.all { item -> item.privacySource()?.let { allowed(context, it, model) } != false }
 
     fun workspaceAllowed(context: Context, model: EtaChatModel, actions: JSONArray): Boolean =
-        load(context, model.privacyKey()).workspaceAllowed(actions) { page, index ->
-            val runtime = model.runtime
-            val scene = runtime.widgets.hyprLayout(page ?: runtime.widgets.activePage)
-            val slot = HyprWindow.entries.getOrNull(index)
-            when {
-                scene == null || slot == null -> null
-                runtime.androidWindows.tile(scene.id, slot) != null -> TileContent.Android
-                runtime.wm.tile?.let { it.pageId == scene.id && it.kind == slot } == true -> TileContent.Linux
-                else -> scene.spec(slot).content
-            }
-        }
+        load(context, model.privacyKey()).workspaceAllowed(actions)
 
     fun pending(model: EtaChatModel) = pending[model] != null
 
