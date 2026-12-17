@@ -110,6 +110,22 @@
     <string name="home_integration_default">Omalauncher je výchozí domovská aplikace.</string>
     <string name="home_integration_select">Pro tyto přechody nastavte Omalauncher jako výchozí domovskou aplikaci.</string>
     <string name="home_integration_counts">Quickstep · tato relace\nPožadavky %1$d · odeslané polohy %2$d</string>
-    <string name="home_integration_test">Otevřete připnutou aplikaci z plochy nebo doku. Přejetím nahoru se vraťte na plochu. Pokud si Quickstep nevyžádá polohu ikony, Android použije obvyklý přechod.</string>
+    <string name="home_integration_test">Otevřete aplikaci z plochy, doku nebo nabídky aplikací. Přejetím nahoru se vraťte na plochu. Na aktuální stránce musí být vidět ikona aplikace nebo její složky.</string>
     <string name="home_integration_manual">V nastavení Androidu vyberte výchozí domovskou aplikaci.</string>
+    <string name="home_integration_last">Poslední požadavek\n%1$s</string>
+    <string name="home_integration_replied">Poloha ikony odeslána.</string>
+    <string name="home_integration_no_launch">Spuštění aplikace nebylo zaznamenáno.</string>
+    <string name="home_integration_expired">Záznam o spuštění už není platný.</string>
+    <string name="home_integration_other_app">Požadavek se týkal jiné aplikace.</string>
+    <string name="home_integration_other_profile">Požadavek se týkal jiného profilu.</string>
+    <string name="home_integration_no_icon">Na této stránce není vidět odpovídající ikona.</string>
+    <string name="home_integration_layout_changed">Rozložení se změnilo. Poloha ikony je zastaralá.</string>
+    <string name="home_integration_ambiguous">Odpovídá více ikon.</string>
+    <string name="home_integration_covered">Plocha byla zakrytá.</string>
+    <string name="home_integration_caller">Odesílatele se nepodařilo ověřit.</string>
+    <string name="home_integration_invalid">Neplatný požadavek.</string>
+    <string name="home_integration_unsupported">Nepodporovaný přechod.</string>
+    <string name="home_integration_send_failed">Polohu ikony se nepodařilo odeslat.</string>
+    <string name="home_integration_disabled">Přechody k ikonám byly vypnuté.</string>
+    <string name="home_integration_not_home">Omalauncher nebyl výchozí aplikací plochy.</string>
 </resources>

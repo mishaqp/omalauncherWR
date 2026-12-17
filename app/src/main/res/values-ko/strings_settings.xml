@@ -127,6 +127,22 @@
     <string name="home_integration_default">Omalauncher가 기본 홈 앱입니다.</string>
     <string name="home_integration_select">이 전환을 사용하려면 Omalauncher를 기본 홈 앱으로 설정하세요.</string>
     <string name="home_integration_counts">Quickstep · 이번 세션\n요청 수 %1$d · 위치 전송 횟수 %2$d</string>
-    <string name="home_integration_test">홈 화면이나 독에 고정된 앱을 열고 위로 스와이프하여 홈으로 돌아오세요. Quickstep이 아이콘 위치를 요청하지 않으면 Android가 기본 전환을 사용합니다.</string>
+    <string name="home_integration_test">홈 화면, 독 또는 앱 서랍에서 앱을 열고 위로 스와이프하여 돌아오세요. 현재 페이지에 앱 아이콘이나 앱이 들어 있는 폴더의 아이콘이 보여야 합니다.</string>
     <string name="home_integration_manual">Android 설정에서 기본 홈 앱을 선택하세요.</string>
+    <string name="home_integration_last">최근 요청\n%1$s</string>
+    <string name="home_integration_replied">아이콘 위치를 보냈습니다.</string>
+    <string name="home_integration_no_launch">일치하는 앱 실행 기록이 없습니다.</string>
+    <string name="home_integration_expired">앱 실행 기록이 만료되었습니다.</string>
+    <string name="home_integration_other_app">다른 앱에 대한 요청입니다.</string>
+    <string name="home_integration_other_profile">다른 프로필에 대한 요청입니다.</string>
+    <string name="home_integration_no_icon">이 페이지에 일치하는 아이콘이 보이지 않습니다.</string>
+    <string name="home_integration_layout_changed">레이아웃이 변경되어 아이콘 위치가 더 이상 정확하지 않습니다.</string>
+    <string name="home_integration_ambiguous">일치하는 아이콘이 여러 개입니다.</string>
+    <string name="home_integration_covered">홈 화면이 가려져 있었습니다.</string>
+    <string name="home_integration_caller">발신자를 확인할 수 없습니다.</string>
+    <string name="home_integration_invalid">잘못된 요청입니다.</string>
+    <string name="home_integration_unsupported">지원하지 않는 전환입니다.</string>
+    <string name="home_integration_send_failed">아이콘 위치를 보내지 못했습니다.</string>
+    <string name="home_integration_disabled">아이콘 전환이 꺼져 있었습니다.</string>
+    <string name="home_integration_not_home">Omalauncher가 기본 홈 앱이 아니었습니다.</string>
 </resources>

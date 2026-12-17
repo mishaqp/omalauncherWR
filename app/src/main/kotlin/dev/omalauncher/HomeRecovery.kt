@@ -79,6 +79,7 @@ internal class HomeRecovery(
         when (intent.action) {
             Intent.ACTION_SCREEN_OFF -> {
                 unlock = 0
+                runtime.androidApps.openAnimation.integration.lock()
                 event(SCREEN_OFF)
             }
             Intent.ACTION_SCREEN_ON -> event(SCREEN_ON)

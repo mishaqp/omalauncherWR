@@ -14,6 +14,8 @@ import android.os.Bundle
 import android.os.Message
 import android.os.ParcelUuid
 import android.os.Process
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.UserHandle
 import android.view.Display
@@ -24,6 +26,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.doOnPreDraw
+import dev.omalauncher.QuickstepTrace
 import androidx.core.os.BundleCompat
 import dev.omalauncher.HomeDiagnostics
 import dev.omalauncher.RecoveryEvent
@@ -35,7 +40,9 @@ import kotlinx.coroutines.withContext
 
 internal interface IconAnchor {
     val view: View
-    val packageName: String
+    val keys: List<IconKey>
+    val source: IconSource
+    val token: Any
     fun frame(): IconFrame?
 }
 
@@ -44,11 +51,16 @@ private const val ENABLED = "gesture_nav_contract_enable"
 private const val CALLBACK = "android.intent.extra.REMOTE_CALLBACK"
 private const val POSITION = "gesture_nav_contract_icon_position"
 
-private fun Activity.permitsRecentsCaller(): Boolean {
-    if (Build.VERSION.SDK_INT < 35) return true
-    val uid = currentCaller.uid
-    return uid == -1 || checkPermission("android.permission.START_TASKS_FROM_RECENTS", -1, uid) == PackageManager.PERMISSION_GRANTED
+private fun Activity.permitsRecentsCaller(initial: Boolean, user: UserHandle): Boolean {
+    val uid = if (Build.VERSION.SDK_INT < 35) -1 else (if (initial) initialCaller else currentCaller).uid
+    return permitsIconReply(uid, user == Process.myUserHandle()) {
+        checkPermission("android.permission.START_TASKS_FROM_RECENTS", -1, it) == PackageManager.PERMISSION_GRANTED
+    }
 }
+
+internal fun AndroidApp.iconKey() = IconKey(component.packageName, profile, component.className)
+internal fun AndroidShortcut.iconKey() = IconKey(ref.packageName, profile, shortcut = ref.id)
+internal data class IconStart(val launch: IconLaunch<UserHandle>, val rect: Rect?, val options: Bundle?)
 
 private fun IconAnchor.screenBounds(): Rect? {
     if (!view.isAttachedToWindow || view.display?.displayId != Display.DEFAULT_DISPLAY) return null
@@ -64,8 +76,15 @@ internal class HomeIntegration(private val context: Context, private val scope: 
     private val prefs = context.getSharedPreferences("home_integration", Context.MODE_PRIVATE)
     private var selected by mutableStateOf<Boolean?>(null)
     private var checking: Job? = null
+    private val anchors = linkedSetOf<IconAnchor>()
     private var tapping: IconAnchor? = null
-    private val journey = IconJourney<IconAnchor>()
+    private var panel: IconSource? = null
+    private val journey = IconJourney<UserHandle>()
+    private var cancelPending: (() -> Unit)? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var sequence = 0
+    var lastResult by mutableStateOf<QuickstepResult?>(null)
+        private set
     var requests by mutableIntStateOf(0)
         private set
     var replies by mutableIntStateOf(0)
@@ -102,81 +121,212 @@ internal class HomeIntegration(private val context: Context, private val scope: 
         }
     }
 
-    fun regainedFocus() {
-        journey.regainedFocus(SystemClock.elapsedRealtime())
+    @MainThread
+    fun attach(anchor: IconAnchor) { anchors.add(anchor) }
+
+    @MainThread
+    fun detach(anchor: IconAnchor) { anchors.remove(anchor) }
+
+    @MainThread
+    fun cancelTransition() { cancelPending?.invoke() }
+
+    fun focus() { journey.focus(SystemClock.elapsedRealtime()) }
+
+    fun lock() {
+        cancelTransition()
+        journey.clear()
     }
 
-    fun reset() {
-        tapping = null
-        journey.clear()
+    private fun reset() {
+        lock()
+        lastResult = null
     }
 
     @MainThread
     fun fromIcon(anchor: IconAnchor, launch: () -> Unit) {
+        val previous = tapping
         tapping = anchor
         try {
             launch()
         } finally {
-            tapping = null
+            tapping = previous
         }
     }
 
     @MainThread
-    fun prepare(intent: Intent, component: ComponentName): Bundle? {
-        val anchor = tapping ?: return null
-        tapping = null
-        if (!enabled || !isHome || anchor.packageName != component.packageName) return null
-        return runCatching {
-            val rect = anchor.screenBounds() ?: return null
+    fun <T> fromPanel(source: IconSource, launch: () -> T): T {
+        val previous = panel
+        panel = source
+        try {
+            return launch()
+        } finally {
+            panel = previous
+        }
+    }
+
+    @MainThread
+    fun prepare(key: IconKey, user: UserHandle): IconStart? {
+        if (!enabled || !isHome) return null
+        val tap = tapping
+        val source = tap?.source ?: panel ?: return null
+        if (tap != null && tap.keys.none { it == key || it.pkg == key.pkg && it.profile == key.profile && it.shortcut == key.shortcut }) return null
+        val anchor = tap ?: anchors.singleOrNull { it.source == source && key in it.keys && it.view.hasWindowFocus() }
+        val record = IconLaunch(key, user, source, anchor?.token, SystemClock.elapsedRealtime())
+        val rect = runCatching { anchor?.screenBounds() }.getOrNull()
+        val options = if (anchor == null || rect == null) null else runCatching {
             val offset = IntArray(2)
             anchor.view.getLocationOnScreen(offset)
-            val opts = ActivityOptions.makeScaleUpAnimation(
+            ActivityOptions.makeScaleUpAnimation(
                 anchor.view, rect.left - offset[0], rect.top - offset[1], rect.width(), rect.height(),
             ).toBundle()
-            intent.sourceBounds = rect
-            journey.start(component.packageName, SystemClock.elapsedRealtime(), anchor)
-            opts
         }.getOrNull()
+        return IconStart(record, rect, options)
     }
 
     @MainThread
-    fun onHome(activity: Activity, intent: Intent, visiblePage: Boolean): Boolean {
-        if (!enabled || !isHome || intent.action != Intent.ACTION_MAIN || !intent.hasCategory(Intent.CATEGORY_HOME) ||
-            intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK == 0 || intent.component != activity.componentName
-        ) {
-            reset()
+    fun launched(start: IconStart?) {
+        if (!enabled) return
+        cancelTransition()
+        if (start == null) {
+            journey.clear()
+            return
+        }
+        journey.start(start.launch)
+        HomeDiagnostics.record(RecoveryEvent.ICON_LAUNCH, trace = QuickstepTrace(0, start.launch.source))
+    }
+
+    private fun resolve(decor: View, launch: IconLaunch<UserHandle>, task: String): IconSelection {
+        val candidates = ArrayList<IconCandidate>()
+        for (anchor in anchors) {
+            if (anchor.source == IconSource.DRAWER || anchor.view.rootView !== decor) continue
+            val keys = anchor.keys.filter { it.match(launch, task) != null }
+            if (keys.isEmpty()) continue
+            val rect = runCatching { anchor.screenBounds() }.getOrNull() ?: continue
+            val frame = IconFrame(rect.left, rect.top, rect.width())
+            for (key in keys) candidates.add(IconCandidate(key, anchor.source, anchor.token, frame))
+        }
+        return selectIcon(launch, task, candidates)
+    }
+
+    private fun finish(trace: QuickstepTrace, result: QuickstepResult, at: Long) {
+        lastResult = result
+        val event = if (result == QuickstepResult.REPLIED) {
+            replies++
+            RecoveryEvent.QUICKSTEP_REPLY
+        } else RecoveryEvent.QUICKSTEP_SKIP
+        HomeDiagnostics.record(event, SystemClock.elapsedRealtime() - at, trace.copy(result = result))
+    }
+
+    private fun afterLayout(view: View, source: IconSource, initial: IconSelection, target: () -> IconSelection, send: (IconSelection) -> Unit) {
+        var listener: OneShotPreDrawListener? = null
+        var last = initial
+        var done = false
+        val timeout = Runnable {
+            if (!done) {
+                done = true
+                listener?.removeListener()
+                cancelPending = null
+                send(if (last.icon == null) last else IconSelection(QuickstepResult.LAYOUT_CHANGED))
+            }
+        }
+        fun checkFrame(remaining: Int) {
+            listener = view.doOnPreDraw {
+                if (done) return@doOnPreDraw
+                last = target()
+                if (remaining > 1 && last.awaitPlacement(source)) {
+                    checkFrame(remaining - 1)
+                } else {
+                    done = true
+                    main.removeCallbacks(timeout)
+                    cancelPending = null
+                    send(last)
+                }
+            }
+            view.postInvalidateOnAnimation()
+        }
+        cancelPending = {
+            main.removeCallbacks(timeout)
+            timeout.run()
+        }
+        main.postDelayed(timeout, 400L)
+        checkFrame(3)
+    }
+
+    @MainThread
+    fun onHome(activity: Activity, intent: Intent, initial: Boolean, ready: () -> QuickstepResult?): Boolean {
+        if (intent.action != Intent.ACTION_MAIN || !intent.hasCategory(Intent.CATEGORY_HOME)) return false
+        cancelTransition()
+        val hasContract = runCatching { intent.hasExtra(CONTRACT) }.getOrDefault(false)
+        if (!hasContract) {
+            if (enabled && journey.current != null) {
+                journey.homeWithoutContract()
+                HomeDiagnostics.record(RecoveryEvent.HOME_WITHOUT_CONTRACT)
+            }
             return false
         }
-        var returning = false
-        try {
-            val contract = intent.getBundleExtra(CONTRACT) ?: return false
-            intent.removeExtra(CONTRACT)
-            if (!contract.getBoolean(ENABLED, true)) return false
-            val user = BundleCompat.getParcelable(contract, Intent.EXTRA_USER, UserHandle::class.java)
-            if (user != Process.myUserHandle()) return false
-            val task = BundleCompat.getParcelable(contract, Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java) ?: return false
-            val callback = BundleCompat.getParcelable(contract, CALLBACK, Message::class.java) ?: return false
-            val token = callback.obj as? ParcelUuid ?: return false
-            val recipient = callback.replyTo ?: return false
-            if (!activity.permitsRecentsCaller()) return false
-            returning = true
-            requests++
-            HomeDiagnostics.record(RecoveryEvent.QUICKSTEP_REQUEST)
-            val anchor = journey.take(task.packageName, SystemClock.elapsedRealtime()) ?: return true
-            if (!visiblePage || anchor.view.rootView !== activity.window.decorView) return true
-            val rect = anchor.screenBounds() ?: return true
-            val reply = Message.obtain().apply {
-                obj = token
-                data = Bundle().apply { putParcelable(POSITION, RectF(rect)) }
-            }
-            recipient.send(reply)
-            replies++
-            HomeDiagnostics.record(RecoveryEvent.QUICKSTEP_REPLY)
-        } catch (_: Exception) {
-            return returning
-        } finally {
-            reset()
+        val start = SystemClock.elapsedRealtime()
+        val trace = QuickstepTrace(++sequence, journey.current?.source)
+        fun reject(reason: QuickstepResult): Boolean {
+            finish(trace, reason, start)
+            return false
         }
-        return returning
+        try {
+            val contract = intent.getBundleExtra(CONTRACT)
+            intent.removeExtra(CONTRACT)
+            if (contract == null || contract.isEmpty) {
+                journey.homeWithoutContract()
+                return reject(QuickstepResult.INVALID)
+            }
+            if (!enabled) return reject(QuickstepResult.DISABLED)
+            if (!isHome) return reject(QuickstepResult.NOT_HOME)
+            if (!contract.getBoolean(ENABLED, true)) return reject(QuickstepResult.UNSUPPORTED)
+            val user = BundleCompat.getParcelable(contract, Intent.EXTRA_USER, UserHandle::class.java) ?: return reject(QuickstepResult.INVALID)
+            if (intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK == 0 || intent.component != activity.componentName ||
+                !activity.permitsRecentsCaller(initial, user)
+            ) return reject(QuickstepResult.CALLER)
+            val task = BundleCompat.getParcelable(contract, Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java) ?: return reject(QuickstepResult.INVALID)
+            val callback = BundleCompat.getParcelable(contract, CALLBACK, Message::class.java) ?: return reject(QuickstepResult.INVALID)
+            val token = callback.obj as? ParcelUuid ?: return reject(QuickstepResult.INVALID)
+            val recipient = callback.replyTo ?: return reject(QuickstepResult.INVALID)
+            requests++
+            HomeDiagnostics.record(RecoveryEvent.QUICKSTEP_REQUEST, trace = trace)
+            journey.refusal(task.packageName, user, start)?.let {
+                if (it == QuickstepResult.EXPIRED) journey.clear()
+                finish(trace, it, start)
+                return true
+            }
+            val launch = journey.current ?: return reject(QuickstepResult.NO_LAUNCH)
+            journey.consume(launch)
+            val decor = activity.window.decorView
+            fun target(): IconSelection {
+                if (activity.isFinishing || activity.isDestroyed || !isHome || !enabled) {
+                    return IconSelection(QuickstepResult.LAYOUT_CHANGED)
+                }
+                ready()?.let { return IconSelection(it) }
+                return resolve(decor, launch, task.className)
+            }
+            fun send(choice: IconSelection) {
+                val icon = choice.icon ?: return finish(trace, choice.result, start)
+                val frame = icon.frame
+                val position = RectF(frame.left.toFloat(), frame.top.toFloat(), (frame.left + frame.size).toFloat(), (frame.top + frame.size).toFloat())
+                val outcome = try {
+                    recipient.send(Message.obtain().apply {
+                        obj = token
+                        data = Bundle().apply { putParcelable(POSITION, position) }
+                    })
+                    QuickstepResult.REPLIED
+                } catch (_: Exception) {
+                    QuickstepResult.SEND_FAILED
+                }
+                finish(trace.copy(destination = icon.source, match = choice.match), outcome, start)
+            }
+            val choice = target()
+            if (choice.icon == null || choice.icon.source == IconSource.STRIP || launch.source == IconSource.STRIP) {
+                afterLayout(decor, launch.source, choice, ::target, ::send)
+            } else send(choice)
+            return true
+        } catch (_: Exception) {
+            return reject(QuickstepResult.INVALID)
+        }
     }
 }

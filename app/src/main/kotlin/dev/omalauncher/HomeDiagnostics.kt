@@ -50,9 +50,9 @@ internal object HomeDiagnostics {
         record(PROCESS, SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
     }
 
-    fun record(event: RecoveryEvent, ms: Long = 0) {
+    fun record(event: RecoveryEvent, ms: Long = 0, trace: QuickstepTrace? = null) {
         val at = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()
-        journal.add(RecoverySample(at, event, mode, ms.coerceAtLeast(0), flags))
+        journal.add(RecoverySample(at, event, mode, ms.coerceAtLeast(0), flags, trace))
         if (initialized.get() && pending.compareAndSet(false, true)) worker.schedule({
             pending.set(false)
             val file = store ?: return@schedule
@@ -96,6 +96,7 @@ internal object HomeDiagnostics {
                 out.appendLine("previous exits (ApplicationExitInfo reason codes) ${exits?.joinToString() ?: "-"}")
                 out.appendLine("flags 1 focus, 2 IME, 4 menu, 8 moving, 16 input, 32 terminal lock, 64 live Android session (including hidden), 128 ready")
                 if (previous.isNotEmpty()) out.appendLine("Earlier builds may omit flag 64 on pages without the Android tile.")
+                out.appendLine("Quickstep fields: q=request number (0 for launch), from=source, to=visible target, match=selection, result=outcome")
                 out.appendLine("process_ms event page duration_ms flags")
                 if (previous.isNotEmpty()) {
                     out.appendLine("[previous process]")

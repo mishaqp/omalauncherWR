@@ -128,6 +128,22 @@
     <string name="home_integration_default">Omalauncher is your default home app.</string>
     <string name="home_integration_select">Set Omalauncher as your default home app to use these transitions.</string>
     <string name="home_integration_counts">Quickstep · this session\nRequests %1$d · positions sent %2$d</string>
-    <string name="home_integration_test">Open a pinned app from Home or the dock. Swipe up to go Home. If Quickstep doesn’t ask for the icon position, Android uses its usual transition.</string>
+    <string name="home_integration_test">Open an app from Home, the dock or the app drawer. Swipe up to return. The app or its folder must have a visible icon on the current page.</string>
     <string name="home_integration_manual">Open Android settings and select your default home app.</string>
+    <string name="home_integration_last">Last request\n%1$s</string>
+    <string name="home_integration_replied">Icon position sent.</string>
+    <string name="home_integration_no_launch">No matching launch recorded.</string>
+    <string name="home_integration_expired">The launch record expired.</string>
+    <string name="home_integration_other_app">The request was for a different app.</string>
+    <string name="home_integration_other_profile">The request was for a different user profile.</string>
+    <string name="home_integration_no_icon">No matching icon visible on this page.</string>
+    <string name="home_integration_layout_changed">The layout changed. The icon position is out of date.</string>
+    <string name="home_integration_ambiguous">Several icons match.</string>
+    <string name="home_integration_covered">The home screen was covered.</string>
+    <string name="home_integration_caller">The sender could not be verified.</string>
+    <string name="home_integration_invalid">Invalid request.</string>
+    <string name="home_integration_unsupported">Unsupported transition.</string>
+    <string name="home_integration_send_failed">Could not send the icon position.</string>
+    <string name="home_integration_disabled">Icon transitions were off.</string>
+    <string name="home_integration_not_home">Omalauncher was not the default home app.</string>
 </resources>

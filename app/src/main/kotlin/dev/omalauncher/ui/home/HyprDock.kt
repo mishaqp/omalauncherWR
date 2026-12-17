@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.apps.IconSource
+import dev.omalauncher.apps.iconKey
 import android.content.ComponentName
 import android.os.Process
 import androidx.compose.foundation.Image
@@ -69,7 +71,7 @@ private fun DeskAction(
     dock: Boolean,
 ) {
     val app by remember(runtime, component) { derivedStateOf { runtime.deskApp(component) } }
-    val origin = rememberHomeIcon(app?.component?.packageName)
+    val origin = rememberHomeIcon(app?.iconKey(), if (dock) IconSource.DOCK else IconSource.WALLPAPER, available)
     val label = app?.label ?: component.substringBefore('/')
     val haptics = LocalHapticFeedback.current
     val removeText = stringResource(R.string.home_remove)

@@ -92,6 +92,7 @@ import dev.omalauncher.ui.store.SharedWidgetScreen
 import dev.omalauncher.graphics.drawWallpaper
 import dev.omalauncher.apps.AppHandlers
 import dev.omalauncher.apps.AppHit
+import dev.omalauncher.apps.IconSource
 import dev.omalauncher.apps.open
 import dev.omalauncher.apps.opensAnimated
 import dev.omalauncher.apps.shortcutMenu
@@ -239,7 +240,9 @@ private fun DesktopScreen(
     if (side != null && railShown && !runtime.terminals.typing) {
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
             LeftToRight {
-                SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+                WithPanelIcons(runtime.androidApps, state, IconSource.STRIP) {
+                    SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+                }
             }
         }
     }
@@ -273,7 +276,9 @@ private fun DesktopScreen(
                 val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
                 val hidden = remember(state) { { state.drawer.value <= 0.01f } }
                 CompositionLocalProvider(LocalMenuOpened provides release, LocalDrawerDrag provides drawerDrag) {
-                    UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
+                    WithPanelIcons(runtime.androidApps, state, IconSource.DRAWER) {
+                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
+                    }
                 }
             }
         }
@@ -285,16 +290,18 @@ private fun DesktopScreen(
                 CompositionLocalProvider(LocalBackdrop provides backdrop) {
                     // Compose's focus search doesn't go between the strip and home's tiles.
                     if (LauncherStyle.recentApps && !drawerOpen) {
-                        RecentStrip(
-                            runtime,
-                            Modifier
-                                .leavesWith(state)
-                                .homeSwipe(runtime, state, enabled = !locked)
-                                .lockedTaps(locked)
-                                .focusRequester(state.stripEntry)
-                                .focusGroup(),
-                            home = state.homeEntry,
-                        )
+                        WithPanelIcons(runtime.androidApps, state, IconSource.STRIP) {
+                            RecentStrip(
+                                runtime,
+                                Modifier
+                                    .leavesWith(state)
+                                    .homeSwipe(runtime, state, enabled = !locked)
+                                    .lockedTaps(locked)
+                                    .focusRequester(state.stripEntry)
+                                    .focusGroup(),
+                                home = state.homeEntry,
+                            )
+                        }
                     }
                     PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }

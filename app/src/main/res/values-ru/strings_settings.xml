@@ -114,6 +114,22 @@
     <string name="home_integration_default">Omalauncher выбран по умолчанию.</string>
     <string name="home_integration_select">Для этих переходов выберите Omalauncher лаунчером по умолчанию.</string>
     <string name="home_integration_counts">Quickstep · за сеанс\nЗапросов %1$d · ответов %2$d</string>
-    <string name="home_integration_test">Откройте приложение со значка на рабочем столе или в доке. Смахните вверх, чтобы вернуться домой. Если Quickstep не запросит координаты значка, Android покажет обычный переход.</string>
+    <string name="home_integration_test">Откройте приложение с рабочего стола, из дока или меню приложений. Смахните снизу вверх. На текущей странице должен быть виден значок приложения или его папки.</string>
     <string name="home_integration_manual">Выберите лаунчер по умолчанию в настройках Android.</string>
+    <string name="home_integration_last">Последний запрос\n%1$s</string>
+    <string name="home_integration_replied">Координаты значка отправлены.</string>
+    <string name="home_integration_no_launch">Нет записи о запуске приложения.</string>
+    <string name="home_integration_expired">Запись о запуске устарела.</string>
+    <string name="home_integration_other_app">Запрос относится к другому приложению.</string>
+    <string name="home_integration_other_profile">Запрос относится к другому профилю.</string>
+    <string name="home_integration_no_icon">На этой странице не видно подходящего значка.</string>
+    <string name="home_integration_layout_changed">Раскладка изменилась. Координаты значка устарели.</string>
+    <string name="home_integration_ambiguous">Найдено несколько подходящих значков.</string>
+    <string name="home_integration_covered">Рабочий стол был перекрыт.</string>
+    <string name="home_integration_caller">Не удалось подтвердить отправителя.</string>
+    <string name="home_integration_invalid">Некорректный запрос.</string>
+    <string name="home_integration_unsupported">Такой переход не поддерживается.</string>
+    <string name="home_integration_send_failed">Не удалось отправить координаты значка.</string>
+    <string name="home_integration_disabled">Переходы к значкам были отключены.</string>
+    <string name="home_integration_not_home">По умолчанию был выбран другой лаунчер.</string>
 </resources>

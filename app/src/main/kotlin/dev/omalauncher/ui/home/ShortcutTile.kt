@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.apps.IconSource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -57,8 +58,15 @@ fun ShortcutTile(
     clone: Boolean = false,
     dot: Boolean = false,
     framed: Boolean = true,
+    visible: Boolean = true,
+    folderItem: Boolean = false,
 ) {
-    val origin = rememberHomeIcon(shortcut.component?.packageName?.takeIf { shortcut.profile == null && !paused })
+    val source = when {
+        folderItem || framed && shortcut.folder != null -> IconSource.FOLDER_ITEM
+        framed -> IconSource.GRID
+        else -> IconSource.TILE
+    }
+    val origin = rememberHomeIcon(shortcut.iconKey(), source, visible && !paused)
     val open by rememberUpdatedState(onTap)
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons

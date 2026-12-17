@@ -48,6 +48,7 @@ import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.apps.repeatHome
+import dev.omalauncher.apps.QuickstepResult
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
+        if (savedInstanceState == null) integration.onHome(this, intent, initial = true, ::iconBlocker)
         handleDebugExec(intent)
         handleSharedWidget(intent)
         lifecycleScope.launch {
@@ -155,6 +157,13 @@ class MainActivity : ComponentActivity() {
 
     private var away = false
 
+    private fun iconBlocker(): QuickstepResult? = when {
+        !state.drawerClosed || state.windowMenuId != null || state.pulled != null || state.homeMenuOpen || state.shared != null ||
+            state.sharing != null || runtime.widgets.openScreen != null || state.editing != null -> QuickstepResult.COVERED
+        state.homeMoving() || !state.iconLayoutReady() -> QuickstepResult.LAYOUT_CHANGED
+        else -> null
+    }
+
     override fun onNewIntent(intent: Intent) {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) recovery?.event(RecoveryEvent.HOME_INTENT)
         super.onNewIntent(intent)
@@ -162,7 +171,7 @@ class MainActivity : ComponentActivity() {
             state.drawer.value == 0f && state.windowMenuId == null && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
         val home = intent.hasCategory(Intent.CATEGORY_HOME)
-        val returning = integration.enabled && integration.onHome(this, intent, nothingOpen && !state.homeMoving())
+        val returning = integration.onHome(this, intent, initial = false, ::iconBlocker)
         if (home && nothingOpen && repeatHome(away, hasWindowFocus(), intent.flags, returning)) state.onHomeAgain()
         if (home && !away) {
             runtime.terminals.deactivate()
@@ -187,7 +196,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         recovery?.event(if (hasFocus) RecoveryEvent.FOCUS_IN else RecoveryEvent.FOCUS_OUT)
-        if (hasFocus && recovery != null) integration.regainedFocus()
+        if (hasFocus && recovery != null) integration.focus()
         super.onWindowFocusChanged(hasFocus)
     }
 
@@ -200,7 +209,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val started = SystemClock.uptimeMillis()
         recovery?.touch(event)
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) integration.reset()
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) integration.cancelTransition()
         runtime.androidApps.openAnimation.touched(window.decorView, event)
         val handled = super.dispatchTouchEvent(event)
         val time = SystemClock.uptimeMillis() - started
@@ -245,6 +254,7 @@ class MainActivity : ComponentActivity() {
         recovery?.event(RecoveryEvent.STOP)
         super.onStop()
         away = true
+        integration.cancelTransition()
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()

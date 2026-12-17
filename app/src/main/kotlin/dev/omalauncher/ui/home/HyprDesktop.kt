@@ -406,7 +406,12 @@ private fun WindowTiles(
         val transfer = interaction.drag?.destination
         val targetZone = interaction.drag?.zone
         val drop = interaction.drag?.proposal
-        if (scene.icons.isNotEmpty()) DeskIcons(runtime, state, scene, available, save)
+        val covers = if (runtime.androidApps.openAnimation.integration.enabled) remember(id) { IconOcclusion() } else null
+        if (scene.icons.isNotEmpty()) {
+            CompositionLocalProvider(LocalIconCover provides (covers?.above(-1f) ?: { false })) {
+                DeskIcons(runtime, state, scene, available, save)
+            }
+        }
         if (plan.switcher && plan.tiles.values.first().y > 0) {
             WindowSwitcher(runtime, state, scene, plan.tiles.keys.first(), available, save)
         }
@@ -459,7 +464,7 @@ private fun WindowTiles(
                     else -> 0f
                 }
                 Box(
-                    Modifier.zIndex(stack).windowRect(bounds)
+                    Modifier.zIndex(stack).windowRect(bounds).then(covers?.window(kind, stack) ?: Modifier)
                         .graphicsLayer {
                             val visibility = frame.visibility()
                             val rise = lift.value * depth
@@ -553,7 +558,9 @@ private fun WindowTiles(
                                             HyprMusic(runtime, state, spec.uid, active && showing, selected, content.then(hold))
                                         }
                                         TileContent.Android, TileContent.Linux -> GuestSlot(runtime, scene, kind, content, available && showing) { menu() }
-                                        else -> HyprContent(runtime, state, spec, active && showing, selected, content)
+                                        else -> CompositionLocalProvider(LocalIconCover provides (covers?.above(stack) ?: { false })) {
+                                            HyprContent(runtime, state, spec, active && showing, selected, content)
+                                        }
                                     }
                                 }
                             }

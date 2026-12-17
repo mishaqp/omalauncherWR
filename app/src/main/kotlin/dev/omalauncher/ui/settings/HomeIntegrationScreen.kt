@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.R
 import dev.omalauncher.apps.HomeIntegration
+import dev.omalauncher.apps.QuickstepResult
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BracketAction
@@ -80,7 +81,32 @@ internal fun HomeIntegrationScreen(integration: HomeIntegration, close: () -> Un
                 Modifier.testTag("home_integration_counts"),
                 style = Mono,
             )
+            if (enabled) integration.lastResult?.let { result ->
+                BasicText(
+                    stringResource(R.string.home_integration_last, stringResource(result.description())),
+                    Modifier.testTag("home_integration_last"),
+                    style = Mono.copy(color = if (result == QuickstepResult.REPLIED) Palette.green else Palette.foreground),
+                )
+            }
             BasicText(stringResource(R.string.home_integration_test), style = hint)
         }
     }
+}
+
+private fun QuickstepResult.description() = when (this) {
+    QuickstepResult.REPLIED -> R.string.home_integration_replied
+    QuickstepResult.NO_LAUNCH -> R.string.home_integration_no_launch
+    QuickstepResult.EXPIRED -> R.string.home_integration_expired
+    QuickstepResult.DIFFERENT_APP -> R.string.home_integration_other_app
+    QuickstepResult.DIFFERENT_PROFILE -> R.string.home_integration_other_profile
+    QuickstepResult.NO_VISIBLE_ICON -> R.string.home_integration_no_icon
+    QuickstepResult.LAYOUT_CHANGED -> R.string.home_integration_layout_changed
+    QuickstepResult.AMBIGUOUS -> R.string.home_integration_ambiguous
+    QuickstepResult.COVERED -> R.string.home_integration_covered
+    QuickstepResult.CALLER -> R.string.home_integration_caller
+    QuickstepResult.INVALID -> R.string.home_integration_invalid
+    QuickstepResult.UNSUPPORTED -> R.string.home_integration_unsupported
+    QuickstepResult.SEND_FAILED -> R.string.home_integration_send_failed
+    QuickstepResult.DISABLED -> R.string.home_integration_disabled
+    QuickstepResult.NOT_HOME -> R.string.home_integration_not_home
 }

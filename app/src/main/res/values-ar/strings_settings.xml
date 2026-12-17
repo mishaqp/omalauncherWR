@@ -131,6 +131,22 @@
     <string name="home_integration_default">تطبيق Omalauncher هو تطبيق الشاشة الرئيسية التلقائي.</string>
     <string name="home_integration_select">اختر Omalauncher تطبيقًا تلقائيًا للشاشة الرئيسية لاستخدام هذه الانتقالات.</string>
     <string name="home_integration_counts">Quickstep · هذه الجلسة\nالطلبات %1$d · المواضع المرسلة %2$d</string>
-    <string name="home_integration_test">افتح تطبيقًا مثبّتًا على الشاشة الرئيسية أو شريط التطبيقات. مرّر لأعلى للعودة إلى الشاشة الرئيسية. إذا لم يطلب Quickstep موضع الأيقونة، يستخدم Android الانتقال المعتاد.</string>
+    <string name="home_integration_test">افتح تطبيقًا من الشاشة الرئيسية أو شريط التطبيقات أو قائمة التطبيقات. اسحب لأعلى للعودة. يجب أن تظهر أيقونة التطبيق أو مجلده في الصفحة الحالية.</string>
     <string name="home_integration_manual">اختر تطبيق الشاشة الرئيسية التلقائي في إعدادات Android.</string>
+    <string name="home_integration_last">آخر طلب\n%1$s</string>
+    <string name="home_integration_replied">تم إرسال موقع الأيقونة.</string>
+    <string name="home_integration_no_launch">لا يوجد سجل مطابق لفتح التطبيق.</string>
+    <string name="home_integration_expired">انتهت صلاحية سجل فتح التطبيق.</string>
+    <string name="home_integration_other_app">الطلب يخص تطبيقًا آخر.</string>
+    <string name="home_integration_other_profile">الطلب يخص ملفًا شخصيًا آخر.</string>
+    <string name="home_integration_no_icon">لا تظهر أيقونة مطابقة في هذه الصفحة.</string>
+    <string name="home_integration_layout_changed">تغيّر التخطيط وأصبح موقع الأيقونة قديمًا.</string>
+    <string name="home_integration_ambiguous">هناك عدة أيقونات مطابقة.</string>
+    <string name="home_integration_covered">كانت الشاشة الرئيسية محجوبة.</string>
+    <string name="home_integration_caller">تعذّر التحقق من المرسل.</string>
+    <string name="home_integration_invalid">طلب غير صالح.</string>
+    <string name="home_integration_unsupported">هذا الانتقال غير مدعوم.</string>
+    <string name="home_integration_send_failed">تعذّر إرسال موقع الأيقونة.</string>
+    <string name="home_integration_disabled">كانت الانتقالات إلى الأيقونات متوقفة.</string>
+    <string name="home_integration_not_home">لم يكن Omalauncher تطبيق الشاشة الرئيسية التلقائي.</string>
 </resources>

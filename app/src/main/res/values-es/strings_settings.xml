@@ -113,6 +113,22 @@
     <string name="home_integration_default">Omalauncher es tu aplicación de inicio predeterminada.</string>
     <string name="home_integration_select">Para usar estas transiciones, elige Omalauncher como aplicación de inicio predeterminada.</string>
     <string name="home_integration_counts">Quickstep · esta sesión\nSolicitudes %1$d · posiciones enviadas %2$d</string>
-    <string name="home_integration_test">Abre una app anclada en la pantalla de inicio o en el dock. Desliza hacia arriba para volver al inicio. Si Quickstep no pide la posición del icono, Android usa la transición habitual.</string>
+    <string name="home_integration_test">Abre una app desde la pantalla de inicio, el dock o el cajón de apps. Desliza hacia arriba para volver. El icono de la app o de su carpeta debe estar visible en la página actual.</string>
     <string name="home_integration_manual">Elige la aplicación de inicio predeterminada en los ajustes de Android.</string>
+    <string name="home_integration_last">Última solicitud\n%1$s</string>
+    <string name="home_integration_replied">Posición del icono enviada.</string>
+    <string name="home_integration_no_launch">No se registró la apertura de la app.</string>
+    <string name="home_integration_expired">El registro de apertura ha caducado.</string>
+    <string name="home_integration_other_app">La solicitud era para otra app.</string>
+    <string name="home_integration_other_profile">La solicitud era para otro perfil.</string>
+    <string name="home_integration_no_icon">No hay un icono coincidente visible en esta página.</string>
+    <string name="home_integration_layout_changed">El diseño cambió. La posición del icono ya no es válida.</string>
+    <string name="home_integration_ambiguous">Hay varios iconos que coinciden.</string>
+    <string name="home_integration_covered">La pantalla de inicio estaba cubierta.</string>
+    <string name="home_integration_caller">No se pudo verificar el remitente.</string>
+    <string name="home_integration_invalid">Solicitud no válida.</string>
+    <string name="home_integration_unsupported">Transición no admitida.</string>
+    <string name="home_integration_send_failed">No se pudo enviar la posición del icono.</string>
+    <string name="home_integration_disabled">Las transiciones a los iconos estaban desactivadas.</string>
+    <string name="home_integration_not_home">Omalauncher no era la app de inicio predeterminada.</string>
 </resources>

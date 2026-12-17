@@ -113,6 +113,22 @@
     <string name="home_integration_default">Omalauncher est votre appli d’accueil par défaut.</string>
     <string name="home_integration_select">Pour ces transitions, choisissez Omalauncher comme appli d’accueil par défaut.</string>
     <string name="home_integration_counts">Quickstep · cette session\nDemandes %1$d · positions envoyées %2$d</string>
-    <string name="home_integration_test">Ouvrez une appli épinglée à l’accueil ou au dock. Balayez vers le haut pour revenir à l’accueil. Si Quickstep ne demande pas la position de l’icône, Android utilise la transition habituelle.</string>
+    <string name="home_integration_test">Ouvrez une appli depuis l’accueil, le dock ou le tiroir d’applis. Balayez vers le haut pour revenir. L’icône de l’appli ou de son dossier doit être visible sur la page en cours.</string>
     <string name="home_integration_manual">Choisissez l’appli d’accueil par défaut dans les paramètres Android.</string>
+    <string name="home_integration_last">Dernière demande\n%1$s</string>
+    <string name="home_integration_replied">Position de l’icône envoyée.</string>
+    <string name="home_integration_no_launch">Aucun lancement correspondant enregistré.</string>
+    <string name="home_integration_expired">Le lancement est trop ancien.</string>
+    <string name="home_integration_other_app">La demande concernait une autre appli.</string>
+    <string name="home_integration_other_profile">La demande concernait un autre profil.</string>
+    <string name="home_integration_no_icon">Aucune icône correspondante visible sur cette page.</string>
+    <string name="home_integration_layout_changed">La disposition a changé. La position de l’icône n’est plus à jour.</string>
+    <string name="home_integration_ambiguous">Plusieurs icônes correspondent à la demande.</string>
+    <string name="home_integration_covered">L’écran d’accueil était masqué.</string>
+    <string name="home_integration_caller">Impossible de vérifier l’expéditeur.</string>
+    <string name="home_integration_invalid">Demande invalide.</string>
+    <string name="home_integration_unsupported">Transition non prise en charge.</string>
+    <string name="home_integration_send_failed">Impossible d’envoyer la position de l’icône.</string>
+    <string name="home_integration_disabled">Les transitions vers les icônes étaient désactivées.</string>
+    <string name="home_integration_not_home">Omalauncher n’était pas l’appli d’accueil par défaut.</string>
 </resources>

@@ -126,6 +126,22 @@
     <string name="home_integration_default">Omalauncher là ứng dụng màn hình chính mặc định.</string>
     <string name="home_integration_select">Đặt Omalauncher làm ứng dụng màn hình chính mặc định để dùng hiệu ứng này.</string>
     <string name="home_integration_counts">Quickstep · phiên này\nYêu cầu %1$d · vị trí đã gửi %2$d</string>
-    <string name="home_integration_test">Mở ứng dụng đã ghim trên màn hình chính hoặc thanh dock. Vuốt lên để về màn hình chính. Nếu Quickstep không yêu cầu vị trí biểu tượng, Android sẽ dùng hiệu ứng thông thường.</string>
+    <string name="home_integration_test">Mở ứng dụng từ màn hình chính, thanh dock hoặc ngăn ứng dụng. Vuốt lên để quay lại. Trang hiện tại cần hiển thị biểu tượng của ứng dụng hoặc thư mục chứa ứng dụng đó.</string>
     <string name="home_integration_manual">Chọn ứng dụng màn hình chính mặc định trong phần cài đặt Android.</string>
+    <string name="home_integration_last">Yêu cầu gần nhất\n%1$s</string>
+    <string name="home_integration_replied">Đã gửi vị trí biểu tượng.</string>
+    <string name="home_integration_no_launch">Không có bản ghi mở ứng dụng phù hợp.</string>
+    <string name="home_integration_expired">Bản ghi mở ứng dụng đã hết hạn.</string>
+    <string name="home_integration_other_app">Yêu cầu dành cho ứng dụng khác.</string>
+    <string name="home_integration_other_profile">Yêu cầu dành cho hồ sơ khác.</string>
+    <string name="home_integration_no_icon">Không thấy biểu tượng phù hợp trên trang này.</string>
+    <string name="home_integration_layout_changed">Bố cục đã thay đổi. Vị trí biểu tượng không còn chính xác.</string>
+    <string name="home_integration_ambiguous">Có nhiều biểu tượng phù hợp.</string>
+    <string name="home_integration_covered">Màn hình chính bị che.</string>
+    <string name="home_integration_caller">Không xác minh được người gửi.</string>
+    <string name="home_integration_invalid">Yêu cầu không hợp lệ.</string>
+    <string name="home_integration_unsupported">Hiệu ứng chuyển cảnh không được hỗ trợ.</string>
+    <string name="home_integration_send_failed">Không gửi được vị trí biểu tượng.</string>
+    <string name="home_integration_disabled">Đã tắt hiệu ứng chuyển về biểu tượng.</string>
+    <string name="home_integration_not_home">Omalauncher không phải là ứng dụng màn hình chính mặc định.</string>
 </resources>

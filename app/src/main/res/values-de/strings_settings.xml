@@ -120,6 +120,22 @@
     <string name="home_integration_default">Omalauncher ist dein Standard-Startbildschirm.</string>
     <string name="home_integration_select">Lege Omalauncher als Standard-Startbildschirm fest, um diese Übergänge zu nutzen.</string>
     <string name="home_integration_counts">Quickstep · diese Sitzung\nAnfragen %1$d · Positionen gesendet %2$d</string>
-    <string name="home_integration_test">Öffne eine angeheftete App auf dem Startbildschirm oder im Dock. Wische nach oben, um zurückzukehren. Ohne Positionsanfrage von Quickstep nutzt Android den üblichen Übergang.</string>
+    <string name="home_integration_test">Öffne eine App auf dem Startbildschirm, im Dock oder in der App-Übersicht. Wische nach oben, um zurückzukehren. Das Symbol der App oder ihres Ordners muss auf der aktuellen Seite sichtbar sein.</string>
     <string name="home_integration_manual">Wähle in den Android-Einstellungen deinen Standard-Startbildschirm aus.</string>
+    <string name="home_integration_last">Letzte Anfrage\n%1$s</string>
+    <string name="home_integration_replied">Symbolposition gesendet.</string>
+    <string name="home_integration_no_launch">Kein passender App-Start erfasst.</string>
+    <string name="home_integration_expired">Der App-Start liegt zu lange zurück.</string>
+    <string name="home_integration_other_app">Die Anfrage galt einer anderen App.</string>
+    <string name="home_integration_other_profile">Die Anfrage galt einem anderen Nutzerprofil.</string>
+    <string name="home_integration_no_icon">Auf dieser Seite ist kein passendes Symbol sichtbar.</string>
+    <string name="home_integration_layout_changed">Das Layout hat sich geändert. Die Symbolposition ist veraltet.</string>
+    <string name="home_integration_ambiguous">Mehrere Symbole passen zur Anfrage.</string>
+    <string name="home_integration_covered">Der Startbildschirm war verdeckt.</string>
+    <string name="home_integration_caller">Absender konnte nicht bestätigt werden.</string>
+    <string name="home_integration_invalid">Ungültige Anfrage.</string>
+    <string name="home_integration_unsupported">Dieser Übergang wird nicht unterstützt.</string>
+    <string name="home_integration_send_failed">Symbolposition konnte nicht gesendet werden.</string>
+    <string name="home_integration_disabled">Symbolübergänge waren deaktiviert.</string>
+    <string name="home_integration_not_home">Omalauncher war nicht als Standard-Start-App festgelegt.</string>
 </resources>

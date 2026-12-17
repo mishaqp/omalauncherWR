@@ -111,6 +111,22 @@
     <string name="home_integration_default">Omalauncher 是默认桌面应用。</string>
     <string name="home_integration_select">请将 Omalauncher 设为默认桌面应用以使用这些过渡动画。</string>
     <string name="home_integration_counts">Quickstep · 本次会话\n请求次数 %1$d · 位置发送次数 %2$d</string>
-    <string name="home_integration_test">打开固定在桌面或底栏的应用，然后向上轻扫返回桌面。如果 Quickstep 未请求图标位置，Android 将使用常规过渡动画。</string>
+    <string name="home_integration_test">从桌面、底栏或应用抽屉打开应用，然后上滑返回桌面。当前页面上必须能看到应用图标或其所在文件夹的图标。</string>
     <string name="home_integration_manual">请在 Android 设置中选择默认桌面应用。</string>
+    <string name="home_integration_last">最近一次请求\n%1$s</string>
+    <string name="home_integration_replied">已发送图标位置。</string>
+    <string name="home_integration_no_launch">没有匹配的启动记录。</string>
+    <string name="home_integration_expired">启动记录已过期。</string>
+    <string name="home_integration_other_app">请求针对其他应用。</string>
+    <string name="home_integration_other_profile">请求针对其他用户资料。</string>
+    <string name="home_integration_no_icon">当前页面上没有可见的匹配图标。</string>
+    <string name="home_integration_layout_changed">布局已更改，图标位置已失效。</string>
+    <string name="home_integration_ambiguous">有多个匹配的图标。</string>
+    <string name="home_integration_covered">桌面被遮挡。</string>
+    <string name="home_integration_caller">无法验证发送方。</string>
+    <string name="home_integration_invalid">请求无效。</string>
+    <string name="home_integration_unsupported">不支持此过渡动画。</string>
+    <string name="home_integration_send_failed">无法发送图标位置。</string>
+    <string name="home_integration_disabled">图标过渡动画已关闭。</string>
+    <string name="home_integration_not_home">Omalauncher 当时不是默认桌面应用。</string>
 </resources>

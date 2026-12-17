@@ -1,5 +1,8 @@
 package dev.omalauncher
 
+import dev.omalauncher.apps.IconSource
+import dev.omalauncher.apps.IconMatch
+import dev.omalauncher.apps.QuickstepResult
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -11,6 +14,18 @@ class RecoveryLogTest {
             known.row() + " private title", "20 START package.name 123 12", "21 private OML 1 1",
             "4 FOCUS_IN OML -2 0", "0 RESUME ANDROID 0 256", "partial", "",
         )) assertNull(RecoverySample.read(invalid))
+    }
+
+    @Test fun diagnosticReasonsSurviveRestartWithoutIdentifiers() {
+        val trace = QuickstepTrace(2, IconSource.DRAWER, IconSource.FOLDER, IconMatch.COMPONENT, QuickstepResult.REPLIED)
+        val sample = RecoverySample(890, RecoveryEvent.QUICKSTEP_REPLY, HomeMode.OML, 3, 128, trace)
+        assertEquals(sample, RecoverySample.read(sample.row()))
+        assertNull(RecoverySample.read(sample.row().replace("DRAWER", "sensitive.package")))
+        assertNull(RecoverySample.read(sample.row().replace("q=2", "q=-2")))
+        for (result in QuickstepResult.entries) {
+            val row = sample.copy(trace = QuickstepTrace(3, null, result = result))
+            assertEquals(row, RecoverySample.read(row.row()))
+        }
     }
 
     @Test fun journalIsBoundedAndSnapshotIsIndependent() {

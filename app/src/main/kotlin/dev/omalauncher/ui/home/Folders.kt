@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.apps.IconSource
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -79,7 +80,10 @@ fun FolderTile(
     modifier: Modifier,
     onTap: () -> Unit,
     dot: Boolean = false,
+    paused: Set<Long> = emptySet(),
+    visible: Boolean = true,
 ) {
+    val origin = if (visible) rememberHomeIcon(folder.apps.mapNotNull { if (it.profile in paused) null else it.iconKey() }, IconSource.FOLDER) else null
     val spoken = folder.name?.let { stringResource(R.string.home_folder_named, it) } ?: stringResource(R.string.home_folder)
     BoxWithConstraints(
         modifier
@@ -96,7 +100,7 @@ fun FolderTile(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             val mini = badge * 0.47f
-            Column(Modifier.notificationDot(dot), verticalArrangement = Arrangement.spacedBy(badge * 0.06f)) {
+            Column(Modifier.notificationDot(dot).then(origin?.measure ?: Modifier), verticalArrangement = Arrangement.spacedBy(badge * 0.06f)) {
                 for (row in 0 until 2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(badge * 0.06f)) {
                         for (col in 0 until 2) {

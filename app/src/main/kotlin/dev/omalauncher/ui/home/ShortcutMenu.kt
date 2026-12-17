@@ -61,6 +61,7 @@ internal fun ShortcutRows(
     rule: Boolean = true,
 ) {
     if (offered.isEmpty()) return
+    val integration = LocalHomeIntegration.current
     Column {
         for (s in offered) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -70,7 +71,7 @@ internal fun ShortcutRows(
                         .fillMaxHeight()
                         .clickable {
                             onDismiss()
-                            menu.open(s)
+                            if (integration == null) menu.open(s) else integration.fromPanel(dev.omalauncher.apps.IconSource.MENU) { menu.open(s) }
                         }.padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

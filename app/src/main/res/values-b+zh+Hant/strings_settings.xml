@@ -111,6 +111,22 @@
     <string name="home_integration_default">Omalauncher 是預設的主畫面應用程式。</string>
     <string name="home_integration_select">請將 Omalauncher 設為預設的主畫面應用程式以使用這些轉場。</string>
     <string name="home_integration_counts">Quickstep · 本次工作階段\n要求次數 %1$d · 位置傳送次數 %2$d</string>
-    <string name="home_integration_test">開啟固定在主畫面或底部工具列的應用程式，然後向上滑動返回主畫面。如果 Quickstep 未要求圖示位置，Android 將使用一般轉場。</string>
+    <string name="home_integration_test">從主畫面、底部工具列或應用程式抽屜開啟應用程式，然後向上滑動以返回主畫面。目前頁面上必須看得到應用程式圖示或所在資料夾的圖示。</string>
     <string name="home_integration_manual">請在 Android 設定中選擇預設的主畫面應用程式。</string>
+    <string name="home_integration_last">最近一次要求\n%1$s</string>
+    <string name="home_integration_replied">已傳送圖示位置。</string>
+    <string name="home_integration_no_launch">沒有相符的啟動記錄。</string>
+    <string name="home_integration_expired">啟動記錄已過期。</string>
+    <string name="home_integration_other_app">要求針對其他應用程式。</string>
+    <string name="home_integration_other_profile">要求針對其他使用者設定檔。</string>
+    <string name="home_integration_no_icon">目前頁面上沒有可見的相符圖示。</string>
+    <string name="home_integration_layout_changed">版面配置已變更，圖示位置已失效。</string>
+    <string name="home_integration_ambiguous">有多個相符的圖示。</string>
+    <string name="home_integration_covered">主畫面遭到遮擋。</string>
+    <string name="home_integration_caller">無法驗證傳送者。</string>
+    <string name="home_integration_invalid">要求無效。</string>
+    <string name="home_integration_unsupported">不支援此轉場動畫。</string>
+    <string name="home_integration_send_failed">無法傳送圖示位置。</string>
+    <string name="home_integration_disabled">圖示轉場動畫已關閉。</string>
+    <string name="home_integration_not_home">Omalauncher 當時並非預設主畫面應用程式。</string>
 </resources>

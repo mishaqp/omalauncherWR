@@ -94,7 +94,7 @@ internal fun HyprContent(
                         contentPadding = PaddingValues(vertical = 2.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        items(apps) { app -> AppButton(runtime, app, input, Modifier.height(height)) }
+                        items(apps) { app -> AppButton(runtime, app, input, Modifier.height(height), folderItem = true) }
                     }
                 }
             }
@@ -113,7 +113,7 @@ internal fun MissingContent(modifier: Modifier) {
 }
 
 @Composable
-private fun AppButton(runtime: Runtime, app: Shortcut, active: Boolean, modifier: Modifier) {
+private fun AppButton(runtime: Runtime, app: Shortcut, active: Boolean, modifier: Modifier, folderItem: Boolean = false) {
     val enabled by rememberUpdatedState(active)
     ShortcutTile(
         app, runtime.shortcutLabel(app), runtime.shortcutIcon(app, LauncherStyle.monochromeIcons), false, modifier,
@@ -122,6 +122,8 @@ private fun AppButton(runtime: Runtime, app: Shortcut, active: Boolean, modifier
         clone = runtime.androidApps.cloned(app.profile),
         dot = runtime.hasDot(app),
         framed = false,
+        visible = enabled,
+        folderItem = folderItem,
     )
 }
 

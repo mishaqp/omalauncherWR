@@ -99,6 +99,7 @@ class WidgetLayout(
         private set
 
     private val cells get() = cellsOf.getValue(screen)
+    internal fun cellSnapshot() = cells.toMap()
     private val pages get() = pagesOf.getValue(screen)
 
     fun has(screen: Screen) = cellsOf.getValue(screen).isNotEmpty() || pagesOf.getValue(screen).isNotEmpty() || desks(screen).isNotEmpty()

@@ -111,6 +111,22 @@
     <string name="home_integration_default">Omalauncher adalah aplikasi layar utama default Anda.</string>
     <string name="home_integration_select">Pilih Omalauncher sebagai aplikasi layar utama default untuk memakai transisi ini.</string>
     <string name="home_integration_counts">Quickstep · sesi ini\nPermintaan %1$d · posisi terkirim %2$d</string>
-    <string name="home_integration_test">Buka aplikasi yang disematkan di layar utama atau dok. Geser ke atas untuk kembali ke layar utama. Jika Quickstep tidak meminta posisi ikon, Android memakai transisi biasa.</string>
+    <string name="home_integration_test">Buka aplikasi dari layar utama, dok, atau menu aplikasi. Geser ke atas untuk kembali. Ikon aplikasi atau foldernya harus terlihat di halaman saat ini.</string>
     <string name="home_integration_manual">Pilih aplikasi layar utama default di setelan Android.</string>
+    <string name="home_integration_last">Permintaan terakhir\n%1$s</string>
+    <string name="home_integration_replied">Posisi ikon terkirim.</string>
+    <string name="home_integration_no_launch">Tidak ada catatan pembukaan aplikasi yang cocok.</string>
+    <string name="home_integration_expired">Catatan pembukaan aplikasi sudah kedaluwarsa.</string>
+    <string name="home_integration_other_app">Permintaan untuk aplikasi lain.</string>
+    <string name="home_integration_other_profile">Permintaan untuk profil lain.</string>
+    <string name="home_integration_no_icon">Tidak ada ikon yang cocok di halaman ini.</string>
+    <string name="home_integration_layout_changed">Tata letak berubah. Posisi ikon sudah tidak valid.</string>
+    <string name="home_integration_ambiguous">Ada beberapa ikon yang cocok.</string>
+    <string name="home_integration_covered">Layar utama tertutup.</string>
+    <string name="home_integration_caller">Pengirim tidak dapat diverifikasi.</string>
+    <string name="home_integration_invalid">Permintaan tidak valid.</string>
+    <string name="home_integration_unsupported">Transisi tidak didukung.</string>
+    <string name="home_integration_send_failed">Posisi ikon gagal dikirim.</string>
+    <string name="home_integration_disabled">Transisi ke ikon dinonaktifkan.</string>
+    <string name="home_integration_not_home">Omalauncher bukan aplikasi layar utama default.</string>
 </resources>

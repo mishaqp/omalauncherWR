@@ -69,6 +69,8 @@ class LauncherState {
 
     var barShift by mutableStateOf<() -> Float>({ 0f })
 
+    internal var iconLayoutReady: () -> Boolean = { false }
+
     var homeMoving by mutableStateOf<() -> Boolean>({ false })
 
     var statusBarAway by mutableStateOf(false)

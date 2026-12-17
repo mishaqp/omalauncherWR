@@ -112,6 +112,22 @@
     <string name="home_integration_default">Varsayılan ana ekran uygulamanız Omalauncher.</string>
     <string name="home_integration_select">Bu geçişler için Omalauncher’ı varsayılan ana ekran uygulaması olarak ayarlayın.</string>
     <string name="home_integration_counts">Quickstep · bu oturum\nİstekler %1$d · gönderilen konumlar %2$d</string>
-    <string name="home_integration_test">Ana ekrana veya alt çubuğa sabitlenmiş bir uygulamayı açın. Ana ekrana dönmek için yukarı kaydırın. Quickstep simgenin konumunu istemezse Android normal geçişi kullanır.</string>
+    <string name="home_integration_test">Ana ekrandan, alt çubuktan veya uygulama menüsünden bir uygulama açın. Geri dönmek için yukarı kaydırın. Uygulamanın veya klasörünün simgesi geçerli sayfada görünür olmalıdır.</string>
     <string name="home_integration_manual">Android ayarlarından varsayılan ana ekran uygulamanızı seçin.</string>
+    <string name="home_integration_last">Son istek\n%1$s</string>
+    <string name="home_integration_replied">Simge konumu gönderildi.</string>
+    <string name="home_integration_no_launch">Eşleşen bir açılış kaydı yok.</string>
+    <string name="home_integration_expired">Açılış kaydının süresi doldu.</string>
+    <string name="home_integration_other_app">İstek başka bir uygulamaya aitti.</string>
+    <string name="home_integration_other_profile">İstek başka bir profile aitti.</string>
+    <string name="home_integration_no_icon">Bu sayfada eşleşen bir simge görünmüyor.</string>
+    <string name="home_integration_layout_changed">Düzen değişti. Simge konumu artık güncel değil.</string>
+    <string name="home_integration_ambiguous">Birden fazla simge eşleşiyor.</string>
+    <string name="home_integration_covered">Ana ekranın üzeri kapalıydı.</string>
+    <string name="home_integration_caller">Gönderen doğrulanamadı.</string>
+    <string name="home_integration_invalid">Geçersiz istek.</string>
+    <string name="home_integration_unsupported">Geçiş desteklenmiyor.</string>
+    <string name="home_integration_send_failed">Simge konumu gönderilemedi.</string>
+    <string name="home_integration_disabled">Simge geçişleri kapalıydı.</string>
+    <string name="home_integration_not_home">Omalauncher varsayılan ana ekran uygulaması değildi.</string>
 </resources>

@@ -127,6 +127,22 @@
     <string name="home_integration_default">Omalauncher برنامهٔ پیش‌فرض صفحهٔ اصلی شماست.</string>
     <string name="home_integration_select">برای این انتقال‌ها Omalauncher را به‌عنوان برنامهٔ پیش‌فرض صفحهٔ اصلی انتخاب کنید.</string>
     <string name="home_integration_counts">Quickstep · این نشست\nدرخواست‌ها %1$d · مکان‌های ارسال‌شده %2$d</string>
-    <string name="home_integration_test">برنامه‌ای سنجاق‌شده را از صفحهٔ اصلی یا نوار پایین باز کنید. برای بازگشت، انگشتتان را به بالا بکشید. اگر Quickstep مکان نماد را درخواست نکند، اندروید از انتقال معمول استفاده می‌کند.</string>
+    <string name="home_integration_test">برنامه‌ای را از صفحهٔ اصلی، نوار پایین یا فهرست برنامه‌ها باز کنید. برای بازگشت انگشتتان را به بالا بکشید. نماد برنامه یا پوشهٔ آن باید در صفحهٔ فعلی دیده شود.</string>
     <string name="home_integration_manual">برنامهٔ پیش‌فرض صفحهٔ اصلی را در تنظیمات اندروید انتخاب کنید.</string>
+    <string name="home_integration_last">آخرین درخواست\n%1$s</string>
+    <string name="home_integration_replied">موقعیت نماد ارسال شد.</string>
+    <string name="home_integration_no_launch">اجرای این برنامه ثبت نشده است.</string>
+    <string name="home_integration_expired">سابقهٔ اجرای برنامه منقضی شده است.</string>
+    <string name="home_integration_other_app">درخواست مربوط به برنامهٔ دیگری بود.</string>
+    <string name="home_integration_other_profile">درخواست مربوط به نمایهٔ دیگری بود.</string>
+    <string name="home_integration_no_icon">نماد منطبق در این صفحه دیده نمی‌شود.</string>
+    <string name="home_integration_layout_changed">چیدمان تغییر کرده و موقعیت نماد دیگر معتبر نیست.</string>
+    <string name="home_integration_ambiguous">چند نماد با درخواست مطابقت دارند.</string>
+    <string name="home_integration_covered">صفحهٔ اصلی پوشانده شده بود.</string>
+    <string name="home_integration_caller">تأیید فرستنده ممکن نشد.</string>
+    <string name="home_integration_invalid">درخواست نامعتبر است.</string>
+    <string name="home_integration_unsupported">این جابه‌جایی پشتیبانی نمی‌شود.</string>
+    <string name="home_integration_send_failed">ارسال موقعیت نماد ممکن نشد.</string>
+    <string name="home_integration_disabled">جابه‌جایی به نمادها خاموش بود.</string>
+    <string name="home_integration_not_home">برنامهٔ پیش‌فرض صفحهٔ اصلی Omalauncher نبود.</string>
 </resources>

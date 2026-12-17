@@ -155,7 +155,10 @@ internal fun PromptBar(
     fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
     fun submit() {
-        if (drawer()?.submit(text) == true) state.query = "" else send(text)
+        val submitted = runtime.androidApps.openAnimation.integration.fromPanel(dev.omalauncher.apps.IconSource.DRAWER) {
+            drawer()?.submit(text) == true
+        }
+        if (submitted) state.query = "" else send(text)
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true

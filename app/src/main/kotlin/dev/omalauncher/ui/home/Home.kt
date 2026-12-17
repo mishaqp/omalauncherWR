@@ -262,6 +262,21 @@ fun HomeScreen(
         state.faceShowing = faceShowingNow
         state.statusBarAway = statusBarAwayNow
     }
+    val tracking = runtime.androidApps.openAnimation.integration.enabled
+    val openFolder = arrange.folder
+    val cells = if (tracking) engine.layout.cellSnapshot() else null
+    val shortcuts = if (tracking) engine.shortcuts.items.toList() else null
+    val pageStamp = engine.layout.pageStamp
+    val columns = engine.layout.columns
+    SideEffect {
+        state.iconLayoutReady = {
+            tracking && engine.loaded && openFolder == arrange.folder && screen == engine.layout.screen && engine.layout.desks() == desks &&
+                cells == engine.layout.cellSnapshot() && shortcuts == engine.shortcuts.items.toList() &&
+                pageStamp == engine.layout.pageStamp && columns == engine.layout.columns &&
+                arrange.carry == null && !arrange.holding && showPage == null &&
+                pager.currentPage == pager.settledPage && pager.currentPageOffsetFraction == 0f
+        }
+    }
     DisposableEffect(state, pager) {
         state.homeMoving = { pager.isScrollInProgress }
         state.barShift = { barShift(fullSlots, pager.currentPage + pager.currentPageOffsetFraction) }
@@ -748,6 +763,7 @@ private fun HomeTile(
                 focused = highlighted,
                 modifier = tile,
                 onTap = open,
+                visible = arrange.folder == item.folder,
                 paused = runtime.androidApps.paused(item.profile),
                 clone = runtime.androidApps.cloned(item.profile),
                 dot = dot,
@@ -761,6 +777,8 @@ private fun HomeTile(
                 modifier = tile,
                 onTap = open,
                 dot = dot,
+                paused = runtime.androidApps.pausedProfiles,
+                visible = arrange.folder == null,
             )
     }
 }

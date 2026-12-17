@@ -184,6 +184,13 @@ internal interface DrawerDrag {
 
 internal val LocalDrawerDrag = compositionLocalOf<DrawerDrag?> { null }
 
+internal interface PanelIconHost {
+    @Composable fun measure(key: String): Modifier
+    fun activate(open: () -> Unit)
+}
+
+internal val LocalPanelIcons = compositionLocalOf<PanelIconHost?> { null }
+
 val LocalInputFocus = staticCompositionLocalOf { false }
 
 internal val LocalOwlWindow = staticCompositionLocalOf<Any?> { null }
@@ -749,7 +756,8 @@ private fun Element(
                     val bitmap = image.bitmap
                     val tint = p.observe("tint")?.let { p.color(it) } ?: Palette.foreground.takeIf { bitmap.config == ImageBitmapConfig.Alpha8 }
                     val handle = if (src.startsWith("icon:a:")) LocalDrawerDrag.current?.handle(src.removePrefix("icon:a:")) else null
-                    Image(bitmap, p.observe("label")?.toString(), if (handle == null) mod else mod.then(handle), contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
+                    val icon = if (src.startsWith("icon:") || src.startsWith("mask:")) LocalPanelIcons.current?.measure(src.substringAfter(':')) else null
+                    Image(bitmap, p.observe("label")?.toString(), mod.then(handle ?: Modifier).then(icon ?: Modifier), contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
                 }
                 is WidgetImage.Vector -> {
                     val tint = p.observe("tint")?.let { p.color(it) }
@@ -1017,11 +1025,15 @@ private fun handlers(
     val claim = LocalLongPressClaim.current
     if (tap != null || long != null) {
         val drawer = if (long != null) LocalDrawerDrag.current else null
+        val panel = if (tap != null) LocalPanelIcons.current else null
+        fun activate(a: Action, x: Float, y: Float) {
+            if (panel != null && a === tap) panel.activate { fire(a, x, y) } else fire(a, x, y)
+        }
         val presses = remember { MutableInteractionSource() }
         val ripple = LocalRipple.current && p.observe("ripple")?.truthy != false
         if (ripple) m = m.ripple(presses, p.float("radius", if (el.kind == "Button" || p.has("border")) 8f * LauncherStyle.cornerScale else 0f))
         m =
-            m.pointerInput(el, p.env, long != null, ripple, drawer) {
+            m.pointerInput(el, p.env, long != null, ripple, drawer, panel) {
                 detectTapGestures(
                     onPress = { o -> if (ripple) press(presses, o) },
                     onLongPress =
@@ -1032,9 +1044,9 @@ private fun handlers(
                                 if (drawer?.deferMenu { fire(a, o.x, o.y) } != true) fire(a, o.x, o.y)
                             }
                         },
-                    onTap = tap?.let { a -> { o -> fire(a, o.x, o.y) } },
+                    onTap = tap?.let { a -> { o -> activate(a, o.x, o.y) } },
                 )
-            }.then(keyFocus(p, tap, long) { a, x, y -> fire(a, x, y) })
+            }.then(keyFocus(p, tap, long, ::activate))
     }
     el.handlers["onDrag"]?.let { a ->
         val end = el.handlers["onDragEnd"]
