@@ -4,6 +4,17 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.21.0-oml.62 (versionCode 196)
+
+- Place a window against the chosen neighbor and use the same layout for
+  preview and drop. Preserve custom splits when the set of windows changes.
+- Follow the captured finger through fast divider reversals, handle
+  cancellation and reuse the last plan while a divider is at its limit.
+- Keep floating windows within the workspace and account for header size,
+  padding and large text before switching to a single visible window.
+- Confirm Android task ownership before announcing a new window and
+  recheck the first input after its surface reconnects.
+
 ## 1.21.0-oml.61 (versionCode 195)
 
 - Keep short tool results and read retained output in pages. Check saved

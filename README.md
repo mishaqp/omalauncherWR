@@ -52,6 +52,26 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
+### WR.62 · Position and resize Hyprland windows
+
+Drag a title to a neighbor’s edge. Release when the outline shows the split
+you want. A local drop shares a boundary with that neighbor. The planner
+checks the content size and tries to keep the other windows in place.
+When no split fits, the outline disappears. A floating window stays free
+and a tiled window returns to its slot.
+
+Drag a divider from the line or its center grip. You can catch it again
+during an animation. The finger that started the resize controls it until
+release or cancellation. Adding and removing a tile preserves the existing
+custom splits. The workspace adapts to rotation, large text, the panel and
+the dock without replacing your saved layout.
+
+Install the signed ARM64 pre-release over WR.61 to keep your data.
+
+Android 17 emulator screenshots show the [snap preview](art/wr62-preview.png),
+[the same three Android apps after docking](art/wr62-docked.png)
+and [six tiles with Android and OWL](art/wr62-six.png).
+
 ### WR.61 · Resume interrupted work
 
 Eta keeps compact tool results in long requests. It can read a retained
