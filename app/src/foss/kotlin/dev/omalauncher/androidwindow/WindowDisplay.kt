@@ -68,6 +68,7 @@ internal fun recoverReturnedTask(context: Context, task: RecentWindow, token: IB
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi")
 internal class WindowDisplay(
     private val context: Context,
+    private val onOwned: () -> Unit,
     private val onClosed: (String?) -> Unit,
 ) {
     private val handler = Handler(checkNotNull(Looper.myLooper()))
@@ -87,7 +88,10 @@ internal class WindowDisplay(
     val displayId: Int get() = display?.display?.displayId ?: Display.INVALID_DISPLAY
     val taskId: Int? get() = owner?.leaf
     val recoveryToken: IBinder? get() = if (Build.VERSION.SDK_INT >= 37) borrowed?.binder else null
-    val inputReady: Boolean get() = attached && active && !reported
+    fun acceptsInput(start: Boolean): Boolean {
+        if (start && attached && !active && !reported && owner != null) inspect(false)
+        return attached && active && !reported
+    }
 
     private fun finish(reason: String?) {
         if (display == null || reported) return
@@ -125,7 +129,8 @@ internal class WindowDisplay(
             owner = current
         }
         if (!attached) hideTask(current)
-        active = visible.first() === current && current.topPackage != null
+        active = attached && visible.first() === current && current.topPackage != null
+        if (previous == null) onOwned()
     }
 
     private fun validate(component: ComponentName, recent: RecentWindow?): Pair<Int, Boolean> {
@@ -248,6 +253,7 @@ internal class WindowDisplay(
                 handler.postDelayed(verify, 1800)
             }
             attached = true
+            if (owner == null) handler.post { inspect(false) }
             tracker.schedule()
         } catch (e: Exception) {
             close(restore = true)
@@ -299,6 +305,7 @@ internal class WindowDisplay(
 
     fun surface(surface: Surface?) {
         check(surface == null || surface.isValid) { "SURFACE" }
+        active = false
         attached = surface != null
         if (!attached) {
             if (owner == null) inspect(false) else hideTask()

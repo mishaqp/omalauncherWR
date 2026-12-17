@@ -162,7 +162,7 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
             if (!surface.isValid) error("SURFACE_INVALID")
             if (component != null) {
                 check(display == null) { "ALREADY_OPEN" }
-                val current = WindowDisplay(context) { reason ->
+                val current = WindowDisplay(context, ::shown) { reason ->
                     submit(channel) { finish(reason, restore = true) }
                 }
                 display = current
@@ -179,7 +179,13 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
             }
             target?.release()
             target = surface
-            report(Wire.SHOWN, channel) { writeStrongBinder(display?.recoveryToken) }
+            if (display?.taskId != null) shown()
+        }
+
+        private fun shown() {
+            if (sessions[channel] === this && display != null) {
+                report(Wire.SHOWN, channel) { writeStrongBinder(display?.recoveryToken) }
+            }
         }
 
         fun resize(raster: AndroidRaster) {
@@ -198,13 +204,16 @@ internal open class WindowEndpoint(private val context: Context) : Binder() {
         }
 
         fun motion(event: MotionEvent) {
-            if (target != null && display?.inputReady == true) input?.motion(event)
+            if (target == null) return
+            val start = event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_SCROLL
+            if (display?.acceptsInput(start) == true) input?.motion(event)
+            else input?.cancel()
         }
 
         fun cancel() = input?.cancel()
 
         fun back() {
-            if (target != null && display?.inputReady == true) input?.back()
+            if (target != null && display?.acceptsInput(true) == true) input?.back()
         }
 
         fun restore(onTop: Boolean) {
