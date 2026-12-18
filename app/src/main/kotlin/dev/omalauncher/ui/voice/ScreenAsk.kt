@@ -48,6 +48,7 @@ private const val ANSWER_LINES = 8
 fun ScreenAskCard(
     app: String,
     once: String?,
+    rememberEta: Boolean,
     onReply: (ScreenApps.Reply) -> Unit,
 ) = OverlayCard {
     BasicText(stringResource(R.string.screen_ask_title, app), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
@@ -56,12 +57,15 @@ fun ScreenAskCard(
     } else {
         BasicText(once, Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()),
             style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
-        BasicText(stringResource(R.string.screen_ask_once), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        BasicText(stringResource(if (rememberEta) R.string.eta_device_explain else R.string.screen_ask_once), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    }
+    if (rememberEta) {
+        Choice(stringResource(R.string.eta_device_remember), Palette.foreground) { onReply(ScreenApps.Reply.Always) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Choice(stringResource(R.string.screen_ask_no), Palette.muted) { onReply(ScreenApps.Reply.No) }
         if (once == null) Choice(stringResource(R.string.screen_ask_always), Palette.foreground) { onReply(ScreenApps.Reply.Always) }
-        Choice(stringResource(R.string.screen_ask_allow), Palette.accent) { onReply(ScreenApps.Reply.Allow) }
+        Choice(stringResource(if (rememberEta) R.string.eta_device_once else R.string.screen_ask_allow), Palette.accent) { onReply(ScreenApps.Reply.Allow) }
     }
 }
 

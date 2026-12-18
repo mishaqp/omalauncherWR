@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.22.0-oml.67.1 (versionCode 204)
+
+- Remember Android app access per Eta account and installation. Review or
+  revoke it in Trusted apps. Keep full-display capture a separate decision.
+- Offer an opt-in Full Root default for individual console agents after
+  checking KernelSU and Arch, preserving explicit chat policies.
+
 ## 1.22.0-oml.67 (versionCode 203)
 
 - Give Eta direct access to the foreground Android app through the optional

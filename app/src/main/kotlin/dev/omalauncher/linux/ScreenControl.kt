@@ -125,6 +125,8 @@ interface ScreenControl {
 
     suspend fun shot(): ScreenShot?
 
+    suspend fun appShot(pkg: String): ScreenShot? = null
+
     fun nodeApp(id: Int): ScreenApp?
 
     fun appAt(

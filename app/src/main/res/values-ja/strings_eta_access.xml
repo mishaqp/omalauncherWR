@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">タスクを実行中です。今のうちに権限を選び、タスクが完了するか停止した後で確定してください。</string>
     <string name="eta_access_once_hint">このタスクが終わると、権限はデフォルトに戻ります。</string>
     <string name="eta_access_review">権限の変更を確定またはキャンセル</string>
+    <string name="eta_device_once">今回のみ</string>
+    <string name="eta_device_remember">このアプリでは常に許可</string>
+    <string name="eta_device_trusted">信頼済みアプリ</string>
+    <string name="eta_device_root">完全な root 権限</string>
+    <string name="eta_device_root_note">選択したコンソールエージェントの既定権限の全チャットに再起動後も適用します。個別の権限は維持されます。API モデルには root を付与しません。</string>
+    <string name="eta_device_explain">最初の確認で「常に許可」を選ぶと、この Eta アカウントは次回から確認なしでアプリを読み取り、操作できます。ウィンドウの文字や画像がモデルに送信される場合があります。</string>
 </resources>

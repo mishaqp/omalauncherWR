@@ -104,7 +104,7 @@ internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: (
     val title = stringResource(R.string.eta_access_title, model.accessAgentLabel)
     val state = if (model.checkingAccess) stringResource(R.string.eta_access_checking)
         else if (mode == EtaAccessMode.Default) stringResource(mode.label)
-        else stringResource(mode.label) + " · " + stringResource(model.accessScope.label)
+        else stringResource(mode.label) + " · " + stringResource(if (model.inheritsRoot) R.string.eta_device_root else model.accessScope.label)
     val shape = RoundedCornerShape(20.dp)
     val ink = colors.accessColor(mode)
     Box(
@@ -178,7 +178,7 @@ internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
                                 if (mode.android && !model.androidAccessSupported && current != mode) continue
                                 val selected = current == mode
                                 val available = mode.supportedBy(agent, model.androidAccessSupported)
-                                EtaAccessRow(mode, selected, model.accessScope, available, canChoose) {
+                                EtaAccessRow(mode, selected, if (model.inheritsRoot) R.string.eta_device_root else model.accessScope.label, available, canChoose) {
                                     if (mode == EtaAccessMode.Default && selected) onClose()
                                     else model.prepareAccess(mode)
                                 }
@@ -196,7 +196,7 @@ internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
 
 @Composable
 private fun EtaAccessRow(
-    mode: EtaAccessMode, selected: Boolean, scope: EtaAccessScope, available: Boolean, canChoose: Boolean, onClick: () -> Unit,
+    mode: EtaAccessMode, selected: Boolean, scopeLabel: Int, available: Boolean, canChoose: Boolean, onClick: () -> Unit,
 ) {
     val enabled = available && canChoose
     val colors = etaUi
@@ -211,7 +211,7 @@ private fun EtaAccessRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             EtaText(stringResource(mode.label), strong = true, color = if (enabled || selected) colors.text else colors.secondary)
             EtaText(stringResource(if (available) mode.description else R.string.eta_access_blocked), color = colors.secondary, size = 13)
-            if (selected && mode != EtaAccessMode.Default) EtaText(stringResource(scope.label), color = colors.accessColor(mode), size = 12)
+            if (selected && mode != EtaAccessMode.Default) EtaText(stringResource(scopeLabel), color = colors.accessColor(mode), size = 12)
         }
         if (selected) EtaMark(EtaIcon.Check, colors.text, Modifier.size(20.dp))
     }

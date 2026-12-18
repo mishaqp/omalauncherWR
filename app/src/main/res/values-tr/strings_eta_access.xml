@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Bir görev çalışıyor. İzinleri şimdi seçin ve görev bittiğinde veya görevi durdurduğunuzda onaylayın.</string>
     <string name="eta_access_once_hint">Bu görevden sonra izinler varsayılan ayarlara döner.</string>
     <string name="eta_access_review">İzin değişikliklerini onayla veya iptal et</string>
+    <string name="eta_device_once">Bir kez</string>
+    <string name="eta_device_remember">Bu uygulama için her zaman</string>
+    <string name="eta_device_trusted">Güvenilen uygulamalar</string>
+    <string name="eta_device_root">Tam root</string>
+    <string name="eta_device_root_note">Seçilen konsol aracısının varsayılan izinli tüm sohbetlerinde yeniden başlatmadan sonra da geçerlidir. Özel sohbet izinleri korunur. API modelleri root almaz.</string>
+    <string name="eta_device_explain">İlk istekte “Her zaman” seçilirse bu Eta hesabı uygulamayı tekrar sormadan okuyup yönetebilir. Model pencerenin metnini ve görüntülerini alabilir.</string>
 </resources>

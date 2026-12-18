@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import android.content.Context
 import dev.omalauncher.Runtime
 import dev.omalauncher.ScreenAgent
+import dev.omalauncher.system.ScreenApps
 import kotlinx.coroutines.NonCancellable
 import dev.omalauncher.linux.run
 import kotlinx.coroutines.Dispatchers
@@ -102,16 +103,39 @@ internal class LauncherEtaTools(
         val access = runtime.screenCommands
         return withContext(Dispatchers.Default) {
             access.exclusive { control ->
+                val grants = runtime.etaDeviceAccess
+                var version = grants.revision
+                var trusted: EtaAppGrant? = null
+                val remember = config.conversationKey.etaRecipient() != null &&
+                    etaMayRememberScreen(name, args.optString("action"), android.os.Build.VERSION.SDK_INT >= 34)
                 suspend fun current() = withContext(Dispatchers.Main.immediate) {
-                    screen === session && control === ScreenAgent.control && authorized()
+                    screen === session && control === ScreenAgent.control && authorized() &&
+                        version == grants.revision && trusted?.let(grants::granted) != false
                 }
-                session.execute(name, args, control, context.packageName, vision, ::current) { app, operation ->
+                session.execute(name, args, control, context.packageName, vision, ::current, { trusted != null }) { app, operation ->
                     if (!current()) return@execute false
-                    try {
+                    val identity = if (remember) grants.identify(owner, app.pkg) else null
+                    if (identity != null && grants.granted(identity)) {
+                        trusted = identity
+                        return@execute current()
+                    }
+                    val reply = try {
                         withContext(Dispatchers.Main.immediate) { chat.awaitingWorkspaceDecision(true) }
-                        runtime.screenApps.once(app, "Eta · $recipient\n$label\n$operation".trimEnd())
+                        runtime.screenApps.eta(app, "Eta · $recipient\n$label\n$operation".trimEnd(), identity != null)
                     } finally {
                         withContext(NonCancellable + Dispatchers.Main.immediate) { chat.awaitingWorkspaceDecision(false) }
+                    }
+                    if (reply == ScreenApps.Reply.Allow) return@execute true
+                    if (reply != ScreenApps.Reply.Always || identity == null || control == null ||
+                        control.locked() || control.foreground()?.pkg != app.pkg || grants.identify(owner, app.pkg) != identity) {
+                        return@execute false
+                    }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!current()) return@withContext false
+                        grants.remember(identity)
+                        version = grants.revision
+                        trusted = identity
+                        true
                     }
                 }
             }

@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Hay una tarea en curso. Elige los permisos ahora y confírmalos cuando termine la tarea o la detengas.</string>
     <string name="eta_access_once_hint">Al terminar esta tarea se restablecerán los permisos predeterminados.</string>
     <string name="eta_access_review">Confirmar o cancelar los cambios de permisos</string>
+    <string name="eta_device_once">Una vez</string>
+    <string name="eta_device_remember">Siempre para esta app</string>
+    <string name="eta_device_trusted">Apps de confianza</string>
+    <string name="eta_device_root">Root completo</string>
+    <string name="eta_device_root_note">Para todos los chats del agente de consola elegido con permisos predeterminados, incluso tras reiniciar. Se respetan los permisos específicos del chat. Los modelos API no reciben root.</string>
+    <string name="eta_device_explain">Elige «Siempre» en la primera solicitud para que esta cuenta de Eta pueda leer y controlar esta app sin volver a preguntar. El modelo puede recibir texto e imágenes de esta ventana.</string>
 </resources>

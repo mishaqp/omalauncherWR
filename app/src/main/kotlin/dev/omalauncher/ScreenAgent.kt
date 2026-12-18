@@ -170,7 +170,7 @@ class ScreenAgent : AccessibilityService() {
         val overlay = Overlay(this, Gravity.BOTTOM, wide = true, secure = true)
         card = overlay
         overlay.show {
-            ScreenAskCard(ask.app.pkg, ask.once) { reply -> ask.reply.complete(reply) }
+            ScreenAskCard(ask.app.pkg, ask.once, ask.rememberEta) { reply -> ask.reply.complete(reply) }
         }
     }
 

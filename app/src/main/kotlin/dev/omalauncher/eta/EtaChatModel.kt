@@ -334,7 +334,9 @@ internal class EtaChatModel(
     )
     val archAvailable get() = runtime.linuxRunning
     val canOpenConsoleTerminal get() = canChooseOptions && consoleAgent != null && accessMode != EtaAccessMode.ReadOnly
-    private val grant get() = if (revoked) EtaAccessGrant() else temporaryGrant ?: localChat?.savedAccess ?: EtaAccessGrant()
+    private val agentDefault get() = consoleAgent?.let { runtime.etaDeviceAccess.root(it) } == true && entry.target == null
+    internal val inheritsRoot get() = !revoked && temporaryGrant == null && localChat?.savedAccess?.mode == EtaAccessMode.Default && agentDefault
+    private val grant get() = etaEffectiveAccess(localChat?.savedAccess ?: EtaAccessGrant(), temporaryGrant, revoked, agentDefault)
     val accessMode get() = grant.mode
     val accessScope get() = grant.scope
     val accessAgentLabel get() = consoleAgent?.label.orEmpty()
@@ -1327,7 +1329,7 @@ internal class EtaChatModel(
 
     private suspend fun saveAccess(next: EtaAccessGrant): Boolean {
         val local = localChat ?: return false
-        val previous = temporaryGrant ?: local.savedAccess
+        val previous = grant
         val expected = revision
         if (previous.revokesBeforeSaving(next)) {
             temporaryGrant = null
@@ -1348,7 +1350,8 @@ internal class EtaChatModel(
                 localChat = withinStore { store.archive.setLocalAccess(sessionId, expected, next, local.agent) }.getOrThrow()
             }
             temporaryGrant = next.takeIf { it.temporary }
-            if (revoked) clearBlock()
+            if (next.mode == EtaAccessMode.Default && agentDefault) blockSavedGrant()
+            else if (revoked) clearBlock()
             if (previous.mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Revoked, previous.mode)
             if (next.mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Granted)
             return true

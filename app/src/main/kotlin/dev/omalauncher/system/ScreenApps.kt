@@ -42,12 +42,14 @@ class AppGrants(
 
 class ScreenApps(
     context: Context,
+    private val forgetEta: () -> Unit = {},
 ) : ScreenConsent {
     enum class Reply { No, Allow, Always, None }
 
     class Ask(
         val app: ScreenApp,
         val once: String? = null,
+        val rememberEta: Boolean = false,
     ) {
         val reply = CompletableDeferred<Reply>()
     }
@@ -66,6 +68,9 @@ class ScreenApps(
     } finally {
         withContext(NonCancellable + Dispatchers.Main) { ScreenAgent.asked(ask) }
     }
+
+    internal suspend fun eta(app: ScreenApp, detail: String, remember: Boolean): Reply =
+        one.withLock { prompt(Ask(app, detail, remember)) }
 
     internal suspend fun once(app: ScreenApp, detail: String): Boolean =
         one.withLock { prompt(Ask(app, detail)) == Reply.Allow }
@@ -93,6 +98,7 @@ class ScreenApps(
         }
 
     fun forget() {
+        forgetEta()
         grants.forget()
         prefs.edit { remove(ALWAYS) }
     }

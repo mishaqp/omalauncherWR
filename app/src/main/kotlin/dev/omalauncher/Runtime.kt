@@ -165,7 +165,8 @@ class Runtime(
     val phoneFolders = PhoneFolders(context)
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    val screenApps by lazy { ScreenApps(context) }
+    internal val etaDeviceAccess by lazy { dev.omalauncher.eta.EtaDeviceAccess(context.applicationContext) }
+    val screenApps by lazy { ScreenApps(context) { etaDeviceAccess.forgetApps() } }
 
     internal val screenCommands by lazy {
         ScreenCommands(ScreenAgent.declared(context), { ScreenAgent.control }, screenApps, guestApproval = screenApps::guest, save = { path, png ->

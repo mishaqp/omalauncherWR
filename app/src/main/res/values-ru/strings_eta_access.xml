@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Задача выполняется. Выберите права сейчас и подтвердите их после завершения или остановки задачи.</string>
     <string name="eta_access_once_hint">После этой задачи права вернутся к настройкам по умолчанию.</string>
     <string name="eta_access_review">Подтвердить или отменить выбор прав</string>
+    <string name="eta_device_once">Один раз</string>
+    <string name="eta_device_remember">Всегда для этого приложения</string>
+    <string name="eta_device_trusted">Доверенные приложения</string>
+    <string name="eta_device_root">Полный Root</string>
+    <string name="eta_device_root_note">Включается для всех чатов выбранного консольного агента с правами по умолчанию, в том числе после перезапуска. Отдельные права чата сохраняются. Модели API не получают root.</string>
+    <string name="eta_device_explain">При первом запросе выберите «Всегда для этого приложения». Аккаунт Eta сможет читать экран и управлять приложением без повторных вопросов. Текст и снимки окна могут передаваться выбранной модели.</string>
 </resources>

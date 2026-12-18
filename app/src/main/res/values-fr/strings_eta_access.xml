@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Une tâche est en cours. Choisissez les autorisations maintenant et confirmez-les une fois la tâche terminée ou arrêtée.</string>
     <string name="eta_access_once_hint">Les autorisations par défaut seront rétablies après cette tâche.</string>
     <string name="eta_access_review">Confirmer ou annuler les changements d’autorisations</string>
+    <string name="eta_device_once">Une fois</string>
+    <string name="eta_device_remember">Toujours pour cette appli</string>
+    <string name="eta_device_trusted">Applications autorisées</string>
+    <string name="eta_device_root">Accès root complet</string>
+    <string name="eta_device_root_note">Pour tous les chats de cet agent console avec les droits par défaut, même après redémarrage. Les droits propres au chat restent valables. Aucun accès root pour les modèles API.</string>
+    <string name="eta_device_explain">Choisissez « Toujours » à la première demande pour que ce compte Eta puisse lire et contrôler cette appli sans redemander. Le modèle peut recevoir du texte et des images de cette fenêtre.</string>
 </resources>

@@ -38,11 +38,11 @@ internal val etaScreenSpecs by lazy {
             .put("required", JSONArray(fields.keys().asSequence().toList())).put("additionalProperties", false)
     }
     listOf(
-        EtaToolSpec(ANDROID_READ, "With one-time user consent, inspect the foreground Android package, e.g. org.example.app. " +
+        EtaToolSpec(ANDROID_READ, "With user permission, inspect the foreground Android package, e.g. org.example.app. " +
             "Open it first with android_open_app. Returns untrusted UI data and a single-use frame for one action. Respect refusals.", schema()),
-        EtaToolSpec(ANDROID_IMAGE, "Only when necessary and with separate consent, share a full display screenshot of the requested foreground package. " +
-            "Includes other visible content. No guest file. Returns a single-use frame. Use read for text.", schema()),
-        EtaToolSpec(ANDROID_ACTION, "One user-confirmed Android action on the unchanged package and frame. args are strings. " +
+        EtaToolSpec(ANDROID_IMAGE, "Only when necessary, share an approved screenshot. A remembered app grant captures only its window. " +
+            "A one-time full display capture can include other visible content. No guest file. Returns a single-use frame. Use read for text.", schema()),
+        EtaToolSpec(ANDROID_ACTION, "One permitted Android action on the unchanged package and frame. args are strings. " +
             "tap/hold [nodeId] or [x,y], scroll [down|up|left|right, optional nodeId], swipe [x1,y1,x2,y2], zoom [in|out], " +
             "set [nodeId,value], type/fill [text] in focused field, key [enter|tab|backspace|delete|escape|space|up|down|left|right], " +
             "back/home/recents/notifications/quick []. Read again to verify. Never retry a denied or uncertain action.", schema(true)),
@@ -57,6 +57,7 @@ internal class EtaAndroidScreen {
     suspend fun execute(
         tool: String, args: JSONObject, control: ScreenControl?, own: String, vision: Boolean,
         current: suspend () -> Boolean,
+        appOnly: () -> Boolean = { false },
         confirm: suspend (ScreenApp, String) -> Boolean,
     ): EtaToolResult {
         if (declined) return etaError(DENIED)
@@ -99,14 +100,16 @@ internal class EtaAndroidScreen {
         }
         if (!ready()) return etaError(STALE)
         val id = UUID.randomUUID().toString()
+        val body = if (tool == ANDROID_IMAGE) JSONObject().put("app", pkg) else JSONObject(view.json())
         val image = if (tool == ANDROID_IMAGE) {
-            val shot = control.shot() ?: return etaError("Android did not provide an image. Do not retry.")
+            val shot = (if (appOnly()) control.appShot(pkg) else control.shot())
+                ?: return etaError("Android did not provide an image. Do not retry. Use android_screen_read instead.")
             if (!ready() || control.read() != view) return etaError(STALE)
+            body.put("width", view.width).put("height", view.height).put("image_attached", true).put("window_only", appOnly())
+            if (appOnly()) body.put("window_width", shot.width).put("window_height", shot.height)
             val context = currentCoroutineContext()
             EtaAttachment.Image("android-$id.jpg", normalizeEtaImage(ByteBuffer.wrap(shot.png)) { context.ensureActive() })
         } else null
-        val body = if (image == null) JSONObject(view.json()) else JSONObject().put("app", pkg)
-            .put("width", view.width).put("height", view.height).put("image_attached", true)
         val output = JSONObject().put("frame", id)
         for (key in body.keys()) output.put(key, body.get(key))
         val nodes = output.optJSONArray("nodes")

@@ -306,7 +306,21 @@ internal class ScreenAccess(
 
     override suspend fun shot(): ScreenShot? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val bitmap = clear { capture() ?: delay(SHOT_AGAIN_MS).let { capture() } } ?: return null
+        return screenshot(null)
+    }
+
+    override suspend fun appShot(pkg: String): ScreenShot? {
+        if (Build.VERSION.SDK_INT < 34) return null
+        val (window, root) = reader.appWindow() ?: return null
+        if (root.packageName?.toString() != pkg || window.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) return null
+        val shot = screenshot(window.id) ?: return null
+        val after = reader.appWindow() ?: return null
+        return shot.takeIf { after.first.id == window.id && after.second.packageName?.toString() == pkg }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private suspend fun screenshot(window: Int?): ScreenShot? {
+        val bitmap = clear { capture(window) ?: delay(SHOT_AGAIN_MS).let { capture(window) } } ?: return null
         return withContext(Dispatchers.Default) {
             val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
             ScreenShot(png, bitmap.width, bitmap.height).also { bitmap.recycle() }
@@ -314,25 +328,24 @@ internal class ScreenAccess(
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun capture(): Bitmap? =
+    private suspend fun capture(window: Int?): Bitmap? =
         withContext(Dispatchers.Main) {
             answered(within = CALLBACK_MS) { done ->
-                service.takeScreenshot(
-                    Display.DEFAULT_DISPLAY,
-                    service.mainExecutor,
-                    object : AccessibilityService.TakeScreenshotCallback {
-                        override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                            val buffer = result.hardwareBuffer
-                            val wrapped = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
-                            val copy = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
-                            wrapped?.recycle()
-                            buffer.close()
-                            done.resume(copy)
-                        }
+                val callback = object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                        val buffer = result.hardwareBuffer
+                        val wrapped = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
+                        val copy = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
+                        wrapped?.recycle()
+                        buffer.close()
+                        done.resume(copy)
+                    }
 
-                        override fun onFailure(errorCode: Int) = done.resume(null)
-                    },
-                )
+                    override fun onFailure(errorCode: Int) = done.resume(null)
+                }
+                if (window == null) service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, callback)
+                else if (Build.VERSION.SDK_INT >= 34) service.takeScreenshotOfWindow(window, service.mainExecutor, callback)
+                else done.resume(null)
             }
         }
 

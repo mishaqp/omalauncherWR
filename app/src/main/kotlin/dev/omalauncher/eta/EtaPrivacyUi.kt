@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ScreenAgent
+import dev.omalauncher.linux.EtaRootCheck
+import kotlinx.coroutines.runInterruptible
 import dev.omalauncher.ui.home.LauncherState
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
@@ -91,6 +93,8 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
     var share by remember(model, key) { mutableStateOf(false) }
     Option(stringResource(R.string.eta_privacy_tools), "tools", stringResource(policy.profile.label)) { edit = true }
     Option(stringResource(R.string.eta_privacy_share), "share", enabled = model.canEditAttachments) { share = true }
+    if (model.consoleAgent == null && ANDROID_READ in model.toolNames) EtaAppPermissions(runtime, key)
+    if (model.androidAccessSupported || EtaConsoleAgent.entries.any(runtime.etaDeviceAccess::root)) EtaRootPermissions(runtime)
     if (edit) EtaMobileSheet(stringResource(R.string.eta_privacy_tools), { edit = false }, secure = true) {
         fun save(next: EtaPrivacyPolicy) {
             EtaPrivacy.save(context, key, next)
@@ -98,13 +102,6 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(stringResource(R.string.eta_privacy_notice), size = 13, color = etaUi.secondary)
-            if (model.consoleAgent == null && ANDROID_READ in model.toolNames) {
-                val status = stringResource(if (ScreenAgent.on) R.string.style_on else R.string.style_off)
-                Option(stringResource(R.string.eta_screen_control) + " · " + status, "screen_service",
-                    stringResource(R.string.screen_ask_once)) {
-                    runCatching { context.startActivity(ScreenAgent.settings()) }
-                }
-            }
             for (choice in EtaPrivacyProfile.entries) {
                 Option(stringResource(choice.label), choice.name, selected = policy.profile == choice) {
                     save(policy.copy(profile = choice))
@@ -124,6 +121,79 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
         }
     }
     if (share) EtaPrivacyShare(runtime, model, key, policy) { share = false }
+}
+
+@Composable
+private fun EtaAppPermissions(runtime: Runtime, owner: String) {
+    val context = LocalContext.current
+    val access = runtime.etaDeviceAccess
+    var open by remember(owner) { mutableStateOf(false) }
+    val apps = remember(owner, access.revision) { access.packages(owner) }
+    val status = stringResource(if (ScreenAgent.on) R.string.style_on else R.string.style_off)
+    Option(stringResource(R.string.eta_device_trusted), "trusted", "$status · ${apps.size}") { open = true }
+    if (open) EtaMobileSheet(stringResource(R.string.eta_device_trusted), { open = false }, secure = true) {
+        var unavailable by remember { mutableStateOf(false) }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Option(stringResource(R.string.eta_screen_control) + " · " + status, "screen_service") {
+                unavailable = runCatching { context.startActivity(ScreenAgent.settings()) }.isFailure
+            }
+            if (unavailable) EtaText(stringResource(R.string.eta_privacy_unavailable), size = 13, color = etaUi.danger)
+            EtaText(stringResource(R.string.eta_device_explain), size = 13, color = etaUi.secondary)
+            for (pkg in apps) {
+                val label = runtime.androidApps.apps.firstOrNull { it.component.packageName == pkg }?.label
+                Option(label ?: pkg, "forget_$pkg", listOfNotNull(pkg.takeIf { label != null },
+                    stringResource(R.string.eta_access_revoke)).joinToString(" · ")) {
+                    access.revoke(owner, pkg)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EtaRootPermissions(runtime: Runtime) {
+    val access = runtime.etaDeviceAccess
+    var open by remember { mutableStateOf(false) }
+    val active = EtaConsoleAgent.entries.filter(access::root).joinToString { it.label }
+    Option(stringResource(R.string.eta_device_root), "root", active.ifEmpty { stringResource(R.string.style_off) }) { open = true }
+    if (open) EtaMobileSheet(stringResource(R.string.eta_device_root), { open = false }, secure = true) {
+        val scope = rememberCoroutineScope()
+        var checking by remember { mutableStateOf<EtaConsoleAgent?>(null) }
+        var error by remember { mutableStateOf(false) }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EtaText(stringResource(R.string.eta_device_root_note), size = 14)
+            EtaText(stringResource(R.string.eta_access_android_detail), size = 14, color = etaUi.danger)
+            EtaText(stringResource(R.string.eta_access_warning), size = 13, color = etaUi.secondary)
+            for (agent in EtaConsoleAgent.entries) {
+                val enabled = access.root(agent)
+                val detail = when {
+                    checking == agent -> R.string.eta_access_checking
+                    enabled -> R.string.eta_access_revoke
+                    else -> R.string.eta_access_grant
+                }
+                Option(agent.label, "root_${agent.bin}", stringResource(detail), selected = enabled, enabled = checking == null) {
+                    error = false
+                    if (enabled) access.setRoot(agent, false)
+                    else {
+                        checking = agent
+                        scope.launch {
+                            try {
+                                val result = if (runtime.linuxRunning) runInterruptible(Dispatchers.IO) {
+                                    etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
+                                } else EtaRootCheck.LinuxStopped
+                                EtaDiagnostics.rootChecked(agent, result)
+                                if (result == EtaRootCheck.Ready && runtime.linuxRunning) access.setRoot(agent, true)
+                                else error = true
+                            } finally {
+                                checking = null
+                            }
+                        }
+                    }
+                }
+            }
+            if (error) EtaText(stringResource(R.string.eta_access_check_failed), size = 13, color = etaUi.danger)
+        }
+    }
 }
 
 @Composable

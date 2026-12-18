@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">งานกำลังทำอยู่ เลือกสิทธิ์ได้ตอนนี้แล้วยืนยันเมื่องานเสร็จหรือเมื่อคุณหยุดงาน</string>
     <string name="eta_access_once_hint">สิทธิ์จะกลับเป็นค่าเริ่มต้นเมื่องานนี้สิ้นสุด</string>
     <string name="eta_access_review">ยืนยันหรือยกเลิกการเปลี่ยนสิทธิ์</string>
+    <string name="eta_device_once">ครั้งเดียว</string>
+    <string name="eta_device_remember">อนุญาตแอปนี้เสมอ</string>
+    <string name="eta_device_trusted">แอปที่เชื่อถือ</string>
+    <string name="eta_device_root">สิทธิ์รูทเต็มรูปแบบ</string>
+    <string name="eta_device_root_note">ใช้กับทุกแชตที่ใช้สิทธิ์เริ่มต้นของเอเจนต์คอนโซลที่เลือกแม้หลังรีสตาร์ต สิทธิ์เฉพาะแชตยังคงอยู่ โมเดล API จะไม่ได้รับสิทธิ์รูท</string>
+    <string name="eta_device_explain">เลือก “เสมอ” เมื่อถามครั้งแรกเพื่อให้บัญชี Eta นี้อ่านและควบคุมแอปโดยไม่ถามซ้ำ โมเดลอาจได้รับข้อความและรูปภาพของหน้าต่าง</string>
 </resources>

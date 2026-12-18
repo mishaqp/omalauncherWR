@@ -103,6 +103,6 @@
     <string name="permissions_steps">體能活動</string>
     <string name="permissions_steps_uses">你今天的步數，來自計步器 · 步數小工具 · AI 代理用 omalauncher steps</string>
     <string name="permissions_screen_agent">螢幕鎖定與 AI 代理</string>
-    <string name="permissions_screen_agent_uses">無障礙服務 · 雙擊即可鎖定螢幕 · Linux 中的 AI 代理可讀取螢幕、截圖，並在你允許的應用程式中點按和輸入 · 語音氣泡會顯示在其他應用程式上方 · Eta 每次讀取螢幕、擷取畫面或操作前都會徵求同意。螢幕上的可見資料可能會傳送給所選模型。</string>
-    <string name="screen_agent_description">讓 Omalauncher 在你雙擊主畫面或小工具要求時鎖定螢幕。讓 Omalauncher 的 Linux 中的程式開發代理讀取螢幕、截圖，並在你允許後於應用程式中點按和輸入，並在對話期間將 Omalauncher 的語音氣泡顯示在其他應用程式上方。關閉後會忘記已允許的應用程式。 Eta 每次讀取螢幕、擷取畫面或操作前都會徵求同意。螢幕上的可見資料可能會傳送給所選模型。</string>
+    <string name="permissions_screen_agent_uses">無障礙服務 · 雙擊即可鎖定螢幕 · Linux 中的 AI 代理可讀取螢幕、截圖，並在你允許的應用程式中點按和輸入 · 語音氣泡會顯示在其他應用程式上方 · 首次詢問時選擇「永遠允許」，此 Eta 帳號即可讀取及控制該應用程式，不再逐次詢問。模型可能收到視窗的文字和影像。</string>
+    <string name="screen_agent_description">讓 Omalauncher 在你雙擊主畫面或小工具要求時鎖定螢幕。讓 Omalauncher 的 Linux 中的程式開發代理讀取螢幕、截圖，並在你允許後於應用程式中點按和輸入，並在對話期間將 Omalauncher 的語音氣泡顯示在其他應用程式上方。關閉後會忘記已允許的應用程式。 首次詢問時選擇「永遠允許」，此 Eta 帳號即可讀取及控制該應用程式，不再逐次詢問。模型可能收到視窗的文字和影像。</string>
 </resources>

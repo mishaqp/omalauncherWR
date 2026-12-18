@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">È in corso un’attività. Scegli ora le autorizzazioni e confermale quando l’attività termina o la interrompi.</string>
     <string name="eta_access_once_hint">Al termine di questa attività verranno ripristinate le autorizzazioni predefinite.</string>
     <string name="eta_access_review">Conferma o annulla le modifiche ai permessi</string>
+    <string name="eta_device_once">Una volta</string>
+    <string name="eta_device_remember">Sempre per questa app</string>
+    <string name="eta_device_trusted">App attendibili</string>
+    <string name="eta_device_root">Root completo</string>
+    <string name="eta_device_root_note">Per tutte le chat dell’agente console scelto con permessi predefiniti, anche dopo il riavvio. Restano validi i permessi specifici della chat. Nessun root ai modelli API.</string>
+    <string name="eta_device_explain">Scegli «Sempre» alla prima richiesta per consentire a questo account Eta di leggere e controllare questa app senza altre domande. Il modello può ricevere testo e immagini della finestra.</string>
 </resources>

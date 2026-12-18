@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Завдання виконується. Виберіть дозволи зараз і підтвердьте їх після завершення або зупинки завдання.</string>
     <string name="eta_access_once_hint">Після цього завдання знову діятимуть типові дозволи.</string>
     <string name="eta_access_review">Підтвердити або скасувати вибір дозволів</string>
+    <string name="eta_device_once">Один раз</string>
+    <string name="eta_device_remember">Завжди для цього застосунку</string>
+    <string name="eta_device_trusted">Довірені застосунки</string>
+    <string name="eta_device_root">Повний Root</string>
+    <string name="eta_device_root_note">Для всіх чатів вибраного консольного агента зі стандартними правами навіть після перезапуску. Окремі права чатів зберігаються. Моделі API не отримують root.</string>
+    <string name="eta_device_explain">За першого запиту виберіть «Завжди», щоб цей обліковий запис Eta міг читати й керувати застосунком без повторних запитів. Модель може отримати текст та знімки вікна.</string>
 </resources>

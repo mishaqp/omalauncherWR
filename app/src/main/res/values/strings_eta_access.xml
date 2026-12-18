@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">A task is running. Choose permissions now and confirm them once the task finishes or you stop it.</string>
     <string name="eta_access_once_hint">Permissions return to their defaults after this task.</string>
     <string name="eta_access_review">Confirm or cancel permission changes</string>
+    <string name="eta_device_once">Allow once</string>
+    <string name="eta_device_remember">Always for this app</string>
+    <string name="eta_device_trusted">Trusted apps</string>
+    <string name="eta_device_root">Full Root</string>
+    <string name="eta_device_root_note">Applies to all chats with the selected console agent using default permissions, even after restart. Separate chat permissions still apply. API models do not receive root.</string>
+    <string name="eta_device_explain">Choose Always on the first request to let this Eta account read and control this app without asking again. The selected model can receive text and images of this window.</string>
 </resources>

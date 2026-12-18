@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">任務正在執行。可先選擇權限，等任務完成或停止後再確認。</string>
     <string name="eta_access_once_hint">本次任務結束後將恢復預設權限。</string>
     <string name="eta_access_review">確認或取消權限變更</string>
+    <string name="eta_device_once">僅一次</string>
+    <string name="eta_device_remember">永遠允許此應用程式</string>
+    <string name="eta_device_trusted">信任的應用程式</string>
+    <string name="eta_device_root">完整 Root 權限</string>
+    <string name="eta_device_root_note">套用於所選終端代理所有使用預設權限的對話，重新啟動後仍有效。保留個別對話權限。API 模型不會取得 root 權限。</string>
+    <string name="eta_device_explain">首次詢問時選擇「永遠允許」，此 Eta 帳號即可讀取及控制該應用程式，不再逐次詢問。模型可能收到視窗的文字和影像。</string>
 </resources>

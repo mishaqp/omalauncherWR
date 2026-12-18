@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">هناك مهمة قيد التنفيذ. اختر الأذونات الآن وأكّدها بعد انتهاء المهمة أو إيقافها.</string>
     <string name="eta_access_once_hint">تعود الأذونات إلى الإعدادات الافتراضية بعد هذه المهمة.</string>
     <string name="eta_access_review">تأكيد تغييرات الأذونات أو إلغاؤها</string>
+    <string name="eta_device_once">مرة واحدة</string>
+    <string name="eta_device_remember">دائمًا لهذا التطبيق</string>
+    <string name="eta_device_trusted">تطبيقات موثوقة</string>
+    <string name="eta_device_root">صلاحيات الروت الكاملة</string>
+    <string name="eta_device_root_note">يسري على محادثات وكيل الطرفية المحدد ذات الأذونات الافتراضية حتى بعد إعادة التشغيل. تبقى أذونات المحادثة الخاصة سارية. لا تحصل نماذج API على الروت.</string>
+    <string name="eta_device_explain">اختر «دائمًا» عند الطلب الأول ليتمكن حساب Eta هذا من قراءة التطبيق والتحكم فيه دون طلب جديد. قد يتلقى النموذج نص النافذة وصورها.</string>
 </resources>

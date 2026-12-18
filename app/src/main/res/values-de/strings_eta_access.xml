@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">Eine Aufgabe läuft. Wähle die Berechtigungen jetzt aus und bestätige sie, sobald die Aufgabe beendet ist oder du sie stoppst.</string>
     <string name="eta_access_once_hint">Nach dieser Aufgabe gelten wieder die Standardberechtigungen.</string>
     <string name="eta_access_review">Geänderte Berechtigungen bestätigen oder verwerfen</string>
+    <string name="eta_device_once">Einmal</string>
+    <string name="eta_device_remember">Immer für diese App</string>
+    <string name="eta_device_trusted">Vertrauenswürdige Apps</string>
+    <string name="eta_device_root">Voller Root-Zugriff</string>
+    <string name="eta_device_root_note">Gilt auch nach dem Neustart für alle Chats des gewählten Konsolenagenten mit Standardrechten. Eigene Chatrechte bleiben erhalten. API-Modelle erhalten keinen Root-Zugriff.</string>
+    <string name="eta_device_explain">Wähle beim ersten Mal „Immer“, damit dieses Eta-Konto die App ohne weitere Nachfrage lesen und steuern kann. Das Modell kann Text und Bilder dieses Fensters erhalten.</string>
 </resources>

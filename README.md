@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.67 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.67.1 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,7 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.67 · Eta on standard OML pages
+### WR.67.1 · Eta on standard OML pages
 
 Open **Eta** from the bar or launcher settings. Under **Workspace** you can
 turn its entry points on or off. **Ask Eta** copies an app or a search
@@ -107,12 +107,27 @@ double-tap lock, review the new permissions before enabling it again.
 
 In a general Eta chat with a tool-capable API model, try “Open Notes and
 type Hello into a new draft. Leave it unsent.” Keep the phone unlocked.
-Eta can open an app using the normal launcher. A card over the target
-asks separately before inspecting visible text, sending a full display
-image to a vision model, or acting on a control. Check the package,
-recipient and requested action. Screenshots may include other visible
-content. Decline requests on sensitive screens. Data already shared
-can remain in the conversation and at the provider.
+Eta can open an app using the normal launcher. Check the package and
+model in the request and choose **Allow once** or **Always for this app**.
+The second choice allows the current Eta account to read, type and interact
+in that app across requests and chats. On Android 14 and later this includes
+images of that app window. Notifications and other apps may appear in a
+full display screenshot, which still needs separate approval. Global home,
+overview and system panel commands also need separate approval.
+
+Open **Access and privacy → Trusted apps** and tap the package to revoke it.
+Reinstalling the target, changing its signing identity or turning the service
+off invalidates access. If the launcher cannot determine the installation
+or distinguish two copies in different profiles, only one-time access is
+offered. Data already shared can remain in the chat and at the provider.
+
+**Access and privacy → Full Root** is optional on supported FOSS devices.
+Start Arch and grant OML access in KernelSU before enabling it for a chosen
+console agent. After the probe succeeds this becomes the default for that
+agent across general chats and restarts. A CLI running with Android root can
+change the OS or destroy data. Switch it off in the same section to cancel
+tasks using that default. Separately granted chat permissions and KernelSU
+authorization are managed independently. API screen tools do not receive root.
 
 - **Access and privacy → Custom** controls screen reading, screenshots
   and actions separately per Eta account. A fresh observation is needed

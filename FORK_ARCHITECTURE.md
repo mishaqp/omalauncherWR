@@ -5,9 +5,9 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
-## WR.67 screen boundary
+## WR.67 and WR.67.1 screen boundary
 
-The second Git parent is upstream `2882029e`. Preserve the FOSS-only
+The second Git parent of WR.67 is upstream `2882029e`. Preserve the FOSS-only
 `ScreenAgent` service, its Android binding permission and the Play
 manifest check. Linux and native Eta calls share the lock in
 `linux/ScreenCommands` and the existing Android `ScreenControl` instance.
@@ -19,8 +19,15 @@ A native Eta call never needs a shell, a guest file or root.
 - `eta/EtaAndroidScreen` owns one request's short-lived frame identifier,
   service reference and UI digest. A new task or action invalidates it.
   `EtaToolLoopGuard` records Android actions as mutations.
-- `system/ScreenApps` and `ScreenAgent` present a one-use confirmation
-  outside the app being controlled. Never reuse guest grants for Eta.
+- `system/ScreenApps` and `ScreenAgent` present the request over the target.
+  `eta/EtaDeviceAccess` stores native grants by recipient and app install.
+  A remembered image grant uses only Android 14+ window capture. Never
+  fall back to a silent full-display capture. Recheck the grant revision,
+  foreground package, device lock and account policy before dispatch.
+  Agent root defaults are separate from remembered apps, API providers,
+  and explicit chat grants. Keep both out of backups. Test the default,
+  revocation and chat overrides in `EtaDeviceAccessTest`.
+  Never reuse guest grants for Eta.
   Guest screen reads, screenshots, waits, app opening and navigation also
   need a one-time decision. Other guest interactions use upstream grants.
 - Keep the stock launch path independent. Recheck denial, cancellation,

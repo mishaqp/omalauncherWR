@@ -29,4 +29,10 @@
     <string name="eta_access_wait_turn">کاری در حال اجراست. مجوزها را اکنون انتخاب کنید و پس از پایان یا توقف کار، آن‌ها را تأیید کنید.</string>
     <string name="eta_access_once_hint">پس از این کار، مجوزها به حالت پیش‌فرض برمی‌گردند.</string>
     <string name="eta_access_review">تأیید یا لغو تغییر مجوزها</string>
+    <string name="eta_device_once">یک بار</string>
+    <string name="eta_device_remember">همیشه برای این برنامه</string>
+    <string name="eta_device_trusted">برنامه‌های مورد اعتماد</string>
+    <string name="eta_device_root">دسترسی کامل روت</string>
+    <string name="eta_device_root_note">برای تمام گفتگوهای عامل کنسول انتخابی با مجوز پیش‌فرض حتی پس از راه‌اندازی مجدد. مجوزهای جداگانه گفتگو حفظ می‌شوند. مدل‌های API روت نمی‌گیرند.</string>
+    <string name="eta_device_explain">در اولین درخواست «همیشه» را انتخاب کنید تا این حساب Eta بتواند برنامه را بدون پرسش دوباره بخواند و کنترل کند. متن و تصویر پنجره ممکن است به مدل ارسال شود.</string>
 </resources>
