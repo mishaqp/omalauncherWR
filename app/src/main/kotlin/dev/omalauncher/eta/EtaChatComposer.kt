@@ -475,7 +475,8 @@ internal fun EtaComposerModel(model: EtaChatModel, modifier: Modifier, compact: 
     val label = when {
         console != null -> current?.let { etaCompactModelName(it) }?.takeIf { it.isNotBlank() } ?: console.label
         else -> model.config?.let { config ->
-            remember(config, model.profiles) { etaComposerModelName(config, model.profiles) }
+            val name = remember(config, model.profiles) { etaComposerModelName(config, model.profiles) }
+            if (model.apiRootEnabled) stringResource(R.string.eta_device_root) + " · " + name else name
         } ?: stringResource(R.string.eta_chat_select_model)
     }
     val recipient = if (console != null) listOfNotNull(console.label, current).joinToString(" · ") else model.config?.modelLabel ?: label

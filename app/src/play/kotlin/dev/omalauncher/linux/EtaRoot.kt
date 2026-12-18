@@ -15,7 +15,7 @@ internal class EtaRoot(
 
     fun check() = EtaRootCheck.Failed
 
-    fun start(script: String): Process = throw IOException("Root unavailable")
+    fun start(script: String, authorized: () -> Boolean = { true }): Process = throw IOException("Root unavailable")
 
     fun stopAll() = Unit
 }

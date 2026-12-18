@@ -212,7 +212,7 @@ class Proot(
 
     internal fun checkEtaRoot(): EtaRootCheck = etaRoot.check()
 
-    internal fun startEtaRoot(script: String): Process = etaRoot.start(script)
+    internal fun startEtaRoot(script: String, authorized: () -> Boolean): Process = etaRoot.start(script, authorized)
 
     private fun command(
         script: String,

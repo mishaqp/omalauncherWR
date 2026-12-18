@@ -4,6 +4,15 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.22.0-oml.67.2 (versionCode 205)
+
+- Share the Eta command executor between API models and console agents.
+- Add an optional Full Root grant for the active API account and endpoint
+  in general chats. KernelSU and the native Arch session must pass a local
+  check first. Keep ordinary Arch commands and app screen permissions separate.
+- Recheck access after waiting and during the native handshake. Stop affected
+  tasks on revocation and guard against replay of privileged commands.
+
 ## 1.22.0-oml.67.1 (versionCode 204)
 
 - Remember Android app access per Eta account and installation. Review or

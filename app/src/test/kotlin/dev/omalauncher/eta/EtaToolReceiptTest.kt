@@ -34,6 +34,27 @@ class EtaToolReceiptTest {
 
     private fun JSONArray.receipt(index: Int = length() - 1) = JSONObject(getJSONObject(index).getString("content"))
 
+    @Test fun duplicateRootCommandWithDifferentTimeoutRunsOnlyOnce() = runBlocking {
+        val tool = object : EtaTools {
+            override val specs = listOf(EtaToolSpec(ANDROID_ROOT_RUN, "root", JSONObject()))
+            override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
+                invoked += name
+                return EtaToolResult("done")
+            }
+        }
+        AgentLoop(JSONArray().put(prompt), tool, source, { round, input, _ ->
+            when (round) {
+                1 -> reply(call("a", ANDROID_ROOT_RUN, write))
+                2 -> reply(call("b", ANDROID_ROOT_RUN, JSONObject(reordered).put("timeoutSeconds", 11).toString()))
+                else -> {
+                    assertEquals("ALREADY_EXECUTED", input.receipt().getString("code"))
+                    done
+                }
+            }
+        }, {}, {}).run()
+        assertEquals(listOf(ANDROID_ROOT_RUN), invoked)
+    }
+
     @Test fun oversizedBatchRetainsEveryPairAndLetsTheModelReadDetailsWithoutRerunning() = runBlocking {
         val batch = Array(30) { i -> call("read-$i", "arch_read_file", """{"path":"file$i"}""") }
         val tool = tools { _, args -> JSONObject().put("stdout", args.getString("path") + "x".repeat(8100) + "tail").toString() }

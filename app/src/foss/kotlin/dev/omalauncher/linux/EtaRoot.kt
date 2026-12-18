@@ -47,10 +47,10 @@ internal class EtaRoot(
         EtaRootCheck.Cancelled
     }
 
-    fun start(script: String): Process = launch(script)
+    fun start(script: String, authorized: () -> Boolean = { true }): Process = launch(script, authorized)
 
-    private fun launch(script: String?): Process {
-        if (!supported || stopped()) throw IOException("Root unavailable")
+    private fun launch(script: String?, authorized: () -> Boolean = { true }): Process {
+        if (!supported || stopped() || !authorized()) throw IOException("Root unavailable")
         val ticket = File.createTempFile("eta-root-", ".lease", filesDir)
         var child: Process? = null
         try {
@@ -67,10 +67,10 @@ internal class EtaRoot(
                 child = process
                 Session(process, ticket).also { sessions.add(it) }
             }
-            session.awaitReady()
+            session.awaitReady(authorized)
             if (script != null) {
                 synchronized(sessions) {
-                    if (stopped() || !ticket.isFile || Thread.currentThread().isInterrupted) throw IOException("Root revoked")
+                    if (stopped() || !ticket.isFile || Thread.currentThread().isInterrupted || !authorized()) throw IOException("Root revoked")
                     session.outputStream.write(1)
                     session.outputStream.flush()
                 }
@@ -102,11 +102,11 @@ internal class EtaRoot(
             }
         }
 
-        fun awaitReady() {
+        fun awaitReady(authorized: () -> Boolean) {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             for (byte in "OML-ETA-ROOT\n".toByteArray()) {
                 while (inputStream.available() == 0 && child.isAlive) {
-                    if (!ticket.isFile && child.isAlive) throw CheckFailure(EtaRootCheck.Cancelled)
+                    if (!authorized() || !ticket.isFile && child.isAlive) throw CheckFailure(EtaRootCheck.Cancelled)
                     if (System.nanoTime() >= deadline) throw CheckFailure(EtaRootCheck.TimedOut)
                     Thread.sleep(25)
                 }

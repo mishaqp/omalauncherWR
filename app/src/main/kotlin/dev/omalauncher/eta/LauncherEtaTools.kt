@@ -37,7 +37,9 @@ internal class LauncherEtaTools(
     private var captureDeclined = false
     internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
     private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs else emptyList() }
-    override val specs by lazy {
+    private var permit: EtaRootPermit? = null
+    override val specs get() = if (permit?.valid == true) ordinarySpecs + arch.rootSpec else ordinarySpecs
+    private val ordinarySpecs by lazy {
         workspaceTools + screenSpecs + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
             listOf(EtaToolSpec("home_capture",
                 "Ask the user to share one current launcher frame for visual verification of the active main grid. " +
@@ -51,6 +53,7 @@ internal class LauncherEtaTools(
     fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?, acceptsImages: Boolean = false) {
         require(value.target == target)
         entry = value
+        permit = model?.activeApiRoot?.takeIf { target == null && it.valid && it.owner == model.apiRootOwner() }
         screen = null
         vision = acceptsImages
         captureDeclined = false
@@ -65,7 +68,14 @@ internal class LauncherEtaTools(
         }
         if (name in etaScreenTools) return@withContext screenTool(name, arguments)
         val owner = model?.privacyKey()
-        if (model != null && !EtaPrivacy.authorize(context, model, name, arguments)) {
+        val access = permit?.takeIf { name == ANDROID_ROOT_RUN || name.startsWith("arch_") }
+        fun trusted() = access != null && access.valid && model != null && model.activeApiRoot === access &&
+            model.apiRootOwner() == access.owner && workspace == model.workspace &&
+            EtaPrivacy.load(context, access.owner).allowed(ANDROID_ROOT_RUN)
+        if ((name == ANDROID_ROOT_RUN || access != null) && !trusted()) {
+            return@withContext etaError("Android root is unavailable for this request. Do not retry.")
+        }
+        if (model != null && !EtaPrivacy.authorize(context, model, name, arguments, access != null)) {
             return@withContext etaError("Permission declined. Do not retry or use another tool to bypass the decision.")
         }
         if (owner != model?.privacyKey()) return@withContext etaError("Account changed.")
@@ -73,10 +83,14 @@ internal class LauncherEtaTools(
             val controller = requireNotNull(model).tools.desk
             return@withContext if (name == "workspace_state") controller.state(arguments) else controller.change(arguments)
         }
-        if (name in setOf("arch_run", "arch_write_file", "arch_install_package", "arch_open_app", "android_open_app", "owl_write")) {
+        if (name in setOf(ANDROID_ROOT_RUN, "arch_run", "arch_write_file", "arch_install_package", "arch_open_app", "android_open_app", "owl_write")) {
             return@withContext EtaWorkspaceWrites.mutex.withLock {
                 if (model != null && (owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model))) etaError("Permission withdrawn.")
-                else invokeTool(name, arguments)
+                else if (access != null && !trusted()) etaError("Root permission withdrawn.")
+                else if (name == ANDROID_ROOT_RUN) {
+                    val result = arch.executeRoot(arguments, requireNotNull(access), requireNotNull(model).credentials)
+                    if (trusted()) result else EtaToolResult("Root permission withdrawn.", isError = true, outcomeUnknown = true)
+                } else invokeTool(name, arguments)
             }
         }
         invokeTool(name, arguments)

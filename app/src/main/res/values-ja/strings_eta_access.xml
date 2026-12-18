@@ -33,6 +33,6 @@
     <string name="eta_device_remember">このアプリでは常に許可</string>
     <string name="eta_device_trusted">信頼済みアプリ</string>
     <string name="eta_device_root">完全な root 権限</string>
-    <string name="eta_device_root_note">選択したコンソールエージェントの既定権限の全チャットに再起動後も適用します。個別の権限は維持されます。API モデルには root を付与しません。</string>
+    <string name="eta_device_root_note">API アカウントまたはコンソールエージェントを選択します。そのアカウントの全モデルは、再起動後も再確認なしで一般チャットから root コマンドを実行し、出力をプロバイダーに送信できます。CLI チャットの個別権限は維持されます。</string>
     <string name="eta_device_explain">最初の確認で「常に許可」を選ぶと、この Eta アカウントは次回から確認なしでアプリを読み取り、操作できます。ウィンドウの文字や画像がモデルに送信される場合があります。</string>
 </resources>

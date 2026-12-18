@@ -3,7 +3,6 @@ package dev.omalauncher.eta
 import android.app.ActivityManager
 import android.content.Context
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.killOwnedGuest
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -74,11 +73,11 @@ internal class EtaLocalCodexRuntime(
     private val startRoot: (String) -> Process = { throw EtaLocalCodexFailure("root_unavailable") },
 ) {
     constructor(runtime: Runtime, context: Context? = null) : this(
-        { runtime.linuxRunning },
-        { runtime.proot.process(it).redirectErrorStream(false).start() },
-        ::killOwnedGuest,
+        runtime.etaExecutor.running,
+        runtime.etaExecutor.guest,
+        runtime.etaExecutor.stopGuest,
         warmIdleTimeoutMs = { context?.let(::codexIdleBudgetMs) ?: CODEX_IDLE_MS },
-        startRoot = { runtime.proot.startEtaRoot(it) },
+        startRoot = runtime.etaExecutor::consoleRoot,
     )
 
     private data class AgentProcess(

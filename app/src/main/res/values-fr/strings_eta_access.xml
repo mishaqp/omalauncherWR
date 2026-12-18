@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Toujours pour cette appli</string>
     <string name="eta_device_trusted">Applications autorisées</string>
     <string name="eta_device_root">Accès root complet</string>
-    <string name="eta_device_root_note">Pour tous les chats de cet agent console avec les droits par défaut, même après redémarrage. Les droits propres au chat restent valables. Aucun accès root pour les modèles API.</string>
+    <string name="eta_device_root_note">Choisissez un compte API ou un agent de console. Tous les modèles de ce compte peuvent exécuter des commandes root dans les discussions générales et envoyer les résultats au fournisseur sans redemander votre accord, même après un redémarrage. Les droits propres aux discussions CLI restent actifs.</string>
     <string name="eta_device_explain">Choisissez « Toujours » à la première demande pour que ce compte Eta puisse lire et contrôler cette appli sans redemander. Le modèle peut recevoir du texte et des images de cette fenêtre.</string>
 </resources>

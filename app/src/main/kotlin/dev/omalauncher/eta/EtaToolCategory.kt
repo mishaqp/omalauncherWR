@@ -70,7 +70,7 @@ internal fun etaApiToolCategory(name: String, arguments: JSONObject? = null, cwd
         "arch_search_files", "webSearch" -> EtaToolClassification(EtaToolCategory.Search)
         "arch_write_file", "owl_write", "fileChange" -> EtaToolClassification(EtaToolCategory.Write)
         "arch_install_package" -> EtaToolClassification(EtaToolCategory.Install)
-        "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
+        ANDROID_ROOT_RUN, "arch_run", "commandExecution" -> commandCategory(arguments.field("command"), folder)
         ANDROID_ACTION -> EtaToolClassification(EtaToolCategory.Command)
         ANDROID_READ -> EtaToolClassification(EtaToolCategory.Read)
         ANDROID_IMAGE, "imageView", "viewImage", "home_capture" -> EtaToolClassification(EtaToolCategory.Preview)

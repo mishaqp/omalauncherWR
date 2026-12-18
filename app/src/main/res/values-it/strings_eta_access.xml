@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Sempre per questa app</string>
     <string name="eta_device_trusted">App attendibili</string>
     <string name="eta_device_root">Root completo</string>
-    <string name="eta_device_root_note">Per tutte le chat dell’agente console scelto con permessi predefiniti, anche dopo il riavvio. Restano validi i permessi specifici della chat. Nessun root ai modelli API.</string>
+    <string name="eta_device_root_note">Scegli un account API o un agente della console. Tutti i modelli di questo account possono eseguire comandi root nelle chat generali e inviare i risultati al fornitore senza chiedere di nuovo, anche dopo il riavvio. I permessi specifici delle chat CLI restano validi.</string>
     <string name="eta_device_explain">Scegli «Sempre» alla prima richiesta per consentire a questo account Eta di leggere e controllare questa app senza altre domande. Il modello può ricevere testo e immagini della finestra.</string>
 </resources>

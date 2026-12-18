@@ -94,9 +94,11 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
     Option(stringResource(R.string.eta_privacy_tools), "tools", stringResource(policy.profile.label)) { edit = true }
     Option(stringResource(R.string.eta_privacy_share), "share", enabled = model.canEditAttachments) { share = true }
     if (model.consoleAgent == null && ANDROID_READ in model.toolNames) EtaAppPermissions(runtime, key)
-    if (model.androidAccessSupported || EtaConsoleAgent.entries.any(runtime.etaDeviceAccess::root)) EtaRootPermissions(runtime)
+    if (model.androidAccessSupported || EtaConsoleAgent.entries.any(runtime.etaDeviceAccess::root) ||
+        runtime.etaDeviceAccess.apiOwners.isNotEmpty()) EtaRootPermissions(runtime, model, policy)
     if (edit) EtaMobileSheet(stringResource(R.string.eta_privacy_tools), { edit = false }, secure = true) {
         fun save(next: EtaPrivacyPolicy) {
+            if (!next.allowed(ANDROID_ROOT_RUN)) runtime.etaDeviceAccess.setApiRoot(key, false)
             EtaPrivacy.save(context, key, next)
             policy = next
         }
@@ -108,7 +110,7 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
                 }
             }
             if (policy.profile == EtaPrivacyProfile.Custom) {
-                val tools = if (model.consoleAgent == null) model.toolNames else emptyList()
+                val tools = if (model.consoleAgent == null) model.toolNames - ANDROID_ROOT_RUN else emptyList()
                 for (name in (listOf(ETA_WINDOW_IMAGE, ETA_TERMINAL_TEXT) + tools).distinct()) {
                     val off = policy.disabled
                     val blocked = name !in off && !policy.allowed(name)
@@ -151,44 +153,73 @@ private fun EtaAppPermissions(runtime: Runtime, owner: String) {
 }
 
 @Composable
-private fun EtaRootPermissions(runtime: Runtime) {
+private fun EtaRootPermissions(runtime: Runtime, model: EtaChatModel, policy: EtaPrivacyPolicy) {
+    val context = LocalContext.current
     val access = runtime.etaDeviceAccess
-    var open by remember { mutableStateOf(false) }
-    val active = EtaConsoleAgent.entries.filter(access::root).joinToString { it.label }
+    val owner = model.apiRootOwner()
+    var open by remember(model, owner) { mutableStateOf(false) }
+    val active = buildList {
+        if (access.apiOwners.isNotEmpty()) add("API · " + access.apiOwners.size)
+        addAll(EtaConsoleAgent.entries.filter(access::root).map { it.label })
+    }.joinToString()
     Option(stringResource(R.string.eta_device_root), "root", active.ifEmpty { stringResource(R.string.style_off) }) { open = true }
     if (open) EtaMobileSheet(stringResource(R.string.eta_device_root), { open = false }, secure = true) {
         val scope = rememberCoroutineScope()
-        var checking by remember { mutableStateOf<EtaConsoleAgent?>(null) }
+        var checking by remember { mutableStateOf<String?>(null) }
         var error by remember { mutableStateOf(false) }
+        val allowed = policy.allowed(ANDROID_ROOT_RUN)
+        fun change(id: String, enabled: Boolean, agent: EtaConsoleAgent? = null) {
+            if (checking != null) return
+            error = false
+            if (enabled) {
+                if (agent != null) access.setRoot(agent, false) else access.setApiRoot(id, false)
+                return
+            }
+            checking = id
+            scope.launch {
+                try {
+                    val result = if (runtime.linuxRunning) runInterruptible(Dispatchers.IO) {
+                        etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
+                    } else EtaRootCheck.LinuxStopped
+                    if (agent != null) EtaDiagnostics.rootChecked(agent, result)
+                    when {
+                        result != EtaRootCheck.Ready || !runtime.linuxRunning -> error = true
+                        agent != null -> access.setRoot(agent, true)
+                        model.apiRootOwner() == id && EtaPrivacy.load(context, id).allowed(ANDROID_ROOT_RUN) ->
+                            access.setApiRoot(id, true)
+                        else -> error = true
+                    }
+                } finally {
+                    checking = null
+                }
+            }
+        }
+        @Composable
+        fun detail(id: String, enabled: Boolean) = stringResource(when {
+            checking == id -> R.string.eta_access_checking
+            enabled -> R.string.eta_access_revoke
+            else -> R.string.eta_access_grant
+        })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(stringResource(R.string.eta_device_root_note), size = 14)
             EtaText(stringResource(R.string.eta_access_android_detail), size = 14, color = etaUi.danger)
             EtaText(stringResource(R.string.eta_access_warning), size = 13, color = etaUi.secondary)
+            for (id in (listOfNotNull(owner) + access.apiOwners).distinct()) {
+                val enabled = id in access.apiOwners
+                val config = if (id == owner) model.config else model.profiles.firstOrNull { it.rootOwner() == id }
+                val name = listOfNotNull("API", config?.provider?.label, "#" + id.take(8)).joinToString(" · ")
+                val status = if (allowed || enabled) detail(id, enabled) else stringResource(R.string.eta_privacy_tools)
+                Option(name, if (id == owner) "root_api" else "root_api_" + id.take(8),
+                    listOfNotNull(config?.modelLabel, status).joinToString(" · "), selected = enabled,
+                    enabled = checking == null && (enabled || allowed && id == owner && model.androidAccessSupported)) {
+                    change(id, enabled)
+                }
+            }
             for (agent in EtaConsoleAgent.entries) {
                 val enabled = access.root(agent)
-                val detail = when {
-                    checking == agent -> R.string.eta_access_checking
-                    enabled -> R.string.eta_access_revoke
-                    else -> R.string.eta_access_grant
-                }
-                Option(agent.label, "root_${agent.bin}", stringResource(detail), selected = enabled, enabled = checking == null) {
-                    error = false
-                    if (enabled) access.setRoot(agent, false)
-                    else {
-                        checking = agent
-                        scope.launch {
-                            try {
-                                val result = if (runtime.linuxRunning) runInterruptible(Dispatchers.IO) {
-                                    etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
-                                } else EtaRootCheck.LinuxStopped
-                                EtaDiagnostics.rootChecked(agent, result)
-                                if (result == EtaRootCheck.Ready && runtime.linuxRunning) access.setRoot(agent, true)
-                                else error = true
-                            } finally {
-                                checking = null
-                            }
-                        }
-                    }
+                Option(agent.label, "root_${agent.bin}", detail(agent.bin, enabled), selected = enabled,
+                    enabled = checking == null && (enabled || model.androidAccessSupported)) {
+                    change(agent.bin, enabled, agent)
                 }
             }
             if (error) EtaText(stringResource(R.string.eta_access_check_failed), size = 13, color = etaUi.danger)

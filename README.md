@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.67.1 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.67.2 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,7 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.67.1 · Eta on standard OML pages
+### WR.67.2 · Eta on standard OML pages
 
 Open **Eta** from the bar or launcher settings. Under **Workspace** you can
 turn its entry points on or off. **Ask Eta** copies an app or a search
@@ -121,13 +121,24 @@ off invalidates access. If the launcher cannot determine the installation
 or distinguish two copies in different profiles, only one-time access is
 offered. Data already shared can remain in the chat and at the provider.
 
-**Access and privacy → Full Root** is optional on supported FOSS devices.
-Start Arch and grant OML access in KernelSU before enabling it for a chosen
-console agent. After the probe succeeds this becomes the default for that
-agent across general chats and restarts. A CLI running with Android root can
-change the OS or destroy data. Switch it off in the same section to cancel
-tasks using that default. Separately granted chat permissions and KernelSU
-authorization are managed independently. API screen tools do not receive root.
+**Access and privacy → Full Root** is optional on FOSS ARM64. Start
+Arch, grant OML access in KernelSU, open a general chat with the desired
+API profile or console agent and tap its entry. Eta checks KernelSU and
+Arch on the device. Successful grants persist across chats and restarts.
+
+- **API**. This applies to every tool-capable model on the chosen account
+  and endpoint. Ordinary Arch tools can run without further prompts.
+  For Android administration Eta can explicitly call `android_root_run`
+  through the same privileged Arch environment as console agents.
+  Try “Use android_root_run to run id -u and show the result.”
+  Switching keys, accounts or API servers requires a new grant.
+- **CLI**. The chosen agent inherits root in general chats with default
+  permissions. Explicit chat overrides are preserved.
+- **Risk**. The model can change system settings, delete data and send
+  command output to the provider. Treat a root-enabled account like an
+  administrator of your device. Screen grants remain separate. Use the same
+  settings to revoke access and cancel affected tasks. This does not undo
+  completed changes or revoke OML access in KernelSU.
 
 - **Access and privacy → Custom** controls screen reading, screenshots
   and actions separately per Eta account. A fresh observation is needed

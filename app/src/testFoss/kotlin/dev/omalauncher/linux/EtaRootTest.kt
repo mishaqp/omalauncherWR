@@ -40,6 +40,18 @@ class EtaRootTest {
     }
 
     @Test
+    fun revocationDuringHandshakePreventsStartSignal() {
+        val child = Child("OML-ETA-ROOT\n")
+        var valid = true
+        val root = backend { valid = false; child }
+        assertTrue(runCatching { root.start("true") { valid } }.exceptionOrNull() is IOException)
+        assertEquals(0, child.sent.size())
+        assertFalse(child.isAlive)
+        val denied = backend { error("Revoked access must not start a process") }
+        assertTrue(runCatching { denied.start("true") { false } }.exceptionOrNull() is IOException)
+    }
+
+    @Test
     fun rootIsOnlyRequestedExplicitlyWhileLinuxIsRunning() {
         val backend = backend { error("Unexpected su") }
         assertTrue(backend.supported)

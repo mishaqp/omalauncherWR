@@ -165,6 +165,7 @@ class Runtime(
     val phoneFolders = PhoneFolders(context)
 
     /** `omalauncher` in the guest; `phone` is its old name. */
+    internal val etaExecutor by lazy { dev.omalauncher.eta.EtaExecutor(this) }
     internal val etaDeviceAccess by lazy { dev.omalauncher.eta.EtaDeviceAccess(context.applicationContext) }
     val screenApps by lazy { ScreenApps(context) { etaDeviceAccess.forgetApps() } }
 

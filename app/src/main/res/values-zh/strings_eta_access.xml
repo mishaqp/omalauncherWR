@@ -33,6 +33,6 @@
     <string name="eta_device_remember">始终允许此应用</string>
     <string name="eta_device_trusted">受信任的应用</string>
     <string name="eta_device_root">完整 Root 权限</string>
-    <string name="eta_device_root_note">对所选终端代理使用默认权限的所有会话生效，重启后保留。单独设置的权限不变。API 模型不会获得 root 权限。</string>
+    <string name="eta_device_root_note">选择 API 账号或控制台代理。此账号的所有模型都能在普通聊天中执行 root 命令并将输出发送给提供商，重启后也无需再次确认。CLI 聊天的单独权限保持不变。</string>
     <string name="eta_device_explain">首次询问时选择“始终允许”，此 Eta 账号即可读取和控制该应用，无需每次确认。模型可能收到窗口中的文字和图像。</string>
 </resources>

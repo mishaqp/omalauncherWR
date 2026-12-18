@@ -11,7 +11,7 @@ The second Git parent of WR.67 is upstream `2882029e`. Preserve the FOSS-only
 `ScreenAgent` service, its Android binding permission and the Play
 manifest check. Linux and native Eta calls share the lock in
 `linux/ScreenCommands` and the existing Android `ScreenControl` instance.
-A native Eta call never needs a shell, a guest file or root.
+A native screen call never needs a shell, a guest file or root.
 
 - `eta/LauncherEtaTools` exposes the tools only in general API chats on
   builds declaring the service. Check the active account, model, workspace
@@ -24,8 +24,8 @@ A native Eta call never needs a shell, a guest file or root.
   A remembered image grant uses only Android 14+ window capture. Never
   fall back to a silent full-display capture. Recheck the grant revision,
   foreground package, device lock and account policy before dispatch.
-  Agent root defaults are separate from remembered apps, API providers,
-  and explicit chat grants. Keep both out of backups. Test the default,
+  API and console root grants are independent of each other, remembered
+  apps and explicit chat grants. Keep them out of backups. Test the default,
   revocation and chat overrides in `EtaDeviceAccessTest`.
   Never reuse guest grants for Eta.
   Guest screen reads, screenshots, waits, app opening and navigation also
@@ -76,6 +76,25 @@ Paths below are relative to `app/src/main/kotlin/dev/omalauncher` unless noted.
   explicitly authorized agent sessions. Keep the signature permission and
   caller checks on `EtaArchLinkService`. The chat and foreground run service
   stay private.
+
+## Eta command execution
+
+- `EtaExecutor` owns the process start paths for the console protocols and
+  `EtaArchTools`. Standard Arch calls remain in PRoot. Only an authorized
+  `android_root_run` uses the KernelSU chroot from an API conversation.
+  The command gets null stdin while the launcher retains the native
+  supervisor pipe until exit. A failed root start never retries in PRoot.
+- `EtaDeviceAccess` stores a local set of hashed account and endpoint
+  identities separately from CLI defaults. Each API request snapshots its
+  revocable permit. `LauncherEtaTools` rechecks permission, profile and
+  project at dispatch. The FOSS backend checks authorization again before
+  sending its start signal. Do not expose this tool to OWL, screen design
+  sessions, unapproved accounts or Play builds.
+- On upgrades test `EtaExecutorTest`, `EtaRootTest`, `EtaToolReceiptTest`
+  and `EtaDeviceAccessTest`. Verify cancellation during startup and active
+  commands, the disabled path without Linux, account switching and
+  recovery with uncertain outcomes. On an authorized ARM64 device check
+  the UID through KernelSU and revoke access during a long operation.
 
 ## Layout upgrades
 

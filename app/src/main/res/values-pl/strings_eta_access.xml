@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Zawsze dla tej aplikacji</string>
     <string name="eta_device_trusted">Zaufane aplikacje</string>
     <string name="eta_device_root">Pełny root</string>
-    <string name="eta_device_root_note">Dotyczy wszystkich czatów wybranego agenta konsoli z domyślnymi uprawnieniami, także po restarcie. Osobne uprawnienia pozostają. Modele API nie otrzymują roota.</string>
+    <string name="eta_device_root_note">Wybierz konto API lub agenta konsoli. Wszystkie modele na tym koncie mogą w zwykłych czatach wykonywać polecenia jako root i wysyłać wyniki do dostawcy bez ponownego pytania, także po restarcie. Indywidualne uprawnienia czatów CLI pozostają w mocy.</string>
     <string name="eta_device_explain">Wybierz „Zawsze” przy pierwszym pytaniu, aby konto Eta mogło czytać aplikację i sterować nią bez dalszych pytań. Model może otrzymać tekst i obrazy okna.</string>
 </resources>

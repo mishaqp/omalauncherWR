@@ -13,7 +13,7 @@ internal fun etaToolFingerprint(arguments: JSONObject): String {
 }
 
 internal fun etaCallKey(name: String, arguments: JSONObject): String {
-    val args = if (name == "arch_run" && arguments.has("timeoutSeconds")) {
+    val args = if ((name == "arch_run" || name == ANDROID_ROOT_RUN) && arguments.has("timeoutSeconds")) {
         JSONObject(arguments.toString()).also { it.remove("timeoutSeconds") }
     } else arguments
     return name + ":" + etaToolFingerprint(args)
@@ -94,7 +94,7 @@ internal class EtaToolLoopGuard {
     }
 
     private companion object {
-        val MUTATING_TOOLS = setOf(ANDROID_ACTION, "workspace_change", "owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app", "android_open_app")
+        val MUTATING_TOOLS = setOf(ANDROID_ACTION, ANDROID_ROOT_RUN, "workspace_change", "owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app", "android_open_app")
     }
 }
 

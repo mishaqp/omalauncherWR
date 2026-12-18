@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Luôn cho ứng dụng này</string>
     <string name="eta_device_trusted">Ứng dụng tin cậy</string>
     <string name="eta_device_root">Toàn quyền root</string>
-    <string name="eta_device_root_note">Áp dụng cho mọi cuộc trò chuyện có quyền mặc định của tác nhân dòng lệnh đã chọn, kể cả sau khi khởi động lại. Giữ quyền riêng từng cuộc trò chuyện. Mô hình API không có root.</string>
+    <string name="eta_device_root_note">Chọn tài khoản API hoặc tác nhân dòng lệnh. Mọi mô hình của tài khoản đó có thể chạy lệnh root trong cuộc trò chuyện thông thường và gửi kết quả đến nhà cung cấp mà không hỏi lại, kể cả sau khi khởi động lại. Quyền riêng của từng cuộc trò chuyện CLI vẫn có hiệu lực.</string>
     <string name="eta_device_explain">Chọn “Luôn” khi được hỏi lần đầu để tài khoản Eta này đọc và điều khiển ứng dụng mà không hỏi lại. Mô hình có thể nhận văn bản và ảnh cửa sổ.</string>
 </resources>

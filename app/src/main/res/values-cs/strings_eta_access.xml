@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Vždy pro tuto aplikaci</string>
     <string name="eta_device_trusted">Důvěryhodné aplikace</string>
     <string name="eta_device_root">Plný root</string>
-    <string name="eta_device_root_note">Platí pro všechny chaty zvoleného konzolového agenta s výchozími právy i po restartu. Vlastní práva chatu zůstávají. Modely API nezískají root.</string>
+    <string name="eta_device_root_note">Vyberte účet API nebo konzolového agenta. Všechny modely tohoto účtu mohou v běžných chatech spouštět příkazy jako root a odesílat výstup poskytovateli bez dalšího dotazu i po restartu. Vlastní oprávnění chatů CLI zůstávají v platnosti.</string>
     <string name="eta_device_explain">Při první žádosti zvolte „Vždy“, aby tento účet Eta mohl aplikaci číst a ovládat bez dalších dotazů. Model může přijímat text a snímky okna.</string>
 </resources>

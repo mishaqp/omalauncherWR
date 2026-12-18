@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Immer für diese App</string>
     <string name="eta_device_trusted">Vertrauenswürdige Apps</string>
     <string name="eta_device_root">Voller Root-Zugriff</string>
-    <string name="eta_device_root_note">Gilt auch nach dem Neustart für alle Chats des gewählten Konsolenagenten mit Standardrechten. Eigene Chatrechte bleiben erhalten. API-Modelle erhalten keinen Root-Zugriff.</string>
+    <string name="eta_device_root_note">wähle ein API-Konto oder einen Konsolenagenten. alle Modelle dieses Kontos dürfen in allgemeinen Chats Root-Befehle ausführen und die Ausgabe ohne erneute Nachfrage an den Anbieter senden, auch nach einem Neustart. eigene Rechte für CLI-Chats gelten weiter.</string>
     <string name="eta_device_explain">Wähle beim ersten Mal „Immer“, damit dieses Eta-Konto die App ohne weitere Nachfrage lesen und steuern kann. Das Modell kann Text und Bilder dieses Fensters erhalten.</string>
 </resources>

@@ -31,11 +31,37 @@ internal fun etaEffectiveAccess(saved: EtaAccessGrant, temporary: EtaAccessGrant
     else -> saved
 }
 
+internal fun EtaConfig.rootOwner(): String? {
+    if (model.isBlank() || provider == EtaProviderId.CODEX &&
+        (codex == null || codex.accountId.isBlank() && codex.subject.isBlank())) return null
+    if (provider == EtaProviderId.CUSTOM && baseUrl.isNullOrBlank()) return null
+    return conversationKey.etaRecipient()?.let { sha256Hex(it.toByteArray()) }
+}
+
+internal fun EtaChatModel.apiRootOwner(): String? {
+    if (consoleAgent != null || taskEntry.target != null || profileMissing) return null
+    return config?.rootOwner()
+}
+
 internal class EtaDeviceAccess(private val context: Context) {
     private val prefs = context.getSharedPreferences("eta-device-grants-v1", Context.MODE_PRIVATE)
     private var roots by mutableStateOf(prefs.getStringSet("agents", null).orEmpty().toSet())
     var revision by mutableLongStateOf(0L)
         private set
+
+    private var api by mutableStateOf(prefs.getStringSet("api", null).orEmpty().associateWith(::EtaRootPermit))
+    val apiOwners get() = api.keys
+
+    fun apiRoot(owner: String?) = owner?.let(api::get)?.takeIf { it.valid }
+
+    fun setApiRoot(owner: String, value: Boolean) {
+        val old = api[owner]
+        if (value == (old != null)) return
+        old?.revoke()
+        api = if (value) api + (owner to EtaRootPermit(owner)) else api - owner
+        prefs.edit { putStringSet("api", api.keys.toSet()) }
+        if (old != null) EtaTasks.active.map { it.model }.filter { it.activeApiRoot === old }.forEach { it.cancel() }
+    }
 
     fun root(agent: EtaConsoleAgent) = agent.bin in roots
 

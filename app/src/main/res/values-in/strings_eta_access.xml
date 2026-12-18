@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Selalu untuk aplikasi ini</string>
     <string name="eta_device_trusted">Aplikasi tepercaya</string>
     <string name="eta_device_root">Root penuh</string>
-    <string name="eta_device_root_note">Untuk semua obrolan agen konsol terpilih dengan izin bawaan, bahkan setelah mulai ulang. Izin khusus obrolan tetap berlaku. Model API tidak mendapatkan root.</string>
+    <string name="eta_device_root_note">Pilih akun API atau agen konsol. Semua model di akun tersebut dapat menjalankan perintah root di obrolan umum dan mengirim hasil ke penyedia tanpa bertanya lagi, bahkan setelah dimulai ulang. Izin khusus obrolan CLI tetap berlaku.</string>
     <string name="eta_device_explain">Pilih “Selalu” pada permintaan pertama agar akun Eta ini dapat membaca dan mengontrol aplikasi tanpa bertanya lagi. Model dapat menerima teks dan gambar jendela ini.</string>
 </resources>

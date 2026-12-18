@@ -6,6 +6,7 @@
  */
 package dev.omalauncher.eta.vendor
 
+import dev.omalauncher.eta.ANDROID_ROOT_RUN
 import dev.omalauncher.eta.EtaAttachment
 import dev.omalauncher.eta.etaAttachmentMessage
 import dev.omalauncher.eta.EtaDiagnosticsIssue
@@ -227,7 +228,7 @@ internal class AgentLoop(
             if (key != null) loopGuard.receipt(key, call.name, body)
             if (key != null && loopGuard.record(key, call.name, result)) body.put("hint", LOOP_REDIRECT)
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
-            val commandLabel = if (call.name == "arch_run" && outcome == null) etaStepCommand(arguments?.opt("command") as? String) else null
+            val commandLabel = if ((call.name == "arch_run" || call.name == ANDROID_ROOT_RUN) && outcome == null) etaStepCommand(arguments?.opt("command") as? String) else null
             onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null), commandLabel))
         }
         if (loopGuard.stopAfterBatch(skipped == calls.size)) throw EtaRunLimitException(toolLoop = true)
@@ -266,7 +267,7 @@ internal class AgentLoop(
             return rejectedToolOutcome("TOOL_ERROR", "The tool could not complete the request")
         }
         val bounded = if (result.text.length <= 64 * 1024) result else result.copy(text = result.text.take(64 * 1024) + "\n[output truncated]")
-        val unknown = result.outcomeUnknown || (bounded !== result && result.isError && name == "arch_run" &&
+        val unknown = result.outcomeUnknown || (bounded !== result && result.isError && (name == "arch_run" || name == ANDROID_ROOT_RUN) &&
             (jsonValue(result.text) as? JSONObject)?.optBoolean("timedOut") == true)
         return bounded to if (unknown) "OUTCOME_UNKNOWN" else null
     }

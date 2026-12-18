@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Bu uygulama için her zaman</string>
     <string name="eta_device_trusted">Güvenilen uygulamalar</string>
     <string name="eta_device_root">Tam root</string>
-    <string name="eta_device_root_note">Seçilen konsol aracısının varsayılan izinli tüm sohbetlerinde yeniden başlatmadan sonra da geçerlidir. Özel sohbet izinleri korunur. API modelleri root almaz.</string>
+    <string name="eta_device_root_note">Bir API hesabı veya konsol ajanı seçin. Bu hesaptaki tüm modeller, yeniden başlatmadan sonra bile tekrar sormadan genel sohbetlerde root komutları çalıştırabilir ve çıktıyı sağlayıcıya gönderebilir. CLI sohbetlerinin özel izinleri korunur.</string>
     <string name="eta_device_explain">İlk istekte “Her zaman” seçilirse bu Eta hesabı uygulamayı tekrar sormadan okuyup yönetebilir. Model pencerenin metnini ve görüntülerini alabilir.</string>
 </resources>

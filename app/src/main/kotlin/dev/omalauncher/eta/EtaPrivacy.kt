@@ -36,6 +36,7 @@ internal data class EtaPrivacyPolicy(
         if (tool in disabled) return false
         if (tool == ANDROID_IMAGE && ETA_WINDOW_IMAGE in disabled) return false
         if (tool == ANDROID_ACTION && ANDROID_READ in disabled && !allowed(ANDROID_IMAGE)) return false
+        if (tool == ANDROID_ROOT_RUN) return allowed("arch_run")
         return tool != "arch_run" || disabled.none { it in shellFileTools }
     }
 
@@ -53,9 +54,11 @@ internal data class EtaPrivacyPolicy(
         return true
     }
 
-    fun decision(tool: String, args: JSONObject, workspace: String? = null): EtaPrivacyDecision {
+    fun decision(tool: String, args: JSONObject, workspace: String? = null, fullRoot: Boolean = false): EtaPrivacyDecision {
         if (!allowed(tool)) return EtaPrivacyDecision.Deny
-        if (tool in shellFileTools && (privateLocation(args) || restricted.containsMatchIn(workspace.orEmpty()))) return EtaPrivacyDecision.Deny
+        if (tool == ANDROID_ROOT_RUN && !fullRoot) return EtaPrivacyDecision.Deny
+        if ((tool in shellFileTools || tool == ANDROID_ROOT_RUN) && (privateLocation(args) || restricted.containsMatchIn(workspace.orEmpty()))) return EtaPrivacyDecision.Deny
+        if (fullRoot && (tool == ANDROID_ROOT_RUN || tool == "arch_run" || tool in shellFileTools)) return EtaPrivacyDecision.Allow
         val confirmation = when (tool) {
             ANDROID_READ, ANDROID_IMAGE, ANDROID_ACTION -> true
             "arch_run", "arch_install_package" -> true
@@ -141,12 +144,17 @@ internal object EtaPrivacy {
 
     fun request(model: EtaChatModel) = pending[model]
 
-    suspend fun authorize(context: Context, model: EtaChatModel, name: String, arguments: JSONObject): Boolean =
+    suspend fun authorize(context: Context, model: EtaChatModel, name: String, arguments: JSONObject, fullRoot: Boolean = false): Boolean =
         withContext(Dispatchers.Main.immediate) {
             val key = model.privacyKey()
             val policy = load(context, key)
             val workspace = model.workspace
-            when (policy.decision(name, arguments, workspace)) {
+            if (fullRoot) {
+                val text = arguments.toString()
+                if (text.length > 98_304 || text.any { it.category == CharCategory.FORMAT } ||
+                    model.credentials.any { it.hasSecretIn(text) }) return@withContext false
+            }
+            when (policy.decision(name, arguments, workspace, fullRoot)) {
                 EtaPrivacyDecision.Allow -> true
                 EtaPrivacyDecision.Deny -> false
                 EtaPrivacyDecision.Confirm -> {

@@ -162,6 +162,8 @@ internal class EtaChatModel(
     private var revoked by mutableStateOf(revocations.contains(revocationKey))
     var accessSelection by mutableStateOf(EtaAccessSelection())
         private set
+    internal var activeApiRoot: EtaRootPermit? = null
+        private set
     private var activeGrant: EtaAccessGrant? = null
     private var revokeOnFinish = false
     private var accessProbe: Job? = null
@@ -341,6 +343,8 @@ internal class EtaChatModel(
     val accessScope get() = grant.scope
     val accessAgentLabel get() = consoleAgent?.label.orEmpty()
     val androidAccessSupported get() = runtime.proot.etaRootSupported
+    val apiRootEnabled get() = androidAccessSupported && focusedEntry().target == null &&
+        runtime.etaDeviceAccess.apiRoot(apiRootOwner()) != null
     val accessLog get() = accessEntries.filter { it.agent == consoleAgent }
     val canChangeArchAccess get() = canChooseOptions && localChat != null
     val canPrepareAccess get() = (running || canChangeArchAccess) && !checkingAccess && localChat != null
@@ -2124,6 +2128,11 @@ internal class EtaChatModel(
         }
         runLease = lease
         activeGrant = runGrant
+        activeApiRoot = if (!visualOnly && originalLocal == null && route.target == null && androidAccessSupported) {
+            runtime.etaDeviceAccess.apiRoot(apiRootOwner())?.takeIf {
+                EtaPrivacy.load(attachmentContext, it.owner).allowed(ANDROID_ROOT_RUN)
+            }
+        } else null
         if (mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Started, mode)
         val runAgent = if (visualOnly) visualAgent else if (originalLocal != null) agent else {
             if (route.target == entry.target) {
@@ -2951,6 +2960,7 @@ internal class EtaChatModel(
                         it.shouldFollowRun(queueIdAtStart, outcome, visible)
                 }
                 activeGrant = null
+                activeApiRoot = null
                 revokeOnFinish = false
                 dispatchingQueueId = null
                 outgoingImageSet = null

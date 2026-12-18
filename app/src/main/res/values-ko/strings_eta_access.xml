@@ -33,6 +33,6 @@
     <string name="eta_device_remember">이 앱에서 항상 허용</string>
     <string name="eta_device_trusted">신뢰하는 앱</string>
     <string name="eta_device_root">전체 루트 권한</string>
-    <string name="eta_device_root_note">선택한 콘솔 에이전트의 기본 권한 채팅 전체에 재시작 후에도 적용됩니다. 별도 채팅 권한은 유지됩니다. API 모델에는 루트가 부여되지 않습니다.</string>
+    <string name="eta_device_root_note">API 계정 또는 콘솔 에이전트를 선택하세요. 해당 계정의 모든 모델은 재시작 후에도 확인 없이 일반 채팅에서 루트 명령을 실행하고 출력을 제공업체에 보낼 수 있습니다. CLI 채팅별 권한은 유지됩니다.</string>
     <string name="eta_device_explain">처음에 항상 허용을 선택하면 이 Eta 계정이 다시 묻지 않고 앱을 읽고 제어합니다. 모델에 창의 텍스트와 이미지가 전송될 수 있습니다.</string>
 </resources>

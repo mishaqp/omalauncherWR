@@ -1,7 +1,6 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.killOwnedGuest
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.ByteArrayOutputStream
@@ -24,19 +23,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal class EtaArchTools(
-    private val running: () -> Boolean,
-    private val start: (String) -> Process,
-    private val stop: (Process) -> Unit,
+    private val executor: EtaExecutor,
     private val packageLock: Mutex = Mutex(),
     private val workspace: () -> String? = { null },
 ) : EtaTools {
-    constructor(runtime: Runtime, workspace: () -> String? = { null }) : this(
-        { runtime.linuxRunning },
-        { runtime.proot.process(it).redirectErrorStream(false).start() },
-        ::killOwnedGuest,
-        runtime.pacman.lock,
-        workspace,
-    )
+    constructor(runtime: Runtime, workspace: () -> String? = { null }) :
+        this(runtime.etaExecutor, runtime.pacman.lock, workspace)
+
+    constructor(
+        running: () -> Boolean, start: (String) -> Process, stop: (Process) -> Unit,
+        packageLock: Mutex = Mutex(), workspace: () -> String? = { null },
+    ) : this(EtaExecutor(running, start, stop), packageLock, workspace)
 
     private data class FilePage(val cwd: String?, val path: String, val offset: Int)
     @Volatile private var reads = EtaFileReadCache<FilePage>()
@@ -53,7 +50,26 @@ internal class EtaArchTools(
         spec("arch_search_files", "Search for literal text in the selected Arch folder. Supply cwd when no folder is selected, or to search a different directory. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("query"), "cwd", "query"),
     )
 
-    override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult {
+    val rootSpec by lazy {
+        specs.single { it.name == "arch_run" }.copy(name = ANDROID_ROOT_RUN,
+            description = "Run a requested Android administration command with KernelSU root in the same Arch chroot as the console agents. " +
+                "Use /system/bin for Android commands. Defaults to the selected Arch directory or guest home. " +
+                "Use arch_run for ordinary work. Never use root to bypass tool refusals or screen permissions, or to obtain credentials. Verify effects before repeating any command.")
+    }
+
+    override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = execute(name, arguments, null)
+
+    suspend fun executeRoot(arguments: JSONObject, permit: EtaRootPermit, credentials: List<EtaConfig>): EtaToolResult {
+        val result = execute("arch_run", arguments, permit)
+        val output = runCatching { JSONObject(result.text) }.getOrNull() ?: return result
+        for (stream in listOf("stdout", "stderr")) {
+            val text = output.optString(stream)
+            output.put(stream, credentials.fold(text) { value, config -> config.redact(value) })
+        }
+        return result.copy(text = output.put("executor", ANDROID_ROOT_RUN).toString())
+    }
+
+    private suspend fun execute(name: String, arguments: JSONObject, permit: EtaRootPermit?): EtaToolResult {
         return try {
             val cache = reads
             if (name == "arch_read_files") return readFiles(arguments, cache)
@@ -69,9 +85,9 @@ internal class EtaArchTools(
                 !arguments.has("timeoutSeconds") -> null
                 else -> arguments.integer("timeoutSeconds", 0, 1..Int.MAX_VALUE)
             }
-            if (!running()) return etaError("The launcher's Arch session is not running.")
+            if (!executor.running()) return etaError("The launcher's Arch session is not running.")
             val answer = when (name) {
-                "arch_run" -> packageLock.withLock { invoke(script, timeout) }
+                "arch_run" -> packageLock.withLock { invoke(script, timeout, permit = permit) }
                 "arch_read_file", "arch_write_file" -> fileLock.withLock { invoke(script, timeout) }
                 else -> invoke(script, timeout)
             }
@@ -85,7 +101,8 @@ internal class EtaArchTools(
                 val page = FilePage(cwd, arguments.getString("path"), arguments.optInt("offsetBytes"))
                 readReceipt(page, answer, cache, forceRead)?.let { return EtaToolResult(it) }
             }
-            EtaToolResult(answer.toString(), isError = !ok, outcomeUnknown = answer.getBoolean("timedOut"))
+            EtaToolResult(answer.toString(), isError = !ok,
+                outcomeUnknown = answer.getBoolean("timedOut") || permit != null && answer.optInt("exitCode") == 74)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IllegalArgumentException) {
@@ -136,7 +153,7 @@ internal class EtaArchTools(
         """.trimIndent()
         val script = cwd?.let(::enter).orEmpty() + "exec /bin/bash -o pipefail -c ${shellQuote(command)} _ " +
             paths.joinToString(" ", transform = ::shellQuote)
-        if (!running()) return etaError("The launcher's Arch session is not running.")
+        if (!executor.running()) return etaError("The launcher's Arch session is not running.")
         val batch = fileLock.withLock { invoke(script, 30, stdoutLimit = 2 * STDOUT_LIMIT) }
         if (batch.optInt("exitCode", -1) != 0 || batch.getBoolean("timedOut") || batch.getBoolean("stdoutTruncated")) {
             return EtaToolResult(batch.put("stdout", "").put("stdoutBytes", 0).toString(), isError = true)
@@ -190,7 +207,7 @@ internal class EtaArchTools(
 
     suspend fun checkWorkspace(path: String): EtaWorkspaceCheck {
         if (!EtaWorkspace.valid(path)) return EtaWorkspaceCheck.Invalid
-        if (!running()) return EtaWorkspaceCheck.Unavailable
+        if (!executor.running()) return EtaWorkspaceCheck.Unavailable
         return try {
             when (invoke(enter(path), 5).optInt("exitCode", -1)) {
                 0 -> EtaWorkspaceCheck.Ready
@@ -253,19 +270,22 @@ internal class EtaArchTools(
         """.trimIndent() + "\n" + commit
     }
 
-    private suspend fun invoke(script: String, timeoutSeconds: Int?, stdoutLimit: Int = STDOUT_LIMIT): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun invoke(
+        script: String, timeoutSeconds: Int?, stdoutLimit: Int = STDOUT_LIMIT, permit: EtaRootPermit? = null,
+    ): JSONObject = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
-        if (!running()) throw IOException("The Arch session stopped.")
+        if (!executor.running()) throw IOException("The Arch session stopped.")
         val stdout = BoundedStream(stdoutLimit)
         val stderr = BoundedStream(2048)
-        val process = start(script)
+        val process = executor.command(script, permit)
         try {
-            process.outputStream.close()
+            if (permit == null) process.outputStream.close()
             suspend fun awaitExit(): Int {
                 val buffer = ByteArray(8192)
                 var code: Int? = null
                 while (code == null) {
                     currentCoroutineContext().ensureActive()
+                    if (permit?.valid == false) throw IOException("Root permission withdrawn")
                     val exited = !process.isAlive
                     val readOut = stdout.readAvailable(process.inputStream, buffer)
                     val readErr = stderr.readAvailable(process.errorStream, buffer)
@@ -281,7 +301,8 @@ internal class EtaArchTools(
                 .put("stdout", output).put("stdoutBytes", outputBytes).put("stdoutTruncated", stdout.truncated)
                 .put("stderr", stderr.decode().first).put("stderrTruncated", stderr.truncated)
         } finally {
-            if (process.isAlive) stop(process)
+            if (process.isAlive) executor.stopCommand(process, permit)
+            if (permit != null) runCatching { process.outputStream.close() }
             runCatching { process.inputStream.close() }
             runCatching { process.errorStream.close() }
         }

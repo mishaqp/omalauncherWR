@@ -33,6 +33,6 @@
     <string name="eta_device_remember">Mindig ennél az appnál</string>
     <string name="eta_device_trusted">Megbízható appok</string>
     <string name="eta_device_root">Teljes root</string>
-    <string name="eta_device_root_note">A választott konzolügynök összes alapértelmezett engedélyű csevegésére érvényes újraindítás után is. Az egyedi jogok megmaradnak. Az API-modellek nem kapnak root jogot.</string>
+    <string name="eta_device_root_note">Válassz API-fiókot vagy konzolos ügynököt. A fiók összes modellje újabb kérdés nélkül futtathat root parancsokat az általános csevegésekben és elküldheti a kimenetet a szolgáltatónak, újraindítás után is. A CLI-csevegések egyedi engedélyei megmaradnak.</string>
     <string name="eta_device_explain">Az első kérésnél válaszd a „Mindig” lehetőséget, hogy ez az Eta-fiók újabb kérdés nélkül olvashassa és kezelhesse az appot. A modell láthatja az ablak szövegét és képeit.</string>
 </resources>
