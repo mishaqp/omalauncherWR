@@ -1,0 +1,106 @@
+package dev.omalauncher.system
+
+import android.content.Context
+import androidx.core.content.edit
+import dev.omalauncher.ScreenAgent
+import dev.omalauncher.linux.ScreenApp
+import dev.omalauncher.linux.ScreenAnswer
+import dev.omalauncher.linux.ScreenConsent
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+class AppGrants(
+    always: Set<String>,
+    private val now: () -> Long,
+) {
+    val always = always.toMutableSet()
+    private val lately = HashMap<String, Long>()
+
+    fun allowed(pkg: String): Boolean = pkg in always || lately[pkg]?.let { now() - it < GRANT_MS } == true
+
+    fun allow(
+        pkg: String,
+        forever: Boolean,
+    ) {
+        if (forever) always += pkg else lately[pkg] = now()
+    }
+
+    fun forget() {
+        always.clear()
+        lately.clear()
+    }
+
+    companion object {
+        const val GRANT_MS = 10 * 60_000L
+    }
+}
+
+class ScreenApps(
+    context: Context,
+) : ScreenConsent {
+    enum class Reply { No, Allow, Always, None }
+
+    class Ask(
+        val app: ScreenApp,
+        val once: String? = null,
+    ) {
+        val reply = CompletableDeferred<Reply>()
+    }
+
+    private val own = context.packageName
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val grants = AppGrants(prefs.getStringSet(ALWAYS, null).orEmpty(), System::currentTimeMillis)
+    private val one = Mutex()
+
+    override fun granted(app: ScreenApp) = grants.allowed(app.pkg)
+
+    private suspend fun prompt(ask: Ask): Reply = try {
+        if (withContext(Dispatchers.Main) { ScreenAgent.ask(ask) }) {
+            withTimeoutOrNull(ASK_MS) { ask.reply.await() } ?: Reply.None
+        } else Reply.None
+    } finally {
+        withContext(NonCancellable + Dispatchers.Main) { ScreenAgent.asked(ask) }
+    }
+
+    internal suspend fun once(app: ScreenApp, detail: String): Boolean =
+        one.withLock { prompt(Ask(app, detail)) == Reply.Allow }
+
+    internal suspend fun guest(control: dev.omalauncher.linux.ScreenControl, args: List<String>): Boolean {
+        val op = args.firstOrNull()?.ifEmpty { null } ?: "dump"
+        val app = control.foreground() ?: return false
+        if (app.pkg == own && op !in navigation) return false
+        if (op !in navigation && op !in setOf("dump", "shot", "wait")) return true
+        val detail = "Linux · " + org.json.JSONArray(args.ifEmpty { listOf(op) }).toString()
+        return detail.length <= 2048 && detail.none { it.category == CharCategory.FORMAT } &&
+            once(app, detail) && control.foreground()?.pkg == app.pkg
+    }
+
+    override suspend fun ask(app: ScreenApp): ScreenAnswer =
+        one.withLock {
+            if (app.pkg == own) return@withLock ScreenAnswer.No
+            if (grants.allowed(app.pkg)) return@withLock ScreenAnswer.Yes
+            val reply = prompt(Ask(app))
+            if (reply == Reply.No) return@withLock ScreenAnswer.No
+            if (reply == Reply.None) return@withLock ScreenAnswer.Unanswered
+            grants.allow(app.pkg, forever = reply == Reply.Always)
+            if (reply == Reply.Always) prefs.edit { putStringSet(ALWAYS, grants.always.toSet()) }
+            ScreenAnswer.Yes
+        }
+
+    fun forget() {
+        grants.forget()
+        prefs.edit { remove(ALWAYS) }
+    }
+
+    private companion object {
+        val navigation = setOf("open", "back", "home", "recents", "notifications", "quick")
+        const val PREFS = "screen_agent"
+        const val ALWAYS = "always"
+        const val ASK_MS = 60_000L
+    }
+}

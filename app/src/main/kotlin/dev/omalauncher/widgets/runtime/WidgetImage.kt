@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.core.graphics.withTranslation
 import com.caverock.androidsvg.SVG
+import dev.omalauncher.graphics.PixelArt
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.ceil
@@ -31,6 +32,8 @@ import kotlin.math.sqrt
 
 sealed interface WidgetImage {
     data class Raster(val bitmap: ImageBitmap) : WidgetImage
+
+    data class Pixels(val art: PixelArt) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
         private val recorded by lazy { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }

@@ -33,6 +33,9 @@ internal fun EtaToolCard.activityLabel(): Int {
         "imageView", "viewImage" -> return R.string.eta_activity_image
         "android_list_apps", "arch_list_apps" -> return R.string.eta_activity_apps
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
+        ANDROID_READ -> return R.string.eta_screen_read
+        ANDROID_IMAGE -> return R.string.eta_screen_image
+        ANDROID_ACTION -> return R.string.eta_screen_control
         "home_capture" -> return R.string.eta_chat_live_capture
         "workspace_change", "workspace_state", "launcher_state" -> return R.string.eta_activity_launcher
     }

@@ -34,6 +34,8 @@ internal data class EtaPrivacyPolicy(
     fun allowed(tool: String): Boolean {
         if (profile != EtaPrivacyProfile.Custom) return true
         if (tool in disabled) return false
+        if (tool == ANDROID_IMAGE && ETA_WINDOW_IMAGE in disabled) return false
+        if (tool == ANDROID_ACTION && ANDROID_READ in disabled && !allowed(ANDROID_IMAGE)) return false
         return tool != "arch_run" || disabled.none { it in shellFileTools }
     }
 
@@ -55,6 +57,7 @@ internal data class EtaPrivacyPolicy(
         if (!allowed(tool)) return EtaPrivacyDecision.Deny
         if (tool in shellFileTools && (privateLocation(args) || restricted.containsMatchIn(workspace.orEmpty()))) return EtaPrivacyDecision.Deny
         val confirmation = when (tool) {
+            ANDROID_READ, ANDROID_IMAGE, ANDROID_ACTION -> true
             "arch_run", "arch_install_package" -> true
             "arch_write_file" -> profile != EtaPrivacyProfile.Developer || workspace == null ||
                 args.has("base_sha256") || args.has("cwd") ||

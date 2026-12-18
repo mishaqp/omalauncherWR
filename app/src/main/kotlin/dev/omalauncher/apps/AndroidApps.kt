@@ -474,12 +474,8 @@ class AndroidAppCatalog(
 
     fun checkShortcutAccess() {
         scope.launch {
-            if (!listed) {
-                val initial = loading
-                initial?.join()
-                if (initial !== loading) return@launch
-            }
-            if (!listed || apps.isEmpty() || withContext(Dispatchers.IO) { canListShortcuts() } != listsShortcuts) reload()
+            val access = withContext(Dispatchers.IO) { canListShortcuts() }
+            if (access != listsShortcuts || ((!listed || apps.isEmpty()) && loading?.isActive != true)) reload()
         }
     }
 
@@ -565,7 +561,11 @@ class AndroidAppCatalog(
                 // The system can fail a call partway: a label's lookup threw BadParcelableException on a Galaxy A15
                 // when its process died or binder ran out of buffer.
                 val infos =
-                    try {
+                    retrying(LIST_AGAIN_MS, failed = { Log.w(TAG, "cannot list apps", it) }) {
+                        paused = emptySet()
+                        clones = emptySet()
+                        works = emptySet()
+                        made = emptyList()
                         withContext(Dispatchers.IO) {
                             val me = Process.myUserHandle()
                             // The system lists the profiles it lets a launcher see, ours included.
@@ -596,15 +596,11 @@ class AndroidAppCatalog(
                                             ListedActivity(AndroidApp(label, info.componentName, user, profile, system, clone), info::getIcon)
                                         }
                                     supplementCurrentLauncherActivities(user, me, primary, { it.app.component }, ::localLauncherActivities)
+                                        .also { if (user == me) check(it.isNotEmpty()) { "Android listed no apps" } }
                                 }
                                 .sortedWith(compareBy({ it.app.label.lowercase() }, { it.app.profile != null }))
                         }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "cannot list apps", e)
-                        return@launch
-                    }
+                    } ?: return@launch
                 listsShortcuts = canList
                 pausedProfiles = paused
                 cloneProfiles = clones
@@ -740,6 +736,7 @@ class AndroidAppCatalog(
 
     companion object {
         private const val TAG = "apps"
+        private val LIST_AGAIN_MS = listOf(1_000L, 2_000L, 5_000L, 15_000L, 60_000L)
 
         private val shortcutOrder = compareBy<AndroidShortcut>({ it.label.lowercase() }, { it.profile != null })
 

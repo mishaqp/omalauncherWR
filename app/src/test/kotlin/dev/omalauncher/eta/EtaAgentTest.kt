@@ -21,7 +21,7 @@ import org.junit.Test
 
 class EtaAgentTest {
     private val config = EtaConfig("unit-test-secret", "test/model")
-    private val limits = BuildLimits(readsTexts = true, readsCallLog = true)
+    private val limits = BuildLimits(readsTexts = true, readsCallLog = true, usesScreen = true)
     private val systemPrompt = etaApiSystemPrompt(limits)
     private val events = mutableListOf<EtaEvent>()
     private val seen = mutableListOf<JSONObject>()
@@ -94,7 +94,7 @@ class EtaAgentTest {
     }
 
     @Test fun usesTheInstalledGuideAndItsFlavorLimits() {
-        val play = BuildLimits(readsTexts = false, readsCallLog = false)
+        val play = BuildLimits(readsTexts = false, readsCallLog = false, usesScreen = false)
         val playPrompt = etaApiSystemPrompt(play)
 
         assertTrue(playPrompt.endsWith(WidgetEngine.agentGuide(play)))
@@ -116,7 +116,9 @@ class EtaAgentTest {
             val firstMessages = first.getJSONArray("messages")
             assertEquals("system", firstMessages.getJSONObject(0).getString("role"))
             assertEquals(systemPrompt, firstMessages.getJSONObject(0).getString("content"))
-            assertTrue(systemPrompt.endsWith(WidgetEngine.agentGuide(limits)))
+            assertTrue(systemPrompt.endsWith(WidgetEngine.agentGuide(limits).removeSuffix(BuildLimits.SCREEN)))
+            assertFalse(systemPrompt.contains("omalauncher screen tap"))
+            assertTrue(systemPrompt.contains("android_screen_"))
             assertEquals("Earlier", firstMessages.getJSONObject(1).getString("content"))
             val messages = requests.last().getJSONArray("messages")
             assertEquals(firstMessages.length() + 2, messages.length())

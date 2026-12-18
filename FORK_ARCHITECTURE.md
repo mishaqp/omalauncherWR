@@ -5,6 +5,31 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.67 screen boundary
+
+The second Git parent is upstream `2882029e`. Preserve the FOSS-only
+`ScreenAgent` service, its Android binding permission and the Play
+manifest check. Linux and native Eta calls share the lock in
+`linux/ScreenCommands` and the existing Android `ScreenControl` instance.
+A native Eta call never needs a shell, a guest file or root.
+
+- `eta/LauncherEtaTools` exposes the tools only in general API chats on
+  builds declaring the service. Check the active account, model, workspace
+  and `EtaPrivacyPolicy` both before and after the user prompt.
+- `eta/EtaAndroidScreen` owns one request's short-lived frame identifier,
+  service reference and UI digest. A new task or action invalidates it.
+  `EtaToolLoopGuard` records Android actions as mutations.
+- `system/ScreenApps` and `ScreenAgent` present a one-use confirmation
+  outside the app being controlled. Never reuse guest grants for Eta.
+  Guest screen reads, screenshots, waits, app opening and navigation also
+  need a one-time decision. Other guest interactions use upstream grants.
+- Keep the stock launch path independent. Recheck denial, cancellation,
+  screen lock, changing foreground apps, revoked tools, stale node IDs,
+  protected dialogs, reconnection, replay and Play without the service.
+  Run `EtaAndroidScreenTest`, `ScreenCommandsTest`, and the account and
+  recovery suites. Confirm real Android dispatch with a disposable app
+  and a test account before publishing.
+
 ## Ownership
 
 Paths below are relative to `app/src/main/kotlin/dev/omalauncher` unless noted.

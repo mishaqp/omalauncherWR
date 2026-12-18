@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -86,6 +87,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.ClearTextButton
@@ -106,6 +108,7 @@ import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.apps.recentApps
+import dev.omalauncher.ui.rememberPixelPainter
 
 internal fun matchingDrawerSelection(
     text: String,
@@ -469,6 +472,7 @@ private fun MicButton(
 
 @Composable
 internal fun VoiceIcon(color: Color) {
+    if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("voice"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f
         // x and half-height of each bar, as in art/icons/voice.svg.
@@ -480,6 +484,7 @@ internal fun VoiceIcon(color: Color) {
 
 @Composable
 internal fun MicIcon(color: Color) {
+    if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("mic"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f
         val stroke = Stroke(2 * u, cap = StrokeCap.Round)

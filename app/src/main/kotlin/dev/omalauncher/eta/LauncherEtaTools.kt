@@ -2,6 +2,8 @@ package dev.omalauncher.eta
 
 import android.content.Context
 import dev.omalauncher.Runtime
+import dev.omalauncher.ScreenAgent
+import kotlinx.coroutines.NonCancellable
 import dev.omalauncher.linux.run
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -26,12 +28,16 @@ internal class LauncherEtaTools(
     private val arch by lazy { EtaArchTools(runtime) { workspace } }
     private val modules by lazy { listOf(owl, arch, EtaAndroidAppTools(runtime, context)) }
     private val routed by lazy { modules.flatMap { module -> module.specs.map { it.name to module } }.toMap() }
+    private var screen: EtaAndroidScreen? = null
+    private val screenSpecs by lazy {
+        if (target == null && model != null && ScreenAgent.declared(context)) etaScreenSpecs else emptyList()
+    }
     private var vision = false
     private var captureDeclined = false
     internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
     private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs else emptyList() }
     override val specs by lazy {
-        workspaceTools + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
+        workspaceTools + screenSpecs + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
             listOf(EtaToolSpec("home_capture",
                 "Ask the user to share one current launcher frame for visual verification of the active main grid. " +
                     "Text-only connections receive pixel statistics only. Respect denial.",
@@ -44,6 +50,7 @@ internal class LauncherEtaTools(
     fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?, acceptsImages: Boolean = false) {
         require(value.target == target)
         entry = value
+        screen = null
         vision = acceptsImages
         captureDeclined = false
         workspace = selectedWorkspace
@@ -55,6 +62,7 @@ internal class LauncherEtaTools(
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
             return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
         }
+        if (name in etaScreenTools) return@withContext screenTool(name, arguments)
         val owner = model?.privacyKey()
         if (model != null && !EtaPrivacy.authorize(context, model, name, arguments)) {
             return@withContext etaError("Permission declined. Do not retry or use another tool to bypass the decision.")
@@ -71,6 +79,43 @@ internal class LauncherEtaTools(
             }
         }
         invokeTool(name, arguments)
+    }
+
+    private suspend fun screenTool(name: String, args: JSONObject): EtaToolResult {
+        val chat = model ?: return etaError("No chat.")
+        val config = chat.config ?: return etaError("No active account.")
+        if (screenSpecs.none { it.name == name }) return etaError("Screen tools are unavailable here.")
+        val owner = chat.privacyKey()
+        val policy = EtaPrivacy.load(context, owner)
+        val project = chat.workspace
+        fun authorized() = owner == chat.privacyKey() && !chat.profileMissing && project == chat.workspace &&
+            chat.config?.model == config.model && policy == EtaPrivacy.load(context, owner) &&
+            policy.decision(name, args, project) == EtaPrivacyDecision.Confirm
+        val detail = args.toString()
+        if (!authorized() || detail.length > 4096 || chat.credentials.any { it.hasSecretIn(detail) }) {
+            return etaError("Screen permission denied. Do not retry.")
+        }
+        val session = screen ?: EtaAndroidScreen().also { screen = it }
+        val recipient = (config.provider.label + " · " + config.modelLabel).take(140)
+            .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
+        val label = context.getString(EtaToolCard(name, EtaToolStatus.Running).activityLabel())
+        val access = runtime.screenCommands
+        return withContext(Dispatchers.Default) {
+            access.exclusive { control ->
+                suspend fun current() = withContext(Dispatchers.Main.immediate) {
+                    screen === session && control === ScreenAgent.control && authorized()
+                }
+                session.execute(name, args, control, context.packageName, vision, ::current) { app, operation ->
+                    if (!current()) return@execute false
+                    try {
+                        withContext(Dispatchers.Main.immediate) { chat.awaitingWorkspaceDecision(true) }
+                        runtime.screenApps.once(app, "Eta · $recipient\n$label\n$operation".trimEnd())
+                    } finally {
+                        withContext(NonCancellable + Dispatchers.Main.immediate) { chat.awaitingWorkspaceDecision(false) }
+                    }
+                }
+            }
+        }
     }
 
     private suspend fun invokeTool(name: String, arguments: JSONObject): EtaToolResult =

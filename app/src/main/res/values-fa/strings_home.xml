@@ -103,4 +103,5 @@
     <string name="home_create_wallpaper">کاغذدیواری</string>
     <string name="home_diagnose_with_oml">عیب‌یابی در OML</string>
     <string name="home_widget_ai">هوش</string>
+    <string name="home_back_to_voice">بازگشت به صدا</string>
 </resources>

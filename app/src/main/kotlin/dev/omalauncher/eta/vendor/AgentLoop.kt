@@ -177,7 +177,7 @@ internal class AgentLoop(
                     "TRUNCATED_TOOL_CALL", "Tool arguments were truncated. Submit a complete call to continue.")
                 stopReason !in setOf("tool_calls", "tool_use") -> rejectedToolOutcome(
                     "UNEXPECTED_TOOL_CALL", "The provider did not finish in a tool-use state.")
-                call.name == "home_capture" && pendingImages.size >= 2 ->
+                (call.name == "home_capture" || call.name == dev.omalauncher.eta.ANDROID_IMAGE) && pendingImages.size >= 2 ->
                     rejectedToolOutcome("IMAGE_LIMIT", "Request the remaining images in the next round.")
                 call.name == RESULT_READER && pages.available -> null
                 call.name !in availableToolNames -> rejectedToolOutcome("TOOL_NOT_AVAILABLE", "Unknown tool")

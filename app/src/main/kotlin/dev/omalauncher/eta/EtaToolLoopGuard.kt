@@ -94,7 +94,7 @@ internal class EtaToolLoopGuard {
     }
 
     private companion object {
-        val MUTATING_TOOLS = setOf("workspace_change", "owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app", "android_open_app")
+        val MUTATING_TOOLS = setOf(ANDROID_ACTION, "workspace_change", "owl_write", "arch_write_file", "arch_run", "arch_install_package", "arch_open_app", "android_open_app")
     }
 }
 

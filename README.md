@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.66.1 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through `c4b3b4aa`. [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.67 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,7 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.66.1 · Eta on standard OML pages
+### WR.67 · Eta on standard OML pages
 
 Open **Eta** from the bar or launcher settings. Under **Workspace** you can
 turn its entry points on or off. **Ask Eta** copies an app or a search
@@ -98,9 +98,34 @@ Page zero in a follow-up action selects the page just created in that plan.
   attachment. Inspect it for private content before sending. External CLI
   agents keep their own access rules.
 
+### Android apps in Eta
+
+On the GitHub FOSS build, open **Settings → Permissions → Screen lock and
+agents** and review the new Android accessibility service. Enabling this
+service is optional. It replaces the former lock-only service. If you used
+double-tap lock, review the new permissions before enabling it again.
+
+In a general Eta chat with a tool-capable API model, try “Open Notes and
+type Hello into a new draft. Leave it unsent.” Keep the phone unlocked.
+Eta can open an app using the normal launcher. A card over the target
+asks separately before inspecting visible text, sending a full display
+image to a vision model, or acting on a control. Check the package,
+recipient and requested action. Screenshots may include other visible
+content. Decline requests on sensitive screens. Data already shared
+can remain in the conversation and at the provider.
+
+- **Access and privacy → Custom** controls screen reading, screenshots
+  and actions separately per Eta account. A fresh observation is needed
+  before each tap, scroll, edit or navigation command.
+- Linux agents use the separate `omalauncher screen` interface described
+  below. Their per-app grants do not authorize native Eta requests.
+- Disable the service in Android Accessibility to turn off both paths,
+  the floating voice bubble over other apps and the accessibility lock
+  gesture. Ordinary app launching, OML, OWL and chat still work.
+
 ### Updating WR
 
-For the first upgrade from WR.66, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v1.22.0-oml.66.1/Omalauncher-OML-1.22.0-oml.66.1-arm64-v8a.apk)
+For the first upgrade from WR.66, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v1.22.0-oml.67/Omalauncher-OML-1.22.0-oml.67-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch
@@ -149,6 +174,7 @@ omalauncher pick              # Android's file picker; what you pick is copied t
 omalauncher devices           # the other phones and Omarchy computers that sync with this one
 omalauncher devices sync Laptop theme off   # what syncs with one; also connect, disconnect
 omalauncher-sync call widgets # a request to a device this phone follows
+omalauncher screen            # what's on the screen; shot, open, tap, scroll, type, notifications, wait… (GitHub/F-Droid build)
 omalauncher version           # the launcher's version and the commands it has
 ```
 
@@ -158,6 +184,13 @@ yet, no AirPods connected, no such file), 2 wrong arguments, 3 the launcher
 isn't allowed it, 4 the launcher isn't running or didn't answer.
 `omalauncher --help` has the details. The coding agents are told about it, so
 you can ask one to tell you when a long task is done. `phone`, its name before 0.20, still works.
+
+`omalauncher screen` needs the build from GitHub or F-Droid and "screen lock
+and agents" on in settings › permissions, an accessibility service Google Play
+doesn't allow. With it an agent reads the screen and takes screenshots, and taps
+and types in an app after you allow that app on a card that comes up. While a
+voice conversation is going, its bubble then also floats over other apps: tap
+to talk, hold to go back to the conversation, drag it onto the × to end it.
 
 ### Phone files
 

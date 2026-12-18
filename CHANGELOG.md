@@ -4,6 +4,18 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 1.22.0-oml.67 (versionCode 203)
+
+- Give Eta direct access to the foreground Android app through the optional
+  FOSS accessibility service. Review each screen read, image or action on
+  the phone. Disabling a tool in the account policy blocks its use.
+- Tie actions to a single observation and verify the app, UI and permission
+  again after approval. Refuse locked, stale and protected targets.
+- Bring in the upstream Linux screen commands, floating voice conversation,
+  voice session fixes, OWL 34 pixel icons and the Trail widget example.
+- Retry empty Android app listings, keep WR launcher fallbacks, fix wallpaper
+  lifecycle and screen outlines, and pin the Supertonic and Parakeet downloads.
+
 ## 1.22.0-oml.66.1 (versionCode 202)
 
 - Check for WR updates from GitHub in Settings. Choose a channel, review

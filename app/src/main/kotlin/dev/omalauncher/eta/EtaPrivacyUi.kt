@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.ScreenAgent
 import dev.omalauncher.ui.home.LauncherState
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
@@ -97,6 +98,13 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(stringResource(R.string.eta_privacy_notice), size = 13, color = etaUi.secondary)
+            if (model.consoleAgent == null && ANDROID_READ in model.toolNames) {
+                val status = stringResource(if (ScreenAgent.on) R.string.style_on else R.string.style_off)
+                Option(stringResource(R.string.eta_screen_control) + " · " + status, "screen_service",
+                    stringResource(R.string.screen_ask_once)) {
+                    runCatching { context.startActivity(ScreenAgent.settings()) }
+                }
+            }
             for (choice in EtaPrivacyProfile.entries) {
                 Option(stringResource(choice.label), choice.name, selected = policy.profile == choice) {
                     save(policy.copy(profile = choice))

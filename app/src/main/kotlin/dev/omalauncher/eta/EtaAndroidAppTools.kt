@@ -11,7 +11,7 @@ internal class EtaAndroidAppTools(private val runtime: Runtime, private val cont
     override val specs = listOf(
         EtaToolSpec("android_list_apps", "Search Android applications installed and visible to this launcher. Use the exact returned ID to distinguish profiles.",
             JSONObject("""{"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}""")),
-        EtaToolSpec("android_open_app", "Ask Android to open the installed launcher activity with the exact ID returned by android_list_apps. Cannot interact inside it.",
+        EtaToolSpec("android_open_app", "Ask Android to open the installed launcher activity with the exact ID returned by android_list_apps. For in-app work use android_screen_read if available.",
             JSONObject("""{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}""")),
     )
 
@@ -24,7 +24,7 @@ internal class EtaAndroidAppTools(private val runtime: Runtime, private val cont
                 if (!arguments.only("query") || query.isNullOrEmpty() || query.length > 200) return etaError("Give an app name or package to search for.")
                 val matches = apps.apps.filter { it.label.contains(query, true) || it.key.contains(query, true) }
                 val rows = matches.take(40).map {
-                    JSONObject().put("id", it.key).put("label", it.spoken)
+                    JSONObject().put("id", it.key).put("package", it.component.packageName).put("label", it.spoken)
                         .put("profile", it.profile ?: JSONObject.NULL)
                 }
                 EtaToolResult(JSONObject().put("apps", JSONArray(rows)).put("total", matches.size).toString())
