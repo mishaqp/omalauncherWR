@@ -29,9 +29,9 @@ internal const val ETA_CLI_REPLY_LIMIT = 256 * 1024
 internal const val ETA_MODEL_ID_LIMIT = 180
 internal const val ETA_KEY_LIMIT = 512
 private const val TRANSCRIPT_CHARACTERS = 160 * 1024
-private const val MAX_PROFILES = 128
+internal const val MAX_PROFILES = 128
 
-internal data class EtaProfiles(val selected: String?, val profiles: List<EtaConfig>) {
+internal data class EtaProfiles(val selected: String?, val profiles: List<EtaConfig>, val pending: List<EtaSavedModel> = emptyList()) {
     val active: EtaConfig? get() = profiles.firstOrNull { it.profileKey == selected }
     val distinctCredentials by lazy { profiles.distinctBy { Triple(it.apiKey, it.codex?.accessToken, it.codex?.refreshToken) } }
 }
@@ -54,7 +54,7 @@ internal fun EtaProfiles.withCodexCatalog(session: EtaCodexSession, models: List
     return EtaProfiles(selected?.takeIf { selection -> candidates.any { it.profileKey == selection } } ?: options.first().profileKey, all)
 }
 
-private fun validModelId(model: String) = model.length in 1..ETA_MODEL_ID_LIMIT &&
+internal fun validModelId(model: String) = model.length in 1..ETA_MODEL_ID_LIMIT &&
     model.none { it.isWhitespace() || it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(model)
 
 private fun validCustomProfile(url: String, model: String, key: String) = validModelId(model) &&
@@ -129,7 +129,11 @@ internal object EtaProfilesCodec {
         val migrated = if (selected?.startsWith("CODEX:") == true) {
             values.singleOrNull { it.provider == EtaProviderId.CODEX && it.model == selected.removePrefix("CODEX:") }?.profileKey
         } else selected
-        return EtaProfiles(migrated, values)
+        val pending = data.optJSONArray("pending")?.let { items ->
+            require(items.length() <= MAX_PROFILES)
+            List(items.length()) { EtaSavedModel.read(items.getJSONObject(it)) }
+        }.orEmpty()
+        return EtaProfiles(migrated, values, pending)
     }
 
     fun encode(config: EtaProfiles): String {
@@ -149,7 +153,8 @@ internal object EtaProfilesCodec {
                 .put("codex_reasoning_levels", profile.availableReasoning.takeIf { it.isNotEmpty() }?.let { levels -> JSONArray(levels.map { it.wire }) })
                 .put("reasoning_effort", profile.effectiveReasoning?.wire).put("display_name", profile.displayName)
         }
-        return JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values)).toString()
+        return JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values))
+            .apply { if (config.pending.isNotEmpty()) put("pending", JSONArray(config.pending.map { it.json() })) }.toString()
     }
 }
 
@@ -230,8 +235,11 @@ internal fun redactEtaKey(text: String, key: String): String =
 private val etaPrivateNamespace = Regex("[a-z][a-z0-9-]{0,40}")
 private val etaPrivateFilename = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}")
 
-internal class EtaChatStore(context: Context, private val target: String?) {
-    private val directory = File(context.noBackupFilesDir, "eta-chat-v1")
+internal fun etaDirectory(context: Context) = File(context.noBackupFilesDir, "eta-chat-v1")
+
+internal class EtaChatStore(private val directory: File, private val target: String?) {
+    constructor(context: Context, target: String?) : this(etaDirectory(context), target)
+
     private val configFile = AtomicFile(File(directory, "config.bin"))
     private val profilesFile = AtomicFile(File(directory, "profiles.bin"))
     private val historyName = etaHistoryName(target)
@@ -243,10 +251,12 @@ internal class EtaChatStore(context: Context, private val target: String?) {
         { name -> delete(AtomicFile(File(draftDirectory, name))) },
         { draftDirectory.list()?.toList().orEmpty() },
     )
-    val archive = EtaConversationArchive(
-        historyName,
+    val archive = conversationArchive(historyName)
+
+    fun conversationArchive(history: String, destination: EtaChatStore = this) = EtaConversationArchive(
+        history.also { require(etaHistoryNameValid(it)) },
         { name, limit -> read(AtomicFile(File(directory, name)), limit) },
-        { name, text -> write(AtomicFile(File(directory, name)), text) },
+        { name, text -> destination.write(AtomicFile(File(destination.directory, name)), text) },
         { name -> delete(AtomicFile(File(directory, name))) },
     )
 
@@ -346,7 +356,8 @@ internal class EtaChatStore(context: Context, private val target: String?) {
     }
 
     fun changeProfiles(operation: (EtaProfiles) -> EtaProfiles): EtaProfiles = synchronized(files) {
-        operation(profiles()).also(::saveProfiles)
+        val previous = profiles()
+        operation(previous).relink(previous.pending).also(::saveProfiles)
     }
 
     private fun read(file: AtomicFile, limit: Int): String? = readBytes(file, limit)?.decodeToString(throwOnInvalidSequence = true)

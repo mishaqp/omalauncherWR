@@ -165,6 +165,10 @@ internal class EtaConversationArchive(
             val messages = read(historyName, BODY_LIMIT)?.let(::decodeBody).orEmpty()
             return if (messages.isEmpty()) emptyList() else listOf(Entry(summary("legacy", messages), ORIGINAL))
         }
+        return parseIndex(text)
+    }
+
+    private fun parseIndex(text: String): List<Entry> {
         val rows = JSONArray(text)
         return List(rows.length()) { i ->
             val row = rows.getJSONObject(i)
@@ -190,6 +194,49 @@ internal class EtaConversationArchive(
                 row.optBoolean("renamed")), revision,
                 row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey,
                 row.opt("codex_network_interrupted") == true)
+        }
+    }
+
+    private fun Entry.portable(): Entry {
+        val console = decodeEtaLocalChat(localCodex)?.let {
+            encodeEtaLocalChat(EtaLocalChat(agent = it.agent, settings = it.settings))
+        }
+        return copy(localCodex = console, inFlight = false, codexNetworkInterrupted = false,
+            reference = null, lastStep = null)
+    }
+
+    fun exportChats(modified: (String) -> Long, emit: (String, Long, ByteArray) -> Unit) {
+        val entries = synchronized(lock) { readIndex() }
+        for (entry in entries) {
+            val name = bodyName(entry)
+            val text = synchronized(lock) { read(name, BODY_LIMIT) } ?: throw EtaHistoryConflict()
+            val header = encodeIndex(listOf(entry.portable()))
+            emit("$historyName/${entry.summary.id}", modified(name), "$header\n$text".toByteArray())
+        }
+    }
+
+    inner class ImportChats {
+        private val original = synchronized(lock) { readIndex() }
+        private val entries = original.associateByTo(linkedMapOf()) { it.summary.id }
+
+        fun add(id: String, data: ByteArray): String? {
+            require(etaConversationIdValid(id))
+            if (id in entries) return null
+            if (entries.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
+            val text = data.decodeToString(throwOnInvalidSequence = true)
+            val header = text.substringBefore('\n')
+            ensureFits(header, INDEX_LIMIT)
+            val entry = parseIndex(header).single().portable().copy(revision = UUID.randomUUID().toString())
+            require(entry.summary.id == id)
+            val body = text.substringAfter('\n', "")
+            ensureFits(body, BODY_LIMIT)
+            require(decodeBody(body).isNotEmpty())
+            entries[id] = entry
+            return bodyName(entry).also { write(it, body) }
+        }
+
+        fun finish() {
+            if (entries.size != original.size) write(indexName, encodeIndex(entries.values.toList()))
         }
     }
 

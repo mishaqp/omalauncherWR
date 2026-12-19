@@ -138,12 +138,27 @@ internal data class EtaSavedCommand(
 internal class EtaSavedCommands(private val files: EtaPrivateFiles) {
     fun list(): List<EtaSavedCommand> = files.locked {
         val raw = files.read(COMMANDS_FILENAME, COMMANDS_MAX_BYTES) ?: return@locked emptyList()
+        decode(raw)
+    }
+
+    fun decode(raw: ByteArray): List<EtaSavedCommand> {
+        require(raw.size <= COMMANDS_MAX_BYTES)
         val rows = Versioned.read(raw.decodeToString(throwOnInvalidSequence = true), COMMANDS_VERSION) as? JSONArray
             ?: throw IOException("Invalid command library")
         require(rows.length() <= ETA_SAVED_COMMAND_LIMIT)
         val items = List(rows.length()) { EtaSavedCommand.read(rows.getJSONObject(it)) }
         require(items.distinctBy { it.id }.size == items.size)
-        items.sortedByDescending { it.favorite }
+        return items.sortedByDescending { it.favorite }
+    }
+
+    fun importMissing(existing: List<EtaSavedCommand>, data: ByteArray) {
+        val merged = (existing + decode(data)).distinctBy { it.id }
+        require(merged.size <= ETA_SAVED_COMMAND_LIMIT)
+        if (merged.size > existing.size) {
+            val raw = Versioned.write(COMMANDS_VERSION, JSONArray(merged.map { it.encode() })).toByteArray()
+            require(raw.size <= COMMANDS_MAX_BYTES)
+            files.write(COMMANDS_FILENAME, raw)
+        }
     }
 
     fun requireCurrent(expected: EtaSavedCommand) {

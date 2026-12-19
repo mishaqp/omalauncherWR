@@ -4,6 +4,12 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.0.0-oml.69 (versionCode 207)
+
+- Merge 12 Omalauncher commits through `584ece8f`. Export and import home, widgets, themes, settings and a Linux package list. Reinstall missing packages together.
+- Add a password-protected Eta section for conversations, models, memory, project notes and saved commands. Include API keys only by explicit choice. Keep device grants and live jobs local.
+- Free replaced 3D meshes, route long presses to the nearest handler, recover a missing widgets directory, retry theme downloads and show icons in the agent menu.
+
 ## 2.0.0-oml.68 (versionCode 206)
 
 - Merge Omalauncher 2.0.0 through `ed183f76` and retain WR updates, Eta accounts and permissions.

@@ -5,6 +5,28 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.69 · Portable Eta records
+
+The second parent is [upstream 584ece8f](https://github.com/SimonSchubert/omalauncher/commit/584ece8f3f3be120d7cc822cb1ac073391197140).
+Keep upstream launcher export, widget merge and package reconciliation.
+The WR extension adds two explicit selections in `ui/settings/BackupScreen`.
+`backup/EtaBackupStream` wraps a fresh file key with upstream `BackupKeys`.
+Each bounded record authenticates its sequence and the API-key selection.
+An authenticated final record is mandatory. Home and other normal sections
+remain readable, as in upstream.
+
+`eta/EtaBackup` exports logical chats and allowlisted memory and command files.
+`EtaPortableModels` keeps model bindings pending until the same account and
+endpoint reconnect. Exclude OAuth tokens, CLI thread handles, live run state,
+recovery queues, approvals, Android and root grants. Never copy the device
+keystore. Re-seal records under the destination key before `BackupSwap`
+commits the import. The startup swap overlays individual staged files, checks
+for concurrent edits and shares rollback with the launcher.
+
+For each upstream merge, run the backup and archive tests. Check a fresh
+installation with a different Keystore, a wrong password, a truncated archive,
+existing local data, same-model accounts and a pre-WR.69 upgrade.
+
 ## WR.68 · Omalauncher 2.0.0
 
 The second parent is [upstream v2.0.0](https://github.com/SimonSchubert/omalauncher/commit/ed183f764f7f7383aed51a9f18032f58ed489950).

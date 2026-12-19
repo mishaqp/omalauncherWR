@@ -46,6 +46,16 @@ internal class EtaProjectMemory(private val files: EtaPrivateFiles) {
         files.write(name, Versioned.write(PROJECT_MEMORY_VERSION, data).encodeToByteArray())
     }
 
+    fun importNote(name: String, raw: ByteArray) {
+        require(raw.size <= PROJECT_MEMORY_FILE_LIMIT)
+        val record = Versioned.read(raw.decodeToString(throwOnInvalidSequence = true), PROJECT_MEMORY_VERSION) as JSONObject
+        val workspace = normalizedProjectWorkspace(record.get("workspace") as String)
+        require(name == filename(workspace))
+        val text = record.get("text") as String
+        require(text.isNotBlank())
+        save(workspace, text)
+    }
+
     private fun filename(scope: String): String = "project-memory-${sha256Hex(scope.encodeToByteArray())}.bin"
 }
 
