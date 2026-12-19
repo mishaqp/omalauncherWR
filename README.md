@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.67.2 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 1.22.0 through [`2882029e`](https://github.com/SimonSchubert/omalauncher/commit/2882029e3964783a49ac41856e916a9b9749c668). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.68 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.0.0 through [`ed183f76`](https://github.com/SimonSchubert/omalauncher/commit/ed183f764f7f7383aed51a9f18032f58ed489950). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,13 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.67.2 · Eta on standard OML pages
+### WR.68 · Eta on standard OML pages
+
+Arch agents now see the commands and phone features available in their
+build at the beginning of their guides. The floating voice bubble stays
+visible during screen capture. You can drag it while an agent works.
+Agent gestures wait for release and the launcher checks the target again.
+A tap under the bubble reaches the app. Existing Eta permissions still apply.
 
 Open **Eta** from the bar or launcher settings. Under **Workspace** you can
 turn its entry points on or off. **Ask Eta** copies an app or a search
@@ -151,7 +157,7 @@ Arch on the device. Successful grants persist across chats and restarts.
 
 ### Updating WR
 
-For the first upgrade from WR.66, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v1.22.0-oml.67/Omalauncher-OML-1.22.0-oml.67-arm64-v8a.apk)
+To install WR.68 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.0.0-oml.68/Omalauncher-OML-2.0.0-oml.68-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

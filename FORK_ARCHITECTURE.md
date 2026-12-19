@@ -5,7 +5,23 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
-## WR.67 and WR.67.1 screen boundary
+## WR.68 · Omalauncher 2.0.0
+
+The second parent is [upstream v2.0.0](https://github.com/SimonSchubert/omalauncher/commit/ed183f764f7f7383aed51a9f18032f58ed489950).
+Keep the WR application ID, update feed and increasing WR code across
+upstream version changes. Use `WrFeedTest` to check upgrades from WR.67.2.
+
+- Keep generated Arch guides conditional on `BuildLimits.usesScreen`.
+  Preserve the seeded-file policy and WR consent rules in the short guide.
+- Both `ScreenCommands.act` and `EtaAndroidScreen` wait for the user to
+  release the voice bubble before their last target checks. Check app
+  changes, revoked access, locking and stale frames during a drag.
+- `ScreenAccess` temporarily passes gestures through the orb. Restore
+  touchability on the main thread on cancellation as well as success.
+  Keep the permission card secure and preserve window-only screenshots
+  for remembered Eta grants.
+
+## WR.67 series screen boundary
 
 The second Git parent of WR.67 is upstream `2882029e`. Preserve the FOSS-only
 `ScreenAgent` service, its Android binding permission and the Play

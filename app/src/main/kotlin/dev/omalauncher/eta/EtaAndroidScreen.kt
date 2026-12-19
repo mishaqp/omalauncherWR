@@ -87,6 +87,7 @@ internal class EtaAndroidScreen {
             declined = true
             return etaError(DENIED)
         }
+        if (move != null && !control.awaitBubbleRelease()) return etaError(STALE)
         currentCoroutineContext().ensureActive()
         if (!ready()) return etaError(STALE)
         val view = control.read()?.takeIf { it.app.pkg == pkg } ?: return etaError(STALE)

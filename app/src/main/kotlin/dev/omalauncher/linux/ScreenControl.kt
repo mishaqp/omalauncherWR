@@ -117,6 +117,8 @@ interface ScreenControl {
 
     suspend fun aside()
 
+    suspend fun awaitBubbleRelease(): Boolean
+
     suspend fun read(): ScreenView?
 
     suspend fun foreground(): ScreenApp? = read()?.app

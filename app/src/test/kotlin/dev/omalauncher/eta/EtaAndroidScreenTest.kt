@@ -59,6 +59,22 @@ class EtaAndroidScreenTest {
         assertTrue(phone.done.isEmpty())
     }
 
+    @Test fun recheckFrameAndGrantAfterTheUserDragsVoice() = runBlocking {
+        phone.bubbleRelease = { phone.blank = true; true }
+        assertTrue(call(ANDROID_ACTION, move("tap", "0")).isError)
+        phone.blank = false
+        phone.bubbleRelease = { allowed = false; true }
+        assertTrue(call(ANDROID_ACTION, move("swipe", "20", "300", "20", "100")).isError)
+        allowed = true
+        phone.bubbleRelease = { false }
+        val request = move("tap", "10", "20")
+        assertTrue(call(ANDROID_ACTION, request).isError)
+        phone.bubbleRelease = { true }
+        assertTrue(call(ANDROID_ACTION, request).isError)
+        assertFalse(call(ANDROID_ACTION, move("tap", "0")).isError)
+        assertEquals(listOf("tap 0"), phone.done)
+    }
+
     @Test fun turnDenialBlocksReadsAndMutations() = runBlocking {
         val request = move("type", "Привет")
         deny = true

@@ -336,6 +336,7 @@ class ScreenCommands(
             ScreenAnswer.Unanswered -> return Answer.Denied("the user was asked whether you may use ${app.label} and didn't answer in time; the next try asks again")
             ScreenAnswer.NotAsked -> return Answer.Denied(OFF)
         }
+        if (!c.awaitBubbleRelease() || control() !== c) return Answer.Denied("screen access expired")
         if (c.locked()) return Answer.Error(LOCKED)
         if (late) return Answer.Error(LATE)
         if (compare && c.read() != before || target()?.pkg != app.pkg) return Answer.Error(MOVED)

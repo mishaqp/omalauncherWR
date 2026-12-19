@@ -42,6 +42,14 @@ class WrFeedTest {
         assertNull(pick(item("1.22.0-oml.66.01"), item("1.22.0-oml.67-dev"), item("1.22.1")))
     }
 
+    @Test fun upgradesAcrossTheMajorOmalauncherVersion() {
+        val previous = "1.22.0-oml.67.2"
+        val release = "2.0.0-oml.68"
+        assertEquals(release, pick(item(release), item(previous), from = previous)?.version)
+        assertNull(pick(item(previous), from = release))
+        assertNull(pick(item(release), preview = false, from = previous))
+    }
+
     @Test fun findsAnUpdateBehindAnotherPageOfUnrelatedProducts() {
         val calls = mutableListOf<String>()
         val source = WrTransport { url ->

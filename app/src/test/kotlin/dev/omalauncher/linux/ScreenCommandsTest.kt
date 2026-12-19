@@ -20,6 +20,9 @@ class ScreenCommandsTest {
         var asides = 0
         var settles = 0
         var lockedNow = false
+        var bubbleRelease: () -> Boolean = { true }
+
+        override suspend fun awaitBubbleRelease() = bubbleRelease()
 
         var lockAfterReads: Int? = null
 
@@ -217,6 +220,15 @@ class ScreenCommandsTest {
         assertEquals(listOf(chat), asked)
         assertEquals(listOf("tap 0"), screen.done)
         assertEquals(1, screen.settles)
+    }
+
+    @Test fun aDragCannotCarryATapToAnotherAppOrPastTheLock() {
+        screen.bubbleRelease = { screen.app = own; true }
+        assertTrue(run("tap", "900", "2200").startsWith("error:"))
+        screen.app = chat
+        screen.bubbleRelease = { screen.lockedNow = true; true }
+        assertEquals("error: " + ScreenCommands.LOCKED, run("tap", "0"))
+        assertTrue(screen.done.isEmpty())
     }
 
     @Test fun aNoStopsTheTap() {
