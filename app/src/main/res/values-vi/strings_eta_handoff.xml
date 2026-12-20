@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Cuộc trò chuyện gốc</string>
+    <string name="eta_handoff_return">Đưa câu trả lời về</string>
+    <string name="eta_handoff_review_return">Kiểm tra nội dung. Văn bản sẽ mở dưới dạng bản nháp chưa gửi trong cuộc trò chuyện gốc.</string>
+    <string name="eta_handoff_busy">Cuộc trò chuyện gốc phải sẵn sàng và không có tác vụ đang chạy, bản nháp hay tệp đính kèm.</string>
+</resources>

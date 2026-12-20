@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Zum ursprünglichen Chat</string>
+    <string name="eta_handoff_return">Antwort übernehmen</string>
+    <string name="eta_handoff_review_return">Prüfe den Text. Er wird im ursprünglichen Chat als ungesendeter Entwurf geöffnet.</string>
+    <string name="eta_handoff_busy">Der ursprüngliche Chat muss bereit sein und darf keine laufenden Aufgaben, Entwürfe oder Anhänge enthalten.</string>
+</resources>

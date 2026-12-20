@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">แชทต้นทาง</string>
+    <string name="eta_handoff_return">นำคำตอบกลับ</string>
+    <string name="eta_handoff_review_return">ตรวจสอบข้อความ ระบบจะเปิดเป็นฉบับร่างในแชทต้นทางโดยไม่ส่ง</string>
+    <string name="eta_handoff_busy">แชทต้นทางต้องพร้อมใช้งานและไม่มีงานที่กำลังทำอยู่ ฉบับร่าง หรือไฟล์แนบ</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">원래 채팅</string>
+    <string name="eta_handoff_return">답변 가져오기</string>
+    <string name="eta_handoff_review_return">내용을 확인하세요. 전송하지 않고 원래 채팅에서 초안으로 엽니다.</string>
+    <string name="eta_handoff_busy">원래 채팅이 사용 가능하고 진행 중인 작업, 초안, 첨부 파일이 없어야 합니다.</string>
+</resources>

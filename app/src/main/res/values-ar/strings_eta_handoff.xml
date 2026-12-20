@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">المحادثة الأصلية</string>
+    <string name="eta_handoff_return">إعادة الرد</string>
+    <string name="eta_handoff_review_return">راجع النص. سيُفتح كمسودة في المحادثة الأصلية دون إرساله.</string>
+    <string name="eta_handoff_busy">يجب أن تكون المحادثة الأصلية متاحة وخالية من المهام النشطة والمسودات والمرفقات.</string>
+</resources>

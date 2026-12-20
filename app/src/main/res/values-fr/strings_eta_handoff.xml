@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Discussion initiale</string>
+    <string name="eta_handoff_return">Rapporter la réponse</string>
+    <string name="eta_handoff_review_return">Vérifiez le texte. Il s’ouvrira dans la discussion initiale comme brouillon, sans être envoyé.</string>
+    <string name="eta_handoff_busy">La discussion initiale doit être disponible, sans tâche active, brouillon ni pièce jointe.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Chat original</string>
+    <string name="eta_handoff_return">Llevar la respuesta</string>
+    <string name="eta_handoff_review_return">Revisa el texto. Se abrirá en el chat original como borrador sin enviar.</string>
+    <string name="eta_handoff_busy">El chat original debe estar disponible, sin tareas activas, borradores ni adjuntos.</string>
+</resources>

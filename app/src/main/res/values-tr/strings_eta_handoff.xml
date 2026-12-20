@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">İlk sohbet</string>
+    <string name="eta_handoff_return">Yanıtı geri getir</string>
+    <string name="eta_handoff_review_return">Metni kontrol edin. İlk sohbette gönderilmemiş taslak olarak açılır.</string>
+    <string name="eta_handoff_busy">İlk sohbet hazır olmalı ve etkin görev, taslak veya ek içermemelidir.</string>
+</resources>

@@ -7,6 +7,8 @@ internal class EtaSessionPool<K, V : Any>(
 ) {
     private val slots = LinkedHashMap<K, V>(16, .75f, true)
 
+    fun peek(key: K): V? = slots.entries.firstOrNull { it.key == key }?.value
+
     fun get(key: K, create: () -> V): V {
         val selected = slots[key] ?: create().also { slots[key] = it }
         while (slots.size > capacity) {

@@ -243,7 +243,7 @@ private fun EtaCompactContextPanel(model: EtaChatModel, onClose: () -> Unit, onB
 }
 
 @Composable
-private fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+internal fun EtaProjectNotesPanel(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     val path = model.projectWorkspace
     val owner = etaPersonalOwner(model)
     var initial by remember(path) { mutableStateOf<String?>(null) }
@@ -286,8 +286,11 @@ private fun EtaHandoffFlow(
     onConfirm: (EtaChatSeed) -> Unit,
 ) {
     var panel by rememberSaveable { mutableStateOf(EtaHandoffPanel.Review) }
-    var text by rememberSaveable(model.sessionId, fromCodexLimit) {
-        mutableStateOf(if (fromCodexLimit) model.limitHandoffDraft() else model.contextProposal(forHandoff = true))
+    val binding = model.handoffBinding()
+    val labels = EtaBriefLabels(stringResource(R.string.eta_context_goal), "", stringResource(R.string.eta_context_recent), "")
+    var text by remember(model, binding, fromCodexLimit) {
+        mutableStateOf(if (fromCodexLimit) model.limitHandoffDraft() else
+            etaVisibleHandoff(model.messages, labels, model.credentials, model.streamed))
     }
     var selected by rememberSaveable(model.sessionId, fromCodexLimit) {
         mutableStateOf(EtaConsoleAgent.Qwen.bin.takeIf { fromCodexLimit })
@@ -327,7 +330,8 @@ private fun EtaHandoffFlow(
                     }
                 }
                 items(profiles, key = EtaConfig::conversationKey) { profile ->
-                    EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = profile.conversationKey == choice?.profileKey) {
+                    EtaActionRow(etaHandoffRecipient(profile, model.profiles), EtaIcon.Chat,
+                        detail = profile.provider.label, prominent = profile.conversationKey == choice?.profileKey) {
                         selected = profile.conversationKey
                         error = null
                         goReview()
@@ -357,7 +361,9 @@ private fun EtaHandoffFlow(
         )
         EtaHandoffPanel.Review -> EtaMobileSheet(stringResource(R.string.eta_handoff_title), onClose = onClose, onBack = onBack, secure = true) {
             val label = choice?.console?.let { stringResource(it.title) }
-                ?: profiles.firstOrNull { it.conversationKey == choice?.profileKey }?.modelLabel
+                ?: profiles.firstOrNull { it.conversationKey == choice?.profileKey }?.let {
+                    etaHandoffRecipient(it, model.profiles)
+                }
                 ?: stringResource(R.string.eta_chat_select_model)
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -370,7 +376,7 @@ private fun EtaHandoffFlow(
                 else if (choice == null) item { EtaWorkProblem(R.string.eta_handoff_unavailable) }
                 item {
                     EtaActionRow(label, if (choice?.console != null) EtaIcon.Terminal else EtaIcon.Chat,
-                        detail = model.projectWorkspace) { panel = EtaHandoffPanel.Agent }
+                        detail = listOfNotNull(model.focusName, model.projectWorkspace).joinToString(" · ")) { panel = EtaHandoffPanel.Agent }
                 }
                 item {
                     EtaField(text, { value ->
@@ -401,7 +407,10 @@ private fun EtaHandoffFlow(
             EtaPill(stringResource(R.string.eta_handoff_open_draft), choice != null && etaContextBriefValid(text), primary = true,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                 val seed = choice?.let { model.handoffSeed(it, text, files) }
-                if (seed != null) onConfirm(seed) else error = R.string.eta_handoff_unavailable
+                if (seed != null && binding == model.handoffBinding()) {
+                    val destination = binding.copy(console = seed.localChat?.agent, account = seed.profileKey, workspace = seed.workspace)
+                    onConfirm(seed.copy(handoffOrigin = EtaHandoffOrigin(model.sessionId, binding, destination)))
+                } else error = R.string.eta_handoff_unavailable
             }
         }
     }

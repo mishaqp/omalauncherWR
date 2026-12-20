@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Original chat</string>
+    <string name="eta_handoff_return">Bring back reply</string>
+    <string name="eta_handoff_review_return">Review the text. It will open as an unsent draft in the original chat.</string>
+    <string name="eta_handoff_busy">The original chat must be ready with no active tasks, drafts or attachments.</string>
+</resources>

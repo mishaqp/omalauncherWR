@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Eredeti csevegés</string>
+    <string name="eta_handoff_return">Válasz átvitele</string>
+    <string name="eta_handoff_review_return">Ellenőrizd a szöveget. Elküldés nélkül, piszkozatként nyílik meg az eredeti csevegésben.</string>
+    <string name="eta_handoff_busy">Az eredeti csevegésnek elérhetőnek kell lennie, aktív feladat, piszkozat és melléklet nélkül.</string>
+</resources>

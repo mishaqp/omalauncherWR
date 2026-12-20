@@ -26,6 +26,7 @@ internal data class EtaChatSeed(
     val initialDraft: EtaDraft? = null,
     val initialFocus: EtaChatFocus? = null,
     val codexCatalogue: EtaConsoleCatalogue? = null,
+    val handoffOrigin: EtaHandoffOrigin? = null,
 )
 
 internal fun etaLegacyComposerKey(target: String?, conversationId: String?): String =
@@ -102,7 +103,9 @@ internal class EtaChatDirectory(
 internal object EtaChatSessions {
     val standby = EtaConsoleStandby()
     private data class Key(val target: String?, val conversationId: String)
-    private class Slot(override val viewModelStore: ViewModelStore, val model: EtaChatModel) : ViewModelStoreOwner
+    private class Slot(
+        override val viewModelStore: ViewModelStore, val model: EtaChatModel, val origin: EtaHandoffOrigin?,
+    ) : ViewModelStoreOwner
 
     private val directories = mutableMapOf<String?, WeakReference<EtaChatDirectory>>()
     private val sessions = EtaSessionPool<Key, Slot>(12, { it.model.canEvict }, {
@@ -111,6 +114,14 @@ internal object EtaChatSessions {
     })
     var savedProfiles by mutableStateOf<EtaProfiles?>(null)
         private set
+
+    fun handoffSource(child: EtaChatModel): EtaChatModel? {
+        val slot = sessions.peek(Key(child.historyTarget, child.sessionId)) ?: return null
+        if (slot.model !== child) return null
+        val link = slot.origin ?: return null
+        val source = sessions.peek(Key(child.historyTarget, link.id))?.model ?: return null
+        return source.takeIf { link.matches(it.activeConversationId, it.handoffBinding(), child.handoffBinding()) }
+    }
 
     fun updateProfiles(value: EtaProfiles) {
         savedProfiles = value
@@ -137,6 +148,6 @@ internal object EtaChatSessions {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
                     EtaChatModel(runtime, entry, id, seed, store, directory) as T
             }
-            Slot(owner.viewModelStore, ViewModelProvider(owner, factory)[EtaChatModel::class.java])
+            Slot(owner.viewModelStore, ViewModelProvider(owner, factory)[EtaChatModel::class.java], seed.handoffOrigin)
         }.model
 }

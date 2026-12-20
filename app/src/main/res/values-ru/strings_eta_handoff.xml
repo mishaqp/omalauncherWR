@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">К исходному чату</string>
+    <string name="eta_handoff_return">Вернуть ответ</string>
+    <string name="eta_handoff_review_return">Проверь текст. Он откроется в исходном чате как черновик без отправки.</string>
+    <string name="eta_handoff_busy">Для ответа нужен доступный исходный чат без активных задач, черновика и вложений.</string>
+</resources>

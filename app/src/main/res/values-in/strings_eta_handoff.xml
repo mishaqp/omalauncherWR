@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Chat awal</string>
+    <string name="eta_handoff_return">Bawa kembali jawaban</string>
+    <string name="eta_handoff_review_return">Periksa teks. Teks akan dibuka sebagai draf di chat awal tanpa dikirim.</string>
+    <string name="eta_handoff_busy">Chat awal harus tersedia dan tidak memiliki tugas aktif, draf, atau lampiran.</string>
+</resources>

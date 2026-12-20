@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Původní chat</string>
+    <string name="eta_handoff_return">Přenést odpověď</string>
+    <string name="eta_handoff_review_return">Zkontrolujte text. Otevře se v původním chatu jako neodeslaný koncept.</string>
+    <string name="eta_handoff_busy">Původní chat musí být dostupný, bez aktivních úloh, konceptů a příloh.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">原對話</string>
+    <string name="eta_handoff_return">帶回回覆</string>
+    <string name="eta_handoff_review_return">請檢查內容。文字會在原對話中以草稿形式開啟，不會自動傳送。</string>
+    <string name="eta_handoff_busy">原對話必須可用且沒有執行中的工作、草稿或附件。</string>
+</resources>

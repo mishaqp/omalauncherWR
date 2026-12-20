@@ -1,0 +1,72 @@
+package dev.omalauncher.eta
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class EtaHandoffTest {
+    private val first = EtaConfig("key-one", "same")
+    private val other = EtaConfig("key-two", "same")
+    private val labels = EtaBriefLabels("Goal", "Summary", "Recent", "Files", "Tools")
+    private val api = EtaHandoffBinding(null, first.conversationKey, "widget.owl", "/root/project")
+    private val cli = api.copy(console = EtaConsoleAgent.Codex, account = null)
+
+    @Test fun onlyVisibleExcerptsAppearAndCredentialsAreMaskedBeforeTrimming() {
+        val history = listOf(EtaMessage("user", "first goal", attachmentNames = listOf("private.pdf")),
+            EtaMessage("system", "system instructions"), EtaMessage(ETA_CONTEXT_BRIEF_ROLE, "saved context"),
+            EtaMessage("activity", "command"), EtaMessage("assistant", "a".repeat(421) + "key-one" + "b".repeat(300),
+                providerMessage = "private", providerProfileKey = first.conversationKey),
+            EtaMessage("user", "new goal", quote = EtaQuote(1, "7".repeat(64), "quoted data")),
+            EtaMessage("user", "hidden resume", recoveryContinuation = true),
+            EtaMessage("assistant", "reply key-two\u200B"))
+        val text = etaVisibleHandoff(history, labels, listOf(first, other))
+        assertTrue("first goal" in text && "new goal" in text && "reply [redacted]" in text)
+        for (blocked in listOf("saved context", "command", "system instructions", "key-", "private", "quoted data",
+            "hidden resume", first.conversationKey, "\u200B")) assertFalse(blocked, blocked in text)
+        assertTrue(etaContextBriefValid(text))
+    }
+
+    @Test fun returnRequiresTheSameConversationProfileWidgetWorkspaceAndDestination() {
+        val route = EtaHandoffOrigin("source", api, cli)
+        assertTrue(route.matches("source", api, cli))
+        assertFalse(route.matches("other", api, cli))
+        assertFalse(route.matches("source", api.copy(account = other.conversationKey), cli))
+        assertFalse(route.matches("source", api.copy(account = null), cli))
+        assertFalse(route.matches("source", api.copy(focus = "other.owl"), cli))
+        assertFalse(route.matches("source", api, cli.copy(focus = null)))
+        assertFalse(route.matches("source", api.copy(workspace = "/root/b"), cli))
+        assertFalse(route.matches("source", api, cli.copy(console = EtaConsoleAgent.Qwen)))
+        assertFalse(route.matches("source", api, cli.copy(target = null)))
+        assertFalse(route.matches("source", api, cli.copy(account = first.conversationKey)))
+        val fromConsole = EtaHandoffOrigin("cli", cli, api)
+        assertTrue(fromConsole.matches("cli", cli, api))
+        assertFalse(fromConsole.matches("cli", cli, api.copy(account = other.conversationKey)))
+    }
+
+    @Test fun sameNamedRecipientsRemainDistinctWithoutDisclosingSecrets() {
+        val custom = first.copy(provider = EtaProviderId.CUSTOM, baseUrl = "https://one.example.com/private")
+        val alternate = custom.copy(baseUrl = "https://two.example.com/private")
+        val all = listOf(first, other, custom, alternate)
+        val labels = all.map { etaHandoffRecipient(it, all) }
+        assertEquals(4, labels.toSet().size)
+        assertTrue("one.example.com" in labels[2])
+        assertTrue("two.example.com" in labels[3])
+        assertTrue(labels.none { "private" in it || "key-" in it })
+    }
+
+    @Test fun noOldAnswerReturnsAfterAnUnansweredRequest() {
+        val messages = listOf(EtaMessage("user", "A"), EtaMessage("assistant", "old"), EtaMessage("user", "B"))
+        assertNull(etaHandoffAnswer(messages, listOf(first)))
+        assertEquals("new [redacted]", etaHandoffAnswer(
+            messages + EtaMessage("assistant", "new key-one", providerMessage = "hidden"), listOf(first)))
+        assertNull(etaHandoffAnswer(emptyList(), emptyList()))
+    }
+
+    @Test fun peekingAtTheSourceDoesNotKeepOldConversationsAlive() {
+        val pool = EtaSessionPool<String, String>(2, { true }, {})
+        pool.get("a") { "first" }
+        pool.get("b") { "second" }
+        assertEquals("first", pool.peek("a"))
+        pool.get("c") { "third" }
+        assertNull(pool.peek("a"))
+    }
+}

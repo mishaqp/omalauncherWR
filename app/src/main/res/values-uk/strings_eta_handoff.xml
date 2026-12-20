@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">До початкового чату</string>
+    <string name="eta_handoff_return">Повернути відповідь</string>
+    <string name="eta_handoff_review_return">Перевірте текст. Він відкриється в початковому чаті як чернетка без надсилання.</string>
+    <string name="eta_handoff_busy">Початковий чат має бути доступним, без активних завдань, чернеток і вкладень.</string>
+</resources>

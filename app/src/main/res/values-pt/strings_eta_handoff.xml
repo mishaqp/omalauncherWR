@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Conversa original</string>
+    <string name="eta_handoff_return">Trazer resposta</string>
+    <string name="eta_handoff_review_return">Revise o texto. Ele será aberto como rascunho na conversa original, sem ser enviado.</string>
+    <string name="eta_handoff_busy">A conversa original deve estar disponível, sem tarefas ativas, rascunhos ou anexos.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Chat originale</string>
+    <string name="eta_handoff_return">Riporta la risposta</string>
+    <string name="eta_handoff_review_return">Controlla il testo. Si aprirà come bozza non inviata nella chat originale.</string>
+    <string name="eta_handoff_busy">La chat originale deve essere disponibile e priva di attività in corso, bozze o allegati.</string>
+</resources>

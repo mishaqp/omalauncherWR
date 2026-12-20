@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">گفتگوی اصلی</string>
+    <string name="eta_handoff_return">برگرداندن پاسخ</string>
+    <string name="eta_handoff_review_return">متن را بازبینی کنید. بدون ارسال به صورت پیش‌نویس در گفتگوی اصلی باز می‌شود.</string>
+    <string name="eta_handoff_busy">گفتگوی اصلی باید آماده و بدون کار فعال، پیش‌نویس یا پیوست باشد.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">元のチャット</string>
+    <string name="eta_handoff_return">回答を戻す</string>
+    <string name="eta_handoff_review_return">内容を確認してください。送信せずに元のチャットで下書きとして開きます。</string>
+    <string name="eta_handoff_busy">元のチャットが利用可能で、実行中のタスク、下書き、添付ファイルがないことが必要です。</string>
+</resources>

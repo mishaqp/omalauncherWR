@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Pierwotny czat</string>
+    <string name="eta_handoff_return">Przenieś odpowiedź</string>
+    <string name="eta_handoff_review_return">Sprawdź tekst. Otworzy się w pierwotnym czacie jako niewysłany szkic.</string>
+    <string name="eta_handoff_busy">Pierwotny czat musi być dostępny, bez aktywnych zadań, szkiców i załączników.</string>
+</resources>
