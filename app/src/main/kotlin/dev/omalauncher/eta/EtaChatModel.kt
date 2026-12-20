@@ -2457,7 +2457,7 @@ internal class EtaChatModel(
             }
             suspend fun recordEvidence(
                 name: String, status: EtaToolStatus, toolId: String? = null, paths: List<String> = emptyList(),
-                expected: EtaRecoveryFile? = null, pathsIncomplete: Boolean = false,
+                expected: EtaRecoveryFile? = null, pathsIncomplete: Boolean = false, baseSha256: String? = null,
             ) {
                 val prefix = "$recoveryId:$attemptId:"
                 val knownId = toolId?.let { prefix + etaRecoveryItemKey(it) }
@@ -2481,7 +2481,7 @@ internal class EtaChatModel(
                 } else candidates
                 val step = EtaRecoveryStep(stepId, name, status, observed, partial, existing?.unresolvedEarlier == true)
                 if (observed.isNotEmpty() && (status == EtaToolStatus.Running || status == EtaToolStatus.Done)) {
-                    undoBaseline?.let { baseline -> withinStore { undo.record(id, recoveryId, baseline, step) } }
+                    undoBaseline?.let { baseline -> withinStore { undo.record(id, recoveryId, baseline, step, baseSha256) } }
                 }
                 val retained = if (existing == null) evidence + step else evidence.map { if (it.id == stepId) step else it }
                 val next = boundEtaRecoverySteps(retained)
@@ -3037,7 +3037,8 @@ internal class EtaChatModel(
                                     undoBaseline = withinStore { undo.capture() }.getOrNull()
                                 }
                                 val base = if (event.name == "owl_write") EtaWorkspace.HOME else project
-                                recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base))
+                                recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base),
+                                    baseSha256 = event.expectedWrite?.baseSha256)
                                 cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running,
                                     category = event.classification.category, startedAt = SystemClock.elapsedRealtime()))
                                     .takeLast(ETA_RUN_JOURNAL_CARD_LIMIT)
