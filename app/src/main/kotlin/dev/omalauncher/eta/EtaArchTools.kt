@@ -4,6 +4,7 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.ByteArrayOutputStream
+import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -45,7 +46,7 @@ internal class EtaArchTools(
     }
 
     override val specs = listOf(
-        spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
+        spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Truncated streams include their beginning and end separated by an ellipsis, plus total byte counts. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
         spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Unchanged pages may omit stdout unless forceRead=true. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes", "forceRead"),
         spec("arch_read_files", "Prefer this for 2–6 independent UTF-8 project files in Arch (up to 1 MiB each). One guest call shares 8 KiB across paths. Same cwd and forceRead as arch_read_file. Check files[] for ok, stdout, sha256 and nextOffsetBytes. Before editing, read remaining pages via arch_read_file with offsetBytes. Never request credentials.", listOf("paths"), "paths", "cwd", "forceRead"),
         spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file or arch_read_files. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist. Verify the returned sha256 and verified flag before proceeding.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
@@ -89,7 +90,7 @@ internal class EtaArchTools(
             }
             if (!executor.running()) return etaError("The launcher's Arch session is not running.")
             val answer = when (name) {
-                "arch_run" -> packageLock.withLock { invoke(script, timeout, permit = permit) }
+                "arch_run" -> packageLock.withLock { invoke(script, timeout, permit = permit, command = permit == null) }
                 "arch_read_file", "arch_write_file" -> fileLock.withLock { invoke(script, timeout) }
                 else -> invoke(script, timeout)
             }
@@ -109,7 +110,8 @@ internal class EtaArchTools(
                 val count = answer.getInt("stdoutBytes") - (hash.length + 1)
                 answer.put("sha256", hash).put("stdout", out.substringAfter('\n')).put("stdoutBytes", count)
                 val page = FilePage(cwd, arguments.getString("path"), arguments.optInt("offsetBytes"))
-                readReceipt(page, answer, cache, forceRead)?.let { return EtaToolResult(it) }
+                val receipt = readReceipt(page, answer, cache, forceRead) ?: answer.toString()
+                return EtaToolResult(receipt, projectReads = listOfNotNull(etaProjectRead(cwd, arguments.getString("path"), hash)))
             }
             EtaToolResult(answer.toString(), isError = !ok,
                 outcomeUnknown = answer.getBoolean("timedOut") || permit != null && answer.optInt("exitCode") == 74)
@@ -179,7 +181,11 @@ internal class EtaArchTools(
             }
             answer.put("path", paths[i]).put("ok", !answer.has("error"))
         }
-        return EtaToolResult(JSONObject().put("files", JSONArray(rows)).toString(), isError = rows.any { it.has("error") })
+        val inputs = rows.mapNotNull { row ->
+            etaProjectRead(cwd, row.getString("path"), row.opt("sha256") as? String)
+        }
+        return EtaToolResult(JSONObject().put("files", JSONArray(rows)).toString(), isError = rows.any { it.has("error") },
+            projectReads = inputs)
     }
 
     private fun decodePage(frame: String, limit: Int): JSONObject {
@@ -287,59 +293,87 @@ internal class EtaArchTools(
 
     private suspend fun invoke(
         script: String, timeoutSeconds: Int?, stdoutLimit: Int = STDOUT_LIMIT, permit: EtaRootPermit? = null,
+        command: Boolean = false,
     ): JSONObject = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
         if (!executor.running()) throw IOException("The Arch session stopped.")
-        val stdout = BoundedStream(stdoutLimit)
-        val stderr = BoundedStream(2048)
+        val check = if (command) currentCoroutineContext()[EtaArchCheck] else null
+        val stdout = BoundedStream(stdoutLimit, command)
+        val stderr = BoundedStream(2048, command)
         val process = executor.command(script, permit)
+        var exit: Int? = null
+        var timedOut = false
         try {
+            check?.start()
             if (permit == null) process.outputStream.close()
             suspend fun awaitExit(): Int {
                 val buffer = ByteArray(8192)
                 var code: Int? = null
+                var idleMs = 15L
                 while (code == null) {
                     currentCoroutineContext().ensureActive()
                     if (permit?.valid == false) throw IOException("Root permission withdrawn")
                     val exited = !process.isAlive
                     val readOut = stdout.readAvailable(process.inputStream, buffer)
                     val readErr = stderr.readAvailable(process.errorStream, buffer)
+                    check?.observe(stdout.total + stderr.total)
                     if (!readOut && !readErr) {
-                        if (exited) code = process.exitValue() else delay(15)
-                    }
+                        if (exited) code = process.exitValue() else {
+                            delay(idleMs)
+                            if (command) idleMs = minOf(120L, idleMs * 2)
+                        }
+                    } else idleMs = 15L
                 }
                 return code
             }
-            val exit = if (timeoutSeconds == null) awaitExit() else withTimeoutOrNull(timeoutSeconds * 1000L) { awaitExit() }
+            exit = if (timeoutSeconds == null) awaitExit() else withTimeoutOrNull(timeoutSeconds * 1000L) { awaitExit() }
+            timedOut = exit == null
             val (output, outputBytes) = stdout.decode()
-            JSONObject().put("exitCode", exit ?: JSONObject.NULL).put("timedOut", exit == null)
+            JSONObject().put("exitCode", exit ?: JSONObject.NULL).put("timedOut", timedOut)
+                .putOpt("stdoutTotalBytes", stdout.total.takeIf { command }).putOpt("stderrTotalBytes", stderr.total.takeIf { command })
                 .put("stdout", output).put("stdoutBytes", outputBytes).put("stdoutTruncated", stdout.truncated)
                 .put("stderr", stderr.decode().first).put("stderrTruncated", stderr.truncated)
         } finally {
-            if (process.isAlive) executor.stopCommand(process, permit)
-            if (permit != null) runCatching { process.outputStream.close() }
-            runCatching { process.inputStream.close() }
-            runCatching { process.errorStream.close() }
+            try {
+                if (process.isAlive) executor.stopCommand(process, permit)
+            } finally {
+                if (permit != null) process.outputStream.closeQuietly()
+                process.inputStream.closeQuietly()
+                process.errorStream.closeQuietly()
+                if (check != null) {
+                    check.observe(stdout.total + stderr.total, ended = true)
+                    check.close(exit, timedOut, stdout.decode().first, stderr.decode().first)
+                }
+            }
         }
     }
 
-    private class BoundedStream(private val limit: Int) {
+    private fun Closeable.closeQuietly() {
+        try {
+            close()
+        } catch (_: IOException) {
+        }
+    }
+
+    private class BoundedStream(private val limit: Int, command: Boolean) {
         private val bytes = ByteArrayOutputStream()
-        var truncated = false
+        private val edges = if (command) EtaCommandOutput(limit) else null
+        var total = 0L
             private set
+        val truncated get() = total > limit
 
         fun readAvailable(input: InputStream, buffer: ByteArray): Boolean {
             val available = input.available().coerceAtMost(buffer.size)
             if (available == 0) return false
             val count = input.read(buffer, 0, available)
             if (count <= 0) return false
-            val kept = minOf(count, limit - bytes.size())
-            bytes.write(buffer, 0, kept)
-            if (kept < count) truncated = true
+            total += count
+            if (edges != null) edges.append(buffer, count)
+            else bytes.write(buffer, 0, minOf(count, limit - bytes.size()))
             return true
         }
 
-        fun decode() = decodeBytes(bytes.toByteArray(), truncated)
+        fun decode() = edges?.decode() ?: decodeBytes(bytes.toByteArray(), truncated)
     }
 
     private fun JSONObject.string(key: String, max: Int, empty: Boolean = false): String {

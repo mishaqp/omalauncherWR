@@ -9,10 +9,15 @@ package dev.omalauncher.eta.vendor
 import dev.omalauncher.eta.ANDROID_READ
 import dev.omalauncher.eta.ANDROID_ROOT_RUN
 import dev.omalauncher.eta.EtaApiControl
+import dev.omalauncher.eta.EtaArchCheck
 import dev.omalauncher.eta.ETA_PLAN
 import dev.omalauncher.eta.etaPlanSpec
 import dev.omalauncher.eta.reportPlan
 import dev.omalauncher.eta.ETA_TOKENS
+import dev.omalauncher.eta.ETA_LOAD_TOOLS
+import dev.omalauncher.eta.ETA_RECALL
+import dev.omalauncher.eta.EtaToolCatalog
+import dev.omalauncher.eta.tokenBreakdown
 import dev.omalauncher.eta.EtaAttachment
 import dev.omalauncher.eta.etaAttachmentMessage
 import dev.omalauncher.eta.EtaDiagnosticsIssue
@@ -55,6 +60,7 @@ internal class AgentLoop(
     newPageRequested: Boolean = false,
     private val resumeHistory: List<EtaMessage> = emptyList(),
     private val control: EtaApiControl? = null,
+    userPrompt: String? = null,
 ) {
     private val pendingImages = mutableListOf<EtaAttachment.Image>()
     private var returnedScreen: JSONObject? = null
@@ -68,10 +74,25 @@ internal class AgentLoop(
     private val seenIds = mutableSetOf<String>()
     private val loopGuard = EtaToolLoopGuard()
     private val pages = EtaResultPages()
-    private val toolSpecs = if (control == null) tools.specs else tools.specs + etaPlanSpec
-    private val availableToolNames = toolSpecs.mapTo(mutableSetOf()) { it.name }
-    private val definitions = toolDefinitions(false)
-    private val withReader by lazy { toolDefinitions(true) }
+    private var recallAvailable = resumeHistory.isEmpty()
+    private val catalog = EtaToolCatalog(
+        (if (control == null) tools.specs else tools.specs + etaPlanSpec).filter { recallAvailable || it.name != ETA_RECALL },
+        userPrompt.orEmpty(),
+        control == null || userPrompt.isNullOrBlank() || newPageRequested || resumeHistory.isNotEmpty(), archProject = tools.executionWorkspace != null,
+    )
+    private var toolSpecs = catalog.specs
+    private var availableToolNames = toolSpecs.mapTo(mutableSetOf()) { it.name }
+    private var definitions = toolDefinitions(false)
+    private var withReader: JSONArray? = null
+
+    private fun refreshTools() {
+        val exposed = if (recallAvailable) catalog.specs else catalog.specs.filterNot { it.name == ETA_RECALL }
+        if (toolSpecs == exposed) return
+        toolSpecs = exposed
+        availableToolNames = toolSpecs.mapTo(mutableSetOf()) { it.name }
+        definitions = toolDefinitions(false)
+        withReader = null
+    }
 
     private fun toolDefinitions(reader: Boolean) = JSONArray().also { array ->
         val specs = if (reader) toolSpecs + EtaResultPages.spec else toolSpecs
@@ -174,11 +195,12 @@ internal class AgentLoop(
             adjust()
             onEvent(EtaEvent.Progress(round, EtaPhase.Requesting))
             messages = withContext(Dispatchers.Default) { etaProviderWindow(messages, pages, original) }
+            refreshTools()
             val offered = when {
                 finalOnly -> JSONArray()
                 correctionFile != null -> JSONArray().put((0 until definitions.length()).map(definitions::getJSONObject)
                     .single { it.getJSONObject("function").getString("name") == "owl_write" })
-                pages.available -> withReader
+                pages.available -> withReader ?: toolDefinitions(true).also { withReader = it }
                 else -> definitions
             }
             val input = if (!continuing && correctionFile == null && pendingImages.isEmpty() && returnedScreen == null) messages else JSONArray().apply {
@@ -197,6 +219,7 @@ internal class AgentLoop(
             val assistantMessage = if (control == null) provider(round, input, offered) else {
                 val response = control.request { provider(round, input, offered) }
                 response?.optLong(ETA_TOKENS, -1)?.takeIf { it >= 0 }?.let(control.onTokens)
+                response?.tokenBreakdown()?.let(control.onBreakdown)
                 control.awaitActive()
                 if (control.redirected || response == null) {
                     round++
@@ -277,6 +300,8 @@ internal class AgentLoop(
                 (call.name == "home_capture" || call.name == dev.omalauncher.eta.ANDROID_IMAGE) && pendingImages.size >= 2 ->
                     rejectedToolOutcome("IMAGE_LIMIT", "Request the remaining images in the next round.")
                 call.name == RESULT_READER && pages.available -> null
+                call.name == ETA_RECALL && !recallAvailable -> rejectedToolOutcome(
+                    "RECALL_CLOSED", "Only one history selection is possible per request. Do not retry.")
                 call.name !in availableToolNames -> rejectedToolOutcome("TOOL_NOT_AVAILABLE", "Unknown tool")
                 else -> null
             }
@@ -308,13 +333,18 @@ internal class AgentLoop(
                 "owl_write" -> arguments?.let(::etaExpectedOwlWrite)
                 else -> null
             }
-            onEvent(EtaEvent.ToolStarted(call.name, expectedWrite, etaApiToolCategory(call.name, arguments)))
+            val check = if (call.name == "arch_run" && outcome == null && arguments != null) {
+                EtaArchCheck(call.id, etaStepCommand(arguments.opt("command") as? String))
+            } else null
+            onEvent(EtaEvent.ToolStarted(call.name, expectedWrite, etaApiToolCategory(call.name, arguments), archCheck = check))
+            suspend fun invoke() = if (check == null) executeTool(call.name, arguments)
+                else withContext(check) { executeTool(call.name, arguments) }
             control?.awaitActive()
             val (result, code) = when {
                 control?.redirected == true -> rejectedToolOutcome("SUPERSEDED", "Not started. User intervention.")
                 outcome != null -> outcome
-                control != null -> control.tool { executeTool(call.name, arguments) }
-                else -> executeTool(call.name, arguments)
+                control != null -> control.tool { invoke() }
+                else -> invoke()
             }
             currentCoroutineContext().ensureActive()
             if (key != null && !result.isError) results += loopGuard.observation(key, result.text)
@@ -336,8 +366,9 @@ internal class AgentLoop(
                     "or report what is already known. Do not repeat changes.")
             }
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
-            val commandLabel = if ((call.name == "arch_run" || call.name == ANDROID_ROOT_RUN) && outcome == null) etaStepCommand(arguments?.opt("command") as? String) else null
-            onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null), commandLabel))
+            val commandLabel = if (call.name == ANDROID_ROOT_RUN && outcome == null)
+                etaStepCommand(arguments?.opt("command") as? String) else check?.label
+            onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null), commandLabel, archCheckId = check?.id))
         }
         if (control?.redirected == true) return
         if (loopGuard.stopAfterBatch(skipped == calls.size)) throw EtaRunLimitException(toolLoop = true)
@@ -370,6 +401,11 @@ internal class AgentLoop(
         val observed = try {
             currentCoroutineContext().ensureActive()
             when {
+                name == ETA_RECALL -> {
+                    recallAvailable = false
+                    tools.execute(name, arguments)
+                }
+                name == ETA_LOAD_TOOLS -> catalog.load(arguments)
                 name == RESULT_READER -> pages.read(arguments)
                 name == ETA_PLAN && control != null -> control.reportPlan(arguments)
                 else -> tools.execute(name, arguments)

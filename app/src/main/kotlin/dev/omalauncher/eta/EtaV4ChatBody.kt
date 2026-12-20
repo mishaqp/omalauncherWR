@@ -76,7 +76,9 @@ import dev.omalauncher.ui.LeftToRight
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun EtaAgentChatBody(
+    model: EtaChatModel, onReviewRecovery: (() -> Unit)?, onSelectConversation: (String) -> Unit, modifier: Modifier = Modifier,
+) {
     val colors = etaUi
     val visibleIndices = remember(model.messages) {
         model.messages.indices.filter { index ->
@@ -90,6 +92,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
         }
     }
     val visibleMessages = remember(model.messages) { visibleIndices.map { model.messages[it] } }
+    val evidence = etaAnswerEvidence(model, visibleMessages)
     val rows = remember(visibleMessages) { etaTimelineRows(visibleMessages) }
     val positionIndices = remember(rows, visibleIndices) { rows.map { visibleIndices[it.messageIndex] } }
     val activeRequest = remember(visibleMessages) { visibleMessages.indexOfLast { it.role == "user" && !it.liveClarification } }
@@ -264,6 +267,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         @Composable
                         fun Message() {
                             EtaTimelineMessage(message, images, files = chatFiles[message.artifactTurnId].orEmpty(),
+                                evidence = evidence[index].orEmpty().takeIf { message.role == "assistant" },
                                 onRead = { reading = it },
                                 onReattach = (model::reattachImage).takeIf { canEditImages },
                                 onCrop = (model::addImageCrop).takeIf { canEditImages },
@@ -315,7 +319,8 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                         }
                         if (before) {
                             Message()
-                            EtaAnswerActions(message.text, model, record, if (metricsOnly && hasDetails) toggle else null)
+                            EtaAnswerActions(visibleMessages, index, model, record,
+                                if (metricsOnly && hasDetails) toggle else null, onSelectConversation)
                         }
                         val fileTurn = detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }
                         for (file in chatFiles[fileTurn].orEmpty().filter { it.slot == null }) {
@@ -362,7 +367,14 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
 }
 
 @Composable
-private fun EtaAnswerActions(text: String, model: EtaChatModel, record: EtaTaskRecord?, metrics: (() -> Unit)?) {
+private fun EtaAnswerActions(
+    history: List<EtaMessage>, index: Int, model: EtaChatModel, record: EtaTaskRecord?, metrics: (() -> Unit)?,
+    onSelectConversation: (String) -> Unit,
+) {
+    val text = history[index].text
+    val canChoose = model.canChooseOptions && !model.profileMissing && !model.hasInterruptedRun && !model.readFailed
+    var action by remember(model.sessionId, index, text) { mutableStateOf<EtaAnswerAction?>(null) }
+    action?.let { EtaAnswerSheet(it, model, history, index, onSelectConversation) { action = null } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var copied by remember(text) { mutableStateOf(false) }
@@ -379,7 +391,7 @@ private fun EtaAnswerActions(text: String, model: EtaChatModel, record: EtaTaskR
         }
         val repeat = record?.takeIf { it.repeatable && it.outcome == EtaRunOutcome.Completed &&
             model.canChooseOptions && !model.hasInterruptedRun && !redrafting }
-        if (repeat != null || metrics != null) {
+        if (canChoose || repeat != null || metrics != null) {
             var menu by remember(record, text) { mutableStateOf(false) }
             Box {
                 EtaAnswerButton(EtaIcon.More, stringResource(R.string.eta_chat_more), "eta_answer_more") { menu = true }
@@ -388,6 +400,16 @@ private fun EtaAnswerActions(text: String, model: EtaChatModel, record: EtaTaskR
                     val shape = RoundedCornerShape(18.dp)
                     Column(Modifier.width(232.dp).heightIn(max = 186.dp).clip(shape).background(etaUi.raised)
                         .border(.5.dp, etaUi.outline, shape).verticalScroll(rememberScrollState()).padding(5.dp)) {
+                        if (canChoose && model.branchRevision != null && model.configured) {
+                            EtaChatMoreRow(R.string.eta_source_branch, EtaIcon.NewChat, tag = "eta_answer_branch") {
+                                menu = false
+                                action = EtaAnswerAction.Branch
+                            }
+                        }
+                        if (canChoose) EtaChatMoreRow(R.string.eta_project_memory, EtaIcon.Star, tag = "eta_answer_memory") {
+                            menu = false
+                            action = EtaAnswerAction.Memory
+                        }
                         if (repeat != null) EtaChatMoreRow(R.string.eta_tasks_redraft, EtaIcon.Retry,
                             tag = "eta_answer_redraft") {
                             menu = false
@@ -570,6 +592,7 @@ private fun EtaTimelineMessage(
     files: List<EtaChatFile> = emptyList(),
     onRead: ((EtaArtifact) -> Unit)? = null,
     compactSize: Int? = null,
+    evidence: List<EtaAnswerSource>? = null,
 ) {
     val colors = etaUi
     val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
@@ -607,7 +630,7 @@ private fun EtaTimelineMessage(
             }
         }
     } else {
-        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(),
+        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence,
             bodyStyle = if (compactSize == null) owlAnswerText else owlAnswerText.copy(fontSize = compactSize.sp, lineHeight = (compactSize + 6).sp))
     }
 }
@@ -659,7 +682,7 @@ internal fun EtaPanelMessage(message: EtaMessage, roomy: Boolean, active: Boolea
 }
 
 internal fun EtaChatModel.etaWaitingForInput() =
-    apiControl?.phase?.label() != null || localApproval != null || pendingCapture != null || etaWorkspacePending(this)
+    apiControl?.phase?.label() != null || localApproval?.blocking == true || pendingCapture != null || etaWorkspacePending(this)
 
 @Composable
 internal fun etaRunningStatus(model: EtaChatModel, plan: EtaTurnPlan?, waiting: Boolean, streaming: Boolean): String =

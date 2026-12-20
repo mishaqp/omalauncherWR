@@ -77,6 +77,9 @@ internal fun EtaChatScreen(
     var paneOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var moreOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var permissionsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
+    var browsingOpen by remember(sessionId) { mutableStateOf(false) }
+    var recallOpen by remember(sessionId) { mutableStateOf(false) }
+    val recallRequest = model.recall.request
     var peersOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var suggestionsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var pickerOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
@@ -158,7 +161,7 @@ internal fun EtaChatScreen(
         }
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    val overlayOpen = peersOpen || deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
+    val overlayOpen = browsingOpen || recallOpen || recallRequest != null || peersOpen || deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
         attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen || workPanel != null
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
@@ -187,7 +190,7 @@ internal fun EtaChatScreen(
                 if (model.loading) Spacer(chatArea)
                 else EtaEmptyChat(model, model.focusTarget, chatArea, onWorkspace = { deskOpen = true }, header = true, select = onSelectConversation)
             } else key(model.historyTarget, sessionId) {
-                EtaAgentChatBody(model, reviewRecovery, chatArea)
+                EtaAgentChatBody(model, reviewRecovery, onSelectConversation, chatArea)
             }
             if (visibleNotice != null || reviewRecovery != null || model.signingIn) {
                 val limit = etaChatNoticeLimit(viewportDp, LocalDensity.current.fontScale)
@@ -277,7 +280,8 @@ internal fun EtaChatScreen(
                         onDismiss = { moreOpen = false }, onActions = { workPanel = EtaWorkPanel.Actions },
                         onTasks = { workPanel = EtaWorkPanel.Tasks },
                         onSettings = { settingsOpen = true }, onPermissions = { permissionsOpen = true },
-                        onWorkspace = openWorkspace, onPeers = { peersOpen = true }, onRequest = { requestPreviewOpen = true },
+                        onWorkspace = openWorkspace, onBrowse = { browsingOpen = true }, onRecall = { recallOpen = true },
+                        onPeers = { peersOpen = true }, onRequest = { requestPreviewOpen = true },
                         onSuggestions = { suggestionsOpen = true }, onClose = onClose)
                 })
         }
@@ -329,6 +333,8 @@ internal fun EtaChatScreen(
             onWorkshop = onWorkshop, onClose = { settingsOpen = false })
     }
 
+    if (browsingOpen) EtaBrowsingSheet(model = model, onClose = { browsingOpen = false })
+    if (recallOpen || recallRequest != null) EtaRecallSheet(model, recallRequest) { recallOpen = false }
     if (peersOpen && model.consoleAgent == null) EtaPeerSheet(model) { peersOpen = false }
     if (permissionsOpen && model.consoleAgent != null) EtaArchAccessSheet(model) { permissionsOpen = false }
     if (suggestionsOpen && canEditSettings) {
@@ -442,6 +448,8 @@ private fun EtaChatMoreMenu(
     onSettings: () -> Unit,
     onPermissions: () -> Unit,
     onWorkspace: () -> Unit,
+    onBrowse: () -> Unit,
+    onRecall: () -> Unit,
     onPeers: () -> Unit,
     onRequest: () -> Unit,
     onSuggestions: () -> Unit,
@@ -466,6 +474,9 @@ private fun EtaChatMoreMenu(
                 onDismiss()
                 model.runtime.terminal(null, "Terminal")
             }
+            EtaChatMoreRow(R.string.eta_browser_title, EtaIcon.Globe, tag = "eta_web_tab") { onDismiss(); onBrowse() }
+            EtaChatMoreRow(R.string.eta_recall, EtaIcon.Clock, model.canChooseOptions && model.quote == null && !model.profileMissing,
+                "eta_recall") { onDismiss(); onRecall() }
             EtaChatMoreRow(R.string.eta_control_browser, EtaIcon.Globe, tag = "eta_action_browser") {
                 onDismiss()
                 context.etaOpenBrowser()

@@ -156,6 +156,7 @@ internal data class EtaToolResult(
     val isError: Boolean = false,
     val image: EtaAttachment.Image? = null,
     val outcomeUnknown: Boolean = false,
+    val projectReads: List<EtaRecoveryFile> = emptyList(),
 )
 
 internal interface EtaTools {
@@ -177,6 +178,9 @@ internal sealed interface EtaEvent {
     data class ToolStarted(
         val name: String, val expectedWrite: EtaExpectedWrite? = null,
         val classification: EtaToolClassification = etaApiToolCategory(name),
+        val archCheck: EtaArchCheck? = null,
     ) : EtaEvent
-    data class ToolFinished(val name: String, val result: EtaToolResult, val commandLabel: String? = null) : EtaEvent
+    data class ToolFinished(
+        val name: String, val result: EtaToolResult, val commandLabel: String? = null, val archCheckId: String? = null,
+    ) : EtaEvent
 }

@@ -46,7 +46,7 @@ internal enum class EtaToolStatus { Running, Done, Failed, Stopped, PackageMayCo
 internal data class EtaToolCard(
     val name: String, val status: EtaToolStatus, val text: String? = null, val toolId: String? = null,
     val category: EtaToolCategory? = null, val commandLabel: String? = null,
-    val startedAt: Long? = null, val durationMs: Long? = null,
+    val startedAt: Long? = null, val durationMs: Long? = null, val archCheck: EtaArchCheck? = null,
 )
 
 private object EtaVisualTools : EtaTools {
@@ -116,6 +116,7 @@ internal class EtaChatModel(
     private val codexAuth by lazy { EtaCodexAuth() }
     private val codex by lazy { EtaCodexProvider(auth = codexAuth, currentSession = ::latestCodexSession, onRefreshed = ::replaceCodexSession) }
     internal val tools: LauncherEtaTools = LauncherEtaTools(runtime, attachmentContext, entry, canPresentWindows = { visible }, captureHome = ::requestHomeFrame, model = this)
+    internal val recall by lazy { EtaRecall(store.archive) }
     internal val toolNames get() = tools.specs.map { it.name }
     var pendingCapture by mutableStateOf<CompletableDeferred<Activity?>?>(null)
         private set
@@ -157,6 +158,8 @@ internal class EtaChatModel(
     private var transcript: List<EtaMessage> = emptyList()
     fun taskDraft(turn: String) = etaRepeatDraft(transcript, turn)
     private var revision: String? = null
+    internal val branchRevision get() = revision
+    internal fun sourceHistory() = EtaSourceHistory(transcript)
     private var signingInSession: EtaCodexSession? = null
     private var localChat by mutableStateOf<EtaLocalChat?>(null)
     private val accessJournal = EtaAccessJournal(store.privateFiles("access-v1", perTarget = true), sessionId)
@@ -383,7 +386,7 @@ internal class EtaChatModel(
             attachmentContext.getString(R.string.eta_control_no_steps))
         return submitSteer(EtaLocalSteerRequest(UUID.randomUUID().toString(), text, revisedPlan = plan))
     }
-    private val contextPolicy by derivedStateOf { EtaChatContextPolicy(activeConversationId, localChat, queuedMessage) }
+    private val contextPolicy by derivedStateOf { EtaChatContextPolicy(activeConversationId, localChat, queuedMessage, quote) }
     val canChangeFocus get() = canChooseOptions && contextPolicy.changeFocus
     val canChangeWorkspace get() = canChooseOptions && contextPolicy.changeWorkspace
     val canUseReference get() = canEditAttachments && canAttachImages &&
@@ -1603,6 +1606,21 @@ internal class EtaChatModel(
 
     suspend fun undoEntries(): List<EtaFileUndoEntry> = withinStore { undo.entries(sessionId) }.getOrThrow()
 
+    suspend fun restoreProjectChanges(entries: List<EtaFileUndoEntry>): EtaGroupRestore {
+        if (!canChooseOptions || entries.isEmpty()) return EtaGroupRestore.Conflict
+        val owner = etaPersonalOwner(this)
+        val project = projectWorkspace
+        saving = true
+        return try {
+            EtaWorkspaceWrites.mutex.withLock {
+                if (owner != etaPersonalOwner(this) || project != projectWorkspace || running) return@withLock EtaGroupRestore.Conflict
+                withinStore { undo.restoreGroup(sessionId, entries) }.getOrThrow()
+            }
+        } finally {
+            saving = false
+        }
+    }
+
     suspend fun restoreWidget(entry: EtaFileUndoEntry): Boolean {
         if (!canChooseOptions || !entry.available) return false
         saving = true
@@ -2458,6 +2476,7 @@ internal class EtaChatModel(
             suspend fun recordEvidence(
                 name: String, status: EtaToolStatus, toolId: String? = null, paths: List<String> = emptyList(),
                 expected: EtaRecoveryFile? = null, pathsIncomplete: Boolean = false, baseSha256: String? = null,
+                inputs: List<EtaRecoveryFile> = emptyList(),
             ) {
                 val prefix = "$recoveryId:$attemptId:"
                 val knownId = toolId?.let { prefix + etaRecoveryItemKey(it) }
@@ -2479,7 +2498,11 @@ internal class EtaChatModel(
                         }
                     }.getOrDefault(candidates)
                 } else candidates
-                val step = EtaRecoveryStep(stepId, name, status, observed, partial, existing?.unresolvedEarlier == true)
+                val reads = inputs.filter { file ->
+                    etaRecoveryGuestPath(file.path, project) == file.path && credentials.none { it.hasSecretIn(file.path) }
+                }
+                val step = EtaRecoveryStep(stepId, name, status, observed, partial, existing?.unresolvedEarlier == true,
+                    inputs = reads)
                 if (observed.isNotEmpty() && (status == EtaToolStatus.Running || status == EtaToolStatus.Done)) {
                     undoBaseline?.let { baseline -> withinStore { undo.record(id, recoveryId, baseline, step, baseSha256) } }
                 }
@@ -2568,7 +2591,7 @@ internal class EtaChatModel(
                 val recovery = if (resuming) withinStore {
                     val steps = loadRecoverySteps(priorRequestId, oldStep)
                     val checks = etaVerifyRecovery(steps, project, recoveryStorage)
-                    steps to etaRecoveryReport(checks)
+                    steps to etaProjectRecoveryReport(checks, project, recoveryStorage)
                 }.getOrNull() else null
                 if (resuming && originalLocal != null && (recovery == null || recovery.first.any { it.blocksLocalReplay() })) {
                     outcome = EtaRunOutcome.Paused
@@ -2675,6 +2698,10 @@ internal class EtaChatModel(
                                             codexContext = EtaCodexContext()
                                             localChat = originalLocal.copy(threadId = thread)
                                         }
+                                    }
+                                    if (localCodex) runRevision?.let { currentRevision ->
+                                        val submitted = EtaCodexReadback(thread, "", artifactTurnId)
+                                        withinStore { restart.save(id, currentRevision, recoveryId, project, submitted) }
                                     }
                                     tagSession(originalLocal.agent.bin, thread)
                                     telemetry = telemetry?.copy(round = 1, phase = EtaPhase.Requesting)
@@ -2804,6 +2831,7 @@ internal class EtaChatModel(
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = !ephemeral && (originalLocal.restoreCliPermissions || revoked),
                             fullAccess = mode.full, settings = originalLocal.settings, visualOnly = visualOnly, accessMode = mode,
                             retainSession = visible && mode == EtaAccessMode.Default, catalogue = catalogue, launcherContext = requestContext,
+                            clientUserMessageId = artifactTurnId.takeIf { localCodex },
                             startupStartedNanos = System.nanoTime(),
                             onLaunch = { launch ->
                                 telemetry = telemetry?.copy(cliLaunch = launch)
@@ -2831,8 +2859,9 @@ internal class EtaChatModel(
                             }, ask = { approval ->
                                 val decision = CompletableDeferred<Map<Int, String>?>()
                                 questionDecision = decision
+                                questionForm = approval.form
                                 localApproval = approval
-                                waitingForUser(true)
+                                if (approval.blocking) waitingForUser(true)
                                 try {
                                     decision.await()
                                 } finally {
@@ -2841,7 +2870,7 @@ internal class EtaChatModel(
                                         localApproval = null
                                         questionForm = EtaQuestionForm()
                                     }
-                                    waitingForUser(false)
+                                    if (approval.blocking) waitingForUser(false)
                                 }
                             })
                     }
@@ -2976,6 +3005,9 @@ internal class EtaChatModel(
                             turnPlan = plan.copy(steps = plan.steps.map { it.copy(text = redact(it.text)) })
                             showLocalTranscript()
                         },
+                        onBreakdown = { usage ->
+                            telemetry = telemetry?.let { it.copy(breakdown = it.breakdown?.plus(usage) ?: usage, breakdownReports = it.breakdownReports + 1) }
+                        },
                         onTokens = { count ->
                             telemetry = telemetry?.let { it.copy(reportedTokens = it.reportedTokens + count, usageReports = it.usageReports + 1) }
                         },
@@ -3037,17 +3069,23 @@ internal class EtaChatModel(
                                     undoBaseline = withinStore { undo.capture() }.getOrNull()
                                 }
                                 val base = if (event.name == "owl_write") EtaWorkspace.HOME else project
-                                recordEvidence(event.name, EtaToolStatus.Running, expected = event.expectedWrite?.recoveryFile(base),
+                                val check = event.archCheck
+                                check?.redact = ::redact
+                                recordEvidence(event.name, EtaToolStatus.Running, toolId = check?.id, expected = event.expectedWrite?.recoveryFile(base),
                                     baseSha256 = event.expectedWrite?.baseSha256)
                                 cards = (cards + EtaToolCard(event.name, EtaToolStatus.Running,
-                                    category = event.classification.category, startedAt = SystemClock.elapsedRealtime()))
+                                    category = event.classification.category, startedAt = SystemClock.elapsedRealtime(),
+                                    toolId = check?.id, commandLabel = check?.label, archCheck = check))
                                     .takeLast(ETA_RUN_JOURNAL_CARD_LIMIT)
                             }
                             is EtaEvent.ToolFinished -> {
                                 recordStep(event.name, completed = !event.result.isError)
                                 val status = if (event.result.isError) EtaToolStatus.Failed else EtaToolStatus.Done
-                                markTool(event.name, status, redact(event.result.text).etaTextPrefix(900), commandLabel = event.commandLabel)
-                                recordEvidence(event.name, status)
+                                val detail = event.archCheckId?.let { id ->
+                                    cards.firstOrNull { it.toolId == id }?.archCheck?.takeSummary()
+                                } ?: redact(event.result.text).etaTextPrefix(900)
+                                markTool(event.name, status, detail, toolId = event.archCheckId, commandLabel = event.commandLabel)
+                                recordEvidence(event.name, status, toolId = event.archCheckId, inputs = event.result.projectReads)
                             }
                         }
                         telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
@@ -3463,7 +3501,8 @@ internal class EtaChatModel(
             if (card.status != EtaToolStatus.Running) card else {
                 val end = if (status == EtaToolStatus.Stopped && card.name == "arch_install_package")
                     EtaToolStatus.PackageMayContinue else status
-                card.copy(status = end, durationMs = card.elapsedAt(now), startedAt = null)
+                card.copy(status = end, durationMs = card.elapsedAt(now), startedAt = null,
+                    text = card.archCheck?.takeSummary() ?: card.text, archCheck = null)
             }
         }
     }

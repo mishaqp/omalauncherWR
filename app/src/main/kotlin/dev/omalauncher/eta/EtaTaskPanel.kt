@@ -79,7 +79,7 @@ private fun EtaRunOutcome?.taskLabel() = when (this) {
     null -> R.string.eta_tasks_queued
 }
 
-private fun EtaChatModel.requiresInput() = localApproval != null || pendingCapture != null || etaWorkspacePending(this)
+private fun EtaChatModel.requiresInput() = localApproval?.blocking == true || pendingCapture != null || etaWorkspacePending(this)
 
 private fun EtaChatModel.taskLabel(): Int = when {
     requiresInput() -> R.string.eta_chat_status_wait_short
