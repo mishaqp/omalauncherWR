@@ -37,6 +37,8 @@ class EtaActivityManifestTest {
         val eta = activities.single { it.getAttributeNS(android, "name") == ".eta.EtaChatActivity" }
         val home = activities.single { it.getAttributeNS(android, "name") == ".MainActivity" }
 
+        assertEquals("true", eta.getAttributeNS(android, "enableOnBackInvokedCallback"))
+        assertEquals("true", home.getAttributeNS(android, "enableOnBackInvokedCallback"))
         assertEquals("false", eta.getAttributeNS(android, "exported"))
         assertEquals("false", eta.getAttributeNS(android, "excludeFromRecents"))
         assertEquals("singleTask", eta.getAttributeNS(android, "launchMode"))

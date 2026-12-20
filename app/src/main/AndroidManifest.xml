@@ -88,6 +88,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:enableOnBackInvokedCallback="true"
             android:clearTaskOnLaunch="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
             android:excludeFromRecents="true"
@@ -369,6 +370,7 @@
 
         <activity
             android:name=".eta.EtaChatActivity"
+            android:enableOnBackInvokedCallback="true"
             android:excludeFromRecents="false"
             android:exported="false"
             android:label="@string/eta_chat_title"

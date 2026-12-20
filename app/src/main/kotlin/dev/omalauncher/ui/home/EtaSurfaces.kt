@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -31,6 +30,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -134,7 +134,8 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
     val buttons = EtaEntry.Floating in entries || EtaEntry.Edge in entries
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = state.etaPanelOpen
-    if (!buttons && !transition.targetState && !transition.currentState && transition.isIdle) return
+    val hidden = !transition.targetState && !transition.currentState && transition.isIdle
+    if (!buttons && hidden) return
     val available by remember(runtime, state) { derivedStateOf {
         state.drawerClosed && !state.homeCovered && state.pulled == null && !state.homeMenuOpen &&
             state.editing == null && runtime.widgets.openScreen == null && !state.homeMoving() && !runtime.terminals.locked
@@ -171,13 +172,16 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
             }
         }
     }
-    BackHandler(enabled = state.etaPanelOpen) { state.closeEta() }
+    if (hidden) return
+    val back = etaPanelBackProgress(state.etaPanelOpen, state::closeEta)
     AnimatedVisibility(transition, modifier = Modifier.etaHiddenInCaptures(), enter = fadeIn(tween(160)), exit = fadeOut(tween(150))) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .46f))
+            Box(Modifier.fillMaxSize()
+                .drawBehind { drawRect(Color.Black, alpha = .46f * (1f - back.value * .8f)) }
                 .clickable(onClick = state::closeEta))
             BoxWithConstraints(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 8.dp, vertical = 6.dp).widthIn(max = 620.dp).fillMaxWidth()
+                .graphicsLayer { translationY = size.height * .45f * back.value }
                 .animateEnterExit(
                     enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
                     exit = slideOutVertically(tween(175, easing = FastOutLinearInEasing)) { it },

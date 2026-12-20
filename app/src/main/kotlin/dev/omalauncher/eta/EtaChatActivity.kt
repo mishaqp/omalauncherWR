@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -68,7 +69,7 @@ class EtaChatActivity : InstantActivity() {
                 keyboard?.hide()
                 closeChat(current.model)
             }
-            BackHandler(onBack = close)
+            if (Build.VERSION.SDK_INT < 34) BackHandler(onBack = close)
             EtaChatColors(appearance, isSystemInDarkTheme()) {
                 EtaChatScreen(
                     current.model, appearance, onAppearance = { selection ->
