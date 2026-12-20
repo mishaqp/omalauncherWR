@@ -33,6 +33,24 @@ for the compositor, widgets, startup and Linux runtime.
   from normal logs. Test expiry, process restart, frame sampling, deletion
   and ZIP selection with regular logging both on and off.
 
+## WR.72.1 · Eta integrations
+
+- Keep the set of schemas in `EtaToolCatalog` local to a run. Recheck
+  permissions in `LauncherEtaTools` at execution. Test a request to
+  load one group, an unoffered operation in the same batch, resumed
+  work and a subsequent chat. Cached input is a subset of input tokens.
+- `EtaRecall` selects an explicit excerpt with a matching owner and
+  revision. Test revocation, changed files, a second account, and a
+  cancelled selection. Never forward a search result list to the model.
+- Branches have their own history and grants. Recheck the source revision
+  and discard pending operations. Keep evidenced sources distinct from
+  links in generated text. Check the browser fallback without WebView
+  multiple profiles and discard its temporary profile when closed.
+- Check blocking and optional Codex questions separately and negotiate
+  client message IDs. Do not retry an uncertain submission. Verify
+  Arch command interruption, stale input digests, group undo and partial
+  rollback after external changes. Keep the system keyboard unchanged.
+
 ## WR.72 · Session identity, continuity and diagnostics
 
 - A console draft without an explicit account binding stays local across

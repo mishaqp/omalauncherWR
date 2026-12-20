@@ -26,8 +26,8 @@ android {
         applicationId = "dev.omalauncher.oml"
         minSdk = 29
         targetSdk = 37
-        versionCode = 210
-        versionName = "2.1.0-oml.72"
+        versionCode = 211
+        versionName = "2.1.0-oml.72.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -239,6 +239,7 @@ composeCompiler {
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
