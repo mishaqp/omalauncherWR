@@ -54,6 +54,7 @@ internal fun EtaConsoleSettingsSheet(
     var modelId by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.model) }
     var reasoning by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.reasoning) }
     var speed by rememberSaveable(agent, model.activeConversationId) { mutableStateOf(saved.speed) }
+    var accessOpen by rememberSaveable(agent) { mutableStateOf(false) }
     var showModels by rememberSaveable(agent) { mutableStateOf(false) }
     var showAdvanced by rememberSaveable(agent) { mutableStateOf(false) }
     var query by rememberSaveable(agent) { mutableStateOf("") }
@@ -82,7 +83,11 @@ internal fun EtaConsoleSettingsSheet(
     LaunchedEffect(agent, model.activeConversationId) {
         model.refreshConsoleOptions(modelId)
     }
-    EtaMobileSheet(title, close) {
+    if (accessOpen) {
+        EtaArchAccessSheet(model, returnToOptions = { accessOpen = false }) { accessOpen = false }
+        return
+    }
+    EtaMobileSheet(title, close, onBack = if (showModels) close else null) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false)
                 .testTag(if (showModels) "eta_console_models" else "eta_console_options"),
@@ -196,7 +201,7 @@ internal fun EtaConsoleSettingsSheet(
                         EtaActionRow(stringResource(R.string.eta_workspace_title), EtaIcon.File,
                             enabled = model.canChangeWorkspace, onClick = onWorkspace)
                     }
-                    item { EtaArchAccessControl(model, showLabel = true) }
+                    item { EtaAccessButton(model, showLabel = true) { accessOpen = true } }
                     item {
                         EtaActionRow(stringResource(R.string.eta_console_open_terminal), EtaIcon.Terminal,
                             enabled = model.canOpenConsoleTerminal) {

@@ -77,6 +77,7 @@ internal fun EtaChatScreen(
     var paneOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var moreOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var permissionsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
+    var peersOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var suggestionsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var pickerOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var consoleSettingsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
@@ -157,7 +158,7 @@ internal fun EtaChatScreen(
         }
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    val overlayOpen = deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
+    val overlayOpen = peersOpen || deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
         attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen || workPanel != null
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
@@ -204,6 +205,8 @@ internal fun EtaChatScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             EtaText(text, size = 13, color = if (info) colors.secondary else colors.danger)
+                            if (!info) EtaFailureHelp(model, notice, onAccount = openConfiguration, onAgent = openAgents,
+                                onAccess = { if (model.consoleAgent != null) permissionsOpen = true else workPanel = EtaWorkPanel.Access })
                             if (notice == R.string.eta_chat_codex_reconnect_notice) {
                                 EtaPill(stringResource(R.string.eta_chat_codex_reconnect), canEditSettings, primary = true, onClick = onCodexLogin)
                             } else if (model.readFailed) {
@@ -250,6 +253,8 @@ internal fun EtaChatScreen(
                     }
                 }
             }
+            EtaPeerStatus(model)
+            EtaHandoffReturn(model, onSelectConversation)
             key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }
             Box(Modifier.fillMaxWidth()) {
                 EtaChatAttachments(model, attachmentOpen, onLiveCapture = onLiveCapture) { attachmentOpen = false }
@@ -264,7 +269,7 @@ internal fun EtaChatScreen(
             model.telemetry.takeIf { model.running })
         if (headerFits || moreOpen) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxWidth().then(chatPlane).then(mainSemantics).background(colors.background)) {
             EtaTopBarChatHeader(model, title, model.focusName, connection,
-                onHistory = { paneOpen = true }, onMore = { moreOpen = true },
+                onHistory = { paneOpen = true }, onNew = newChat, onMore = { moreOpen = true },
                 onModels = openModels, onSelect = chooseModel, onAgents = openAgents,
                 moreMenu = {
                     if (moreOpen) EtaChatMoreMenu(model, canNavigate, startScreen,
@@ -272,7 +277,7 @@ internal fun EtaChatScreen(
                         onDismiss = { moreOpen = false }, onActions = { workPanel = EtaWorkPanel.Actions },
                         onTasks = { workPanel = EtaWorkPanel.Tasks },
                         onSettings = { settingsOpen = true }, onPermissions = { permissionsOpen = true },
-                        onWorkspace = openWorkspace, onRequest = { requestPreviewOpen = true },
+                        onWorkspace = openWorkspace, onPeers = { peersOpen = true }, onRequest = { requestPreviewOpen = true },
                         onSuggestions = { suggestionsOpen = true }, onClose = onClose)
                 })
         }
@@ -324,6 +329,7 @@ internal fun EtaChatScreen(
             onWorkshop = onWorkshop, onClose = { settingsOpen = false })
     }
 
+    if (peersOpen && model.consoleAgent == null) EtaPeerSheet(model) { peersOpen = false }
     if (permissionsOpen && model.consoleAgent != null) EtaArchAccessSheet(model) { permissionsOpen = false }
     if (suggestionsOpen && canEditSettings) {
         EtaMobileSheet(stringResource(R.string.eta_chat_suggestions), onClose = { suggestionsOpen = false }) {
@@ -343,7 +349,7 @@ internal fun EtaChatScreen(
         }
     }
 
-    if (focusOpen && canEditSettings) {
+    if (focusOpen && canEditSettings && model.canChangeFocus) {
         EtaChatFocusSheet(model.focusChoices(), model.focusTarget, onPick = { model.chooseFocus(it); focusOpen = false },
             onClose = { focusOpen = false })
     }
@@ -368,7 +374,7 @@ internal fun EtaChatScreen(
     if (deskOpen) EtaWorkspaceSheet(model) { deskOpen = false }
     EtaWorkspaceApproval(model)
     if (workspaceOpen) {
-        EtaWorkspaceSheet(model, stringResource(R.string.eta_workspace_title)) { workspaceOpen = false }
+        EtaProjectReviewSheet(model) { workspaceOpen = false }
     }
     if (requestPreviewOpen) {
         EtaRequestPreview(model) { requestPreviewOpen = false }
@@ -436,6 +442,7 @@ private fun EtaChatMoreMenu(
     onSettings: () -> Unit,
     onPermissions: () -> Unit,
     onWorkspace: () -> Unit,
+    onPeers: () -> Unit,
     onRequest: () -> Unit,
     onSuggestions: () -> Unit,
     onClose: () -> Unit,
@@ -451,6 +458,10 @@ private fun EtaChatMoreMenu(
                 .border(.5.dp, colors.outline.copy(alpha = .64f), shape).verticalScroll(rememberScrollState()).padding(5.dp),
         ) {
             EtaChatMoreRow(R.string.eta_chat_new, EtaIcon.MessagePlus, canNavigate, "eta_action_new") { onDismiss(); onNew() }
+            EtaChatMoreRow(R.string.eta_review_project, EtaIcon.File, canNavigate, "eta_project_review") { onDismiss(); onWorkspace() }
+            if (model.consoleAgent == null && model.config != null) {
+                EtaChatMoreRow(R.string.eta_peers, EtaIcon.Models, model.canChooseOptions, "eta_peers") { onDismiss(); onPeers() }
+            }
             if (model.archAvailable) EtaChatMoreRow(R.string.eta_start_terminal, EtaIcon.Terminal, tag = "eta_action_terminal") {
                 onDismiss()
                 model.runtime.terminal(null, "Terminal")
@@ -467,11 +478,10 @@ private fun EtaChatMoreMenu(
             EtaChatMoreRow(R.string.eta_chat_actions, EtaIcon.Menu, tag = "eta_options_actions") { onDismiss(); onActions() }
             EtaChatMoreRow(R.string.eta_ws_tasks, EtaIcon.Clock, tag = "eta_options_tasks") { onDismiss(); onTasks() }
             EtaChatMoreRow(R.string.eta_ws_title, EtaIcon.Workspace, tag = "eta_workspace_button") { onDismiss(); onDesk() }
-            EtaChatMoreRow(R.string.eta_chat_focus_title, EtaIcon.Frame, model.canChooseOptions) { onDismiss(); onFocus() }
+            EtaChatMoreRow(R.string.eta_chat_focus_title, EtaIcon.Frame, model.canChangeFocus) { onDismiss(); onFocus() }
             EtaChatMoreRow(R.string.eta_chat_drawer_settings, EtaIcon.Settings, tag = "eta_options_settings") { onDismiss(); onSettings() }
             if (model.consoleAgent != null) {
                 EtaChatMoreRow(R.string.eta_console_permission_title, EtaIcon.Check) { onDismiss(); onPermissions() }
-                EtaChatMoreRow(R.string.eta_workspace_title, EtaIcon.Terminal, model.canChangeWorkspace) { onDismiss(); onWorkspace() }
             }
             EtaChatMoreRow(R.string.eta_request_preview, EtaIcon.Info, canNavigate) { onDismiss(); onRequest() }
             if (startScreen && model.canChooseOptions) {
