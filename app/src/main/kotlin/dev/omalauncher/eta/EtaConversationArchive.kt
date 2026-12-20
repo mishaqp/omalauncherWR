@@ -298,6 +298,29 @@ internal class EtaConversationArchive(
         next.map { it.summary }
     }
 
+    fun branchConversation(
+        id: String, destination: String, revision: String, answer: Int, profile: String?, agent: EtaConsoleAgent?,
+    ): EtaHistoryCommit = synchronized(lock) {
+        val original = history(id)
+        if (original.revision != revision || original.inFlight || original.localCodex?.agent != agent ||
+            original.profileKey != profile || agent == null && (profile?.etaRecipient() == null ||
+                !original.messages.maySendHistoryTo(profile))) throw EtaHistoryConflict()
+        val visible = etaDisplayHistory(original.messages)
+        if (visible.getOrNull(answer)?.role != "assistant") throw EtaHistoryConflict()
+        val prefix = visible.take(answer + 1).mapNotNull { row ->
+            if (row.role !in setOf("assistant", "user")) return@mapNotNull null
+            val text = row.text.ifBlank { row.attachmentNames.joinToString() }
+            text.takeIf(String::isNotBlank)?.let { EtaMessage(row.role, it) }
+        }
+        if (prefix.firstOrNull()?.role != "user") throw EtaHistoryConflict()
+        val local = original.localCodex?.let { EtaLocalChat(agent = it.agent, settings = it.settings) }
+        val history = if (local == null) prefix else {
+            val brief = etaPrepareChatBrief(prefix, EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"))
+            etaApplyContextBrief(prefix, brief)
+        }
+        save(destination, null, history, initialWorkspace = original.workspace, profileKey = profile, localCodex = local)
+    }
+
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()

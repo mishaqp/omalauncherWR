@@ -73,7 +73,10 @@ internal const val ETA_MESSAGE_TEXT_SP = 15
 private val etaDefaultMarkdownStyle = TextStyle(fontSize = ETA_MESSAGE_TEXT_SP.sp, lineHeight = (ETA_MESSAGE_TEXT_SP + 6).sp)
 
 @Composable
-internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier, bodyStyle: TextStyle = etaDefaultMarkdownStyle) {
+internal fun EtaMarkdown(
+    text: String, modifier: Modifier = Modifier, bodyStyle: TextStyle = etaDefaultMarkdownStyle,
+    evidence: List<EtaAnswerSource>? = null,
+) {
     val latest by rememberUpdatedState(text)
     val parsed by produceState("" to emptyList<EtaMd>()) {
         snapshotFlow { latest }.conflate().collect { source ->
@@ -91,6 +94,7 @@ internal fun EtaMarkdown(text: String, modifier: Modifier = Modifier, bodyStyle:
             BasicText(text, style = bodyStyle.copy(color = etaUi.text))
         }
     }
+    if (evidence != null && parsed.first == text) EtaAnswerReferences(evidence, parsed.second)
 }
 
 @Composable

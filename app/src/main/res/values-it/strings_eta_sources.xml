@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Fonti</string>
+    <string name="eta_source_links">Link nella risposta</string>
+    <string name="eta_source_files">File letti</string>
+    <string name="eta_source_branch">Continua da qui</string>
+    <string name="eta_source_branch_detail">La nuova chat include solo il testo visibile fino a questa risposta compresa. Allegati, autorizzazioni e operazioni restano qui. Nessun invio.</string>
+    <string name="eta_source_select">Seleziona messaggi</string>
+    <string name="eta_source_note">Modifica la nota prima di salvarla</string>
+</resources>

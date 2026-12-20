@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Sources</string>
+    <string name="eta_source_links">Links in reply</string>
+    <string name="eta_source_files">Files read</string>
+    <string name="eta_source_branch">Continue from here</string>
+    <string name="eta_source_branch_detail">Only the visible text through this reply goes into the new chat. Attachments, permissions and operations stay behind. Nothing is sent.</string>
+    <string name="eta_source_select">Select messages</string>
+    <string name="eta_source_note">Edit note before saving</string>
+</resources>

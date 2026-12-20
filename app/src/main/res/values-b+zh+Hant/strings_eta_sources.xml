@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">來源</string>
+    <string name="eta_source_links">回覆中的連結</string>
+    <string name="eta_source_files">已讀取的檔案</string>
+    <string name="eta_source_branch">從這裡繼續</string>
+    <string name="eta_source_branch_detail">新對話只複製截至這則回覆的可見文字，不複製附件、權限或操作，不會傳送任何內容。</string>
+    <string name="eta_source_select">選擇訊息</string>
+    <string name="eta_source_note">儲存前編輯筆記</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">منابع</string>
+    <string name="eta_source_links">پیوندهای پاسخ</string>
+    <string name="eta_source_files">فایل‌های خوانده‌شده</string>
+    <string name="eta_source_branch">ادامه از اینجا</string>
+    <string name="eta_source_branch_detail">فقط متن قابل مشاهده تا پایان این پاسخ در گفتگوی جدید کپی می‌شود. پیوست‌ها، مجوزها و عملیات کپی نمی‌شوند. چیزی ارسال نمی‌شود.</string>
+    <string name="eta_source_select">پیام‌ها را انتخاب کنید</string>
+    <string name="eta_source_note">پیش از ذخیره یادداشت را ویرایش کنید</string>
+</resources>

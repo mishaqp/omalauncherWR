@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Sources</string>
+    <string name="eta_source_links">Liens de la réponse</string>
+    <string name="eta_source_files">Fichiers lus</string>
+    <string name="eta_source_branch">Continuer ici</string>
+    <string name="eta_source_branch_detail">La nouvelle discussion contient uniquement le texte visible, cette réponse comprise. Les pièces jointes, droits et opérations restent ici. Rien ne sera envoyé.</string>
+    <string name="eta_source_select">Choisir les messages</string>
+    <string name="eta_source_note">Modifier la note avant de la sauvegarder</string>
+</resources>

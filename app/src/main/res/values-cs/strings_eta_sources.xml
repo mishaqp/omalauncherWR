@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Zdroje</string>
+    <string name="eta_source_links">Odkazy v odpovědi</string>
+    <string name="eta_source_files">Přečtené soubory</string>
+    <string name="eta_source_branch">Pokračovat odtud</string>
+    <string name="eta_source_branch_detail">Do nového chatu se zkopíruje jen viditelný text včetně této odpovědi. Bez příloh, oprávnění a akcí. Nic se neodešle.</string>
+    <string name="eta_source_select">Vyberte zprávy</string>
+    <string name="eta_source_note">Před uložením upravte poznámku</string>
+</resources>

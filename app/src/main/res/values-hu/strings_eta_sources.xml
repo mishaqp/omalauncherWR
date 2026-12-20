@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Források</string>
+    <string name="eta_source_links">Hivatkozások a válaszban</string>
+    <string name="eta_source_files">Beolvasott fájlok</string>
+    <string name="eta_source_branch">Folytatás innen</string>
+    <string name="eta_source_branch_detail">Csak az eddigi látható szöveg kerül az új beszélgetésbe, ezzel a válasszal együtt. A mellékletek, engedélyek és műveletek itt maradnak. Semmit sem küldünk el.</string>
+    <string name="eta_source_select">Üzenetek kiválasztása</string>
+    <string name="eta_source_note">Jegyzet szerkesztése mentés előtt</string>
+</resources>

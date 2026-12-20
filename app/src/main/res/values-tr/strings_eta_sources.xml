@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Kaynaklar</string>
+    <string name="eta_source_links">Yanıttaki bağlantılar</string>
+    <string name="eta_source_files">Okunan dosyalar</string>
+    <string name="eta_source_branch">Buradan devam et</string>
+    <string name="eta_source_branch_detail">Yeni sohbete yalnızca bu yanıt dahil görünen metin kopyalanır. Ekler, izinler ve işlemler burada kalır. Hiçbir şey gönderilmez.</string>
+    <string name="eta_source_select">Mesajları seç</string>
+    <string name="eta_source_note">Kaydetmeden önce notu düzenle</string>
+</resources>

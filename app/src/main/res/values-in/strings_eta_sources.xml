@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Sumber</string>
+    <string name="eta_source_links">Tautan dalam jawaban</string>
+    <string name="eta_source_files">Berkas yang dibaca</string>
+    <string name="eta_source_branch">Lanjutkan dari sini</string>
+    <string name="eta_source_branch_detail">Obrolan baru hanya menyalin teks yang terlihat hingga jawaban ini. Lampiran, izin, dan tindakan tetap di sini. Tidak ada yang dikirim.</string>
+    <string name="eta_source_select">Pilih pesan</string>
+    <string name="eta_source_note">Edit catatan sebelum menyimpan</string>
+</resources>
