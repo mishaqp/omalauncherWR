@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Два помощника</string>
+    <string name="eta_peers_detail">Ещё два запроса к %1$s получат текущее сообщение с вложениями и потратят токены. Один помощник изучит задачу, второй проверит решение. Только основной агент может вызывать инструменты.</string>
+    <string name="eta_peers_prompt">Введите новую задачу в чате API. Завершите ожидающие задачи и отключите повторное использование прошлых изображений.</string>
+    <string name="eta_peers_failed">Без ответа · %1$d</string>
+</resources>

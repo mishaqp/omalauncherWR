@@ -66,6 +66,17 @@ internal object EtaTasks {
         private set
     private val keepWorking = MutableStateFlow(false)
     val unlimited = keepWorking.asStateFlow()
+    suspend fun <T> withReaderSlot(work: suspend (parallel: Boolean) -> T): T {
+        val ticket = scheduler.submit(writer = false)
+        val parallel = !ticket.queued
+        if (!parallel) scheduler.finish(ticket)
+        return try {
+            work(parallel)
+        } finally {
+            if (parallel) scheduler.finish(ticket)
+        }
+    }
+
     private val scheduler = EtaTaskScheduler {
         val heap = java.lang.Runtime.getRuntime()
         etaTaskCapacity(limit, heap.maxMemory() - heap.totalMemory() + heap.freeMemory(), lowRam)

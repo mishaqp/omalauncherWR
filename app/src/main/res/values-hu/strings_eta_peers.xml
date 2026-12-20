@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Két segéd</string>
+    <string name="eta_peers_detail">Két további kérés érkezik a(z) %1$s modellhez az aktuális üzenettel és mellékleteivel, ami tokeneket használ. Egy segéd elemzi a feladatot, a másik ellenőrzi a megoldást. Csak a fő ügynök használhat eszközöket.</string>
+    <string name="eta_peers_prompt">Írjon új feladatot az API-csevegésbe, fejezze be a függő feladatokat, és kapcsolja ki a korábbi képek újbóli használatát.</string>
+    <string name="eta_peers_failed">Válasz nélkül · %1$d</string>
+</resources>

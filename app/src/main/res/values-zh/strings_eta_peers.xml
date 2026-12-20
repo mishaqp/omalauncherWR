@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">两名助手</string>
+    <string name="eta_peers_detail">将用当前消息和附件向 %1$s 额外发送两次请求并消耗令牌。一名助手分析任务，另一名检查方案。只有主代理可以使用工具。</string>
+    <string name="eta_peers_prompt">请在 API 聊天中输入新任务，完成待处理工作并关闭之前图片的重复使用。</string>
+    <string name="eta_peers_failed">未回复 · %1$d</string>
+</resources>

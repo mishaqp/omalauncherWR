@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">2 人のアシスタント</string>
+    <string name="eta_peers_detail">現在のメッセージと添付を使い、%1$s に追加で 2 件リクエストし、トークンを消費します。1 人が課題を調べ、もう 1 人が解決策を確認します。ツールはメインエージェントのみ使えます。</string>
+    <string name="eta_peers_prompt">API チャットで新しい課題を入力し、保留中の作業を終え、以前の画像の再利用をオフにしてください。</string>
+    <string name="eta_peers_failed">応答なし · %1$d</string>
+</resources>

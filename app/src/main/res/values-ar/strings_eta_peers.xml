@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">مساعدان</string>
+    <string name="eta_peers_detail">سيُرسَل طلبان إضافيان إلى %1$s مع رسالتك الحالية ومرفقاتها وسيستهلكان رموزًا. يحلّل أحدهما المهمة ويراجع الآخر الحل. يستخدم الوكيل الرئيسي وحده الأدوات.</string>
+    <string name="eta_peers_prompt">اكتب مهمة جديدة في محادثة API وأنهِ العمل المعلّق وأوقف إعادة استخدام الصور السابقة.</string>
+    <string name="eta_peers_failed">بلا رد · %1$d</string>
+</resources>

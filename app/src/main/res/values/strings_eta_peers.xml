@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Two assistants</string>
+    <string name="eta_peers_detail">Two extra requests to %1$s will use your current message and its attachments. They cost tokens. One assistant explores the problem and one reviews the solution. Only the main agent can use tools.</string>
+    <string name="eta_peers_prompt">Start with a new API request. Enter the task, finish pending work and turn off reuse of previous images.</string>
+    <string name="eta_peers_failed">Failed · %1$d</string>
+</resources>

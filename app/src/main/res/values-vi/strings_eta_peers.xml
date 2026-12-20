@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Hai trợ lý</string>
+    <string name="eta_peers_detail">Hai yêu cầu bổ sung gửi tới %1$s sẽ dùng tin nhắn hiện tại cùng tệp đính kèm và tiêu tốn token. Một trợ lý phân tích nhiệm vụ, trợ lý kia kiểm tra giải pháp. Chỉ tác nhân chính được dùng công cụ.</string>
+    <string name="eta_peers_prompt">Nhập nhiệm vụ mới trong cuộc trò chuyện API, hoàn tất việc đang chờ và tắt dùng lại ảnh trước đó.</string>
+    <string name="eta_peers_failed">Không phản hồi · %1$d</string>
+</resources>

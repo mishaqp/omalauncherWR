@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Dois assistentes</string>
+    <string name="eta_peers_detail">Dois pedidos extra a %1$s usarão a mensagem atual com anexos e consumirão tokens. Um assistente analisa a tarefa e outro verifica a solução. Só o agente principal pode usar ferramentas.</string>
+    <string name="eta_peers_prompt">Escreva uma nova tarefa no chat da API, termine as tarefas pendentes e desative a reutilização de imagens anteriores.</string>
+    <string name="eta_peers_failed">Sem resposta · %1$d</string>
+</resources>

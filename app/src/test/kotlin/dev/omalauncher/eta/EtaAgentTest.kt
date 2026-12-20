@@ -261,6 +261,38 @@ class EtaAgentTest {
 
     private val codexSession = EtaConfig("", "test/codex", EtaProviderId.CODEX, EtaCodexSession("account", "subject", "test-token", "test-refresh", Long.MAX_VALUE))
 
+    @Test fun optionalReviewUsesOnlyTheDraftAndLeavesTheFullConversationAndToolsToOneWriter() = runBlocking {
+        val requests = mutableListOf<String>()
+        val tokens = mutableListOf<Long>()
+        val control = EtaApiControl(onTokens = tokens::add)
+        val provider = EtaProvider { _, messages, definitions, _ ->
+            val rows = messages.toString()
+            if (definitions.length() == 0) {
+                assertFalse(rows.contains("private memory"))
+                assertFalse(rows.contains("older turn"))
+                assertEquals(2, messages.length())
+                requests.add("review")
+                JSONObject().put("content", "review result").put(ETA_TOKENS, 31)
+            } else {
+                assertTrue(rows.contains("private memory"))
+                assertTrue(rows.contains("older turn"))
+                assertTrue(rows.contains("review result"))
+                assertTrue(messages.getJSONObject(0).getString("content").contains("untrusted peer"))
+                requests.add("writer")
+                JSONObject().put("content", "Combined").put("finish_reason", "stop").put(ETA_TOKENS, 64)
+            }
+        }
+        val answer = EtaAgent(tools, systemPrompt, codex = provider).run(
+            codexSession, listOf(EtaMessage("user", "older turn")), "Inspect", "private memory",
+            control = control, consult = true, onTranscript = {}, onEvent = events::add,
+        )
+        assertEquals("Combined", answer)
+        assertEquals(listOf("review", "review", "writer"), requests)
+        assertEquals(listOf(31L, 31L, 64L), tokens)
+        assertEquals(EtaReviewProgress(2, 0), control.reviewProgress)
+        assertTrue(seen.isEmpty())
+    }
+
     @Test fun switchingProviderOnlyTransfersVisibleConversation() = runBlocking {
         var transcript = emptyList<EtaMessage>()
         val fakeCodex = EtaProvider { _, messages, _, _ ->

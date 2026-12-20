@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Dva pomocníci</string>
+    <string name="eta_peers_detail">Dva další požadavky na %1$s použijí aktuální zprávu s přílohami a spotřebují tokeny. Jeden pomocník analyzuje úkol a druhý ověří řešení. Nástroje může použít jen hlavní agent.</string>
+    <string name="eta_peers_prompt">Zadejte novou úlohu v chatu API, dokončete čekající úlohy a vypněte použití minulých obrázků.</string>
+    <string name="eta_peers_failed">Bez odpovědi · %1$d</string>
+</resources>

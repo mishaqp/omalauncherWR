@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">دو دستیار</string>
+    <string name="eta_peers_detail">دو درخواست دیگر به %1$s با پیام فعلی و پیوست‌ها ارسال می‌شود و توکن مصرف می‌کند. یکی مسئله را بررسی می‌کند و دیگری راه‌حل را می‌سنجد. فقط عامل اصلی از ابزارها استفاده می‌کند.</string>
+    <string name="eta_peers_prompt">در گفتگوی API یک کار تازه بنویسید، کارهای معلق را تمام و استفاده دوباره از تصاویر قبلی را غیرفعال کنید.</string>
+    <string name="eta_peers_failed">بدون پاسخ · %1$d</string>
+</resources>

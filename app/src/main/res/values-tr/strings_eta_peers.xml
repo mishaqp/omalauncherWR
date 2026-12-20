@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">İki yardımcı</string>
+    <string name="eta_peers_detail">%1$s için iki ek istek mevcut iletiyi ve ekleri kullanıp jeton harcar. Yardımcılardan biri görevi inceler, diğeri çözümü denetler. Yalnızca ana aracı araç kullanabilir.</string>
+    <string name="eta_peers_prompt">API sohbetinde yeni bir görev yazın, bekleyen işleri bitirin ve eski görüntülerin yeniden kullanımını kapatın.</string>
+    <string name="eta_peers_failed">Yanıt yok · %1$d</string>
+</resources>

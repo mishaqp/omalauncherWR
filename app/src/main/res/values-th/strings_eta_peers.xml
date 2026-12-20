@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">ผู้ช่วยสองคน</string>
+    <string name="eta_peers_detail">ส่งคำขอเพิ่มสองครั้งถึง %1$s โดยใช้ข้อความปัจจุบันและไฟล์แนบ ซึ่งจะใช้โทเค็น คนหนึ่งวิเคราะห์งาน อีกคนตรวจวิธีแก้ไข เฉพาะเอเจนต์หลักเท่านั้นที่ใช้เครื่องมือได้</string>
+    <string name="eta_peers_prompt">ป้อนงานใหม่ในแชต API ทำงานที่ค้างไว้ให้เสร็จและปิดการใช้ภาพก่อนหน้าซ้ำ</string>
+    <string name="eta_peers_failed">ไม่ตอบกลับ · %1$d</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">도우미 두 명</string>
+    <string name="eta_peers_detail">현재 메시지와 첨부 파일로 %1$s에 두 번 더 요청하여 토큰을 사용합니다. 한 명은 과제를 분석하고 다른 한 명은 해결책을 검토합니다. 기본 에이전트만 도구를 쓸 수 있습니다.</string>
+    <string name="eta_peers_prompt">API 채팅에 새 과제를 입력하고 보류 중인 작업을 마친 후 이전 이미지 재사용을 끄세요.</string>
+    <string name="eta_peers_failed">응답 없음 · %1$d</string>
+</resources>

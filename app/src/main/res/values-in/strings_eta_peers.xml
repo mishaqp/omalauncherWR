@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Dua asisten</string>
+    <string name="eta_peers_detail">Dua permintaan tambahan ke %1$s akan memakai pesan ini beserta lampiran dan menggunakan token. Satu asisten menganalisis tugas, satu lagi memeriksa solusi. Hanya agen utama yang bisa menggunakan alat.</string>
+    <string name="eta_peers_prompt">Masukkan tugas baru di obrolan API, selesaikan tugas tertunda, dan matikan penggunaan ulang gambar sebelumnya.</string>
+    <string name="eta_peers_failed">Tanpa balasan · %1$d</string>
+</resources>

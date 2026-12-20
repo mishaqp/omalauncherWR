@@ -33,6 +33,7 @@ internal class EtaApiControl(
 ) {
     var phase by mutableStateOf(EtaControlPhase.Active)
         private set
+    var reviewProgress by mutableStateOf<EtaReviewProgress?>(null)
     private var provider: Job? = null
     private var gate: CompletableDeferred<Unit>? = null
     private var inTool = false
@@ -141,7 +142,7 @@ internal class EtaApiControl(
         }
     }
 
-    private suspend fun verifyRecipient() {
+    suspend fun verifyRecipient() {
         if (!recipientCurrent()) throw CancellationException("Recipient changed")
     }
 
