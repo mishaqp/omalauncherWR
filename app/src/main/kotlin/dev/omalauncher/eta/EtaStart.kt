@@ -212,40 +212,41 @@ private fun EtaStartLinks(model: EtaChatModel, expand: (() -> Unit)?, select: ((
     }
     val records = EtaTasks.records
     val chats = model.conversations
-    val recent = remember(model, owner, records, chats) {
+    val recent = remember(model, model.sessionId, owner, records, chats) {
         etaStartRecent(records, EtaTasks.owner(model), model.sessionId, chats.mapTo(mutableSetOf()) { it.id })
     }
-    if (favorites.isNotEmpty()) {
+    if (recent != null) {
+        val title = chats.firstOrNull { it.id == recent.sessionId }?.title ?: return
+        Row(Modifier.fillMaxWidth().clip(EtaShapes.row).background(etaUi.surface).testTag("eta_start_recent").clickable(role = Role.Button) {
+            if (EtaTasks.owner(model) == recent.owner && model.conversations.any { it.id == recent.sessionId }) {
+                if (select != null) select(recent.sessionId) else EtaTasks.show(context, recent)
+            }
+        }.heightIn(min = 52.dp).padding(horizontal = 13.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            EtaMark(EtaIcon.Clock, etaUi.secondary, Modifier.size(17.dp))
+            Column(Modifier.weight(1f)) {
+                EtaText(stringResource(R.string.eta_control_resume), size = 11, color = etaUi.secondary)
+                EtaText(etaConversationTitle(title, model::captureDisplayName), size = 14, maxLines = 1)
+            }
+            EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(16.dp))
+        }
+    }
+    if (favorites.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = if (favorites.size == 1 || maxWidth < 270.dp) maxWidth else (maxWidth - 6.dp) / 2
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((id, title) in favorites) {
-                Row(Modifier.widthIn(max = 202.dp).clip(CircleShape).background(etaUi.surface)
+                Row(Modifier.width(width).clip(CircleShape).background(etaUi.surface)
                     .clickable(role = Role.Button) {
                         if (owner == etaPersonalOwner(model) && revision == EtaPersonalSelection.version) {
                             EtaPersonalSelection.showScenario(model, id)
                             expand?.invoke()
                         }
-                    }.heightIn(min = 42.dp).padding(horizontal = 13.dp, vertical = 7.dp),
+                    }.heightIn(min = 46.dp).padding(horizontal = 13.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     EtaMark(EtaIcon.Star, etaUi.secondary, Modifier.size(14.dp))
                     EtaText(title, size = 13, maxLines = 1)
                 }
             }
-        }
-    }
-    if (recent != null) {
-        val title = chats.firstOrNull { it.id == recent.sessionId }?.title ?: return
-        Row(Modifier.fillMaxWidth().clip(EtaShapes.row).testTag("eta_start_recent").clickable(role = Role.Button) {
-            if (EtaTasks.owner(model) == recent.owner && model.conversations.any { it.id == recent.sessionId }) {
-                if (select != null) select(recent.sessionId) else EtaTasks.show(context, recent)
-            }
-        }.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EtaMark(EtaIcon.Clock, etaUi.secondary, Modifier.size(17.dp))
-            Column(Modifier.weight(1f)) {
-                EtaText(stringResource(R.string.eta_control_resume), size = 11, color = etaUi.secondary)
-                EtaText(title, size = 13, maxLines = 1)
-            }
-            EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(16.dp))
         }
     }
 }
@@ -343,11 +344,12 @@ internal fun EtaEmptyChat(
         val roomy = available >= 252.dp && width >= 224.dp
         val showActions = idle && available >= 90.dp && width >= 164.dp && width.value / scale >= 124f
         if (available > 32.dp) {
-            val scroll = if (constraints.hasBoundedHeight) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier
+            val scroll = if (constraints.hasBoundedHeight) Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = header) else Modifier
             Column(Modifier.padding(top = inset).then(scroll)
                 .padding(horizontal = if (maxWidth >= 386.dp) 16.dp else 8.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                if (!showActions) EtaEmblem(Modifier.size(if (roomy) 46.dp else 26.dp))
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if (header && showActions) Arrangement.Bottom else Arrangement.Center) {
+                if (idle && !showActions) EtaEmblem(Modifier.size(if (roomy) 46.dp else 26.dp))
                 if (showActions) {
                     EtaQuickActions(model, target, onWorkspace, expand, select, roomy && available >= 320.dp)
                 }

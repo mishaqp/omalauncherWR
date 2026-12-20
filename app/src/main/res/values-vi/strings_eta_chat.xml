@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Có màu</string>
     <string name="eta_chat_accent_mono">Đơn sắc</string>
     <string name="eta_chat_access_short">Truy cập</string>
-    <string name="eta_chat_access_full">Toàn quyền</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Thêm</string>
     <string name="eta_chat_view_image">Mở %1$s</string>

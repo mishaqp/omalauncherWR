@@ -61,18 +61,22 @@ internal fun EtaModelChip(
     val action = stringResource(R.string.eta_chat_select_model)
     val selectable = enabled && model.canChooseOptions
     var menu by remember(model, cli, selectable) { mutableStateOf(false) }
-    Box(Modifier.heightIn(min = 46.dp).clip(CircleShape).testTag("eta_chat_model")
+    var reasoning by remember(model, profile?.conversationKey, cli, selectable) { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.heightIn(min = 46.dp).clip(CircleShape).testTag("eta_chat_model")
         .semantics { heading(); contentDescription = action; stateDescription = description }
         .clickable(enabled = selectable, role = Role.Button) {
             if (cli != null || profiles.isEmpty()) onModels() else menu = true
         }, contentAlignment = Alignment.Center) {
+        val showProvider = maxWidth.value >= 146f * LocalDensity.current.fontScale
         Row(Modifier.alpha(if (menu) 0f else 1f).heightIn(min = 34.dp).clip(CircleShape).background(colors.raised)
             .border(.5.dp, colors.outline.copy(alpha = .7f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (cli != null) EtaConsoleMark(cli, 15.dp)
-            else if (profile != null) EtaProviderMark(profile.provider, 15.dp)
-            else EtaMark(EtaIcon.Chat, colors.text, Modifier.size(14.dp))
-            EtaText(label, Modifier.weight(1f, fill = false), size = 13, maxLines = 1)
+            if (showProvider) {
+                if (cli != null) EtaConsoleMark(cli, 15.dp)
+                else if (profile != null) EtaProviderMark(profile.provider, 15.dp)
+                else EtaMark(EtaIcon.Chat, colors.text, Modifier.size(14.dp))
+            }
+            EtaText(label, Modifier.weight(1f, fill = false), size = 13, strong = true, maxLines = 1)
             EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(11.dp))
         }
         if (menu) {
@@ -98,6 +102,14 @@ internal fun EtaModelChip(
                             }
                         }
                     }
+                    if (profile?.provider == EtaProviderId.CODEX) {
+                        EtaActionRow(stringResource(R.string.eta_reasoning_title), EtaIcon.Settings,
+                            detail = stringResource(profile.effectiveReasoning.label()),
+                            modifier = Modifier.testTag("eta_model_reasoning")) {
+                            menu = false
+                            reasoning = true
+                        }
+                    }
                     EtaChatMoreRow(R.string.eta_chat_drawer_agents, EtaIcon.Settings, tag = "eta_model_all") {
                         menu = false
                         onAgents()
@@ -106,6 +118,7 @@ internal fun EtaModelChip(
             }
         }
     }
+    if (reasoning && profile?.provider == EtaProviderId.CODEX) EtaReasoningPicker(model, profile) { reasoning = false }
 }
 
 @Composable
@@ -126,7 +139,8 @@ internal fun EtaModeChip(model: EtaChatModel, modifier: Modifier, onOptions: () 
     })
     var access by remember(model, profile?.conversationKey) { mutableStateOf(false) }
     var reasoning by remember(model) { mutableStateOf(false) }
-    Box(modifier, contentAlignment = Alignment.CenterStart) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val showIcon = maxWidth.value >= 94f * LocalDensity.current.fontScale
         Box(Modifier.heightIn(min = 44.dp).clip(CircleShape).testTag("eta_mode")
             .clickable(enabled = model.canChooseOptions, role = Role.Button, onClickLabel = action) {
                 when {
@@ -135,15 +149,16 @@ internal fun EtaModeChip(model: EtaChatModel, modifier: Modifier, onOptions: () 
                     else -> access = true
                 }
             }, contentAlignment = Alignment.Center) {
-            Row(Modifier.heightIn(min = 26.dp).clip(CircleShape).background(colors.accentSoft)
+            Row(Modifier.heightIn(min = 32.dp).clip(CircleShape).background(colors.raised)
                 .border(.5.dp, colors.outline, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                EtaMark(when {
+                if (showIcon) EtaMark(when {
                     cli != null -> EtaIcon.Terminal
                     showEffort -> EtaIcon.Settings
                     else -> EtaIcon.Shield
                 }, colors.secondary, Modifier.size(13.dp))
                 EtaText(label, Modifier.weight(1f, fill = false), color = colors.text, size = 12, maxLines = 1)
+                EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(10.dp))
             }
         }
     }

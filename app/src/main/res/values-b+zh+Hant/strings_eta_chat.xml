@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">彩色</string>
     <string name="eta_chat_accent_mono">單色</string>
     <string name="eta_chat_access_short">權限</string>
-    <string name="eta_chat_access_full">完整存取權</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">更多</string>
     <string name="eta_chat_view_image">開啟 %1$s</string>

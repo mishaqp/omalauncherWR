@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">컬러</string>
     <string name="eta_chat_accent_mono">흑백</string>
     <string name="eta_chat_access_short">액세스</string>
-    <string name="eta_chat_access_full">전체 액세스</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">더보기</string>
     <string name="eta_chat_view_image">%1$s 열기</string>

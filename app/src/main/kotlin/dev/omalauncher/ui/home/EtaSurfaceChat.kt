@@ -223,12 +223,9 @@ private fun EtaPanelMessages(
                 EtaText(current, Modifier.fillMaxWidth().clickable(enabled = active, onClick = expand).padding(8.dp),
                     size = if (roomy) 15 else 13, maxLines = 8)
             }
-            val label = model.apiControl?.phase?.label()
-            if (label != null || current.isBlank() && model.cards.isEmpty()) {
-                EtaText(stringResource(label ?: R.string.eta_chat_running), Modifier.padding(8.dp), size = 13, color = etaUi.secondary)
-            }
-            if (label == null) EtaPanelProgress(model, active, expand)
-            if (active && roomy) EtaTurnControls(model, messages.lastOrNull { it.role == "user" && !it.liveClarification }?.turnPlan)
+            val plan = etaProgressPlan(messages)
+            EtaPanelProgress(model, plan, active, expand)
+            if (active && roomy) EtaTurnControls(model, plan)
         }
         items(indices.size) { index -> EtaPanelMessage(messages[indices[index]], roomy, active, expand) }
     }

@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">ملون</string>
     <string name="eta_chat_accent_mono">أحادي اللون</string>
     <string name="eta_chat_access_short">الوصول</string>
-    <string name="eta_chat_access_full">وصول كامل</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">المزيد</string>
     <string name="eta_chat_view_image">افتح %1$s</string>

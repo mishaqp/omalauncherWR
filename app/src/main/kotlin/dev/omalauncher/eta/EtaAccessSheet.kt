@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,15 +91,13 @@ private fun EtaUiColors.accessColor(mode: EtaAccessMode): Color = when {
 }
 
 @Composable
-internal fun EtaArchAccessControl(model: EtaChatModel, showLabel: Boolean) {
-    if (model.consoleAgent == null) return
-    var open by remember(model.sessionId, model.consoleAgent) { mutableStateOf(false) }
-    EtaAccessButton(model, showLabel) { open = true }
-    if (open) EtaArchAccessSheet(model) { open = false }
-}
-
-@Composable
-internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: () -> Unit) {
+internal fun EtaAccessButton(
+    model: EtaChatModel,
+    showLabel: Boolean,
+    compactLabel: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val colors = etaUi
     val mode = model.accessMode
     val title = stringResource(R.string.eta_access_title, model.accessAgentLabel)
@@ -108,7 +107,7 @@ internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: (
     val shape = RoundedCornerShape(20.dp)
     val ink = colors.accessColor(mode)
     Box(
-        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).clip(shape)
+        modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).clip(shape).testTag("eta_chat_access")
             .semantics { contentDescription = title; stateDescription = state }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -117,15 +116,18 @@ internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: (
             Modifier.widthIn(max = 200.dp).heightIn(min = 32.dp)
                 .background(if (mode.full) ink.copy(alpha = .09f) else colors.raised, shape)
                 .border(1.dp, if (mode.full) ink.copy(alpha = .55f) else colors.outline.copy(alpha = .37f), shape)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = if (compactLabel) 5.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (model.checkingAccess) EtaMark(EtaIcon.Clock, colors.secondary, Modifier.size(19.dp)) else EtaAccessMark(mode)
+            if (model.checkingAccess) EtaMark(EtaIcon.Clock, colors.secondary, Modifier.size(19.dp))
+            else if (!compactLabel) EtaAccessMark(mode)
             if (showLabel) {
                 val label = when (mode) {
                     EtaAccessMode.Default -> R.string.eta_chat_access_short
-                    EtaAccessMode.Arch -> R.string.eta_chat_access_full
-                    else -> mode.label
+                    EtaAccessMode.Auto -> R.string.eta_reasoning_auto
+                    EtaAccessMode.ReadOnly -> R.string.eta_chrome_read
+                    EtaAccessMode.Arch -> R.string.eta_workspace_arch
+                    EtaAccessMode.Android -> R.string.eta_chrome_root
                 }
                 EtaText(stringResource(label), Modifier.weight(1f, fill = false), color = ink, size = 12, maxLines = 1)
                 EtaMark(EtaIcon.Chevron, ink, Modifier.size(10.dp))
@@ -135,7 +137,7 @@ internal fun EtaAccessButton(model: EtaChatModel, showLabel: Boolean, onClick: (
 }
 
 @Composable
-internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
+internal fun EtaArchAccessSheet(model: EtaChatModel, returnToOptions: (() -> Unit)? = null, onClose: () -> Unit) {
     val agent = model.consoleAgent ?: return
     val current = model.accessMode
     val canChoose = model.canPrepareAccess
@@ -147,7 +149,7 @@ internal fun EtaArchAccessSheet(model: EtaChatModel, onClose: () -> Unit) {
         onBack = when {
             history -> ({ history = false })
             choice != null && !model.saving -> model::discardAccessSelection
-            else -> null
+            else -> returnToOptions
         },
     ) {
         if (model.running || model.checkingAccess || (canChoose && current != EtaAccessMode.Default && choice == null)) {

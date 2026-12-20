@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Renkli</string>
     <string name="eta_chat_accent_mono">Tek renk</string>
     <string name="eta_chat_access_short">Erişim</string>
-    <string name="eta_chat_access_full">Tam erişim</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Daha fazla</string>
     <string name="eta_chat_view_image">%1$s dosyasını aç</string>

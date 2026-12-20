@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Colorido</string>
     <string name="eta_chat_accent_mono">Monocromático</string>
     <string name="eta_chat_access_short">Acesso</string>
-    <string name="eta_chat_access_full">Acesso total</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Mais</string>
     <string name="eta_chat_view_image">Abrir %1$s</string>

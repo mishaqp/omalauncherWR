@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Szín</string>
     <string name="eta_chat_accent_mono">Egyszínű</string>
     <string name="eta_chat_access_short">Hozzáférés</string>
-    <string name="eta_chat_access_full">Teljes hozzáférés</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Továbbiak</string>
     <string name="eta_chat_view_image">%1$s megnyitása</string>

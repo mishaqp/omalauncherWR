@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">カラー</string>
     <string name="eta_chat_accent_mono">モノクロ</string>
     <string name="eta_chat_access_short">アクセス</string>
-    <string name="eta_chat_access_full">フルアクセス</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">その他</string>
     <string name="eta_chat_view_image">%1$s を開く</string>

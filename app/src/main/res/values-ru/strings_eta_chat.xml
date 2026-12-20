@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Цветной</string>
     <string name="eta_chat_accent_mono">Монохром</string>
     <string name="eta_chat_access_short">Доступ</string>
-    <string name="eta_chat_access_full">Полный</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Ещё</string>
     <string name="eta_chat_view_image">Открыть %1$s</string>

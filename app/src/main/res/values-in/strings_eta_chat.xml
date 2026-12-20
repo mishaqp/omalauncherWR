@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Warna</string>
     <string name="eta_chat_accent_mono">Monokrom</string>
     <string name="eta_chat_access_short">Akses</string>
-    <string name="eta_chat_access_full">Akses penuh</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Lainnya</string>
     <string name="eta_chat_view_image">Buka %1$s</string>

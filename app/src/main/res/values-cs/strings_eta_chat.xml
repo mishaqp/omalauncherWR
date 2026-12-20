@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">Barva</string>
     <string name="eta_chat_accent_mono">Monochromatické</string>
     <string name="eta_chat_access_short">Přístup</string>
-    <string name="eta_chat_access_full">Plný přístup</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">Další</string>
     <string name="eta_chat_view_image">Otevřít %1$s</string>

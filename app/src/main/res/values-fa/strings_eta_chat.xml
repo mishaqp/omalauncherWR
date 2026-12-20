@@ -166,7 +166,6 @@
     <string name="eta_chat_accent_color">رنگی</string>
     <string name="eta_chat_accent_mono">تک‌رنگ</string>
     <string name="eta_chat_access_short">دسترسی</string>
-    <string name="eta_chat_access_full">دسترسی کامل</string>
     <string name="eta_chat_filter_api">API</string>
     <string name="eta_chat_more">بیشتر</string>
     <string name="eta_chat_view_image">باز کردن %1$s</string>
