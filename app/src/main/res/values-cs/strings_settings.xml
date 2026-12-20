@@ -154,4 +154,5 @@
     <string name="backup_eta_password">heslo si uschovejte. šifrují se jen data Eta a vybrané klíče widgetů. heslo nelze obnovit.</string>
     <string name="backup_eta_import">zadejte heslo zálohy. u shodných záznamů zachová Eta místní verzi.</string>
     <string name="backup_eta_busy">před importem dokončete nebo zastavte aktivní úlohy Eta.</string>
+    <string name="backup_eta_workshop_about">zašifruje koncepty projektů, verze, konverzace i obrázky včetně snímků obrazovky. obnoví je jako nepublikované koncepty. záloha plochy a widgetů obsahuje publikované kopie bez šifrování.</string>
 </resources>

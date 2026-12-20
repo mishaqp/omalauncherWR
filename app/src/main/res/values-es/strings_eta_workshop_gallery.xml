@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">Buscar proyectos</string>
+    <string name="eta_workshop_gallery_continue">Continuar</string>
+    <string name="eta_workshop_gallery_intro">Elige una plantilla o cuéntale tu idea a Eta.</string>
+    <string name="eta_workshop_gallery_reset">Restablecer filtros</string>
+    <string name="eta_workshop_gallery_all">Todos</string>
+</resources>

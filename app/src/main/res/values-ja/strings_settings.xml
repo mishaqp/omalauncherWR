@@ -155,4 +155,5 @@
     <string name="backup_eta_password">パスワードは保管してください。暗号化されるのは Eta と選択したウィジェットのキーだけです。パスワードは復元できません。</string>
     <string name="backup_eta_import">バックアップのパスワードを入力してください。重複した場合は端末上の Eta のデータを優先します。</string>
     <string name="backup_eta_busy">読み込む前に実行中の Eta タスクを完了または停止してください。</string>
+    <string name="backup_eta_workshop_about">プロジェクトの下書き、バージョン、会話、スクリーンショットを含む画像を暗号化します。未公開の下書きとして復元します。ホームとウィジェットのバックアップでは公開済みのコピーは暗号化されません。</string>
 </resources>

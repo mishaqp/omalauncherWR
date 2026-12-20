@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Tamanho da prévia</string>
+    <string name="eta_workshop_lab_live">Dados em tempo real</string>
+    <string name="eta_workshop_lab_test">Dados de teste</string>
+    <string name="eta_workshop_lab_hint">Experimente valores de exemplo na prévia. A versão instalada usa dados em tempo real.</string>
+    <string name="eta_workshop_lab_level">Nível da bateria</string>
+    <string name="eta_workshop_lab_temperature">Temperatura</string>
+    <string name="eta_workshop_lab_charging">Carregando</string>
+    <string name="eta_workshop_lab_time">Hora</string>
+    <string name="eta_workshop_lab_tilt">Inclinação</string>
+    <string name="eta_workshop_lab_playing">Reproduzindo</string>
+    <string name="eta_workshop_lab_position">Progresso da faixa</string>
+    <string name="eta_workshop_lab_android">Versão do Android</string>
+</resources>

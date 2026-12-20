@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Nhập hoặc dán mã OWL</string>
+    <string name="eta_workshop_editor_save">Lưu bản nháp</string>
+    <string name="eta_workshop_editor_note">Chỉ bản nháp trong xưởng sẽ thay đổi.</string>
+    <string name="eta_workshop_editor_version">Phiên bản %1$d</string>
+    <string name="eta_workshop_editor_history">Các phiên bản trước sẽ xuất hiện ở đây sau khi bạn lưu thay đổi.</string>
+    <string name="eta_workshop_editor_unchanged">Không có thay đổi</string>
+    <string name="eta_workshop_editor_limit">Giới hạn mã là %1$d KiB</string>
+</resources>

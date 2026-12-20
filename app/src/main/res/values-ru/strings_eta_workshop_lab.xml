@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Размер в превью</string>
+    <string name="eta_workshop_lab_live">Данные телефона</string>
+    <string name="eta_workshop_lab_test">Тестовые данные</string>
+    <string name="eta_workshop_lab_hint">Попробуйте разные значения в превью. Установленная версия использует данные телефона.</string>
+    <string name="eta_workshop_lab_level">Заряд батареи</string>
+    <string name="eta_workshop_lab_temperature">Температура</string>
+    <string name="eta_workshop_lab_charging">Идёт зарядка</string>
+    <string name="eta_workshop_lab_time">Время</string>
+    <string name="eta_workshop_lab_tilt">Наклон</string>
+    <string name="eta_workshop_lab_playing">Воспроизведение</string>
+    <string name="eta_workshop_lab_position">Прогресс трека</string>
+    <string name="eta_workshop_lab_android">Версия Android</string>
+</resources>

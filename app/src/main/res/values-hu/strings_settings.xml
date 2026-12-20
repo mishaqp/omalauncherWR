@@ -152,4 +152,5 @@
     <string name="backup_eta_password">őrizd meg a jelszót. csak az Eta adatai és a kiválasztott widgetkulcsok titkosítottak. a jelszó nem állítható vissza.</string>
     <string name="backup_eta_import">add meg a mentés jelszavát. egyezéskor az Eta megtartja a helyi változatot.</string>
     <string name="backup_eta_busy">importálás előtt fejezd be vagy állítsd le az aktív Eta-feladatokat.</string>
+    <string name="backup_eta_workshop_about">titkosítja a projektvázlatokat, verziókat, beszélgetéseket és képeket, a képernyőképeket is. a projekteket közzététel nélkül, vázlatként állítja vissza. a kezdőképernyő és a widgetek mentése titkosítás nélkül tartalmazza a közzétett példányokat.</string>
 </resources>

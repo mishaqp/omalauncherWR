@@ -156,4 +156,5 @@
     <string name="backup_eta_password">parolayı sakla. yalnızca Eta ve seçilen widget anahtarları şifrelenir. parola kurtarılamaz.</string>
     <string name="backup_eta_import">yedek parolasını gir. eşleşen kayıtlarda Eta yerel sürümü korur.</string>
     <string name="backup_eta_busy">içe aktarmadan önce etkin Eta görevlerini bitir veya durdur.</string>
+    <string name="backup_eta_workshop_about">proje taslaklarını, sürümleri, konuşmaları ve ekran görüntüleri dâhil resimleri şifreler. projeleri yayımlanmamış taslak olarak geri yükler. ana ekran ve widget yedeği yayımlanmış kopyaları şifrelemeden içerir.</string>
 </resources>

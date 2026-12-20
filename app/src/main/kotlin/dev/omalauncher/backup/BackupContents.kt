@@ -11,6 +11,7 @@ enum class BackupPart(
     Keys("keys"),
     Eta("eta"),
     EtaKeys("eta-keys"),
+    EtaWorkshop("eta-workshop"),
     Style("style", listOf("style", "themes", "backgrounds")),
     Settings("settings", singleFiles = listOf("voice/settings.json")),
     LinuxApps("linux-apps", singleFiles = listOf(LinuxAppList.FILE)),

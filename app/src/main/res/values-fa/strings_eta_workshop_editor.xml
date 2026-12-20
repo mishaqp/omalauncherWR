@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">کد OWL را بنویسید یا جای‌گذاری کنید</string>
+    <string name="eta_workshop_editor_save">ذخیرهٔ پیش‌نویس</string>
+    <string name="eta_workshop_editor_note">فقط پیش‌نویس کارگاه تغییر می‌کند.</string>
+    <string name="eta_workshop_editor_version">نسخهٔ %1$d</string>
+    <string name="eta_workshop_editor_history">پس از ذخیرهٔ تغییر، نسخه‌های قبلی اینجا نمایش داده می‌شوند.</string>
+    <string name="eta_workshop_editor_unchanged">بدون تغییر</string>
+    <string name="eta_workshop_editor_limit">حداکثر حجم کد %1$d KiB است</string>
+</resources>

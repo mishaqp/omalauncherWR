@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">Projelerde ara</string>
+    <string name="eta_workshop_gallery_continue">Devam et</string>
+    <string name="eta_workshop_gallery_intro">Bir şablon seç veya fikrini Eta’ya anlat.</string>
+    <string name="eta_workshop_gallery_reset">Filtreleri sıfırla</string>
+    <string name="eta_workshop_gallery_all">Tümü</string>
+</resources>

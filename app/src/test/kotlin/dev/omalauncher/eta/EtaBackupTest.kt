@@ -11,6 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.UUID
 
 class EtaBackupTest {
@@ -21,6 +22,23 @@ class EtaBackupTest {
     private val empty = EtaProfiles(null, emptyList())
     private val source = EtaProfiles(profile.profileKey, listOf(profile, profile.copy(model = "other")))
     private val password = "моя копия 69"
+
+    @Test fun readsAnEncryptedExportFromWr72BeforeWorkshopBackups() {
+        val archive = tmp.newFile()
+        archive.writeBytes(Base64.getMimeDecoder().decode("""
+            ANB7ImRhdGEiOnsic2FsdCI6IlhZSVZHbHdBMTBVTXhId3pVT0IzdHc9PSIsImRhdGEiOiJWRFpO
+            TUFKaWVsdU5ib1VzT2ZRSVYxMHJOVEhockc1UWdJZkw1Q3YxTTcxMjdoeFhuaUxVYjd6RmF4THdP
+            YlhYWWlsVXRnMkIyYUFtdXZGdTNLbDRwa1FqWS95bU02eDBlYlprK3NJPSIsIml2IjoiSUJjQ1V3
+            NE5PVkJQWTdVeCIsIml0ZXJhdGlvbnMiOjYwMDAwMH0sInYiOjF9AAAALjFgdNy/lhQbMrSvR5XD
+            IDYvu0oS+YUCJVih6p0774p46HyGntfYiKf4KW5ZVWgAAAAQ+kAdTZKKsbanY5511TrnMQ==
+        """))
+        val records = mutableListOf<String>()
+        EtaBackupStream.read(archive, "legacy backup test", keys = false) { path, _, data ->
+            records += path
+            assertEquals(empty, empty.restoreModels(data, false))
+        }
+        assertEquals(listOf("models"), records)
+    }
 
     @Test fun noKeyPreservesModelsWithoutGrantingAnUnrelatedAccountAccess() {
         val raw = source.portableModels(false)

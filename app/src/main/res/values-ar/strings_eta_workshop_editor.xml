@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">اكتب رمز OWL أو الصقه</string>
+    <string name="eta_workshop_editor_save">حفظ المسودة</string>
+    <string name="eta_workshop_editor_note">ستتغير مسودة ورشة العمل فقط.</string>
+    <string name="eta_workshop_editor_version">الإصدار %1$d</string>
+    <string name="eta_workshop_editor_history">ستظهر الإصدارات السابقة بعد حفظ تعديل.</string>
+    <string name="eta_workshop_editor_unchanged">لا تغييرات</string>
+    <string name="eta_workshop_editor_limit">الحد الأقصى لحجم الرمز %1$d KiB</string>
+</resources>

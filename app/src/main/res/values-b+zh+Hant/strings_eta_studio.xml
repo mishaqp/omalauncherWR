@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">小工具</string>
+    <string name="eta_studio_preview">預覽</string>
+    <string name="eta_studio_code">程式碼</string>
+    <string name="eta_studio_versions">版本</string>
+    <string name="eta_studio_blank">從頭開始</string>
+    <string name="eta_studio_example">離線開啟範例</string>
+    <string name="eta_studio_remix">建立副本</string>
+    <string name="eta_studio_old">顯示上次可用的草稿</string>
+    <string name="eta_studio_place">加入頁面</string>
+    <string name="eta_studio_placed">已加入桌面</string>
+    <string name="eta_studio_warning">變更是暫時的。縮圖保存在裝置上。</string>
+    <string name="eta_studio_tile">更新小工具</string>
+    <string name="eta_studio_grid">開啟 OML 主畫面以載入網格。</string>
+    <string name="eta_studio_copy_note">只複製程式碼和圖片，不複製對話和已儲存的值。</string>
+    <string name="eta_studio_conflict">建立副本以保留已安裝的版本。</string>
+</resources>

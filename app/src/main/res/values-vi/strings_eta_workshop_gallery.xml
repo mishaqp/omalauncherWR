@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">Tìm dự án</string>
+    <string name="eta_workshop_gallery_continue">Tiếp tục</string>
+    <string name="eta_workshop_gallery_intro">Chọn một mẫu hoặc mô tả ý tưởng của bạn cho Eta.</string>
+    <string name="eta_workshop_gallery_reset">Đặt lại bộ lọc</string>
+    <string name="eta_workshop_gallery_all">Tất cả</string>
+</resources>

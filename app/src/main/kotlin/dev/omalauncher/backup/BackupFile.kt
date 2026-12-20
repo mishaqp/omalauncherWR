@@ -57,6 +57,7 @@ object BackupFile {
     ) {
         require((BackupPart.Eta in info.parts) == (lockedEta != null))
         require(BackupPart.EtaKeys !in info.parts || lockedEta != null)
+        require(BackupPart.EtaWorkshop !in info.parts || lockedEta != null)
         require((BackupPart.Keys in info.parts) == (lockedKeys != null))
         require((BackupPart.LinuxApps in info.parts) == (linuxApps != null))
         TarArchiveOutputStream(GZIPOutputStream(out, 1 shl 16), "UTF-8").use { tar ->
@@ -157,6 +158,7 @@ object BackupFile {
             }
             if ((BackupPart.Eta in info.parts) != File(target, ETA).isFile) throw NotABackup()
             if (BackupPart.EtaKeys in info.parts && BackupPart.Eta !in info.parts) throw NotABackup()
+            if (BackupPart.EtaWorkshop in info.parts && BackupPart.Eta !in info.parts) throw NotABackup()
             if (!hasPrefs || (BackupPart.Keys in info.parts) != File(target, KEYS).isFile) throw NotABackup()
             while (gzip.read() >= 0) Unit
             info

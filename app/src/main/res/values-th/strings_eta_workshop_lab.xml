@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">ขนาดตัวอย่าง</string>
+    <string name="eta_workshop_lab_live">ข้อมูลจริง</string>
+    <string name="eta_workshop_lab_test">ข้อมูลทดสอบ</string>
+    <string name="eta_workshop_lab_hint">ลองใช้ค่าตัวอย่างในหน้าตัวอย่าง เวอร์ชันที่ติดตั้งจะใช้ข้อมูลจริง</string>
+    <string name="eta_workshop_lab_level">ระดับแบตเตอรี่</string>
+    <string name="eta_workshop_lab_temperature">อุณหภูมิ</string>
+    <string name="eta_workshop_lab_charging">กำลังชาร์จ</string>
+    <string name="eta_workshop_lab_time">เวลา</string>
+    <string name="eta_workshop_lab_tilt">การเอียง</string>
+    <string name="eta_workshop_lab_playing">กำลังเล่น</string>
+    <string name="eta_workshop_lab_position">ความคืบหน้าของเพลง</string>
+    <string name="eta_workshop_lab_android">เวอร์ชัน Android</string>
+</resources>

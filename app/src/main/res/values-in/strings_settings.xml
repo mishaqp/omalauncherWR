@@ -155,4 +155,5 @@
     <string name="backup_eta_password">simpan sandi. hanya data Eta dan kunci widget terpilih yang dienkripsi. sandi tidak dapat dipulihkan.</string>
     <string name="backup_eta_import">masukkan sandi cadangan. untuk entri yang sama, Eta mempertahankan versi lokal.</string>
     <string name="backup_eta_busy">selesaikan atau hentikan tugas Eta yang aktif sebelum impor.</string>
+    <string name="backup_eta_workshop_about">enkripsi draf proyek, versi, percakapan dan gambar, termasuk tangkapan layar. pulihkan sebagai draf yang belum diterbitkan. cadangan layar utama dan widget berisi salinan yang sudah diterbitkan tanpa enkripsi.</string>
 </resources>

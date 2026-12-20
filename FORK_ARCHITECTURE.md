@@ -33,6 +33,29 @@ for the compositor, widgets, startup and Linux runtime.
   from normal logs. Test expiry, process restart, frame sampling, deletion
   and ZIP selection with regular logging both on and off.
 
+## WR.73 · OWL Workshop
+
+- Keep creation, local editing and model-assisted revisions behind
+  `EtaWorkshopFiles.check`. The app and game projects use OWL apps. A widget
+  project needs the widget declaration and a safe home layout. Every path
+  uses the bundled OWL compiler and the existing capability checks.
+- `EtaWorkshopSession` owns the work across UI tabs. Workshop models get
+  no execution tools. Recheck the selected profile on follow-ups and preserve
+  the dialogue boundary when changing accounts or trimming the timeline.
+  The user publishes the reviewed source hash. Keep the
+  second check of the target and persisted declarations at the write boundary.
+- Only a preview instance gets `WidgetInstance.Preview`. Verify that leaving
+  the lab releases subscriptions and that test values never reach a published
+  instance. Gallery thumbnails are disposable encrypted cache entries.
+- `EtaWorkshopPlacement` uses the normal OML layout, page identities and
+  staged widget loading. Test full and face pages, manual user resizing,
+  concurrent layout changes and rollback after a failed placement.
+- `EtaBackupWorkshop` transfers sanitized projects and validated linked
+  pictures inside the existing authenticated Eta stream. Re-encrypt media
+  on the receiving device. Keep live grants, model bindings, publication
+  rights and pending operations out of the restore. Check old archives,
+  duplicate IDs, missing assets and combined Home and Eta restores.
+
 ## WR.72.2 · Eta integrations
 
 - Keep the set of schemas in `EtaToolCatalog` local to a run. Recheck

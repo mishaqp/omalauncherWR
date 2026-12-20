@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">小部件</string>
+    <string name="eta_studio_preview">预览</string>
+    <string name="eta_studio_code">代码</string>
+    <string name="eta_studio_versions">版本</string>
+    <string name="eta_studio_blank">从头开始</string>
+    <string name="eta_studio_example">离线打开示例</string>
+    <string name="eta_studio_remix">创建副本</string>
+    <string name="eta_studio_old">显示上次可用的草稿</string>
+    <string name="eta_studio_place">添加到页面</string>
+    <string name="eta_studio_placed">已添加到桌面</string>
+    <string name="eta_studio_warning">更改是临时的。缩略图保存在设备上。</string>
+    <string name="eta_studio_tile">更新小部件</string>
+    <string name="eta_studio_grid">打开 OML 主屏幕加载网格。</string>
+    <string name="eta_studio_copy_note">只复制代码和图片，不复制对话和已保存的值。</string>
+    <string name="eta_studio_conflict">创建副本以保留已安装的版本。</string>
+</resources>

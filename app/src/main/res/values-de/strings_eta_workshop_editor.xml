@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">OWL-Code eingeben oder einfügen</string>
+    <string name="eta_workshop_editor_save">Entwurf speichern</string>
+    <string name="eta_workshop_editor_note">Nur der Entwurf in der Werkstatt ändert sich.</string>
+    <string name="eta_workshop_editor_version">Version %1$d</string>
+    <string name="eta_workshop_editor_history">Sobald du eine Änderung speicherst, erscheinen hier frühere Versionen.</string>
+    <string name="eta_workshop_editor_unchanged">Keine Änderungen</string>
+    <string name="eta_workshop_editor_limit">Maximal %1$d KiB Code</string>
+</resources>

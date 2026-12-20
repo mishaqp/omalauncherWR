@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">พิมพ์หรือวางโค้ด OWL</string>
+    <string name="eta_workshop_editor_save">บันทึกฉบับร่าง</string>
+    <string name="eta_workshop_editor_note">เฉพาะฉบับร่างในเวิร์กช็อปเท่านั้นที่จะเปลี่ยนแปลง</string>
+    <string name="eta_workshop_editor_version">เวอร์ชัน %1$d</string>
+    <string name="eta_workshop_editor_history">เวอร์ชันก่อนหน้าจะปรากฏที่นี่เมื่อบันทึกการเปลี่ยนแปลง</string>
+    <string name="eta_workshop_editor_unchanged">ไม่มีการเปลี่ยนแปลง</string>
+    <string name="eta_workshop_editor_limit">จำกัดโค้ดไม่เกิน %1$d KiB</string>
+</resources>

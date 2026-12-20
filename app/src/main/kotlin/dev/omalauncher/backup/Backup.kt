@@ -74,7 +74,7 @@ class Backup(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val prefs = AndroidPrefs(context)
     private val swap by lazy { BackupSwap(context.filesDir, prefs, etaDirectory(context)) }
-    private val eta by lazy { EtaBackup(etaDirectory(context)) }
+    private val eta by lazy { EtaBackup(etaDirectory(context), context.filesDir) }
 
     var job by mutableStateOf<BackupJob>(BackupJob.Idle)
         private set
@@ -86,6 +86,7 @@ class Backup(
             BackupPart.entries.associateWith { part ->
                 when (part) {
                     BackupPart.Eta -> eta.size()
+                    BackupPart.EtaWorkshop -> eta.workshopSize()
                     BackupPart.Keys -> widgetKeys().values.sumOf { it.size.toLong() }
                     BackupPart.LinuxApps -> linuxApps().let { if (it.isEmpty()) 0 else LinuxAppList.encode(it).length.toLong() }
                     else -> BackupFile.size(context.filesDir, part)
@@ -137,7 +138,7 @@ class Backup(
         val info = BackupInfo(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, System.currentTimeMillis(), parts)
         val temporary = if (BackupPart.Eta in parts) File.createTempFile("eta-", ".bin", context.cacheDir) else null
         try {
-            if (temporary != null) eta.export(temporary, checkNotNull(password), BackupPart.EtaKeys in parts)
+            if (temporary != null) eta.export(temporary, checkNotNull(password), BackupPart.EtaKeys in parts, BackupPart.EtaWorkshop in parts)
             val keys = if (BackupPart.Keys in parts) BackupKeys.lock(widgetKeys(), checkNotNull(password)) else null
             val out = context.contentResolver.openOutputStream(to, "wt") ?: throw FileNotFoundException("$to")
             val apps = if (BackupPart.LinuxApps in parts) linuxApps() else null
@@ -227,7 +228,8 @@ class Backup(
         if (BackupPart.Keys in ready.info.parts && password.isNotEmpty()) unlockKeys(password)
         if (ready.hasEta) {
             swap.prepareEta { destination ->
-                eta.prepare(File(swap.staging, BackupFile.ETA), password, BackupPart.EtaKeys in ready.info.parts, destination)
+                eta.prepare(File(swap.staging, BackupFile.ETA), password, BackupPart.EtaKeys in ready.info.parts,
+                    destination, BackupPart.EtaWorkshop in ready.info.parts)
             }
         }
     }

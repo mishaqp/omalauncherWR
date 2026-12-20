@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Velikost náhledu</string>
+    <string name="eta_workshop_lab_live">Živá data</string>
+    <string name="eta_workshop_lab_test">Testovací data</string>
+    <string name="eta_workshop_lab_hint">Vyzkoušejte si v náhledu různé hodnoty. Nainstalovaná verze používá živá data.</string>
+    <string name="eta_workshop_lab_level">Stav baterie</string>
+    <string name="eta_workshop_lab_temperature">Teplota</string>
+    <string name="eta_workshop_lab_charging">Nabíjení</string>
+    <string name="eta_workshop_lab_time">Čas</string>
+    <string name="eta_workshop_lab_tilt">Náklon</string>
+    <string name="eta_workshop_lab_playing">Přehrávání</string>
+    <string name="eta_workshop_lab_position">Průběh skladby</string>
+    <string name="eta_workshop_lab_android">Verze Androidu</string>
+</resources>

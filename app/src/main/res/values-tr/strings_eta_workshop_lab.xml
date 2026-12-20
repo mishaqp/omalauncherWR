@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Önizleme boyutu</string>
+    <string name="eta_workshop_lab_live">Canlı veriler</string>
+    <string name="eta_workshop_lab_test">Test verileri</string>
+    <string name="eta_workshop_lab_hint">Önizlemede örnek değerleri dene. Yüklü sürüm canlı verileri kullanır.</string>
+    <string name="eta_workshop_lab_level">Pil seviyesi</string>
+    <string name="eta_workshop_lab_temperature">Sıcaklık</string>
+    <string name="eta_workshop_lab_charging">Şarj oluyor</string>
+    <string name="eta_workshop_lab_time">Saat</string>
+    <string name="eta_workshop_lab_tilt">Eğim</string>
+    <string name="eta_workshop_lab_playing">Çalıyor</string>
+    <string name="eta_workshop_lab_position">Parça ilerlemesi</string>
+    <string name="eta_workshop_lab_android">Android sürümü</string>
+</resources>

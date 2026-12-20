@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Écris ou colle du code OWL</string>
+    <string name="eta_workshop_editor_save">Enregistrer le brouillon</string>
+    <string name="eta_workshop_editor_note">Seul le brouillon de l’atelier changera.</string>
+    <string name="eta_workshop_editor_version">Version %1$d</string>
+    <string name="eta_workshop_editor_history">Les versions précédentes apparaîtront ici après l’enregistrement d’une modification.</string>
+    <string name="eta_workshop_editor_unchanged">Aucune modification</string>
+    <string name="eta_workshop_editor_limit">Code limité à %1$d Kio</string>
+</resources>

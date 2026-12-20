@@ -170,4 +170,5 @@
     <string name="backup_eta_password">hãy lưu mật khẩu. chỉ dữ liệu Eta và khóa tiện ích đã chọn được mã hóa. mật khẩu không thể khôi phục.</string>
     <string name="backup_eta_import">nhập mật khẩu bản sao lưu. khi trùng mục, Eta giữ bản trên máy.</string>
     <string name="backup_eta_busy">hoàn tất hoặc dừng tác vụ Eta đang chạy trước khi nhập.</string>
+    <string name="backup_eta_workshop_about">mã hóa bản nháp dự án, các phiên bản, cuộc trò chuyện và hình ảnh, kể cả ảnh chụp màn hình. khôi phục dưới dạng bản nháp chưa xuất bản. bản sao lưu màn hình chính và tiện ích chứa các bản đã xuất bản không được mã hóa.</string>
 </resources>

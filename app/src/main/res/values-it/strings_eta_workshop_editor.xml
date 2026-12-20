@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Scrivi o incolla codice OWL</string>
+    <string name="eta_workshop_editor_save">Salva bozza</string>
+    <string name="eta_workshop_editor_note">Cambierà solo la bozza nel laboratorio.</string>
+    <string name="eta_workshop_editor_version">Versione %1$d</string>
+    <string name="eta_workshop_editor_history">Le versioni precedenti appariranno dopo il salvataggio di una modifica.</string>
+    <string name="eta_workshop_editor_unchanged">Nessuna modifica</string>
+    <string name="eta_workshop_editor_limit">Limite del codice di %1$d KiB</string>
+</resources>

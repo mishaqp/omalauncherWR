@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Önizleme</string>
+    <string name="eta_studio_code">Kod</string>
+    <string name="eta_studio_versions">Sürümler</string>
+    <string name="eta_studio_blank">Sıfırdan başla</string>
+    <string name="eta_studio_example">Çevrimdışı örnek aç</string>
+    <string name="eta_studio_remix">Kopya oluştur</string>
+    <string name="eta_studio_old">Çalışan son taslak</string>
+    <string name="eta_studio_place">Sayfaya ekle</string>
+    <string name="eta_studio_placed">Ana ekranda</string>
+    <string name="eta_studio_warning">Değişiklikler geçici. Küçük resim cihazda kalır.</string>
+    <string name="eta_studio_tile">Widget güncelle</string>
+    <string name="eta_studio_grid">Izgarayı yüklemek için OML ana ekranını aç.</string>
+    <string name="eta_studio_copy_note">Sohbet ve kayıtlı değerler olmadan kodu ve resimleri kopyala.</string>
+    <string name="eta_studio_conflict">Yüklü sürümü korumak için bir kopya oluştur.</string>
+</resources>

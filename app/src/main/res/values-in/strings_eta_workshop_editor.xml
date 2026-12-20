@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Ketik atau tempel kode OWL</string>
+    <string name="eta_workshop_editor_save">Simpan draf</string>
+    <string name="eta_workshop_editor_note">Hanya draf di lokakarya yang akan berubah.</string>
+    <string name="eta_workshop_editor_version">Versi %1$d</string>
+    <string name="eta_workshop_editor_history">Versi sebelumnya akan muncul setelah kamu menyimpan perubahan.</string>
+    <string name="eta_workshop_editor_unchanged">Tidak ada perubahan</string>
+    <string name="eta_workshop_editor_limit">Batas kode %1$d KiB</string>
+</resources>

@@ -12,8 +12,12 @@ private val noteFile = Regex("project-memory-[0-9a-f]{64}\\.bin")
 internal fun etaPortableNote(folder: String, name: String) =
     personalFolder.matches(folder) && (noteFile.matches(name) || folder.startsWith("personal-") && name == "commands.bin")
 
-internal class EtaBackup(private val directory: File) {
+internal class EtaBackup(private val directory: File, filesDir: File) {
     private val current = EtaChatStore(directory, null)
+    private val projects = EtaBackupWorkshop(filesDir, directory, current.privateFiles(ETA_WORKSHOP_MEDIA))
+
+    @WorkerThread
+    fun workshopSize(): Long = projects.size()
 
     private fun folders() = directory.listFiles().orEmpty().filter {
         it.name.matches(personalFolder) && it.isDirectory && !Files.isSymbolicLink(it.toPath())
@@ -31,8 +35,8 @@ internal class EtaBackup(private val directory: File) {
     }
 
     @WorkerThread
-    fun export(file: File, password: String, keys: Boolean) {
-        EtaBackupStream.write(file, password, keys) { emit ->
+    fun export(file: File, password: String, keys: Boolean, workshop: Boolean = false) {
+        EtaBackupStream.write(file, password, keys, workshop) { emit ->
             emit("models", 0L, current.profiles().portableModels(keys))
             for (scope in etaHistoryScopes(directory.list().orEmpty().toList(), emptyList())) {
                 current.conversationArchive(scope.historyName).exportChats({ File(directory, it).lastModified() }, emit)
@@ -44,16 +48,18 @@ internal class EtaBackup(private val directory: File) {
                     emit("${folder.name}/$name", 0L, bytes)
                 }
             }
+            if (workshop) projects.export(emit)
         }
     }
 
     @WorkerThread
-    fun prepare(file: File, password: String, keys: Boolean, destination: File) {
+    fun prepare(file: File, password: String, keys: Boolean, destination: File, workshop: Boolean = false) {
         require(destination.mkdirs())
         val staged = EtaChatStore(destination, null)
+        val restore = if (workshop) projects.Restore(destination, staged.privateFiles(ETA_WORKSHOP_MEDIA)) else null
         val archives = mutableMapOf<String, EtaConversationArchive.ImportChats>()
         var models = false
-        EtaBackupStream.read(file, password, keys) { path, time, data ->
+        EtaBackupStream.read(file, password, keys, workshop) { path, time, data ->
             val scope = path.substringBefore('/')
             val name = path.substringAfter('/', "")
             when {
@@ -63,6 +69,7 @@ internal class EtaBackup(private val directory: File) {
                     if (merged != profiles) staged.saveProfiles(merged)
                     models = true
                 }
+                scope == ETA_WORKSHOP_DIR && restore != null -> restore.add(name, time, data)
                 etaHistoryNameValid(scope) -> {
                     val chats = archives.getOrPut(scope) { current.conversationArchive(scope, staged).ImportChats() }
                     val body = chats.add(name, data)
@@ -83,6 +90,7 @@ internal class EtaBackup(private val directory: File) {
             }
         }
         require(models)
+        restore?.finish()
         archives.values.forEach { it.finish() }
     }
 }

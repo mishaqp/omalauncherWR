@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Előnézet mérete</string>
+    <string name="eta_workshop_lab_live">Élő adatok</string>
+    <string name="eta_workshop_lab_test">Tesztadatok</string>
+    <string name="eta_workshop_lab_hint">Próbáld ki a mintaértékeket az előnézetben. A telepített verzió élő adatokat használ.</string>
+    <string name="eta_workshop_lab_level">Töltöttség</string>
+    <string name="eta_workshop_lab_temperature">Hőmérséklet</string>
+    <string name="eta_workshop_lab_charging">Töltés</string>
+    <string name="eta_workshop_lab_time">Idő</string>
+    <string name="eta_workshop_lab_tilt">Dőlés</string>
+    <string name="eta_workshop_lab_playing">Lejátszás</string>
+    <string name="eta_workshop_lab_position">Szám előrehaladása</string>
+    <string name="eta_workshop_lab_android">Android-verzió</string>
+</resources>

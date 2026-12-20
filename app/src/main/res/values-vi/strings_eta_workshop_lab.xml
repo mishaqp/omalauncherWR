@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Cỡ bản xem trước</string>
+    <string name="eta_workshop_lab_live">Dữ liệu thực</string>
+    <string name="eta_workshop_lab_test">Dữ liệu thử</string>
+    <string name="eta_workshop_lab_hint">Thử các giá trị mẫu trong bản xem trước. Phiên bản đã cài đặt dùng dữ liệu thực.</string>
+    <string name="eta_workshop_lab_level">Mức pin</string>
+    <string name="eta_workshop_lab_temperature">Nhiệt độ</string>
+    <string name="eta_workshop_lab_charging">Đang sạc</string>
+    <string name="eta_workshop_lab_time">Thời gian</string>
+    <string name="eta_workshop_lab_tilt">Độ nghiêng</string>
+    <string name="eta_workshop_lab_playing">Đang phát</string>
+    <string name="eta_workshop_lab_position">Tiến độ phát</string>
+    <string name="eta_workshop_lab_android">Phiên bản Android</string>
+</resources>

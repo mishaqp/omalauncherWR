@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Tiện ích</string>
+    <string name="eta_studio_preview">Xem thử</string>
+    <string name="eta_studio_code">Mã</string>
+    <string name="eta_studio_versions">Phiên bản</string>
+    <string name="eta_studio_blank">Bắt đầu từ đầu</string>
+    <string name="eta_studio_example">Mở ví dụ ngoại tuyến</string>
+    <string name="eta_studio_remix">Tạo bản sao</string>
+    <string name="eta_studio_old">Bản nháp hoạt động gần nhất</string>
+    <string name="eta_studio_place">Thêm vào trang</string>
+    <string name="eta_studio_placed">Trên màn hình chính</string>
+    <string name="eta_studio_warning">Thay đổi chỉ là tạm thời. Hình thu nhỏ được lưu trên thiết bị.</string>
+    <string name="eta_studio_tile">Cập nhật</string>
+    <string name="eta_studio_grid">Mở màn hình chính OML để tải lưới.</string>
+    <string name="eta_studio_copy_note">Sao chép mã và ảnh mà không sao chép cuộc trò chuyện hoặc giá trị đã lưu.</string>
+    <string name="eta_studio_conflict">Tạo bản sao để giữ phiên bản đã cài đặt.</string>
+</resources>

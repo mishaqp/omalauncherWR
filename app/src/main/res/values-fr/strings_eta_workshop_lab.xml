@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Taille de l’aperçu</string>
+    <string name="eta_workshop_lab_live">Données en direct</string>
+    <string name="eta_workshop_lab_test">Données de test</string>
+    <string name="eta_workshop_lab_hint">Essayez des valeurs fictives dans l’aperçu. La version installée utilise les données en direct.</string>
+    <string name="eta_workshop_lab_level">Niveau de batterie</string>
+    <string name="eta_workshop_lab_temperature">Température</string>
+    <string name="eta_workshop_lab_charging">En charge</string>
+    <string name="eta_workshop_lab_time">Heure</string>
+    <string name="eta_workshop_lab_tilt">Inclinaison</string>
+    <string name="eta_workshop_lab_playing">Lecture en cours</string>
+    <string name="eta_workshop_lab_position">Progression du morceau</string>
+    <string name="eta_workshop_lab_android">Version d’Android</string>
+</resources>

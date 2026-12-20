@@ -78,7 +78,7 @@ fun BackupScreen(
     val job = backup.job
     val context = LocalContext.current
     val resources = LocalResources.current
-    var picked by rememberSaveable { mutableStateOf(BackupPart.entries - BackupPart.Keys - BackupPart.Eta - BackupPart.EtaKeys) }
+    var picked by rememberSaveable { mutableStateOf(BackupPart.entries - BackupPart.Keys - BackupPart.Eta - BackupPart.EtaKeys - BackupPart.EtaWorkshop) }
     var toLock by rememberSaveable { mutableStateOf<Uri?>(null) }
     val sizes by produceState(emptyMap<BackupPart, Long>()) { value = backup.sizes() }
     val none = setOf(BackupPart.Keys, BackupPart.LinuxApps).filterTo(HashSet()) { sizes[it] == 0L }
@@ -102,7 +102,7 @@ fun BackupScreen(
             BackupCard(stringResource(R.string.backup_export)) {
                 Note(stringResource(R.string.backup_export_about))
                 for (part in BackupPart.entries) {
-                    if (part == BackupPart.EtaKeys && BackupPart.Eta !in chosen) continue
+                    if ((part == BackupPart.EtaKeys || part == BackupPart.EtaWorkshop) && BackupPart.Eta !in chosen) continue
                     PartRow(part, sizes[part].takeUnless { part == BackupPart.EtaKeys }, part in chosen, enabled = part !in none) { on ->
                         picked = picked.toggled(part, on)
                     }
@@ -173,7 +173,7 @@ private fun List<BackupPart>.toggled(
 ) = when {
     on && part == BackupPart.Keys -> (this + BackupPart.Home + part).distinct()
     on -> this + part
-    part == BackupPart.Eta -> this - part - BackupPart.EtaKeys
+    part == BackupPart.Eta -> this - part - BackupPart.EtaKeys - BackupPart.EtaWorkshop
     part == BackupPart.Home -> this - part - BackupPart.Keys
     else -> this - part
 }
@@ -285,6 +285,7 @@ private val BackupPart.title
         when (this) {
             BackupPart.Eta -> R.string.eta_chat_assistant
             BackupPart.EtaKeys -> R.string.backup_eta_keys
+            BackupPart.EtaWorkshop -> R.string.eta_workshop_title
             BackupPart.Home -> R.string.backup_part_home
             BackupPart.Keys -> R.string.backup_part_keys
             BackupPart.Style -> R.string.backup_part_style
@@ -297,6 +298,7 @@ private val BackupPart.about
         when (this) {
             BackupPart.Eta -> R.string.backup_eta_about
             BackupPart.EtaKeys -> R.string.backup_eta_keys_about
+            BackupPart.EtaWorkshop -> R.string.backup_eta_workshop_about
             BackupPart.Home -> R.string.backup_part_home_about
             BackupPart.Keys -> R.string.backup_part_keys_about
             BackupPart.Style -> R.string.backup_part_style_about

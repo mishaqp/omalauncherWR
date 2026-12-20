@@ -164,4 +164,5 @@
     <string name="backup_eta_password">bewahre das passwort auf. nur Eta und gewählte widget-schlüssel sind verschlüsselt. es lässt sich nicht zurücksetzen.</string>
     <string name="backup_eta_import">gib das passwort der sicherung ein. bei gleichen einträgen behält Eta die lokale version.</string>
     <string name="backup_eta_busy">beende oder stoppe vor dem import laufende Eta-aufgaben.</string>
+    <string name="backup_eta_workshop_about">verschlüsselt projektentwürfe, versionen, chats und bilder einschließlich screenshots. stellt sie als unveröffentlichte entwürfe wieder her. die sicherung von startseite und widgets enthält veröffentlichte kopien unverschlüsselt.</string>
 </resources>

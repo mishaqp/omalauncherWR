@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Напиши или вставь код OWL</string>
+    <string name="eta_workshop_editor_save">Сохранить черновик</string>
+    <string name="eta_workshop_editor_note">Изменится только черновик в мастерской.</string>
+    <string name="eta_workshop_editor_version">Версия %1$d</string>
+    <string name="eta_workshop_editor_history">Здесь появятся прошлые версии, когда ты сохранишь изменения.</string>
+    <string name="eta_workshop_editor_unchanged">Нет изменений</string>
+    <string name="eta_workshop_editor_limit">Код не должен превышать %1$d КиБ</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">输入或粘贴 OWL 代码</string>
+    <string name="eta_workshop_editor_save">保存草稿</string>
+    <string name="eta_workshop_editor_note">只会更改工作坊中的草稿。</string>
+    <string name="eta_workshop_editor_version">版本 %1$d</string>
+    <string name="eta_workshop_editor_history">保存更改后，这里会显示之前的版本。</string>
+    <string name="eta_workshop_editor_unchanged">没有更改</string>
+    <string name="eta_workshop_editor_limit">代码上限为 %1$d KiB</string>
+</resources>

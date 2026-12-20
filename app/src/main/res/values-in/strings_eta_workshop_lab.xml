@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Ukuran pratinjau</string>
+    <string name="eta_workshop_lab_live">Data langsung</string>
+    <string name="eta_workshop_lab_test">Data uji</string>
+    <string name="eta_workshop_lab_hint">Coba nilai contoh dalam pratinjau. Versi terinstal menggunakan data langsung.</string>
+    <string name="eta_workshop_lab_level">Daya baterai</string>
+    <string name="eta_workshop_lab_temperature">Suhu</string>
+    <string name="eta_workshop_lab_charging">Mengisi daya</string>
+    <string name="eta_workshop_lab_time">Waktu</string>
+    <string name="eta_workshop_lab_tilt">Kemiringan</string>
+    <string name="eta_workshop_lab_playing">Sedang diputar</string>
+    <string name="eta_workshop_lab_position">Progres lagu</string>
+    <string name="eta_workshop_lab_android">Versi Android</string>
+</resources>

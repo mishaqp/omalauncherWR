@@ -16,15 +16,15 @@ internal object EtaBackupStream {
     private const val MAX_RECORDS = 100_000
     private const val HEADER = "OML-Eta-v1"
 
-    private fun cipher(mode: Int, key: ByteArray, index: Int, keys: Boolean): Cipher {
+    private fun cipher(mode: Int, key: ByteArray, index: Int, keys: Boolean, workshop: Boolean): Cipher {
         val nonce = ByteBuffer.allocate(12).putInt(1).putLong(index.toLong()).array()
         return Cipher.getInstance("AES/GCM/NoPadding").apply {
             init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
-            updateAAD("$HEADER/$keys".toByteArray())
+            updateAAD((if (workshop) "$HEADER/$keys/workshop-v1" else "$HEADER/$keys").toByteArray())
         }
     }
 
-    fun write(file: File, password: String, keys: Boolean, produce: ((String, Long, ByteArray) -> Unit) -> Unit) {
+    fun write(file: File, password: String, keys: Boolean, workshop: Boolean = false, produce: ((String, Long, ByteArray) -> Unit) -> Unit) {
         require(password.length >= BackupKeys.MIN_PASSWORD)
         val secret = ByteArray(32).also(SecureRandom()::nextBytes)
         DataOutputStream(file.outputStream().buffered()).use { out ->
@@ -32,7 +32,7 @@ internal object EtaBackupStream {
             var index = 0
             fun record(plain: ByteArray) {
                 require(index <= MAX_RECORDS && plain.size <= MAX_RECORD)
-                val sealed = cipher(Cipher.ENCRYPT_MODE, secret, index++, keys).doFinal(plain)
+                val sealed = cipher(Cipher.ENCRYPT_MODE, secret, index++, keys, workshop).doFinal(plain)
                 out.writeInt(sealed.size)
                 out.write(sealed)
                 if (out.size().toLong() >= MAX_FILE - 64) throw IOException("Eta backup too large")
@@ -46,7 +46,7 @@ internal object EtaBackupStream {
         }
     }
 
-    fun read(file: File, password: String, keys: Boolean, consume: (String, Long, ByteArray) -> Unit) {
+    fun read(file: File, password: String, keys: Boolean, workshop: Boolean = false, consume: (String, Long, ByteArray) -> Unit) {
         if (password.isEmpty()) throw WrongPassword()
         try {
             DataInputStream(file.inputStream().buffered()).use { input ->
@@ -56,7 +56,7 @@ internal object EtaBackupStream {
                 while (true) {
                     val size = input.readInt()
                     require(size in 16..MAX_RECORD + 16 && seen.size <= MAX_RECORDS)
-                    val plain = cipher(Cipher.DECRYPT_MODE, secret, seen.size, keys)
+                    val plain = cipher(Cipher.DECRYPT_MODE, secret, seen.size, keys, workshop)
                         .doFinal(ByteArray(size).also(input::readFully))
                     if (plain.isEmpty()) {
                         require(input.read() == -1)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Írj vagy illessz be OWL-kódot</string>
+    <string name="eta_workshop_editor_save">Piszkozat mentése</string>
+    <string name="eta_workshop_editor_note">Csak a műhelyben lévő piszkozat változik.</string>
+    <string name="eta_workshop_editor_version">%1$d. verzió</string>
+    <string name="eta_workshop_editor_history">A módosítás mentése után itt jelennek meg a korábbi verziók.</string>
+    <string name="eta_workshop_editor_unchanged">Nincs változás</string>
+    <string name="eta_workshop_editor_limit">A kód legfeljebb %1$d KiB lehet</string>
+</resources>

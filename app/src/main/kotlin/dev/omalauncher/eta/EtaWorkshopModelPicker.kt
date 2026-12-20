@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun EtaWorkshopModelPicker(
-    chat: EtaChatModel, runner: EtaWorkshopRunner, current: EtaWorkshopModel?, onClose: () -> Unit, onPick: (EtaWorkshopModel) -> Unit,
+    chat: EtaChatModel, runner: EtaWorkshopRunner, current: EtaWorkshopModel?,
+    onCodexLogin: () -> Unit, onClose: () -> Unit, onPick: (EtaWorkshopModel) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val colors = etaUi
@@ -28,6 +29,7 @@ internal fun EtaWorkshopModelPicker(
     var catalogue by remember { mutableStateOf<EtaConsoleCatalogue?>(null) }
     var candidate by remember { mutableStateOf<EtaWorkshopModel?>(null) }
     var options by remember { mutableStateOf<List<EtaConsoleChoice>>(emptyList()) }
+    var configuring by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     fun back() {
@@ -37,6 +39,11 @@ internal fun EtaWorkshopModelPicker(
             else -> { onClose(); return }
         }
         failed = false
+    }
+    if (configuring) {
+        EtaProviderDialog(chat, onDismiss = { if (!chat.saving) configuring = false }, onSaved = { configuring = false },
+            onCodexLogin = { configuring = false; onCodexLogin() })
+        return
     }
     val selection = candidate
     val cli = agent
@@ -85,9 +92,11 @@ internal fun EtaWorkshopModelPicker(
             } else {
                 for (profile in chat.profiles) item {
                     val saved = (current as? EtaWorkshopModel.Api)?.takeIf { it.key == profile.conversationKey }
-                    EtaActionRow(profile.modelLabel, EtaIcon.Chat, detail = profile.provider.label, prominent = saved != null,
+                    val label = if (profile.provider == EtaProviderId.CUSTOM) profile.modelLabel
+                        else etaComposerModelName(profile, chat.profiles)
+                    EtaActionRow(label, EtaIcon.Chat, detail = profile.provider.label, prominent = saved != null,
                         enabled = !loading) {
-                        candidate = saved ?: EtaWorkshopModel.Api(profile.conversationKey, profile.modelLabel, profile.effectiveReasoning)
+                        candidate = saved?.copy(label = label) ?: EtaWorkshopModel.Api(profile.conversationKey, label, profile.effectiveReasoning)
                         options = emptyList()
                         failed = false
                         loading = true
@@ -103,6 +112,10 @@ internal fun EtaWorkshopModelPicker(
                             }
                         }
                     }
+                }
+                item {
+                    EtaActionRow(stringResource(R.string.eta_chat_open_settings), EtaIcon.Settings,
+                        enabled = chat.canChooseOptions && !loading) { configuring = true }
                 }
                 for (local in EtaConsoleAgent.entries.filter { it.supportsNoTools }) item {
                     EtaActionRow(stringResource(local.title), EtaIcon.Terminal, enabled = chat.archAvailable && !loading) {
@@ -121,9 +134,6 @@ internal fun EtaWorkshopModelPicker(
                             }
                         }
                     }
-                }
-                if (chat.profiles.isEmpty() && !chat.archAvailable) item {
-                    EtaText(stringResource(R.string.eta_chat_open_settings), size = 13, color = colors.secondary)
                 }
             }
             if (loading) item { EtaText(stringResource(R.string.eta_reasoning_loading), size = 13, color = colors.secondary) }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Preview</string>
+    <string name="eta_studio_code">Code</string>
+    <string name="eta_studio_versions">Versions</string>
+    <string name="eta_studio_blank">Start from scratch</string>
+    <string name="eta_studio_example">Open an example offline</string>
+    <string name="eta_studio_remix">Make a copy</string>
+    <string name="eta_studio_old">Showing the last working draft</string>
+    <string name="eta_studio_place">Add to page</string>
+    <string name="eta_studio_placed">Added to home</string>
+    <string name="eta_studio_warning">Changes here are temporary. A thumbnail stays on this device.</string>
+    <string name="eta_studio_tile">Update widget</string>
+    <string name="eta_studio_grid">Open the OML home screen once to load its grid.</string>
+    <string name="eta_studio_copy_note">Copy the source and pictures without the conversation or saved values.</string>
+    <string name="eta_studio_conflict">Use the copy button to keep your installed version.</string>
+</resources>

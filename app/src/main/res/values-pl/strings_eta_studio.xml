@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widżet</string>
+    <string name="eta_studio_preview">Podgląd</string>
+    <string name="eta_studio_code">Kod</string>
+    <string name="eta_studio_versions">Wersje</string>
+    <string name="eta_studio_blank">Zacznij od zera</string>
+    <string name="eta_studio_example">Otwórz przykład offline</string>
+    <string name="eta_studio_remix">Utwórz kopię</string>
+    <string name="eta_studio_old">Ostatni działający szkic</string>
+    <string name="eta_studio_place">Dodaj do strony</string>
+    <string name="eta_studio_placed">Na pulpicie</string>
+    <string name="eta_studio_warning">Zmiany są tymczasowe. Miniatura pozostanie na urządzeniu.</string>
+    <string name="eta_studio_tile">Aktualizuj widżet</string>
+    <string name="eta_studio_grid">Otwórz pulpit OML, by wczytać siatkę.</string>
+    <string name="eta_studio_copy_note">Kopiuj kod i obrazy bez rozmowy i zapisanych wartości.</string>
+    <string name="eta_studio_conflict">Utwórz kopię, by zachować zainstalowaną wersję.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Pratinjau</string>
+    <string name="eta_studio_code">Kode</string>
+    <string name="eta_studio_versions">Versi</string>
+    <string name="eta_studio_blank">Mulai dari awal</string>
+    <string name="eta_studio_example">Buka contoh luring</string>
+    <string name="eta_studio_remix">Buat salinan</string>
+    <string name="eta_studio_old">Draf terakhir yang berfungsi</string>
+    <string name="eta_studio_place">Tambahkan ke halaman</string>
+    <string name="eta_studio_placed">Di layar utama</string>
+    <string name="eta_studio_warning">Perubahan hanya sementara. Gambar mini disimpan di perangkat.</string>
+    <string name="eta_studio_tile">Perbarui widget</string>
+    <string name="eta_studio_grid">Buka layar utama OML untuk memuat kisi.</string>
+    <string name="eta_studio_copy_note">Salin kode dan gambar tanpa obrolan atau nilai tersimpan.</string>
+    <string name="eta_studio_conflict">Buat salinan untuk mempertahankan versi terpasang.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">OWL コードを入力または貼り付け</string>
+    <string name="eta_workshop_editor_save">下書きを保存</string>
+    <string name="eta_workshop_editor_note">ワークショップの下書きのみが変更されます。</string>
+    <string name="eta_workshop_editor_version">バージョン %1$d</string>
+    <string name="eta_workshop_editor_history">変更を保存すると、ここに以前のバージョンが表示されます。</string>
+    <string name="eta_workshop_editor_unchanged">変更なし</string>
+    <string name="eta_workshop_editor_limit">コードの上限は %1$d KiB です</string>
+</resources>

@@ -519,7 +519,7 @@ internal fun EtaChatMoreRow(label: Int, icon: EtaIcon, enabled: Boolean = true, 
 }
 
 @Composable
-private fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit) {
+internal fun EtaProviderDialog(model: EtaChatModel, onDismiss: () -> Unit, onSaved: () -> Unit, onCodexLogin: () -> Unit) {
     val colors = etaUi
     var provider by remember { mutableStateOf(model.config?.provider ?: EtaProviderId.OPENROUTER) }
     val initial = model.config?.takeIf { it.provider == provider } ?: model.profiles.firstOrNull { it.provider == provider }

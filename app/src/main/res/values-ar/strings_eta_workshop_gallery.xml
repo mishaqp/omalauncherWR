@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">البحث في المشاريع</string>
+    <string name="eta_workshop_gallery_continue">متابعة</string>
+    <string name="eta_workshop_gallery_intro">اختر قالبًا أو صِف فكرتك لـ Eta.</string>
+    <string name="eta_workshop_gallery_reset">إعادة ضبط عوامل التصفية</string>
+    <string name="eta_workshop_gallery_all">الكل</string>
+</resources>

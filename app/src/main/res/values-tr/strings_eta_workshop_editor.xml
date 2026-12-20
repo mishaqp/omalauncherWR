@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">OWL kodunu yaz veya yapıştır</string>
+    <string name="eta_workshop_editor_save">Taslağı kaydet</string>
+    <string name="eta_workshop_editor_note">Yalnızca atölyedeki taslak değişecek.</string>
+    <string name="eta_workshop_editor_version">Sürüm %1$d</string>
+    <string name="eta_workshop_editor_history">Değişikliği kaydettiğinde önceki sürümler burada görünür.</string>
+    <string name="eta_workshop_editor_unchanged">Değişiklik yok</string>
+    <string name="eta_workshop_editor_limit">Kod en fazla %1$d KiB olabilir</string>
+</resources>

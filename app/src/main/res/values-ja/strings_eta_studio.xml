@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">ウィジェット</string>
+    <string name="eta_studio_preview">プレビュー</string>
+    <string name="eta_studio_code">コード</string>
+    <string name="eta_studio_versions">履歴</string>
+    <string name="eta_studio_blank">新規作成</string>
+    <string name="eta_studio_example">オフラインで例を開く</string>
+    <string name="eta_studio_remix">コピーを作成</string>
+    <string name="eta_studio_old">前回の正常な下書き</string>
+    <string name="eta_studio_place">ページに追加</string>
+    <string name="eta_studio_placed">ホームに追加済み</string>
+    <string name="eta_studio_warning">変更は一時的です。サムネイルは端末に保存されます。</string>
+    <string name="eta_studio_tile">更新</string>
+    <string name="eta_studio_grid">OML ホーム画面を開いてグリッドを読み込んでください。</string>
+    <string name="eta_studio_copy_note">チャットと保存値を除き、コードと画像をコピーします。</string>
+    <string name="eta_studio_conflict">今のバージョンを残すにはコピーを作成してください。</string>
+</resources>

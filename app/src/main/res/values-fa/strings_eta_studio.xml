@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">ابزارک</string>
+    <string name="eta_studio_preview">پیش‌نمایش</string>
+    <string name="eta_studio_code">کد</string>
+    <string name="eta_studio_versions">نسخه‌ها</string>
+    <string name="eta_studio_blank">شروع از ابتدا</string>
+    <string name="eta_studio_example">باز کردن نمونه آفلاین</string>
+    <string name="eta_studio_remix">ساخت کپی</string>
+    <string name="eta_studio_old">آخرین پیش‌نویس سالم</string>
+    <string name="eta_studio_place">افزودن به صفحه</string>
+    <string name="eta_studio_placed">روی صفحه اصلی</string>
+    <string name="eta_studio_warning">تغییرات موقت هستند. تصویر کوچک در دستگاه می‌ماند.</string>
+    <string name="eta_studio_tile">به‌روزرسانی ابزارک</string>
+    <string name="eta_studio_grid">برای بارگذاری شبکه صفحه اصلی OML را باز کنید.</string>
+    <string name="eta_studio_copy_note">کپی کد و تصاویر بدون گفتگو و مقادیر ذخیره شده.</string>
+    <string name="eta_studio_conflict">برای حفظ نسخه نصب شده کپی بسازید.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Vista previa</string>
+    <string name="eta_studio_code">Código</string>
+    <string name="eta_studio_versions">Versiones</string>
+    <string name="eta_studio_blank">Empezar de cero</string>
+    <string name="eta_studio_example">Abrir ejemplo sin conexión</string>
+    <string name="eta_studio_remix">Hacer una copia</string>
+    <string name="eta_studio_old">Último borrador válido</string>
+    <string name="eta_studio_place">Añadir a página</string>
+    <string name="eta_studio_placed">En inicio</string>
+    <string name="eta_studio_warning">Los cambios son temporales. La miniatura se guarda en el dispositivo.</string>
+    <string name="eta_studio_tile">Actualizar widget</string>
+    <string name="eta_studio_grid">Abre la pantalla de inicio de OML para cargar la cuadrícula.</string>
+    <string name="eta_studio_copy_note">Copiar el código y las imágenes sin el chat ni los valores guardados.</string>
+    <string name="eta_studio_conflict">Crea una copia para conservar la versión instalada.</string>
+</resources>

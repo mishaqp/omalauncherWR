@@ -155,4 +155,5 @@
     <string name="backup_eta_password">请妥善保管密码。仅加密 Eta 数据和选中的小组件密钥。密码无法找回。</string>
     <string name="backup_eta_import">输入备份密码。若有重复条目，Eta 保留本地版本。</string>
     <string name="backup_eta_busy">请先完成或停止正在进行的 Eta 任务，再导入。</string>
+    <string name="backup_eta_workshop_about">加密项目草稿、版本、对话和图片（包括屏幕截图）。恢复为未发布的草稿。主屏幕和小组件备份中的已发布副本不加密。</string>
 </resources>

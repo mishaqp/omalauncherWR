@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">حجم المعاينة</string>
+    <string name="eta_workshop_lab_live">بيانات مباشرة</string>
+    <string name="eta_workshop_lab_test">بيانات تجريبية</string>
+    <string name="eta_workshop_lab_hint">جرّب قيمًا نموذجية في المعاينة. تستخدم النسخة المثبتة بيانات مباشرة.</string>
+    <string name="eta_workshop_lab_level">مستوى البطارية</string>
+    <string name="eta_workshop_lab_temperature">درجة الحرارة</string>
+    <string name="eta_workshop_lab_charging">قيد الشحن</string>
+    <string name="eta_workshop_lab_time">الوقت</string>
+    <string name="eta_workshop_lab_tilt">الميل</string>
+    <string name="eta_workshop_lab_playing">قيد التشغيل</string>
+    <string name="eta_workshop_lab_position">تقدم المقطع</string>
+    <string name="eta_workshop_lab_android">إصدار Android</string>
+</resources>

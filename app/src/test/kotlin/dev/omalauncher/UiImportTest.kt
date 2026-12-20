@@ -47,6 +47,11 @@ class UiImportTest {
     @Test
     fun onlyAgentScreensCanUseLauncherUi() {
         assertTrue(mayUseUi("eta/EtaChatScreen.kt"))
+        assertTrue(mayUseUi("eta/EtaWorkshopLab.kt"))
+        assertTrue(mayUseUi("eta/EtaWorkshopEditor.kt"))
+        assertTrue(mayUseUi("eta/EtaWorkshopEditorVersions.kt"))
+        assertTrue(!mayUseUi("eta/EtaWorkshopEditorCode.kt"))
+        assertTrue(!mayUseUi("eta/EtaWorkshopCorePublish.kt"))
         assertTrue(!mayUseUi("eta/EtaWidgetSandbox.kt"))
         assertTrue(!mayUseUi("eta/EtaSession.kt"))
     }
@@ -59,6 +64,7 @@ class UiImportTest {
         val AGENT_SCREENS = setOf(
             "eta/EtaApiSettings.kt", "eta/EtaArtifactReader.kt", "eta/EtaChatScreen.kt",
             "eta/EtaImageViewer.kt", "eta/EtaV4ChatBody.kt", "eta/EtaWorkshopScreen.kt",
+            "eta/EtaWorkshopEditor.kt", "eta/EtaWorkshopEditorVersions.kt", "eta/EtaWorkshopLab.kt",
             "eta/EtaPrivacyUi.kt", "eta/EtaWorkspaceUi.kt",
         )
         const val MESSAGE =

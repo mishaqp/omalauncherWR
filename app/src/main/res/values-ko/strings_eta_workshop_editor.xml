@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">OWL 코드 입력 또는 붙여넣기</string>
+    <string name="eta_workshop_editor_save">초안 저장</string>
+    <string name="eta_workshop_editor_note">워크숍의 초안만 변경됩니다.</string>
+    <string name="eta_workshop_editor_version">버전 %1$d</string>
+    <string name="eta_workshop_editor_history">변경 사항을 저장하면 이전 버전이 여기에 표시됩니다.</string>
+    <string name="eta_workshop_editor_unchanged">변경 사항 없음</string>
+    <string name="eta_workshop_editor_limit">코드 최대 크기는 %1$d KiB입니다</string>
+</resources>

@@ -214,6 +214,35 @@ Arch on the device. Successful grants persist across chats and restarts.
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
 
+### WR.73 · OWL Workshop
+
+Open **Eta → OWL Workshop**. Choose a widget, program or game. Try the
+battery, timer or target game offline, start from code, or describe a project
+to an Eta model. The gallery filters projects by kind and searches by name.
+
+- In **Eta**, select an API model or a supported CLI. You can configure a
+  provider here. The selected model receives the project source and your
+  current request. Switching accounts keeps the earlier dialogue local.
+  Only attach screenshots you want to send with this request.
+- **Preview** runs the current saved draft. Try different widget sizes or
+  switch from live to test data. These controls affect only the preview.
+  The page picker shows the actual space available on each home page.
+- **Code** checks edits on the device. Review the diff before saving a draft.
+  **Versions** keeps up to 24 earlier sources. Restoring one leaves the
+  installed copy and its saved values alone. Projects keep the latest 256
+  workshop messages.
+- Use the copy icon to experiment with a separate project. Copies include
+  project images and source, with their own ID and no previous conversation
+  or saved game state.
+- Install from the preview. Widget updates recheck the selected page and
+  available cells. Apps and games appear in the menu. Updates that would
+  remove a persisted field are blocked.
+- In **Settings → Backup**, include OWL Workshop in the encrypted Eta backup
+  to transfer projects, conversations, past versions and pictures. Home
+  backups separately contain installed widgets and their data. Restoring a
+  draft does not grant permission to overwrite an installed file. If you also
+  restored the installed copy, use the copy icon to publish under a new ID.
+
 ### WR.72.2 · Working with Eta
 
 - In a completed answer, review sources, start a separate conversation
@@ -266,7 +295,7 @@ installed app names and touch coordinates.
 
 ### Updating WR
 
-WR.72.2 is a build candidate. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
+WR.73 is a build candidate. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

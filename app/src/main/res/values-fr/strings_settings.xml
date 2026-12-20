@@ -157,4 +157,5 @@
     <string name="backup_eta_password">garde le mot de passe. seuls Eta et les clés de widgets choisies sont chiffrés. aucun mot de passe perdu ne peut être récupéré.</string>
     <string name="backup_eta_import">saisis le mot de passe de la sauvegarde. en cas de doublon, Eta conserve la version locale.</string>
     <string name="backup_eta_busy">termine ou arrête les tâches Eta avant l’import.</string>
+    <string name="backup_eta_workshop_about">chiffre les brouillons, les versions, les conversations et les images des projets, y compris les captures d’écran. restaure les projets en tant que brouillons non publiés. la sauvegarde de l’accueil et des widgets inclut les copies publiées sans chiffrement.</string>
 </resources>

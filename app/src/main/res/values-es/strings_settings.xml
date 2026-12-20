@@ -157,4 +157,5 @@
     <string name="backup_eta_password">guarda la contraseña. solo se cifran Eta y las claves de widgets elegidas. no se puede recuperar.</string>
     <string name="backup_eta_import">introduce la contraseña de la copia. si hay duplicados, Eta conserva la versión local.</string>
     <string name="backup_eta_busy">termina o detén las tareas activas de Eta antes de importar.</string>
+    <string name="backup_eta_workshop_about">cifra los borradores, las versiones, los chats y las imágenes de los proyectos, incluidas las capturas de pantalla. se restauran como borradores sin publicar. la copia de inicio y widgets incluye las versiones publicadas sin cifrar.</string>
 </resources>

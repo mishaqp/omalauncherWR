@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Modul</string>
+    <string name="eta_studio_preview">Előnézet</string>
+    <string name="eta_studio_code">Kód</string>
+    <string name="eta_studio_versions">Verziók</string>
+    <string name="eta_studio_blank">Üres projekt</string>
+    <string name="eta_studio_example">Példa megnyitása offline</string>
+    <string name="eta_studio_remix">Másolat készítése</string>
+    <string name="eta_studio_old">Az utolsó működő vázlat látható</string>
+    <string name="eta_studio_place">Hozzáadás</string>
+    <string name="eta_studio_placed">A kezdőképernyőn</string>
+    <string name="eta_studio_warning">A módosítások ideiglenesek. A bélyegkép az eszközön marad.</string>
+    <string name="eta_studio_tile">Modul frissítése</string>
+    <string name="eta_studio_grid">Nyisd meg az OML kezdőképernyőt a rács betöltéséhez.</string>
+    <string name="eta_studio_copy_note">Kód és képek másolása beszélgetés és mentett értékek nélkül.</string>
+    <string name="eta_studio_conflict">Készíts másolatot a telepített verzió megőrzéséhez.</string>
+</resources>

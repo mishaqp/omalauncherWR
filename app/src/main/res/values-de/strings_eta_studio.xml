@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Vorschau</string>
+    <string name="eta_studio_code">Code</string>
+    <string name="eta_studio_versions">Versionen</string>
+    <string name="eta_studio_blank">Neu beginnen</string>
+    <string name="eta_studio_example">Beispiel offline öffnen</string>
+    <string name="eta_studio_remix">Kopie erstellen</string>
+    <string name="eta_studio_old">Letzter funktionierender Entwurf</string>
+    <string name="eta_studio_place">Auf Seite</string>
+    <string name="eta_studio_placed">Auf dem Startbildschirm</string>
+    <string name="eta_studio_warning">Änderungen sind temporär. Das Vorschaubild bleibt auf dem Gerät.</string>
+    <string name="eta_studio_tile">Widget aktualisieren</string>
+    <string name="eta_studio_grid">Öffne den OML-Startbildschirm, um das Raster zu laden.</string>
+    <string name="eta_studio_copy_note">Code und Bilder ohne Chat und gespeicherte Werte kopieren.</string>
+    <string name="eta_studio_conflict">Erstelle eine Kopie, um deine installierte Version zu behalten.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Type or paste OWL code</string>
+    <string name="eta_workshop_editor_save">Save draft</string>
+    <string name="eta_workshop_editor_note">Only the workshop draft will change.</string>
+    <string name="eta_workshop_editor_version">Version %1$d</string>
+    <string name="eta_workshop_editor_history">Previous versions will appear after you save a change.</string>
+    <string name="eta_workshop_editor_unchanged">No changes</string>
+    <string name="eta_workshop_editor_limit">Up to %1$d KiB of code</string>
+</resources>

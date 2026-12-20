@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">미리보기 크기</string>
+    <string name="eta_workshop_lab_live">실시간 데이터</string>
+    <string name="eta_workshop_lab_test">테스트 데이터</string>
+    <string name="eta_workshop_lab_hint">미리보기에서 예시 값을 사용해 보세요. 설치된 버전은 실시간 데이터를 사용합니다.</string>
+    <string name="eta_workshop_lab_level">배터리 잔량</string>
+    <string name="eta_workshop_lab_temperature">온도</string>
+    <string name="eta_workshop_lab_charging">충전 중</string>
+    <string name="eta_workshop_lab_time">시간</string>
+    <string name="eta_workshop_lab_tilt">기울기</string>
+    <string name="eta_workshop_lab_playing">재생 중</string>
+    <string name="eta_workshop_lab_position">재생 진행률</string>
+    <string name="eta_workshop_lab_android">Android 버전</string>
+</resources>

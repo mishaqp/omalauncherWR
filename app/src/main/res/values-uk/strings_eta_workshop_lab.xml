@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Розмір у перегляді</string>
+    <string name="eta_workshop_lab_live">Дані телефона</string>
+    <string name="eta_workshop_lab_test">Тестові дані</string>
+    <string name="eta_workshop_lab_hint">Спробуйте різні значення в попередньому перегляді. Установлена версія використовує дані телефона.</string>
+    <string name="eta_workshop_lab_level">Заряд батареї</string>
+    <string name="eta_workshop_lab_temperature">Температура</string>
+    <string name="eta_workshop_lab_charging">Заряджання</string>
+    <string name="eta_workshop_lab_time">Час</string>
+    <string name="eta_workshop_lab_tilt">Нахил</string>
+    <string name="eta_workshop_lab_playing">Відтворення</string>
+    <string name="eta_workshop_lab_position">Перебіг відтворення</string>
+    <string name="eta_workshop_lab_android">Версія Android</string>
+</resources>

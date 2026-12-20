@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_no_room">没有足够的空间放置此小组件。请腾出空间或创建一个 OML 页面。</string>
+</resources>

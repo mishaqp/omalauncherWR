@@ -43,6 +43,7 @@ class EtaChatActivity : InstantActivity() {
     private val appearancePrefs by lazy { etaAppearancePreferences() }
     private var appearance by mutableStateOf(EtaChatAppearance())
     private var workshopProject by mutableStateOf<String?>(null)
+    private var workshopExit by mutableStateOf<(() -> Unit)?>(null)
 
     override fun create(savedInstanceState: Bundle?) {
         runtime.start()
@@ -107,7 +108,9 @@ class EtaChatActivity : InstantActivity() {
                     },
                 )
                 workshopProject?.let { project ->
-                    EtaWorkshopScreen(runtime, current.model, project, onRoute = { workshopProject = it }, onClose = { workshopProject = null })
+                    EtaWorkshopScreen(runtime, current.model, project, onRoute = { workshopProject = it },
+                        onClose = { workshopProject = null }, externalExit = workshopExit, onExitHandled = { workshopExit = null },
+                        onCodexLogin = { current.model.loginCodex { uri -> openCodexBrowser(current.model, uri) } })
                 }
             }
         }
@@ -116,6 +119,14 @@ class EtaChatActivity : InstantActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasExtra(EXTRA_ORIGIN) || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (workshopProject != null && surface != null) {
+            if (intent.getStringExtra(EXTRA_WORKSHOP) != workshopProject) workshopExit = { openEntry(intent) }
+            return
+        }
+        openEntry(intent)
+    }
+
+    private fun openEntry(intent: Intent) {
         intent.getStringExtra(EXTRA_WORKSHOP)?.let {
             surface?.model?.closeSurface(owner)
             workshopProject = it

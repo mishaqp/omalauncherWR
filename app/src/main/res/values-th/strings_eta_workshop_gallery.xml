@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">ค้นหาโปรเจกต์</string>
+    <string name="eta_workshop_gallery_continue">ทำต่อ</string>
+    <string name="eta_workshop_gallery_intro">เลือกเทมเพลตหรือเล่าไอเดียให้ Eta ฟัง</string>
+    <string name="eta_workshop_gallery_reset">รีเซ็ตตัวกรอง</string>
+    <string name="eta_workshop_gallery_all">ทั้งหมด</string>
+</resources>

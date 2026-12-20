@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 internal const val ETA_WORKSHOP_IMAGE_BYTES = 480 * 1024
 internal const val ETA_WORKSHOP_ASSET_LIMIT = 12
-internal const val ETA_WORKSHOP_REVISIONS = 8
+internal const val ETA_WORKSHOP_REVISIONS = 24
 internal const val ETA_WORKSHOP_INSTALL_LIMIT = 9 * 1024 * 1024
 internal const val ETA_WORKSHOP_IMAGE_SYMBOL = "workshop_image_"
 

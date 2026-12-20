@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Napiš nebo vlož kód OWL</string>
+    <string name="eta_workshop_editor_save">Uložit koncept</string>
+    <string name="eta_workshop_editor_note">Změní se pouze koncept v dílně.</string>
+    <string name="eta_workshop_editor_version">Verze %1$d</string>
+    <string name="eta_workshop_editor_history">Po uložení změny se tu zobrazí předchozí verze.</string>
+    <string name="eta_workshop_editor_unchanged">Žádné změny</string>
+    <string name="eta_workshop_editor_limit">Limit kódu je %1$d KiB</string>
+</resources>

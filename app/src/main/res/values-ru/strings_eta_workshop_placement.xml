@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_no_room">Не хватает места для виджета. Освободите место или создайте страницу OML.</string>
+</resources>

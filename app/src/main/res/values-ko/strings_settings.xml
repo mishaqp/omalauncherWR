@@ -171,4 +171,5 @@
     <string name="backup_eta_password">비밀번호를 보관하세요. Eta 데이터와 선택한 위젯 키만 암호화됩니다. 비밀번호는 복구할 수 없습니다.</string>
     <string name="backup_eta_import">백업 비밀번호를 입력하세요. 항목이 겹치면 Eta는 로컬 버전을 유지합니다.</string>
     <string name="backup_eta_busy">가져오기 전에 실행 중인 Eta 작업을 완료하거나 중지하세요.</string>
+    <string name="backup_eta_workshop_about">프로젝트 초안, 버전, 대화 및 스크린샷을 포함한 이미지를 암호화합니다. 게시되지 않은 초안으로 복원합니다. 홈 및 위젯 백업에는 게시된 사본이 암호화되지 않은 상태로 포함됩니다.</string>
 </resources>

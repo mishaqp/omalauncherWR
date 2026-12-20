@@ -174,4 +174,5 @@
     <string name="backup_eta_password">zachowaj hasło. szyfrowane są tylko dane Eta i wybrane klucze widżetów. hasła nie można odzyskać.</string>
     <string name="backup_eta_import">wpisz hasło kopii. w razie duplikatów Eta zachowa wersję lokalną.</string>
     <string name="backup_eta_busy">przed importem zakończ lub zatrzymaj aktywne zadania Eta.</string>
+    <string name="backup_eta_workshop_about">szyfruje szkice projektów, wersje, rozmowy i obrazy, w tym zrzuty ekranu. przywraca projekty jako nieopublikowane szkice. kopia ekranu głównego i widżetów zawiera opublikowane wersje bez szyfrowania.</string>
 </resources>

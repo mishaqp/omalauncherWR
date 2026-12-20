@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">جستجو در پروژه‌ها</string>
+    <string name="eta_workshop_gallery_continue">ادامه</string>
+    <string name="eta_workshop_gallery_intro">یک الگو انتخاب کن یا ایده‌ات را برای Eta توضیح بده.</string>
+    <string name="eta_workshop_gallery_reset">بازنشانی فیلترها</string>
+    <string name="eta_workshop_gallery_all">همه</string>
+</resources>

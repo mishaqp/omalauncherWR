@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Wpisz lub wklej kod OWL</string>
+    <string name="eta_workshop_editor_save">Zapisz szkic</string>
+    <string name="eta_workshop_editor_note">Zmieni się tylko szkic w warsztacie.</string>
+    <string name="eta_workshop_editor_version">Wersja %1$d</string>
+    <string name="eta_workshop_editor_history">Po zapisaniu zmiany pojawią się tu poprzednie wersje.</string>
+    <string name="eta_workshop_editor_unchanged">Bez zmian</string>
+    <string name="eta_workshop_editor_limit">Limit kodu wynosi %1$d KiB</string>
+</resources>

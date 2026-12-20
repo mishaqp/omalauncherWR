@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Digite ou cole o código OWL</string>
+    <string name="eta_workshop_editor_save">Salvar rascunho</string>
+    <string name="eta_workshop_editor_note">Só o rascunho da oficina será alterado.</string>
+    <string name="eta_workshop_editor_version">Versão %1$d</string>
+    <string name="eta_workshop_editor_history">As versões anteriores aparecerão aqui após salvar uma alteração.</string>
+    <string name="eta_workshop_editor_unchanged">Sem alterações</string>
+    <string name="eta_workshop_editor_limit">Limite de %1$d KiB de código</string>
+</resources>

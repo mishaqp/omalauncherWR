@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">预览尺寸</string>
+    <string name="eta_workshop_lab_live">实时数据</string>
+    <string name="eta_workshop_lab_test">测试数据</string>
+    <string name="eta_workshop_lab_hint">在预览中试用示例值。安装后将使用实时数据。</string>
+    <string name="eta_workshop_lab_level">电池电量</string>
+    <string name="eta_workshop_lab_temperature">温度</string>
+    <string name="eta_workshop_lab_charging">充电中</string>
+    <string name="eta_workshop_lab_time">时间</string>
+    <string name="eta_workshop_lab_tilt">倾斜</string>
+    <string name="eta_workshop_lab_playing">播放中</string>
+    <string name="eta_workshop_lab_position">播放进度</string>
+    <string name="eta_workshop_lab_android">Android 版本</string>
+</resources>

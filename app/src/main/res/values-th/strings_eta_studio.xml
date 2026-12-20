@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">วิดเจ็ต</string>
+    <string name="eta_studio_preview">ตัวอย่าง</string>
+    <string name="eta_studio_code">โค้ด</string>
+    <string name="eta_studio_versions">เวอร์ชัน</string>
+    <string name="eta_studio_blank">เริ่มใหม่</string>
+    <string name="eta_studio_example">เปิดตัวอย่างออฟไลน์</string>
+    <string name="eta_studio_remix">สร้างสำเนา</string>
+    <string name="eta_studio_old">ฉบับร่างล่าสุดที่ใช้งานได้</string>
+    <string name="eta_studio_place">เพิ่มลงในหน้า</string>
+    <string name="eta_studio_placed">บนหน้าหลัก</string>
+    <string name="eta_studio_warning">การเปลี่ยนแปลงเป็นแบบชั่วคราว ภาพขนาดย่อจะอยู่ในอุปกรณ์</string>
+    <string name="eta_studio_tile">อัปเดตวิดเจ็ต</string>
+    <string name="eta_studio_grid">เปิดหน้าหลัก OML เพื่อโหลดตาราง</string>
+    <string name="eta_studio_copy_note">คัดลอกโค้ดและรูปภาพโดยไม่มีแชตหรือค่าที่บันทึกไว้</string>
+    <string name="eta_studio_conflict">สร้างสำเนาเพื่อเก็บเวอร์ชันที่ติดตั้งไว้</string>
+</resources>

@@ -172,4 +172,5 @@
     <string name="backup_eta_password">keep this password. only Eta and selected widget keys are encrypted. a lost password cannot be recovered.</string>
     <string name="backup_eta_import">enter the backup password. existing Eta data takes priority when items match.</string>
     <string name="backup_eta_busy">finish or stop active Eta tasks before importing.</string>
+    <string name="backup_eta_workshop_about">encrypt project drafts, versions, conversations and pictures, including screenshots. restore as unpublished drafts. the home and widgets backup includes unencrypted published copies.</string>
 </resources>

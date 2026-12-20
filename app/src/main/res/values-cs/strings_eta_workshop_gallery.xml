@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">Hledat projekty</string>
+    <string name="eta_workshop_gallery_continue">Pokračovat</string>
+    <string name="eta_workshop_gallery_intro">Vyber šablonu nebo popiš svůj nápad Etě.</string>
+    <string name="eta_workshop_gallery_reset">Zrušit filtry</string>
+    <string name="eta_workshop_gallery_all">Vše</string>
+</resources>

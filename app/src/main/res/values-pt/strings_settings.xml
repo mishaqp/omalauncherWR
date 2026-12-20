@@ -157,4 +157,5 @@
     <string name="backup_eta_password">guarde a senha. só os dados do Eta e as chaves de widgets escolhidas são criptografados. não é possível recuperar a senha.</string>
     <string name="backup_eta_import">digite a senha do backup. em caso de duplicatas, o Eta mantém a versão local.</string>
     <string name="backup_eta_busy">conclua ou pare as tarefas ativas do Eta antes de importar.</string>
+    <string name="backup_eta_workshop_about">criptografa rascunhos, versões, conversas e imagens dos projetos, incluindo capturas de tela. restaura os projetos como rascunhos não publicados. o backup da tela inicial e dos widgets inclui as cópias publicadas sem criptografia.</string>
 </resources>

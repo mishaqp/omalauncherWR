@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Preview size</string>
+    <string name="eta_workshop_lab_live">Live data</string>
+    <string name="eta_workshop_lab_test">Test data</string>
+    <string name="eta_workshop_lab_hint">Try sample values in this preview. The installed version uses live data.</string>
+    <string name="eta_workshop_lab_level">Battery level</string>
+    <string name="eta_workshop_lab_temperature">Temperature</string>
+    <string name="eta_workshop_lab_charging">Charging</string>
+    <string name="eta_workshop_lab_time">Time</string>
+    <string name="eta_workshop_lab_tilt">Tilt</string>
+    <string name="eta_workshop_lab_playing">Playing</string>
+    <string name="eta_workshop_lab_position">Track progress</string>
+    <string name="eta_workshop_lab_android">Android version</string>
+</resources>

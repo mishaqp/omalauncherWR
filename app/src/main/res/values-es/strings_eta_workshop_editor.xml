@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Escribe o pega código OWL</string>
+    <string name="eta_workshop_editor_save">Guardar borrador</string>
+    <string name="eta_workshop_editor_note">Solo cambiará el borrador del taller.</string>
+    <string name="eta_workshop_editor_version">Versión %1$d</string>
+    <string name="eta_workshop_editor_history">Las versiones anteriores aparecerán cuando guardes un cambio.</string>
+    <string name="eta_workshop_editor_unchanged">Sin cambios</string>
+    <string name="eta_workshop_editor_limit">El límite de código es de %1$d KiB</string>
+</resources>

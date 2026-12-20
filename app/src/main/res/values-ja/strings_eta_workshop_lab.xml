@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">プレビューのサイズ</string>
+    <string name="eta_workshop_lab_live">リアルタイムデータ</string>
+    <string name="eta_workshop_lab_test">テストデータ</string>
+    <string name="eta_workshop_lab_hint">プレビューでサンプル値を試せます。インストール後は実際のデータを使います。</string>
+    <string name="eta_workshop_lab_level">バッテリー残量</string>
+    <string name="eta_workshop_lab_temperature">温度</string>
+    <string name="eta_workshop_lab_charging">充電中</string>
+    <string name="eta_workshop_lab_time">時刻</string>
+    <string name="eta_workshop_lab_tilt">傾き</string>
+    <string name="eta_workshop_lab_playing">再生中</string>
+    <string name="eta_workshop_lab_position">再生位置</string>
+    <string name="eta_workshop_lab_android">Android バージョン</string>
+</resources>

@@ -2,10 +2,14 @@ package dev.omalauncher.backup
 
 import android.util.Log
 import androidx.annotation.WorkerThread
+import dev.omalauncher.eta.ETA_WORKSHOP_DIR
+import dev.omalauncher.eta.ETA_WORKSHOP_MEDIA
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.writeAtomically
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 interface PrefsAccess {
     fun read(name: String): Map<String, Any>
@@ -43,7 +47,9 @@ class BackupSwap(
         val root = requireNotNull(eta)
         val output = File(staging, ETA_STAGE)
         LauncherData.deleteTree(output)
-        val before = root.walkTopDown().maxDepth(2).filter { it.isFile }.associate { it.relativeTo(root).path to stamp(it) }
+        val before = root.walkTopDown().maxDepth(2)
+            .onEnter { it.name != ETA_WORKSHOP_MEDIA && !Files.isSymbolicLink(it.toPath()) }
+            .filter { it.isFile }.associate { it.relativeTo(root).path to stamp(it) }
         prepare(output)
         val paths = output.walkTopDown().filter { it.isFile }.map { it.relativeTo(output).path }.toList()
         val plan = paths.joinToString("\n") { path -> "${before[path] ?: "-"} $path" }
@@ -91,19 +97,25 @@ class BackupSwap(
         done.createNewFile()
     }
 
-    private fun etaPlan(): List<Pair<String, File>> {
+    private data class EtaChange(val path: String, val current: File, val expected: String, val workshop: Boolean)
+
+    private fun etaPlan(): List<EtaChange> {
         val root = requireNotNull(eta)
         return File(ready, PLAN).readLines().map { row ->
             val relative = row.substringAfter(' ')
             require(relative.split('/').all { it.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}")) })
-            row.substringBefore(' ') to File(root, relative)
+            val project = relative.startsWith("$ETA_WORKSHOP_DIR/")
+            val current = File(if (project) filesDir else root, relative)
+            EtaChange("$ETA_STAGE/$relative", current, row.substringBefore(' '), project || relative.startsWith("$ETA_WORKSHOP_MEDIA/"))
         }
     }
 
     private fun swapEta() {
-        for ((expected, current) in etaPlan()) {
-            val path = "$ETA_STAGE/${current.relativeTo(requireNotNull(eta)).path}"
-            if (File(ready, path).exists() && !File(previous, path).exists() && stamp(current) != expected) {
+        for ((path, current, expected, workshop) in etaPlan()) {
+            if (!File(ready, path).exists()) continue
+            if (workshop) {
+                require(!Files.isSymbolicLink(requireNotNull(current.parentFile).toPath()) && Files.notExists(current.toPath(), NOFOLLOW_LINKS))
+            } else if (!File(previous, path).exists() && stamp(current) != expected) {
                 throw IOException("Eta changed during import")
             }
             swapFile(path, current)
@@ -159,7 +171,7 @@ class BackupSwap(
         }
         for (path in parts.flatMap { it.roots }) restore("${BackupFile.FILES}/$path", File(filesDir, path))
         if (BackupPart.Eta in parts && File(ready, PLAN).isFile) {
-            for ((_, current) in etaPlan()) restore("$ETA_STAGE/${current.relativeTo(requireNotNull(eta)).path}", current)
+            for ((path, current) in etaPlan()) restore(path, current)
         }
         val old = File(previous, BackupFile.PREFS)
         if (old.exists()) runCatching { put(BackupFile.decodePrefs(old.readText(), parts), parts) }

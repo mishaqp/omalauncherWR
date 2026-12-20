@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Náhled</string>
+    <string name="eta_studio_code">Kód</string>
+    <string name="eta_studio_versions">Verze</string>
+    <string name="eta_studio_blank">Začít od nuly</string>
+    <string name="eta_studio_example">Otevřít příklad offline</string>
+    <string name="eta_studio_remix">Vytvořit kopii</string>
+    <string name="eta_studio_old">Zobrazena poslední funkční verze</string>
+    <string name="eta_studio_place">Na stránku</string>
+    <string name="eta_studio_placed">Na ploše</string>
+    <string name="eta_studio_warning">Změny jsou dočasné. Náhled zůstane v zařízení.</string>
+    <string name="eta_studio_tile">Aktualizovat widget</string>
+    <string name="eta_studio_grid">Otevři plochu OML pro načtení mřížky.</string>
+    <string name="eta_studio_copy_note">Kopírovat kód a obrázky bez chatu a uložených hodnot.</string>
+    <string name="eta_studio_conflict">Pro zachování instalované verze vytvoř kopii.</string>
+</resources>

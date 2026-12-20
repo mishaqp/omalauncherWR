@@ -46,8 +46,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal suspend fun etaCaptureWorkshopPreview(window: Window, area: Rect): ImageBitmap? = withTimeoutOrNull(1_500L) {
-    val size = etaImageFit(area.width(), area.height(), ETA_CAPTURE_IMAGE_EDGE)
+internal suspend fun etaCaptureWorkshopPreview(
+    window: Window, area: Rect, maxEdge: Int = ETA_CAPTURE_IMAGE_EDGE,
+): ImageBitmap? = withTimeoutOrNull(1_500L) {
+    val size = etaImageFit(area.width(), area.height(), maxEdge)
     suspendCancellableCoroutine { result ->
         val bitmap = createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
         try {

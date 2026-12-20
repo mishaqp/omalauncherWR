@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">اندازهٔ پیش‌نمایش</string>
+    <string name="eta_workshop_lab_live">داده‌های زنده</string>
+    <string name="eta_workshop_lab_test">داده‌های آزمایشی</string>
+    <string name="eta_workshop_lab_hint">مقادیر نمونه را در پیش‌نمایش امتحان کنید. نسخهٔ نصب‌شده از داده‌های زنده استفاده می‌کند.</string>
+    <string name="eta_workshop_lab_level">سطح باتری</string>
+    <string name="eta_workshop_lab_temperature">دما</string>
+    <string name="eta_workshop_lab_charging">در حال شارژ</string>
+    <string name="eta_workshop_lab_time">زمان</string>
+    <string name="eta_workshop_lab_tilt">شیب</string>
+    <string name="eta_workshop_lab_playing">در حال پخش</string>
+    <string name="eta_workshop_lab_position">پیشرفت پخش</string>
+    <string name="eta_workshop_lab_android">نسخهٔ اندروید</string>
+</resources>

@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.73 (versionCode 213)
+
+- Create OWL widgets, apps and games from the workshop gallery. Start with an offline example, edit with Eta or make a separate copy with its own images.
+- Check code, review differences and restore earlier drafts. Protect saved fields and verify the installed source before updating.
+- Test live previews at different sizes with sample inputs. Place widgets on an OML page and publish apps and games to the menu.
+- Set up an API provider directly from the workshop, keep model selection per project, keep earlier dialogue local when switching accounts and retain failed requests for review.
+- Optionally include private workshop projects, version history and media in encrypted Eta backups.
+
 ## 2.1.0-oml.72 (versionCode 210)
 
 - Keep the selected console agent and its permissions on the first send, even when an API profile is active. Show a specific notice if the account or grant changes while queued.

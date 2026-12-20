@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_gallery_search">Поиск проектов</string>
+    <string name="eta_workshop_gallery_continue">Продолжить</string>
+    <string name="eta_workshop_gallery_intro">Выбери шаблон или опиши свою идею Eta.</string>
+    <string name="eta_workshop_gallery_reset">Сбросить фильтры</string>
+    <string name="eta_workshop_gallery_all">Все</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Виджет</string>
+    <string name="eta_studio_preview">Превью</string>
+    <string name="eta_studio_code">Код</string>
+    <string name="eta_studio_versions">Версии</string>
+    <string name="eta_studio_blank">С нуля</string>
+    <string name="eta_studio_example">Открыть пример без сети</string>
+    <string name="eta_studio_remix">Создать копию</string>
+    <string name="eta_studio_old">Показан последний рабочий черновик</string>
+    <string name="eta_studio_place">На страницу</string>
+    <string name="eta_studio_placed">На рабочем столе</string>
+    <string name="eta_studio_warning">Изменения временны. Миниатюра сохранится на устройстве.</string>
+    <string name="eta_studio_tile">Обновить виджет</string>
+    <string name="eta_studio_grid">Открой рабочий стол OML, чтобы загрузить сетку.</string>
+    <string name="eta_studio_copy_note">Скопировать код и картинки без переписки и сохранённых значений.</string>
+    <string name="eta_studio_conflict">Чтобы сохранить установленную версию, нажми «Создать копию».</string>
+</resources>

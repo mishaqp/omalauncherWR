@@ -155,4 +155,5 @@
     <string name="backup_eta_password">請妥善保管密碼。只有 Eta 資料和選取的小工具金鑰會加密。密碼無法復原。</string>
     <string name="backup_eta_import">輸入備份密碼。若有重複項目，Eta 會保留本機版本。</string>
     <string name="backup_eta_busy">請先完成或停止執行中的 Eta 工作，再匯入。</string>
+    <string name="backup_eta_workshop_about">加密專案草稿、版本、對話和圖片（包含螢幕截圖）。還原為未發佈的草稿。主畫面和小工具備份中的已發佈副本不會加密。</string>
 </resources>

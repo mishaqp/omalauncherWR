@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">أداة</string>
+    <string name="eta_studio_preview">معاينة</string>
+    <string name="eta_studio_code">الكود</string>
+    <string name="eta_studio_versions">الإصدارات</string>
+    <string name="eta_studio_blank">البدء من الصفر</string>
+    <string name="eta_studio_example">فتح مثال بدون إنترنت</string>
+    <string name="eta_studio_remix">إنشاء نسخة</string>
+    <string name="eta_studio_old">تظهر آخر مسودة صالحة</string>
+    <string name="eta_studio_place">إضافة إلى الصفحة</string>
+    <string name="eta_studio_placed">على الشاشة الرئيسية</string>
+    <string name="eta_studio_warning">التغييرات مؤقتة. تحفظ صورة مصغرة على الجهاز.</string>
+    <string name="eta_studio_tile">تحديث الأداة</string>
+    <string name="eta_studio_grid">افتح شاشة OML الرئيسية لتحميل الشبكة.</string>
+    <string name="eta_studio_copy_note">نسخ الكود والصور دون المحادثة والقيم المحفوظة.</string>
+    <string name="eta_studio_conflict">استخدم زر النسخ للاحتفاظ بالإصدار المثبت.</string>
+</resources>

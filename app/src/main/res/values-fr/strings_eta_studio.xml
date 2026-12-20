@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Aperçu</string>
+    <string name="eta_studio_code">Code</string>
+    <string name="eta_studio_versions">Versions</string>
+    <string name="eta_studio_blank">Partir de zéro</string>
+    <string name="eta_studio_example">Ouvrir un exemple hors ligne</string>
+    <string name="eta_studio_remix">Créer une copie</string>
+    <string name="eta_studio_old">Dernier brouillon fonctionnel</string>
+    <string name="eta_studio_place">Ajouter à la page</string>
+    <string name="eta_studio_placed">Sur le bureau</string>
+    <string name="eta_studio_warning">Changements temporaires. Une miniature reste sur cet appareil.</string>
+    <string name="eta_studio_tile">Mettre à jour</string>
+    <string name="eta_studio_grid">Ouvre l’écran d’accueil OML pour charger la grille.</string>
+    <string name="eta_studio_copy_note">Copier le code et les images sans la conversation ni les valeurs enregistrées.</string>
+    <string name="eta_studio_conflict">Crée une copie pour conserver la version installée.</string>
+</resources>

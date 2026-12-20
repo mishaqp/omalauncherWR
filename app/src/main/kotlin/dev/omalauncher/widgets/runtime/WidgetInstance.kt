@@ -219,7 +219,30 @@ class WidgetInstance(
     pickedDir: File? = null,
     kept: Kept? = null,
     private val writer: CoroutineDispatcher = Dispatchers.IO,
+    internal val preview: Preview? = null,
 ) : Host {
+    class Preview internal constructor() {
+        internal var screenOpen by mutableStateOf(false)
+        internal val live = HashMap<Int, Value>()
+    }
+
+    @MainThread
+    internal fun previewSources(samples: Map<String, Value>) {
+        val live = checkNotNull(preview).live
+        val changed = mutableListOf<Global.Source>()
+        program.globals.forEachIndexed { slot, g ->
+            if (g !is Global.Source) return@forEachIndexed
+            val sample = samples[g.kind]
+            if (sample != null) live.putIfAbsent(slot, read(slot))
+            val next = sample ?: live.remove(slot) ?: return@forEachIndexed
+            if (next != read(slot)) {
+                write(slot, next)
+                changed += g
+            }
+        }
+        changed.forEach(::sample)
+    }
+
     override val budget = Budget()
     val root = Env.root(this)
     private val frameTime = mutableDoubleStateOf(0.0)
@@ -825,10 +848,7 @@ class WidgetInstance(
                             }
                         if (pushed != null) {
                             untilPaused(active, g) {
-                                pushed.collect { v ->
-                                    write(slot, v)
-                                    sample(g)
-                                }
+                                pushed.collect { v -> set(slot, g, v) }
                             }
                             continue
                         }
@@ -1316,8 +1336,7 @@ class WidgetInstance(
                         return true
                     }
             }
-        write(slot, value)
-        sample(g)
+        set(slot, g, value)
         return fetched
     }
 
@@ -1348,6 +1367,7 @@ class WidgetInstance(
         g: Global.Source,
         value: Value,
     ) {
+        if (preview?.live?.replace(slot, value) != null) return
         write(slot, value)
         sample(g)
     }

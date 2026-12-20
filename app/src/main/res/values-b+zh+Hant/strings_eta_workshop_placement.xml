@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_no_room">沒有足夠的空間放置此小工具。請騰出空間或建立 OML 頁面。</string>
+</resources>
