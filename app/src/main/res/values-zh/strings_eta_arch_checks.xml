@@ -1,0 +1,3 @@
+<resources>
+    <string name="eta_arch_check_output">执行中 · %1$s · 输出 %2$s</string>
+</resources>

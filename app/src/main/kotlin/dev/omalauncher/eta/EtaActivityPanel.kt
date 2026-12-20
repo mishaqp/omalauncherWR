@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,12 +121,21 @@ private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean) {
                         val name = remember(tool.name) {
                             tool.name.etaTextPrefix(96).filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
                         }
-                        BasicText(name, Modifier.weight(1f), style = TextStyle(color = colors.secondary,
+                        val checkId = EtaArchCheck.storedId(tool.name, tool.toolId)
+                        BasicText(checkId?.let { "$name · #${it.takeLast(8)}" } ?: name, Modifier.weight(1f), style = TextStyle(color = colors.secondary,
                             fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
                         if (detail != null) EtaText(detail, size = 12, color = colors.secondary)
                     }
                     val style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 17.sp,
                         fontFamily = FontFamily.Monospace)
+                    tool.archCheck?.let { check ->
+                        val latest by check.progress.collectAsState()
+                        latest?.let { status ->
+                            val bytes = android.text.format.Formatter.formatShortFileSize(LocalContext.current, status.bytes)
+                            EtaText(stringResource(R.string.eta_arch_check_output, etaElapsedLabel(status.elapsedMs), bytes),
+                                size = 12, color = colors.secondary)
+                        }
+                    }
                     if (command != null) BasicText(command, style = style)
                     if (output != null) BasicText(output, style = if (tool.status == EtaToolStatus.Failed)
                         style.copy(color = colors.danger) else style)

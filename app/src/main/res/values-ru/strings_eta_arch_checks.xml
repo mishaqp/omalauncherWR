@@ -1,0 +1,3 @@
+<resources>
+    <string name="eta_arch_check_output">Выполняется · %1$s · вывод %2$s</string>
+</resources>
