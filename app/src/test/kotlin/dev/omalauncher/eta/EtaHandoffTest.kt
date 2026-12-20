@@ -25,6 +25,16 @@ class EtaHandoffTest {
         assertTrue(etaContextBriefValid(text))
     }
 
+    @Test fun handoffFromDisplayedMessagesKeepsTheRequestButSkipsAutomaticRecovery() {
+        val request = EtaMessage("user", "Review the project")
+        val recovery = EtaMessage("user", "Resume interrupted work", recoveryContinuation = true)
+        val reply = EtaMessage("assistant", "Reviewed")
+        val displayed = etaDisplayHistory(listOf(request, recovery, reply))
+        assertTrue(displayed[1].recoveryContinuation)
+        assertEquals(etaVisibleHandoff(listOf(request, reply), labels, emptyList()),
+            etaVisibleHandoff(displayed, labels, emptyList()))
+    }
+
     @Test fun returnRequiresTheSameConversationProfileWidgetWorkspaceAndDestination() {
         val route = EtaHandoffOrigin("source", api, cli)
         assertTrue(route.matches("source", api, cli))

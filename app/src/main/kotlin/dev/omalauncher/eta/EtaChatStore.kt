@@ -219,7 +219,8 @@ internal fun retainEtaTranscript(messages: List<EtaMessage>): List<EtaMessage> {
 private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.role) {
     "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
         EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames,
-            liveClarification = it.liveClarification, imageSetId = it.imageSetId, requestId = it.requestId,
+            recoveryContinuation = it.recoveryContinuation, liveClarification = it.liveClarification,
+            imageSetId = it.imageSetId, requestId = it.requestId,
             planRevision = it.planRevision && it.liveClarification,
             turnPlan = it.turnPlan, quote = it.quote, artifactTurnId = it.artifactTurnId)
     }
