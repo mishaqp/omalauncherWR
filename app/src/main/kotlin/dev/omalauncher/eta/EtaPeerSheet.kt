@@ -23,17 +23,26 @@ internal fun EtaChatModel.canRequestPeerReview() =
 internal fun EtaPeerSheet(model: EtaChatModel, close: () -> Unit) {
     val recipient = remember(model) { model.config?.conversationKey }
     val config = model.config
+    val draft = model.draft
+    val quote = model.quote
+    val files = model.nextRequestFiles
+    fun current() = recipient == model.config?.conversationKey && draft == model.draft &&
+        quote == model.quote && files == model.nextRequestFiles && model.canRequestPeerReview()
     EtaMobileSheet(stringResource(R.string.eta_peers), close, secure = true) {
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (config != null) EtaText(config.modelLabel, size = 15, strong = true)
             EtaText(stringResource(R.string.eta_peers_detail, config?.modelLabel.orEmpty()), size = 14, color = etaUi.secondary)
-            if (model.draft.isNotBlank()) EtaText(model.draft, size = 15, maxLines = 5)
-            val ready = model.canRequestPeerReview() && recipient == config?.conversationKey
+            if (quote != null) EtaText("«${quote.excerpt}»", size = 14, color = etaUi.secondary)
+            if (draft.isNotBlank()) EtaText(draft, size = 15, maxLines = 5)
+            if (files.items.isNotEmpty()) {
+                EtaText(stringResource(R.string.eta_surface_files, files.items.size), size = 14, strong = true)
+                files.items.forEach { file -> EtaText(file.name, size = 13, maxLines = 2, color = etaUi.secondary) }
+            }
+            val ready = current()
             if (!ready) EtaText(stringResource(R.string.eta_peers_prompt), size = 13, color = etaUi.secondary)
             EtaPill(stringResource(R.string.voice_send), enabled = ready, primary = true,
                 modifier = Modifier.fillMaxWidth().testTag("eta_review_send")) {
-                if (recipient == model.config?.conversationKey && model.canRequestPeerReview()) {
+                if (current()) {
                     close()
                     model.sendWithReview()
                 }
