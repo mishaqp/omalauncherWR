@@ -9,6 +9,10 @@ internal class EtaSessionPool<K, V : Any>(
 
     fun peek(key: K): V? = slots.entries.firstOrNull { it.key == key }?.value
 
+    fun forEach(visit: (K, V) -> Unit) {
+        for ((key, slot) in slots) visit(key, slot)
+    }
+
     fun get(key: K, create: () -> V): V {
         val selected = slots[key] ?: create().also { slots[key] = it }
         while (slots.size > capacity) {

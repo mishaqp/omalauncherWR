@@ -99,27 +99,44 @@ internal class EtaChatDirectory(
     }
 }
 
+internal data class EtaChatKey(val target: String?, val conversationId: String)
+
+internal interface EtaHandoffSession {
+    var origin: EtaHandoffOrigin?
+}
+
+internal fun <S : EtaHandoffSession> EtaSessionPool<EtaChatKey, S>.forgetHandoffs(cleared: EtaChatKey) {
+    forEach { key, slot ->
+        if (key.target == cleared.target && (key == cleared || slot.origin?.id == cleared.conversationId)) slot.origin = null
+    }
+}
+
 @MainThread
 internal object EtaChatSessions {
     val standby = EtaConsoleStandby()
-    private data class Key(val target: String?, val conversationId: String)
     private class Slot(
-        override val viewModelStore: ViewModelStore, val model: EtaChatModel, val origin: EtaHandoffOrigin?,
-    ) : ViewModelStoreOwner
+        override val viewModelStore: ViewModelStore, val model: EtaChatModel, origin: EtaHandoffOrigin?,
+    ) : ViewModelStoreOwner, EtaHandoffSession {
+        override var origin by mutableStateOf(origin)
+    }
 
     private val directories = mutableMapOf<String?, WeakReference<EtaChatDirectory>>()
-    private val sessions = EtaSessionPool<Key, Slot>(12, { it.model.canEvict }, {
+    private val sessions = EtaSessionPool<EtaChatKey, Slot>(12, { it.model.canEvict }, {
         it.model.releaseSession()
         it.viewModelStore.clear()
     })
     var savedProfiles by mutableStateOf<EtaProfiles?>(null)
         private set
 
+    fun forgetHandoffs(model: EtaChatModel) {
+        sessions.forgetHandoffs(EtaChatKey(model.historyTarget, model.sessionId))
+    }
+
     fun handoffSource(child: EtaChatModel): EtaChatModel? {
-        val slot = sessions.peek(Key(child.historyTarget, child.sessionId)) ?: return null
+        val slot = sessions.peek(EtaChatKey(child.historyTarget, child.sessionId)) ?: return null
         if (slot.model !== child) return null
         val link = slot.origin ?: return null
-        val source = sessions.peek(Key(child.historyTarget, link.id))?.model ?: return null
+        val source = sessions.peek(EtaChatKey(child.historyTarget, link.id))?.model ?: return null
         return source.takeIf { link.matches(it.activeConversationId, it.handoffBinding(), child.handoffBinding()) }
     }
 
@@ -136,7 +153,7 @@ internal object EtaChatSessions {
     }
 
     fun open(context: Context, runtime: Runtime, entry: EtaLaunchContext, id: String, seed: EtaChatSeed): EtaChatModel =
-        sessions.get(Key(entry.target, id)) {
+        sessions.get(EtaChatKey(entry.target, id)) {
             directories.entries.removeAll { it.value.get() == null }
             val app = context.applicationContext
             val store = EtaChatStore(app, entry.target)

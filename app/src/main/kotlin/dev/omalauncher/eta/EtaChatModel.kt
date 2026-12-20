@@ -1629,6 +1629,7 @@ internal class EtaChatModel(
                         savedDraft = null
                     }
                     directory.updateStatus(sessionId, null)
+                    EtaChatSessions.forgetHandoffs(this@EtaChatModel)
                     EtaTasks.forget(this@EtaChatModel)
                     focusPrefs.edit { remove(sessionId) }
                     temporaryGrant = null

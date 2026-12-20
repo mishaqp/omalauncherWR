@@ -61,6 +61,30 @@ class EtaHandoffTest {
         assertNull(etaHandoffAnswer(emptyList(), emptyList()))
     }
 
+    @Test fun clearingEitherEndOfAHandoffSeversTheLinkEvenWhenTheSessionIdAndProfileAreReused() {
+        class Session(override var origin: EtaHandoffOrigin?) : EtaHandoffSession
+        val pool = EtaSessionPool<EtaChatKey, Session>(12, { true }, {})
+        val parent = EtaChatKey(api.target, "parent")
+        val child = parent.copy(conversationId = "child")
+        val otherChild = parent.copy(conversationId = "sibling")
+        val otherScope = child.copy(target = null)
+        val route = EtaHandoffOrigin(parent.conversationId, api, api)
+        val elsewhere = api.copy(target = null, focus = null)
+        val anotherRoute = EtaHandoffOrigin(parent.conversationId, elsewhere, elsewhere)
+        pool.get(parent) { Session(EtaHandoffOrigin("ancestor", api, api)) }
+        pool.get(child) { Session(route) }
+        pool.get(otherChild) { Session(route) }
+        pool.get(otherScope) { Session(anotherRoute) }
+        pool.forgetHandoffs(child)
+        assertNull(pool.get(child) { Session(route) }.origin)
+        assertEquals(route, pool.peek(otherChild)?.origin)
+        assertNotNull(pool.peek(parent)?.origin)
+        pool.forgetHandoffs(parent)
+        assertNull(pool.get(parent) { Session(route) }.origin)
+        assertNull(pool.get(otherChild) { Session(route) }.origin)
+        assertEquals(anotherRoute, pool.peek(otherScope)?.origin)
+    }
+
     @Test fun peekingAtTheSourceDoesNotKeepOldConversationsAlive() {
         val pool = EtaSessionPool<String, String>(2, { true }, {})
         pool.get("a") { "first" }
