@@ -3,7 +3,6 @@ package dev.omalauncher.eta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,13 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.home.OwlAppWindow
-import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
-import dev.omalauncher.widgets.render.WidgetContent
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -181,14 +174,7 @@ internal fun EtaProjectPreview(name: String, onClose: () -> Unit, onBack: () -> 
             }
             EtaText(stringResource(R.string.eta_review_preview_note), Modifier.padding(12.dp), size = 13, color = etaUi.secondary)
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                LauncherDirection {
-                    if (checked.kind == OwlKind.App) {
-                        val spec = remember(checked) { WidgetSpec(File(name), checked.name, 1, 0, checked, kind = OwlKind.App) }
-                        OwlAppWindow(spec, instance)
-                    } else {
-                        WidgetContent(instance, Modifier.fillMaxSize(), checked.size)
-                    }
-                }
+                EtaOwlPreview(name, checked, instance)
             }
         }
     }

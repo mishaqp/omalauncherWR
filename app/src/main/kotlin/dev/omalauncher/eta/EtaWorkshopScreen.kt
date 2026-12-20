@@ -61,6 +61,9 @@ import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.lang.Program
+import dev.omalauncher.widgets.render.WidgetContent
+import dev.omalauncher.widgets.runtime.WidgetInstance
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -458,9 +461,6 @@ private fun EtaWorkshopPreview(
     var editFrame by remember(candidate.sha) { mutableStateOf<ImageBitmap?>(null) }
     val dismiss by rememberUpdatedState { if (!saving) onClose() }
     val report by rememberUpdatedState(onDiagnostic)
-    val spec = remember(project.id, candidate.sha) {
-        WidgetSpec(File(project.fileName), candidate.program.name, 1, 0, candidate.program, kind = OwlKind.App)
-    }
     val instance = remember(runtime, project.id, candidate.sha) {
         runtime.widgets.workshopPreview(candidate.program, { error = it; report(it.take(2400)) }, { dismiss() })
     }
@@ -486,7 +486,7 @@ private fun EtaWorkshopPreview(
                 previewBounds = Rect(ceil(bounds.left).toInt(), ceil(bounds.top).toInt(), floor(bounds.right).toInt(),
                     floor(bounds.bottom).toInt()).takeUnless { it.isEmpty }
             }) {
-                LauncherDirection { OwlAppWindow(spec, instance) }
+                EtaOwlPreview(project.fileName, candidate.program, instance)
             }
             Column(Modifier.fillMaxWidth().background(colors.surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 EtaText(stringResource(R.string.eta_workshop_preview_note), size = 12, color = colors.secondary)
@@ -520,4 +520,16 @@ private fun EtaWorkshopPreview(
         }
     }
     editFrame?.let { frame -> EtaWorkshopPreviewEditDialog(frame, onClose = { editFrame = null }, onAttach = onEdit) }
+}
+
+@Composable
+internal fun EtaOwlPreview(name: String, program: Program, instance: WidgetInstance) {
+    LauncherDirection {
+        if (program.kind == OwlKind.App) {
+            val spec = remember(name, instance) { WidgetSpec(File(name), program.name, 1, 0, program, kind = OwlKind.App) }
+            OwlAppWindow(spec, instance)
+        } else {
+            WidgetContent(instance, Modifier.fillMaxSize(), program.size)
+        }
+    }
 }
