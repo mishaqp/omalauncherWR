@@ -24,10 +24,10 @@ internal data class EtaDraft(
     val messageQueue get() = listOfNotNull(queued) + following
 }
 
-internal class EtaChatContextPolicy(id: String?, localChat: EtaLocalChat?, queued: EtaQueuedMessage?) {
+internal class EtaChatContextPolicy(id: String?, localChat: EtaLocalChat?, queued: EtaQueuedMessage?, quote: EtaQuote? = null) {
     val changeFocus = queued == null
     val changeWorkspace = changeFocus && localChat?.threadId == null
-    val replaceAgent = changeFocus && id == null
+    val replaceAgent = changeFocus && id == null && quote == null
 }
 
 internal enum class EtaQueueDelivery(val wire: String) {

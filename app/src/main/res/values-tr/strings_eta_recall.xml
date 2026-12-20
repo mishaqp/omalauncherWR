@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Sohbetlerden alıntı yap</string>
+    <string name="eta_recall_info">Bu hesaptaki başka bir sohbetten bir bölüm seç. Taslağa yalnızca seçtiğin alıntı eklenir.</string>
+    <string name="eta_count_in">Girdi · %1$d</string>
+    <string name="eta_count_out">Çıktı · %1$d</string>
+    <string name="eta_count_cache">Önbellekten · %1$d</string>
+    <string name="eta_recall_empty">Eşleşme yok</string>
+    <string name="eta_recall_share">Yalnızca seçilen alıntıyı %1$s ile paylaş</string>
+</resources>

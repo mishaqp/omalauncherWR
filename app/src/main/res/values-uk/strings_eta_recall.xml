@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Згадати з чатів</string>
+    <string name="eta_recall_info">Вибери фрагмент з іншого чату цього облікового запису. До чернетки потрапить лише вибрана цитата.</string>
+    <string name="eta_count_in">Введення · %1$d</string>
+    <string name="eta_count_out">Відповідь · %1$d</string>
+    <string name="eta_count_cache">З кешу · %1$d</string>
+    <string name="eta_recall_empty">Збігів немає</string>
+    <string name="eta_recall_share">Надіслати лише вибрану цитату до %1$s</string>
+</resources>

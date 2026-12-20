@@ -66,6 +66,7 @@ private fun chatResponse(json: String): JSONObject {
     if (calls.isEmpty() && text.isBlank()) throw emptyChatReply(reason, refusal)
     val message = JSONObject().put("role", "assistant").put("content", text).put("finish_reason", reason)
     message.putOpt(ETA_TOKENS, root.reportedTokens())
+    message.putOpt(ETA_USAGE, root.tokenBreakdown()?.encode())
     if (refusal) message.put("refusal", true)
     if (calls.isNotEmpty()) {
         require(!refusal && calls.distinctBy { it.id }.size == calls.size) { "Invalid provider tool calls" }

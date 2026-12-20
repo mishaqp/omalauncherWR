@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">อ้างอิงจากแชทอื่น</string>
+    <string name="eta_recall_info">เลือกข้อความจากแชทอื่นของบัญชีนี้ เฉพาะข้อความที่เลือกจะถูกเพิ่มในฉบับร่าง</string>
+    <string name="eta_count_in">ข้อมูลเข้า · %1$d</string>
+    <string name="eta_count_out">ผลลัพธ์ · %1$d</string>
+    <string name="eta_count_cache">จากแคช · %1$d</string>
+    <string name="eta_recall_empty">ไม่พบข้อความ</string>
+    <string name="eta_recall_share">แชร์เฉพาะข้อความที่เลือกกับ %1$s</string>
+</resources>

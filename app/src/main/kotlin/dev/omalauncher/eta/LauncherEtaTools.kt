@@ -41,7 +41,7 @@ internal class LauncherEtaTools(
     private var vision = false
     private var captureDeclined = false
     internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
-    private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs else emptyList() }
+    private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs + etaRecallSpec else emptyList() }
     private var permit: EtaRootPermit? = null
     private var recipient: String? = null
     override val specs get() = if (permit?.valid == true) ordinarySpecs + arch.rootSpec else ordinarySpecs
@@ -89,6 +89,15 @@ internal class LauncherEtaTools(
         }
         if (interrupted) return@withContext etaError("User intervened. Not started.")
         if (owner != model?.privacyKey()) return@withContext etaError("Account changed.")
+        if (name == ETA_RECALL && target == null && model != null) {
+            if (!canPresentWindows() || model.credentials.any { it.hasSecretIn(arguments.toString()) }) {
+                return@withContext etaError("History selection requires a visible chat and a non-sensitive query.")
+            }
+            val chosen = model.recall.select(arguments, etaPersonalOwner(model))
+            return@withContext if (interrupted || owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model)) {
+                etaError("History access withdrawn.")
+            } else chosen
+        }
         if (workspaceTools.any { it.name == name }) {
             val controller = requireNotNull(model).tools.desk
             return@withContext if (name == "workspace_state") controller.state(arguments) else controller.change(arguments)

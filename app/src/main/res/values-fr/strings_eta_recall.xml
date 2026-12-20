@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Citer une discussion</string>
+    <string name="eta_recall_info">Choisis un extrait d’une autre discussion de ce compte. Seule la citation choisie sera ajoutée au brouillon.</string>
+    <string name="eta_count_in">Entrée · %1$d</string>
+    <string name="eta_count_out">Sortie · %1$d</string>
+    <string name="eta_count_cache">En cache · %1$d</string>
+    <string name="eta_recall_empty">Aucun résultat</string>
+    <string name="eta_recall_share">Partager uniquement la citation choisie avec %1$s</string>
+</resources>

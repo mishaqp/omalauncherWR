@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Вспомнить из чатов</string>
+    <string name="eta_recall_info">Выбери фрагмент из другого чата этого аккаунта. В черновик попадёт только выбранная цитата.</string>
+    <string name="eta_count_in">Ввод · %1$d</string>
+    <string name="eta_count_out">Ответ · %1$d</string>
+    <string name="eta_count_cache">Из кеша · %1$d</string>
+    <string name="eta_recall_empty">Совпадений нет</string>
+    <string name="eta_recall_share">Отправить только выбранную цитату в %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Trích dẫn từ cuộc trò chuyện</string>
+    <string name="eta_recall_info">Chọn đoạn trích từ cuộc trò chuyện khác của tài khoản này. Chỉ đoạn đã chọn sẽ được thêm vào bản nháp.</string>
+    <string name="eta_count_in">Đầu vào · %1$d</string>
+    <string name="eta_count_out">Đầu ra · %1$d</string>
+    <string name="eta_count_cache">Từ bộ nhớ đệm · %1$d</string>
+    <string name="eta_recall_empty">Không có kết quả</string>
+    <string name="eta_recall_share">Chỉ chia sẻ đoạn trích đã chọn với %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Aus Chats zitieren</string>
+    <string name="eta_recall_info">Wähle einen Ausschnitt aus einem anderen Chat dieses Kontos. Nur das ausgewählte Zitat kommt in den Entwurf.</string>
+    <string name="eta_count_in">Eingabe · %1$d</string>
+    <string name="eta_count_out">Ausgabe · %1$d</string>
+    <string name="eta_count_cache">Im Cache · %1$d</string>
+    <string name="eta_recall_empty">Keine Treffer</string>
+    <string name="eta_recall_share">Nur das gewählte Zitat mit %1$s teilen</string>
+</resources>

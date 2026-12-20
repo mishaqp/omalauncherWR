@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Idézés más csevegésekből</string>
+    <string name="eta_recall_info">Válassz részletet a fiók másik beszélgetéséből. Csak az idézet kerül a piszkozatba.</string>
+    <string name="eta_count_in">Bemenet · %1$d</string>
+    <string name="eta_count_out">Kimenet · %1$d</string>
+    <string name="eta_count_cache">Gyorsítótárból · %1$d</string>
+    <string name="eta_recall_empty">Nincs találat</string>
+    <string name="eta_recall_share">Csak a kiválasztott idézet megosztása ezzel a modellel (%1$s)</string>
+</resources>

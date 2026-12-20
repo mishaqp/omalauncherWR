@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">他のチャットから引用</string>
+    <string name="eta_recall_info">同じアカウントの別のチャットから引用する箇所を選びます。選んだ部分だけが下書きに入ります。</string>
+    <string name="eta_count_in">入力 · %1$d</string>
+    <string name="eta_count_out">出力 · %1$d</string>
+    <string name="eta_count_cache">キャッシュ · %1$d</string>
+    <string name="eta_recall_empty">一致なし</string>
+    <string name="eta_recall_share">選択した引用だけを %1$s に送信</string>
+</resources>

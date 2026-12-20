@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class EtaPeerNote(val role: String, val text: String?, val tokens: Long?)
+internal data class EtaPeerNote(val role: String, val text: String?, val tokens: Long?, val usage: EtaTokenBreakdown? = null)
 
 private val roles = listOf(
     "Research" to "Identify relevant facts, project constraints and gaps in the supplied material.",
@@ -50,7 +50,7 @@ internal suspend fun etaPeerReview(
                 it.optString("finish_reason", "") in setOf("", "completed", "stop", "end_turn")
         }
         return EtaPeerNote(role, (accepted?.opt("content") as? String)?.trim()?.takeIf(String::isNotEmpty)?.etaTextPrefix(2400),
-            response?.optLong(ETA_TOKENS, -1)?.takeIf { it >= 0 }).also(report)
+            response?.optLong(ETA_TOKENS, -1)?.takeIf { it >= 0 }, response?.tokenBreakdown()).also(report)
     }
     if (parallel) roles.map { (role, task) -> async { consult(role, task) } }.awaitAll()
     else roles.map { (role, task) -> consult(role, task) }

@@ -68,7 +68,7 @@ internal data class EtaPrivacyPolicy(
             "arch_read_file", "arch_read_files", "arch_search_files" -> outsideProject(args, workspace)
             "arch_list_apps", "android_list_apps",
             "android_open_app", "arch_open_app", "workspace_change", "workspace_state", "home_capture",
-            "launcher_state", "owl_list", "owl_read", "owl_write" -> false
+            ETA_RECALL, "launcher_state", "owl_list", "owl_read", "owl_write" -> false
             else -> true
         }
         return if (confirmation) EtaPrivacyDecision.Confirm else EtaPrivacyDecision.Allow

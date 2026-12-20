@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Citar otros chats</string>
+    <string name="eta_recall_info">Elige un fragmento de otro chat de esta cuenta. Solo la cita elegida se añadirá al borrador.</string>
+    <string name="eta_count_in">Entrada · %1$d</string>
+    <string name="eta_count_out">Salida · %1$d</string>
+    <string name="eta_count_cache">En caché · %1$d</string>
+    <string name="eta_recall_empty">Sin coincidencias</string>
+    <string name="eta_recall_share">Compartir solo la cita elegida con %1$s</string>
+</resources>

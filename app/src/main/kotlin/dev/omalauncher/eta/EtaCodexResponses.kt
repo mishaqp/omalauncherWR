@@ -295,6 +295,7 @@ internal suspend fun readEtaCodexResponse(
         })
         .also {
             it.putOpt(ETA_TOKENS, terminal.reportedTokens())
+            it.putOpt(ETA_USAGE, terminal.tokenBreakdown()?.encode())
             if (refused) it.put("refusal", true)
             if (!truncated && output.length() > 0) it.put(ETA_CODEX_OUTPUT, output)
             if (calls.length() > 0) it.put("tool_calls", calls)

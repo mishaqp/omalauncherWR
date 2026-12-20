@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">نقل قول از گفتگوها</string>
+    <string name="eta_recall_info">بخشی از گفتگوی دیگر این حساب را انتخاب کنید. فقط نقل قول انتخابی به پیش‌نویس افزوده می‌شود.</string>
+    <string name="eta_count_in">ورودی · %1$d</string>
+    <string name="eta_count_out">خروجی · %1$d</string>
+    <string name="eta_count_cache">از حافظه پنهان · %1$d</string>
+    <string name="eta_recall_empty">نتیجه‌ای یافت نشد</string>
+    <string name="eta_recall_share">فقط نقل قول انتخابی را با %1$s به اشتراک بگذارید</string>
+</resources>

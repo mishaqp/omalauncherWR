@@ -27,6 +27,7 @@ internal class EtaApiControl(
     val manualAvailable: Boolean = true,
     val onPlan: (EtaTurnPlan) -> Unit = {},
     val onTokens: (Long) -> Unit = {},
+    val onBreakdown: (EtaTokenBreakdown) -> Unit = {},
     val continuity: EtaContinuity? = null,
     private val onDeferred: suspend (Long?) -> Unit = {},
     private val recipientCurrent: suspend () -> Boolean = { true },

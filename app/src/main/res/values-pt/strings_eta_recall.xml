@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Citar outras conversas</string>
+    <string name="eta_recall_info">Escolha um trecho de outra conversa desta conta. Só a citação escolhida irá para o rascunho.</string>
+    <string name="eta_count_in">Entrada · %1$d</string>
+    <string name="eta_count_out">Saída · %1$d</string>
+    <string name="eta_count_cache">Em cache · %1$d</string>
+    <string name="eta_recall_empty">Sem resultados</string>
+    <string name="eta_recall_share">Compartilhar apenas a citação escolhida com %1$s</string>
+</resources>

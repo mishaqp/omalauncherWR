@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Citovat z chatů</string>
+    <string name="eta_recall_info">Vyber úryvek z jiného chatu tohoto účtu. Do konceptu se vloží jen vybraná citace.</string>
+    <string name="eta_count_in">Vstup · %1$d</string>
+    <string name="eta_count_out">Výstup · %1$d</string>
+    <string name="eta_count_cache">Z mezipaměti · %1$d</string>
+    <string name="eta_recall_empty">Žádné shody</string>
+    <string name="eta_recall_share">Sdílet jen vybranou citaci s %1$s</string>
+</resources>

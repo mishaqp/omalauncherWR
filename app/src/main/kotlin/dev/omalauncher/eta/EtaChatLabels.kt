@@ -34,6 +34,8 @@ internal fun EtaToolCard.activityLabel(): Int {
         "android_list_apps", "arch_list_apps" -> return R.string.eta_activity_apps
         "android_open_app", "arch_open_app" -> return R.string.eta_activity_app
         ETA_PLAN -> return R.string.eta_control_plan
+        ETA_LOAD_TOOLS -> return R.string.eta_opt_tools
+        ETA_RECALL -> return R.string.eta_recall
         ANDROID_ROOT_RUN -> return R.string.eta_device_root
         ANDROID_READ -> return R.string.eta_screen_read
         ANDROID_IMAGE -> return R.string.eta_screen_image

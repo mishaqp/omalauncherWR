@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Cytuj inne czaty</string>
+    <string name="eta_recall_info">Wybierz fragment innego czatu na tym koncie. Do szkicu trafi tylko wybrany cytat.</string>
+    <string name="eta_count_in">Wejście · %1$d</string>
+    <string name="eta_count_out">Wyjście · %1$d</string>
+    <string name="eta_count_cache">Z pamięci podręcznej · %1$d</string>
+    <string name="eta_recall_empty">Brak wyników</string>
+    <string name="eta_recall_share">Udostępnij tylko wybrany cytat modelowi %1$s</string>
+</resources>

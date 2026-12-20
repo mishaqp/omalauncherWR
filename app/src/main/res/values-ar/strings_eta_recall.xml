@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">اقتباس من المحادثات</string>
+    <string name="eta_recall_info">اختر مقتطفًا من محادثة أخرى لهذا الحساب. ستُضاف إلى المسودة العبارة المحددة فقط.</string>
+    <string name="eta_count_in">الإدخال · %1$d</string>
+    <string name="eta_count_out">الإخراج · %1$d</string>
+    <string name="eta_count_cache">من ذاكرة التخزين · %1$d</string>
+    <string name="eta_recall_empty">لا توجد نتائج</string>
+    <string name="eta_recall_share">مشاركة الاقتباس المحدد فقط مع %1$s</string>
+</resources>

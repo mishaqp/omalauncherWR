@@ -145,6 +145,13 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
     var reasoningKey = "reasoning"
     val reasoningDetails = JSONArray()
     var tokens: Long? = null
+    var breakdown: EtaTokenBreakdown? = null
+    fun accountTokens(chunk: JSONObject) {
+        chunk.reportedTokens()?.let {
+            tokens = it
+            breakdown = chunk.tokenBreakdown()
+        }
+    }
     var sawDone = false
     var refused = false
     var finishReason: String? = null
@@ -167,11 +174,11 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
             throw failure
         }
         if (finishReason != null) {
-            if (chunk.optJSONArray("choices")?.length() == 0) tokens = chunk.reportedTokens()
+            if (chunk.optJSONArray("choices")?.length() == 0) accountTokens(chunk)
             return@readProviderSse false
         }
         if (!chunk.isNull("error")) throw EtaResponseFailure(EtaDiagnosticsIssue.TurnFailed, "Provider reported a streaming error")
-        chunk.reportedTokens()?.let { tokens = it }
+        accountTokens(chunk)
         val choice = chunk.optJSONArray("choices")?.optJSONObject(0) ?: return@readProviderSse true
         if (!choice.isNull("finish_reason")) finishReason = choice.getString("finish_reason")
         if (finishReason == "error" || finishReason == "content_filter") {
@@ -246,6 +253,7 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
     return JSONObject().put("role", "assistant").put("content", content.toString())
         .put("finish_reason", finishReason ?: if (toolCalls.isEmpty()) "stop" else "unknown").also { message ->
         message.putOpt(ETA_TOKENS, tokens)
+        message.putOpt(ETA_USAGE, breakdown?.encode())
         if (refused) message.put("refusal", true)
         if (toolCalls.isNotEmpty()) {
             message.put("tool_calls", JSONArray().also { array -> toolCalls.values.forEach { array.put(it.toJson()) } })

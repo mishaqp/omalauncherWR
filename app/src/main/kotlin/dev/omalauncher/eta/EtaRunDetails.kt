@@ -151,6 +151,11 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
         if (run.usageReports > 0) {
             EtaText(stringResource(R.string.eta_control_tokens, run.reportedTokens, run.usageReports), color = colors.secondary, size = 12)
         }
+        run.breakdown?.takeIf { run.usageReports > 0 && run.usageReports == run.breakdownReports }?.let { counts ->
+            EtaText(stringResource(R.string.eta_count_in, counts.input) + "   " +
+                stringResource(R.string.eta_count_out, counts.output), color = colors.secondary, size = 12)
+            counts.cached?.let { EtaText(stringResource(R.string.eta_count_cache, it), color = colors.secondary, size = 12) }
+        }
         if (run.showImageDelivery()) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
         EtaText(stringResource(R.string.eta_run_elapsed, runTime(now - run.began)), color = colors.secondary, size = 12)
         run.agentReady?.let { ready ->

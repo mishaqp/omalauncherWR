@@ -130,6 +130,7 @@ internal class EtaAgent(
                         session.verifyRecipient()
                     }) { note ->
                         note.tokens?.let(session.onTokens)
+                        note.usage?.let(session.onBreakdown)
                         session.reviewProgress = session.reviewProgress?.completed(note)
                     }
                 }
@@ -173,7 +174,7 @@ internal class EtaAgent(
                 summaryLength = 0
                 onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error), retryDelayMs = pause))
             })
-        }, onTranscript, onEvent, pageRequest, resumeHistory, control).run()
+        }, onTranscript, onEvent, pageRequest, resumeHistory, control, prompt.takeIf { attachments.isEmpty() && quote == null }).run()
     }
 
     private suspend fun chatCompletions(
@@ -229,7 +230,7 @@ internal class EtaAgent(
 }
 
 
-private val chatPrivate = setOf(ETA_CODEX_OUTPUT, ETA_TOKENS)
+private val chatPrivate = setOf(ETA_CODEX_OUTPUT, ETA_TOKENS, ETA_USAGE)
 private val deepSeekPrivate = chatPrivate + setOf("reasoning", "reasoning_details")
 private val openAiPrivate = deepSeekPrivate + "reasoning_content"
 

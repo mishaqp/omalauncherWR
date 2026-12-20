@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">从对话中引用</string>
+    <string name="eta_recall_info">从此帐号的其他对话中选择片段。只有选中的引文会加入草稿。</string>
+    <string name="eta_count_in">输入 · %1$d</string>
+    <string name="eta_count_out">输出 · %1$d</string>
+    <string name="eta_count_cache">缓存 · %1$d</string>
+    <string name="eta_recall_empty">无匹配消息</string>
+    <string name="eta_recall_share">仅向 %1$s 发送选中的引文</string>
+</resources>

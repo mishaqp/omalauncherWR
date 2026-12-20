@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Kutip dari obrolan</string>
+    <string name="eta_recall_info">Pilih kutipan dari obrolan lain di akun ini. Hanya kutipan yang dipilih yang akan masuk ke draf.</string>
+    <string name="eta_count_in">Masukan · %1$d</string>
+    <string name="eta_count_out">Keluaran · %1$d</string>
+    <string name="eta_count_cache">Dari cache · %1$d</string>
+    <string name="eta_recall_empty">Tidak ada hasil</string>
+    <string name="eta_recall_share">Bagikan hanya kutipan terpilih dengan %1$s</string>
+</resources>

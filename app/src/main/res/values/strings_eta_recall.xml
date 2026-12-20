@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Recall from chats</string>
+    <string name="eta_recall_info">Choose an excerpt from another chat for this account. Only the selected quote will go into the draft.</string>
+    <string name="eta_count_in">Input · %1$d</string>
+    <string name="eta_count_out">Output · %1$d</string>
+    <string name="eta_count_cache">Cached · %1$d</string>
+    <string name="eta_recall_empty">No matching messages</string>
+    <string name="eta_recall_share">Share only the selected quote with %1$s</string>
+</resources>
