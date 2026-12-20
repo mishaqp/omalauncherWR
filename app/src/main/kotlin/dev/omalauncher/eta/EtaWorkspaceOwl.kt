@@ -61,10 +61,16 @@ internal val ETA_MONITOR = """
     }
 """.trimIndent()
 
-internal fun etaCompileWorkspaceOwl(source: String): Program {
+internal fun etaCompileWorkspaceOwl(source: String): Program = compileWorkspaceOwl(source, allowFace = false)
+
+internal fun etaCompileProjectPreview(source: String): Program = compileWorkspaceOwl(source, allowFace = true)
+
+private fun compileWorkspaceOwl(source: String, allowFace: Boolean): Program {
     require(source.length in 1..61_440 && source.toByteArray().size <= 61_440 && Charsets.UTF_8.newEncoder().canEncode(source))
     val program = Compiler.compile(source)
-    require(program.kind == OwlKind.Widget || program.kind == OwlKind.App) { "Expected a new widget or app." }
+    require(program.kind == OwlKind.Widget || program.kind == OwlKind.App || allowFace && program.isFace) {
+        "Expected a new widget or app."
+    }
     validateEtaVisualProgram(program, source, if (source == ETA_MONITOR) setOf("android.system") else emptySet())
     return program
 }

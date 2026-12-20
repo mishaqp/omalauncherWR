@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Projet de la discussion</string>
+    <string name="eta_review_check">Vérifier le résultat</string>
+    <string name="eta_review_scope">Modifications enregistrées ici pour OWL et les petits fichiers texte Arch écrits avec arch_write_file.</string>
+    <string name="eta_review_no_files">Aucun fichier enregistré.</string>
+    <string name="eta_review_written">Écrit</string>
+    <string name="eta_review_compiled">Compilé</string>
+    <string name="eta_review_invalid">Échec de la compilation</string>
+    <string name="eta_review_no_page">Sur aucune page</string>
+    <string name="eta_review_preview_blocked">Aucun aperçu sécurisé disponible pour cette version.</string>
+    <string name="eta_review_preview_note">Aperçu interactif avec des données de démonstration. Les modifications ne sont pas enregistrées.</string>
+</resources>

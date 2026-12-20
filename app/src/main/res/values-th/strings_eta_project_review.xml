@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">โปรเจกต์แชต</string>
+    <string name="eta_review_check">ตรวจสอบผลลัพธ์</string>
+    <string name="eta_review_scope">การเปลี่ยนแปลง OWL และไฟล์ข้อความ Arch ขนาดเล็กที่เขียนผ่าน arch_write_file ซึ่งบันทึกในแชตนี้</string>
+    <string name="eta_review_no_files">ไม่มีข้อมูลไฟล์ที่บันทึกไว้</string>
+    <string name="eta_review_written">เขียนแล้ว</string>
+    <string name="eta_review_compiled">คอมไพล์แล้ว</string>
+    <string name="eta_review_invalid">คอมไพล์ไม่สำเร็จ</string>
+    <string name="eta_review_no_page">ไม่อยู่ในหน้าใด</string>
+    <string name="eta_review_preview_blocked">ไม่มีตัวอย่างที่ปลอดภัยสำหรับเวอร์ชันนี้</string>
+    <string name="eta_review_preview_note">ตัวอย่างแบบโต้ตอบใช้ข้อมูลตัวอย่าง ระบบจะไม่บันทึกการเปลี่ยนแปลง</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Sohbet projesi</string>
+    <string name="eta_review_check">Sonucu kontrol et</string>
+    <string name="eta_review_scope">Bu sohbette kaydedilen OWL değişiklikleri ve arch_write_file ile yazılan küçük Arch metin dosyalarındaki değişiklikler.</string>
+    <string name="eta_review_no_files">Kayıtlı dosya yok.</string>
+    <string name="eta_review_written">Yazıldı</string>
+    <string name="eta_review_compiled">Derlendi</string>
+    <string name="eta_review_invalid">Derleme başarısız</string>
+    <string name="eta_review_no_page">Hiçbir sayfada yok</string>
+    <string name="eta_review_preview_blocked">Bu sürüm için güvenli önizleme yok.</string>
+    <string name="eta_review_preview_note">Örnek verilerle etkileşimli önizleme. Değişiklikler kaydedilmez.</string>
+</resources>

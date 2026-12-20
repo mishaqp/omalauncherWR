@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Projekt chatu</string>
+    <string name="eta_review_check">Zkontrolovat výsledek</string>
+    <string name="eta_review_scope">Změny OWL a malých textových souborů Arch zapsaných přes arch_write_file uložené v tomto chatu.</string>
+    <string name="eta_review_no_files">Žádné záznamy o souborech.</string>
+    <string name="eta_review_written">Zapsáno</string>
+    <string name="eta_review_compiled">Zkompilováno</string>
+    <string name="eta_review_invalid">Kompilace selhala</string>
+    <string name="eta_review_no_page">Není na stránkách</string>
+    <string name="eta_review_preview_blocked">Pro tuto verzi není k dispozici bezpečný náhled.</string>
+    <string name="eta_review_preview_note">Interaktivní náhled s ukázkovými daty. Změny se neukládají.</string>
+</resources>

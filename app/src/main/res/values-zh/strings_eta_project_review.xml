@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">聊天项目</string>
+    <string name="eta_review_check">检查结果</string>
+    <string name="eta_review_scope">此聊天中保存的 OWL 更改和通过 arch_write_file 写入的小型 Arch 文本文件更改。</string>
+    <string name="eta_review_no_files">没有文件记录。</string>
+    <string name="eta_review_written">已写入</string>
+    <string name="eta_review_compiled">已编译</string>
+    <string name="eta_review_invalid">编译失败</string>
+    <string name="eta_review_no_page">未放置到任何页面</string>
+    <string name="eta_review_preview_blocked">此版本无法安全预览。</string>
+    <string name="eta_review_preview_note">使用示例数据的交互式预览。更改不会保存。</string>
+</resources>

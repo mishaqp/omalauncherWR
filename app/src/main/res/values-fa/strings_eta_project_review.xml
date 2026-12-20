@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">پروژهٔ گفتگو</string>
+    <string name="eta_review_check">بررسی نتیجه</string>
+    <string name="eta_review_scope">تغییرات ذخیره‌شده در این گفتگو برای OWL و فایل‌های متنی کوچک Arch نوشته‌شده با arch_write_file.</string>
+    <string name="eta_review_no_files">فایلی ثبت نشده است.</string>
+    <string name="eta_review_written">نوشته شد</string>
+    <string name="eta_review_compiled">کامپایل شد</string>
+    <string name="eta_review_invalid">کامپایل ناموفق بود</string>
+    <string name="eta_review_no_page">در هیچ صفحه‌ای نیست</string>
+    <string name="eta_review_preview_blocked">پیش‌نمایش امن برای این نسخه در دسترس نیست.</string>
+    <string name="eta_review_preview_note">پیش‌نمایش تعاملی با داده‌های نمونه. تغییرات ذخیره نمی‌شوند.</string>
+</resources>

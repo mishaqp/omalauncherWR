@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Проєкт чату</string>
+    <string name="eta_review_check">Перевірити результат</string>
+    <string name="eta_review_scope">Збережені в цьому чаті зміни OWL і невеликих текстових файлів Arch через arch_write_file.</string>
+    <string name="eta_review_no_files">Немає записів про файли.</string>
+    <string name="eta_review_written">Записано</string>
+    <string name="eta_review_compiled">Скомпільовано</string>
+    <string name="eta_review_invalid">Помилка компіляції</string>
+    <string name="eta_review_no_page">Немає на сторінках</string>
+    <string name="eta_review_preview_blocked">Для цієї версії безпечний перегляд недоступний.</string>
+    <string name="eta_review_preview_note">Інтерактивний приклад із тестовими даними. Зміни не зберігаються.</string>
+</resources>

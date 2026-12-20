@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">채팅 프로젝트</string>
+    <string name="eta_review_check">결과 확인</string>
+    <string name="eta_review_scope">이 채팅에 저장된 OWL 변경 사항과 arch_write_file로 작성한 작은 Arch 텍스트 파일의 변경 사항입니다.</string>
+    <string name="eta_review_no_files">기록된 파일이 없습니다.</string>
+    <string name="eta_review_written">기록됨</string>
+    <string name="eta_review_compiled">컴파일됨</string>
+    <string name="eta_review_invalid">컴파일 실패</string>
+    <string name="eta_review_no_page">페이지에 없음</string>
+    <string name="eta_review_preview_blocked">이 버전의 안전한 미리보기를 사용할 수 없습니다.</string>
+    <string name="eta_review_preview_note">샘플 데이터로 작동하는 미리보기입니다. 변경 사항은 저장되지 않습니다.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">مشروع المحادثة</string>
+    <string name="eta_review_check">التحقق من النتيجة</string>
+    <string name="eta_review_scope">تغييرات OWL وملفات Arch النصية الصغيرة المكتوبة عبر arch_write_file والمحفوظة في هذه المحادثة.</string>
+    <string name="eta_review_no_files">لا توجد ملفات مسجلة.</string>
+    <string name="eta_review_written">تمت الكتابة</string>
+    <string name="eta_review_compiled">تم التجميع</string>
+    <string name="eta_review_invalid">فشل التجميع</string>
+    <string name="eta_review_no_page">غير موجود على الصفحات</string>
+    <string name="eta_review_preview_blocked">لا تتوفر معاينة آمنة لهذا الإصدار.</string>
+    <string name="eta_review_preview_note">معاينة تفاعلية ببيانات تجريبية. لن يتم حفظ التغييرات.</string>
+</resources>

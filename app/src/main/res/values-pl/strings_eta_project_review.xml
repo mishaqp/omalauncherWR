@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Projekt czatu</string>
+    <string name="eta_review_check">Sprawdź wynik</string>
+    <string name="eta_review_scope">Zapisane w tym czacie zmiany OWL i małych plików tekstowych Arch utworzonych przez arch_write_file.</string>
+    <string name="eta_review_no_files">Brak zapisów o plikach.</string>
+    <string name="eta_review_written">Zapisano</string>
+    <string name="eta_review_compiled">Skompilowano</string>
+    <string name="eta_review_invalid">Błąd kompilacji</string>
+    <string name="eta_review_no_page">Brak na stronach</string>
+    <string name="eta_review_preview_blocked">Bezpieczny podgląd tej wersji jest niedostępny.</string>
+    <string name="eta_review_preview_note">Interaktywny podgląd z przykładowymi danymi. Zmiany nie są zapisywane.</string>
+</resources>

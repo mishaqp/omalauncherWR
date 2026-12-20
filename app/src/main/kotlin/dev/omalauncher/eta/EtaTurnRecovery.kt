@@ -3,7 +3,7 @@ package dev.omalauncher.eta
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class EtaExpectedWrite(val path: String, val cwd: String?, val sha256: String)
+internal data class EtaExpectedWrite(val path: String, val cwd: String?, val sha256: String, val baseSha256: String? = null)
 
 internal fun etaExpectedWrite(arguments: JSONObject): EtaExpectedWrite? {
     val path = (arguments.opt("path") as? String)?.let(::etaRecoveryPathCandidate) ?: return null
@@ -12,7 +12,7 @@ internal fun etaExpectedWrite(arguments: JSONObject): EtaExpectedWrite? {
     } else null
     val text = (arguments.opt("text") as? String)?.takeIf { it.length <= 48 * 1024 && Charsets.UTF_8.newEncoder().canEncode(it) }
         ?: return null
-    return EtaExpectedWrite(path, cwd, etaRecoverySha256(text.toByteArray()))
+    return EtaExpectedWrite(path, cwd, etaRecoverySha256(text.toByteArray()), arguments.opt("base_sha256") as? String)
 }
 
 internal fun EtaExpectedWrite.recoveryFile(workspace: String): EtaRecoveryFile? {

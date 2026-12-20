@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Проект чата</string>
+    <string name="eta_review_check">Проверить результат</string>
+    <string name="eta_review_scope">Правки OWL и небольших текстовых файлов Arch через arch_write_file, сохранённые в этом чате.</string>
+    <string name="eta_review_no_files">Нет записей о файлах.</string>
+    <string name="eta_review_written">Записано</string>
+    <string name="eta_review_compiled">Скомпилировано</string>
+    <string name="eta_review_invalid">Ошибка компиляции</string>
+    <string name="eta_review_no_page">Нет на страницах</string>
+    <string name="eta_review_preview_blocked">Для этой версии недоступен безопасный предпросмотр.</string>
+    <string name="eta_review_preview_note">Интерактивный пример с тестовыми данными. Изменения не сохраняются.</string>
+</resources>

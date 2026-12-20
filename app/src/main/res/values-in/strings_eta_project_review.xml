@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Proyek percakapan</string>
+    <string name="eta_review_check">Periksa hasil</string>
+    <string name="eta_review_scope">Perubahan OWL dan berkas teks kecil Arch yang ditulis melalui arch_write_file dan disimpan dalam percakapan ini.</string>
+    <string name="eta_review_no_files">Tidak ada berkas tercatat.</string>
+    <string name="eta_review_written">Ditulis</string>
+    <string name="eta_review_compiled">Dikompilasi</string>
+    <string name="eta_review_invalid">Kompilasi gagal</string>
+    <string name="eta_review_no_page">Tidak ada di halaman</string>
+    <string name="eta_review_preview_blocked">Pratinjau aman tidak tersedia untuk versi ini.</string>
+    <string name="eta_review_preview_note">Pratinjau interaktif dengan data contoh. Perubahan tidak disimpan.</string>
+</resources>

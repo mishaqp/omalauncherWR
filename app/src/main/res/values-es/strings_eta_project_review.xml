@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Proyecto del chat</string>
+    <string name="eta_review_check">Comprobar el resultado</string>
+    <string name="eta_review_scope">Cambios de OWL y de pequeños archivos de texto de Arch escritos con arch_write_file guardados en este chat.</string>
+    <string name="eta_review_no_files">No hay archivos registrados.</string>
+    <string name="eta_review_written">Guardado</string>
+    <string name="eta_review_compiled">Compilado</string>
+    <string name="eta_review_invalid">Error de compilación</string>
+    <string name="eta_review_no_page">En ninguna página</string>
+    <string name="eta_review_preview_blocked">Esta versión no admite una vista previa segura.</string>
+    <string name="eta_review_preview_note">Vista interactiva con datos de ejemplo. No se guardan los cambios.</string>
+</resources>

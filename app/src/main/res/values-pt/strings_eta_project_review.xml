@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Projeto da conversa</string>
+    <string name="eta_review_check">Verificar resultado</string>
+    <string name="eta_review_scope">Alterações guardadas nesta conversa para OWL e pequenos ficheiros de texto do Arch escritos com arch_write_file.</string>
+    <string name="eta_review_no_files">Nenhum ficheiro registado.</string>
+    <string name="eta_review_written">Escrito</string>
+    <string name="eta_review_compiled">Compilado</string>
+    <string name="eta_review_invalid">Falha de compilação</string>
+    <string name="eta_review_no_page">Em nenhuma página</string>
+    <string name="eta_review_preview_blocked">Não há pré-visualização segura desta versão.</string>
+    <string name="eta_review_preview_note">Pré-visualização interativa com dados de exemplo. As alterações não são guardadas.</string>
+</resources>

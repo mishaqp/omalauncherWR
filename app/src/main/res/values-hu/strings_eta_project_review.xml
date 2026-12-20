@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Csevegési projekt</string>
+    <string name="eta_review_check">Eredmény ellenőrzése</string>
+    <string name="eta_review_scope">Az OWL és az arch_write_file segítségével írt kis Arch-szövegfájlok itt mentett módosításai.</string>
+    <string name="eta_review_no_files">Nincs rögzített fájl.</string>
+    <string name="eta_review_written">Kiírva</string>
+    <string name="eta_review_compiled">Lefordítva</string>
+    <string name="eta_review_invalid">Fordítási hiba</string>
+    <string name="eta_review_no_page">Egyik oldalon sincs</string>
+    <string name="eta_review_preview_blocked">Ehhez a verzióhoz nincs biztonságos előnézet.</string>
+    <string name="eta_review_preview_note">Interaktív előnézet mintaadatokkal. A módosítások nem lesznek mentve.</string>
+</resources>

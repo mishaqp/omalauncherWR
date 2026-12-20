@@ -83,7 +83,7 @@ private fun EtaRecoveryStepRow(row: EtaRecoveryCheck) {
 }
 
 @Composable
-private fun EtaRecoveryFileRow(check: EtaRecoveryFileCheck) {
+internal fun EtaRecoveryFileRow(check: EtaRecoveryFileCheck) {
     val colors = etaUi
     val context = LocalContext.current
     val state = when (check.state) {

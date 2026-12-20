@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Dự án cuộc trò chuyện</string>
+    <string name="eta_review_check">Kiểm tra kết quả</string>
+    <string name="eta_review_scope">Các thay đổi OWL và tệp văn bản Arch nhỏ được ghi qua arch_write_file đã lưu trong cuộc trò chuyện này.</string>
+    <string name="eta_review_no_files">Không có tệp nào được ghi nhận.</string>
+    <string name="eta_review_written">Đã ghi</string>
+    <string name="eta_review_compiled">Đã biên dịch</string>
+    <string name="eta_review_invalid">Lỗi biên dịch</string>
+    <string name="eta_review_no_page">Không có trên trang nào</string>
+    <string name="eta_review_preview_blocked">Không có bản xem trước an toàn cho phiên bản này.</string>
+    <string name="eta_review_preview_note">Bản xem trước tương tác với dữ liệu mẫu. Thay đổi sẽ không được lưu.</string>
+</resources>

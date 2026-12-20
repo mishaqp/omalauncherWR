@@ -32,7 +32,7 @@ private fun validSource(source: String) = source.length <= MAX_SOURCE_BYTES &&
 internal fun etaExpectedOwlWrite(arguments: JSONObject): EtaExpectedWrite? {
     val name = (arguments.opt("file") as? String)?.takeIf(::editableWidget) ?: return null
     val source = (arguments.opt("source") as? String)?.takeIf(::validSource) ?: return null
-    return EtaExpectedWrite(WIDGET_PREFIX + name, null, etaRecoverySha256(source.toByteArray()))
+    return EtaExpectedWrite(WIDGET_PREFIX + name, null, etaRecoverySha256(source.toByteArray()), arguments.opt("base_sha256") as? String)
 }
 
 internal enum class EtaHistoryMismatch { Modified, Disconnected }
@@ -49,6 +49,7 @@ internal data class EtaFileUndoEntry(
     val mismatch: EtaHistoryMismatch?,
     val selectAfter: Boolean = currentSource == before,
 ) {
+    val projectFile get() = name.startsWith('/')
     val created get() = before == null
     val undone get() = mismatch == null && currentSource == before
     val selectedSource get() = if (selectAfter) after else before
@@ -63,6 +64,8 @@ internal class EtaFileUndoBaseline {
         val bytes = text.toByteArray().size
     }
 
+    class Pending(val id: String, val workspace: String, val file: EtaRecoveryFile, val before: String?)
+    var pending: Pending? = null
     private val sources = mutableMapOf<String, Source?>()
     private val earlyResults = mutableMapOf<String, String>()
     private var remaining = MAX_TOTAL_BYTES
@@ -94,6 +97,7 @@ internal class EtaFileUndo(
     private val files: EtaPrivateFiles,
     private val directory: File,
     private val onSavedWidget: ((String, String) -> Unit)? = null,
+    private val project: () -> EtaProjectFiles? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dir = directory.toPath()
@@ -152,20 +156,51 @@ internal class EtaFileUndo(
         return baseline
     }
 
-    fun record(sessionId: String, requestId: String, baseline: EtaFileUndoBaseline, step: EtaRecoveryStep) {
+    fun record(
+        sessionId: String, requestId: String, baseline: EtaFileUndoBaseline, step: EtaRecoveryStep, baseSha256: String? = null,
+    ) {
         if (step.name !in setOf("fileChange", "arch_write_file", "owl_write")) return
         for (file in step.files.take(ETA_RECOVERY_FILE_LIMIT)) {
-            if (!file.path.startsWith(WIDGET_PREFIX)) continue
+            if (!file.path.startsWith(WIDGET_PREFIX)) {
+                if (step.name == "arch_write_file" && step.files.size == 1 && file.expectedSha256 != null) {
+                    recordProject(sessionId, requestId, baseline, step, file, baseSha256)
+                }
+                continue
+            }
             val name = file.path.removePrefix(WIDGET_PREFIX)
             if (!editableWidget(name) || !baseline.canTrack(name)) continue
             if (step.name != "fileChange" && file.expectedSha256 == null) continue
             when (step.status) {
-                EtaToolStatus.Running -> if (!matches(name, baseline[name])) {
+                EtaToolStatus.Running -> if (step.name != "fileChange" &&
+                    baseline[name]?.let { etaRecoverySha256(it.toByteArray()) } != baseSha256) {
+                    baseline.remember(name, null)
+                } else if (!matches(name, baseline[name])) {
                     val early = if (step.name == "fileChange") read(name)?.sha else null
                     if (early == null) baseline.remember(name, null) else baseline.observeEarlyResult(name, early)
                 }
                 EtaToolStatus.Done -> recordWidget(sessionId, requestId, baseline, name, file.expectedSha256)
                 else -> Unit
+            }
+        }
+    }
+
+    private fun recordProject(
+        sessionId: String, requestId: String, baseline: EtaFileUndoBaseline, step: EtaRecoveryStep, file: EtaRecoveryFile,
+        baseSha256: String?,
+    ) {
+        val projectFiles = project() ?: return
+        val pending = baseline.pending
+        baseline.pending = null
+        if (!validId(requestId)) return
+        val revision = projectFiles.read(file.path) ?: return
+        if (step.status == EtaToolStatus.Running) {
+            if (revision.text?.let { etaRecoverySha256(it.toByteArray()) } != baseSha256) return
+            baseline.pending = EtaFileUndoBaseline.Pending(step.id, projectFiles.workspace, file, revision.text)
+        } else if (step.status == EtaToolStatus.Done && pending != null && pending.id == step.id &&
+            pending.file == file && pending.workspace == projectFiles.workspace) {
+            val text = revision.text ?: return
+            if (pending.before != text && etaRecoverySha256(text.toByteArray()) == file.expectedSha256) {
+                recordVersion(sessionId, requestId, file.path, pending.before, text, projectFiles.workspace)
             }
         }
     }
@@ -180,21 +215,29 @@ internal class EtaFileUndo(
             baseline.remember(name, null)
             return
         }
-        files.locked {
-            val rows = load(sessionId)
-            val prior = rows.find { it.requestId == requestId && it.name == name }
-            val before = if (prior != null && !prior.undone && prior.after == previous) prior.before else previous
-            val next = rows.filter { it !== prior }.map { if (it.name == name) it.copy(active = false) else it }.toMutableList()
-            if (before != after.text) {
-                next.add(0, Snapshot(requestId, name, before, after.text, now(), active = true))
-            } else {
-                val index = next.indexOfFirst { it.name == name && it.contains(after.text) }
-                if (index >= 0) next[index] = next[index].activate(after.text)
-            }
-            save(sessionId, next)
-            baseline.remember(name, after.text)
-        }
+        recordVersion(sessionId, requestId, name, previous, after.text)
+        baseline.remember(name, after.text)
         notifyGallery(name, after.text)
+    }
+
+    private fun recordVersion(
+        sessionId: String, requestId: String, name: String, previous: String?, text: String, workspace: String? = null,
+    ) {
+        files.locked {
+            val rows = load(sessionId, workspace != null)
+            val prior = rows.find { it.requestId == requestId && it.name == name && it.workspace == workspace }
+            val before = if (prior != null && !prior.undone && prior.after == previous) prior.before else previous
+            val next = rows.filter { it !== prior }.map {
+                if (it.name == name && it.workspace == workspace) it.copy(active = false) else it
+            }.toMutableList()
+            if (before != text) {
+                next.add(0, Snapshot(requestId, name, before, text, now(), active = true, workspace = workspace))
+            } else {
+                val index = next.indexOfFirst { it.name == name && it.workspace == workspace && it.contains(text) }
+                if (index >= 0) next[index] = next[index].activate(text)
+            }
+            save(sessionId, next, projects = workspace != null)
+        }
     }
 
     private fun notifyGallery(name: String, source: String) {
@@ -208,7 +251,13 @@ internal class EtaFileUndo(
     }
 
     fun entries(sessionId: String): List<EtaFileUndoEntry> {
-        val rows = files.locked { load(sessionId) }
+        val activeProject = project()
+        val rows = files.locked {
+            val widgets = load(sessionId)
+            if (activeProject == null) widgets else (widgets + load(sessionId, true).filter {
+                it.workspace == activeProject.workspace && activeProject.accepts(it.name)
+            }).sortedByDescending { it.at }
+        }
         val histories = rows.groupBy { it.name }.mapValues { History(it.value) }
         return rows.map { histories.getValue(it.name).entry(it) }
     }
@@ -229,7 +278,10 @@ internal class EtaFileUndo(
         private val modified: Boolean
 
         init {
-            modified = !matches(head.name, head.expected)
+            modified = if (head.workspace != null) {
+                val current = project()?.takeIf { it.workspace == head.workspace }?.read(head.name)
+                current == null || current.text != head.expected
+            } else !matches(head.name, head.expected)
             connected.add(head.after)
             head.before?.let(connected::add)
             do {
@@ -257,11 +309,15 @@ internal class EtaFileUndo(
     @Synchronized
     fun clear(sessionId: String) {
         cached = emptyMap()
-        files.locked { files.delete(key(sessionId)) }
+        files.locked {
+            files.delete(key(sessionId))
+            files.delete(key(sessionId, true))
+        }
     }
 
     fun restore(sessionId: String, entry: EtaFileUndoEntry): Boolean {
         if (!entry.available) return false
+        if (entry.projectFile) return files.locked { publish(sessionId, entry) }
         val restored = synchronized(EtaOwlFiles.publishLock) {
             files.locked { publish(sessionId, entry) }
         }
@@ -270,16 +326,37 @@ internal class EtaFileUndo(
     }
 
     private fun publish(sessionId: String, entry: EtaFileUndoEntry): Boolean {
-        val rows = load(sessionId)
-        val versions = rows.filter { it.name == entry.name }
+        val projectFiles = if (entry.projectFile) project() ?: return false else null
+        val rows = load(sessionId, entry.projectFile)
+        val versions = rows.filter { it.name == entry.name && it.workspace == projectFiles?.workspace }
         val row = versions.singleOrNull { it.token == entry.token } ?: return false
         val history = History(versions)
         if (history.entry(row).copy(selectAfter = entry.selectAfter) != entry) return false
         val expected = history.head.expected
+        val source = entry.selectedSource
+        val updated = row.activate(source)
+        fun updateHistory() {
+            save(sessionId, rows.map {
+                when {
+                    it === row -> updated
+                    it.name == row.name && it.workspace == row.workspace -> it.copy(active = false)
+                    else -> it
+                }
+            }, keepAll = true, projects = entry.projectFile)
+        }
+        if (projectFiles != null) {
+            updateHistory()
+            var published = false
+            try {
+                published = projectFiles.replace(row.name, expected, source)
+                return published
+            } finally {
+                if (!published) save(sessionId, rows, keepAll = true, projects = true)
+            }
+        }
         val target = dir.resolve(row.name)
         val staged = Files.createTempFile(dir, ".eta-undo-", ".tmp")
         try {
-            val source = entry.selectedSource
             if (source != null) {
                 FileChannel.open(staged, WRITE, NOFOLLOW_LINKS).use { file ->
                     val buffer = ByteBuffer.wrap(source.toByteArray())
@@ -293,14 +370,7 @@ internal class EtaFileUndo(
                     }
                 }
             }
-            val updated = row.activate(source)
-            save(sessionId, rows.map {
-                when {
-                    it === row -> updated
-                    it.name == row.name -> it.copy(active = false)
-                    else -> it
-                }
-            }, keepAll = true)
+            updateHistory()
             var published = false
             try {
                 if (!matches(row.name, expected)) return false
@@ -334,6 +404,7 @@ internal class EtaFileUndo(
         val undone: Boolean = false,
         val token: String = UUID.randomUUID().toString(),
         val active: Boolean = false,
+        val workspace: String? = null,
     ) {
         val expected get() = if (undone) before else after
 
@@ -346,18 +417,19 @@ internal class EtaFileUndo(
 
         fun json() = JSONObject().put("requestId", requestId).put("name", name).put("before", before ?: JSONObject.NULL)
             .put("after", after).put("at", at).put("undone", undone).put("token", token)
-            .apply { if (active) put("active", true) }
+            .apply { if (active) put("active", true) }.putOpt("workspace", workspace)
     }
 
     private fun validId(id: String) = id.length in 1..256 && id.none(Char::isISOControl) && Charsets.UTF_8.newEncoder().canEncode(id)
 
-    private fun key(sessionId: String): String {
+    private fun key(sessionId: String, projects: Boolean = false): String {
         require(validId(sessionId))
-        return "widgets-${etaRecoverySha256(sessionId.toByteArray())}.bin"
+        val prefix = if (projects) "projects" else "widgets"
+        return "$prefix-${etaRecoverySha256(sessionId.toByteArray())}.bin"
     }
 
-    private fun load(sessionId: String): List<Snapshot> {
-        val key = key(sessionId)
+    private fun load(sessionId: String, projects: Boolean = false): List<Snapshot> {
+        val key = key(sessionId, projects)
         val data = files.read(key, MAX_TOTAL_BYTES) ?: return emptyList()
         try {
             val payload = Versioned.read(data.decodeToString(throwOnInvalidSequence = true), 1) as JSONObject
@@ -369,14 +441,19 @@ internal class EtaFileUndo(
                 val before = row.get("before").let { if (it === JSONObject.NULL) null else it as String }
                 val snapshot = Snapshot(row.get("requestId") as String, row.get("name") as String, before,
                     row.get("after") as String, row.getLong("at"), row.get("undone") as Boolean, row.get("token") as String,
-                    if (row.has("active")) row.get("active") as Boolean else false)
-                require(editableWidget(snapshot.name) && validId(snapshot.requestId) && validId(snapshot.token))
+                    if (row.has("active")) row.get("active") as Boolean else false,
+                    if (projects) row.get("workspace") as String else null)
+                if (projects) {
+                    require(etaReviewablePath(snapshot.name) &&
+                        etaRecoveryGuestPath(snapshot.name, requireNotNull(snapshot.workspace)) == snapshot.name)
+                } else require(editableWidget(snapshot.name))
+                require(validId(snapshot.requestId) && validId(snapshot.token))
                 require((before == null || validSource(before)) && validSource(snapshot.after) && before != snapshot.after)
                 snapshot
             }.also { list ->
-                require(list.distinctBy { it.requestId to it.name }.size == list.size)
+                require(list.distinctBy { Triple(it.requestId, it.name, it.workspace) }.size == list.size)
                 require(list.distinctBy { it.token }.size == list.size)
-                require(list.groupBy { it.name }.values.all { versions -> versions.count { it.active } <= 1 })
+                require(list.groupBy { it.workspace to it.name }.values.all { versions -> versions.count { it.active } <= 1 })
             }
         } catch (e: Exception) {
             throw IOException("Invalid widget undo history", e)
@@ -388,8 +465,8 @@ internal class EtaFileUndo(
         val bytes = json.toString().toByteArray().size + if (snapshot.undone) 2 else 1
     }
 
-    private fun save(sessionId: String, snapshots: List<Snapshot>, keepAll: Boolean = false) {
-        val key = key(sessionId)
+    private fun save(sessionId: String, snapshots: List<Snapshot>, keepAll: Boolean = false, projects: Boolean = false) {
+        val key = key(sessionId, projects)
         if (snapshots.isEmpty()) return files.delete(key)
         val rows = snapshots.map(::Encoded).toMutableList()
         var bytes = 256 + rows.sumOf { it.bytes }
@@ -397,17 +474,17 @@ internal class EtaFileUndo(
             if (keepAll) throw IOException("Widget history size limit")
             var drop = rows.lastIndex
             val oldest = rows.last().snapshot
-            val versions = rows.map { it.snapshot }.filter { it.name == oldest.name }
+            val versions = rows.map { it.snapshot }.filter { it.name == oldest.name && it.workspace == oldest.workspace }
             if (versions.size > 1 && activeSnapshot(versions) === oldest) {
                 val index = rows.indexOfFirst {
-                    it.snapshot.name == oldest.name && it.snapshot.contains(oldest.expected)
+                    it.snapshot.name == oldest.name && it.snapshot.workspace == oldest.workspace && it.snapshot.contains(oldest.expected)
                 }
                 if (oldest.expected != null && index != drop) {
                     val updated = Encoded(rows[index].snapshot.activate(oldest.expected))
                     bytes += updated.bytes - rows[index].bytes
                     rows[index] = updated
                 } else {
-                    drop = rows.indexOfLast { it.snapshot.name == oldest.name && it.snapshot !== oldest }
+                    drop = rows.indexOfLast { it.snapshot.name == oldest.name && it.snapshot.workspace == oldest.workspace && it.snapshot !== oldest }
                 }
             }
             bytes -= rows.removeAt(drop).bytes

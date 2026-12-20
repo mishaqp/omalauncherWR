@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 
 @StringRes
 private fun EtaFileUndoEntry.actionLabel() = when {
+    selectedSource == null && projectFile -> R.string.files_delete
     selectedSource == null -> R.string.eta_undo_remove
     selectAfter && undone -> R.string.eta_undo_redo
     else -> R.string.eta_project_history_restore
@@ -50,7 +51,7 @@ private fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContext
     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
 
 @Composable
-internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) = key(model) {
+internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) = key(model, model.sessionId, etaPersonalOwner(model), model.projectWorkspace) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<EtaFileUndoEntry>?>(null) }
     var file by remember { mutableStateOf<String?>(null) }
@@ -98,7 +99,7 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                result = R.string.eta_undo_error
+                result = if (entry.projectFile) R.string.eta_undo_conflict else R.string.eta_undo_error
             } finally {
                 selected = null
                 confirming = false
@@ -113,6 +114,12 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
     val choice = selected
     val versions = file?.let { byFile?.get(it) }
     var changes by remember(choice?.token) { mutableStateOf(false) }
+    var preview by remember(choice?.token, choice?.selectAfter) { mutableStateOf(false) }
+    val source = choice?.selectedSource
+    if (preview && choice != null && !choice.projectFile && source != null && !model.running) {
+        EtaProjectPreview(choice.name, onClose, { preview = false }) { source }
+        return@key
+    }
     val diff by produceState<List<EtaChangeRow>?>(null, changes, choice?.token) {
         value = null
         if (changes && choice != null) {
@@ -135,7 +142,10 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { EtaText(stringResource(R.string.eta_project_history_scope), size = 13, color = etaUi.secondary) }
+                item {
+                    val scopeLabel = if (choice?.projectFile == false) R.string.eta_project_history_scope else R.string.eta_review_scope
+                    EtaText(stringResource(scopeLabel), size = 13, color = etaUi.secondary)
+                }
                 file?.let { name -> item { EtaText(name, strong = true) } }
                 result?.let { label -> item {
                     EtaText(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 14,
@@ -145,7 +155,7 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
                     failed -> item { EtaText(stringResource(R.string.eta_recovery_read_failed), color = etaUi.danger) }
                     model.running -> item { EtaText(stringResource(R.string.eta_chat_status_running), color = etaUi.secondary) }
                     byFile == null -> item { EtaText(stringResource(R.string.settings_checking), color = etaUi.secondary) }
-                    byFile.isEmpty() -> item { EtaText(stringResource(R.string.eta_undo_empty), color = etaUi.secondary) }
+                    byFile.isEmpty() -> item { EtaText(stringResource(if (model.runtime.linuxRunning) R.string.eta_review_no_files else R.string.eta_undo_empty), color = etaUi.secondary) }
                     versions == null -> items(byFile.values.toList(), key = { it.first().name }) { group ->
                         val latest = group.first()
                         val status = if (latest.mismatch == EtaHistoryMismatch.Modified) stringResource(R.string.eta_undo_conflict)
@@ -184,7 +194,12 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
                         if (confirming) {
                             item {
                                 val remove = choice.selectedSource == null
-                                EtaText(stringResource(if (remove) R.string.eta_undo_remove_warning else R.string.eta_undo_replace_warning),
+                                val warning = when {
+                                    !remove -> stringResource(R.string.eta_undo_replace_warning)
+                                    choice.projectFile -> stringResource(R.string.linux_app_deletes_file, choice.name)
+                                    else -> stringResource(R.string.eta_undo_remove_warning)
+                                }
+                                EtaText(warning,
                                     size = 14, color = if (remove) etaUi.danger else etaUi.text)
                             }
                             item {
@@ -236,6 +251,10 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
                                         else -> EtaText(stringResource(if (choice.mismatch == EtaHistoryMismatch.Disconnected)
                                             R.string.eta_project_history_gap else R.string.eta_undo_conflict), color = etaUi.danger)
                                     }
+                                }
+                                if (!choice.projectFile && source != null) item {
+                                    EtaPill(stringResource(R.string.eta_workshop_preview), icon = EtaIcon.Frame,
+                                        modifier = Modifier.fillMaxWidth()) { preview = true }
                                 }
                                 if (choice.selectedSource == null) item { EtaText(stringResource(R.string.eta_project_history_missing)) }
                                 items(chunks) { text ->

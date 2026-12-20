@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">チャットのプロジェクト</string>
+    <string name="eta_review_check">結果を確認</string>
+    <string name="eta_review_scope">このチャットに保存された OWL と、arch_write_file で書き込んだ Arch の小さなテキストファイルの変更です。</string>
+    <string name="eta_review_no_files">ファイルの記録はありません。</string>
+    <string name="eta_review_written">書き込み済み</string>
+    <string name="eta_review_compiled">コンパイル済み</string>
+    <string name="eta_review_invalid">コンパイルエラー</string>
+    <string name="eta_review_no_page">ページに未配置</string>
+    <string name="eta_review_preview_blocked">このバージョンを安全にプレビューできません。</string>
+    <string name="eta_review_preview_note">サンプルデータで操作できます。変更は保存されません。</string>
+</resources>
