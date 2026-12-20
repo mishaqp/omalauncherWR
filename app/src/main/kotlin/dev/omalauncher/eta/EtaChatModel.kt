@@ -100,7 +100,8 @@ internal class EtaChatModel(
     val screenGallery by lazy { EtaScreenGallery(store.privateFiles("screen-gallery-v1", perTarget = true), sessionId) }
     private val undoStore = lazy {
         EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir,
-            onSavedWidget = screenGallery::capture)
+            onSavedWidget = screenGallery::capture,
+            project = { if (runtime.linuxRunning) EtaProjectFiles(projectWorkspace, recoveryStorage) else null })
     }
     private val undo by undoStore
     val designer = EtaScreenDesigner(attachmentContext, runtime, viewModelScope, this, entry,
@@ -1604,7 +1605,9 @@ internal class EtaChatModel(
         if (!canChooseOptions || !entry.available) return false
         saving = true
         return try {
-            withinStore { undo.restore(sessionId, entry) }.getOrThrow()
+            EtaWorkspaceWrites.mutex.withLock {
+                withinStore { undo.restore(sessionId, entry) }.getOrThrow()
+            }
         } finally {
             saving = false
         }
