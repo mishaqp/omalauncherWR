@@ -184,15 +184,20 @@ internal fun EtaTaskSlot(empty: @Composable () -> Unit = {}, content: @Composabl
     }
 }
 
+internal fun etaTaskForShortcut(): EtaActiveTask? {
+    val tasks = EtaTasks.active
+    return tasks.firstOrNull { it.model.apiControl?.phase == EtaControlPhase.Manual }
+        ?: tasks.firstOrNull { it.model.requiresInput() }
+        ?: tasks.lastOrNull { it.model == EtaTasks.current && !it.model.taskQueued }
+        ?: tasks.lastOrNull { !it.model.taskQueued } ?: tasks.firstOrNull()
+}
+
 @Composable
 internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
     val tasks = EtaTasks.active
     val last = EtaTasks.last
     val context = LocalContext.current
-    val task = tasks.firstOrNull { it.model.apiControl?.phase == EtaControlPhase.Manual }
-        ?: tasks.firstOrNull { it.model.requiresInput() }
-        ?: tasks.lastOrNull { it.model == EtaTasks.current && !it.model.taskQueued }
-        ?: tasks.lastOrNull { !it.model.taskQueued } ?: tasks.firstOrNull()
+    val task = etaTaskForShortcut()
     if (task == null && last == null) return
     EtaChatColors(rememberEtaAppearance().copy(monochrome = true), isSystemInDarkTheme()) {
         BoxWithConstraints(modifier.widthIn(max = 254.dp).testTag("eta_task_capsule").clip(CircleShape)

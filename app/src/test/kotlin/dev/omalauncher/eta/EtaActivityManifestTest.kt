@@ -7,6 +7,26 @@ import org.junit.Test
 import org.w3c.dom.Element
 
 class EtaActivityManifestTest {
+    @Test fun onlyAndroidCanBindTheEtaQuickSettingsShortcut() {
+        val android = "http://schemas.android.com/apk/res/android"
+        val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val services = manifest.getElementsByTagName("service")
+        val tile = (0 until services.length).map { services.item(it) as Element }
+            .single { it.getAttributeNS(android, "name") == ".eta.EtaTileService" }
+        assertEquals("true", tile.getAttributeNS(android, "exported"))
+        assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", tile.getAttributeNS(android, "permission"))
+        assertEquals("@string/eta_surface_name", tile.getAttributeNS(android, "label"))
+        assertEquals("", tile.getAttributeNS(android, "foregroundServiceType"))
+        val actions = tile.getElementsByTagName("action")
+        assertEquals(1, actions.length)
+        assertEquals("android.service.quicksettings.action.QS_TILE", (actions.item(0) as Element).getAttributeNS(android, "name"))
+        val metadata = tile.getElementsByTagName("meta-data")
+        val activeTile = (0 until metadata.length).map { metadata.item(it) as Element }
+            .single { it.getAttributeNS(android, "name") == "android.service.quicksettings.ACTIVE_TILE" }
+        assertEquals("true", activeTile.getAttributeNS(android, "value"))
+    }
+
     @Test
     fun etaHasOnePrivateRecentTaskSeparateFromHome() {
         val android = "http://schemas.android.com/apk/res/android"
