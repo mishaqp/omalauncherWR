@@ -20,8 +20,8 @@ internal val etaRecallSpec by lazy {
 
 internal fun EtaHistorySnapshot.recall(owner: String, query: String): List<EtaQuote> {
     val needle = query.trim()
-    val account = profileKey.etaRecipient()
-    val origin = localCodex?.let { "console:${it.agent.name}:${account.orEmpty()}" } ?: account
+    val account = profileKey.etaRecipient() ?: return emptyList()
+    val origin = localCodex?.let { "console:${it.agent.name}:$account" } ?: account
     if (origin != owner || needle.length !in 1..ETA_HISTORY_QUERY_LIMIT || inFlight || !messages.maySendHistoryTo(profileKey)) return emptyList()
     val results = mutableListOf<EtaQuote>()
     for (i in messages.indices.reversed()) {

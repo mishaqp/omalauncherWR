@@ -475,8 +475,10 @@ private fun EtaChatMoreMenu(
                 model.runtime.terminal(null, "Terminal")
             }
             EtaChatMoreRow(R.string.eta_browser_title, EtaIcon.Globe, tag = "eta_web_tab") { onDismiss(); onBrowse() }
-            EtaChatMoreRow(R.string.eta_recall, EtaIcon.Clock, model.canChooseOptions && model.quote == null && !model.profileMissing,
-                "eta_recall") { onDismiss(); onRecall() }
+            if (model.config?.conversationKey.etaRecipient() != null) {
+                EtaChatMoreRow(R.string.eta_recall, EtaIcon.Clock, model.canChooseOptions && model.quote == null && !model.profileMissing,
+                    "eta_recall") { onDismiss(); onRecall() }
+            }
             EtaChatMoreRow(R.string.eta_control_browser, EtaIcon.Globe, tag = "eta_action_browser") {
                 onDismiss()
                 context.etaOpenBrowser()

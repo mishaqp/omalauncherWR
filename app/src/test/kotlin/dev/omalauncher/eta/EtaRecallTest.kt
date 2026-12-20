@@ -37,5 +37,6 @@ class EtaRecallTest {
         val console = thread.copy(localCodex = EtaLocalChat())
         assertTrue(console.recall(account, "result").isEmpty())
         assertTrue(console.recall("console:Codex:$account", "result").isNotEmpty())
+        assertTrue(console.copy(profileKey = null).recall("console:Codex:", "result").isEmpty())
     }
 }
