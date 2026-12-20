@@ -33,7 +33,7 @@ for the compositor, widgets, startup and Linux runtime.
   from normal logs. Test expiry, process restart, frame sampling, deletion
   and ZIP selection with regular logging both on and off.
 
-## WR.72.1 · Eta integrations
+## WR.72.2 · Eta integrations
 
 - Keep the set of schemas in `EtaToolCatalog` local to a run. Recheck
   permissions in `LauncherEtaTools` at execution. Test a request to

@@ -214,7 +214,7 @@ Arch on the device. Successful grants persist across chats and restarts.
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
 
-### WR.72.1 · Working with Eta
+### WR.72.2 · Working with Eta
 
 - In a completed answer, review sources, start a separate conversation
   from that point, or edit selected excerpts before saving project notes.
@@ -229,7 +229,8 @@ Arch on the device. Successful grants persist across chats and restarts.
   restore together. When a file has changed, review the conflict first.
   Arch command cards also show the amount of output and bounded excerpts.
 - Open a web page from the chat menu. The isolated reader supports public
-  HTTPS pages with no scripts. Use the external browser for sign-in and
+  HTTPS pages with no scripts on Android 11 or newer when WebView supports
+  separate profiles. Use the external browser on Android 10, for sign-in and
   interactive sites. To share text, copy the passage, paste it into the
   preview and review the draft.
 - In **Memory and commands**, save reusable prompts with fields. The crash
@@ -265,7 +266,7 @@ installed app names and touch coordinates.
 
 ### Updating WR
 
-WR.72.1 is a build candidate. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
+WR.72.2 is a build candidate. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -66,7 +67,8 @@ private fun deleteBrowserProfile(name: String) {
 private class EtaWebTab {
     private val profile = PROFILE + UUID.randomUUID()
     private var view: WebView? = null
-    var external by mutableStateOf(!runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }.getOrDefault(false))
+    var external by mutableStateOf(Build.VERSION.SDK_INT < 30 ||
+        !runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }.getOrDefault(false))
     var address by mutableStateOf("")
     var page by mutableStateOf<URI?>(null)
     var canGoBack by mutableStateOf(false)
@@ -86,6 +88,10 @@ private class EtaWebTab {
 
     fun attach(context: Context): FrameLayout {
         val holder = FrameLayout(context)
+        if (Build.VERSION.SDK_INT < 30) {
+            fallback()
+            return holder
+        }
         try {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
                 fallback()
