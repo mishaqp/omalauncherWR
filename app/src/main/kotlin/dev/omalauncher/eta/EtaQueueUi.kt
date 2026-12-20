@@ -4,8 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +62,8 @@ internal fun EtaFollowUpSheet(model: EtaChatModel, onClose: () -> Unit) {
     DisposableEffect(model) {
         onDispose { model.editingQueuedId = null }
     }
-    EtaMobileSheet(stringResource(title) + " · " + messages.size, onClose, secure = true) {
+    val heading = if (messages.size > 1 && title == R.string.eta_queue_pending) R.string.eta_tasks_queued else title
+    EtaMobileSheet(stringResource(heading) + " · " + messages.size, onClose, secure = true) {
         Column(
             Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -98,7 +100,8 @@ private fun EtaFollowUpRow(model: EtaChatModel, item: EtaQueuedMessage, index: I
                 EtaPill(stringResource(R.string.files_cancel)) { model.editingQueuedId = null }
             }
         } else {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (index == 0 && !model.running) {
                     EtaIconButton(EtaIcon.Send, stringResource(R.string.voice_send), model.canSendQueuedMessage, primary = true) {
                         model.sendQueuedMessage(item)
