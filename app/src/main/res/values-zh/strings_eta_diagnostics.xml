@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">无法读取诊断数据。</string>
     <string name="eta_diagnostics_write_failed">无法更新诊断日志。</string>
     <string name="eta_diagnostics_share_failed">无法分享诊断 ZIP。</string>
+    <string name="oml_debug_title">OML 诊断</string>
+    <string name="oml_debug_files">启动器事件和系统状态</string>
+    <string name="oml_debug_persist">重启后保留 OML 日志</string>
+    <string name="oml_debug_policy">每次会话最多 512 个事件。记录时也会测量帧耗时。关闭将清除保存的 OML 日志。不包含屏幕内容、输入或应用名称。</string>
+    <string name="oml_debug_past">包含先前会话和 Android 终止原因</string>
+    <string name="oml_debug_clear">清除 OML 日志</string>
+    <string name="oml_debug_task">包含 Eta 诊断</string>
 </resources>

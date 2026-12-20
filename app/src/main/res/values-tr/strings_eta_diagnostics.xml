@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Tanılama okunamadı.</string>
     <string name="eta_diagnostics_write_failed">Tanılama günlüğü güncellenemedi.</string>
     <string name="eta_diagnostics_share_failed">Tanılama ZIP’i paylaşılamadı.</string>
+    <string name="oml_debug_title">OML tanılama</string>
+    <string name="oml_debug_files">Başlatıcı olayları ve sistem durumu</string>
+    <string name="oml_debug_persist">Yeniden başlatmada OML günlüklerini sakla</string>
+    <string name="oml_debug_policy">Oturum başına 512 olaya kadar. Kayıt kare sürelerini de ölçer. Kapatmak kayıtlı OML günlüklerini siler. Ekran içeriği, girilen veriler ve uygulama adları hariç.</string>
+    <string name="oml_debug_past">Önceki oturumları ve Android çıkış nedenlerini ekle</string>
+    <string name="oml_debug_clear">OML günlüklerini temizle</string>
+    <string name="oml_debug_task">Eta tanılamasını ekle</string>
 </resources>

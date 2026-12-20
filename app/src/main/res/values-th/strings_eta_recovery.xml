@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">มีไฟล์อยู่ · ยังไม่ตรวจสอบเนื้อหา</string>
     <string name="eta_recovery_copy_path">คัดลอกเส้นทาง</string>
     <string name="eta_recovery_recheck">ตรวจสอบไฟล์อีกครั้ง</string>
+    <string name="eta_access_session_changed">บัญชีหรือสิทธิ์เปลี่ยนไประหว่างรอ ตรวจสอบแชตก่อนส่งอีกครั้ง</string>
+    <string name="eta_files_verified">ไฟล์ที่ยืนยันแล้ว · %1$d</string>
+    <string name="eta_files_changed">ไฟล์ที่ต้องตรวจดู · %1$d</string>
+    <string name="eta_files_unverified">ไฟล์ที่ยังไม่ได้ตรวจสอบ · %1$d</string>
+    <string name="eta_retry_after_restart">ทำต่อหลังรีสตาร์ท</string>
+    <string name="eta_retry_after_restart_hint">เมื่อเปิดแชตอีกครั้ง ให้ลองส่งข้อความที่ถูกปฏิเสธก่อนเริ่มงาน ไม่ใช้รูทหรือไฟล์แนบ ผู้ให้บริการอาจเรียกเก็บเงิน</string>
+    <string name="eta_retry_in">ลองอีกครั้งใน %1$d วินาที</string>
 </resources>

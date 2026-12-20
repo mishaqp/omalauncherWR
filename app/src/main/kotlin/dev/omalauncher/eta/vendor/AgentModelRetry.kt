@@ -28,9 +28,10 @@ internal class AgentModelRetry(
         onText: suspend (String) -> Unit,
         hasVisibleSummary: () -> Boolean = { false },
         control: EtaApiControl? = null,
-        onRetry: suspend (Exception) -> Unit = {},
+        onRetry: suspend (Exception, Long) -> Unit = { _, _ -> },
     ): JSONObject {
         var retries = 0
+        var rejectedBeforeOutput = true
         while (true) {
             currentCoroutineContext().ensureActive()
             var emittedText = false
@@ -50,7 +51,11 @@ internal class AgentModelRetry(
                 val minimumDelay = when (failure) {
                     is EtaHttpException -> when (failure.status) {
                         429 -> (if (continuous) failure.serverDelayMs else failure.retryAfterMs) ?: throw failure
-                        in TRANSIENT_STATUS -> 0L
+                        in TRANSIENT_STATUS -> when {
+                            continuous -> failure.serverDelayMs ?: 0L
+                            failure.serverDelayMs == null -> 0L
+                            else -> failure.retryAfterMs ?: throw failure
+                        }
                         else -> throw failure
                     }
                     is EtaResponseFailure -> when {
@@ -61,10 +66,12 @@ internal class AgentModelRetry(
                     is EtaProviderTimeout, is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
                     else -> throw failure
                 }
-                onRetry(failure)
+                rejectedBeforeOutput = rejectedBeforeOutput && failure is EtaHttpException &&
+                    failure.status in REJECTED && !emittedText && !hasVisibleSummary()
                 val delay = maxOf(etaRetryDelay(retries), minimumDelay)
+                onRetry(failure, delay)
                 if (continuous) {
-                    if (!control.retryAfter(delay)) throw failure
+                    if (!control.retryAfter(delay, rejectedBeforeOutput)) throw failure
                 } else waitBeforeRetry(delay)
                 retries = (retries + 1).coerceAtMost(7)
             }
@@ -73,6 +80,7 @@ internal class AgentModelRetry(
 
     private companion object {
         const val MAX_RETRIES = 3
+        val REJECTED = setOf(429, 503, 529)
         val TRANSIENT_STATUS = setOf(408, 500, 502, 503, 504, 524, 529)
     }
 }

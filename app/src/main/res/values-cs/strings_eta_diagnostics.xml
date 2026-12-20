@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Diagnostické údaje nelze přečíst.</string>
     <string name="eta_diagnostics_write_failed">Diagnostický protokol se nepodařilo aktualizovat.</string>
     <string name="eta_diagnostics_share_failed">ZIP s diagnostikou se nepodařilo sdílet.</string>
+    <string name="oml_debug_title">Diagnostika OML</string>
+    <string name="oml_debug_files">Události launcheru a stav systému</string>
+    <string name="oml_debug_persist">Uchovat záznamy OML po restartu</string>
+    <string name="oml_debug_policy">Až 512 událostí na relaci. Záznam přidá časy snímků. Vypnutím se uložené záznamy OML smažou. Bez obsahu obrazovky, vstupu a názvů aplikací.</string>
+    <string name="oml_debug_past">Přidat minulé relace a důvody ukončení z Androidu</string>
+    <string name="oml_debug_clear">Smazat záznamy OML</string>
+    <string name="oml_debug_task">Přidat diagnostiku Eta</string>
 </resources>

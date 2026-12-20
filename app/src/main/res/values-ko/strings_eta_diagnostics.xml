@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">진단 정보를 읽을 수 없습니다.</string>
     <string name="eta_diagnostics_write_failed">진단 로그를 업데이트할 수 없습니다.</string>
     <string name="eta_diagnostics_share_failed">진단 ZIP 파일을 공유할 수 없습니다.</string>
+    <string name="oml_debug_title">OML 진단</string>
+    <string name="oml_debug_files">런처 이벤트 및 시스템 상태</string>
+    <string name="oml_debug_persist">다시 시작해도 OML 로그 유지</string>
+    <string name="oml_debug_policy">세션당 최대 512개 이벤트. 기록 시 프레임 시간도 측정합니다. 끄면 저장된 OML 로그가 삭제됩니다. 화면 내용, 입력 및 앱 이름은 제외됩니다.</string>
+    <string name="oml_debug_past">이전 세션 및 Android 종료 사유 포함</string>
+    <string name="oml_debug_clear">OML 로그 지우기</string>
+    <string name="oml_debug_task">Eta 진단 포함</string>
 </resources>

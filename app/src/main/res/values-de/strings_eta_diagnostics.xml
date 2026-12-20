@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Die Diagnose ließ sich nicht lesen.</string>
     <string name="eta_diagnostics_write_failed">Das Diagnoseprotokoll ließ sich nicht aktualisieren.</string>
     <string name="eta_diagnostics_share_failed">Die Diagnose-ZIP ließ sich nicht teilen.</string>
+    <string name="oml_debug_title">OML-Diagnose</string>
+    <string name="oml_debug_files">Launcher-Ereignisse und Systemstatus</string>
+    <string name="oml_debug_persist">OML-Protokolle nach Neustart behalten</string>
+    <string name="oml_debug_policy">Bis zu 512 Ereignisse pro Sitzung. Die Aufzeichnung ergänzt Bildzeiten. Ausschalten löscht gespeicherte OML-Protokolle. Ohne Bildschirminhalt, Eingaben oder App-Namen.</string>
+    <string name="oml_debug_past">Frühere Sitzungen und Android-Beendigungsgründe einschließen</string>
+    <string name="oml_debug_clear">OML-Protokolle löschen</string>
+    <string name="oml_debug_task">Eta-Diagnose einschließen</string>
 </resources>

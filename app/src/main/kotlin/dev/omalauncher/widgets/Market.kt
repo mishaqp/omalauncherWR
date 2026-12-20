@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.scale
 import dev.omalauncher.widgets.lang.sha256Hex
@@ -122,6 +125,8 @@ class Market(
 
     suspend fun refresh() {
         if (loading) return
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Store, Signal.Refresh)
         loading = true
         error = null
         try {
@@ -134,8 +139,10 @@ class Market(
                 refreshedAt = System.currentTimeMillis()
                 return
             }
+            LauncherDiagnostics.failure(Area.Store, e, began)
             error = StoreMessage(R.string.store_load_failed, e.message ?: e.toString())
         } finally {
+            if (error == null) LauncherDiagnostics.event(Area.Store, Signal.Done, since = began)
             loading = false
         }
     }

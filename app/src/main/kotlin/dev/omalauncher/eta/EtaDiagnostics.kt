@@ -4,6 +4,10 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.LauncherReport
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.linux.EtaRootCheck
 import java.io.OutputStream
 import java.util.UUID
@@ -12,9 +16,6 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -41,7 +42,9 @@ internal data class EtaCodexError(val issue: EtaDiagnosticsIssue, val connection
 internal enum class EtaDiagnosticsIssue {
     ServiceStart, ServiceEnded, StartupTimeout, TurnTimeout, Resume, Arch, CliMissing, Workspace, Busy,
     Permission, Protocol, Options, OutputLimit, ToolLimit, History, Authentication, Network, RateLimit,
-    StreamInterrupted, ProviderRejected, ProviderUnavailable, CliUnavailable, InputLimit, ContextLimit, ThreadOpen, TurnRejected, TurnFailed, EmptyReply, Other;
+    StreamInterrupted, ProviderRejected, ProviderUnavailable, CliUnavailable, InputLimit, ContextLimit, ThreadOpen, TurnRejected, TurnFailed, EmptyReply,
+    SessionChanged, AccessChanged, AccessRevoked, AccessUnsupported, ScopeInvalid, ReadOnlyInterrupted,
+    PrivacyBlocked, OutputUnconfirmed, RetryCancelled, RecordingEnded, Other;
 
     companion object {
         fun fromProviderFailure(failure: Exception): EtaDiagnosticsIssue = when (failure) {
@@ -158,6 +161,10 @@ internal data class EtaDiagnosticRun(
     val sessionTag: String? = null,
     val trace: EtaTraceSnapshot? = null,
     val access: EtaAccessGrant? = null,
+    val rounds: Int = 0,
+    val tools: Int = 0,
+    val tokens: Long? = null,
+    val retryDelay: Long? = null,
 ) {
     fun json(): JSONObject = JSONObject().put("schema", 1).put("app_version", version).put("app_version_code", versionCode)
         .put("android_sdk", androidSdk).putOpt("agent_cli", cli?.bin).putOpt("api_provider", api?.name)
@@ -172,6 +179,8 @@ internal data class EtaDiagnosticRun(
         .putOpt("cli_access_mode", access?.mode?.name)
         .putOpt("cli_access_scope", access?.takeUnless { it.mode == EtaAccessMode.Default }?.scope?.name)
         .putOpt("files_ready_ms", filesReadyMs)
+        .putOpt("rounds", rounds.takeIf { it > 0 }).putOpt("tools", tools.takeIf { it > 0 })
+        .putOpt("reported_tokens", tokens).putOpt("retry_wait_ms", retryDelay)
         .putOpt("turn_sent_ms", turnSentMs).putOpt("turn_accepted_ms", turnAcceptedMs)
         .putOpt("retry_count", retryCount.takeIf { it > 0 }).putOpt("last_retry_issue", retryIssue?.name)
         .putOpt("codex_open", codexOpen?.wire).putOpt("first_model_activity_ms", firstModelActivityMs)
@@ -196,7 +205,9 @@ internal data class EtaDiagnosticRun(
                 codex?.lastRetryConnection, codex?.failureConnection,
                 telemetry.screenStage, telemetry.round.coerceIn(0, ETA_REVIEW_CALLS).takeIf { telemetry.screenStage != null },
                 telemetry.cliLaunch.takeIf { cli != null }, stamp(telemetry.filesReady).takeIf { cli != null },
-                etaValidSessionTag(telemetry.sessionTag), telemetry.trace, telemetry.access.takeIf { cli != null })
+                etaValidSessionTag(telemetry.sessionTag), telemetry.trace, telemetry.access.takeIf { cli != null },
+                telemetry.round, telemetry.trace?.toolCount ?: telemetry.toolCount, telemetry.reportedTokens.takeIf { telemetry.usageReports > 0 },
+                telemetry.retryAt?.let { (it - now).coerceAtLeast(0) })
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -237,7 +248,9 @@ internal data class EtaDiagnosticRun(
                 EtaCodexConnectionError.decode(json.opt("failure_code"), json.opt("failure_http_status")).takeIf { codex },
                 stage, json.optInt("screen_calls", 0).coerceIn(0, ETA_REVIEW_CALLS).takeIf { stage != null },
                 launch(), millis("files_ready_ms").takeIf { cli != null },
-                etaValidSessionTag(json.opt("session_tag")), json.optJSONObject("activity")?.let(EtaTraceSnapshot::decode), access())
+                etaValidSessionTag(json.opt("session_tag")), json.optJSONObject("activity")?.let(EtaTraceSnapshot::decode), access(),
+                json.optInt("rounds", 0).coerceAtLeast(0), json.optInt("tools", 0).coerceAtLeast(0),
+                (json.opt("reported_tokens") as? Number)?.toLong()?.takeIf { it >= 0 }, millis("retry_wait_ms"))
         }
     }
 }
@@ -248,16 +261,19 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
     private data class Entry(val key: UUID, val run: EtaDiagnosticRun)
     private data class State(val recording: Boolean, val entries: List<Entry>)
 
-    fun read(): Pair<Boolean, List<EtaDiagnosticRun>> = files.locked {
+    fun read(active: Set<UUID>? = null): Pair<Boolean, List<EtaDiagnosticRun>> = files.locked {
         val state = readState()
         state.recording to state.entries.map { entry ->
-            val summary = entry.run.trace
-            if (summary == null || summary.toolCount == 0) entry.run else {
+            val run = if (active != null && entry.key !in active && entry.run.outcome == null && entry.run.issue == null) {
+                entry.run.copy(issue = EtaDiagnosticsIssue.RecordingEnded)
+            } else entry.run
+            val summary = run.trace
+            if (summary == null || summary.toolCount == 0) run else {
                 val trace = runCatching {
                     val bytes = files.read("trace-${entry.key}.json", MAX_TRACE_BYTES) ?: return@runCatching null
                     EtaTraceSnapshot.decode(JSONObject(bytes.decodeToString(throwOnInvalidSequence = true)))
                 }.getOrNull()
-                if (trace != null && trace.copy(calls = emptyList()) == summary) entry.run.copy(trace = trace) else entry.run
+                if (trace != null && trace.copy(calls = emptyList()) == summary) run.copy(trace = trace) else run
             }
         }
     }
@@ -314,23 +330,27 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
     }
 }
 
-internal data class EtaRootDiagnostic(val agent: EtaConsoleAgent, val result: EtaRootCheck) {
-    fun json() = JSONObject().put("schema", 1).put("agent_cli", agent.bin).put("check_result", result.name)
+internal data class EtaRootDiagnostic(val agent: EtaConsoleAgent?, val result: EtaRootCheck) {
+    fun json() = JSONObject().put("schema", 1).putOpt("agent_cli", agent?.bin).put("check_result", result.name)
+        .putOpt("source", "API".takeIf { agent == null })
 }
 
 internal data class EtaDiagnosticSnapshot(
     val recording: Boolean, val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>, val writeFailed: Boolean,
     val rootCheck: EtaRootDiagnostic? = null,
 ) {
-    fun selected(includeLogs: Boolean) = EtaDiagnosticExport(lastRun, logs.takeIf { includeLogs }.orEmpty(), rootCheck)
+    fun selected(includeLogs: Boolean) = EtaDiagnosticExport(lastRun, logs.takeIf { includeLogs }.orEmpty(),
+        rootCheck?.takeIf { includeLogs || lastRun == null || lastRun.cli == it.agent }, includeEta = true)
 }
 
 internal data class EtaDiagnosticExport(
     val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>, val rootCheck: EtaRootDiagnostic? = null,
+    val launcher: LauncherReport? = null, val includePast: Boolean = false, val includeEta: Boolean = false,
 ) {
-    val hasContent: Boolean get() = lastRun != null || logs.isNotEmpty() || rootCheck != null
+    val hasContent: Boolean get() = launcher != null || lastRun != null || logs.isNotEmpty() || rootCheck != null
 
     fun files(): Map<String, String> = buildMap {
+        launcher?.let { putAll(it.files(includePast, includeEta)) }
         lastRun?.let { put("last-run.json", it.json().toString(2)) }
         rootCheck?.let { put("last-root-check.json", it.json().toString(2)) }
         if (logs.isNotEmpty()) put("recorded-runs.json", JSONArray(logs.map(EtaDiagnosticRun::json)).toString(2))
@@ -352,35 +372,46 @@ internal object EtaDiagnostics {
     private val worker = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + worker)
     private val lock = Any()
-    private val revision = MutableStateFlow(0L)
-    val changes = revision.asStateFlow()
+    private val active = mutableSetOf<UUID>()
     private var latest: Pair<UUID, EtaDiagnosticRun>? = null
     private var writeFailed = false
     private var lastRootCheck: EtaRootDiagnostic? = null
 
-    fun rootChecked(agent: EtaConsoleAgent, result: EtaRootCheck) {
+    fun rootChecked(agent: EtaConsoleAgent?, result: EtaRootCheck) {
         synchronized(lock) { lastRootCheck = EtaRootDiagnostic(agent, result) }
-        revision.update { it + 1 }
+    }
+
+    fun refused(context: Context, agent: EtaConsoleAgent?, grant: EtaAccessGrant, reason: EtaDiagnosticsIssue) {
+        val now = SystemClock.elapsedRealtime()
+        val snapshot = capture(agent, null, EtaRunTelemetry(now, ended = now, outcome = EtaRunOutcome.Paused, access = grant), reason)
+        val key = UUID.randomUUID()
+        synchronized(lock) { latest = key to snapshot }
+        LauncherDiagnostics.event(Area.Eta, Signal.Denied)
+        save(journal(context), key, snapshot)
     }
 
     fun start(context: Context, localAgent: EtaConsoleAgent?, provider: EtaProviderId?, telemetry: EtaRunTelemetry): Run {
         val snapshot = capture(localAgent, provider, telemetry, null)
         val key = UUID.randomUUID()
-        synchronized(lock) { latest = key to snapshot }
+        synchronized(lock) {
+            latest = key to snapshot
+            active += key
+        }
+        LauncherDiagnostics.event(Area.Eta, Signal.Request)
         val journal = journal(context)
         save(journal, key, snapshot)
         return Run(journal, key, snapshot)
     }
 
     suspend fun read(context: Context): EtaDiagnosticSnapshot = withContext(worker) {
-        val (recording, entries) = journal(context).read()
-        synchronized(lock) { EtaDiagnosticSnapshot(recording, latest?.second ?: entries.lastOrNull(), entries, writeFailed, lastRootCheck) }
+        val keys = synchronized(lock) { active.toSet() }
+        val (recording, entries) = journal(context).read(keys)
+        synchronized(lock) { EtaDiagnosticSnapshot(recording, latest?.second, entries, writeFailed, lastRootCheck) }
     }
 
     suspend fun setRecording(context: Context, recording: Boolean) = withContext(worker) {
         journal(context).setRecording(recording)
         synchronized(lock) { writeFailed = false }
-        revision.update { it + 1 }
     }
 
     private fun journal(context: Context) = EtaDiagnosticJournal(EtaChatStore(context.applicationContext, null).privateFiles("diagnostics-v1"))
@@ -393,7 +424,6 @@ internal object EtaDiagnostics {
         scope.launch {
             val failed = runCatching { journal.record(key, snapshot) }.isFailure
             synchronized(lock) { writeFailed = failed }
-            revision.update { it + 1 }
         }
     }
 
@@ -405,7 +435,20 @@ internal object EtaDiagnostics {
             if (current == previous || current.outcome == null &&
                 current.copy(elapsedMs = previous.elapsedMs, toolMs = previous.toolMs) == previous) return
             previous = current
-            synchronized(lock) { if (latest?.first == key) latest = key to current }
+            synchronized(lock) {
+                if (current.outcome != null) active -= key
+                if (current.outcome != null || latest?.first == key) latest = key to current
+            }
+            if (current.outcome != null) {
+                val signal = when (current.outcome) {
+                    EtaRunOutcome.Completed -> Signal.Done
+                    EtaRunOutcome.Failed -> Signal.Failure
+                    EtaRunOutcome.Stopped -> Signal.Cancel
+                    EtaRunOutcome.Paused -> Signal.Paused
+                    EtaRunOutcome.NeedsInput -> Signal.Waiting
+                }
+                LauncherDiagnostics.event(Area.Eta, signal, current.tools, telemetry.began)
+            }
             if (current.outcome == null && current.trace != null && current.elapsedMs - lastSaveMs < 2_000) return
             lastSaveMs = current.elapsedMs
             save(journal, key, current)

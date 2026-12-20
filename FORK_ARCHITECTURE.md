@@ -5,6 +5,33 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.72 · Session identity, continuity and diagnostics
+
+- A console draft without an explicit account binding stays local across
+  the first save. Preserve the owner check in the scheduler. Test with a
+  configured API profile, a fresh Codex chat and all five access modes.
+- `EtaApiControl`, `AgentLoop` and `EtaToolLoopGuard` share a turn's action
+  receipts. Keep replay markers local to the archive. `EtaCompletionProof`
+  compares recent file writes with read-back evidence and records counts.
+  Check ambiguous attempts, changed outputs and newer writes to one path.
+- `EtaDeferredRetry` holds one claim against a saved text request. Consume
+  it before dispatch. Check the user setting, account, desktop, foreground
+  and keyguard again after queueing. Verify cancellation, stale revisions,
+  changing accounts and app restarts during backoff.
+- `diagnostics/` owns the bounded launcher event buffer, optional private
+  history, lifecycle listeners and temporary exports. Integrations pass
+  only enums, timings and counts. Keep frame listeners off when recording
+  is disabled. `EtaDiagnosticsSheet` also opens from OML settings. Check
+  the launcher-only export, old journal decoding, ZIP preview equivalence,
+  clearing during a crash, and offline startup with no account configured.
+  The system exit report is optional. Never add contents of logcat,
+  throwable messages, typed text, account IDs or command arguments.
+  A fatal JVM crash can leave up to eight numeric locations. Match
+  `method_id` against Java's String.hashCode of the runtime binary class
+  name, a hash sign and the method name in that exact APK. Use the
+  reported line and surrounding frames to disambiguate collisions. A
+  method ID alone does not establish the root cause.
+
 ## WR.71 · In-flight Eta controls
 
 `EtaChatModel` owns one `EtaApiControl` for each native tool-capable turn.

@@ -2,6 +2,8 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaLiveWorkStatusTest {
@@ -87,6 +89,18 @@ class EtaLiveWorkStatusTest {
         val response = next.progress(EtaEvent.Progress(5, EtaPhase.FirstText), 7)
         assertEquals(0, response.apiRetry)
         assertEquals(7L, response.firstReply)
+    }
+
+    @Test fun showsOnlyARealRetryDeadlineAndNeverWrapsToANegativeCountdown() {
+        val event = EtaEvent.Progress(2, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.Network, retryDelayMs = 2100)
+        val waiting = imageRun.progress(event, 10)
+        assertEquals(2110L, waiting.retryAt)
+        assertEquals(3L, etaSecondsUntil(2110, 10))
+        assertEquals(1L, etaSecondsUntil(2110, 2109))
+        assertEquals(0L, etaSecondsUntil(2110, 2111))
+        assertNull(waiting.progress(EtaEvent.Progress(2, EtaPhase.FirstText), 2111).retryAt)
+        assertEquals(Long.MAX_VALUE, imageRun.progress(event.copy(retryDelayMs = Long.MAX_VALUE), 10).retryAt)
+        assertTrue(etaSecondsUntil(Long.MAX_VALUE, 10) > 0)
     }
 
     @Test fun codexShowsItsActualStartupDeliveryAndModelWaitStages() {

@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
@@ -229,6 +232,7 @@ fun HomeScreen(
             }
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
+        LauncherDiagnostics.event(Area.Pages, Signal.Selected, pager.currentPage)
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }

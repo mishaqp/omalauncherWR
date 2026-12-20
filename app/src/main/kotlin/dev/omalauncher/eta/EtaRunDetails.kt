@@ -26,7 +26,7 @@ internal fun etaTurnStatusResource(outcome: EtaRunOutcome?): Int? = when (outcom
 }
 
 internal sealed interface EtaLiveWorkStatus {
-    data class Label(@StringRes val resource: Int, val attempt: Int? = null) : EtaLiveWorkStatus
+    data class Label(@StringRes val resource: Int, val attempt: Int? = null, val retryAt: Long? = null) : EtaLiveWorkStatus
     data class Step(val text: String) : EtaLiveWorkStatus
     data class Tool(val card: EtaToolCard) : EtaLiveWorkStatus
 }
@@ -43,7 +43,7 @@ internal fun etaLiveWorkStatus(
             EtaDiagnosticsIssue.Network, EtaDiagnosticsIssue.StreamInterrupted, EtaDiagnosticsIssue.TurnTimeout -> R.string.eta_codex_network_retry
             else -> R.string.eta_codex_request_retry
         }
-        return EtaLiveWorkStatus.Label(label, run.apiRetry)
+        return EtaLiveWorkStatus.Label(label, run.apiRetry, run.retryAt)
     }
     val codex = run?.codex
     if (codex?.checkingReply == true) return EtaLiveWorkStatus.Label(R.string.eta_codex_checking_reply)
@@ -91,12 +91,34 @@ internal fun etaTurnStatusText(plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards:
 
 @Composable
 internal fun EtaLiveWorkStatus.text(): String = when (this) {
-    is EtaLiveWorkStatus.Label -> if (attempt == null) stringResource(resource) else stringResource(resource, attempt)
+    is EtaLiveWorkStatus.Label -> {
+        val seconds = retryAt?.let { remainingSeconds(it) } ?: 0
+        when {
+            seconds > 0 -> stringResource(R.string.eta_retry_in, seconds)
+            attempt == null -> stringResource(resource)
+            else -> stringResource(resource, attempt)
+        }
+    }
     is EtaLiveWorkStatus.Step -> text
     is EtaLiveWorkStatus.Tool -> {
         val label = card.activityLabel()
         stringResource(if (label == R.string.eta_activity_read) R.string.eta_run_reading_file else label)
     }
+}
+
+@Composable
+internal fun remainingSeconds(deadline: Long): Long {
+    var seconds by remember(deadline) { mutableLongStateOf(etaSecondsUntil(deadline, SystemClock.elapsedRealtime())) }
+    LaunchedEffect(deadline) {
+        while (seconds > 0) {
+            val remaining = deadline - SystemClock.elapsedRealtime()
+            if (remaining <= 0) break
+            delay((remaining - 1) % 1000 + 1)
+            seconds = etaSecondsUntil(deadline, SystemClock.elapsedRealtime())
+        }
+        seconds = 0
+    }
+    return seconds
 }
 
 internal fun EtaRunTelemetry.showImageDelivery() = image == EtaImageDelivery.Sent &&

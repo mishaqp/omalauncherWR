@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">อ่านข้อมูลวินิจฉัยไม่ได้</string>
     <string name="eta_diagnostics_write_failed">อัปเดตบันทึกการวินิจฉัยไม่ได้</string>
     <string name="eta_diagnostics_share_failed">แชร์ไฟล์ ZIP การวินิจฉัยไม่ได้</string>
+    <string name="oml_debug_title">การวินิจฉัย OML</string>
+    <string name="oml_debug_files">เหตุการณ์ตัวเรียกใช้และสถานะระบบ</string>
+    <string name="oml_debug_persist">เก็บบันทึก OML เมื่อเริ่มใหม่</string>
+    <string name="oml_debug_policy">สูงสุด 512 เหตุการณ์ต่อเซสชัน บันทึกเวลาเฟรมด้วย การปิดจะลบบันทึก OML ที่เก็บไว้ ไม่รวมเนื้อหาหน้าจอ ข้อมูลที่ป้อน หรือชื่อแอป</string>
+    <string name="oml_debug_past">รวมเซสชันก่อนหน้าและสาเหตุการปิดจาก Android</string>
+    <string name="oml_debug_clear">ล้างบันทึก OML</string>
+    <string name="oml_debug_task">รวมการวินิจฉัย Eta</string>
 </resources>

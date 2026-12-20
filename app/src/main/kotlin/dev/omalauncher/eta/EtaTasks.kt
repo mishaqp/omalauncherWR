@@ -1,5 +1,8 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
@@ -59,6 +62,8 @@ internal object EtaTasks {
 
     private lateinit var preferences: SharedPreferences
     private var lowRam = false
+    var retryEpoch by mutableStateOf<String?>(null)
+        private set
     private val keepWorking = MutableStateFlow(false)
     val unlimited = keepWorking.asStateFlow()
     private val scheduler = EtaTaskScheduler {
@@ -73,13 +78,22 @@ internal object EtaTasks {
         preferences = app.getSharedPreferences("eta-work-queue", Context.MODE_PRIVATE)
         limit = preferences.getInt("limit", 2).coerceIn(0, 4)
         keepWorking.value = preferences.getBoolean("unlimited", false)
+        retryEpoch = preferences.getString("retry-epoch", null)?.takeIf { keepWorking.value && etaConversationIdValid(it) }
         records = restoreEtaTasks(preferences.getString("records", null))
     }
 
     fun setUnlimited(context: Context, enabled: Boolean) {
         initialize(context)
+        if (!enabled) retryEpoch = null
         keepWorking.value = enabled
-        preferences.edit { putBoolean("unlimited", enabled) }
+        preferences.edit { putBoolean("unlimited", enabled).putString("retry-epoch", retryEpoch) }
+    }
+
+    fun setRetryAfterRestart(context: Context, enabled: Boolean) {
+        initialize(context)
+        if (enabled && !keepWorking.value || enabled == (retryEpoch != null)) return
+        retryEpoch = UUID.randomUUID().toString().takeIf { enabled }
+        preferences.edit { putString("retry-epoch", retryEpoch) }
     }
 
     fun continuity(network: EtaAndroidNetwork?) = EtaContinuity({ unlimited.value }) { pause ->
@@ -167,6 +181,7 @@ internal object EtaTasks {
             repeatable = etaRepeatDraft(listOf(prompt), turn) != null)
         val task = EtaActiveTask(model, record, scheduler.submit(writer))
         active.add(task)
+        LauncherDiagnostics.event(Area.Tasks, Signal.Start, active.size)
         last = null
         persist(etaRememberTask(records, record))
         return task
@@ -174,11 +189,13 @@ internal object EtaTasks {
 
     fun park(task: EtaActiveTask, paused: Boolean) {
         check(if (paused) scheduler.park(task.ticket) else scheduler.rejoin(task.ticket))
+        LauncherDiagnostics.event(Area.Tasks, if (paused) Signal.Paused else Signal.Resume)
     }
 
-    fun finish(task: EtaActiveTask, outcome: EtaRunOutcome, duration: Long) {
+    fun finish(task: EtaActiveTask, outcome: EtaRunOutcome, duration: Long, proof: EtaCompletionProof?) {
         if (!active.remove(task)) return
-        val record = task.record.copy(outcome = outcome, duration = duration.coerceAtLeast(0))
+        LauncherDiagnostics.event(Area.Tasks, Signal.Stop, active.size)
+        val record = task.record.copy(outcome = outcome, duration = duration.coerceAtLeast(0), proof = proof)
         lastAt = SystemClock.elapsedRealtime()
         last = record
         persist(etaRememberTask(records, record))

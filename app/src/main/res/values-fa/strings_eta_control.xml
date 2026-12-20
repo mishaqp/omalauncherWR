@@ -26,4 +26,5 @@
     <string name="eta_control_browser">باز کردن مرورگر</string>
     <string name="eta_control_no_browser">مرورگری در دسترس نیست</string>
     <string name="eta_control_models">مدل‌ها</string>
+    <string name="eta_control_revised">برنامه به‌روز شد</string>
 </resources>

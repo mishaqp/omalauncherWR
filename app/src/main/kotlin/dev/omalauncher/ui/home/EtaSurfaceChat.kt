@@ -193,7 +193,7 @@ private fun EtaPanelMessages(
     }
     if (!model.loading && indices.isEmpty() && !model.running) {
         Column(modifier) {
-            EtaEmptyChat(model, model.focusTarget, Modifier.weight(1f).fillMaxWidth(), onWorkspace = tools)
+            EtaEmptyChat(model, model.focusTarget, Modifier.weight(1f).fillMaxWidth(), onWorkspace = tools, expand = expand)
             if (status != null) {
                 EtaText(stringResource(status), Modifier.fillMaxWidth().clip(EtaShapes.row)
                     .clickable(enabled = active, onClick = expand).padding(horizontal = 10.dp, vertical = 6.dp),

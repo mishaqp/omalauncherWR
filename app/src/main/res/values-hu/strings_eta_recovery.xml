@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">A fájl létezik · a tartalma nincs ellenőrizve</string>
     <string name="eta_recovery_copy_path">Elérési út másolása</string>
     <string name="eta_recovery_recheck">Fájlok újbóli ellenőrzése</string>
+    <string name="eta_access_session_changed">Várakozás közben módosult a fiók vagy az engedély. Újraküldés előtt ellenőrizd a beszélgetést.</string>
+    <string name="eta_files_verified">Ellenőrzött fájlok · %1$d</string>
+    <string name="eta_files_changed">Átnézendő fájlok · %1$d</string>
+    <string name="eta_files_unverified">Nem ellenőrzött fájlok · %1$d</string>
+    <string name="eta_retry_after_restart">Folytatás újraindítás után</string>
+    <string name="eta_retry_after_restart_hint">A beszélgetés megnyitásakor újrapróbálja a munka előtt elutasított szöveges kérést. Root és mellékletek nélkül. A szolgáltató díjat számíthat fel.</string>
+    <string name="eta_retry_in">Újrapróbálás %1$d mp múlva</string>
 </resources>

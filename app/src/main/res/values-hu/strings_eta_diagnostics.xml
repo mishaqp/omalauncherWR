@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Nem sikerült beolvasni a diagnosztikai adatokat.</string>
     <string name="eta_diagnostics_write_failed">Nem sikerült frissíteni a diagnosztikai naplót.</string>
     <string name="eta_diagnostics_share_failed">Nem sikerült megosztani a diagnosztikai ZIP-fájlt.</string>
+    <string name="oml_debug_title">OML-diagnosztika</string>
+    <string name="oml_debug_files">Indítóesemények és rendszerállapot</string>
+    <string name="oml_debug_persist">OML-naplók megőrzése újraindításkor</string>
+    <string name="oml_debug_policy">Munkamenetenként 512 esemény. A naplózás a képkockák idejét is méri. Kikapcsolása törli a mentett OML-naplókat. Képernyőtartalom, bevitel és alkalmazásnevek nélkül.</string>
+    <string name="oml_debug_past">Korábbi munkamenetek és Android leállítási okok</string>
+    <string name="oml_debug_clear">OML-naplók törlése</string>
+    <string name="oml_debug_task">Eta diagnosztika mellékelése</string>
 </resources>

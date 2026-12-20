@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Файл існує · вміст не перевірено</string>
     <string name="eta_recovery_copy_path">Копіювати шлях</string>
     <string name="eta_recovery_recheck">Перевірити файли знову</string>
+    <string name="eta_access_session_changed">У черзі змінився обліковий запис або дозволи. Перевірте чат перед повторним надсиланням.</string>
+    <string name="eta_files_verified">Перевірено файлів · %1$d</string>
+    <string name="eta_files_changed">Потребують перевірки · %1$d</string>
+    <string name="eta_files_unverified">Не вдалося звірити · %1$d</string>
+    <string name="eta_retry_after_restart">Продовжити після перезапуску</string>
+    <string name="eta_retry_after_restart_hint">Під час відкриття чату Eta повторить текстовий запит, відхилений до початку роботи. Без root і вкладень. Можлива оплата за токени.</string>
+    <string name="eta_retry_in">Повтор через %1$d с</string>
 </resources>

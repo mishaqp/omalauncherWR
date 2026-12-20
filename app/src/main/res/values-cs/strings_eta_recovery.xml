@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Soubor existuje · obsah neověřen</string>
     <string name="eta_recovery_copy_path">Kopírovat cestu</string>
     <string name="eta_recovery_recheck">Znovu zkontrolovat soubory</string>
+    <string name="eta_access_session_changed">Během čekání se změnil účet nebo oprávnění. Před opětovným odesláním zkontroluj chat.</string>
+    <string name="eta_files_verified">Ověřené soubory · %1$d</string>
+    <string name="eta_files_changed">Ke kontrole · %1$d</string>
+    <string name="eta_files_unverified">Neověřené soubory · %1$d</string>
+    <string name="eta_retry_after_restart">Pokračovat po restartu</string>
+    <string name="eta_retry_after_restart_hint">Po otevření chatu zkusit znovu textový požadavek odmítnutý před zahájením práce. Bez práv root a příloh. Poskytovatel může účtovat poplatek.</string>
+    <string name="eta_retry_in">Další pokus za %1$d s</string>
 </resources>

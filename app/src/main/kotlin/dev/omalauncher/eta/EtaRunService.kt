@@ -1,5 +1,8 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -18,6 +21,13 @@ import androidx.annotation.MainThread
 import dev.omalauncher.R
 import java.util.UUID
 
+internal fun EtaCompletionProof.summary(context: Context) = buildList {
+    if (uncertain) add(context.getString(R.string.eta_recovery_review))
+    if (conflicts > 0) add(context.getString(R.string.eta_files_changed, conflicts))
+    if (matched > 0) add(context.getString(R.string.eta_files_verified, matched))
+    if (unverified > 0) add(context.getString(R.string.eta_files_unverified, unverified))
+}.joinToString("  •  ")
+
 class EtaRunService : Service() {
     private var lastStart = 0
     private var promoted = false
@@ -27,6 +37,7 @@ class EtaRunService : Service() {
     override fun getResources(): Resources = application?.resources ?: super.getResources()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        LauncherDiagnostics.event(Area.Service, Signal.Request)
         lastStart = startId
         val id = intent?.identifier
         if (!promoted) {
@@ -46,6 +57,7 @@ class EtaRunService : Service() {
                 return START_NOT_STICKY
             }
             promoted = true
+            LauncherDiagnostics.event(Area.Service, Signal.Ready)
             current = this
         }
         if (id != null) {
@@ -62,6 +74,7 @@ class EtaRunService : Service() {
     }
 
     private fun promotionFailed(intent: Intent?, id: String?) {
+        LauncherDiagnostics.event(Area.Service, Signal.Failure)
         if (id != null) {
             when (intent?.action) {
                 START -> runs.promotionRefused(id)
@@ -94,6 +107,7 @@ class EtaRunService : Service() {
     }
 
     override fun onDestroy() {
+        LauncherDiagnostics.event(Area.Service, Signal.Destroy)
         if (current === this) {
             current = null
             waitingNotifications.clear(::cancelWaitingNotification)
@@ -116,7 +130,10 @@ class EtaRunService : Service() {
         private var current: EtaRunService? = null
 
         @MainThread
-        internal fun start(context: Context, entry: EtaLaunchContext, conversationId: String, workshop: Boolean = false, onStop: (EtaRunStopCause) -> Unit): EtaRunLease? {
+        internal fun start(
+            context: Context, entry: EtaLaunchContext, conversationId: String, workshop: Boolean = false,
+            proof: () -> EtaCompletionProof? = { null }, onStop: (EtaRunStopCause) -> Unit,
+        ): EtaRunLease? {
             checkMainThread()
             val app = context.applicationContext
             val id = UUID.randomUUID().toString()
@@ -156,6 +173,7 @@ class EtaRunService : Service() {
                     }
                     val result = notification(app, title).apply {
                         if (run.workshop) setContentText(app.getString(R.string.eta_workshop_title))
+                        else proof()?.let { setContentText(it.summary(app)) }
                     }.setContentIntent(open(app, run)).setAutoCancel(true).build()
                     post(app, "eta_result_" + run.id, RESULT_ID, result)
                 } catch (_: SecurityException) {

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Tệp tồn tại · chưa xác minh nội dung</string>
     <string name="eta_recovery_copy_path">Sao chép đường dẫn</string>
     <string name="eta_recovery_recheck">Kiểm tra lại các tệp</string>
+    <string name="eta_access_session_changed">Tài khoản hoặc quyền đã thay đổi trong khi chờ. Kiểm tra trò chuyện trước khi gửi lại.</string>
+    <string name="eta_files_verified">Tệp đã xác minh · %1$d</string>
+    <string name="eta_files_changed">Tệp cần xem lại · %1$d</string>
+    <string name="eta_files_unverified">Tệp chưa xác minh · %1$d</string>
+    <string name="eta_retry_after_restart">Tiếp tục sau khi khởi động lại</string>
+    <string name="eta_retry_after_restart_hint">Khi mở lại trò chuyện, thử lại yêu cầu văn bản bị từ chối trước khi bắt đầu công việc. Không có root hoặc tệp đính kèm. Có thể mất phí.</string>
+    <string name="eta_retry_in">Thử lại sau %1$d giây</string>
 </resources>

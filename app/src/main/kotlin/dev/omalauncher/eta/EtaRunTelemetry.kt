@@ -43,6 +43,7 @@ internal data class EtaRunTelemetry(
     val sessionTag: String? = null,
     val access: EtaAccessGrant? = null,
     val apiRetry: Int = 0,
+    val retryAt: Long? = null,
     val reportedTokens: Long = 0,
     val usageReports: Int = 0,
 ) {
@@ -51,10 +52,14 @@ internal data class EtaRunTelemetry(
         apiRetry = if (event.retry == null) 0 else apiRetry + 1,
         retryCount = retryCount + if (event.retry == null) 0 else 1,
         retryIssue = event.retry ?: retryIssue,
+        retryAt = event.retryDelayMs?.takeIf { event.retry != null && it > 0 }?.let { now + minOf(it, Long.MAX_VALUE - now) },
         firstReply = if (event.phase == EtaPhase.FirstText) firstReply ?: now else firstReply,
         summary = if (event.retry != null || event.round != round && event.phase == EtaPhase.Requesting) "" else summary,
     )
 }
+
+internal fun etaSecondsUntil(deadline: Long, now: Long): Long =
+    if (now >= deadline) 0 else (deadline - now - 1) / 1000 + 1
 
 internal data class EtaToolActivityTime(val elapsedMillis: Long, val activeSince: Long? = null) {
     fun millisAt(now: Long): Long = elapsedMillis + (activeSince?.let { (now - it).coerceAtLeast(0) } ?: 0L)

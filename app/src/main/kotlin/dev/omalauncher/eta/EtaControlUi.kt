@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -149,5 +151,27 @@ private fun EtaEditPlan(original: EtaTurnPlan, current: Boolean, close: () -> Un
             EtaPill(stringResource(R.string.eta_ws_apply), enabled = current && changed != null && changed != original,
                 primary = true, modifier = Modifier.weight(1f).testTag("eta_plan_apply")) { apply(text) }
         }
+    }
+}
+
+@Composable
+internal fun EtaRetryOffer(model: EtaChatModel, token: EtaDeferredRetry) {
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!window.isWindowFocused) return
+    var shown by remember(token) { mutableStateOf(false) }
+    val deadline = remember(token, shown) {
+        android.os.SystemClock.elapsedRealtime() + (token.retryAt - System.currentTimeMillis()).coerceIn(5_000L, 86_400_000L)
+    }
+    val remaining = remainingSeconds(deadline)
+    androidx.compose.runtime.LaunchedEffect(token, shown, remaining == 0L) {
+        if (shown && remaining == 0L) model.claimRetry(token) { shown && window.isWindowFocused && view.isShown && view.hasWindowFocus() }
+    }
+    Row(Modifier.fillMaxWidth().testTag("eta_retry_offer").onGloballyPositioned {
+        val bounds = it.boundsInWindow()
+        shown = bounds.height > 0 && bounds.height >= it.size.height - 1 && bounds.width >= it.size.width - 1
+    }, verticalAlignment = Alignment.CenterVertically) {
+        EtaText(stringResource(R.string.eta_retry_in, remaining), Modifier.weight(1f), size = 13)
+        EtaPill(stringResource(R.string.eta_ws_cancel)) { model.dismissRetry(token) }
     }
 }

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Dosya var · içerik doğrulanmadı</string>
     <string name="eta_recovery_copy_path">Yolu kopyala</string>
     <string name="eta_recovery_recheck">Dosyaları yeniden kontrol et</string>
+    <string name="eta_access_session_changed">Beklerken hesap veya izinler değişti. Yeniden göndermeden önce sohbeti kontrol et.</string>
+    <string name="eta_files_verified">Doğrulanan dosyalar · %1$d</string>
+    <string name="eta_files_changed">İncelenecek dosyalar · %1$d</string>
+    <string name="eta_files_unverified">Doğrulanmamış dosyalar · %1$d</string>
+    <string name="eta_retry_after_restart">Yeniden başlatınca devam et</string>
+    <string name="eta_retry_after_restart_hint">Sohbet açıldığında işe başlamadan reddedilen metin isteğini yeniden dene. Root ve ekler hariç. Sağlayıcı ücret alabilir.</string>
+    <string name="eta_retry_in">%1$d sn sonra yeniden denenecek</string>
 </resources>

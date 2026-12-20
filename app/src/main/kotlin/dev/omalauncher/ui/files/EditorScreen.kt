@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.files
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -143,6 +146,7 @@ fun EditorScreen(
         null ->
             loaded?.exceptionOrNull()?.let { error ->
                 LaunchedEffect(error) {
+                    LauncherDiagnostics.failure(Area.Editor, error)
                     Toast.makeText(context, resources.getString(R.string.editor_cant_read, path.substringAfterLast('/'), error.message), Toast.LENGTH_LONG).show()
                     onExit()
                 }
@@ -192,9 +196,11 @@ private fun EditorBody(
                     val host = fs.host(path)
                     host.parentFile?.mkdirs()
                     host.writeBytes(encodeEditorText(text, file.crlf))
+                    LauncherDiagnostics.event(Area.Editor, Signal.Save)
                 }.exceptionOrNull()
             }
         if (error != null) {
+            LauncherDiagnostics.failure(Area.Editor, error)
             toast(resources.getString(R.string.editor_cant_save, name, error.message))
             return false
         }

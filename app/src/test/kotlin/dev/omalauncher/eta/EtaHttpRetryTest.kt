@@ -2,7 +2,7 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.eta.vendor.AgentModelRetry
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -14,14 +14,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EtaHttpRetryTest {
-    private fun limited(header: String? = null, body: String? = null) =
-        etaHttpFailure(429, object : HttpURLConnection(URL("https://example.invalid")) {
+    private fun limited(header: String? = null, body: String? = null, status: Int = 429) =
+        etaHttpFailure(status, object : HttpURLConnection(URI("https://example.invalid").toURL()) {
             override fun connect() = Unit
             override fun disconnect() = Unit
             override fun usingProxy() = false
             override fun getHeaderField(name: String?) = if (name == "Retry-After") header else null
             override fun getErrorStream() = body?.byteInputStream()
         })
+
+    @Test fun overloadedGatewaysAlsoKeepTheMinimumAdvertisedDelay() {
+        for (status in listOf(500, 502, 503, 504, 524, 529)) {
+            val response = limited("185", status = status)
+            assertEquals(185_000L, response.serverDelayMs)
+            assertNull(response.retryAfterMs)
+        }
+    }
 
     @Test fun respectsRetryAfterAndKeepsTheExistingRetryBudget() = runBlocking {
         var attempts = 0
@@ -36,6 +44,20 @@ class EtaHttpRetryTest {
         assertTrue(error is EtaHttpException)
         assertEquals(4, attempts)
         assertEquals(listOf(5000L, 5000L, 8000L), waits)
+    }
+
+    @Test fun boundedRequestsStopInsteadOfRetryingBeforeTheServerAllows() = runBlocking {
+        var attempts = 0
+        val waits = mutableListOf<Long>()
+        val error = runCatching {
+            AgentModelRetry { waits += it }.complete(request = {
+                attempts++
+                throw EtaHttpException(503, serverDelayMs = 120000L)
+            }, onText = {})
+        }.exceptionOrNull()
+        assertTrue(error is EtaHttpException)
+        assertEquals(1, attempts)
+        assertTrue(waits.isEmpty())
     }
 
     @Test fun temporaryCodeUsesBackoffWithoutAHeader() = runBlocking {

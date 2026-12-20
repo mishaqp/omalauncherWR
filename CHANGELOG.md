@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.72 (versionCode 210)
+
+- Keep the selected console agent and its permissions on the first send, even when an API profile is active. Show a specific notice if the account or grant changes while queued.
+- Arrange quick actions, open favorites or recent work from an empty chat and move the task capsule. Preview a live plan and expand saved revisions.
+- Keep receipts across context compression. Check recent file writes and flag conflicts or uncertain actions. Optionally resume eligible rejected API requests after a restart with a visible countdown.
+- Export OML startup, window, frame, input, memory, Linux, OWL and service diagnostics. Choose whether to include earlier sessions and Eta task data. Local recording is optional.
+
 ## 2.1.0-oml.71 (versionCode 209)
 
 - Open Eta in the compact OML panel and expand the same conversation. Switch models from the header and find history, tasks and settings in the side menu.

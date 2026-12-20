@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
@@ -600,7 +603,10 @@ class WidgetEngine(
         if (current != null && current.file == file.name && current.stamp == stamp) return null
         val program =
             withContext(Dispatchers.IO) { runCatching { Compiler.compile(file.readText()) } }
-                .onFailure { Log.w("widgets", "can't show the wallpaper ${file.name}", it) }
+                .onFailure {
+                    LauncherDiagnostics.failure(Area.Wallpaper, it)
+                    Log.w("widgets", "can't show the wallpaper ${file.name}", it)
+                }
                 .getOrNull()
         if (program?.kind != OwlKind.Wallpaper) return null
         val inst = WidgetInstance(program, services, { writeError(file, it, append = true) }, linux = { linux })
@@ -801,6 +807,7 @@ class WidgetEngine(
         if (!allLoaded) {
             runtime.drawOwlIcons(parsed.filter { it.kind == OwlKind.App })
             allLoaded = true
+            LauncherDiagnostics.event(Area.Owl, Signal.Ready, parsed.size)
             home.loaded()
         }
         checkDependencies(parsed)
@@ -1038,8 +1045,10 @@ class WidgetEngine(
             writeCheck(file, hash, "ok")
             WidgetSpec(file, p.name, p.page, p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
+            LauncherDiagnostics.event(Area.Owl, Signal.Invalid)
             broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
         } catch (e: RuntimeException) {
+            LauncherDiagnostics.failure(Area.Owl, e)
             broken(file, previous, stamp, e.toString(), hash, OwlKind.of(text))
         }
     }

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Le fichier existe · contenu non vérifié</string>
     <string name="eta_recovery_copy_path">Copier le chemin</string>
     <string name="eta_recovery_recheck">Revérifier les fichiers</string>
+    <string name="eta_access_session_changed">Le compte ou les autorisations ont changé pendant l’attente. Vérifiez la discussion avant de renvoyer.</string>
+    <string name="eta_files_verified">Fichiers vérifiés · %1$d</string>
+    <string name="eta_files_changed">Fichiers à examiner · %1$d</string>
+    <string name="eta_files_unverified">Fichiers non vérifiés · %1$d</string>
+    <string name="eta_retry_after_restart">Reprendre après redémarrage</string>
+    <string name="eta_retry_after_restart_hint">À la réouverture du chat, réessayer les demandes de texte refusées avant le début du travail. Sans root ni pièce jointe. Des frais peuvent s’appliquer.</string>
+    <string name="eta_retry_in">Nouvel essai dans %1$d s</string>
 </resources>

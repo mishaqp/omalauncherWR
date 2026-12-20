@@ -1,5 +1,8 @@
 package dev.omalauncher.wayland
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -72,6 +75,7 @@ class WaylandServer(
 
     fun start() {
         listenFd = Native.listen(socketPath)
+        LauncherDiagnostics.event(Area.Wayland, if (listenFd >= 0) Signal.Ready else Signal.Failure)
         check(listenFd >= 0) { "cannot listen on $socketPath: errno ${-listenFd}" }
         Log.i(TAG, "listening on $socketPath")
         thread(name = "wl-accept", isDaemon = true) {
@@ -89,6 +93,7 @@ class WaylandServer(
                 }
                 val client = Client(this, fd)
                 synchronized(this) { clients += client }
+                LauncherDiagnostics.event(Area.Wayland, Signal.Connected)
                 thread(name = "wl-client-$fd", isDaemon = true) { client.run() }
             }
         }

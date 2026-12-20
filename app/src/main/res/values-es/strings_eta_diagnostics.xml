@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">No se pudieron leer los datos de diagnóstico.</string>
     <string name="eta_diagnostics_write_failed">No se pudo actualizar el registro de diagnóstico.</string>
     <string name="eta_diagnostics_share_failed">No se pudo compartir el ZIP de diagnóstico.</string>
+    <string name="oml_debug_title">Diagnóstico de OML</string>
+    <string name="oml_debug_files">Eventos del lanzador y estado del sistema</string>
+    <string name="oml_debug_persist">Conservar registros de OML entre reinicios</string>
+    <string name="oml_debug_policy">Hasta 512 eventos por sesión. Se miden los tiempos de fotogramas al grabar. Al desactivar se borran los registros de OML. Sin capturas, entradas ni nombres de apps.</string>
+    <string name="oml_debug_past">Incluir sesiones previas y motivos de cierre de Android</string>
+    <string name="oml_debug_clear">Borrar registros de OML</string>
+    <string name="oml_debug_task">Incluir diagnóstico de Eta</string>
 </resources>

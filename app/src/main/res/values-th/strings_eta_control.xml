@@ -26,4 +26,5 @@
     <string name="eta_control_browser">เปิดเบราว์เซอร์</string>
     <string name="eta_control_no_browser">ไม่มีเบราว์เซอร์ที่ใช้ได้</string>
     <string name="eta_control_models">โมเดล</string>
+    <string name="eta_control_revised">อัปเดตแผนแล้ว</string>
 </resources>

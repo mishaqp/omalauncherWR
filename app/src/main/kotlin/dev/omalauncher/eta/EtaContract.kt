@@ -85,6 +85,7 @@ internal data class EtaMessage(
     val quote: EtaQuote? = null,
     val artifactTurnId: String? = null,
     val providerProfileKey: String? = null,
+    val planRevision: Boolean = false,
 )
 
 private val etaScopedKey = Regex("[A-Z]+#[0-9a-f]{64}:[0-9a-f]{64}")
@@ -158,6 +159,7 @@ internal data class EtaToolResult(
 )
 
 internal interface EtaTools {
+    val executionWorkspace: String? get() = null
     val specs: List<EtaToolSpec>
 
     suspend fun execute(name: String, arguments: JSONObject): EtaToolResult
@@ -166,7 +168,10 @@ internal interface EtaTools {
 internal enum class EtaPhase { Requesting, FirstText, Tools, Finished }
 
 internal sealed interface EtaEvent {
-    data class Progress(val round: Int, val phase: EtaPhase, val toolCount: Int = 0, val retry: EtaDiagnosticsIssue? = null) : EtaEvent
+    data class Progress(
+        val round: Int, val phase: EtaPhase, val toolCount: Int = 0, val retry: EtaDiagnosticsIssue? = null,
+        val retryDelayMs: Long? = null,
+    ) : EtaEvent
     data class Summary(val text: String) : EtaEvent
     data class Text(val delta: String) : EtaEvent
     data class ToolStarted(

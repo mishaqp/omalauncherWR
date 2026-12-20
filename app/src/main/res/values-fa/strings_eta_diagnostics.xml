@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">خواندن داده‌های عیب‌یابی ممکن نبود.</string>
     <string name="eta_diagnostics_write_failed">به‌روزرسانی گزارش عیب‌یابی ممکن نبود.</string>
     <string name="eta_diagnostics_share_failed">اشتراک‌گذاری ZIP عیب‌یابی ممکن نبود.</string>
+    <string name="oml_debug_title">عیب‌یابی OML</string>
+    <string name="oml_debug_files">رویدادهای لانچر و وضعیت سیستم</string>
+    <string name="oml_debug_persist">نگه‌داری گزارش OML پس از راه‌اندازی مجدد</string>
+    <string name="oml_debug_policy">حداکثر ۵۱۲ رویداد در هر نشست. هنگام ثبت، زمان فریم‌ها اضافه می‌شود. با غیرفعال‌کردن، گزارش‌های OML پاک می‌شوند. بدون محتوای صفحه، ورودی یا نام برنامه‌ها.</string>
+    <string name="oml_debug_past">افزودن نشست‌های پیشین و دلایل خروج اندروید</string>
+    <string name="oml_debug_clear">پاک کردن گزارش‌های OML</string>
+    <string name="oml_debug_task">افزودن عیب‌یابی Eta</string>
 </resources>

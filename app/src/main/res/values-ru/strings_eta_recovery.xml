@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Файл существует · содержимое не проверено</string>
     <string name="eta_recovery_copy_path">Копировать путь</string>
     <string name="eta_recovery_recheck">Проверить файлы снова</string>
+    <string name="eta_access_session_changed">Пока задача ждала в очереди, изменились аккаунт или права. Проверь чат перед повторной отправкой.</string>
+    <string name="eta_files_verified">Проверено файлов · %1$d</string>
+    <string name="eta_files_changed">Требуют проверки · %1$d</string>
+    <string name="eta_files_unverified">Не удалось сверить · %1$d</string>
+    <string name="eta_retry_after_restart">Продолжать после перезапуска</string>
+    <string name="eta_retry_after_restart_hint">При открытии чата Eta повторит текстовый запрос, который сервер отклонил до начала работы. Только без root и вложений. Провайдер может списать токены.</string>
+    <string name="eta_retry_in">Повтор через %1$d с</string>
 </resources>

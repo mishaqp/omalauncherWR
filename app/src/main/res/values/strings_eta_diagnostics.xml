@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Couldn’t read the diagnostics.</string>
     <string name="eta_diagnostics_write_failed">Couldn’t update the diagnostics log.</string>
     <string name="eta_diagnostics_share_failed">Couldn’t share the diagnostics ZIP.</string>
+    <string name="oml_debug_title">OML diagnostics</string>
+    <string name="oml_debug_files">Launcher events and system status</string>
+    <string name="oml_debug_persist">Keep OML logs between restarts</string>
+    <string name="oml_debug_policy">Up to 512 events per session. Recording adds frame timings. Turning it off clears the saved OML logs. No screen content, input or app names.</string>
+    <string name="oml_debug_past">Include earlier sessions and Android exit reasons</string>
+    <string name="oml_debug_clear">Clear OML logs</string>
+    <string name="oml_debug_task">Include Eta diagnostics</string>
 </resources>

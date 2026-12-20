@@ -93,12 +93,13 @@ internal class AgentLoop(
         val pending = mutableMapOf<String, Pair<String, String>>()
         for (row in resumeHistory) {
             val raw = row.providerMessage?.let { jsonValue(it) as? JSONObject } ?: continue
+            if (row.role == "user" && row.liveClarification) loopGuard.restoreCheckpoint(raw)
             if (row.role == "assistant") {
                 loopGuard.restoreCheckpoint(raw)
                 for (call in AgentConversationCodec.parseToolCalls(raw)) {
                     seenIds += call.id
                     val args = jsonValue(call.argumentsJson) as? JSONObject ?: continue
-                    pending[call.id] = call.name to etaCallKey(call.name, args)
+                    pending[call.id] = call.name to etaCallKey(call.name, args, tools.executionWorkspace)
                 }
             } else if (row.role == "tool") {
                 val id = raw.optString("tool_call_id")
@@ -114,7 +115,7 @@ internal class AgentLoop(
     suspend fun run(): String = try {
         runRounds()
     } finally {
-        control?.finish()
+        control?.finish(loopGuard.requiresReview)
     }
 
     private suspend fun adjust() {
@@ -144,7 +145,8 @@ internal class AgentLoop(
         turn.pending?.let { request ->
             val text = request.quote?.promptWith(request.text) ?: request.text
             messages.put(JSONObject().put("role", "user").put("content", text))
-            transcript.add(EtaMessage("user", request.text, liveClarification = true, quote = request.quote, requestId = request.receiptId))
+            transcript.add(EtaMessage("user", request.text, liveClarification = true, quote = request.quote,
+                requestId = request.receiptId, planRevision = request.revisedPlan != null))
             onTranscript(loopGuard.checkpoint(transcript.snapshot()))
             turn.accepted(request)
         }
@@ -245,7 +247,7 @@ internal class AgentLoop(
                 round += 1
                 continue
             }
-            control?.finish()
+            control?.finish(loopGuard.requiresReview)
             appendMessages(listOf(final))
             onEvent(EtaEvent.Progress(round, EtaPhase.Finished))
             return content
@@ -279,11 +281,13 @@ internal class AgentLoop(
                 else -> null
             }
             val arguments = if (outcome == null) jsonValue(call.argumentsJson) as? JSONObject else null
-            val key = arguments?.let { etaCallKey(call.name, it) }
+            val key = arguments?.let { etaCallKey(call.name, it, tools.executionWorkspace) }
             val replay = key?.let { loopGuard.replayCode(it, call.name) }
             if (replay != null) {
                 val message = if (replay == "ALREADY_EXECUTED") {
                     "This action already succeeded during this task. It was not repeated. Verify the current state read-only."
+                } else if (replay == "PREVIOUS_ATTEMPT") {
+                    "This action failed after it may have made changes. It was not repeated. Inspect the result before taking a different action."
                 } else {
                     "A previous operation may have taken effect. No further changes are allowed during recovery. Inspect read-only and ask the user."
                 }
@@ -327,6 +331,10 @@ internal class AgentLoop(
             if (code != null) body.put("code", code)
             if (key != null) loopGuard.receipt(key, call.name, body)
             if (key != null && loopGuard.record(key, call.name, result)) body.put("hint", LOOP_REDIRECT)
+            else if (!result.isError && index == calls.lastIndex && loopGuard.suggestAlternative(results)) {
+                body.put("hint", "The last checks keep returning the same data. Use another source, check a different condition, " +
+                    "or report what is already known. Do not repeat changes.")
+            }
             appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
             val commandLabel = if ((call.name == "arch_run" || call.name == ANDROID_ROOT_RUN) && outcome == null) etaStepCommand(arguments?.opt("command") as? String) else null
             onEvent(EtaEvent.ToolFinished(call.name, result.copy(image = null), commandLabel))
@@ -359,7 +367,7 @@ internal class AgentLoop(
 
     private suspend fun executeTool(name: String, arguments: JSONObject?): Pair<EtaToolResult, String?> {
         if (arguments == null) return rejectedToolOutcome("INVALID_ARGUMENTS", "Tool arguments must be a JSON object")
-        val result = try {
+        val observed = try {
             currentCoroutineContext().ensureActive()
             when {
                 name == RESULT_READER -> pages.read(arguments)
@@ -371,6 +379,15 @@ internal class AgentLoop(
         } catch (_: Exception) {
             return rejectedToolOutcome("TOOL_ERROR", "The tool could not complete the request")
         }
+        val result = if (name == "owl_write" && !observed.isError) {
+            val receipt = jsonValue(observed.text) as? JSONObject
+            when {
+                receipt == null || !receipt.has("diskStatus") -> observed
+                receipt.optString("diskStatus") != "verified" -> observed.copy(isError = true, outcomeUnknown = true)
+                receipt.optString("launcherStatus") == "error" -> observed.copy(isError = true)
+                else -> observed
+            }
+        } else observed
         val bounded = if (result.text.length <= 64 * 1024) result else result.copy(text = result.text.take(64 * 1024) + "\n[output truncated]")
         val unknown = result.outcomeUnknown || (bounded !== result && result.isError && (name == "arch_run" || name == ANDROID_ROOT_RUN) &&
             (jsonValue(result.text) as? JSONObject)?.optBoolean("timedOut") == true)

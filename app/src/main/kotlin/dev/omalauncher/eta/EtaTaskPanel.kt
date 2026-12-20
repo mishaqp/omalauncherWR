@@ -335,6 +335,9 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                                         maxLines = 2, size = 15, strong = true)
                                     EtaText(listOf(stringResource(record.outcome.taskLabel()), taskElapsed(record.duration),
                                         dates.format(Date(record.created))).joinToString(" · "), size = 12, color = etaUi.secondary)
+                                    record.proof?.let { proof ->
+                                        EtaText(proof.summary(context), size = 12, color = if (proof.needsReview) etaUi.danger else etaUi.secondary)
+                                    }
                                 }
                                 if (record.repeatable && record.outcome == EtaRunOutcome.Completed && (same == null || draft != null)) {
                                     TaskButton(EtaIcon.NewChat, R.string.eta_tasks_redraft) {

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">فایل وجود دارد · محتوا بررسی نشده است</string>
     <string name="eta_recovery_copy_path">کپی مسیر</string>
     <string name="eta_recovery_recheck">بررسی دوباره فایل‌ها</string>
+    <string name="eta_access_session_changed">حساب یا مجوزها در صف تغییر کرد. پیش از ارسال دوباره گفتگو را بررسی کنید.</string>
+    <string name="eta_files_verified">فایل‌های تأییدشده · %1$d</string>
+    <string name="eta_files_changed">فایل‌های نیازمند بررسی · %1$d</string>
+    <string name="eta_files_unverified">فایل‌های بررسی‌نشده · %1$d</string>
+    <string name="eta_retry_after_restart">ادامه پس از راه‌اندازی دوباره</string>
+    <string name="eta_retry_after_restart_hint">هنگام باز کردن گفتگو درخواست متنی ردشده پیش از شروع کار دوباره ارسال می‌شود. بدون روت یا پیوست. ممکن است هزینه داشته باشد.</string>
+    <string name="eta_retry_in">تلاش دوباره تا %1$d ثانیه</string>
 </resources>

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Il file esiste · contenuto non verificato</string>
     <string name="eta_recovery_copy_path">Copia percorso</string>
     <string name="eta_recovery_recheck">Ricontrolla i file</string>
+    <string name="eta_access_session_changed">Account o autorizzazioni cambiati durante l’attesa. Controlla la chat prima di inviare di nuovo.</string>
+    <string name="eta_files_verified">File verificati · %1$d</string>
+    <string name="eta_files_changed">File da esaminare · %1$d</string>
+    <string name="eta_files_unverified">File non verificati · %1$d</string>
+    <string name="eta_retry_after_restart">Riprendi dopo il riavvio</string>
+    <string name="eta_retry_after_restart_hint">Riprova la richiesta di testo rifiutata prima dell’inizio del lavoro alla riapertura della chat. Senza root o allegati. Possibili costi del fornitore.</string>
+    <string name="eta_retry_in">Nuovo tentativo tra %1$d s</string>
 </resources>

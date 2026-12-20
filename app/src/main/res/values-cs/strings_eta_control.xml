@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Otevřít prohlížeč</string>
     <string name="eta_control_no_browser">Prohlížeč není dostupný</string>
     <string name="eta_control_models">Modely</string>
+    <string name="eta_control_revised">Plán aktualizován</string>
 </resources>

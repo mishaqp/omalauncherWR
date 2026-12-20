@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.CheckResult
@@ -704,6 +707,7 @@ class WidgetInstance(
     override fun report(message: String) {
         val message = withoutSecrets(message)
         if (reported.add(message) && reported.size < 50) {
+            LauncherDiagnostics.event(Area.Owl, Signal.Failure)
             Log.w("widgets", "${program.name}: $message")
             onError(message)
         }

@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntOffset
 import dev.omalauncher.eta.etaCapsuleRemaining
 import org.junit.Assert.*
 import org.junit.Test
@@ -24,6 +25,36 @@ class EtaTaskCapsuleTest {
         val blocks = listOf(IntRect(18, 30, 196, 74))
         assertEquals(IntRect(53, 74, 307, 116), etaCapsuleArea(page, blocks, 254, 94, 42))
         assertEquals(IntRect(196, 30, 342, 72), etaCapsuleArea(page.copy(bottom = 74), blocks, 254, 94, 42))
+    }
+
+    @Test fun preferredSpotRespectsThePointerAndBothSidesOfObstacles() {
+        val drag = IntOffset(85, 360)
+        val empty = etaCapsuleArea(page, emptyList(), 110, 60, 40, drag)
+        assertEquals(drag, empty?.center)
+        val band = listOf(IntRect(15, 351, 400, 461))
+        assertEquals(IntRect(30, 311, 140, 351), etaCapsuleArea(page, band, 110, 60, 40, drag))
+        assertEquals(461, etaCapsuleArea(page, band, 110, 60, 40, IntOffset(88, 450))?.top)
+        assertEquals(page.right, etaCapsuleArea(page, band, 110, 60, 40, IntOffset(990, 750))?.right)
+        assertNull(etaCapsuleArea(page, listOf(page), 110, 60, 40, drag))
+    }
+
+    @Test fun nearestFreeSpotAgreesWithAllPossiblePlacementsForTheFixedSize() {
+        val random = Random(72)
+        val desk = IntRect(5, 9, 35, 43)
+        repeat(150) {
+            val blocks = List(random.nextInt(9)) {
+                val x = random.nextInt(3, 27)
+                val y = random.nextInt(5, 39)
+                IntRect(x, y, x + 12, y + 9)
+            }
+            val point = IntOffset(random.nextInt(-10, 56), random.nextInt(-10, 56))
+            fun distance(box: IntRect) = (box.center - point).let { it.x * it.x + it.y * it.y }
+            val want = (desk.left..desk.right - 12).flatMap { x ->
+                (desk.top..desk.bottom - 7).map { y -> IntRect(x, y, x + 12, y + 7) }
+            }.filter { candidate -> blocks.none { it.overlaps(candidate) } }.minOfOrNull { distance(it) }
+            val placed = etaCapsuleArea(desk, blocks, 12, 12, 7, point)
+            assertEquals(want, placed?.let(::distance))
+        }
     }
 
     @Test fun placementsRespectExclusionsAndSafeArea() {

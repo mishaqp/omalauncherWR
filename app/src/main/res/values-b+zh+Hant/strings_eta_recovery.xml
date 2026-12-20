@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">檔案存在 · 內容未經驗證</string>
     <string name="eta_recovery_copy_path">複製路徑</string>
     <string name="eta_recovery_recheck">重新檢查檔案</string>
+    <string name="eta_access_session_changed">排隊時帳號或權限已變更。請在重新傳送前檢查對話。</string>
+    <string name="eta_files_verified">已驗證檔案 · %1$d</string>
+    <string name="eta_files_changed">需要檢查的檔案 · %1$d</string>
+    <string name="eta_files_unverified">未驗證檔案 · %1$d</string>
+    <string name="eta_retry_after_restart">重新啟動後繼續</string>
+    <string name="eta_retry_after_restart_hint">重新開啟對話時，重試工作開始前遭拒的文字請求。僅限無 root 權限和附件的請求。供應商可能收費。</string>
+    <string name="eta_retry_in">%1$d 秒後重試</string>
 </resources>

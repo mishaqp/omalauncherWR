@@ -1,5 +1,8 @@
 package dev.omalauncher.terminal
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.shellQuote
 import java.io.IOException
@@ -67,6 +70,8 @@ class TerminalSession(
     }
 
     private fun pump() {
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Terminal, Signal.Start)
         val buf = ByteArray(BUFFER)
         while (true) {
             val n = PtyNative.read(fd, wakeRead, buf)
@@ -90,6 +95,7 @@ class TerminalSession(
         PtyNative.close(wakeRead)
         val code = PtyNative.waitFor(pid)
         exitCode = code
+        LauncherDiagnostics.event(Area.Terminal, Signal.Exit, code, began)
         onExit(code)
     }
 

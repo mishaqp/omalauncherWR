@@ -13,6 +13,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.R
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.widgets.lang.hex
@@ -105,13 +108,18 @@ internal class ModelFiles(
         cancelled = false
         error = null
         downloading = true
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Voice, Signal.Load)
         done = parts.sumOf { have(app, it) }
         Thread({
             val failed =
                 try {
                     fetchAll(app)
+                    LauncherDiagnostics.event(Area.Voice, Signal.Ready, since = began)
                     null
                 } catch (e: Exception) {
+                    if (cancelled) LauncherDiagnostics.event(Area.Voice, Signal.Cancel, since = began)
+                    else LauncherDiagnostics.failure(Area.Voice, e, began)
                     if (!cancelled) Log.w(tag, "download failed", e)
                     e.message ?: e.toString()
                 }

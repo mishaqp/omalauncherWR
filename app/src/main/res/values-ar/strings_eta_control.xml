@@ -26,4 +26,5 @@
     <string name="eta_control_browser">فتح المتصفح</string>
     <string name="eta_control_no_browser">لا يتوفر متصفح</string>
     <string name="eta_control_models">النماذج</string>
+    <string name="eta_control_revised">تم تحديث الخطة</string>
 </resources>

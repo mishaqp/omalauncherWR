@@ -13,6 +13,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.content.edit
+import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -227,10 +233,19 @@ internal fun EtaDesktop(runtime: Runtime, state: LauncherState) {
 }
 
 internal fun etaCapsuleArea(
-    area: IntRect, occupied: List<IntRect>, target: Int, minimum: Int, height: Int,
+    area: IntRect, occupied: List<IntRect>, target: Int, minimum: Int, height: Int, preferred: IntOffset? = null,
 ): IntRect? {
     if (area.width < minimum || area.height < height || minimum < 1 || height < 1 || target < minimum) return null
-    val candidates = (listOf(area.top) + occupied.map { it.bottom }).filter { it in area.top..area.bottom - height }.distinct().sorted()
+    val candidates = buildList {
+        add(area.top)
+        if (preferred != null) {
+            add(area.bottom - height)
+            add((preferred.y - height / 2).coerceIn(area.top, area.bottom - height))
+            for (item in occupied) add(item.top - height)
+        }
+        for (item in occupied) add(item.bottom)
+    }.filter { it in area.top..area.bottom - height }.distinct().sorted()
+    var nearest = Long.MAX_VALUE
     val blocks = occupied.sortedBy { it.left }
     var best: IntRect? = null
     for (top in candidates) {
@@ -238,11 +253,20 @@ internal fun etaCapsuleArea(
         fun consider(end: Int) {
             val width = minOf(target, end - left)
             if (width < minimum) return
-            val start = (area.center.x - width / 2).coerceIn(left, end - width)
+            val start = ((preferred ?: area.center).x - width / 2).coerceIn(left, end - width)
             val previous = best
-            if (previous == null || width > previous.width || width == previous.width && top == previous.top &&
-                kotlin.math.abs(start + width / 2 - area.center.x) < kotlin.math.abs(previous.center.x - area.center.x)) {
-                best = IntRect(start, top, start + width, top + height)
+            val spot = IntRect(start, top, start + width, top + height)
+            if (preferred != null) {
+                val dx = spot.center.x.toLong() - preferred.x
+                val dy = spot.center.y.toLong() - preferred.y
+                val distance = dx * dx + dy * dy
+                if (distance < nearest || distance == nearest && width > (previous?.width ?: 0)) {
+                    nearest = distance
+                    best = spot
+                }
+            } else if (previous == null || width > previous.width || width == previous.width && top == previous.top &&
+                kotlin.math.abs(spot.center.x - area.center.x) < kotlin.math.abs(previous.center.x - area.center.x)) {
+                best = spot
             }
         }
         for (block in blocks) {
@@ -252,7 +276,7 @@ internal fun etaCapsuleArea(
             if (left >= area.right) break
         }
         consider(area.right)
-        if (best?.width == target) break
+        if (best?.width == target && (preferred == null || nearest == 0L)) break
     }
     return best
 }
@@ -281,9 +305,21 @@ internal fun EtaGridCapsule(area: IntRect, occupied: List<IntRect>) {
             minOf(area.right, LocalWindowInfo.current.containerSize.width - safe.getRight(this, direction)),
             minOf(area.bottom, LocalWindowInfo.current.containerSize.height - safe.getBottom(this)),
         )
-        val target = remember(available, occupied, this) {
-            val space = 2.dp.roundToPx()
-            etaCapsuleArea(available, occupied.map { it.inflate(space) }, 254.dp.roundToPx(), 94.dp.roundToPx(), 42.dp.roundToPx())
+        val app = LocalContext.current.applicationContext
+        val prefs = remember(app) { app.etaAppearancePreferences() }
+        val key = "capsule-" + LocalConfiguration.current.orientation
+        val xKey = "$key-x"
+        val yKey = "$key-y"
+        var saved by remember(key, available) {
+            val x = prefs.getFloat(xKey, -1f)
+            val y = prefs.getFloat(yKey, -1f)
+            mutableStateOf(if (x in 0f..1f && y in 0f..1f)
+                IntOffset(available.left + (x * available.width).roundToInt(), available.top + (y * available.height).roundToInt()) else null)
+        }
+        var moving by remember(available, occupied, key) { mutableStateOf<IntOffset?>(null) }
+        val blocks = remember(occupied, this) { occupied.map { it.inflate(2.dp.roundToPx()) } }
+        val target = remember(available, blocks, this, moving, saved) {
+            etaCapsuleArea(available, blocks, 254.dp.roundToPx(), 94.dp.roundToPx(), 42.dp.roundToPx(), moving ?: saved)
         }
         if (target == null) {
             val slot = LocalEtaPromptSlot.current
@@ -293,9 +329,35 @@ internal fun EtaGridCapsule(area: IntRect, occupied: List<IntRect>) {
             }
             return
         }
-        Box(Modifier.offset { target.topLeft }.size(target.width.toDp(), target.height.toDp()).etaHiddenInCaptures(),
+        val current by rememberUpdatedState(target)
+        val drag = Modifier.pointerInput(available, blocks, key) {
+            var grab = Offset.Zero
+            detectDragGesturesAfterLongPress(
+                onDragStart = { point ->
+                    grab = Offset(point.x - size.width / 2f, point.y - size.height / 2f)
+                },
+                onDragCancel = { moving = null },
+                onDragEnd = {
+                    moving?.let { point ->
+                        val spot = IntOffset(point.x.coerceIn(available.left, available.right), point.y.coerceIn(available.top, available.bottom))
+                        saved = spot
+                        prefs.edit {
+                            putFloat(xKey, (spot.x - available.left).toFloat() / available.width)
+                            putFloat(yKey, (spot.y - available.top).toFloat() / available.height)
+                        }
+                    }
+                    moving = null
+                },
+            ) { change, _ ->
+                change.consume()
+                val point = change.position - grab
+                moving = IntOffset(current.center.x + (point.x - size.width / 2f).roundToInt(),
+                    current.center.y + (point.y - size.height / 2f).roundToInt())
+            }
+        }
+        Box(Modifier.absoluteOffset { target.topLeft }.size(target.width.toDp(), target.height.toDp()).etaHiddenInCaptures(),
             contentAlignment = Alignment.Center) {
-            EtaTaskCapsule()
+            EtaTaskCapsule(drag)
         }
     }
 }

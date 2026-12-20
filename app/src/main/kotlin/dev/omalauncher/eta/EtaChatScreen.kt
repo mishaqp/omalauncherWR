@@ -184,7 +184,7 @@ internal fun EtaChatScreen(
             val chatArea = Modifier.weight(1f).onSizeChanged { headerFits = it.height >= headerPx }
             if (startScreen) {
                 if (model.loading) Spacer(chatArea)
-                else EtaEmptyChat(model, model.focusTarget, chatArea, onWorkspace = { deskOpen = true }, header = true)
+                else EtaEmptyChat(model, model.focusTarget, chatArea, onWorkspace = { deskOpen = true }, header = true, select = onSelectConversation)
             } else key(model.historyTarget, sessionId) {
                 EtaAgentChatBody(model, reviewRecovery, chatArea)
             }
@@ -218,6 +218,7 @@ internal fun EtaChatScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            if (!overlayOpen) model.offeredRetry?.let { EtaRetryOffer(model, it) }
                             val limitFiles = model.codexLimitFiles
                             if (limitFiles != null && model.archAvailable) {
                                 EtaPill(stringResource(R.string.eta_handoff_qwen_draft), enabled = canEditSettings, primary = true) {

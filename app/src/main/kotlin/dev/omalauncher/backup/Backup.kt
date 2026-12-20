@@ -1,5 +1,8 @@
 package dev.omalauncher.backup
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -110,12 +113,15 @@ class Backup(
     ) {
         if (busy || parts.isEmpty()) return
         job = BackupJob.Exporting
+        LauncherDiagnostics.event(Area.Backup, Signal.Export)
         scope.launch {
             job =
                 try {
                     withContext(Dispatchers.IO) { write(to, parts, password) }
+                    LauncherDiagnostics.event(Area.Backup, Signal.Done)
                     BackupJob.Exported
                 } catch (e: Exception) {
+                    LauncherDiagnostics.failure(Area.Backup, e)
                     Log.e(TAG, "export failed", e)
                     BackupJob.ExportFailed(e.message ?: e.toString())
                 }
@@ -167,6 +173,7 @@ class Backup(
                         BackupJob.Ready(info, if (BackupPart.Home in info.parts) WidgetMerge(context.filesDir, swap.staging).replaced() else emptyList())
                     }
                 } catch (e: Exception) {
+                    LauncherDiagnostics.failure(Area.Backup, e)
                     Log.e(TAG, "can't read the export", e)
                     withContext(Dispatchers.IO) { runCatching { swap.clearStaging() } }
                     BackupJob.ImportFailed(e)
@@ -186,6 +193,7 @@ class Backup(
     fun import(password: String = "") {
         val ready = job as? BackupJob.Ready ?: return
         job = BackupJob.Restarting
+        LauncherDiagnostics.event(Area.Backup, Signal.Import)
         scope.launch {
             try {
                 if (EtaTasks.active.isNotEmpty()) throw EtaBusy()
@@ -194,12 +202,16 @@ class Backup(
                 withContext(Dispatchers.IO) {
                     swap.commit()
                     proot.killAll()
+                    LauncherDiagnostics.event(Area.Backup, Signal.Done)
+                    LauncherDiagnostics.beforeRestart()
                 }
             } catch (_: WrongPassword) {
+                LauncherDiagnostics.event(Area.Backup, Signal.Denied)
                 job = ready.copy(wrongPassword = true)
                 return@launch
             } catch (e: Exception) {
                 withContext(Dispatchers.IO) { runCatching { swap.clearStaging() } }
+                LauncherDiagnostics.failure(Area.Backup, e)
                 Log.e(TAG, "can't start the import", e)
                 job = BackupJob.ImportFailed(e)
                 return@launch

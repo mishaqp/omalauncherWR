@@ -6,22 +6,47 @@ import org.json.JSONObject
 
 internal const val ETA_TOOL_LOOP = "tool_loop"
 
+private fun canonicalArgument(value: Any, depth: Int = 0): Any {
+    if (depth > 48) return JSONArray().put("nested").put(value.toString())
+    return when (value) {
+        is JSONObject -> JSONArray().apply {
+            put("object")
+            for (key in value.keys().asSequence().sorted()) put(key).put(canonicalArgument(value.get(key), depth + 1))
+        }
+        is JSONArray -> JSONArray().apply {
+            put("array")
+            for (index in 0 until value.length()) put(canonicalArgument(value.get(index), depth + 1))
+        }
+        else -> value
+    }
+}
+
 internal fun etaToolFingerprint(arguments: JSONObject): String {
     val parts = JSONArray()
-    for (key in arguments.keys().asSequence().sorted()) parts.put(key).put(arguments.get(key))
+    for (key in arguments.keys().asSequence().sorted()) parts.put(key).put(canonicalArgument(arguments.get(key)))
     return sha256Hex(parts.toString().toByteArray())
 }
 
-internal fun etaCallKey(name: String, arguments: JSONObject): String {
-    val args = if ((name == "arch_run" || name == ANDROID_ROOT_RUN) && arguments.has("timeoutSeconds")) {
-        JSONObject(arguments.toString()).also { it.remove("timeoutSeconds") }
+internal fun etaCallKey(name: String, arguments: JSONObject, workspace: String? = null): String {
+    val shell = name == "arch_run" || name == ANDROID_ROOT_RUN
+    val implicitCwd = (name == "arch_run" || name == "arch_write_file") &&
+        workspace != null && arguments.opt("cwd") == workspace
+    val args = if (implicitCwd || shell && arguments.has("timeoutSeconds")) {
+        JSONObject(arguments.toString()).apply {
+            if (shell) remove("timeoutSeconds")
+            if (implicitCwd) remove("cwd")
+        }
     } else arguments
     return name + ":" + etaToolFingerprint(args)
 }
 
 internal class EtaToolLoopGuard {
     private val completed = mutableSetOf<String>()
-    private var uncertain = false
+    private val attempted = mutableSetOf<String>()
+    private val rejectedWidgets = mutableSetOf<String>()
+    val requiresReview get() = uncertain || rejectedWidgets.isNotEmpty()
+    var uncertain = false
+        private set
     private val lastError = mutableMapOf<String, String>()
     private val blocked = mutableSetOf<String>()
     private var blockedBatches = 0
@@ -29,6 +54,9 @@ internal class EtaToolLoopGuard {
     private val recent = ArrayDeque<Set<String>>()
 
     fun observation(key: String, result: String) = key + ":" + sha256Hex(result.toByteArray())
+
+    fun suggestAlternative(results: Set<String>): Boolean =
+        unchangedBatches == 3 && results.isNotEmpty() && results.all { sample -> recent.any { sample in it } }
 
     fun stalled(results: Set<String>): Boolean {
         val changed = results.any { sample -> recent.none { sample in it } }
@@ -43,37 +71,61 @@ internal class EtaToolLoopGuard {
     fun replayCode(key: String, name: String) = when {
         name !in MUTATING_TOOLS -> null
         key in completed -> "ALREADY_EXECUTED"
+        key in attempted -> "PREVIOUS_ATTEMPT"
         uncertain -> "OUTCOME_UNKNOWN"
         else -> null
     }
 
-    private fun remember(key: String) {
-        if (completed.size < 512) completed += key else if (key !in completed) uncertain = true
+    private fun remember(key: String, target: MutableSet<String> = completed) {
+        if (target.size < 512) target += key else if (key !in target) uncertain = true
     }
 
     fun receipt(key: String, name: String, result: JSONObject?) {
         if (name !in MUTATING_TOOLS) return
+        val payload = result?.optJSONObject("result")
         when {
             result == null || result.optString("code") in setOf("TOOL_ERROR", "TOOL_INTERRUPTED", "OUTCOME_UNKNOWN") ||
-                result.optJSONObject("result")?.optBoolean("timedOut") == true -> uncertain = true
+                payload?.optBoolean("timedOut") == true -> uncertain = true
+            name == "owl_write" && payload?.optString("diskStatus") == "verified" -> {
+                val widget = sha256Hex(payload.optString("file", key).toByteArray())
+                if (payload.optString("launcherStatus") == "error") {
+                    remember(widget, rejectedWidgets)
+                    remember(key, attempted)
+                } else if (result.optBoolean("ok")) {
+                    rejectedWidgets.remove(widget)
+                    remember(key)
+                }
+            }
+            result.optString("code") == "PREVIOUS_ATTEMPT" ||
+                (name == "arch_run" || name == ANDROID_ROOT_RUN) && payload?.optInt("exitCode", 0)?.let { it != 0 } == true ->
+                remember(key, attempted)
             result.optBoolean("ok") || result.optString("code") == "ALREADY_EXECUTED" -> remember(key)
         }
     }
 
     fun checkpoint(messages: List<EtaMessage>): List<EtaMessage> {
-        if (completed.isEmpty() && !uncertain) return messages
-        val index = messages.indexOfLast { it.role == "assistant" && it.providerMessage != null }
+        if (completed.isEmpty() && attempted.isEmpty() && !requiresReview) return messages
+        val index = messages.indexOfLast {
+            it.role == "assistant" && it.providerMessage != null || it.role == "user" && it.liveClarification
+        }
         if (index < 0) return messages
         val message = messages[index]
-        val raw = JSONObject(checkNotNull(message.providerMessage))
-            .put("_eta_done", JSONArray(completed.toList())).put("_eta_uncertain", uncertain)
+        val raw = if (message.role == "user") JSONObject() else JSONObject(checkNotNull(message.providerMessage))
+        raw.put("_eta_done", JSONArray(completed.toList())).put("_eta_uncertain", uncertain)
+            .put("_eta_attempted", JSONArray(attempted.toList()))
+            .put("_eta_rejected", JSONArray(rejectedWidgets.toList()))
         return messages.toMutableList().apply { set(index, message.copy(providerMessage = raw.toString())) }
     }
 
     fun restoreCheckpoint(raw: JSONObject) {
         if (raw.optBoolean("_eta_uncertain")) uncertain = true
-        val keys = raw.optJSONArray("_eta_done") ?: return
-        for (i in 0 until keys.length()) remember(keys.getString(i))
+        fun restore(name: String, target: MutableSet<String>) {
+            val keys = raw.optJSONArray(name) ?: return
+            for (i in 0 until keys.length()) remember(keys.getString(i), target)
+        }
+        restore("_eta_done", completed)
+        restore("_eta_attempted", attempted)
+        restore("_eta_rejected", rejectedWidgets)
     }
 
     fun record(key: String, name: String, result: EtaToolResult): Boolean {

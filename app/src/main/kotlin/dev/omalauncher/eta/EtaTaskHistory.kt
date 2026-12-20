@@ -12,9 +12,11 @@ internal data class EtaTaskRecord(
     val outcome: EtaRunOutcome? = null,
     val duration: Long = 0,
     val repeatable: Boolean = false,
+    val proof: EtaCompletionProof? = null,
 ) {
     fun json() = JSONObject().put("session", sessionId).put("target", target).put("owner", owner)
         .put("turn", turn).put("created", created).put("outcome", outcome?.name).put("duration", duration).put("redraft", repeatable)
+        .put("proof", proof?.json())
 }
 
 internal fun etaTaskArchive(rows: List<EtaTaskRecord>): String = JSONArray(rows.map { it.json() }).toString()
@@ -29,7 +31,7 @@ internal fun restoreEtaTasks(data: String?): List<EtaTaskRecord> {
         val owner = (item.opt("owner") as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val outcome = EtaRunOutcome.entries.firstOrNull { it.name == item.opt("outcome") } ?: EtaRunOutcome.Paused
         EtaTaskRecord(session, item.opt("target") as? String, owner, turn, item.optLong("created"), outcome,
-            item.optLong("duration").coerceAtLeast(0), item.optBoolean("redraft"))
+            item.optLong("duration").coerceAtLeast(0), item.optBoolean("redraft"), EtaCompletionProof.read(item.optJSONObject("proof")))
     }.distinctBy { it.turn }
 }
 

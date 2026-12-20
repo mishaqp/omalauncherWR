@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">診断データを読み込めませんでした。</string>
     <string name="eta_diagnostics_write_failed">診断ログを更新できませんでした。</string>
     <string name="eta_diagnostics_share_failed">診断 ZIP を共有できませんでした。</string>
+    <string name="oml_debug_title">OML 診断</string>
+    <string name="oml_debug_files">ランチャーのイベントとシステム状態</string>
+    <string name="oml_debug_persist">再起動後も OML ログを保持</string>
+    <string name="oml_debug_policy">セッションごとに最大 512 件。記録中はフレーム時間も測定します。オフにすると保存済みの OML ログが削除されます。画面の内容、入力、アプリ名は含みません。</string>
+    <string name="oml_debug_past">以前のセッションと Android の終了理由を含める</string>
+    <string name="oml_debug_clear">OML ログを消去</string>
+    <string name="oml_debug_task">Eta 診断を含める</string>
 </resources>

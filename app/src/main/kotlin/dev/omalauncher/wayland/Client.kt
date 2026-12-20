@@ -1,5 +1,8 @@
 package dev.omalauncher.wayland
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -232,6 +235,7 @@ class Client(
             }
             fds.forEach(Native::close)
             Native.close(fd)
+            LauncherDiagnostics.event(Area.Wayland, Signal.Disconnected)
             Log.i(TAG, "client disconnected")
         }
     }
@@ -250,6 +254,7 @@ class Client(
         try {
             obj.request(opcode, args)
         } catch (e: Exception) {
+            LauncherDiagnostics.failure(Area.Wayland, e)
             Log.w(TAG, "error handling ${obj.iface}#$opcode", e)
         }
     }

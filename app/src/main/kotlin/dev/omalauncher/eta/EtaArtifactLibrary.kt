@@ -115,6 +115,7 @@ internal class EtaArtifactLibrary(
         scope: String? = null,
         requestId: String? = null,
         verifiedWidgets: Map<String, String> = emptyMap(),
+        expectedDigests: Map<String, String> = emptyMap(),
     ) {
         require(etaConversationIdValid(chatId))
         val origin = origin(chatId, chatTitle, revision, scope)
@@ -153,6 +154,7 @@ internal class EtaArtifactLibrary(
                     readWorkspaceFile(file, limit)?.takeIf { it.size in 1..limit } ?: continue
                 }
                 readBudget -= bytes.size
+                if (expectedDigests[path]?.let { it != etaRecoverySha256(bytes) } == true) continue
                 if (format.matches(bytes)) {
                     val name = etaAttachmentName(leaf, image = false)
                     if (save(origin, EtaArtifactKind.File, format, name, name, path, bytes, request = turn)) changed()

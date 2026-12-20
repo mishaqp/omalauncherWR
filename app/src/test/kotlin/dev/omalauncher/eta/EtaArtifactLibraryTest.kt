@@ -145,6 +145,18 @@ class EtaArtifactLibraryTest {
         assertEquals(96, vault.names().count { it.startsWith("artifact-blob-") })
     }
 
+    @Test fun aFileChangedAfterVerificationIsNotAttachedToTheOldTask() = withGuest { root, guest ->
+        val library = EtaArtifactLibrary(MemoryVault(), ::readFile)
+        val path = "$workspace/output.md"
+        val expected = mapOf(path to etaRecoverySha256("original".toByteArray()))
+        output(root, "output.md", "new unrelated file")
+        library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest, listOf(path), expectedDigests = expected)
+        assertTrue(library.entries().isEmpty())
+        output(root, "output.md", "original")
+        library.collectCompleted(chat, null, null, workspace, "", emptyList(), guest, listOf(path), expectedDigests = expected)
+        assertEquals(1, library.entries().size)
+    }
+
     @Test fun ignoresTrivialRepliesWithoutSkippingFilesImagesOrShortStructuredReports() = withGuest { root, guest ->
         val library = EtaArtifactLibrary(MemoryVault(), ::readFile)
         output(root, "output.md", "workspace file")

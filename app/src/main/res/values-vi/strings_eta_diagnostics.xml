@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Không thể đọc dữ liệu chẩn đoán.</string>
     <string name="eta_diagnostics_write_failed">Không thể cập nhật nhật ký chẩn đoán.</string>
     <string name="eta_diagnostics_share_failed">Không thể chia sẻ tệp ZIP chẩn đoán.</string>
+    <string name="oml_debug_title">Chẩn đoán OML</string>
+    <string name="oml_debug_files">Sự kiện trình khởi chạy và trạng thái hệ thống</string>
+    <string name="oml_debug_persist">Giữ nhật ký OML qua các lần khởi động</string>
+    <string name="oml_debug_policy">Tối đa 512 sự kiện mỗi phiên. Khi ghi có thêm thời gian khung hình. Tắt sẽ xóa nhật ký OML đã lưu. Không gồm nội dung màn hình, dữ liệu nhập hay tên ứng dụng.</string>
+    <string name="oml_debug_past">Thêm các phiên trước và lý do thoát của Android</string>
+    <string name="oml_debug_clear">Xóa nhật ký OML</string>
+    <string name="oml_debug_task">Thêm chẩn đoán Eta</string>
 </resources>

@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,91 +37,143 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import dev.omalauncher.R
-import java.io.File
-import java.io.IOException
-import java.util.UUID
+import dev.omalauncher.diagnostics.DiagnosticShares
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.LauncherReport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit) {
+internal fun OmlDiagnostics(onClose: () -> Unit) {
+    EtaChatColors(EtaChatAppearance(), androidx.compose.foundation.isSystemInDarkTheme()) {
+        EtaDiagnosticsSheet(onClose, onClose, fromLauncher = true)
+    }
+}
+
+@Composable
+internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLauncher: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = etaUi
-    val shareTitle = stringResource(R.string.eta_diagnostics_title)
+    val shareTitle = stringResource(if (fromLauncher) R.string.oml_debug_title else R.string.eta_diagnostics_title)
     var snapshot by remember { mutableStateOf<EtaDiagnosticSnapshot?>(null) }
+    var launcher by remember { mutableStateOf<LauncherReport?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(true) }
+    var refresh by remember { mutableIntStateOf(0) }
     var includeLogs by rememberSaveable { mutableStateOf(false) }
+    var includeEta by rememberSaveable { mutableStateOf(!fromLauncher) }
+    var includeOml by rememberSaveable { mutableStateOf(true) }
+    var includePast by rememberSaveable { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(context) {
-        EtaDiagnostics.changes.collect {
+
+    val revision by DiagnosticShares.revision.collectAsState()
+    LaunchedEffect(context, refresh, includeEta, revision) {
+        reading = true
+        error = null
+        snapshot = null
+        try {
+            launcher = LauncherDiagnostics.report(context)
+            if (includeEta) snapshot = EtaDiagnostics.read(context)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            error = R.string.eta_diagnostics_read_failed
+        } finally {
+            reading = false
+        }
+    }
+    fun update(action: suspend () -> Unit) {
+        busy = true
+        error = null
+        scope.launch {
             try {
-                snapshot = EtaDiagnostics.read(context)
-                if (error == R.string.eta_diagnostics_read_failed) error = null
+                action()
+                refresh++
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                snapshot = null
-                error = R.string.eta_diagnostics_read_failed
+                error = R.string.eta_diagnostics_write_failed
+            } finally {
+                busy = false
             }
         }
     }
-    val current = snapshot
-    val export = remember(current, includeLogs) { current?.selected(includeLogs) }
+    val current = snapshot.takeIf { includeEta }
+    val report = launcher?.takeIf { it.revision == revision }
+    val export = remember(current, includeLogs, report, includeOml, includePast) {
+        (current?.selected(includeLogs) ?: EtaDiagnosticExport(null, emptyList()))
+            .copy(launcher = report.takeIf { includeOml }, includePast = includePast)
+    }
     var contents by remember(export, preview) { mutableStateOf<Map<String, List<String>>?>(null) }
     LaunchedEffect(export, preview) {
-        if (preview && export != null) {
-            contents = withContext(Dispatchers.Default) { export.files().mapValues { it.value.chunked(4096) } }
+        if (preview) {
+            contents = withContext(Dispatchers.Default) {
+                export.files().mapValues { (_, text) -> text.replace("},{", "},\n{").chunked(2048) }
+            }
         }
     }
-
+    val enabled = !busy && !reading
     EtaMobileSheet(shareTitle, onClose = onClose, onBack = onBack, secure = true) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (current == null && error == null) item {
+            if (reading) item {
                 EtaText(stringResource(R.string.settings_checking), size = 13, color = colors.secondary)
+            }
+            if (report != null) {
+                item {
+                    EtaDiagnosticsSwitch(stringResource(R.string.oml_debug_persist), report.recording, enabled) { recording ->
+                        update { LauncherDiagnostics.configure(context, recording) }
+                    }
+                    EtaText(stringResource(R.string.oml_debug_policy), size = 13, color = colors.secondary)
+                }
+                item {
+                    EtaDiagnosticsSwitch(stringResource(R.string.oml_debug_files), includeOml, enabled) { includeOml = it }
+                    if (includeOml && (report.previous.isNotEmpty() || report.exits != null)) {
+                        EtaDiagnosticsSwitch(stringResource(R.string.oml_debug_past), includePast, enabled) {
+                            includePast = it
+                        }
+                    }
+                    EtaDiagnosticsSwitch(stringResource(R.string.oml_debug_task), includeEta, enabled) { includeEta = it }
+                }
             }
             if (current != null) {
                 item {
-                    EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_logs), current.recording, enabled = !busy) { recording ->
-                        busy = true
-                        error = null
-                        scope.launch {
-                            try {
-                                EtaDiagnostics.setRecording(context, recording)
-                                snapshot = EtaDiagnostics.read(context)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                error = R.string.eta_diagnostics_write_failed
-                            } finally {
-                                busy = false
-                            }
-                        }
+                    EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_logs), current.recording, enabled) { recording ->
+                        update { EtaDiagnostics.setRecording(context, recording) }
                     }
                     EtaText(stringResource(R.string.eta_diagnostics_logs_detail, ETA_DIAGNOSTIC_LOG_LIMIT), size = 13, color = colors.secondary)
                 }
-                if (current.writeFailed && error == null) item {
-                    EtaText(stringResource(R.string.eta_diagnostics_write_failed), size = 13, color = colors.danger)
-                }
                 if (current.logs.isNotEmpty()) item {
-                    EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_include_logs, current.logs.size), includeLogs,
-                        enabled = !busy, change = { includeLogs = it })
+                    EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_include_logs, current.logs.size), includeLogs, enabled) {
+                        includeLogs = it
+                    }
                 }
-                if (export?.hasContent == true) {
-                    item {
-                        EtaText(stringResource(R.string.eta_diagnostics_privacy), size = 13, color = colors.secondary)
+            }
+            if ((current?.writeFailed == true || report?.failed == true) && error == null) item {
+                EtaText(stringResource(R.string.eta_diagnostics_write_failed), size = 13, color = colors.danger)
+            }
+            if (export.hasContent) {
+                item {
+                    EtaText(stringResource(R.string.eta_diagnostics_privacy), size = 13, color = colors.secondary)
+                }
+                item {
+                    EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_preview), preview, enabled) { preview = it }
+                }
+            } else if (current != null) item {
+                EtaText(stringResource(R.string.eta_diagnostics_empty), size = 13, color = colors.secondary)
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EtaPill(stringResource(R.string.home_refresh), enabled = enabled, modifier = Modifier.weight(1f)) { refresh++ }
+                    if (report != null) EtaPill(stringResource(R.string.oml_debug_clear), enabled = enabled, modifier = Modifier.weight(1f)) {
+                        update { LauncherDiagnostics.configure(context) }
                     }
-                    item {
-                        EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_preview), preview, change = { preview = it })
-                    }
-                } else item {
-                    EtaText(stringResource(R.string.eta_diagnostics_empty), size = 13, color = colors.secondary)
                 }
             }
             error?.let { resource -> item { EtaText(stringResource(resource), size = 13, color = colors.danger) } }
@@ -130,9 +184,9 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit) {
                 }
             }
         }
-        EtaPill(stringResource(R.string.eta_diagnostics_share), enabled = export?.hasContent == true && !busy, primary = true,
+        EtaPill(stringResource(R.string.eta_diagnostics_share), enabled = enabled && export.hasContent && (!preview || contents != null), primary = true,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
-            val payload = export ?: return@EtaPill
+            val payload = export
             busy = true
             error = null
             scope.launch {
@@ -168,25 +222,12 @@ private fun EtaDiagnosticsSwitch(text: String, on: Boolean, enabled: Boolean = t
     }
 }
 
-private val diagnosticExportLock = Any()
-
 private suspend fun stageEtaDiagnostics(context: Context, export: EtaDiagnosticExport): Uri = withContext(Dispatchers.IO) {
-    synchronized(diagnosticExportLock) {
-        val folder = File(context.cacheDir, "share/eta-diagnostics")
-        val cutoff = System.currentTimeMillis() - 3_600_000L
-        folder.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("export-") }
-            .sortedByDescending(File::lastModified).forEachIndexed { index, old ->
-                if (index >= 7 || old.lastModified() < cutoff) old.deleteRecursively()
-            }
-        val directory = File(folder, "export-${UUID.randomUUID()}")
-        if (!directory.mkdirs()) throw IOException("Cannot create diagnostics export")
-        try {
-            val zip = File(directory, "owl-diagnostics.zip")
-            zip.outputStream().use(export::writeZip)
-            FileProvider.getUriForFile(context, context.packageName + ".files", zip)
-        } catch (failure: Exception) {
-            directory.deleteRecursively()
-            throw failure
-        }
+    val zip = DiagnosticShares.stage(context.cacheDir, export.launcher?.revision, export::writeZip)
+    try {
+        FileProvider.getUriForFile(context, context.packageName + ".files", zip)
+    } catch (failure: Exception) {
+        zip.parentFile?.deleteRecursively()
+        throw failure
     }
 }

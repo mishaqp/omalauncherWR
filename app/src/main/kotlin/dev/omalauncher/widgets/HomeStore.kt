@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.Context
 import androidx.annotation.MainThread
 import androidx.core.content.edit
@@ -88,6 +91,7 @@ class HomeStore(
                 runCatching { archiveLayout(File(context.noBackupFilesDir, "wr65-layout"), cache, text) }.isSuccess
             }
             if (!archived) {
+                LauncherDiagnostics.event(Area.Pages, Signal.Invalid)
                 synced.readable = false
                 synced.setProblems(listOf("$FILE: cannot preserve the previous layout. Free storage and restart to retry."))
                 ready = true
@@ -133,6 +137,7 @@ class HomeStore(
             try {
                 Toml.parse(text)
             } catch (e: Toml.Error) {
+                LauncherDiagnostics.event(Area.Pages, Signal.Invalid)
                 synced.readable = false
                 synced.setProblems(listOf("$FILE ${e.message}; nothing in it was applied, and moving things on home won't save it until it's fixed"))
                 return null

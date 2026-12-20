@@ -26,4 +26,5 @@
     <string name="eta_control_browser">브라우저 열기</string>
     <string name="eta_control_no_browser">사용 가능한 브라우저가 없습니다</string>
     <string name="eta_control_models">모델</string>
+    <string name="eta_control_revised">계획 업데이트됨</string>
 </resources>

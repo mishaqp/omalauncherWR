@@ -147,10 +147,10 @@ internal class EtaAgent(
                     }
                     onEvent(EtaEvent.Text(delta))
                 }
-            }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error ->
+            }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error, pause ->
                 firstText = true
                 summaryLength = 0
-                onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
+                onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error), retryDelayMs = pause))
             })
         }, onTranscript, onEvent, pageRequest, resumeHistory, control).run()
     }

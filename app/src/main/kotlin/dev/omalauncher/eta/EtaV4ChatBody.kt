@@ -207,8 +207,14 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     val record = archive[detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }]
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
-                        active -> etaLiveWorkStatus(plan, requestRun, cards, approval != null || etaWorkspacePending(model),
-                            hasStream, model.consoleAgent, model.apiControl?.phase).text()
+                        active -> {
+                            val status = etaLiveWorkStatus(plan, requestRun, cards, approval != null || etaWorkspacePending(model),
+                                hasStream, model.consoleAgent, model.apiControl?.phase)
+                            if (status is EtaLiveWorkStatus.Step && plan != null) {
+                                val completed = plan.steps.count { it.status == EtaPlanStatus.Done }
+                                stringResource(R.string.eta_control_plan) + "  " + completed + "/" + plan.steps.size
+                            } else status.text()
+                        }
                         showPending -> stringResource(R.string.eta_chat_progress_paused)
                         else -> etaTurnStatusText(plan, requestRun, cards, false)
                             ?: etaTurnStatusResource(record?.outcome)?.let { stringResource(it) }
@@ -271,8 +277,13 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                                 }
                             }
                         }
-                        if (hasDetails) {
+                        if (hasDetails || record?.proof != null) {
                             Column(Modifier.fillMaxWidth().animateContentSize(tween(160))) {
+                                if (!expanded && active && plan != null && !model.taskQueued) EtaPlanPreview(plan, toggle)
+                                if (!active) record?.proof?.let { proof ->
+                                    EtaText(proof.summary(LocalContext.current), Modifier.padding(start = 4.dp, bottom = 8.dp),
+                                        size = 12, color = if (proof.needsReview) colors.danger else colors.secondary)
+                                }
                                 if (expanded) {
                                     val shape = RoundedCornerShape(14.dp)
                                     Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface)
@@ -401,6 +412,29 @@ internal fun etaAnswerReportRows(
 }
 
 @Composable
+private fun EtaPlanPreview(plan: EtaTurnPlan, onClick: () -> Unit) {
+    val rows = remember(plan) { plan.preview() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(etaUi.surface)
+        .testTag("eta_turn_plan_preview").clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 13.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (step in rows) {
+            val current = step.status == EtaPlanStatus.Active
+            val color = if (current) etaUi.text else etaUi.secondary
+            Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                    if (step.status == EtaPlanStatus.Done) EtaMark(EtaIcon.Check, color, Modifier.size(15.dp))
+                    else Box(Modifier.size(11.dp).border(1.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+                        if (current) Box(Modifier.size(5.dp).background(color, CircleShape))
+                    }
+                }
+                EtaText(step.text, Modifier.weight(1f), size = 13, color = color, maxLines = 2, strong = current)
+            }
+        }
+    }
+}
+
+@Composable
 private fun EtaStepHeader(
     cards: List<EtaToolCard>, status: String?, run: EtaRunTelemetry?, record: EtaTaskRecord?, expanded: Boolean, toggle: () -> Unit,
     modifier: Modifier,
@@ -511,6 +545,20 @@ private fun EtaTimelineMessage(
 ) {
     val colors = etaUi
     val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
+    if (message.planRevision && message.liveClarification && message.role == "user") {
+        var open by rememberSaveable { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().animateContentSize(tween(150))) {
+            val tap = if (compactSize == null) Modifier.clickable(role = Role.Button) { open = !open } else Modifier
+            Row(Modifier.clip(EtaShapes.row).then(tap).heightIn(min = 40.dp).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                EtaMark(EtaIcon.NewChat, colors.secondary, Modifier.size(15.dp))
+                EtaText(stringResource(R.string.eta_control_revised), size = 13, color = colors.secondary)
+                if (compactSize == null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (open) 180f else 0f))
+            }
+            if (open) SelectionContainer { EtaText(message.text, quoteGesture.padding(8.dp), size = 14) }
+        }
+        return
+    }
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             val shape = RoundedCornerShape(if (compactSize == null) 17.dp else 14.dp)
@@ -574,7 +622,8 @@ internal fun EtaPanelMessage(message: EtaMessage, roomy: Boolean, active: Boolea
     val compact = remember(message, roomy) {
         val text = message.text.ifBlank { message.attachmentNames.joinToString() }
         val excerpt = text.etaTextPrefix(if (roomy) 1800 else 680)
-        EtaMessage(message.role, if (excerpt.length < text.length) "$excerpt…" else excerpt)
+        EtaMessage(message.role, if (excerpt.length < text.length) "$excerpt…" else excerpt,
+            liveClarification = message.liveClarification, planRevision = message.planRevision)
     }
     Box(Modifier.fillMaxWidth().clickable(enabled = active, onClick = expand).padding(horizontal = 7.dp, vertical = 3.dp)) {
         EtaTimelineMessage(compact, compactSize = if (roomy) 14 else 13)

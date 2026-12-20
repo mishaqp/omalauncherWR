@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">O arquivo existe · conteúdo não verificado</string>
     <string name="eta_recovery_copy_path">Copiar caminho</string>
     <string name="eta_recovery_recheck">Verificar arquivos novamente</string>
+    <string name="eta_access_session_changed">A conta ou as permissões mudaram durante a espera. Confira a conversa antes de reenviar.</string>
+    <string name="eta_files_verified">Arquivos verificados · %1$d</string>
+    <string name="eta_files_changed">Arquivos para revisar · %1$d</string>
+    <string name="eta_files_unverified">Arquivos não verificados · %1$d</string>
+    <string name="eta_retry_after_restart">Retomar após reiniciar</string>
+    <string name="eta_retry_after_restart_hint">Ao reabrir a conversa, tente outra vez o pedido de texto recusado antes do início da tarefa. Sem root ou anexos. Pode haver cobrança.</string>
+    <string name="eta_retry_in">Nova tentativa em %1$d s</string>
 </resources>

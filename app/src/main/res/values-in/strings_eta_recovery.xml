@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Berkas ada · isi belum diverifikasi</string>
     <string name="eta_recovery_copy_path">Salin jalur</string>
     <string name="eta_recovery_recheck">Periksa ulang berkas</string>
+    <string name="eta_access_session_changed">Akun atau izin berubah saat mengantre. Periksa obrolan sebelum mengirim ulang.</string>
+    <string name="eta_files_verified">File terverifikasi · %1$d</string>
+    <string name="eta_files_changed">File perlu ditinjau · %1$d</string>
+    <string name="eta_files_unverified">File belum diperiksa · %1$d</string>
+    <string name="eta_retry_after_restart">Lanjutkan setelah mulai ulang</string>
+    <string name="eta_retry_after_restart_hint">Saat obrolan dibuka lagi, coba ulang permintaan teks yang ditolak sebelum tugas dimulai. Tanpa root atau lampiran. Biaya mungkin berlaku.</string>
+    <string name="eta_retry_in">Coba lagi dalam %1$d dtk</string>
 </resources>

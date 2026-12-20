@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Tarayıcıyı aç</string>
     <string name="eta_control_no_browser">Kullanılabilir tarayıcı yok</string>
     <string name="eta_control_models">Modeller</string>
+    <string name="eta_control_revised">Plan güncellendi</string>
 </resources>

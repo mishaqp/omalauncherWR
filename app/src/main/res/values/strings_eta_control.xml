@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Open browser</string>
     <string name="eta_control_no_browser">No browser available</string>
     <string name="eta_control_models">Models</string>
+    <string name="eta_control_revised">Plan updated</string>
 </resources>

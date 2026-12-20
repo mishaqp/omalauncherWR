@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">تعذرت قراءة بيانات التشخيص.</string>
     <string name="eta_diagnostics_write_failed">تعذر تحديث سجل التشخيص.</string>
     <string name="eta_diagnostics_share_failed">تعذرت مشاركة ملف تشخيص ZIP.</string>
+    <string name="oml_debug_title">تشخيص OML</string>
+    <string name="oml_debug_files">أحداث المشغّل وحالة النظام</string>
+    <string name="oml_debug_persist">حفظ سجلات OML بعد إعادة التشغيل</string>
+    <string name="oml_debug_policy">حتى 512 حدثًا لكل جلسة. يضيف التسجيل توقيت الإطارات. يؤدي إيقافه إلى حذف سجلات OML المحفوظة. بلا محتوى الشاشة أو الإدخال أو أسماء التطبيقات.</string>
+    <string name="oml_debug_past">إضافة الجلسات السابقة وأسباب الإنهاء في Android</string>
+    <string name="oml_debug_clear">مسح سجلات OML</string>
+    <string name="oml_debug_task">تضمين تشخيص Eta</string>
 </resources>

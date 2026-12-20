@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">ファイルあり · 内容は未確認</string>
     <string name="eta_recovery_copy_path">パスをコピー</string>
     <string name="eta_recovery_recheck">ファイルを再確認</string>
+    <string name="eta_access_session_changed">待機中にアカウントまたは権限が変わりました。再送信する前にチャットを確認してください。</string>
+    <string name="eta_files_verified">確認済みのファイル · %1$d</string>
+    <string name="eta_files_changed">要確認のファイル · %1$d</string>
+    <string name="eta_files_unverified">未確認のファイル · %1$d</string>
+    <string name="eta_retry_after_restart">再起動後に再開</string>
+    <string name="eta_retry_after_restart_hint">チャットを開くと、作業開始前に拒否されたテキストのリクエストを再試行します。root 権限や添付ファイルがある場合は対象外です。料金が発生する場合があります。</string>
+    <string name="eta_retry_in">%1$d 秒後に再試行</string>
 </resources>

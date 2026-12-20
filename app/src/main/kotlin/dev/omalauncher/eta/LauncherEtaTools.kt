@@ -25,6 +25,7 @@ internal class LauncherEtaTools(
     private var entry = entry
     private val target = entry.target
     private var workspace: String? = null
+    override val executionWorkspace get() = workspace
     private val owl by lazy { EtaOwlTools(runtime, context, target) }
     private val arch by lazy { EtaArchTools(runtime) { workspace } }
     private val modules by lazy { listOf(owl, arch, EtaAndroidAppTools(runtime, context)) }
@@ -42,6 +43,7 @@ internal class LauncherEtaTools(
     internal val desk by lazy { EtaWorkspaceController(requireNotNull(model)) }
     private val workspaceTools by lazy { if (model != null && target == null) etaWorkspaceSpecs else emptyList() }
     private var permit: EtaRootPermit? = null
+    private var recipient: String? = null
     override val specs get() = if (permit?.valid == true) ordinarySpecs + arch.rootSpec else ordinarySpecs
     private val ordinarySpecs by lazy {
         workspaceTools + screenSpecs + nativeSpecs() + modules.flatMap(EtaTools::specs) + if (target == null && captureHome != null) {
@@ -57,6 +59,7 @@ internal class LauncherEtaTools(
     fun prepare(value: EtaLaunchContext, prompt: String, selectedWorkspace: String?, acceptsImages: Boolean = false) {
         require(value.target == target)
         entry = value
+        recipient = model?.privacyKey()
         permit = model?.activeApiRoot?.takeIf { target == null && it.valid && it.owner == model.apiRootOwner() }
         endScreenSession()
         vision = acceptsImages
@@ -68,6 +71,7 @@ internal class LauncherEtaTools(
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
         if (interrupted) return@withContext etaError("User intervened. Not started.")
+        if (model != null && (model.profileMissing || recipient != model.privacyKey())) return@withContext etaError("Account changed.")
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
             return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
         }

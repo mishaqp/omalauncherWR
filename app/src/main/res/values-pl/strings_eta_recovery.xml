@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Plik istnieje · zawartość niesprawdzona</string>
     <string name="eta_recovery_copy_path">Kopiuj ścieżkę</string>
     <string name="eta_recovery_recheck">Sprawdź pliki ponownie</string>
+    <string name="eta_access_session_changed">Podczas oczekiwania zmieniło się konto lub uprawnienia. Sprawdź czat przed ponownym wysłaniem.</string>
+    <string name="eta_files_verified">Zweryfikowane pliki · %1$d</string>
+    <string name="eta_files_changed">Pliki do sprawdzenia · %1$d</string>
+    <string name="eta_files_unverified">Niezweryfikowane pliki · %1$d</string>
+    <string name="eta_retry_after_restart">Wznów po ponownym uruchomieniu</string>
+    <string name="eta_retry_after_restart_hint">Po otwarciu czatu ponów zapytanie tekstowe odrzucone przed rozpoczęciem pracy. Bez roota i załączników. Dostawca może naliczyć opłatę.</string>
+    <string name="eta_retry_in">Ponowna próba za %1$d s</string>
 </resources>

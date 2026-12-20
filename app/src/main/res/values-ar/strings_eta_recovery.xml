@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">الملف موجود · لم يتم التحقق من محتواه</string>
     <string name="eta_recovery_copy_path">نسخ المسار</string>
     <string name="eta_recovery_recheck">إعادة التحقق من الملفات</string>
+    <string name="eta_access_session_changed">تغير الحساب أو الأذونات أثناء الانتظار. راجع المحادثة قبل إعادة الإرسال.</string>
+    <string name="eta_files_verified">ملفات تم التحقق منها · %1$d</string>
+    <string name="eta_files_changed">ملفات للمراجعة · %1$d</string>
+    <string name="eta_files_unverified">ملفات غير متحقق منها · %1$d</string>
+    <string name="eta_retry_after_restart">المتابعة بعد إعادة التشغيل</string>
+    <string name="eta_retry_after_restart_hint">عند فتح المحادثة مجددًا، يُعاد إرسال الطلب النصي الذي رُفض قبل بدء العمل. بلا روت أو مرفقات. قد تُفرض رسوم.</string>
+    <string name="eta_retry_in">إعادة المحاولة بعد %1$d ث</string>
 </resources>

@@ -12,6 +12,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.BuildConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
@@ -85,10 +88,14 @@ internal class Parakeet(
 
     private fun run() {
         var error: String? = null
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Voice, Signal.Start)
         val loading = FutureTask { acquire(context) }
         try {
             listen(loading)
+            LauncherDiagnostics.event(Area.Voice, if (cancelled) Signal.Cancel else Signal.Done, since = began)
         } catch (e: Throwable) {
+            LauncherDiagnostics.failure(Area.Voice, e, began)
             Log.w(TAG, "listening failed", e)
             error = (e as? ExecutionException)?.cause?.message ?: e.message ?: e.toString()
         } finally {

@@ -220,6 +220,7 @@ private fun etaDisplayMessage(message: EtaMessage): EtaMessage? = when (message.
     "user" -> message.takeIf { it.text.isNotBlank() || it.attachmentNames.isNotEmpty() }?.let {
         EtaMessage(it.role, it.text, attachmentNames = it.attachmentNames, imageAttachmentNames = it.imageAttachmentNames,
             liveClarification = it.liveClarification, imageSetId = it.imageSetId, requestId = it.requestId,
+            planRevision = it.planRevision && it.liveClarification,
             turnPlan = it.turnPlan, quote = it.quote, artifactTurnId = it.artifactTurnId)
     }
     "assistant" -> message.text.takeIf(String::isNotBlank)?.let { EtaMessage("assistant", it) }

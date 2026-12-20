@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Не вдалося прочитати діагностику.</string>
     <string name="eta_diagnostics_write_failed">Не вдалося оновити журнал діагностики.</string>
     <string name="eta_diagnostics_share_failed">Не вдалося поділитися ZIP із діагностикою.</string>
+    <string name="oml_debug_title">Діагностика OML</string>
+    <string name="oml_debug_files">Події лаунчера та стан системи</string>
+    <string name="oml_debug_persist">Зберігати журнал OML між запусками</string>
+    <string name="oml_debug_policy">До 512 подій за сеанс. Під час запису вимірюється час кадрів. Вимкнення видалить збережені журнали OML. Без вмісту екрана, введених даних і назв застосунків.</string>
+    <string name="oml_debug_past">Додати попередні сеанси та причини завершення з Android</string>
+    <string name="oml_debug_clear">Очистити журнал OML</string>
+    <string name="oml_debug_task">Додати діагностику Eta</string>
 </resources>

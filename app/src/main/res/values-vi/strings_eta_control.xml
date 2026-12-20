@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Mở trình duyệt</string>
     <string name="eta_control_no_browser">Không có trình duyệt</string>
     <string name="eta_control_models">Mô hình</string>
+    <string name="eta_control_revised">Đã cập nhật kế hoạch</string>
 </resources>

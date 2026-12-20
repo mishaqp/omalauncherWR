@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">File exists · contents unverified</string>
     <string name="eta_recovery_copy_path">Copy path</string>
     <string name="eta_recovery_recheck">Check files again</string>
+    <string name="eta_access_session_changed">Account or permissions changed in the queue. Check the chat before sending again.</string>
+    <string name="eta_files_verified">Files verified · %1$d</string>
+    <string name="eta_files_changed">Files to review · %1$d</string>
+    <string name="eta_files_unverified">Unchecked files · %1$d</string>
+    <string name="eta_retry_after_restart">Resume after restart</string>
+    <string name="eta_retry_after_restart_hint">When you reopen the chat, retry a rejected text request before any work started. No root or attachments. The provider may charge for it.</string>
+    <string name="eta_retry_in">Retry in %1$d s</string>
 </resources>

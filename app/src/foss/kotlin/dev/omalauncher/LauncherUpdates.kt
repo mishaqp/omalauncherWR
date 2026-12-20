@@ -1,5 +1,8 @@
 package dev.omalauncher
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -131,6 +134,7 @@ class LauncherUpdates(
         }
         val stamp = ++generation
         checking = true
+        LauncherDiagnostics.event(Area.Update, Signal.Request)
         automaticCheck = !force
         problem = null
         val previews = wr && preview
@@ -168,6 +172,7 @@ class LauncherUpdates(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                LauncherDiagnostics.failure(Area.Update, e)
                 if (stamp == generation) {
                     problem = R.string.wr_update_network
                     checkedAt = System.currentTimeMillis()
@@ -193,6 +198,7 @@ class LauncherUpdates(
         val existing = ready
         val stamp = ++generation
         progress = if (install) 100 else 0
+        LauncherDiagnostics.event(Area.Update, if (install) Signal.Launch else Signal.Load)
         problem = null
         task = scope.launch {
             var pending: File? = null
@@ -237,6 +243,7 @@ class LauncherUpdates(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                LauncherDiagnostics.failure(Area.Update, e)
                 if (stamp == generation) {
                     if (install) clearFile()
                     problem = if (e is IOException && !install) R.string.wr_update_transfer else R.string.wr_update_unsafe

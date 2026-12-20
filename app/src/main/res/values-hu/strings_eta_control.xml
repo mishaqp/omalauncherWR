@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Böngésző megnyitása</string>
     <string name="eta_control_no_browser">Nincs elérhető böngésző</string>
     <string name="eta_control_models">Modellek</string>
+    <string name="eta_control_revised">Terv frissítve</string>
 </resources>

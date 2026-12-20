@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.files
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -137,7 +140,10 @@ fun FilesScreen(
     fun operate(block: () -> Unit) {
         scope.launch {
             val error = withContext(Dispatchers.IO) { runCatching(block).exceptionOrNull() }
-            if (error != null) toast(error.message ?: resources.getString(R.string.files_failed))
+            if (error != null) {
+                LauncherDiagnostics.failure(Area.Files, error)
+                toast(error.message ?: resources.getString(R.string.files_failed))
+            } else LauncherDiagnostics.event(Area.Files, Signal.Done)
             selected.clear()
             reload++
         }

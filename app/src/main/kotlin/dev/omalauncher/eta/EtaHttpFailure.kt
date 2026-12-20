@@ -13,9 +13,12 @@ private val throttled = setOf("rate_limit_exceeded", "rate_limit_error", "too_ma
 private val quota = listOf("quota", "billing", "credit", "balance", "spend", "usage_limit", "usage limit", "daily", "per day", "monthly")
 
 internal fun etaHttpFailure(status: Int, http: HttpURLConnection): EtaHttpException {
-    if (status != 429) return EtaHttpException(status)
     val wait = try {
-        http.throttleDelay()
+        when (status) {
+            429 -> http.throttleDelay()
+            in 500..599 -> http.retryHeaderDelay()
+            else -> null
+        }
     } catch (_: IOException) {
         null
     } catch (_: JSONException) {
@@ -24,9 +27,9 @@ internal fun etaHttpFailure(status: Int, http: HttpURLConnection): EtaHttpExcept
     return EtaHttpException(status, wait?.takeIf { it <= MAX_RETRY_SECONDS * 1000 }, wait)
 }
 
-private fun HttpURLConnection.throttleDelay(): Long? {
+private fun HttpURLConnection.retryHeaderDelay(): Long? {
     val header = getHeaderField("Retry-After")?.trim()
-    val wait = when {
+    return when {
         header == null -> null
         header.all { it in '0'..'9' } -> (header.toLongOrNull()?.takeIf { it <= MAX_SERVER_SECONDS } ?: return null) * 1000
         else -> {
@@ -35,6 +38,10 @@ private fun HttpURLConnection.throttleDelay(): Long? {
             (date - System.currentTimeMillis()).coerceAtLeast(0L)
         }
     }
+}
+
+private fun HttpURLConnection.throttleDelay(): Long? {
+    val wait = retryHeaderDelay()
     val bytes = errorStream?.use { it.readUpTo(MAX_ERROR_BYTES + 1) } ?: return wait
     if (bytes.size > MAX_ERROR_BYTES) return null
     val body = bytes.decodeToString().lowercase()

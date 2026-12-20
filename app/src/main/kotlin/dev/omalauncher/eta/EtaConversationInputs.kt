@@ -11,6 +11,9 @@ internal fun etaRestoredProfile(archived: String?, draft: String?, hasHistory: B
         else -> archived
     }
 
+internal fun EtaProfiles.boundConversation(key: String?, hasHistory: Boolean, console: EtaConsoleAgent?): EtaConfig? =
+    if (console != null && key == null) null else boundConversation(key, hasHistory)
+
 internal fun EtaProfiles.boundConversation(key: String?, hasHistory: Boolean): EtaConfig? = when {
     key == null && !hasHistory -> active
     key.etaRecipient() == null -> null

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">파일 있음 · 내용 미확인</string>
     <string name="eta_recovery_copy_path">경로 복사</string>
     <string name="eta_recovery_recheck">파일 다시 확인</string>
+    <string name="eta_access_session_changed">대기 중 계정이나 권한이 변경되었습니다. 다시 보내기 전에 채팅을 확인하세요.</string>
+    <string name="eta_files_verified">확인한 파일 · %1$d</string>
+    <string name="eta_files_changed">검토할 파일 · %1$d</string>
+    <string name="eta_files_unverified">미확인 파일 · %1$d</string>
+    <string name="eta_retry_after_restart">다시 시작한 후 계속</string>
+    <string name="eta_retry_after_restart_hint">채팅을 다시 열면 작업 시작 전에 거절된 텍스트 요청을 재시도합니다. 루트나 첨부 파일이 있으면 제외됩니다. 요금이 부과될 수 있습니다.</string>
+    <string name="eta_retry_in">%1$d초 후 다시 시도</string>
 </resources>

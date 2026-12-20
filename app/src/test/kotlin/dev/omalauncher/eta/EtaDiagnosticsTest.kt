@@ -1,5 +1,10 @@
 package dev.omalauncher.eta
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherEvent
+import dev.omalauncher.diagnostics.LauncherReport
+import dev.omalauncher.diagnostics.LauncherSession
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.linux.EtaRootCheck
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -16,6 +21,45 @@ import org.junit.Test
 class EtaDiagnosticsTest {
     private val request = EtaRunTelemetry(began = 1_000, image = EtaImageDelivery.Sending,
         summary = "private prompt at /home/person/incoming/file")
+
+    @Test fun preparationStopsAreDiagnosableEvenWithoutAFirstReply() {
+        for (reason in listOf("SessionChanged", "AccessChanged", "AccessRevoked", "AccessUnsupported",
+            "ScopeInvalid", "ReadOnlyInterrupted", "PrivacyBlocked", "OutputUnconfirmed")) {
+            val run = EtaDiagnosticRun.capture("2.1.0-oml.72", 210, 37, EtaConsoleAgent.Codex, null,
+                request.copy(ended = 1_010, outcome = EtaRunOutcome.Paused,
+                    access = EtaAccessGrant(EtaAccessMode.Android, EtaAccessScope.Always)), EtaDiagnosticsIssue.valueOf(reason))
+            val json = JSONObject(unpack(EtaDiagnosticExport(run, emptyList())).getValue("last-run.json"))
+            assertEquals(reason, EtaDiagnosticRun.decode(json)?.issue?.name)
+            assertFalse(json.toString().contains("private"))
+        }
+    }
+
+    @Test fun distinctRunsAndHistoricalDiagnosticsAreNotSilentlyCombined() {
+        val check = EtaRootDiagnostic(EtaConsoleAgent.Codex, EtaRootCheck.Ready)
+        val run = report(request)
+        val snapshot = EtaDiagnosticSnapshot(true, run, listOf(run), false, check)
+        assertEquals(setOf("last-run.json"), unpack(snapshot.selected(false)).keys)
+        assertTrue("last-root-check.json" in unpack(snapshot.selected(true)))
+        assertFalse(snapshot.copy(lastRun = null, rootCheck = null).selected(false).hasContent)
+        assertEquals("API", EtaRootDiagnostic(null, EtaRootCheck.Ready).json().getString("source"))
+    }
+
+    @Test fun allowlistedCountersAndMissingFinalStatusAreVisibleAfterAProcessRestart() {
+        val files = MemoryFiles()
+        val journal = EtaDiagnosticJournal(files)
+        val run = report(request.copy(round = 4, toolCount = 3, reportedTokens = 510, usageReports = 2))
+        val key = UUID.randomUUID()
+        journal.setRecording(true)
+        journal.record(key, run)
+        assertNull(journal.read(setOf(key)).second.single().issue)
+        val archived = journal.read(emptySet()).second.single()
+        assertNull(archived.outcome)
+        assertEquals("RecordingEnded", archived.issue?.name)
+        assertEquals(4, archived.json().getInt("rounds"))
+        assertEquals(3, archived.json().getInt("tools"))
+        assertEquals(510, archived.json().getInt("reported_tokens"))
+        assertFalse(archived.json().toString().contains("private"))
+    }
 
     @Test fun apiRetriesAndFailureTypesSurviveTheExportWithoutPrivateData() {
         val timing = request.progress(EtaEvent.Progress(3, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.StreamInterrupted), 1_200)
@@ -383,5 +427,30 @@ class EtaDiagnosticsTest {
         override fun delete(name: String) { data.remove(name) }
         override fun names(): List<String> = data.keys.toList()
         override fun <T> locked(action: () -> T): T = synchronized(data, action)
+    }
+
+    @Test fun launcherOnlyArchivesExcludeAgentWindowsAndTaskCounters() {
+        val sample = LauncherSession(210, 37, 0, listOf(
+            LauncherEvent(5, Area.Home, Signal.Start),
+            LauncherEvent(10, Area.Service, Signal.Ready),
+            LauncherEvent(20, Area.Tasks, Signal.Start, value = 2),
+            LauncherEvent(21, Area.Eta, Signal.Request),
+        ))
+        val state = """{"active_frames":[{"area":"Home"},{"area":"Eta","drawn":153}]}"""
+        val report = LauncherReport(sample, listOf(sample), state, true, false, "[1]")
+        val archive = EtaDiagnosticExport(null, emptyList(), launcher = report)
+        assertEquals(setOf("oml-runtime.json", "oml-session.json"), unpack(archive).keys)
+        val files = unpack(archive.copy(includePast = true))
+        for (name in listOf("oml-session.json", "oml-history.json", "oml-runtime.json")) {
+            val text = files.getValue(name)
+            assertTrue("Home" in text)
+            assertFalse("Eta" in text || "Service" in text || "Tasks" in text)
+        }
+        assertEquals("[1]", files.getValue("android-exits.json"))
+        val full = EtaDiagnosticSnapshot(false, null, emptyList(), false).selected(false)
+            .copy(launcher = report, includePast = true)
+        assertTrue("Eta" in unpack(full).getValue("oml-runtime.json"))
+        assertTrue("Tasks" in unpack(full).getValue("oml-session.json"))
+        assertTrue("Service" in unpack(full).getValue("oml-history.json"))
     }
 }

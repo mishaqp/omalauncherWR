@@ -14,6 +14,20 @@ class EtaConversationRecipientTest {
     private val sibling = current.copy(model = "alternate")
     private val catalog = EtaProfiles(other.profileKey, listOf(other))
 
+    @Test fun anUnboundConsoleDoesNotBorrowAnApiIdentityForItsFirstMessage() {
+        for (agent in EtaConsoleAgent.entries) {
+            val draft = catalog.boundConversation(null, hasHistory = false, console = agent)
+            val queued = catalog.boundConversation(null, hasHistory = true, console = agent)
+            assertNull(draft)
+            assertEquals(draft, queued)
+            assertNull(catalog.boundConversation(current.conversationKey, hasHistory = false, console = agent))
+            assertEquals(other, catalog.boundConversation(other.conversationKey, hasHistory = false, console = agent))
+            assertEquals(other, catalog.boundConversation(other.conversationKey, hasHistory = true, console = agent))
+        }
+        assertEquals(other, catalog.boundConversation(null, hasHistory = false))
+        assertNull(catalog.boundConversation(null, hasHistory = true))
+    }
+
     @Test fun changingApiCredentialLeavesTheProviderSettingButDoesNotReclaimChatsOrQueues() {
         for (provider in EtaProviderId.entries.filterNot { it == EtaProviderId.CODEX }) {
             val url = "https://example.test/team/v1".takeIf { provider == EtaProviderId.CUSTOM }

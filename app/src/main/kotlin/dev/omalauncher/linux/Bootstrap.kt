@@ -1,5 +1,8 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
@@ -208,6 +211,7 @@ class Bootstrap(
                     return@withContext
                 }
                 Log.e(TAG, "setup failed", e)
+                LauncherDiagnostics.failure(Area.Linux, e)
                 _state.value = LinuxState.Failed(stage, e.message ?: e.toString(), log.toList())
             }
         }
@@ -322,6 +326,7 @@ class Bootstrap(
                     journal.mark(step.id)
                 } catch (e: Throwable) {
                     Log.w(TAG, "update step ${step.id} failed", e)
+                    LauncherDiagnostics.event(Area.Linux, Signal.Failure)
                     _updates.value = JobState.Failed(log.toList().takeLast(12) + (e.message ?: e.toString()))
                     return@withContext
                 }

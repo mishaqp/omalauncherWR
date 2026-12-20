@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.71 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.72 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -83,13 +83,23 @@ Open **Eta** from the launcher bar. Choose **Settings → Launcher shortcuts**
 to arrange its entry points. **Ask Eta** copies an app or a search into
 a draft. The bottom sheet and full chat share a conversation, attachments
 and task. Tap the model at the top to switch profiles. In a new chat,
-tap **How can I help?** to hide or show the quick actions.
+tap **How can I help?** to hide or show the quick actions. Use its settings
+icon to reorder or hide individual shortcuts. The empty chat can reopen
+recent work and up to four favorite commands for the selected account.
+Long-press and drag the running task capsule to choose a free spot.
+Portrait and landscape remember separate positions.
 
 **Settings → Task execution → Unlimited** is off by default. Turn it on
 to continue length-limited API text replies and retry temporary connection
 failures with a growing delay. The choice persists until you turn it off.
 Retries can cost extra tokens. Permissions, provider quotas and parallel
 task limits remain in force. Ambiguous changes still require verification.
+
+**Resume after restart** is a separate opt-in under **Unlimited**. If a
+provider rejected a plain text request before any tool or reply, reopening
+that chat can start a countdown. Tap **Cancel** to keep it paused. The
+request must still match the account and workspace. The phone must be
+unlocked. This option excludes CLI, attachments and root sessions.
 
 During a native API task, pause, send a clarification or edit the remaining
 plan when available. Eta finishes a tool that already started and skips
@@ -182,9 +192,27 @@ Arch on the device. Successful grants persist across chats and restarts.
   the floating voice bubble over other apps and the accessibility lock
   gesture. Ordinary app launching, OML, OWL and chat still work.
 
+### Diagnostics
+
+Open launcher **Settings → OML diagnostics**. The current session keeps
+up to 512 events in memory. Enable **Keep OML logs between restarts**
+before reproducing a crash or a freeze. This saves up to four earlier
+sessions locally and measures slow frames and touch delivery. Turning it
+off deletes the OML logs. Android manages its own process exit records.
+
+Select **Include earlier sessions and Android exit reasons** if relevant.
+Choose **Include Eta diagnostics** to add the latest task. Enable
+**Continuous run logs** before testing several tasks, then select the
+saved runs to share up to 64 of them. Stopping this separate Eta journal
+leaves its existing entries intact. Use **Task diagnostics** in Eta for
+direct access. Refresh the report, review the files and share the ZIP
+with a recipient of your choice. There is no automatic upload. Reports
+omit message text, commands, file paths, credentials, screen content,
+installed app names and touch coordinates.
+
 ### Updating WR
 
-To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
+To install WR.72 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.72/Omalauncher-OML-2.1.0-oml.72-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

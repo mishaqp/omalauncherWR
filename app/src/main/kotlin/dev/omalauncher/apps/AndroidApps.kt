@@ -1,5 +1,8 @@
 package dev.omalauncher.apps
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -358,8 +361,12 @@ class AndroidAppCatalog(
             } else {
                 launcherApps.startMainActivity(component, user, null, options)
             }
+            LauncherDiagnostics.event(Area.AndroidApps, Signal.Launch)
             Dispatch.Requested
-        }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }.getOrDefault(Dispatch.Failed)
+        }.onFailure {
+            LauncherDiagnostics.failure(Area.AndroidApps, it)
+            Log.w(TAG, "cannot open $component in $user", it)
+        }.getOrDefault(Dispatch.Failed)
 
     fun open(shortcut: AndroidShortcut) = open(shortcut.ref, shortcut.user)
 
@@ -382,7 +389,11 @@ class AndroidAppCatalog(
         if (resume(user)) return
         val options = openAnimation.options(LauncherStyle.appAnimation)
         runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, options, user) }
-            .onFailure { Log.w(TAG, "cannot open shortcut $ref in $user", it) }
+            .onSuccess { LauncherDiagnostics.event(Area.AndroidApps, Signal.Launch) }
+            .onFailure {
+                LauncherDiagnostics.failure(Area.AndroidApps, it)
+                Log.w(TAG, "cannot open shortcut $ref in $user", it)
+            }
     }
 
     private fun userOf(profile: Long?): UserHandle? = if (profile == null) Process.myUserHandle() else userManager.getUserForSerialNumber(profile)
@@ -616,6 +627,7 @@ class AndroidAppCatalog(
                     shortcuts.clear()
                     shortcuts += pinned
                 }
+                if (!this@AndroidAppCatalog.listed) LauncherDiagnostics.event(Area.AndroidApps, Signal.Ready)
                 this@AndroidAppCatalog.listed = true
                 val present = list.mapTo(HashSet()) { it.key }
                 pinned.mapTo(present) { it.key }

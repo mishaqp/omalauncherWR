@@ -182,7 +182,7 @@ private fun EtaRootPermissions(runtime: Runtime, model: EtaChatModel, policy: Et
                     val result = if (runtime.linuxRunning) runInterruptible(Dispatchers.IO) {
                         etaReadChatPart { runtime.proot.checkEtaRoot() }.getOrDefault(EtaRootCheck.Failed)
                     } else EtaRootCheck.LinuxStopped
-                    if (agent != null) EtaDiagnostics.rootChecked(agent, result)
+                    EtaDiagnostics.rootChecked(agent, result)
                     when {
                         result != EtaRootCheck.Ready || !runtime.linuxRunning -> error = true
                         agent != null -> access.setRoot(agent, true)

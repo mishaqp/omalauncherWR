@@ -26,4 +26,5 @@
     <string name="eta_control_browser">Відкрити браузер</string>
     <string name="eta_control_no_browser">Браузер недоступний</string>
     <string name="eta_control_models">Моделі</string>
+    <string name="eta_control_revised">План оновлено</string>
 </resources>

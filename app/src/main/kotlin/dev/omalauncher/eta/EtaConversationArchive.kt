@@ -85,6 +85,7 @@ internal data class EtaHistorySnapshot(
     val lastStep: EtaSavedStep? = null,
     val profileKey: String? = null,
     val codexNetworkInterrupted: Boolean = false,
+    val retry: EtaDeferredRetry? = null,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -97,7 +98,8 @@ internal class EtaConversationArchive(
     private data class ImageReference(val slot: Int, val rank: Int)
     private data class Entry(val summary: EtaConversationSummary, val revision: String, val inFlight: Boolean = false,
         val workspace: String? = null, val reference: ImageReference? = null, val localCodex: JSONObject? = null,
-        val lastStep: EtaSavedStep? = null, val profileKey: String? = null, val codexNetworkInterrupted: Boolean = false)
+        val lastStep: EtaSavedStep? = null, val profileKey: String? = null, val codexNetworkInterrupted: Boolean = false,
+        val retry: EtaDeferredRetry? = null)
 
     private var imageSlotsClean = false
     private val indexName = "index-$historyName"
@@ -149,6 +151,7 @@ internal class EtaConversationArchive(
                 artifactTurnId = row.optString("artifact_turn").takeIf { role == "user" && etaConversationUuid.matches(it) },
                 turnPlan = decodeEtaTurnPlan(row.optJSONObject("turn_plan")).takeIf { role == "user" },
                 quote = decodeEtaQuote(row.optJSONObject("quote")).takeIf { role == "user" },
+                planRevision = role == "user" && row.optBoolean("live_clarification") && row.optBoolean("plan_revision"),
                 providerProfileKey = row.optString("provider_profile").archivedProfileKey(provider))
         }
     }
@@ -193,7 +196,7 @@ internal class EtaConversationArchive(
             Entry(EtaConversationSummary(id, row.getString("title"), row.getString("preview"), row.optBoolean("pinned"),
                 row.optBoolean("renamed")), revision,
                 row.optBoolean("in_flight", false), workspace, reference, row.optJSONObject("local_codex"), lastStep, profileKey,
-                row.opt("codex_network_interrupted") == true)
+                row.opt("codex_network_interrupted") == true, EtaDeferredRetry.read(row.optJSONObject("api_retry")))
         }
     }
 
@@ -201,7 +204,7 @@ internal class EtaConversationArchive(
         val console = decodeEtaLocalChat(localCodex)?.let {
             encodeEtaLocalChat(EtaLocalChat(agent = it.agent, settings = it.settings))
         }
-        return copy(localCodex = console, inFlight = false, codexNetworkInterrupted = false,
+        return copy(localCodex = console, inFlight = false, codexNetworkInterrupted = false, retry = null,
             reference = null, lastStep = null)
     }
 
@@ -301,7 +304,8 @@ internal class EtaConversationArchive(
         val body = read(bodyName(entry), BODY_LIMIT) ?: throw IOException("Missing Eta conversation")
         val chat = decodeEtaLocalChat(entry.localCodex)
         EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, chat, entry.lastStep, entry.profileKey,
-            entry.inFlight && chat?.agent == EtaConsoleAgent.Codex && chat.threadId != null && entry.codexNetworkInterrupted)
+            entry.inFlight && chat?.agent == EtaConsoleAgent.Codex && chat.threadId != null && entry.codexNetworkInterrupted,
+            entry.retry.takeIf { entry.inFlight && chat == null })
     }
 
     fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
@@ -379,15 +383,28 @@ internal class EtaConversationArchive(
         if (entry.revision != expected) return@synchronized false
         if (entry.inFlight || entry.lastStep != null) {
             val finished = entries.map {
-                if (it.summary.id == id) it.copy(inFlight = false, lastStep = null, codexNetworkInterrupted = false) else it
+                if (it.summary.id == id) it.copy(inFlight = false, lastStep = null, codexNetworkInterrupted = false, retry = null) else it
             }
             write(indexName, encodeIndex(finished))
         }
         true
     }
 
+    fun setRetry(id: String, expected: String?, token: EtaDeferredRetry) =
+        updateRun(id, expected) {
+            if (it.retry != null || it.localCodex != null || it.lastStep != null || it.profileKey.etaRecipient() == null ||
+                EtaDeferredRetry.read(token.json()) != token) throw EtaHistoryConflict()
+            it.copy(retry = token)
+        }
+
+    fun takeRetry(id: String, expected: String?, token: EtaDeferredRetry) =
+        updateRun(id, expected) {
+            if (it.retry != token) throw EtaHistoryConflict()
+            it.copy(retry = null)
+        }
+
     fun setRunStep(id: String, expectedRevision: String?, step: EtaSavedStep?) =
-        updateRun(id, expectedRevision) { it.copy(lastStep = step?.bounded()) }
+        updateRun(id, expectedRevision) { it.copy(lastStep = step?.bounded(), retry = null) }
 
     fun confirmCodexResume(id: String, expectedRevision: String?) =
         updateRun(id, expectedRevision) { it.copy(codexNetworkInterrupted = false) }
@@ -463,7 +480,7 @@ internal class EtaConversationArchive(
         val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
         if (entry.revision != expected) throw EtaHistoryConflict()
         if (entry.workspace != path) {
-            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(workspace = path) else it }))
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) it.copy(workspace = path, retry = null) else it }))
         }
     }
 
@@ -525,7 +542,10 @@ internal class EtaConversationArchive(
                         if (message.role == "user") row.putOpt("turn_plan", message.turnPlan?.archiveJson())
                         if (message.role == "user") row.putOpt("quote", message.quote?.encode())
                         if (message.role == "user" && message.recoveryContinuation) row.put("recovery_continuation", true)
-                        if (message.role == "user" && message.liveClarification) row.put("live_clarification", true)
+                        if (message.role == "user" && message.liveClarification) {
+                            row.put("live_clarification", true)
+                            if (message.planRevision) row.put("plan_revision", true)
+                        }
                     }
             }).toString().also { ensureFits(it, BODY_LIMIT) }
         }
@@ -567,6 +587,7 @@ internal class EtaConversationArchive(
                 .apply { if (entry.summary.renamed) put("renamed", true) }
                 .put("arch_workspace", entry.workspace)
                 .put("local_codex", entry.localCodex)
+                .put("api_retry", entry.retry?.json())
                 .put("profile_key", entry.profileKey)
                 .put("last_step", entry.lastStep?.let { JSONObject().put("label", it.label).put("completed", it.completed) })
                 .put("image_reference", entry.reference?.let { JSONObject().put("slot", it.slot).put("rank", it.rank) })

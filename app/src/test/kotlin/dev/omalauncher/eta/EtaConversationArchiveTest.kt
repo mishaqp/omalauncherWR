@@ -36,6 +36,85 @@ class EtaConversationArchiveTest {
         )
     }
 
+    @Test fun aPlanEditSurvivesRestoreAndCannotBeInferredFromMessageText() {
+        val files = Files()
+        val body = listOf(EtaMessage("user", "Plan updated"),
+            EtaMessage("user", "Plan updated", liveClarification = true, planRevision = true),
+            EtaMessage("user", "Plan updated", liveClarification = true),
+            EtaMessage("assistant", "Plan updated", planRevision = true))
+        files.open().save(id, null, body, inFlight = true)
+        val history = etaDisplayHistory(files.open().history(id).messages)
+        assertEquals(listOf(false, true, false, false), history.map { it.planRevision })
+        assertEquals(body.map { it.text }, history.map { it.text })
+    }
+
+    @Test fun retryPermissionSurvivesAProcessDeathButIsBoundToOneUnchangedRequest() {
+        val files = Files()
+        val store = files.open()
+        val profile = EtaConfig("key", "model", EtaProviderId.OPENAI).conversationKey
+        val row = EtaMessage("user", "Task", requestId = id, providerProfileKey = profile, providerOrigin = EtaProviderId.OPENAI)
+        val revision = store.save(id, null, listOf(row), inFlight = true, profileKey = profile).revision
+        val token = EtaDeferredRetry(id, id, 1_000, 5_000)
+        store.setRetry(id, revision, token)
+        val restarted = files.open()
+        val previous = restarted.history(id)
+        assertEquals(token, previous.retry)
+        assertTrue(previous.allowsRetry(token, id, profile, 5_000))
+        assertEquals(row, previous.retryRequest(token, id, profile, 5_000))
+        assertNull(previous.retryRequest(token, id, profile, 4_999))
+        assertFalse(previous.allowsRetry(token, id, profile, 4_999))
+        assertFalse(previous.allowsRetry(token, null, profile, 5_000))
+        assertFalse(previous.allowsRetry(token, id.reversed(), profile, 5_000))
+        assertFalse(previous.allowsRetry(token, id, null, 5_000))
+        assertFalse(previous.allowsRetry(token, id, "other", 5_000))
+        assertFalse(previous.allowsRetry(token, id, profile, 86_401_001))
+        assertFalse(previous.copy(localCodex = EtaLocalChat()).allowsRetry(token, id, profile, 5_000))
+        assertFalse(previous.copy(lastStep = EtaSavedStep("arch_run", true)).allowsRetry(token, id, profile, 5_000))
+        for (changed in listOf(row.copy(text = ""), row.copy(liveClarification = true),
+            row.copy(recoveryContinuation = true), row.copy(role = "assistant"), row.copy(requestId = null),
+            row.copy(attachmentNames = listOf("file.txt")), row.copy(imageAttachmentNames = listOf("pic.png")))) {
+            assertFalse(previous.copy(messages = listOf(changed)).allowsRetry(token, id, profile, 5_000))
+        }
+        assertThrows(EtaHistoryConflict::class.java) { restarted.takeRetry(id, revision, token.copy(retryAt = 6_000)) }
+        assertEquals(token, restarted.history(id).retry)
+        files.failNextIndexWrite = true
+        assertThrows(IOException::class.java) { restarted.takeRetry(id, revision, token) }
+        assertEquals(token, restarted.history(id).retry)
+        restarted.takeRetry(id, revision, token)
+        assertNull(files.open().history(id).retry)
+        assertThrows(EtaHistoryConflict::class.java) { store.takeRetry(id, revision, token) }
+        store.setRetry(id, revision, token)
+        val next = store.save(id, revision, listOf(row, EtaMessage("assistant", "done")), inFlight = true)
+        assertNull(files.open().history(id).retry)
+        assertThrows(EtaHistoryConflict::class.java) { store.setRetry(id, revision, token) }
+        assertTrue(store.finishRun(id, next.revision))
+        assertThrows(EtaHistoryConflict::class.java) { store.setRetry(id, next.revision, token) }
+    }
+
+    @Test fun changingProjectRevokesTheSavedRetryEvenIfSwitchedBack() {
+        val files = Files()
+        val archive = files.open()
+        val profile = EtaConfig("key", "model", EtaProviderId.OPENAI).conversationKey
+        val version = archive.save(id, null, listOf(EtaMessage("user", "do it", requestId = id)),
+            inFlight = true, profileKey = profile).revision
+        val token = EtaDeferredRetry(id, id, 1_000, 4_000)
+        archive.setRetry(id, version, token)
+        archive.setWorkspace(id, version, "/root/work")
+        archive.setWorkspace(id, version, null)
+        assertNull(files.open().history(id).retry)
+        assertThrows(EtaHistoryConflict::class.java) { files.open().takeRetry(id, version, token) }
+    }
+
+    @Test fun retryMetadataRejectsInvalidOrUnboundedDelays() {
+        val token = EtaDeferredRetry(id, id, 1_000, 3_000)
+        assertEquals(token, EtaDeferredRetry.read(token.json()))
+        for (broken in listOf(token.copy(started = -1), token.copy(retryAt = 999), token.copy(retryAt = Long.MAX_VALUE),
+            token.copy(epoch = "wrong"), token.copy(request = "legacy"))) {
+            assertNull(EtaDeferredRetry.read(broken.json()))
+        }
+        assertNull(EtaDeferredRetry.read(null))
+    }
+
     @Test fun aPinnedChatSurvivesNewMessagesAndKeepsItsLatestPreview() {
         val archive = Files().open()
         val first = archive.save(id, null, firstTurn)

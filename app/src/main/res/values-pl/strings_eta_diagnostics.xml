@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Nie udało się odczytać danych diagnostycznych.</string>
     <string name="eta_diagnostics_write_failed">Nie udało się zaktualizować dziennika diagnostycznego.</string>
     <string name="eta_diagnostics_share_failed">Nie udało się udostępnić archiwum ZIP z diagnostyką.</string>
+    <string name="oml_debug_title">Diagnostyka OML</string>
+    <string name="oml_debug_files">Zdarzenia launchera i stan systemu</string>
+    <string name="oml_debug_persist">Zachowaj dzienniki OML po restarcie</string>
+    <string name="oml_debug_policy">Do 512 zdarzeń na sesję. Rejestrowanie dodaje czasy klatek. Wyłączenie usuwa zapisane dzienniki OML. Bez treści ekranu, danych wejściowych i nazw aplikacji.</string>
+    <string name="oml_debug_past">Dołącz poprzednie sesje i przyczyny zakończenia z Androida</string>
+    <string name="oml_debug_clear">Wyczyść dzienniki OML</string>
+    <string name="oml_debug_task">Dołącz diagnostykę Eta</string>
 </resources>

@@ -34,6 +34,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal object EtaPersonalSelection {
+    var version by mutableIntStateOf(0)
+        private set
+
+    fun changed() {
+        version++
+    }
+
     var pending by mutableStateOf<Pair<String, String>?>(null)
         private set
 
@@ -372,6 +379,7 @@ private fun EtaCommandList(
                         }
                     }
                 } else withContext(Dispatchers.IO) { storage.replace(existing, next) }
+                EtaPersonalSelection.changed()
                 edit = next
                 if (selected != null && next == null) onClose()
             } catch (cancelled: CancellationException) {

@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">文件存在 · 内容未经验证</string>
     <string name="eta_recovery_copy_path">复制路径</string>
     <string name="eta_recovery_recheck">重新检查文件</string>
+    <string name="eta_access_session_changed">排队时帐号或权限已更改。请在重新发送前检查对话。</string>
+    <string name="eta_files_verified">已验证文件 · %1$d</string>
+    <string name="eta_files_changed">需要检查的文件 · %1$d</string>
+    <string name="eta_files_unverified">未验证文件 · %1$d</string>
+    <string name="eta_retry_after_restart">重启后继续</string>
+    <string name="eta_retry_after_restart_hint">重新打开对话时，重试开始前被拒绝的文本请求。仅限无 root 权限和附件的请求。服务商可能收费。</string>
+    <string name="eta_retry_in">%1$d 秒后重试</string>
 </resources>

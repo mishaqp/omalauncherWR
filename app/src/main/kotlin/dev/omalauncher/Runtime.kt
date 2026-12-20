@@ -1,5 +1,8 @@
 package dev.omalauncher
 
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import androidx.annotation.MainThread
 import android.app.ActivityManager
 import android.content.ComponentCallbacks
@@ -350,6 +353,8 @@ class Runtime(
     fun start() {
         if (started) return
         started = true
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Home, Signal.Load)
         if (ScreenAgent.declared(context) && !ScreenAgent.enabled(context)) screenApps.forget()
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -360,6 +365,7 @@ class Runtime(
             widgets.start()
             themes.load()
             style.start()
+            LauncherDiagnostics.event(Area.Home, Signal.Ready, since = began)
             if (launcherReady) scope.launch { themes.ensureReleaseRetrying() }
             when {
                 !bootstrap.wanted -> bootstrap.run()
@@ -404,6 +410,8 @@ class Runtime(
     }
 
     private suspend fun withService(work: suspend () -> Unit) {
+        val began = LauncherDiagnostics.clock()
+        LauncherDiagnostics.event(Area.Linux, Signal.Start)
         setService(true)
         withContext(Dispatchers.IO) {
             if (!prepared) {
@@ -413,6 +421,7 @@ class Runtime(
         }
         work()
         if (bootstrap.isInstalled) onLinuxReady() else setService(false)
+        LauncherDiagnostics.event(Area.Linux, if (linux) Signal.Ready else Signal.Stop, since = began)
     }
 
     fun stopLinux() {
@@ -429,6 +438,7 @@ class Runtime(
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
                 withContext(Dispatchers.IO) { proot.stop() }
+                LauncherDiagnostics.event(Area.Linux, Signal.Stop)
                 setService(false)
             }
     }
@@ -757,6 +767,7 @@ class Runtime(
             openSettings(SettingsPage.Linux)
             return
         }
+        LauncherDiagnostics.event(Area.Terminal, Signal.Launch, if (builtIn) 1 else 0)
         if (builtIn) {
             val runs = agent ?: AGENTS.firstOrNull { it.name == name }
             val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
@@ -790,6 +801,7 @@ class Runtime(
     }
 
     fun launch(app: LinuxApp) {
+        LauncherDiagnostics.event(Area.LinuxApps, Signal.Launch)
         if (app.exec == FILES_COMMAND) return openFiles()
         if (app.exec == EDIT_COMMAND) return edit()
         if (app.exec == VOICE_COMMAND) return openVoice()

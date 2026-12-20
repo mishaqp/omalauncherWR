@@ -6,6 +6,9 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.StrictMode
 import dev.omalauncher.backup.Backup
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
@@ -19,6 +22,7 @@ class App : Application() {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build())
         }
         MeshKernels.kernel = NativeMeshKernel
+        LauncherDiagnostics.install(this)
     }
 
     override fun attachBaseContext(base: Context) {
@@ -29,7 +33,13 @@ class App : Application() {
 
     override fun getResources(): Resources = AppLanguage.resources(baseContext, super.getResources())
 
+    override fun onTrimMemory(level: Int) {
+        LauncherDiagnostics.event(Area.Memory, Signal.Trim, level)
+        super.onTrimMemory(level)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
+        LauncherDiagnostics.event(Area.App, Signal.Configuration, newConfig.orientation)
         // Android has set the default Locale back to the phone's.
         AppLanguage.applyDefault()
         super.onConfigurationChanged(newConfig)

@@ -95,6 +95,9 @@ internal fun EtaSettingsScreen(
                         EtaSettingsToggle(stringResource(R.string.eta_tasks_unlimited), "eta_unlimited", enabled,
                             detail = stringResource(R.string.eta_control_unlimited_hint),
                             change = { EtaTasks.setUnlimited(context, it) })
+                        if (enabled) EtaSettingsToggle(stringResource(R.string.eta_retry_after_restart), "eta_retry_restart",
+                            EtaTasks.retryEpoch != null, detail = stringResource(R.string.eta_retry_after_restart_hint),
+                            change = { EtaTasks.setRetryAfterRestart(context, it) })
                         EtaSettingsLink(R.string.eta_tasks_limit, "eta_settings_parallel",
                             detail = if (EtaTasks.limit == 0) stringResource(R.string.eta_control_adaptive) else null,
                             value = EtaTasks.limit.takeIf { it > 0 }?.toString()) { parallel = true }

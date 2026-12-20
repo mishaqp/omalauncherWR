@@ -27,6 +27,8 @@ internal class EtaArchTools(
     private val packageLock: Mutex = Mutex(),
     private val workspace: () -> String? = { null },
 ) : EtaTools {
+    override val executionWorkspace get() = workspace()
+
     constructor(runtime: Runtime, workspace: () -> String? = { null }) :
         this(runtime.etaExecutor, runtime.pacman.lock, workspace)
 

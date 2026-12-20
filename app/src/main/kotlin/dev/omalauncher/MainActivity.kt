@@ -24,6 +24,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import dev.omalauncher.diagnostics.Area
+import dev.omalauncher.diagnostics.LauncherDiagnostics
+import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.widgets.render.BrowserPages
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.WidgetAsks
@@ -158,6 +161,7 @@ class MainActivity : ComponentActivity() {
             !state.etaPanelOpen && state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
         val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) LauncherDiagnostics.event(Area.Home, Signal.HomeIntent, if (away) 1 else 0)
         if (homePressed && nothingOpen) state.onHomeAgain()
         if (homePressed) {
             runtime.terminals.deactivate()
@@ -176,6 +180,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (LauncherDiagnostics.recording) LauncherDiagnostics.homeTouch(this, event.actionMasked, event.eventTime)
         runtime.androidApps.openAnimation.touched(window.decorView, event)
         return super.dispatchTouchEvent(event)
     }

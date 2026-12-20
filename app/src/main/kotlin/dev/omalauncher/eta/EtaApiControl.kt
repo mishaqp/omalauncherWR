@@ -8,6 +8,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,6 +28,8 @@ internal class EtaApiControl(
     val onPlan: (EtaTurnPlan) -> Unit = {},
     val onTokens: (Long) -> Unit = {},
     val continuity: EtaContinuity? = null,
+    private val onDeferred: suspend (Long?) -> Unit = {},
+    private val recipientCurrent: suspend () -> Boolean = { true },
 ) {
     var phase by mutableStateOf(EtaControlPhase.Active)
         private set
@@ -34,6 +39,7 @@ internal class EtaApiControl(
     private var joining = false
     private var parked = false
     private var backingOff = false
+    private val intervened = CompletableDeferred<Unit>()
     var pending by mutableStateOf<EtaLocalSteerRequest?>(null)
         private set
     var refresh = false
@@ -57,13 +63,26 @@ internal class EtaApiControl(
         onPark(wait)
     }
 
-    suspend fun retryAfter(delay: Long): Boolean {
+    suspend fun retryAfter(delay: Long, rejected: Boolean = false): Boolean {
         val policy = continuity ?: return false
         if (!policy.enabled()) return false
         backingOff = true
         updateSlot()
         try {
-            if (!policy.waitForRetry(delay)) return false
+            val ready = if (!rejected || intervened.isCompleted) policy.waitForRetry(delay) else coroutineScope {
+                val wait = async { policy.waitForRetry(delay) }
+                try {
+                    onDeferred(delay)
+                    select {
+                        wait.onJoin { }
+                        intervened.onAwait { }
+                    }
+                } finally {
+                    withContext(NonCancellable) { onDeferred(null) }
+                }
+                wait.await()
+            }
+            if (!ready) return false
         } finally {
             backingOff = false
             updateSlot()
@@ -74,6 +93,7 @@ internal class EtaApiControl(
 
     fun steer(request: EtaLocalSteerRequest): Boolean {
         if (phase == EtaControlPhase.Finished || pending != null || request.text.isBlank() || !request.text.etaPromptFits()) return false
+        intervened.complete(Unit)
         pending = request
         provider?.cancel()
         return true
@@ -81,6 +101,7 @@ internal class EtaApiControl(
 
     fun pause(manual: Boolean = false): Boolean {
         if (phase != EtaControlPhase.Active || manual && !manualAvailable) return false
+        intervened.complete(Unit)
         gate = CompletableDeferred()
         change(when {
             manual && inTool -> EtaControlPhase.TakingOver
@@ -120,7 +141,12 @@ internal class EtaApiControl(
         }
     }
 
+    private suspend fun verifyRecipient() {
+        if (!recipientCurrent()) throw CancellationException("Recipient changed")
+    }
+
     suspend fun <T> tool(block: suspend () -> T): T {
+        verifyRecipient()
         inTool = true
         try {
             return block()
@@ -134,6 +160,7 @@ internal class EtaApiControl(
     suspend fun <T : Any> request(block: suspend () -> T): T? = coroutineScope {
         awaitActive()
         if (redirected) return@coroutineScope null
+        verifyRecipient()
         val request = async(start = CoroutineStart.LAZY) { block() }
         provider = request
         try {
@@ -153,7 +180,11 @@ internal class EtaApiControl(
         if (pending === request) pending = null
     }
 
-    fun finish() {
+    var uncertainOutcome = false
+        private set
+
+    fun finish(uncertain: Boolean = false) {
+        if (uncertain) uncertainOutcome = true
         provider?.cancel()
         gate?.cancel()
         gate = null

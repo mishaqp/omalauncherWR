@@ -11,4 +11,11 @@
     <string name="eta_diagnostics_read_failed">Diagnostik tidak dapat dibaca.</string>
     <string name="eta_diagnostics_write_failed">Log diagnostik tidak dapat diperbarui.</string>
     <string name="eta_diagnostics_share_failed">ZIP diagnostik tidak dapat dibagikan.</string>
+    <string name="oml_debug_title">Diagnostik OML</string>
+    <string name="oml_debug_files">Peristiwa peluncur dan status sistem</string>
+    <string name="oml_debug_persist">Simpan log OML saat dimulai ulang</string>
+    <string name="oml_debug_policy">Hingga 512 peristiwa per sesi. Perekaman menambahkan waktu bingkai. Mematikannya menghapus log OML tersimpan. Tanpa isi layar, masukan atau nama aplikasi.</string>
+    <string name="oml_debug_past">Sertakan sesi sebelumnya dan alasan penghentian Android</string>
+    <string name="oml_debug_clear">Hapus log OML</string>
+    <string name="oml_debug_task">Sertakan diagnostik Eta</string>
 </resources>

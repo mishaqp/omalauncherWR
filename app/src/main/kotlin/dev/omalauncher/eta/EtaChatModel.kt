@@ -96,6 +96,7 @@ internal class EtaChatModel(
     private val recoveryJournal by lazy { EtaRecoveryJournal(store.privateFiles("turn-evidence-v1", perTarget = true)) }
     private val restart by lazy { EtaRestart(store.privateFiles("codex-restart-v1", perTarget = true)) }
     private var restartRequest by mutableStateOf<EtaRestartRequest?>(null)
+    private var deferredRetry by mutableStateOf<EtaDeferredRetry?>(null)
     val screenGallery by lazy { EtaScreenGallery(store.privateFiles("screen-gallery-v1", perTarget = true), sessionId) }
     private val undoStore = lazy {
         EtaFileUndo(store.privateFiles("widget-undo-v1", perTarget = true), runtime.widgets.dir,
@@ -207,7 +208,8 @@ internal class EtaChatModel(
     var lastStep by mutableStateOf<EtaSavedStep?>(null)
         private set
 
-    val config: EtaConfig? get() = EtaChatSessions.savedProfiles?.boundConversation(boundProfileKey, activeConversationId != null)
+    val config: EtaConfig? get() =
+        EtaChatSessions.savedProfiles?.boundConversation(boundProfileKey, activeConversationId != null, consoleAgent)
     val profileMissing get() = consoleAgent == null && (activeConversationId != null || boundProfileKey != null) && config == null
     val needsRecipientConfirmation get() = profileMissing && boundProfileKey.etaRecipient() == null
     private val hasRecipientData get() = activeConversationId != null || draft.isNotBlank() || attachments.isNotEmpty() ||
@@ -915,7 +917,10 @@ internal class EtaChatModel(
                 }
                 if (error == null) {
                     if (id != null) withinStore { store.archive.setWorkspace(id, expected, path) }.getOrThrow()
-                    if (workspace != path) discardWarmConsole()
+                    if (workspace != path) {
+                        deferredRetry = null
+                        discardWarmConsole()
+                    }
                     workspace = path
                     resetConsoleOptions()
                 }
@@ -1037,6 +1042,7 @@ internal class EtaChatModel(
         discardWarmConsole()
         expireAccess()
         accessSelection = EtaAccessSelection()
+        if (selected != null && !hasRecipientData) boundProfileKey = null
         localChat = selected?.let { EtaLocalChat(agent = it, settings = settings) }
         codexContext = EtaCodexContext()
         notice = null
@@ -1442,6 +1448,58 @@ internal class EtaChatModel(
             }
         }
         return true
+    }
+
+    private fun retryDesk(): String? {
+        val engine = runtime.widgets
+        if (!engine.loaded || engine.activePage !in engine.pages) return null
+        if (!engine.allLoaded) return null
+        return etaRetryTargets(engine.layout.screen.key, engine.activePage, engine.pages, engine.layout.pageIds(),
+            engine::itemsOn) { engine.layout.cell(it) }
+    }
+
+    val offeredRetry: EtaDeferredRetry? get() = deferredRetry?.takeIf { retry ->
+        hasInterruptedRun && canChooseOptions && accessSelection.allowsSending && retry.epoch == EtaTasks.retryEpoch &&
+            consoleAgent == null && focusedEntry().target == null && archivedProfileKey != null &&
+            archivedProfileKey == config?.conversationKey && draft.isEmpty() && quote == null &&
+            attachments.isEmpty() && referenceImages.isEmpty() && queuedMessage == null && !apiRootEnabled &&
+            retry.desk != null && retry.desk == retryDesk() &&
+            (networkStatus == EtaNetworkStatus.Available || config?.provider == EtaProviderId.CUSTOM)
+    }
+
+    fun dismissRetry(expected: EtaDeferredRetry) {
+        if (expected != deferredRetry) return
+        deferredRetry = null
+        val version = revision
+        viewModelScope.launch {
+            if (withinStore { store.archive.takeRetry(sessionId, version, expected) }.isFailure && revision == version) {
+                notice = R.string.eta_chat_storage_error
+            }
+        }
+    }
+
+    suspend fun claimRetry(expected: EtaDeferredRetry, inForeground: () -> Boolean) {
+        if (expected != offeredRetry || !visible || !inForeground()) return
+        val version = revision
+        val read = try {
+            withinStore {
+                val snapshot = store.archive.history(sessionId)
+                store.archive.takeRetry(sessionId, version, expected)
+                snapshot
+            }
+        } catch (cancelled: CancellationException) {
+            if (deferredRetry == expected) deferredRetry = null
+            throw cancelled
+        }
+        val history = read.getOrNull()
+        val request = if (history != null && version == revision && history.revision == version &&
+            history.workspace == workspace && expected == offeredRetry && visible && inForeground() &&
+            attachmentContext.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == false) {
+            history.retryRequest(expected, EtaTasks.retryEpoch, config?.conversationKey, System.currentTimeMillis())
+        } else null
+        deferredRetry = null
+        if (read.isFailure) notice = R.string.eta_chat_storage_error
+        else if (request != null) send(resumeSaved = false, retry = expected to request)
     }
 
     fun resumeInterrupted() {
@@ -2040,27 +2098,40 @@ internal class EtaChatModel(
     }
 
     private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null, queued: EtaQueuedMessage? = null,
-        reconnect: Boolean = false, reveal: Boolean = queued == null) {
+        reconnect: Boolean = false, reveal: Boolean = queued == null, retry: Pair<EtaDeferredRetry, EtaMessage>? = null) {
+        val deferredRequest = retry?.second
         val originalLocal = localChat
         val current = config
         if (originalLocal == null && current == null) return
         val visualOnly = visualImage != null
-        if (!visualOnly && !accessSelection.allowsSending) return
+        if (deferredRequest != null && (originalLocal != null || !hasInterruptedRun || apiRootEnabled ||
+                deferredRequest != transcript.lastOrNull() || deferredRequest.providerProfileKey != current?.conversationKey)) return
+        if (!visualOnly && !accessSelection.allowsSending) {
+            EtaDiagnostics.refused(attachmentContext, originalLocal?.agent, grant, EtaDiagnosticsIssue.AccessUnsupported)
+            return
+        }
         val runGrant = if (visualOnly || originalLocal == null) EtaAccessGrant() else grant
         val mode = runGrant.mode
         val readOnly = mode == EtaAccessMode.ReadOnly
         val ephemeral = visualOnly || readOnly
-        val consumeComposer = !resumeSaved && !visualOnly && queued == null
+        val consumeComposer = !resumeSaved && !visualOnly && queued == null && deferredRequest == null
         val originalDraft = queued?.asDraft() ?: EtaDraft(text = draft, attachments = attachments, referenceOverride = referenceOverride, quote = quote)
         val prompt = when {
+            deferredRequest != null -> deferredRequest.text
             visualOnly -> attachmentContext.getString(R.string.eta_chat_analyze_frame)
             resumeSaved -> attachmentContext.getString(R.string.eta_console_continue_prompt)
             else -> originalDraft.text.trim()
         }
         if (!canChooseOptions || (prompt.isEmpty() && originalDraft.attachments.isEmpty()) ||
             (queued != null && (queuedMessage != queued || !canSendQueuedMessage))) return
-        if (!runGrant.validScope || readOnly && hasInterruptedRun ||
-            originalLocal != null && !mode.supportedBy(originalLocal.agent, androidAccessSupported)) {
+        val invalid = when {
+            !runGrant.validScope -> EtaDiagnosticsIssue.ScopeInvalid
+            readOnly && hasInterruptedRun -> EtaDiagnosticsIssue.ReadOnlyInterrupted
+            originalLocal != null && !mode.supportedBy(originalLocal.agent, androidAccessSupported) -> EtaDiagnosticsIssue.AccessUnsupported
+            else -> null
+        }
+        if (invalid != null) {
+            EtaDiagnostics.refused(attachmentContext, originalLocal?.agent, runGrant, invalid)
             notice = R.string.eta_access_blocked
             recordAccess(EtaAccessEvent.Denied)
             return
@@ -2070,7 +2141,7 @@ internal class EtaChatModel(
         val wirePrompt = sentQuote?.promptWith(prompt) ?: prompt
         val submittedAt = SystemClock.elapsedRealtime()
         val previousReference = referenceImages
-        val resuming = queued == null && !ephemeral && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
+        val resuming = deferredRequest == null && queued == null && !ephemeral && hasInterruptedRun && (resumeSaved || etaReferenceContinuation(prompt))
         val files = when {
             queued != null -> EtaOutgoingFiles(queued.attachments, false)
             visualImage != null -> etaOutgoingFiles(originalDraft.attachments, previousReference, false, review = visualImage)
@@ -2112,15 +2183,16 @@ internal class EtaChatModel(
         val oldStep = lastStep
         val id = sessionId
         val prior = transcript
-        val contextWindow = etaContextWindow(prior)
+        val requestHistory = if (deferredRequest == null) prior else prior.dropLast(1)
+        val contextWindow = etaContextWindow(requestHistory)
         val priorRequestId = etaLastRequestKey(contextWindow.rows).takeIf { resuming }
-        val recoveryId = queued?.id ?: priorRequestId ?: UUID.randomUUID().toString()
+        val recoveryId = deferredRequest?.requestId ?: queued?.id ?: priorRequestId ?: UUID.randomUUID().toString()
         val artifactTurnId = UUID.randomUUID().toString()
         val attemptId = artifactTurnId.substringBefore('-')
         val sentImages = outgoing.filterIsInstance<EtaAttachment.Image>()
         val imageSetId = if (sentImages.isEmpty()) null else UUID.randomUUID().toString()
         val confirmedHomeContinuation = etaConfirmHomeContinuation(contextWindow.rows, prompt, sentImages.isNotEmpty())
-        val withPrompt = prior + EtaMessage("user", prompt, attachmentNames = outgoing.map(EtaAttachment::name),
+        val withPrompt = requestHistory + EtaMessage("user", prompt, attachmentNames = outgoing.map(EtaAttachment::name),
             providerOrigin = current?.provider.takeIf { originalLocal == null },
             providerProfileKey = current?.conversationKey.takeIf { originalLocal == null },
             imageAttachmentNames = sentImages.map(EtaAttachment.Image::name), recoveryContinuation = resuming,
@@ -2148,9 +2220,13 @@ internal class EtaChatModel(
             codex = EtaCodexProgress().takeIf { localCodex })
         val personalOwner = etaPersonalOwner(this)
         val personalDesk = etaPersonalDesktop(runtime)
+        if (retry == null) deferredRetry?.let(::dismissRetry)
         val diagnostic = EtaDiagnostics.start(attachmentContext, originalLocal?.agent, current?.provider, initialTelemetry)
         var stopCause: EtaRunStopCause? = null
-        val lease = EtaRunService.start(attachmentContext, entry, id) { cause ->
+        var proof: EtaCompletionProof? = null
+        val retryEpoch = EtaTasks.retryEpoch
+        val originalDesk = retryEpoch?.let { retryDesk() }
+        val lease = EtaRunService.start(attachmentContext, entry, id, proof = { proof }) { cause ->
             stopCause = cause
             runJob?.cancel()
         }
@@ -2277,7 +2353,7 @@ internal class EtaChatModel(
                 networkPause: Boolean = previousNetworkPause(),
             ) {
                 withContext(NonCancellable) {
-                    val profile = acceptedConfig?.conversationKey.takeIf { originalLocal == null }
+                    val profile = if (originalLocal == null) acceptedConfig?.conversationKey else boundProfileKey?.takeIf { it.etaRecipient() != null }
                     val durable = if (apiControl != null) etaPlanCheckpoint(rows, requestIndex, turnPlan, pendingSteer) else rows
                     val committed = archiveOperation {
                         store.archive.save(id, revision, durable, inFlight = true, initialWorkspace = folder, references = images,
@@ -2293,6 +2369,7 @@ internal class EtaChatModel(
                             withinStore { artifactLibrary.collectSentTexts(id, sourceScope, artifactTurnId, outgoing) }
                         }
                         restartRequest = null
+                        deferredRetry = null
                         if (!resuming) lastStep = null
                         if (profile != null) {
                             boundProfileKey = profile
@@ -2369,11 +2446,32 @@ internal class EtaChatModel(
                     archiveOperation { recoveryJournal.save(id, next) }
                 }
             }
+            suspend fun finishVerified(): EtaRunOutcome {
+                val uncertain = apiControl?.uncertainOutcome == true || originalLocal != null && evidence.any { it.blocksLocalReplay() }
+                val written = evidence.any { it.status == EtaToolStatus.Done && it.files.isNotEmpty() }
+                if (!written && !uncertain) return EtaRunOutcome.Completed
+                val result = if (!written) EtaCompletionProof(uncertain = true) else withinStore {
+                    etaCompletionProof(evidence, project, recoveryStorage, runtime.widgets.dir, uncertain)
+                }.getOrElse { EtaCompletionProof(uncertain = true) }
+                proof = result.takeIf { it.hasChecks }
+                if (result.needsReview) {
+                    notice = R.string.eta_recovery_uncertain
+                    diagnosticIssue = EtaDiagnosticsIssue.OutputUnconfirmed
+                }
+                return result.outcome
+            }
             suspend fun recordStep(label: String, completed: Boolean) {
                 val next = EtaSavedStep(label, completed).bounded() ?: return
                 if (lastStep == next) return
                 archiveOperation { store.archive.setRunStep(id, revision, next) }
                 lastStep = next
+            }
+            fun retryAllowed(): Boolean {
+                val token = retry?.first ?: return true
+                return token.permitsDispatch(EtaTasks.retryEpoch, retryDesk(), visible && EtaTasks.current === this@EtaChatModel,
+                    activeApiRoot != null || apiRootEnabled,
+                    attachmentContext.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != false,
+                    System.currentTimeMillis())
             }
             etaRunAttempt(work = work@{
                 if ((submission != null || taskQueued) && !persistComposer(refresh = false)) {
@@ -2396,12 +2494,25 @@ internal class EtaChatModel(
                 }
                 taskQueued = false
                 lease.setQueued(false)
-                if (etaPersonalOwner(this@EtaChatModel) != personalOwner || !ephemeral && grant != runGrant || revokeOnFinish) {
-                    notice = R.string.eta_access_blocked
+                val blockedBy = when {
+                    revokeOnFinish -> EtaDiagnosticsIssue.AccessRevoked
+                    etaPersonalOwner(this@EtaChatModel) != personalOwner -> EtaDiagnosticsIssue.SessionChanged
+                    !ephemeral && grant != runGrant -> EtaDiagnosticsIssue.AccessChanged
+                    !retryAllowed() -> EtaDiagnosticsIssue.RetryCancelled
+                    else -> null
+                }
+                if (blockedBy != null) {
+                    diagnosticIssue = blockedBy
+                    notice = when (blockedBy) {
+                        EtaDiagnosticsIssue.AccessRevoked -> R.string.eta_access_revoked
+                        EtaDiagnosticsIssue.RetryCancelled -> R.string.eta_run_interrupted
+                        else -> R.string.eta_access_session_changed
+                    }
                     outcome = EtaRunOutcome.Paused
                     return@work
                 }
                 if (originalLocal != null && !EtaPrivacy.filesAllowed(attachmentContext, this@EtaChatModel, outgoing)) {
+                    diagnosticIssue = EtaDiagnosticsIssue.PrivacyBlocked
                     notice = R.string.eta_privacy_unavailable
                     outcome = EtaRunOutcome.Paused
                     return@work
@@ -2550,7 +2661,8 @@ internal class EtaChatModel(
                                     val sent = pendingSteer?.takeIf { it.receiptId == event.receiptId }
                                     if (sent != null) {
                                         if (event.accepted == true) {
-                                            val row = EtaMessage("user", sent.text, liveClarification = true, quote = sent.quote)
+                                            val row = EtaMessage("user", sent.text, liveClarification = true, quote = sent.quote,
+                                                planRevision = sent.revisedPlan != null)
                                             try {
                                                 appendDialogue(listOf(row))
                                             } catch (failure: Exception) {
@@ -2709,7 +2821,7 @@ internal class EtaChatModel(
                     streamed = ""
                     stopActiveTools(EtaToolStatus.Stopped)
                     telemetry = telemetry?.copy(phase = EtaPhase.Finished)
-                    outcome = EtaRunOutcome.Completed
+                    outcome = finishVerified()
                     return@work
                 }
                 checkNotNull(current)
@@ -2755,6 +2867,27 @@ internal class EtaChatModel(
                     etaResumeHistory(prior, current, ::redact)
                 }
                 if (!visualOnly) {
+                    var deferred: EtaDeferredRetry? = null
+                    suspend fun onDeferred(wait: Long?) {
+                        if (wait == null) {
+                            deferred?.let { token ->
+                                archiveOperation { store.archive.takeRetry(id, revision, token) }
+                                deferred = null
+                            }
+                            return
+                        }
+                        if (retryEpoch == null || originalDesk == null || retryEpoch != EtaTasks.retryEpoch || wait !in 1L..86_400_000L ||
+                            deferredRequest != null || resuming || queued != null || route.target != null || activeApiRoot != null || ephemeral ||
+                            originalDraft.attachments.isNotEmpty() || sentQuote != null || referenceImages.isNotEmpty() ||
+                            evidence.isNotEmpty() || lastStep != null || turnPlan != null || pendingSteer != null ||
+                            persisted.lastOrNull()?.requestId != recoveryId || persisted.lastOrNull()?.role != "user") return
+                        val now = System.currentTimeMillis()
+                        val token = EtaDeferredRetry(retryEpoch, recoveryId, now, now + wait, originalDesk)
+                        withContext(NonCancellable) {
+                            archiveOperation { store.archive.setRetry(id, revision, token) }
+                            deferred = token
+                        }
+                    }
                     val manual = runTools.canHandOver
                     var takingOver = false
                     fun updateControl(phase: EtaControlPhase) {
@@ -2770,6 +2903,15 @@ internal class EtaChatModel(
                     }
                     apiControl = EtaApiControl(
                         continuity = EtaTasks.continuity(connectivity.takeUnless { requestConfig.provider == EtaProviderId.CUSTOM }),
+                        onDeferred = ::onDeferred,
+                        recipientCurrent = {
+                            withContext(Dispatchers.Main.immediate) {
+                                val valid = config?.conversationKey == current.conversationKey && !revokeOnFinish &&
+                                    etaPersonalOwner(this@EtaChatModel) == personalOwner
+                                if (!valid) diagnosticIssue = EtaDiagnosticsIssue.SessionChanged
+                                valid
+                            }
+                        },
                         onState = ::updateControl,
                         onPark = { paused ->
                             EtaTasks.park(task, paused)
@@ -2795,6 +2937,12 @@ internal class EtaChatModel(
                         },
                     )
                     updateControl(EtaControlPhase.Active)
+                }
+                if (!retryAllowed()) {
+                    notice = R.string.eta_run_interrupted
+                    diagnosticIssue = EtaDiagnosticsIssue.RetryCancelled
+                    outcome = EtaRunOutcome.Paused
+                    return@work
                 }
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
@@ -2870,8 +3018,13 @@ internal class EtaChatModel(
                     showTranscript(persisted)
                     clearPreview()
                 }
-                outcome = EtaRunOutcome.Completed
-            }, cancelled = {
+                outcome = finishVerified()
+            }, cancelled = cancelled@{
+                if (diagnosticIssue == EtaDiagnosticsIssue.SessionChanged && stopCause == null) {
+                    outcome = EtaRunOutcome.Paused
+                    notice = R.string.eta_access_session_changed
+                    return@cancelled
+                }
                 diagnosticIssue = when (stopCause) {
                     EtaRunStopCause.PromotionFailed -> EtaDiagnosticsIssue.ServiceStart
                     EtaRunStopCause.ServiceEnded -> EtaDiagnosticsIssue.ServiceEnded
@@ -2969,7 +3122,7 @@ internal class EtaChatModel(
                 }
                 if (persisted === prior) restoreIfUnstarted()
                 if (runRevision != null && !conflict) {
-                    val partial = streamed.takeIf { outcome != EtaRunOutcome.Completed && it.isNotBlank() }
+                    val partial = streamed.takeIf { outcome != EtaRunOutcome.Completed && turnResponse == null && it.isNotBlank() }
                     if (turnResponse == null) turnResponse = partial
                     val journal = cards.takeIf { it.isNotEmpty() }?.let { EtaMessage("activity", "", journal = it) }
                     val rowsWithReply = persisted + listOfNotNull(partial?.let {
@@ -3043,7 +3196,8 @@ internal class EtaChatModel(
                         val report = turnResponse.orEmpty().takeIf { outcome == EtaRunOutcome.Completed }.orEmpty()
                         artifactLibrary.collectCompleted(id, title, runRevision, artifactWorkspace, report, sentImages,
                             runtime.proot.guestFs.takeIf { runtime.linuxRunning && !ephemeral }, outputPaths, scope = sourceScope,
-                            requestId = artifactTurnId, verifiedWidgets = widgets)
+                            requestId = artifactTurnId, verifiedWidgets = widgets,
+                            expectedDigests = outputs.mapNotNull { (path, file) -> file.expectedSha256?.let { path to it } }.toMap())
                     }
                 }
                 if (mode != EtaAccessMode.Default) {
@@ -3069,7 +3223,7 @@ internal class EtaChatModel(
                 directory.updateStatus(id, EtaHistoryStatus.Ready.takeIf { outcome == EtaRunOutcome.Completed && !visible })
                 publishDraft()
                 if (writerLock) EtaWorkspaceWrites.mutex.unlock(task)
-                EtaTasks.finish(task, outcome, endedAt - submittedAt)
+                EtaTasks.finish(task, outcome, endedAt - submittedAt, proof)
                 lease.finish(outcome)
                 persistComposer(refresh = false)
                 refreshDirectory()
@@ -3150,6 +3304,7 @@ internal class EtaChatModel(
         codexLimitFiles = null
         codexLimitSteps = emptyList()
         hasInterruptedRun = snapshot.inFlight
+        deferredRetry = snapshot.retry?.takeIf { it.validAt(System.currentTimeMillis()) }
         codexNetworkInterrupted = snapshot.codexNetworkInterrupted
         lastStep = snapshot.lastStep
         referenceImages = if (activeConversationId == null) emptyList() else reference

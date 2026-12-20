@@ -26,4 +26,5 @@
     <string name="eta_control_browser">開啟瀏覽器</string>
     <string name="eta_control_no_browser">沒有可用的瀏覽器</string>
     <string name="eta_control_models">模型</string>
+    <string name="eta_control_revised">計畫已更新</string>
 </resources>

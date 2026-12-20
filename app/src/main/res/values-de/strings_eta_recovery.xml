@@ -4,4 +4,11 @@
     <string name="eta_recovery_present">Datei vorhanden · Inhalt ungeprüft</string>
     <string name="eta_recovery_copy_path">Pfad kopieren</string>
     <string name="eta_recovery_recheck">Dateien erneut prüfen</string>
+    <string name="eta_access_session_changed">Konto oder Berechtigungen wurden während des Wartens geändert. Prüfe den Chat, bevor du erneut sendest.</string>
+    <string name="eta_files_verified">Geprüfte Dateien · %1$d</string>
+    <string name="eta_files_changed">Zu prüfende Dateien · %1$d</string>
+    <string name="eta_files_unverified">Ungeprüfte Dateien · %1$d</string>
+    <string name="eta_retry_after_restart">Nach Neustart fortsetzen</string>
+    <string name="eta_retry_after_restart_hint">Beim Öffnen des Chats vor Arbeitsbeginn abgelehnte Textanfragen erneut senden. Ohne Root oder Anhänge. Es können Kosten entstehen.</string>
+    <string name="eta_retry_in">Neuer Versuch in %1$d s</string>
 </resources>
