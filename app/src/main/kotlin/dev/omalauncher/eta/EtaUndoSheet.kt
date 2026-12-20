@@ -51,7 +51,14 @@ private fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContext
     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
 
 @Composable
-internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) = key(model, model.sessionId, etaPersonalOwner(model), model.projectWorkspace) {
+internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+    key(model, model.sessionId, etaPersonalOwner(model), model.projectWorkspace) {
+        EtaUndoContent(model, onClose, onBack)
+    }
+}
+
+@Composable
+private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<EtaFileUndoEntry>?>(null) }
     var file by remember { mutableStateOf<String?>(null) }
@@ -118,7 +125,7 @@ internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -
     val source = choice?.selectedSource
     if (preview && choice != null && !choice.projectFile && source != null && !model.running) {
         EtaProjectPreview(choice.name, onClose, { preview = false }) { source }
-        return@key
+        return
     }
     val diff by produceState<List<EtaChangeRow>?>(null, changes, choice?.token) {
         value = null
