@@ -1921,7 +1921,7 @@ internal class EtaChatModel(
             attachments = item.attachments
             quote = item.quote
             referenceOverride = false
-            queuedMessages = queuedMessages - item
+            queuedMessages = queuedMessages.withoutFollowup(item, transcript)
         }
     }
 
@@ -1950,7 +1950,7 @@ internal class EtaChatModel(
 
     fun removeFollowUp(item: EtaQueuedMessage) {
         if (!canRemoveQueuedMessage || item !in queuedMessages) return
-        changeQueue { queuedMessages = queuedMessages - item }
+        changeQueue { queuedMessages = queuedMessages.withoutFollowup(item, transcript) }
     }
 
     fun sendQueuedMessage(item: EtaQueuedMessage) {
@@ -2202,7 +2202,7 @@ internal class EtaChatModel(
         if (connection == EtaNetworkStatus.Offline) {
             when {
                 resuming || mode != EtaAccessMode.Default -> notice = R.string.eta_codex_wait_to_continue
-                queued?.delivery == EtaQueueDelivery.AfterRun -> changeQueue {
+                queued?.delivery == EtaQueueDelivery.AfterRun || queued?.delivery == EtaQueueDelivery.Manual -> changeQueue {
                     notice = null
                     queuedMessages = listOf(queued.copy(delivery = EtaQueueDelivery.OnReconnect)) + queuedMessages.drop(1)
                 }

@@ -25,7 +25,7 @@ internal data class EtaDraft(
 }
 
 internal enum class EtaQueueDelivery(val wire: String) {
-    AfterRun("after_run"), OnReconnect("on_reconnect"), VerifyDelivery("verify_delivery"),
+    AfterRun("after_run"), OnReconnect("on_reconnect"), Manual("manual"), VerifyDelivery("verify_delivery"),
 }
 
 internal data class EtaQueuedMessage(
@@ -38,7 +38,7 @@ internal data class EtaQueuedMessage(
     }
 
     fun stillPending(history: List<EtaMessage>): Boolean = delivery != EtaQueueDelivery.VerifyDelivery &&
-        (delivery == EtaQueueDelivery.OnReconnect || history.any { it.role == "user" }) &&
+        (delivery == EtaQueueDelivery.OnReconnect || delivery == EtaQueueDelivery.Manual || history.any { it.role == "user" }) &&
         history.none { it.role == "user" && it.requestId == id }
 
     fun shouldFollowRun(queueIdAtStart: String?, outcome: EtaRunOutcome, visible: Boolean): Boolean =
@@ -54,13 +54,24 @@ internal fun EtaQueuedMessage.followsQueuedTurn(
     headAtStart: String?, sentId: String?, outcome: EtaRunOutcome, visible: Boolean,
 ): Boolean = headAtStart == sentId && shouldFollowRun(headAtStart, outcome, visible)
 
+internal fun List<EtaQueuedMessage>.withoutFollowup(
+    item: EtaQueuedMessage, history: List<EtaMessage>,
+): List<EtaQueuedMessage> {
+    val remaining = this - item
+    if (item != firstOrNull() || remaining.isEmpty() || history.any { it.role == "user" } ||
+        item.delivery != EtaQueueDelivery.OnReconnect && item.delivery != EtaQueueDelivery.Manual) return remaining
+    return listOf(remaining.first().copy(delivery = EtaQueueDelivery.Manual)) + remaining.drop(1)
+}
+
 internal fun List<EtaQueuedMessage>.moveFollowup(
     item: EtaQueuedMessage, delta: Int, dispatching: String?, history: List<EtaMessage>,
 ): List<EtaQueuedMessage> {
     val from = indexOf(item)
     val to = from + delta
     if (delta != -1 && delta != 1 || from !in indices || to !in indices) return this
-    fun EtaQueuedMessage.movable() = id != dispatching && delivery == EtaQueueDelivery.AfterRun && stillPending(history)
+    val offlineTail = from > 0 && to > 0 && history.none { it.role == "user" } &&
+        (first().delivery == EtaQueueDelivery.OnReconnect || first().delivery == EtaQueueDelivery.Manual)
+    fun EtaQueuedMessage.movable() = id != dispatching && delivery == EtaQueueDelivery.AfterRun && (offlineTail || stillPending(history))
     if (!item.movable() || !this[to].movable()) return this
     return toMutableList().apply { add(to, removeAt(from)) }
 }
@@ -210,7 +221,7 @@ private fun encodeEtaDraft(value: EtaDraft): ByteArray {
     validateEtaDraft(value)
     val version = when {
         value.queued == null -> DRAFT_VERSION
-        value.following.isEmpty() -> SINGLE_QUEUE_VERSION
+        value.following.isEmpty() && value.queued.delivery != EtaQueueDelivery.Manual -> SINGLE_QUEUE_VERSION
         else -> DRAFT_METADATA_VERSION
     }
     val metadata = Versioned.write(version,

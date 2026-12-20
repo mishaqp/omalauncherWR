@@ -47,6 +47,43 @@ class EtaFollowupsTest {
         assertEquals(good, storage().load(session))
     }
 
+    @Test fun cancellingAnOfflineFirstRequestDoesNotSendOrStrandItsFollowups() {
+        val head = first.copy(delivery = EtaQueueDelivery.OnReconnect)
+        val waiting = listOf(head, second, last)
+        val reordered = waiting.moveFollowup(last, -1, null, emptyList())
+        assertEquals(listOf(head, last, second), reordered)
+        val removed = reordered.withoutFollowup(head, emptyList())
+        storage().save(session, EtaDraft(queued = removed.first(), following = removed.drop(1)))
+        val reopened = requireNotNull(storage().load(session)).messageQueue
+        val next = reopened.first()
+        assertEquals(last.id, next.id)
+        assertTrue(next.stillPending(emptyList()))
+        assertFalse(next.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = true))
+        assertFalse(next.followsQueuedTurn(null, null, EtaRunOutcome.Completed, visible = true))
+        assertEquals(second, reopened.last())
+    }
+
+    @Test fun aLargeQueuePreservesJpegsAndNeverTruncatesOnOverflow() {
+        val jpeg = ByteArray(340 * 1024).apply {
+            this[0] = 0xff.toByte()
+            this[1] = 0xd8.toByte()
+            this[lastIndex - 1] = 0xff.toByte()
+            this[lastIndex] = 0xd9.toByte()
+        }
+        val head = first.copy(delivery = EtaQueueDelivery.VerifyDelivery)
+        val images = List(7) { EtaQueuedMessage(id(), "", listOf(EtaAttachment.Image("photo.jpg", jpeg))) }
+        val before = EtaDraft(queued = head, following = images.take(5))
+        storage().save(session, before)
+        assertThrows(EtaHistoryFull::class.java) { storage().save(session, before.copy(following = images)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            storage().save(session, before.copy(following = List(ETA_FOLLOWUP_LIMIT) { second.copy(id = id()) }))
+        }
+        val restored = requireNotNull(storage().load(session)).messageQueue
+        assertEquals(before.messageQueue.map { it.id }, restored.map { it.id })
+        assertFalse(restored.first().stillPending(history))
+        for (item in restored.drop(1)) assertArrayEquals(jpeg, (item.attachments.single() as EtaAttachment.Image).jpeg)
+    }
+
     @Test fun cannotLeapfrogAnActiveUnconfirmedOrDisconnectedDelivery() {
         for (delivery in EtaQueueDelivery.entries) {
             val head = first.copy(delivery = delivery)
