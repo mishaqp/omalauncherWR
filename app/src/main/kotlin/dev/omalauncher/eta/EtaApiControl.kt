@@ -30,6 +30,7 @@ internal class EtaApiControl(
     val onBreakdown: (EtaTokenBreakdown) -> Unit = {},
     val continuity: EtaContinuity? = null,
     private val onDeferred: suspend (Long?) -> Unit = {},
+    private val projectInputsChanged: suspend () -> Boolean = { false },
     private val recipientCurrent: suspend () -> Boolean = { true },
 ) {
     var phase by mutableStateOf(EtaControlPhase.Active)
@@ -48,7 +49,9 @@ internal class EtaApiControl(
         private set
     val canResume get() = phase == EtaControlPhase.Paused || phase == EtaControlPhase.Manual
     val blocked get() = phase != EtaControlPhase.Active || redirected
-    val redirected get() = pending != null || refresh
+    private var verifyInputs = false
+    private var staleInputs = false
+    val redirected get() = pending != null || refresh || staleInputs
 
     private fun change(next: EtaControlPhase) {
         if (phase == next) return
@@ -122,6 +125,7 @@ internal class EtaApiControl(
         if (!canResume) return false
         val release = gate ?: return false
         gate = null
+        verifyInputs = true
         change(EtaControlPhase.Active)
         release.complete(Unit)
         return true
@@ -139,7 +143,13 @@ internal class EtaApiControl(
                 awaitSlot()
                 joining = false
             }
-            if (gate == null) return
+            if (gate != null) continue
+            if (verifyInputs) {
+                verifyInputs = false
+                if (projectInputsChanged()) staleInputs = true
+                continue
+            }
+            return
         }
     }
 
@@ -175,6 +185,8 @@ internal class EtaApiControl(
             provider = null
         }
     }
+
+    fun takeStaleInputs(): Boolean = staleInputs.also { staleInputs = false }
 
     fun takeRefresh(): Boolean = refresh.also { refresh = false }
 

@@ -2999,6 +2999,12 @@ internal class EtaChatModel(
                             lease.setQueued(false)
                             if (etaPersonalOwner(this@EtaChatModel) != personalOwner || revokeOnFinish) throw CancellationException("Account changed")
                         },
+                        projectInputsChanged = {
+                            val snapshot = evidence
+                            snapshot.any { it.inputs.isNotEmpty() } && withinStore {
+                                etaChangedProjectInputs(snapshot, project, recoveryStorage).isNotEmpty()
+                            }.getOrDefault(true)
+                        },
                         onReturn = { runTools.refreshAfterHandoff()?.let(::redact) },
                         manualAvailable = manual,
                         onPlan = { plan ->

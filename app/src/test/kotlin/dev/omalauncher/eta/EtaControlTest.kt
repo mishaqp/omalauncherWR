@@ -16,7 +16,8 @@ import org.junit.Test
 
 class EtaControlTest {
     private val prompt = JSONObject().put("role", "user").put("content", "Edit only tmp.txt")
-    private val control = EtaApiControl()
+    private var changedInputs = false
+    private val control = EtaApiControl(projectInputsChanged = { changedInputs })
     private val final = JSONObject().put("finish_reason", "stop").put("content", "Finished")
     private var saved = emptyList<EtaMessage>()
     private val calls = mutableListOf<String>()
@@ -105,6 +106,29 @@ class EtaControlTest {
         }
         assertEquals(listOf("one", "two"), calls)
         assertEquals(2, input.size)
+    }
+
+    @Test fun changedInputsInvalidateUnstartedActionsWithoutRequestingAnAndroidFrame() = runBlocking {
+        val paused = CompletableDeferred<Unit>()
+        action = {
+            if (it == "read") {
+                assertTrue(control.pause())
+                paused.complete(Unit)
+            }
+        }
+        val run = async { runTurn { if (it == 1) orders("read", "write") else final } }
+        withTimeout(3_000) {
+            paused.await()
+            yield()
+            changedInputs = true
+            assertTrue(control.resume())
+            run.await()
+        }
+        assertEquals(listOf("read"), calls)
+        val next = input.last().toString()
+        assertTrue(next.contains("SUPERSEDED"))
+        assertTrue(next.contains("Project inputs"))
+        assertFalse(next.contains("android_screen_read"))
     }
 
     @Test fun manualControlInvalidatesRemainderEvenWhenTheScreenLooksUnchanged() = runBlocking {
