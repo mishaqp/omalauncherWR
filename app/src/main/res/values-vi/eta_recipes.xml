@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Phân tích sự cố</string>
+    <string name="eta_recipe_prompt">Phân tích sự cố của %1$s trong %2$s phút qua. Sự kiện đến từ WR chứ không phải ứng dụng đã chọn. Phân biệt sự thật và phỏng đoán. Không thay đổi gì.</string>
+    <string name="eta_recipe_parameters">Tham số</string>
+    <string name="eta_recipe_hint">Chèn trường hoặc nhập {{chủ đề}}. Tối đa sáu trường khác nhau.</string>
+    <string name="eta_recipe_app">Ứng dụng hoặc tên gói</string>
+    <string name="eta_recipe_events">Sự kiện WR</string>
+    <string name="eta_recipe_privacy">Chỉ phiên WR hiện tại. Các sự kiện không gắn với ứng dụng cụ thể. Chọn sự kiện cần thêm.</string>
+    <string name="eta_recipe_empty">Không kèm sự kiện</string>
+    <string name="eta_recipe_draft">Kiểm tra bản nháp rồi gửi thủ công.</string>
+</resources>

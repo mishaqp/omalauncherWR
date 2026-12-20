@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Analisar falha</string>
+    <string name="eta_recipe_prompt">Analise a falha de %1$s nos últimos %2$s minutos. Os eventos vêm do WR e não do aplicativo selecionado. Separe fatos de hipóteses. Não altere nada.</string>
+    <string name="eta_recipe_parameters">Parâmetros</string>
+    <string name="eta_recipe_hint">Insira um campo ou digite {{tema}}. Até seis campos diferentes.</string>
+    <string name="eta_recipe_app">Aplicativo ou nome do pacote</string>
+    <string name="eta_recipe_events">Eventos do WR</string>
+    <string name="eta_recipe_privacy">Somente a sessão atual do WR. Os eventos não estão associados a aplicativos. Selecione os que deseja incluir.</string>
+    <string name="eta_recipe_empty">Sem eventos incluídos</string>
+    <string name="eta_recipe_draft">Revise o rascunho e envie manualmente.</string>
+</resources>

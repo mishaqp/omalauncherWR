@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Разобрать сбой</string>
+    <string name="eta_recipe_prompt">Разбери сбой %1$s за последние %2$s мин. События взяты из WR, а не из выбранного приложения. Отдели факты от догадок. Ничего не меняй.</string>
+    <string name="eta_recipe_parameters">Параметры</string>
+    <string name="eta_recipe_hint">Вставь поле или напиши {{тема}}. До шести разных полей.</string>
+    <string name="eta_recipe_app">Приложение или имя пакета</string>
+    <string name="eta_recipe_events">События WR</string>
+    <string name="eta_recipe_privacy">Только текущий сеанс WR. События не привязаны к приложениям. Выбери, что добавить.</string>
+    <string name="eta_recipe_empty">События не добавлены</string>
+    <string name="eta_recipe_draft">Проверь черновик. Отправка вручную.</string>
+</resources>

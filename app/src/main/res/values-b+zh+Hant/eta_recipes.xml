@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">分析當機</string>
+    <string name="eta_recipe_prompt">分析 %1$s 在過去 %2$s 分鐘內的故障。這些事件來自 WR，並非所選應用程式。請區分事實和推測，不要做任何變更。</string>
+    <string name="eta_recipe_parameters">參數</string>
+    <string name="eta_recipe_hint">插入欄位或輸入 {{主題}}，最多六個不同欄位。</string>
+    <string name="eta_recipe_app">應用程式或套件名稱</string>
+    <string name="eta_recipe_events">WR 事件</string>
+    <string name="eta_recipe_privacy">僅限本次 WR 工作階段。事件未與特定應用程式關聯。請選擇要加入的事件。</string>
+    <string name="eta_recipe_empty">未加入事件</string>
+    <string name="eta_recipe_draft">請檢查草稿，再手動傳送。</string>
+</resources>

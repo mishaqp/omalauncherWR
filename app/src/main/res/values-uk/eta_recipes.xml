@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Розібрати збій</string>
+    <string name="eta_recipe_prompt">Проаналізуй збій %1$s за останні %2$s хв. Це події WR, а не вибраної програми. Відокрем факти від припущень. Нічого не змінюй.</string>
+    <string name="eta_recipe_parameters">Параметри</string>
+    <string name="eta_recipe_hint">Встав поле або введи {{тема}}. До шести різних полів.</string>
+    <string name="eta_recipe_app">Програма або назва пакета</string>
+    <string name="eta_recipe_events">Події WR</string>
+    <string name="eta_recipe_privacy">Лише поточний сеанс WR. Події не прив’язані до програм. Вибери, що додати.</string>
+    <string name="eta_recipe_empty">Події не додано</string>
+    <string name="eta_recipe_draft">Перевір чернетку. Надсилання вручну.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">تحليل عطل</string>
+    <string name="eta_recipe_prompt">حلّل عطل %1$s في آخر %2$s دقيقة. الأحداث من WR وليست من التطبيق المحدد. افصل الحقائق عن التخمينات ولا تغيّر شيئًا.</string>
+    <string name="eta_recipe_parameters">المعلمات</string>
+    <string name="eta_recipe_hint">أدرج حقلًا أو اكتب {{الموضوع}}. حد أقصى ستة حقول مختلفة.</string>
+    <string name="eta_recipe_app">التطبيق أو اسم الحزمة</string>
+    <string name="eta_recipe_events">أحداث WR</string>
+    <string name="eta_recipe_privacy">جلسة WR الحالية فقط. لا ترتبط الأحداث بتطبيقات محددة. اختر ما تريد إضافته.</string>
+    <string name="eta_recipe_empty">لم تُضف أحداث</string>
+    <string name="eta_recipe_draft">راجع المسودة قبل إرسالها يدويًا.</string>
+</resources>

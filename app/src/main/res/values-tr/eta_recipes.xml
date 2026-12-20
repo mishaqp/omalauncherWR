@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Çökmeyi incele</string>
+    <string name="eta_recipe_prompt">Son %2$s dakika içinde %1$s ile ilgili sorunu incele. Olaylar seçilen uygulamadan değil WR’den geliyor. Gerçekleri tahminlerden ayır. Hiçbir şeyi değiştirme.</string>
+    <string name="eta_recipe_parameters">Parametreler</string>
+    <string name="eta_recipe_hint">Alan ekle veya {{konu}} yaz. En fazla altı farklı alan.</string>
+    <string name="eta_recipe_app">Uygulama veya paket adı</string>
+    <string name="eta_recipe_events">WR olayları</string>
+    <string name="eta_recipe_privacy">Yalnızca geçerli WR oturumu. Olaylar belirli bir uygulamaya bağlı değildir. Eklenecekleri seç.</string>
+    <string name="eta_recipe_empty">Olay eklenmedi</string>
+    <string name="eta_recipe_draft">Taslağı kontrol et ve elle gönder.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Analisis kegagalan</string>
+    <string name="eta_recipe_prompt">Analisis masalah %1$s dalam %2$s menit terakhir. Peristiwa ini berasal dari WR, bukan dari aplikasi terpilih. Pisahkan fakta dari dugaan. Jangan ubah apa pun.</string>
+    <string name="eta_recipe_parameters">Parameter</string>
+    <string name="eta_recipe_hint">Sisipkan kolom atau ketik {{topik}}. Maksimal enam kolom berbeda.</string>
+    <string name="eta_recipe_app">Aplikasi atau nama paket</string>
+    <string name="eta_recipe_events">Peristiwa WR</string>
+    <string name="eta_recipe_privacy">Hanya sesi WR saat ini. Peristiwa tidak terkait aplikasi tertentu. Pilih yang ingin disertakan.</string>
+    <string name="eta_recipe_empty">Tanpa peristiwa</string>
+    <string name="eta_recipe_draft">Tinjau draf dan kirim secara manual.</string>
+</resources>

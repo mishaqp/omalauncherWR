@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Diagnose a crash</string>
+    <string name="eta_recipe_prompt">Analyze the issue with %1$s in the past %2$s minutes. These events are from WR, not the selected app. Separate evidence from guesses. Do not change anything.</string>
+    <string name="eta_recipe_parameters">Parameters</string>
+    <string name="eta_recipe_hint">Insert a field or type {{topic}}. Up to six different fields.</string>
+    <string name="eta_recipe_app">App or package name</string>
+    <string name="eta_recipe_events">WR events</string>
+    <string name="eta_recipe_privacy">Only this WR session. Events are not linked to specific apps. Select what to include.</string>
+    <string name="eta_recipe_empty">No events included</string>
+    <string name="eta_recipe_draft">Review the draft before sending it yourself.</string>
+</resources>

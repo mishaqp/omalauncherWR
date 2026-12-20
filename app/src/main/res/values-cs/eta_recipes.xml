@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Rozebrat pád</string>
+    <string name="eta_recipe_prompt">Analyzuj potíže s %1$s za posledních %2$s min. Události pocházejí z WR, nikoli z vybrané aplikace. Odděl fakta od domněnek. Nic neměň.</string>
+    <string name="eta_recipe_parameters">Parametry</string>
+    <string name="eta_recipe_hint">Vlož pole nebo napiš {{téma}}. Až šest různých polí.</string>
+    <string name="eta_recipe_app">Aplikace nebo název balíčku</string>
+    <string name="eta_recipe_events">Události WR</string>
+    <string name="eta_recipe_privacy">Jen aktuální relace WR. Události nejsou přiřazeny k aplikacím. Vyber, co přidat.</string>
+    <string name="eta_recipe_empty">Bez událostí</string>
+    <string name="eta_recipe_draft">Zkontroluj koncept a odešli ho ručně.</string>
+</resources>

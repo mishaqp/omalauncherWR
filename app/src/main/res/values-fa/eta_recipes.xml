@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">بررسی خرابی</string>
+    <string name="eta_recipe_prompt">خرابی %1$s را در %2$s دقیقهٔ گذشته بررسی کن. رویدادها از WR هستند، نه برنامهٔ انتخابی. واقعیت را از حدس جدا کن. چیزی را تغییر نده.</string>
+    <string name="eta_recipe_parameters">پارامترها</string>
+    <string name="eta_recipe_hint">یک فیلد درج کن یا {{موضوع}} را بنویس. حداکثر شش فیلد متفاوت.</string>
+    <string name="eta_recipe_app">برنامه یا نام بسته</string>
+    <string name="eta_recipe_events">رویدادهای WR</string>
+    <string name="eta_recipe_privacy">فقط نشست جاری WR. رویدادها به برنامهٔ مشخصی مرتبط نیستند. موارد دلخواه را انتخاب کن.</string>
+    <string name="eta_recipe_empty">رویدادی افزوده نشده</string>
+    <string name="eta_recipe_draft">پیش‌نویس را بررسی و دستی ارسال کن.</string>
+</resources>

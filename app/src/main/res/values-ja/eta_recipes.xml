@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">クラッシュを分析</string>
+    <string name="eta_recipe_prompt">直近 %2$s 分間の %1$s の不具合を分析してください。イベントは選択したアプリではなく WR のものです。事実と推測を区別し、何も変更しないでください。</string>
+    <string name="eta_recipe_parameters">パラメータ</string>
+    <string name="eta_recipe_hint">フィールドを挿入するか {{話題}} と入力します。異なるフィールドは最大 6 個です。</string>
+    <string name="eta_recipe_app">アプリまたはパッケージ名</string>
+    <string name="eta_recipe_events">WR イベント</string>
+    <string name="eta_recipe_privacy">現在の WR セッションのみ。イベントは特定のアプリに関連付けられていません。追加するものを選択してください。</string>
+    <string name="eta_recipe_empty">イベントなし</string>
+    <string name="eta_recipe_draft">下書きを確認し、手動で送信してください。</string>
+</resources>

@@ -147,7 +147,7 @@ internal object LauncherDiagnostics {
         }
     }
 
-    private fun session() = buffer.session(BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT)
+    internal fun session() = buffer.session(BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT)
 
     fun clock(): Long = if (active) SystemClock.elapsedRealtime() else 0
 

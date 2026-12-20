@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Absturz untersuchen</string>
+    <string name="eta_recipe_prompt">Analysiere den Fehler bei %1$s in den letzten %2$s Minuten. Die Ereignisse stammen aus WR und nicht aus der gewählten App. Trenne Fakten von Annahmen. Ändere nichts.</string>
+    <string name="eta_recipe_parameters">Parameter</string>
+    <string name="eta_recipe_hint">Füge ein Feld ein oder tippe {{Thema}}. Bis zu sechs verschiedene Felder.</string>
+    <string name="eta_recipe_app">App oder Paketname</string>
+    <string name="eta_recipe_events">WR-Ereignisse</string>
+    <string name="eta_recipe_privacy">Nur die aktuelle WR-Sitzung. Ereignisse sind keiner App zugeordnet. Wähle aus, was du hinzufügen möchtest.</string>
+    <string name="eta_recipe_empty">Keine Ereignisse hinzugefügt</string>
+    <string name="eta_recipe_draft">Prüfe den Entwurf und sende ihn manuell.</string>
+</resources>

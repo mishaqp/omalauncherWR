@@ -109,15 +109,18 @@ internal data class EtaSavedCommand(
     val body: String = "",
     val favorite: Boolean = false,
     val local: Boolean = false,
+    val template: Boolean = false,
 ) {
     val valid get() = etaScenarioIdValid(id) && title.isNotBlank() && title.length <= ETA_COMMAND_TITLE_LIMIT &&
-        title.none(Char::isISOControl) && body.isNotBlank() && etaProjectMemoryTextValid(body) && etaProjectMemoryTextValid(title)
+        title.none(Char::isISOControl) && body.isNotBlank() && etaProjectMemoryTextValid(body) && etaProjectMemoryTextValid(title) &&
+        (!template || !local && etaRecipeFields(body).isNotEmpty())
 
     override fun toString() = "EtaSavedCommand(local=$local, favorite=$favorite)"
 
     fun encode(): JSONObject {
         require(valid)
         return JSONObject().put("id", id).put("title", title).put("body", body).put("favorite", favorite).put("local", local)
+            .apply { if (template) put("template", true) }
     }
 
     companion object {
@@ -128,6 +131,7 @@ internal data class EtaSavedCommand(
                 row.get("body") as String,
                 row.get("favorite") as Boolean,
                 row.get("local") as Boolean,
+                if (row.has("template")) row.get("template") as Boolean else false,
             )
             require(command.valid)
             return command

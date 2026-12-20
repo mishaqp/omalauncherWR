@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Összeomlás elemzése</string>
+    <string name="eta_recipe_prompt">Elemezd a(z) %1$s hibáját az elmúlt %2$s percben. Az események a WR-ből származnak, nem a kiválasztott alkalmazásból. Különítsd el a tényeket a feltételezésektől. Ne módosíts semmit.</string>
+    <string name="eta_recipe_parameters">Paraméterek</string>
+    <string name="eta_recipe_hint">Szúrj be egy mezőt vagy írd be, hogy {{téma}}. Legfeljebb hat különböző mező.</string>
+    <string name="eta_recipe_app">Alkalmazás vagy csomagnév</string>
+    <string name="eta_recipe_events">WR-események</string>
+    <string name="eta_recipe_privacy">Csak a jelenlegi WR-munkamenet. Az események nincsenek alkalmazásokhoz kötve. Válaszd ki, mit adsz hozzá.</string>
+    <string name="eta_recipe_empty">Nincs hozzáadott esemény</string>
+    <string name="eta_recipe_draft">Ellenőrizd a piszkozatot, majd küldd el kézzel.</string>
+</resources>

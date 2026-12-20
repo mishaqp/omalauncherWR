@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">วิเคราะห์ข้อขัดข้อง</string>
+    <string name="eta_recipe_prompt">วิเคราะห์ปัญหาของ %1$s ใน %2$s นาทีที่ผ่านมา เหตุการณ์มาจาก WR ไม่ใช่แอปที่เลือก แยกข้อเท็จจริงจากข้อสันนิษฐาน อย่าเปลี่ยนแปลงสิ่งใด</string>
+    <string name="eta_recipe_parameters">พารามิเตอร์</string>
+    <string name="eta_recipe_hint">แทรกช่องหรือพิมพ์ {{หัวข้อ}} ได้สูงสุดหกช่องที่แตกต่างกัน</string>
+    <string name="eta_recipe_app">แอปหรือชื่อแพ็กเกจ</string>
+    <string name="eta_recipe_events">เหตุการณ์ WR</string>
+    <string name="eta_recipe_privacy">เฉพาะเซสชัน WR ปัจจุบัน เหตุการณ์ไม่ผูกกับแอปใด เลือกรายการที่จะเพิ่ม</string>
+    <string name="eta_recipe_empty">ไม่ได้รวมเหตุการณ์</string>
+    <string name="eta_recipe_draft">ตรวจดูฉบับร่างแล้วส่งด้วยตนเอง</string>
+</resources>

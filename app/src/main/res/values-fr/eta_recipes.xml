@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Analyser un plantage</string>
+    <string name="eta_recipe_prompt">Analyse la panne de %1$s sur les %2$s dernières minutes. Les événements viennent de WR et non de l’appli choisie. Sépare les faits des suppositions. Ne modifie rien.</string>
+    <string name="eta_recipe_parameters">Paramètres</string>
+    <string name="eta_recipe_hint">Insère un champ ou saisis {{sujet}}. Jusqu’à six champs distincts.</string>
+    <string name="eta_recipe_app">Appli ou nom du paquet</string>
+    <string name="eta_recipe_events">Événements WR</string>
+    <string name="eta_recipe_privacy">Session WR en cours uniquement. Les événements ne sont liés à aucune appli. Choisis ceux à ajouter.</string>
+    <string name="eta_recipe_empty">Aucun événement ajouté</string>
+    <string name="eta_recipe_draft">Vérifie le brouillon et envoie-le manuellement.</string>
+</resources>

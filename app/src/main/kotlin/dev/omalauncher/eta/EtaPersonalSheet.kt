@@ -306,6 +306,7 @@ private fun EtaCommandList(
     val owner = etaPersonalOwner(model)
     var items by remember { mutableStateOf<List<EtaSavedCommand>?>(null) }
     var edit by remember { mutableStateOf(initial?.let { EtaSavedCommand(body = it, local = true) }) }
+    var filling by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     var rejected by remember { mutableStateOf(false) }
@@ -320,6 +321,7 @@ private fun EtaCommandList(
             items = rows
             if (selected != null) {
                 edit = rows.firstOrNull { it.id == selected }
+                filling = edit?.template == true
                 if (edit == null) error = R.string.eta_personal_unavailable
             }
         } catch (cancelled: CancellationException) {
@@ -406,6 +408,13 @@ private fun EtaCommandList(
     if (entry == null) {
         if (selected != null) return
         val rows = items.orEmpty()
+        val crash = etaCrashRecipe()
+        EtaActionRow(crash.title, EtaIcon.Alert, detail = stringResource(R.string.eta_recipe_events),
+            modifier = Modifier.testTag("eta_recipe_crash")) {
+            edit = crash
+            filling = true
+            error = null
+        }
         EtaPill(
             stringResource(R.string.eta_personal_new),
             enabled = rows.size < ETA_SAVED_COMMAND_LIMIT,
@@ -413,6 +422,7 @@ private fun EtaCommandList(
             icon = EtaIcon.Plus,
         ) {
             edit = EtaSavedCommand(body = model.draft.takeIf(::etaProjectMemoryTextValid).orEmpty())
+            filling = false
             error = null
         }
         for (command in rows) {
@@ -423,10 +433,33 @@ private fun EtaCommandList(
                     command.local -> EtaIcon.Frame
                     else -> EtaIcon.Chat
                 },
-                detail = stringResource(if (command.local) R.string.eta_personal_local else R.string.eta_handoff_open_draft),
+                detail = stringResource(when {
+                    command.local -> R.string.eta_personal_local
+                    command.template -> R.string.eta_recipe_parameters
+                    else -> R.string.eta_handoff_open_draft
+                }),
             ) {
                 edit = command
+                filling = command.template
                 error = null
+            }
+        }
+        return
+    }
+
+    if (filling && entry.template) {
+        key(entry.id, model.config?.conversationKey, model.consoleAgent) {
+            EtaRecipeForm(model, entry, busy, onEdit = { filling = false }) { preview ->
+                fun applyDraft() {
+                    if (!model.canChooseOptions || !preview.current(model) || owner != etaPersonalOwner(model) ||
+                        edit != entry || !preview.after.etaPromptFits()) error = R.string.eta_personal_conflict
+                    else if (model.credentials.any { it.hasSecretIn(preview.after) }) error = R.string.eta_chat_key_in_message
+                    else {
+                        model.updateDraft(preview.after)
+                        if (model.draft == preview.after) onClose()
+                    }
+                }
+                if (existing != null) verified(::applyDraft) else applyDraft()
             }
         }
         return
@@ -448,9 +481,9 @@ private fun EtaCommandList(
             modifier = Modifier.weight(1f).testTag("eta_command_agent"),
         ) { change(entry.copy(local = false)) }
         EtaPill(
-            stringResource(R.string.eta_personal_local), enabled = !busy, selected = entry.local,
+            stringResource(R.string.eta_personal_local), enabled = !busy && !entry.template, selected = entry.local,
             modifier = Modifier.weight(1f).testTag("eta_command_local"),
-        ) { change(entry.copy(local = true)) }
+        ) { change(entry.copy(local = true, template = false)) }
     }
     EtaField(
         entry.title, { change(entry.copy(title = it)) }, stringResource(R.string.eta_personal_name),
@@ -460,10 +493,15 @@ private fun EtaCommandList(
         entry.body, { change(entry.copy(body = it)) }, stringResource(R.string.eta_personal_command),
         modifier = Modifier.heightIn(min = 88.dp).testTag("eta_command_body"), enabled = !busy, multiline = true,
     )
-    EtaText(
-        stringResource(if (entry.local) R.string.eta_personal_examples else R.string.eta_surface_context),
-        size = 13, color = colors.secondary,
-    )
+    if (!entry.local) {
+        EtaPill(stringResource(R.string.eta_recipe_parameters), enabled = !busy, selected = entry.template,
+            icon = EtaIcon.Preferences, modifier = Modifier.testTag("eta_recipe_enable")) {
+            change(entry.copy(template = !entry.template))
+        }
+    }
+    if (entry.template) EtaRecipeInserts(entry, !busy, ::change)
+    else EtaText(stringResource(if (entry.local) R.string.eta_personal_examples else R.string.eta_surface_context),
+        size = 13, color = colors.secondary)
     if (rejected) EtaText(stringResource(R.string.eta_project_memory_limit, ETA_PROJECT_MEMORY_LIMIT), color = colors.danger, size = 13)
     if (hasKey(entry)) EtaText(stringResource(R.string.eta_chat_key_in_message), color = colors.danger, size = 13)
     EtaPill(
@@ -482,13 +520,18 @@ private fun EtaCommandList(
         ) { save(entry.copy(title = entry.title.trim())) }
     } else {
         EtaPill(
-            stringResource(if (entry.local) R.string.eta_personal_run else R.string.eta_handoff_open_draft),
+            stringResource(when {
+                entry.local -> R.string.eta_personal_run
+                entry.template -> R.string.eta_recipe_parameters
+                else -> R.string.eta_handoff_open_draft
+            }),
             enabled = usable && (entry.local || model.canChooseOptions),
             primary = true,
             modifier = Modifier.fillMaxWidth().testTag("eta_command_run"),
         ) {
             verified {
-                if (entry.local) {
+                if (entry.template) filling = true
+                else if (entry.local) {
                     if (!EtaPrivacy.allowed(context, "workspace_change", model)) {
                         error = R.string.eta_access_denied
                     } else {
@@ -496,11 +539,7 @@ private fun EtaCommandList(
                         onLocal(entry.body)
                     }
                 } else if (model.canChooseOptions) {
-                    val draft = when {
-                        model.draft.isBlank() -> entry.body
-                        model.draft == entry.body || model.draft.endsWith("\n" + entry.body) -> model.draft
-                        else -> model.draft + "\n" + entry.body
-                    }
+                    val draft = etaAppendCommand(model.draft, entry.body)
                     if (!draft.etaPromptFits()) error = R.string.eta_chat_input_limit
                     else {
                         model.updateDraft(draft)

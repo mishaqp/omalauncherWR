@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Analiza awarii</string>
+    <string name="eta_recipe_prompt">Przeanalizuj problem z %1$s z ostatnich %2$s min. Zdarzenia pochodzą z WR, a nie z wybranej aplikacji. Oddziel fakty od przypuszczeń. Niczego nie zmieniaj.</string>
+    <string name="eta_recipe_parameters">Parametry</string>
+    <string name="eta_recipe_hint">Wstaw pole lub wpisz {{temat}}. Do sześciu różnych pól.</string>
+    <string name="eta_recipe_app">Aplikacja lub nazwa pakietu</string>
+    <string name="eta_recipe_events">Zdarzenia WR</string>
+    <string name="eta_recipe_privacy">Tylko bieżąca sesja WR. Zdarzenia nie są przypisane do aplikacji. Wybierz, które dodać.</string>
+    <string name="eta_recipe_empty">Nie dodano zdarzeń</string>
+    <string name="eta_recipe_draft">Sprawdź szkic i wyślij ręcznie.</string>
+</resources>
