@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pause</string>
+    <string name="eta_control_take">Ich übernehme</string>
+    <string name="eta_control_resume">Fortsetzen</string>
+    <string name="eta_control_finishing">Aktuelle Aktion wird beendet</string>
+    <string name="eta_control_paused">Pausiert</string>
+    <string name="eta_control_manual">Du übernimmst</string>
+    <string name="eta_control_pending">Deine Änderung wird beim Fortsetzen gesendet.</string>
+    <string name="eta_control_edit">Plan bearbeiten</string>
+    <string name="eta_control_revise">Nur diese verbleibenden Schritte in dieser Reihenfolge ausführen. Erledigtes nicht wiederholen.</string>
+    <string name="eta_control_edit_help">Bearbeite, verschiebe oder entferne ausstehende Schritte. Der aktuelle Schritt bleibt unverändert.</string>
+    <string name="eta_control_no_steps">Keine weiteren Schritte. Fasse das Ergebnis zusammen, ohne neue Aktionen zu starten.</string>
+    <string name="eta_control_stale">Der Plan wurde geändert. Öffne ihn erneut.</string>
+    <string name="eta_control_up">Nach oben</string>
+    <string name="eta_control_down">Nach unten</string>
+    <string name="eta_control_plan">Aufgabenplan</string>
+    <string name="eta_control_tokens">Gemeldete Token · %1$d · Antworten mit Daten · %2$d</string>
+    <string name="eta_control_unsent">Änderung nicht gesendet. Prüfe den Chat vor dem erneuten Senden.</string>
+    <string name="eta_control_execution">Aufgabenausführung</string>
+    <string name="eta_control_unlimited_hint">Anfragen bei vorübergehenden Fehlern wiederholen und lange API-Antworten automatisch fortsetzen. Die Kosten können steigen. Berechtigungen bleiben unverändert.</string>
+    <string name="eta_control_manager">Aufgabenverwaltung</string>
+    <string name="eta_control_adaptive">Nach Geräteressourcen</string>
+    <string name="eta_control_personal">Chat und Speicher</string>
+    <string name="eta_control_entries">Launcher-Kurzbefehle</string>
+    <string name="eta_control_help">Wie kann ich helfen?</string>
+    <string name="eta_control_browser">Browser öffnen</string>
+    <string name="eta_control_no_browser">Kein Browser verfügbar</string>
+    <string name="eta_control_models">Modelle</string>
+</resources>

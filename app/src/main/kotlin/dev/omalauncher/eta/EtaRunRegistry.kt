@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import java.util.UUID
 
 internal enum class EtaRunOutcome { Completed, Failed, Stopped, Paused, NeedsInput }
 
@@ -11,11 +12,13 @@ internal class EtaRunLease(
     private val started: Deferred<Boolean>,
     private val updateWaiting: (Boolean) -> Unit,
     private val updateQueue: (Boolean) -> Unit = {},
+    private val updateControl: (EtaControlPhase, Boolean, (() -> Unit)?) -> Unit = { _, _, _ -> },
     private val release: (EtaRunOutcome) -> Unit,
 ) {
     suspend fun awaitStarted(): Boolean = started.await()
     fun setWaitingForUser(waiting: Boolean) = updateWaiting(waiting)
     fun setQueued(queued: Boolean) = updateQueue(queued)
+    fun setControl(phase: EtaControlPhase, manual: Boolean, action: (() -> Unit)?) = updateControl(phase, manual, action)
     fun finish(outcome: EtaRunOutcome) = release(outcome)
 }
 
@@ -28,13 +31,22 @@ internal class EtaRunRegistry {
         val workshop: Boolean = false,
         var waitingForUser: Boolean = false,
         var queued: Boolean = false,
-    )
+        var phase: EtaControlPhase? = null,
+        var manual: Boolean = false,
+        var actionId: String? = null,
+        var callback: (() -> Unit)? = null,
+    ) {
+        fun renew() {
+            actionId = if (!waitingForUser && !queued && onStop != null && callback != null) UUID.randomUUID().toString() else null
+        }
+    }
 
     private val active = linkedMapOf<String, Run>()
     private val awaitingStart = mutableMapOf<String, CompletableDeferred<Boolean>>()
 
     val latest: Run? get() = active.values.lastOrNull()
-    val foreground: Run? get() = active.values.lastOrNull { it.onStop != null && !it.isWaiting && !it.queued }
+    val foreground: Run? get() = active.values.lastOrNull { it.onStop != null && it.phase == EtaControlPhase.Manual }
+        ?: active.values.lastOrNull { it.onStop != null && !it.isWaiting && !it.queued }
         ?: active.values.lastOrNull { it.onStop != null && it.isWaiting }
         ?: active.values.lastOrNull { it.onStop != null } ?: latest
     val waiting: List<Run> get() = active.values.filter { it.isWaiting }
@@ -69,6 +81,8 @@ internal class EtaRunRegistry {
 
     fun finish(id: String): Run? = active.remove(id)?.also {
         it.onStop = null
+        it.callback = null
+        it.renew()
         awaitingStart[id]?.complete(false)
     }
 
@@ -76,6 +90,7 @@ internal class EtaRunRegistry {
         val run = active[id] ?: return false
         if (run.onStop == null || run.waitingForUser == waiting) return false
         run.waitingForUser = waiting
+        run.renew()
         return true
     }
 
@@ -83,6 +98,25 @@ internal class EtaRunRegistry {
         val run = active[id] ?: return false
         if (run.onStop == null || run.queued == queued) return false
         run.queued = queued
+        run.renew()
+        return true
+    }
+
+    fun setControl(id: String, phase: EtaControlPhase, manual: Boolean, callback: (() -> Unit)?): Boolean {
+        val run = active[id] ?: return false
+        if (run.onStop == null || run.phase == EtaControlPhase.Finished) return false
+        run.phase = phase
+        run.manual = manual
+        run.callback = callback.takeIf { phase == EtaControlPhase.Active || phase == EtaControlPhase.Manual || phase == EtaControlPhase.Paused }
+        run.renew()
+        return true
+    }
+
+    fun act(id: String, token: String): Boolean {
+        val run = active[id]?.takeIf { it.actionId == token && it.onStop != null && !it.queued && !it.waitingForUser } ?: return false
+        val callback = run.callback ?: return false
+        run.actionId = null
+        callback()
         return true
     }
 
@@ -92,6 +126,8 @@ internal class EtaRunRegistry {
         val run = active[id] ?: return
         val callback = run.onStop ?: return
         run.onStop = null
+        run.callback = null
+        run.renew()
         run.waitingForUser = false
         try {
             callback(cause)

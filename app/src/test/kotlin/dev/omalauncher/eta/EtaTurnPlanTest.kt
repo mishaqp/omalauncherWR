@@ -51,6 +51,17 @@ class EtaTurnPlanTest {
         assertNull(etaDisplayHistory(planThenClear).last().turnPlan)
     }
 
+    @Test fun revisionsSendNumberedPendingStepsAndNeverRepeatActiveOrCompletedActions() {
+        val edited = requireNotNull(live.replacePending(listOf("Read status only", "Report \"done\"")))
+        assertEquals("Next steps\n1. Read status only\n2. Report \"done\"", edited.revisionText("Next steps", "No more steps"))
+        assertEquals("No more steps", live.replacePending(emptyList())?.revisionText("Next steps", "No more steps"))
+        val onlyPending = EtaTurnPlan(listOf(verify))
+        val cleared = requireNotNull(onlyPending.replacePending(emptyList()))
+        val rows = placeEtaTurnPlan(listOf(request.copy(turnPlan = onlyPending)), 0, cleared)
+        assertNull(rows.single().turnPlan)
+        assertNull(cleared.copy(outcome = EtaRunOutcome.Paused).archiveJson())
+    }
+
     @Test fun shortPreviewKeepsLastDoneCurrentAndNextWithoutSortingTheFullPlan() {
         val longer = live.copy(steps = listOf(read, change.copy(status = EtaPlanStatus.Done), change, verify, verify.copy(text = "Review")))
         assertEquals(longer.steps.subList(1, 4), longer.preview())

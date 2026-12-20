@@ -21,6 +21,8 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -44,8 +46,21 @@ internal object EtaTasks {
     var lastAt by mutableLongStateOf(0L)
         private set
 
+    var screenGeneration = 0L
+        private set
+    val manualControl get() = active.any {
+        val phase = it.model.apiControl?.phase
+        phase == EtaControlPhase.Manual || phase == EtaControlPhase.TakingOver
+    }
+
+    fun invalidateScreens() {
+        screenGeneration++
+    }
+
     private lateinit var preferences: SharedPreferences
     private var lowRam = false
+    private val keepWorking = MutableStateFlow(false)
+    val unlimited = keepWorking.asStateFlow()
     private val scheduler = EtaTaskScheduler {
         val heap = java.lang.Runtime.getRuntime()
         etaTaskCapacity(limit, heap.maxMemory() - heap.totalMemory() + heap.freeMemory(), lowRam)
@@ -57,7 +72,20 @@ internal object EtaTasks {
         lowRam = app.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
         preferences = app.getSharedPreferences("eta-work-queue", Context.MODE_PRIVATE)
         limit = preferences.getInt("limit", 2).coerceIn(0, 4)
+        keepWorking.value = preferences.getBoolean("unlimited", false)
         records = restoreEtaTasks(preferences.getString("records", null))
+    }
+
+    fun setUnlimited(context: Context, enabled: Boolean) {
+        initialize(context)
+        keepWorking.value = enabled
+        preferences.edit { putBoolean("unlimited", enabled) }
+    }
+
+    fun continuity(network: EtaAndroidNetwork?) = EtaContinuity({ unlimited.value }) { pause ->
+        awaitEtaRetry(pause, unlimited) {
+            network?.awaitConnection()
+        }
     }
 
     fun setLimit(context: Context, value: Int) {
@@ -142,6 +170,10 @@ internal object EtaTasks {
         last = null
         persist(etaRememberTask(records, record))
         return task
+    }
+
+    fun park(task: EtaActiveTask, paused: Boolean) {
+        check(if (paused) scheduler.park(task.ticket) else scheduler.rejoin(task.ticket))
     }
 
     fun finish(task: EtaActiveTask, outcome: EtaRunOutcome, duration: Long) {

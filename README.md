@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.70 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.71 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -79,14 +79,23 @@ visible during screen capture. You can drag it while an agent works.
 Agent gestures wait for release and the launcher checks the target again.
 A tap under the bubble reaches the app. Existing Eta permissions still apply.
 
-Open **Eta** from the bar or launcher settings. Under **Workspace** you can
-turn its entry points on or off. **Ask Eta** copies an app or a search
-into a draft. Check it before sending. The expanded chat and the bottom
-sheet share the same session.
+Open **Eta** from the launcher bar. Choose **Settings → Launcher shortcuts**
+to arrange its entry points. **Ask Eta** copies an app or a search into
+a draft. The bottom sheet and full chat share a conversation, attachments
+and task. Tap the model at the top to switch profiles. In a new chat,
+tap **How can I help?** to hide or show the quick actions.
 
-Open a new chat for **Quick actions**. The chevron remembers whether
-you want them shown. Creating a desktop opens a local preview. The OWL
-and project prompts fill the editor so you can review them before sending.
+**Settings → Task execution → Unlimited** is off by default. Turn it on
+to continue length-limited API text replies and retry temporary connection
+failures with a growing delay. The choice persists until you turn it off.
+Retries can cost extra tokens. Permissions, provider quotas and parallel
+task limits remain in force. Ambiguous changes still require verification.
+
+During a native API task, pause, send a clarification or edit the remaining
+plan when available. Eta finishes a tool that already started and skips
+superseded actions. **I'll take over** appears when Android screen control
+is available. Resume on an unlocked phone. Codex CLI keeps its native
+clarification support. Other terminal agents use their own controls.
 
 - Long-press a chat to pin, rename or delete it. In the history menu,
   choose compact rows or hide message previews. Conversation titles are
@@ -175,7 +184,7 @@ Arch on the device. Successful grants persist across chats and restarts.
 
 ### Updating WR
 
-To install WR.70 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.70/Omalauncher-OML-2.1.0-oml.70-arm64-v8a.apk)
+To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

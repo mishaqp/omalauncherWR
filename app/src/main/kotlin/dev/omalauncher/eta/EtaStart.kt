@@ -1,6 +1,11 @@
 package dev.omalauncher.eta
 
+import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -31,7 +36,7 @@ import dev.omalauncher.R
 
 private const val START_SUGGESTIONS = "quickActions"
 
-internal enum class EtaStartAction { Development, Widget, Review, Project, Terminal, Workspace }
+internal enum class EtaStartAction { Development, Widget, Review, Project, Terminal, Browser, Workspace }
 
 internal fun etaStartActions(widget: Boolean, project: Boolean, linux: Boolean, workspace: Boolean) = buildList {
     if (widget) add(EtaStartAction.Review) else {
@@ -39,12 +44,13 @@ internal fun etaStartActions(widget: Boolean, project: Boolean, linux: Boolean, 
         add(EtaStartAction.Widget)
         if (project) add(EtaStartAction.Project)
         if (linux) add(EtaStartAction.Terminal)
+        if (!linux && !project) add(EtaStartAction.Browser)
     }
     if (workspace) add(EtaStartAction.Workspace)
 }
 
 @Composable
-private fun EtaEmblem(modifier: Modifier) {
+internal fun EtaEmblem(modifier: Modifier) {
     val ink = etaUi.text
     Canvas(modifier) {
         val u = size.minDimension / 44f
@@ -60,18 +66,14 @@ private fun EtaEmblem(modifier: Modifier) {
     }
 }
 
-@Composable
-private fun Suggestion(icon: EtaIcon, label: Int, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(EtaShapes.row).clickable(role = Role.Button, onClick = onClick)
-        .heightIn(min = 45.dp).padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-        EtaMark(icon, etaUi.secondary, Modifier.size(20.dp))
-        EtaText(stringResource(label), Modifier.weight(1f), size = 15)
-    }
+internal fun etaSuggestionColumns(widthDp: Float, fontScale: Float) = if (widthDp >= 304f * fontScale.coerceAtLeast(1f)) 2 else 1
+
+internal fun Context.setEtaSuggestions(show: Boolean) {
+    applicationContext.etaAppearancePreferences().edit { putBoolean(START_SUGGESTIONS, show) }
 }
 
 @Composable
-private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (() -> Unit)?) {
+internal fun rememberEtaSuggestions(): Boolean {
     val prefs = LocalContext.current.applicationContext.etaAppearancePreferences()
     var expanded by remember(prefs) { mutableStateOf(prefs.getBoolean(START_SUGGESTIONS, true)) }
     DisposableEffect(prefs) {
@@ -81,41 +83,69 @@ private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    return expanded
+}
+
+@Composable
+private fun Suggestion(icon: EtaIcon, label: Int, onClick: () -> Unit) {
+    val colors = etaUi
+    val shape = RoundedCornerShape(13.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(colors.surface.copy(alpha = .55f))
+        .border(.5.dp, colors.outline.copy(alpha = .37f), shape).clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 44.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(24.dp).background(colors.raised, CircleShape), contentAlignment = Alignment.Center) {
+            EtaMark(icon, colors.secondary, Modifier.size(14.dp))
+        }
+        EtaText(stringResource(label), Modifier.weight(1f), size = 11)
+    }
+}
+
+@Composable
+private fun EtaQuickActions(model: EtaChatModel, target: String?, onWorkspace: (() -> Unit)?) {
+    val context = LocalContext.current
+    val expanded = rememberEtaSuggestions()
     val state = stringResource(if (expanded) R.string.eta_start_hide else R.string.eta_start_show)
     val actions = etaStartActions(target != null, model.workspace != null, model.runtime.linuxRunning, onWorkspace != null)
-    Column(Modifier.widthIn(max = 284.dp).fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(EtaShapes.row).testTag("eta_start_toggle")
-            .clickable(role = Role.Button, onClickLabel = state) {
-                expanded = !expanded
-                prefs.edit { putBoolean(START_SUGGESTIONS, expanded) }
-            }.padding(horizontal = 11.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            EtaText(stringResource(R.string.eta_start_quick), Modifier.weight(1f), color = etaUi.secondary, size = 13)
-            EtaMark(if (expanded) EtaIcon.Expand else EtaIcon.Chevron, etaUi.secondary, Modifier.size(15.dp))
+    Column(Modifier.widthIn(max = 490.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.heightIn(min = 42.dp).clip(EtaShapes.row).testTag("eta_start_toggle")
+            .clickable(role = Role.Button, onClickLabel = state) { context.setEtaSuggestions(!expanded) }
+            .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            EtaText(stringResource(R.string.eta_control_help), size = 19, strong = true)
         }
         AnimatedVisibility(expanded, enter = expandVertically(tween(190)) + fadeIn(tween(150)),
             exit = shrinkVertically(tween(150)) + fadeOut(tween(100))) {
-            Column {
-                for (action in actions) {
-                    when (action) {
-                        EtaStartAction.Development -> Suggestion(EtaIcon.Workspace, R.string.eta_start_desktop) {
-                            model.tools.desk.local("development")
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                val columns = etaSuggestionColumns(maxWidth.value, LocalDensity.current.fontScale)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (group in actions.chunked(columns)) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (action in group) Box(Modifier.weight(1f).fillMaxHeight().testTag("eta_quick_$action"),
+                                propagateMinConstraints = true) {
+                                when (action) {
+                                    EtaStartAction.Development -> Suggestion(EtaIcon.Workspace, R.string.eta_start_desktop) {
+                                        model.tools.desk.local("development")
+                                    }
+                                    EtaStartAction.Widget -> {
+                                        val prompt = stringResource(R.string.eta_chat_prompt_owl)
+                                        Suggestion(EtaIcon.Plus, R.string.eta_start_widget) { model.updateDraft(prompt) }
+                                    }
+                                    EtaStartAction.Project -> {
+                                        val prompt = stringResource(R.string.eta_start_project_prompt)
+                                        Suggestion(EtaIcon.Search, R.string.eta_start_project) { model.updateDraft(prompt) }
+                                    }
+                                    EtaStartAction.Review -> {
+                                        val prompt = stringResource(R.string.eta_chat_prompt_widget_review)
+                                        Suggestion(EtaIcon.Search, R.string.eta_chat_prompt_widget_review) { model.updateDraft(prompt) }
+                                    }
+                                    EtaStartAction.Terminal -> Suggestion(EtaIcon.Terminal, R.string.eta_start_terminal) {
+                                        model.runtime.terminal(null, "Terminal")
+                                    }
+                                    EtaStartAction.Workspace -> Suggestion(EtaIcon.Settings, R.string.eta_ws_title, requireNotNull(onWorkspace))
+                                    EtaStartAction.Browser -> Suggestion(EtaIcon.Globe, R.string.eta_control_browser) { context.etaOpenBrowser() }
+                                }
+                            }
                         }
-                        EtaStartAction.Widget -> {
-                            val prompt = stringResource(R.string.eta_chat_prompt_owl)
-                            Suggestion(EtaIcon.Plus, R.string.eta_start_widget) { model.updateDraft(prompt) }
-                        }
-                        EtaStartAction.Project -> {
-                            val prompt = stringResource(R.string.eta_start_project_prompt)
-                            Suggestion(EtaIcon.Search, R.string.eta_start_project) { model.updateDraft(prompt) }
-                        }
-                        EtaStartAction.Review -> {
-                            val prompt = stringResource(R.string.eta_chat_prompt_widget_review)
-                            Suggestion(EtaIcon.Search, R.string.eta_chat_prompt_widget_review) { model.updateDraft(prompt) }
-                        }
-                        EtaStartAction.Terminal -> Suggestion(EtaIcon.Terminal, R.string.eta_start_terminal) {
-                            model.runtime.terminal(null, "Terminal")
-                        }
-                        EtaStartAction.Workspace -> Suggestion(EtaIcon.Settings, R.string.eta_ws_title, requireNotNull(onWorkspace))
                     }
                 }
             }
@@ -151,12 +181,9 @@ internal fun EtaEmptyChat(
         if (available > 32.dp) {
             val scroll = if (constraints.hasBoundedHeight) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier
             Column(Modifier.padding(top = inset).then(scroll)
-                .padding(horizontal = if (maxWidth > 260.dp) 24.dp else 8.dp, vertical = 6.dp),
+                .padding(horizontal = if (maxWidth >= 386.dp) 16.dp else 8.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                if (roomy || !showActions) {
-                    EtaEmblem(Modifier.size(if (roomy) 46.dp else 26.dp))
-                    if (roomy && showActions) Spacer(Modifier.height(18.dp))
-                }
+                if (!showActions) EtaEmblem(Modifier.size(if (roomy) 46.dp else 26.dp))
                 if (showActions) {
                     EtaQuickActions(model, target, onWorkspace)
                 }

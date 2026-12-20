@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">หยุดชั่วคราว</string>
+    <string name="eta_control_take">ฉันจัดการเอง</string>
+    <string name="eta_control_resume">ทำต่อ</string>
+    <string name="eta_control_finishing">กำลังดำเนินการปัจจุบันให้เสร็จ</string>
+    <string name="eta_control_paused">หยุดชั่วคราวแล้ว</string>
+    <string name="eta_control_manual">คุณกำลังควบคุม</string>
+    <string name="eta_control_pending">ระบบจะส่งข้อความเพิ่มเติมเมื่อคุณทำต่อ</string>
+    <string name="eta_control_edit">แก้ไขแผน</string>
+    <string name="eta_control_revise">เก็บเฉพาะขั้นตอนที่เหลือต่อไปนี้ตามลำดับ อย่าทำงานที่เสร็จแล้วซ้ำ</string>
+    <string name="eta_control_edit_help">แก้ไข เรียงลำดับใหม่ หรือลบขั้นตอนที่เหลือ ขั้นตอนปัจจุบันจะไม่เปลี่ยนแปลง</string>
+    <string name="eta_control_no_steps">ไม่มีขั้นตอนที่เหลือ สรุปผลโดยไม่เริ่มการดำเนินการใหม่</string>
+    <string name="eta_control_stale">แผนเปลี่ยนไปแล้ว โปรดเปิดอีกครั้ง</string>
+    <string name="eta_control_up">เลื่อนขึ้น</string>
+    <string name="eta_control_down">เลื่อนลง</string>
+    <string name="eta_control_plan">แผนงาน</string>
+    <string name="eta_control_tokens">โทเค็นที่รายงาน · %1$d · คำตอบที่มีข้อมูล · %2$d</string>
+    <string name="eta_control_unsent">ส่งข้อความเพิ่มเติมไม่สำเร็จ ตรวจสอบแชตก่อนลองอีกครั้ง</string>
+    <string name="eta_control_execution">การทำงาน</string>
+    <string name="eta_control_unlimited_hint">ลองอีกครั้งเมื่อเกิดข้อผิดพลาดชั่วคราวและทำต่อเมื่อคำตอบ API ยาว ค่าใช้จ่ายอาจเพิ่มขึ้น สิทธิ์จะไม่เปลี่ยนแปลง</string>
+    <string name="eta_control_manager">ตัวจัดการงาน</string>
+    <string name="eta_control_adaptive">ตามทรัพยากรของอุปกรณ์</string>
+    <string name="eta_control_personal">แชทและหน่วยความจำ</string>
+    <string name="eta_control_entries">ทางลัดในตัวเรียกใช้งาน</string>
+    <string name="eta_control_help">ให้ช่วยอะไรดี?</string>
+    <string name="eta_control_browser">เปิดเบราว์เซอร์</string>
+    <string name="eta_control_no_browser">ไม่มีเบราว์เซอร์ที่ใช้ได้</string>
+    <string name="eta_control_models">โมเดล</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pausar</string>
+    <string name="eta_control_take">Eu assumo</string>
+    <string name="eta_control_resume">Continuar</string>
+    <string name="eta_control_finishing">Concluindo a ação atual</string>
+    <string name="eta_control_paused">Em pausa</string>
+    <string name="eta_control_manual">Você está no controle</string>
+    <string name="eta_control_pending">A correção será enviada ao continuar.</string>
+    <string name="eta_control_edit">Editar plano</string>
+    <string name="eta_control_revise">Mantenha apenas as etapas restantes a seguir, nesta ordem. Não repita o que já foi feito.</string>
+    <string name="eta_control_edit_help">Edite, reordene ou remova as próximas etapas. A etapa atual não muda.</string>
+    <string name="eta_control_no_steps">Não há mais etapas. Resuma o resultado sem iniciar novas ações.</string>
+    <string name="eta_control_stale">O plano mudou. Abra-o novamente.</string>
+    <string name="eta_control_up">Mover para cima</string>
+    <string name="eta_control_down">Mover para baixo</string>
+    <string name="eta_control_plan">Plano da tarefa</string>
+    <string name="eta_control_tokens">Tokens informados · %1$d · Respostas com dados · %2$d</string>
+    <string name="eta_control_unsent">A correção não foi enviada. Confira a conversa antes de tentar novamente.</string>
+    <string name="eta_control_execution">Execução de tarefas</string>
+    <string name="eta_control_unlimited_hint">Repete pedidos após falhas temporárias e continua automaticamente respostas longas da API. Os custos podem aumentar. As permissões não mudam.</string>
+    <string name="eta_control_manager">Gestor de tarefas</string>
+    <string name="eta_control_adaptive">Conforme os recursos do dispositivo</string>
+    <string name="eta_control_personal">Conversa e memória</string>
+    <string name="eta_control_entries">Atalhos do iniciador</string>
+    <string name="eta_control_help">Como posso ajudar?</string>
+    <string name="eta_control_browser">Abrir navegador</string>
+    <string name="eta_control_no_browser">Nenhum navegador disponível</string>
+    <string name="eta_control_models">Modelos</string>
+</resources>

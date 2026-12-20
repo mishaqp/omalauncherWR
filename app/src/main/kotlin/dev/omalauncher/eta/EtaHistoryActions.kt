@@ -1,62 +1,63 @@
 package dev.omalauncher.eta
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 
+internal fun etaPaneWidth(available: Dp, fontScale: Float): Dp {
+    val lower = 264.dp * fontScale.coerceIn(1f, 1.25f)
+    return (available * .69f).coerceIn(minOf(available, lower), minOf(available, 358.dp))
+}
+
 @Composable
-internal fun EtaHistoryAccount(model: EtaChatModel, canEdit: Boolean, onAgents: () -> Unit, onSettings: () -> Unit) {
+internal fun EtaDrawerLinks(
+    model: EtaChatModel, canEdit: Boolean, onAgents: () -> Unit, onTasks: () -> Unit, onDesk: () -> Unit,
+    onProject: () -> Unit, onAccess: (() -> Unit)?,
+) {
     val profile = model.config
     val cli = model.consoleAgent
-    val provider = cli?.label ?: profile?.provider?.label ?: stringResource(R.string.eta_chat_drawer_agents)
-    val context = when {
-        cli != null -> model.projectWorkspace
-        profile != null -> profile.displayName?.takeIf { it.isNotBlank() } ?: etaCompactModelName(profile.model)
+    val provider = cli?.label ?: profile?.provider?.label
+    val account = when {
+        cli != null -> model.consoleSettings.model ?: model.consoleDefaultModel
+        profile != null -> profile.displayName?.takeIf { it.isNotBlank() } ?: etaComposerModelName(profile, model.profiles)
         model.profileMissing -> stringResource(R.string.eta_chat_profile_missing)
-        else -> stringResource(R.string.eta_chat_provider_not_configured)
+        else -> null
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(canEdit, role = Role.Button, onClick = onAgents)
-            .heightIn(min = 50.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(33.dp).background(etaUi.raised, CircleShape), contentAlignment = Alignment.Center) {
-                if (cli != null) EtaMark(EtaIcon.Terminal, etaUi.text, Modifier.size(17.dp))
-                else EtaText(provider.etaTextPrefix(1).uppercase(), size = 14, strong = true)
-            }
-            Column(Modifier.weight(1f)) {
-                EtaText(provider, size = 14, strong = true, maxLines = 1)
-                EtaText(context, size = 12, color = etaUi.secondary, maxLines = 1)
-            }
+    Column(Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
+        Column(Modifier.fillMaxWidth().clip(EtaShapes.row).background(etaUi.raised)) {
+            val current = listOfNotNull(provider, account).distinct().joinToString(" · ").ifBlank { null }
+            EtaActionRow(stringResource(R.string.eta_control_models), EtaIcon.Models, current, enabled = canEdit,
+                modifier = Modifier.testTag("eta_history_models"), onClick = onAgents)
+            EtaActionRow(stringResource(R.string.eta_ws_tasks), EtaIcon.Clock,
+                modifier = Modifier.testTag("eta_history_tasks"), onClick = onTasks)
+            if (onAccess != null) EtaActionRow(stringResource(R.string.eta_ws_privacy), EtaIcon.Shield, onClick = onAccess)
         }
-        EtaIconButton(EtaIcon.Settings, stringResource(R.string.eta_chat_drawer_settings), onClick = onSettings)
+        EtaText(stringResource(R.string.eta_workshop_projects), Modifier.padding(start = 9.dp, top = 14.dp, bottom = 3.dp),
+            color = etaUi.secondary, size = 12)
+        if (model.archAvailable) {
+            EtaChatMoreRow(R.string.eta_workspace_title, EtaIcon.Terminal, model.canChangeWorkspace,
+                "eta_history_project", onProject)
+        }
+        EtaChatMoreRow(R.string.eta_ws_title, EtaIcon.Workspace, tag = "eta_history_workspace", onClick = onDesk)
+        EtaText(stringResource(R.string.eta_tasks_history), Modifier.padding(start = 9.dp, top = 13.dp),
+            color = etaUi.secondary, size = 12)
     }
 }
 
@@ -69,28 +70,13 @@ internal fun EtaHistoryOptions(
     EtaMobileSheet(stringResource(R.string.eta_chat_history), onClose) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 11.dp, end = 11.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            EtaHistoryToggle(stringResource(R.string.eta_history_preview), "eta_history_preview", preview, !compact, changePreview)
-            EtaHistoryToggle(stringResource(R.string.eta_history_compact), "eta_history_compact", compact, true, changeCompact)
+            EtaSettingsToggle(stringResource(R.string.eta_history_preview), "eta_history_preview", preview, !compact, changePreview)
+            EtaSettingsToggle(stringResource(R.string.eta_history_compact), "eta_history_compact", compact, true, changeCompact)
             if (onWorkshop != null) EtaActionRow(stringResource(R.string.eta_workshop_title), EtaIcon.File,
                 enabled = canNavigate) { onClose(); onWorkshop() }
             EtaActionRow(stringResource(R.string.eta_chat_drawer_agents), EtaIcon.Terminal, enabled = canEdit) { onClose(); onAgents() }
             EtaActionRow(stringResource(R.string.eta_chat_actions), EtaIcon.More, enabled = canNavigate) { onClose(); onChatActions() }
             if (onClear != null) EtaActionRow(stringResource(R.string.eta_chat_clear), EtaIcon.Trash) { onClose(); onClear() }
-        }
-    }
-}
-
-@Composable
-private fun EtaHistoryToggle(label: String, tag: String, value: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    val checked = value && enabled
-    Row(Modifier.fillMaxWidth().testTag(tag).clip(RoundedCornerShape(14.dp))
-        .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change)
-        .heightIn(min = 48.dp).padding(horizontal = 11.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        EtaText(label, Modifier.weight(1f), size = 15, color = if (enabled) etaUi.text else etaUi.secondary)
-        Box(Modifier.width(38.dp).height(23.dp).background(if (checked) etaUi.text else etaUi.outline, CircleShape).padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart) {
-            Box(Modifier.size(17.dp).background(if (checked) etaUi.background else etaUi.secondary, CircleShape))
         }
     }
 }

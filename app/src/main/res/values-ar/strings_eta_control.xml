@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">إيقاف مؤقت</string>
+    <string name="eta_control_take">سأتولى الأمر</string>
+    <string name="eta_control_resume">متابعة</string>
+    <string name="eta_control_finishing">جارٍ إكمال الإجراء الحالي</string>
+    <string name="eta_control_paused">متوقف مؤقتًا</string>
+    <string name="eta_control_manual">التحكم بيدك</string>
+    <string name="eta_control_pending">سيُرسل التوضيح عند المتابعة.</string>
+    <string name="eta_control_edit">تعديل الخطة</string>
+    <string name="eta_control_revise">أبقِ فقط على هذه الخطوات المتبقية بالترتيب. لا تكرر ما تم إنجازه.</string>
+    <string name="eta_control_edit_help">يمكنك تعديل الخطوات المتبقية أو إعادة ترتيبها أو حذفها. لن تتغير الخطوة الحالية.</string>
+    <string name="eta_control_no_steps">لم تتبقَّ خطوات. لخّص النتيجة من دون بدء أي إجراءات جديدة.</string>
+    <string name="eta_control_stale">تغيّرت الخطة. افتحها من جديد.</string>
+    <string name="eta_control_up">نقل لأعلى</string>
+    <string name="eta_control_down">نقل لأسفل</string>
+    <string name="eta_control_plan">خطة المهمة</string>
+    <string name="eta_control_tokens">الرموز المبلّغ عنها · %1$d · الردود التي تتضمن بيانات · %2$d</string>
+    <string name="eta_control_unsent">لم يُرسل التوضيح. راجع المحادثة قبل المحاولة مجددًا.</string>
+    <string name="eta_control_execution">تنفيذ المهام</string>
+    <string name="eta_control_unlimited_hint">إعادة المحاولة عند الأعطال المؤقتة ومتابعة ردود API الطويلة تلقائيًا. قد تزيد التكلفة. تبقى الأذونات كما هي.</string>
+    <string name="eta_control_manager">مدير المهام</string>
+    <string name="eta_control_adaptive">حسب موارد الجهاز</string>
+    <string name="eta_control_personal">الدردشة والذاكرة</string>
+    <string name="eta_control_entries">اختصارات المشغّل</string>
+    <string name="eta_control_help">كيف يمكنني مساعدتك؟</string>
+    <string name="eta_control_browser">فتح المتصفح</string>
+    <string name="eta_control_no_browser">لا يتوفر متصفح</string>
+    <string name="eta_control_models">النماذج</string>
+</resources>

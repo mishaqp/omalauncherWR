@@ -9,20 +9,37 @@ internal fun etaTaskCapacity(limit: Int, availableBytes: Long, lowMemory: Boolea
 
 internal class EtaTaskScheduler(private val capacity: () -> Int) {
     internal class Ticket(val writer: Boolean) {
-        internal val ready = CompletableDeferred<Unit>()
+        internal var ready = CompletableDeferred<Unit>()
         val queued get() = !ready.isCompleted
         suspend fun await() = ready.await()
     }
 
     private val pending = ArrayList<Ticket>()
     private val running = mutableSetOf<Ticket>()
+    private val parked = mutableSetOf<Ticket>()
 
     fun submit(writer: Boolean): Ticket = Ticket(writer).also {
         pending.add(it)
         drain()
     }
 
+    fun park(ticket: Ticket): Boolean {
+        if (ticket.writer || !running.remove(ticket)) return false
+        parked.add(ticket)
+        drain()
+        return true
+    }
+
+    fun rejoin(ticket: Ticket): Boolean {
+        if (!parked.remove(ticket)) return false
+        ticket.ready = CompletableDeferred()
+        pending.add(ticket)
+        drain()
+        return true
+    }
+
     fun finish(ticket: Ticket) {
+        parked.remove(ticket)
         if (pending.remove(ticket)) ticket.ready.cancel()
         running.remove(ticket)
         drain()

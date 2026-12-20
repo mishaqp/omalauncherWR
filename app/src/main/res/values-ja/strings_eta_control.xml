@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">一時停止</string>
+    <string name="eta_control_take">自分で操作</string>
+    <string name="eta_control_resume">再開</string>
+    <string name="eta_control_finishing">現在の操作を完了しています</string>
+    <string name="eta_control_paused">一時停止中</string>
+    <string name="eta_control_manual">手動で操作中</string>
+    <string name="eta_control_pending">再開時に補足を送信します。</string>
+    <string name="eta_control_edit">プランを編集</string>
+    <string name="eta_control_revise">残りの手順は以下のとおりです。この順に進め、完了した作業は繰り返さないでください。</string>
+    <string name="eta_control_edit_help">残りの手順を編集、並べ替え、削除できます。実行中の手順は変わりません。</string>
+    <string name="eta_control_no_steps">残りの手順はありません。新しい操作を開始せず、結果をまとめてください。</string>
+    <string name="eta_control_stale">プランが変更されました。もう一度開いてください。</string>
+    <string name="eta_control_up">上へ移動</string>
+    <string name="eta_control_down">下へ移動</string>
+    <string name="eta_control_plan">作業プラン</string>
+    <string name="eta_control_tokens">報告トークン数 · %1$d · 使用量を含む応答数 · %2$d</string>
+    <string name="eta_control_unsent">補足を送信できませんでした。再試行の前に会話を確認してください。</string>
+    <string name="eta_control_execution">タスクの実行</string>
+    <string name="eta_control_unlimited_hint">一時的な障害時にリクエストを再試行し、長い API 応答を自動で続行します。料金が増えることがあります。権限は変わりません。</string>
+    <string name="eta_control_manager">タスク管理</string>
+    <string name="eta_control_adaptive">端末のリソースに合わせる</string>
+    <string name="eta_control_personal">チャットとメモリ</string>
+    <string name="eta_control_entries">ランチャーからの呼び出し</string>
+    <string name="eta_control_help">何をお手伝いしましょうか？</string>
+    <string name="eta_control_browser">ブラウザを開く</string>
+    <string name="eta_control_no_browser">ブラウザがありません</string>
+    <string name="eta_control_models">モデル</string>
+</resources>

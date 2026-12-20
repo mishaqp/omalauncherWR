@@ -91,8 +91,8 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
     var policy by remember(key) { mutableStateOf(EtaPrivacy.load(context, key)) }
     var edit by remember(model, key) { mutableStateOf(false) }
     var share by remember(model, key) { mutableStateOf(false) }
-    Option(stringResource(R.string.eta_privacy_tools), "tools", stringResource(policy.profile.label)) { edit = true }
-    Option(stringResource(R.string.eta_privacy_share), "share", enabled = model.canEditAttachments) { share = true }
+    EtaSettingsLink(R.string.eta_privacy_tools, "eta_privacy_tools", stringResource(policy.profile.label)) { edit = true }
+    EtaSettingsLink(R.string.eta_privacy_share, "eta_privacy_share", enabled = model.canEditAttachments) { share = true }
     if (model.consoleAgent == null && ANDROID_READ in model.toolNames) EtaAppPermissions(runtime, key)
     if (model.androidAccessSupported || EtaConsoleAgent.entries.any(runtime.etaDeviceAccess::root) ||
         runtime.etaDeviceAccess.apiOwners.isNotEmpty()) EtaRootPermissions(runtime, model, policy)
@@ -132,7 +132,8 @@ private fun EtaAppPermissions(runtime: Runtime, owner: String) {
     var open by remember(owner) { mutableStateOf(false) }
     val apps = remember(owner, access.revision) { access.packages(owner) }
     val status = stringResource(if (ScreenAgent.on) R.string.style_on else R.string.style_off)
-    Option(stringResource(R.string.eta_device_trusted), "trusted", "$status · ${apps.size}") { open = true }
+    EtaSettingsLink(R.string.eta_device_trusted, "eta_privacy_trusted", detail = stringResource(R.string.eta_screen_control) + " · " + status,
+        value = apps.size.toString()) { open = true }
     if (open) EtaMobileSheet(stringResource(R.string.eta_device_trusted), { open = false }, secure = true) {
         var unavailable by remember { mutableStateOf(false) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,7 +163,7 @@ private fun EtaRootPermissions(runtime: Runtime, model: EtaChatModel, policy: Et
         if (access.apiOwners.isNotEmpty()) add("API · " + access.apiOwners.size)
         addAll(EtaConsoleAgent.entries.filter(access::root).map { it.label })
     }.joinToString()
-    Option(stringResource(R.string.eta_device_root), "root", active.ifEmpty { stringResource(R.string.style_off) }) { open = true }
+    EtaSettingsLink(R.string.eta_device_root, "eta_privacy_root", active.ifEmpty { stringResource(R.string.style_off) }) { open = true }
     if (open) EtaMobileSheet(stringResource(R.string.eta_device_root), { open = false }, secure = true) {
         val scope = rememberCoroutineScope()
         var checking by remember { mutableStateOf<String?>(null) }

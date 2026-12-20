@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">مکث</string>
+    <string name="eta_control_take">خودم انجام می‌دهم</string>
+    <string name="eta_control_resume">ادامه</string>
+    <string name="eta_control_finishing">در حال تکمیل کار فعلی</string>
+    <string name="eta_control_paused">متوقف شده</string>
+    <string name="eta_control_manual">کنترل با شماست</string>
+    <string name="eta_control_pending">توضیح هنگام ادامه ارسال می‌شود.</string>
+    <string name="eta_control_edit">ویرایش برنامه</string>
+    <string name="eta_control_revise">فقط این مراحل باقی‌مانده را به ترتیب انجام بده. کارهای تمام‌شده را تکرار نکن.</string>
+    <string name="eta_control_edit_help">گام‌های باقی‌مانده را ویرایش یا حذف کنید یا ترتیب آن‌ها را تغییر دهید. گام کنونی تغییر نمی‌کند.</string>
+    <string name="eta_control_no_steps">گامی باقی نمانده است. نتیجه را بدون شروع کار تازه خلاصه کن.</string>
+    <string name="eta_control_stale">برنامه تغییر کرده است. دوباره آن را باز کنید.</string>
+    <string name="eta_control_up">انتقال به بالا</string>
+    <string name="eta_control_down">انتقال به پایین</string>
+    <string name="eta_control_plan">برنامهٔ کار</string>
+    <string name="eta_control_tokens">توکن‌های گزارش‌شده · %1$d · پاسخ‌های دارای اطلاعات · %2$d</string>
+    <string name="eta_control_unsent">توضیح ارسال نشد. پیش از تلاش دوباره، گفتگو را بررسی کنید.</string>
+    <string name="eta_control_execution">اجرای کارها</string>
+    <string name="eta_control_unlimited_hint">در صورت خطای موقت دوباره تلاش کن و پاسخ‌های طولانی API را خودکار ادامه بده. هزینه ممکن است بیشتر شود. مجوزها تغییر نمی‌کنند.</string>
+    <string name="eta_control_manager">مدیریت کارها</string>
+    <string name="eta_control_adaptive">بر اساس منابع دستگاه</string>
+    <string name="eta_control_personal">گفتگو و حافظه</string>
+    <string name="eta_control_entries">میانبرهای راه‌انداز</string>
+    <string name="eta_control_help">چطور می‌توانم کمک کنم؟</string>
+    <string name="eta_control_browser">باز کردن مرورگر</string>
+    <string name="eta_control_no_browser">مرورگری در دسترس نیست</string>
+    <string name="eta_control_models">مدل‌ها</string>
+</resources>

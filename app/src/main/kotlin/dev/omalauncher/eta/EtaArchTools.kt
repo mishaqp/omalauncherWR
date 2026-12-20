@@ -46,7 +46,7 @@ internal class EtaArchTools(
         spec("arch_run", "Run a requested local development command in the existing Arch guest. Returns stdout, stderr, exitCode, truncation and timedOut. Defaults to the selected Arch folder or guest home. Optional cwd can be absolute or relative to a selected folder. Use arch_install_package for package installs. Never search for or return credentials.", listOf("command"), "command", "cwd", "timeoutSeconds"),
         spec("arch_read_file", "Read a named UTF-8 project file in Arch, up to 1 MiB. Returns sha256, stdout and truncation. Unchanged pages may omit stdout unless forceRead=true. Use offsetBytes to continue a long file. Relative file paths start at cwd, the selected Arch folder or guest home. Absolute paths are accepted.", listOf("path"), "path", "cwd", "offsetBytes", "forceRead"),
         spec("arch_read_files", "Prefer this for 2–6 independent UTF-8 project files in Arch (up to 1 MiB each). One guest call shares 8 KiB across paths. Same cwd and forceRead as arch_read_file. Check files[] for ok, stdout, sha256 and nextOffsetBytes. Before editing, read remaining pages via arch_read_file with offsetBytes. Never request credentials.", listOf("paths"), "paths", "cwd", "forceRead"),
-        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file or arch_read_files. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
+        spec("arch_write_file", "Create a named UTF-8 project file or replace it atomically, accepting up to 48 KiB. For an existing file pass base_sha256 from arch_read_file or arch_read_files. Relative file paths start at cwd, the selected Arch folder or guest home. Parent directory must exist. Verify the returned sha256 and verified flag before proceeding.", listOf("path", "text"), "path", "text", "cwd", "base_sha256"),
         spec("arch_search_files", "Search for literal text in the selected Arch folder. Supply cwd when no folder is selected, or to search a different directory. Returns matching file names, lines and stdout truncation. Skips hidden entries, dependencies and files over 1 MiB.", listOf("query"), "cwd", "query"),
     )
 
@@ -92,6 +92,14 @@ internal class EtaArchTools(
                 else -> invoke(script, timeout)
             }
             val ok = answer.optInt("exitCode", -1) == 0 && !answer.getBoolean("timedOut")
+            if (ok && name == "arch_write_file") {
+                val observed = answer.getString("stdout").trim()
+                val expected = sha256Hex(arguments.getString("text").toByteArray())
+                val verified = observed == expected
+                answer.put("verified", verified).put("stdout", "").put("stdoutBytes", 0)
+                if (observed.matches(digest)) answer.put("sha256", observed)
+                return EtaToolResult(answer.toString(), isError = !verified, outcomeUnknown = !verified)
+            }
             if (ok && name == "arch_read_file") {
                 val out = answer.getString("stdout")
                 val hash = out.substringBefore('\n')
@@ -267,7 +275,12 @@ internal class EtaArchTools(
             tmp=$(mktemp -- "${'$'}dir/.eta-edit.XXXXXXXX") || exit 1
             trap 'rm -f -- "${'$'}tmp"' EXIT
             printf '%s' '$encoded' | base64 -d > "${'$'}tmp" || exit 1
-        """.trimIndent() + "\n" + commit
+        """.trimIndent() + "\n" + commit + "\n" + """
+            if [ ! -L "${'$'}file" ] && [ -f "${'$'}file" ] && sum=$(sha256sum < "${'$'}file"); then
+                printf '%s' "${'$'}{sum%% *}"
+            fi
+            exit 0
+        """.trimIndent()
     }
 
     private suspend fun invoke(

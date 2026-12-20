@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Duraklat</string>
+    <string name="eta_control_take">Ben devralayım</string>
+    <string name="eta_control_resume">Devam et</string>
+    <string name="eta_control_finishing">Geçerli işlem tamamlanıyor</string>
+    <string name="eta_control_paused">Duraklatıldı</string>
+    <string name="eta_control_manual">Kontrol sizde</string>
+    <string name="eta_control_pending">Düzeltme, devam ettiğinizde gönderilecek.</string>
+    <string name="eta_control_edit">Planı düzenle</string>
+    <string name="eta_control_revise">Sadece kalan şu adımları verilen sırayla uygula. Tamamlanan işleri tekrarlama.</string>
+    <string name="eta_control_edit_help">Kalan adımları düzenleyin, yeniden sıralayın veya silin. Geçerli adım değişmez.</string>
+    <string name="eta_control_no_steps">Başka adım yok. Yeni bir işlem başlatmadan sonucu özetle.</string>
+    <string name="eta_control_stale">Plan değişti. Yeniden açın.</string>
+    <string name="eta_control_up">Yukarı taşı</string>
+    <string name="eta_control_down">Aşağı taşı</string>
+    <string name="eta_control_plan">Görev planı</string>
+    <string name="eta_control_tokens">Bildirilen token · %1$d · Veri içeren yanıt · %2$d</string>
+    <string name="eta_control_unsent">Düzeltme gönderilemedi. Yeniden denemeden önce sohbeti kontrol edin.</string>
+    <string name="eta_control_execution">Görev yürütme</string>
+    <string name="eta_control_unlimited_hint">Geçici hatalarda yeniden dener ve uzun API yanıtlarını otomatik sürdürür. Maliyet artabilir. İzinler değişmez.</string>
+    <string name="eta_control_manager">Görev yöneticisi</string>
+    <string name="eta_control_adaptive">Cihaz kaynaklarına göre</string>
+    <string name="eta_control_personal">Sohbet ve bellek</string>
+    <string name="eta_control_entries">Başlatıcı kısayolları</string>
+    <string name="eta_control_help">Nasıl yardımcı olabilirim?</string>
+    <string name="eta_control_browser">Tarayıcıyı aç</string>
+    <string name="eta_control_no_browser">Kullanılabilir tarayıcı yok</string>
+    <string name="eta_control_models">Modeller</string>
+</resources>

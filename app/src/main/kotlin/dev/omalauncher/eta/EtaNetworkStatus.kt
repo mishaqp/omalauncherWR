@@ -8,6 +8,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.firstOrNull
 
 internal enum class EtaNetworkStatus { Unknown, Offline, Available }
 
@@ -32,6 +33,12 @@ internal class EtaAndroidNetwork(context: Context) {
         } else EtaNetworkStatus.Offline
     }.getOrDefault(EtaNetworkStatus.Unknown)
 
+    suspend fun awaitConnection() {
+        if (current() == EtaNetworkStatus.Offline) {
+            changes().firstOrNull { current() != EtaNetworkStatus.Offline }
+        }
+    }
+
     fun changes(): Flow<Unit> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(Unit) }
@@ -41,6 +48,7 @@ internal class EtaAndroidNetwork(context: Context) {
         }
         val registered = manager?.let { runCatching { it.registerDefaultNetworkCallback(callback) }.isSuccess } == true
         trySend(Unit)
+        if (!registered) close()
         awaitClose {
             if (registered) try {
                 manager.unregisterNetworkCallback(callback)

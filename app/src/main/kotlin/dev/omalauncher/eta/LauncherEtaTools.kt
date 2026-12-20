@@ -30,6 +30,10 @@ internal class LauncherEtaTools(
     private val modules by lazy { listOf(owl, arch, EtaAndroidAppTools(runtime, context)) }
     private val routed by lazy { modules.flatMap { module -> module.specs.map { it.name to module } }.toMap() }
     private var screen: EtaAndroidScreen? = null
+    private var screenGeneration = 0L
+    private var trustedScreen: EtaAppGrant? = null
+    val canHandOver get() = screenSpecs.isNotEmpty() && ScreenAgent.control != null
+    private val interrupted get() = model?.apiControl?.redirected == true
     private val screenSpecs by lazy {
         if (target == null && model != null && ScreenAgent.declared(context)) etaScreenSpecs else emptyList()
     }
@@ -54,7 +58,7 @@ internal class LauncherEtaTools(
         require(value.target == target)
         entry = value
         permit = model?.activeApiRoot?.takeIf { target == null && it.valid && it.owner == model.apiRootOwner() }
-        screen = null
+        endScreenSession()
         vision = acceptsImages
         captureDeclined = false
         workspace = selectedWorkspace
@@ -63,6 +67,7 @@ internal class LauncherEtaTools(
     }
 
     override suspend fun execute(name: String, arguments: JSONObject): EtaToolResult = withContext(Dispatchers.Main.immediate) {
+        if (interrupted) return@withContext etaError("User intervened. Not started.")
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
             return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
         }
@@ -78,6 +83,7 @@ internal class LauncherEtaTools(
         if (model != null && !EtaPrivacy.authorize(context, model, name, arguments, access != null)) {
             return@withContext etaError("Permission declined. Do not retry or use another tool to bypass the decision.")
         }
+        if (interrupted) return@withContext etaError("User intervened. Not started.")
         if (owner != model?.privacyKey()) return@withContext etaError("Account changed.")
         if (workspaceTools.any { it.name == name }) {
             val controller = requireNotNull(model).tools.desk
@@ -85,7 +91,8 @@ internal class LauncherEtaTools(
         }
         if (name in setOf(ANDROID_ROOT_RUN, "arch_run", "arch_write_file", "arch_install_package", "arch_open_app", "android_open_app", "owl_write")) {
             return@withContext EtaWorkspaceWrites.mutex.withLock {
-                if (model != null && (owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model))) etaError("Permission withdrawn.")
+                if (interrupted || name == "android_open_app" && EtaTasks.manualControl) etaError("User intervened. Not started.")
+                else if (model != null && (owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model))) etaError("Permission withdrawn.")
                 else if (access != null && !trusted()) etaError("Root permission withdrawn.")
                 else if (name == ANDROID_ROOT_RUN) {
                     val result = arch.executeRoot(arguments, requireNotNull(access), requireNotNull(model).credentials)
@@ -96,14 +103,41 @@ internal class LauncherEtaTools(
         invokeTool(name, arguments)
     }
 
-    private suspend fun screenTool(name: String, args: JSONObject): EtaToolResult {
+    fun endScreenSession() {
+        screen = null
+        trustedScreen = null
+    }
+
+    suspend fun refreshAfterHandoff(): String? {
+        screen?.invalidate()
+        val previous = trustedScreen ?: return null
+        val access = runtime.etaDeviceAccess
+        if (model?.privacyKey() != previous.owner || !access.granted(previous) || EtaTasks.manualControl || interrupted) return null
+        return try {
+            val result = screenTool(ANDROID_READ, JSONObject().put("package", previous.pkg), previous)
+            result.text.takeUnless { result.isError || interrupted || EtaTasks.manualControl || !access.granted(previous) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            screen?.invalidate()
+            null
+        }
+    }
+
+    private suspend fun screenTool(name: String, args: JSONObject, returning: EtaAppGrant? = null): EtaToolResult {
+        if (EtaTasks.manualControl || interrupted) return etaError("The user is controlling Android. Do not retry.")
+        if (screenGeneration != EtaTasks.screenGeneration) {
+            screen?.invalidate()
+            screenGeneration = EtaTasks.screenGeneration
+        }
         val chat = model ?: return etaError("No chat.")
         val config = chat.config ?: return etaError("No active account.")
         if (screenSpecs.none { it.name == name }) return etaError("Screen tools are unavailable here.")
         val owner = chat.privacyKey()
         val policy = EtaPrivacy.load(context, owner)
         val project = chat.workspace
-        fun authorized() = owner == chat.privacyKey() && !chat.profileMissing && project == chat.workspace &&
+        fun authorized() = !interrupted && !EtaTasks.manualControl && screenGeneration == EtaTasks.screenGeneration &&
+            owner == chat.privacyKey() && !chat.profileMissing && project == chat.workspace &&
             chat.config?.model == config.model && policy == EtaPrivacy.load(context, owner) &&
             policy.decision(name, args, project) == EtaPrivacyDecision.Confirm
         val detail = args.toString()
@@ -126,13 +160,15 @@ internal class LauncherEtaTools(
                     screen === session && control === ScreenAgent.control && authorized() &&
                         version == grants.revision && trusted?.let(grants::granted) != false
                 }
-                session.execute(name, args, control, context.packageName, vision, ::current, { trusted != null }) { app, operation ->
+                val result = session.execute(name, args, control, context.packageName, vision, ::current, { trusted != null && (name != ANDROID_ACTION || policy.allowed(ANDROID_READ)) }) { app, operation ->
                     if (!current()) return@execute false
                     val identity = if (remember) grants.identify(owner, app.pkg) else null
+                    if (returning != null && (identity != returning || !grants.granted(returning))) return@execute false
                     if (identity != null && grants.granted(identity)) {
                         trusted = identity
                         return@execute current()
                     }
+                    if (returning != null || !current()) return@execute false
                     val reply = try {
                         withContext(Dispatchers.Main.immediate) { chat.awaitingWorkspaceDecision(true) }
                         runtime.screenApps.eta(app, "Eta · $recipient\n$label\n$operation".trimEnd(), identity != null)
@@ -152,6 +188,13 @@ internal class LauncherEtaTools(
                         true
                     }
                 }
+                withContext(Dispatchers.Main.immediate) {
+                    if (name == ANDROID_READ || name == ANDROID_IMAGE || name == ANDROID_ACTION) {
+                        if (!result.isError) trustedScreen = etaResumeGrant(trustedScreen, name, trusted, policy.allowed(ANDROID_READ))
+                        else if (!interrupted && !EtaTasks.manualControl) trustedScreen = null
+                    }
+                }
+                result
             }
         }
     }

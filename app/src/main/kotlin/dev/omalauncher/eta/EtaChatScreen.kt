@@ -1,6 +1,11 @@
 package dev.omalauncher.eta
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -45,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -125,11 +130,17 @@ internal fun EtaChatScreen(
     val openConfiguration = {
         paneOpen = false
         pickerOpen = false
-        settingsOpen = false
         configuration = true
     }
     val newChat = { onNewConversation(EtaChatSeed(restoreLegacyDraft = false)) }
     val openAttachments = { attachmentOpen = true }
+    val chooseModel: (EtaConfig) -> Unit = { profile ->
+        if (canEditSettings) {
+            if (model.needsRecipientConfirmation) confirmProfileKey = profile.conversationKey
+            else model.selectProfile(profile, onNewConversation)
+            pickerOpen = false
+        }
+    }
     val openWorkspace = {
         pickerOpen = false
         consoleSettingsOpen = false
@@ -164,8 +175,12 @@ internal fun EtaChatScreen(
         val viewportDp = maxHeight.value
         val headerPx = with(LocalDensity.current) { etaChatHeaderHeight.roundToPx() }
         var headerFits by remember(headerPx) { mutableStateOf(true) }
-        val mainSemantics = if (paneOpen) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
-        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize().then(mainSemantics)) {
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val shift = with(LocalDensity.current) { etaPaneWidth(maxWidth, fontScale).toPx() } * if (rtl) -1 else 1
+        val opening = animateFloatAsState(if (paneOpen) 1f else 0f, tween(210), label = "history")
+        val chatPlane = Modifier.graphicsLayer { translationX = shift * opening.value }
+        val mainSemantics = if (paneOpen || settingsOpen) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize().then(chatPlane).then(mainSemantics)) {
             val chatArea = Modifier.weight(1f).onSizeChanged { headerFits = it.height >= headerPx }
             if (startScreen) {
                 if (model.loading) Spacer(chatArea)
@@ -234,20 +249,25 @@ internal fun EtaChatScreen(
                     }
                 }
             }
-            key(model.historyTarget, sessionId) {
-                EtaWorkspaceResult(model)
-                EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPermissions = { permissionsOpen = true },
-                    onAttach = openAttachments, onCapture = onLiveCapture, onSettings = { settingsOpen = true })
+            key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }
+            Box(Modifier.fillMaxWidth()) {
+                EtaChatAttachments(model, attachmentOpen, onLiveCapture = onLiveCapture) { attachmentOpen = false }
+                key(model.historyTarget, sessionId) {
+                    EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPermissions = { permissionsOpen = true },
+                        showModel = !headerFits,
+                        onAttach = openAttachments, onCapture = onLiveCapture, onSettings = { settingsOpen = true })
+                }
             }
         }
         val connection = etaHeaderConnection(model.loading, model.archAvailable, model.waitingForNetwork,
             model.telemetry.takeIf { model.running })
-        if (headerFits || moreOpen) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxWidth().then(mainSemantics).background(colors.background)) {
-            EtaTopBarChatHeader(title, model.focusName, connection, canNavigate,
-                onDesk = { deskOpen = true }, onHistory = { paneOpen = true }, onNew = newChat, onMore = { moreOpen = true },
-                onFocus = if (canEditSettings) ({ focusOpen = true }) else null,
+        if (headerFits || moreOpen) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxWidth().then(chatPlane).then(mainSemantics).background(colors.background)) {
+            EtaTopBarChatHeader(model, title, model.focusName, connection,
+                onHistory = { paneOpen = true }, onMore = { moreOpen = true },
+                onModels = openModels, onSelect = chooseModel, onAgents = openAgents,
                 moreMenu = {
                     if (moreOpen) EtaChatMoreMenu(model, canNavigate, startScreen,
+                        onNew = newChat, onDesk = { deskOpen = true }, onFocus = { focusOpen = true },
                         onDismiss = { moreOpen = false }, onActions = { workPanel = EtaWorkPanel.Actions },
                         onTasks = { workPanel = EtaWorkPanel.Tasks },
                         onSettings = { settingsOpen = true }, onPermissions = { permissionsOpen = true },
@@ -284,6 +304,10 @@ internal fun EtaChatScreen(
             onNew = { paneOpen = false; newChat() },
             onWorkshop = onWorkshop?.let { open -> { paneOpen = false; open() } },
             onAgents = openAgents,
+            onTasks = { paneOpen = false; workPanel = EtaWorkPanel.Tasks },
+            onAccess = { paneOpen = false; workPanel = EtaWorkPanel.Access },
+            onDesk = { paneOpen = false; deskOpen = true },
+            onProject = { paneOpen = false; openWorkspace() },
             onSettings = { paneOpen = false; settingsOpen = true },
             onAskClear = {
                 paneOpen = false
@@ -291,6 +315,12 @@ internal fun EtaChatScreen(
             },
             onDismiss = { paneOpen = false },
         )
+        EtaSettingsScreen(model, settingsOpen,
+            onAppearance = { appearanceOpen = true },
+            onProviders = openConfiguration, onAgents = openAgents,
+            onWorkspace = { deskOpen = true }, onWork = { workPanel = it },
+            onOptions = openModels, onPermissions = { permissionsOpen = true },
+            onWorkshop = onWorkshop, onClose = { settingsOpen = false })
     }
 
     if (permissionsOpen && model.consoleAgent != null) EtaArchAccessSheet(model) { permissionsOpen = false }
@@ -312,24 +342,6 @@ internal fun EtaChatScreen(
         }
     }
 
-    EtaAttachmentPicker(
-        visible = attachmentOpen && model.canEditAttachments,
-        sessionId = sessionId,
-        visionAvailable = model.canAttachImages,
-        localAnalysis = model.localImageAnalysis,
-        archAvailable = model.archAvailable,
-        archDirectory = model.workspace ?: EtaWorkspace.HOME,
-        listArch = model::listArchAttachments,
-        onPick = model::addAttachments,
-        onArch = model::addArchAttachment,
-        onLiveCapture = onLiveCapture.takeIf { model.canEditAttachments && model.pendingCapture == null },
-        onSaveDraft = model::saveDraft,
-        onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
-        onForgetRecent = (model::forgetReference).takeIf { canEditSettings && model.referenceImages.isNotEmpty() },
-        onDismiss = { attachmentOpen = false },
-        archiveDocuments = model.archiveDocuments,
-        onArchivePage = model::attachArchivePage,
-    )
     if (focusOpen && canEditSettings) {
         EtaChatFocusSheet(model.focusChoices(), model.focusTarget, onPick = { model.chooseFocus(it); focusOpen = false },
             onClose = { focusOpen = false })
@@ -339,13 +351,7 @@ internal fun EtaChatScreen(
         EtaModelPickerSheetContent(
             model = model,
             onNew = onNewConversation,
-            onSelect = { profile ->
-                if (canEditSettings) {
-                    if (model.needsRecipientConfirmation) confirmProfileKey = profile.conversationKey
-                    else model.selectProfile(profile, onNewConversation)
-                    pickerOpen = false
-                }
-            },
+            onSelect = chooseModel,
             onWorkspace = openWorkspace,
             onSelectConsole = openConsoleAgent,
             onAdd = openConfiguration,
@@ -369,18 +375,8 @@ internal fun EtaChatScreen(
     workPanel?.let { panel ->
         EtaChatWorkPanels(model, panel, onPanel = { workPanel = it }, onNewConversation = onNewConversation)
     }
-    if (settingsOpen) {
-        EtaChatSettingsSheet(canConfigure = canEditSettings, onAppearance = { settingsOpen = false; appearanceOpen = true },
-            onProviders = openConfiguration,
-            onAgents = { settingsOpen = false; openAgents() },
-            onWorkspace = { settingsOpen = false; deskOpen = true },
-            onTasks = { settingsOpen = false; workPanel = EtaWorkPanel.Tasks },
-            onMemory = { settingsOpen = false; workPanel = EtaWorkPanel.Personal },
-            onAccess = { settingsOpen = false; workPanel = EtaWorkPanel.Access },
-            onClose = { settingsOpen = false })
-    }
     if (appearanceOpen) {
-        EtaChatAppearanceSheet(appearance, onAppearance, onBack = { appearanceOpen = false; settingsOpen = true },
+        EtaChatAppearanceSheet(appearance, onAppearance, onBack = { appearanceOpen = false },
             onClose = { appearanceOpen = false })
     }
     if (configuration) {
@@ -430,6 +426,9 @@ private fun EtaChatMoreMenu(
     model: EtaChatModel,
     canNavigate: Boolean,
     startScreen: Boolean,
+    onNew: () -> Unit,
+    onDesk: () -> Unit,
+    onFocus: () -> Unit,
     onDismiss: () -> Unit,
     onActions: () -> Unit,
     onTasks: () -> Unit,
@@ -441,15 +440,33 @@ private fun EtaChatMoreMenu(
     onClose: () -> Unit,
 ) {
     val colors = etaUi
-    val down = with(LocalDensity.current) { 49.dp.roundToPx() }
-    val shape = RoundedCornerShape(19.dp)
+    val context = LocalContext.current
+    val down = with(LocalDensity.current) { 4.dp.roundToPx() }
+    val shape = RoundedCornerShape(20.dp)
+    var more by remember(model) { mutableStateOf(!startScreen) }
     Popup(Alignment.TopEnd, IntOffset(0, down), onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(252.dp).heightIn(max = 404.dp).clip(shape).background(colors.surface)
+            Modifier.width(if (more) 250.dp else 211.dp).heightIn(max = 456.dp).clip(shape).background(colors.raised)
                 .border(.5.dp, colors.outline.copy(alpha = .64f), shape).verticalScroll(rememberScrollState()).padding(5.dp),
         ) {
+            EtaChatMoreRow(R.string.eta_chat_new, EtaIcon.MessagePlus, canNavigate, "eta_action_new") { onDismiss(); onNew() }
+            if (model.archAvailable) EtaChatMoreRow(R.string.eta_start_terminal, EtaIcon.Terminal, tag = "eta_action_terminal") {
+                onDismiss()
+                model.runtime.terminal(null, "Terminal")
+            }
+            EtaChatMoreRow(R.string.eta_control_browser, EtaIcon.Globe, tag = "eta_action_browser") {
+                onDismiss()
+                context.etaOpenBrowser()
+            }
+            if (!more) {
+                EtaChatMoreRow(R.string.eta_chat_more, EtaIcon.More, tag = "eta_action_more") { more = true }
+                return@Column
+            }
+            EtaRule()
             EtaChatMoreRow(R.string.eta_chat_actions, EtaIcon.Menu, tag = "eta_options_actions") { onDismiss(); onActions() }
             EtaChatMoreRow(R.string.eta_ws_tasks, EtaIcon.Clock, tag = "eta_options_tasks") { onDismiss(); onTasks() }
+            EtaChatMoreRow(R.string.eta_ws_title, EtaIcon.Workspace, tag = "eta_workspace_button") { onDismiss(); onDesk() }
+            EtaChatMoreRow(R.string.eta_chat_focus_title, EtaIcon.Frame, model.canChooseOptions) { onDismiss(); onFocus() }
             EtaChatMoreRow(R.string.eta_chat_drawer_settings, EtaIcon.Settings, tag = "eta_options_settings") { onDismiss(); onSettings() }
             if (model.consoleAgent != null) {
                 EtaChatMoreRow(R.string.eta_console_permission_title, EtaIcon.Check) { onDismiss(); onPermissions() }
@@ -465,15 +482,15 @@ private fun EtaChatMoreMenu(
 }
 
 @Composable
-private fun EtaChatMoreRow(label: Int, icon: EtaIcon, enabled: Boolean = true, tag: String? = null, onClick: () -> Unit) {
+internal fun EtaChatMoreRow(label: Int, icon: EtaIcon, enabled: Boolean = true, tag: String? = null, onClick: () -> Unit) {
     val colors = etaUi
     val ink = if (enabled) colors.text else colors.secondary
-    Row(Modifier.fillMaxWidth().heightIn(min = 45.dp).clip(RoundedCornerShape(14.dp))
+    Row(Modifier.fillMaxWidth().heightIn(min = 42.dp).clip(RoundedCornerShape(14.dp))
         .then(if (tag == null) Modifier else Modifier.testTag(tag)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         EtaMark(icon, ink, Modifier.size(18.dp))
-        EtaText(stringResource(label), Modifier.weight(1f), size = 15, color = ink)
+        EtaText(stringResource(label), Modifier.weight(1f), size = 14, color = ink)
     }
 }
 

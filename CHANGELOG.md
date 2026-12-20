@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.71 (versionCode 209)
+
+- Open Eta in the compact OML panel and expand the same conversation. Switch models from the header and find history, tasks and settings in the side menu.
+- Pause a native API task, clarify the request, revise a pending plan or take over Android control. Waiting API tasks give up their queue slot.
+- Enable Unlimited in Eta settings to retry transient service failures and continue long text replies. Keep existing access checks and guard against repeating work.
+- Show token totals when the provider reports them, reuse unchanged screen data on authorized reads and verify Arch file writes.
+
 ## 2.1.0-oml.70 (versionCode 208)
 
 - Sync with Omalauncher 2.1.0. Settings → Packages now shows missing Linux apps as soon as the list loads and keeps your position if you have already scrolled down.

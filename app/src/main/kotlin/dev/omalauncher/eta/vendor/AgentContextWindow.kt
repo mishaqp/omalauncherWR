@@ -10,8 +10,11 @@ private const val HISTORY_BYTES = 224 * 1024
 
 internal fun etaProviderWindow(messages: JSONArray) = etaProviderWindow(messages, EtaResultPages())
 
-internal fun etaProviderWindow(messages: JSONArray, details: EtaResultPages): JSONArray {
-    val request = (messages.length() - 1 downTo 0).firstOrNull { messages.getJSONObject(it).getString("role") == "user" } ?: -1
+internal fun etaProviderWindow(messages: JSONArray, details: EtaResultPages, anchor: JSONObject? = null): JSONArray {
+    val request = (messages.length() - 1 downTo 0).firstOrNull {
+        val row = messages.getJSONObject(it)
+        if (anchor == null) row.getString("role") == "user" else row === anchor
+    } ?: -1
     val cut = messages.cutoff(request)
     if (cut == 0) return messages
     if (cut <= request) return messages.omitBefore(cut, request)
@@ -104,7 +107,8 @@ private fun JSONArray.omitBefore(keepFrom: Int, request: Int): JSONArray {
     val result = JSONArray()
     for (index in 0 until keepFrom) {
         val row = getJSONObject(index)
-        if (row.getString("role").isInstruction() || index == request) result.put(row)
+        val role = row.getString("role")
+        if (role.isInstruction() || index == request || index > request && role == "user") result.put(row)
     }
     for (index in keepFrom until length()) result.put(getJSONObject(index))
     return result
@@ -117,7 +121,7 @@ internal class EtaApiTranscript {
     private var batchBytes = 0
 
     fun add(message: EtaMessage) {
-        if (message.role == "assistant") {
+        if (message.role == "assistant" || message.liveClarification) {
             batches.addLast(mutableListOf())
             batchBytes = 0
         }
@@ -130,7 +134,7 @@ internal class EtaApiTranscript {
             val old = batches.removeFirst()
             retained -= old.sumOf { it.cost() }
             val reply = old.first()
-            if (reply.text.isNotBlank()) earlier += reply.copy(providerMessage = null)
+            if (reply.liveClarification || reply.text.isNotBlank()) earlier += reply.copy(providerMessage = null)
         }
     }
 

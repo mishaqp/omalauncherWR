@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pausa</string>
+    <string name="eta_control_take">Faccio io</string>
+    <string name="eta_control_resume">Riprendi</string>
+    <string name="eta_control_finishing">Conclusione dell’azione in corso</string>
+    <string name="eta_control_paused">In pausa</string>
+    <string name="eta_control_manual">Hai il controllo</string>
+    <string name="eta_control_pending">Il chiarimento verrà inviato alla ripresa.</string>
+    <string name="eta_control_edit">Modifica piano</string>
+    <string name="eta_control_revise">Mantieni solo questi passaggi rimanenti, in ordine. Non ripetere il lavoro già svolto.</string>
+    <string name="eta_control_edit_help">Modifica, riordina o rimuovi i passaggi successivi. Il passaggio corrente resta invariato.</string>
+    <string name="eta_control_no_steps">Non ci sono altri passaggi. Riassumi il risultato senza avviare nuove azioni.</string>
+    <string name="eta_control_stale">Il piano è cambiato. Riaprilo.</string>
+    <string name="eta_control_up">Sposta su</string>
+    <string name="eta_control_down">Sposta giù</string>
+    <string name="eta_control_plan">Piano di lavoro</string>
+    <string name="eta_control_tokens">Token indicati · %1$d · Risposte con dati · %2$d</string>
+    <string name="eta_control_unsent">Chiarimento non inviato. Controlla la chat prima di riprovare.</string>
+    <string name="eta_control_execution">Esecuzione attività</string>
+    <string name="eta_control_unlimited_hint">Riprova in caso di errori temporanei e continua le risposte API lunghe. I costi possono aumentare. Le autorizzazioni non cambiano.</string>
+    <string name="eta_control_manager">Gestione attività</string>
+    <string name="eta_control_adaptive">In base alle risorse del dispositivo</string>
+    <string name="eta_control_personal">Chat e memoria</string>
+    <string name="eta_control_entries">Scorciatoie del launcher</string>
+    <string name="eta_control_help">Come posso aiutarti?</string>
+    <string name="eta_control_browser">Apri browser</string>
+    <string name="eta_control_no_browser">Nessun browser disponibile</string>
+    <string name="eta_control_models">Modelli</string>
+</resources>

@@ -133,4 +133,70 @@ class EtaTaskSchedulerTest {
         assertFalse(runs.setQueued("pending", false))
         assertEquals("live", runs.waiting.single().id)
     }
+
+    @Test fun pausedWorkFreesItsSlotAndRejoinsAtTheBackOfTheQueue() = runBlocking {
+        val queue = EtaTaskScheduler { 1 }
+        val a = queue.submit(false)
+        val b = queue.submit(false)
+        val c = queue.submit(false)
+        assertFalse(queue.park(b))
+        assertTrue(queue.park(a))
+        assertFalse(queue.park(a))
+        assertFalse(b.queued)
+        assertTrue(c.queued)
+        assertTrue(queue.rejoin(a))
+        assertTrue(a.queued)
+        assertFalse(queue.rejoin(a))
+        queue.finish(b)
+        assertFalse(c.queued)
+        assertTrue(a.queued)
+        queue.finish(c)
+        a.await()
+        assertTrue(queue.park(a))
+        queue.finish(a)
+        assertFalse(queue.rejoin(a))
+        assertFalse(queue.submit(false).queued)
+    }
+
+    @Test fun staleNotificationButtonsCannotControlAResumedRunOrAnotherChat() {
+        val registry = EtaRunRegistry()
+        val clicks = mutableListOf<String>()
+        val run = "run-1"
+        registry.begin(run, EtaLaunchContext.Settings, "chat") {}
+        registry.delivered(run)
+        registry.setControl(run, EtaControlPhase.Active, true) { clicks += "take" }
+        val take = requireNotNull(registry.foreground?.actionId)
+        assertFalse(registry.act("run-2", take))
+        assertTrue(registry.act(run, take))
+        assertFalse(registry.act(run, take))
+        registry.setControl(run, EtaControlPhase.Manual, true) { clicks += "resume" }
+        val back = requireNotNull(registry.foreground?.actionId)
+        assertFalse(registry.act(run, take))
+        registry.setWaitingForUser(run, true)
+        assertFalse(registry.act(run, back))
+        registry.setWaitingForUser(run, false)
+        assertFalse(registry.act(run, back))
+        val renewed = requireNotNull(registry.foreground?.actionId)
+        assertTrue(registry.act(run, renewed))
+        registry.setControl(run, EtaControlPhase.Active, true) { clicks += "late" }
+        val late = requireNotNull(registry.foreground?.actionId)
+        registry.finish(run)
+        assertFalse(registry.act(run, late))
+        assertEquals(listOf("take", "resume"), clicks)
+    }
+
+    @Test fun manualReturnRemainsReachableWhenAnotherChatTakesTheReleasedSlot() {
+        val registry = EtaRunRegistry()
+        listOf("phone", "other").forEach {
+            registry.begin(it, EtaLaunchContext.Settings, it) {}
+            registry.delivered(it)
+        }
+        registry.setControl("phone", EtaControlPhase.Manual, true) {}
+        registry.setControl("other", EtaControlPhase.Active, false) {}
+        assertEquals("phone", registry.foreground?.id)
+        registry.setControl("phone", EtaControlPhase.Active, true) {}
+        assertEquals("other", registry.foreground?.id)
+        registry.stop("phone")
+        assertEquals("other", registry.foreground?.id)
+    }
 }

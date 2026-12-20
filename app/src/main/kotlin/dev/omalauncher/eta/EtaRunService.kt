@@ -52,6 +52,9 @@ class EtaRunService : Service() {
             when (intent.action) {
                 START -> runs.delivered(id)
                 STOP -> runs.stop(id)
+                CONTROL -> if (getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == false) {
+                    runs.act(id.substringBefore(':'), id.substringAfter(':', ""))
+                }
             }
         }
         refresh()
@@ -105,6 +108,7 @@ class EtaRunService : Service() {
         private const val RESULT_ID = 1
         private const val WAITING_ID = 2
         private const val START = "dev.omalauncher.eta.RUN"
+        private const val CONTROL = "dev.omalauncher.eta.CONTROL_RUN"
         private const val STOP = "dev.omalauncher.eta.STOP_RUN"
 
         private val runs = EtaRunRegistry()
@@ -135,6 +139,9 @@ class EtaRunService : Service() {
             }, updateQueue = { queued ->
                 checkMainThread()
                 if (runs.setQueued(id, queued)) current?.refresh()
+            }, updateControl = { phase, manual, action ->
+                checkMainThread()
+                if (runs.setControl(id, phase, manual, action)) current?.refresh()
             }) { outcome ->
                 checkMainThread()
                 val run = runs.finish(id) ?: return@EtaRunLease
@@ -181,7 +188,7 @@ class EtaRunService : Service() {
             val title = when {
                 run in waiting -> R.string.eta_chat_status_wait
                 run?.queued == true -> R.string.eta_tasks_queued
-                else -> R.string.eta_run_active
+                else -> run?.phase?.label() ?: R.string.eta_run_active
             }
             val builder = notification(context, title).setOngoing(true)
             if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -189,6 +196,16 @@ class EtaRunService : Service() {
                 if (run.workshop) builder.setContentText(context.getString(R.string.eta_workshop_title))
                 builder.setContentIntent(open(context, run))
                 if (run.onStop != null) {
+                    run.actionId?.let { token ->
+                        val label = when {
+                            run.phase != EtaControlPhase.Active -> R.string.eta_control_resume
+                            run.manual -> R.string.eta_control_take
+                            else -> R.string.eta_control_pause
+                        }
+                        val signal = Intent(context, EtaRunService::class.java).setAction(CONTROL).setIdentifier(run.id + ":" + token)
+                        val action = PendingIntent.getForegroundService(context, 0, signal, PendingIntent.FLAG_IMMUTABLE)
+                        builder.addAction(Notification.Action.Builder(null, context.getString(label), action).build())
+                    }
                     val intent = Intent(context, EtaRunService::class.java).setAction(STOP).setIdentifier(run.id)
                     val stop = PendingIntent.getForegroundService(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
                     builder.addAction(Notification.Action.Builder(null, context.getString(R.string.eta_run_stop), stop).build())

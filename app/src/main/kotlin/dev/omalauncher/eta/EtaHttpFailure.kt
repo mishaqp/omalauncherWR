@@ -8,6 +8,7 @@ import org.json.JSONObject
 
 private const val MAX_ERROR_BYTES = 8192
 private const val MAX_RETRY_SECONDS = 30L
+private const val MAX_SERVER_SECONDS = Long.MAX_VALUE / 1000
 private val throttled = setOf("rate_limit_exceeded", "rate_limit_error", "too_many_requests")
 private val quota = listOf("quota", "billing", "credit", "balance", "spend", "usage_limit", "usage limit", "daily", "per day", "monthly")
 
@@ -20,20 +21,18 @@ internal fun etaHttpFailure(status: Int, http: HttpURLConnection): EtaHttpExcept
     } catch (_: JSONException) {
         null
     }
-    return EtaHttpException(status, wait)
+    return EtaHttpException(status, wait?.takeIf { it <= MAX_RETRY_SECONDS * 1000 }, wait)
 }
 
 private fun HttpURLConnection.throttleDelay(): Long? {
     val header = getHeaderField("Retry-After")?.trim()
     val wait = when {
         header == null -> null
-        header.all { it in '0'..'9' } -> (header.toLongOrNull()?.takeIf { it <= MAX_RETRY_SECONDS } ?: return null) * 1000
+        header.all { it in '0'..'9' } -> (header.toLongOrNull()?.takeIf { it <= MAX_SERVER_SECONDS } ?: return null) * 1000
         else -> {
             val date = getHeaderFieldDate("Retry-After", -1L)
             if (date < 0) return null
-            val remaining = (date - System.currentTimeMillis()).coerceAtLeast(0L)
-            if (remaining > MAX_RETRY_SECONDS * 1000) return null
-            remaining
+            (date - System.currentTimeMillis()).coerceAtLeast(0L)
         }
     }
     val bytes = errorStream?.use { it.readUpTo(MAX_ERROR_BYTES + 1) } ?: return wait

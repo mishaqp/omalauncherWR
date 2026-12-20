@@ -128,9 +128,9 @@ private val etaOwlColors = EtaColorPalette(
 
 private val etaAmoledColors = EtaColorPalette(
     background = 0xff000000.toInt(),
-    surface = 0xff181818.toInt(),
-    raised = 0xff292929.toInt(),
-    input = 0xff252525.toInt(),
+    surface = 0xff151515.toInt(),
+    raised = 0xff252525.toInt(),
+    input = 0xff191919.toInt(),
     bubble = 0xff262626.toInt(),
     text = 0xfff5f5f5.toInt(),
     secondary = 0xffa8a8a8.toInt(),

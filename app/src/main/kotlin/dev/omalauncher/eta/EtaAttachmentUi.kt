@@ -41,7 +41,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
 import dev.omalauncher.linux.GuestEntry
 
@@ -50,10 +59,48 @@ private val textTypes = arrayOf("text/*", "application/json", "application/x-ndj
     "application/x-yaml", "application/toml", "application/javascript", "application/ecmascript", "application/sql",
     "application/x-sh", "application/x-shellscript", "application/x-python-code", "application/octet-stream")
 
+internal class EtaAttachmentPosition(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val maxY = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
+        val left = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.left + gap else anchorBounds.right - popupContentSize.width - gap
+        return IntOffset(left.coerceIn(0, maxX), (anchorBounds.top - popupContentSize.height - gap / 3).coerceIn(0, maxY))
+    }
+}
+
 private enum class EtaAttachPage { Menu, Arch, Archive, More }
 
 @Composable
-internal fun EtaAttachmentPicker(
+internal fun EtaChatAttachments(
+    model: EtaChatModel,
+    visible: Boolean,
+    onLiveCapture: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
+    EtaAttachmentPicker(
+        visible = visible && model.canEditAttachments,
+        sessionId = model.sessionId,
+        visionAvailable = model.canAttachImages,
+        localAnalysis = model.localImageAnalysis,
+        archAvailable = model.archAvailable,
+        archDirectory = model.workspace ?: EtaWorkspace.HOME,
+        listArch = model::listArchAttachments,
+        onPick = { if (model.canEditAttachments) model.addAttachments(it) },
+        onArch = model::addArchAttachment,
+        onLiveCapture = onLiveCapture.takeIf { model.canEditAttachments && model.pendingCapture == null },
+        onSaveDraft = model::saveDraft,
+        onInspectRecent = model.reviewCandidate?.takeIf { model.canAnalyzeFrame }?.let { image -> { model.analyzeFrame(image) } },
+        onForgetRecent = (model::forgetReference).takeIf { model.canChooseOptions && model.referenceImages.isNotEmpty() },
+        onDismiss = onDismiss,
+        archiveDocuments = model.archiveDocuments,
+        onArchivePage = model::attachArchivePage,
+    )
+}
+
+@Composable
+private fun EtaAttachmentPicker(
     visible: Boolean,
     sessionId: String,
     visionAvailable: Boolean,
@@ -83,6 +130,55 @@ internal fun EtaAttachmentPicker(
     val initial = EtaAttachPage.Menu
     var page by rememberSaveable(sessionId) { mutableStateOf(initial) }
     var directory by remember(sessionId, archDirectory) { mutableStateOf(archDirectory) }
+    if (page == EtaAttachPage.Menu) {
+        fun pick(types: Array<String>) {
+            if (pickerSessionId != null) return
+            pickerSessionId = sessionId
+            try {
+                picker.launch(types)
+            } catch (_: ActivityNotFoundException) {
+                pickerSessionId = null
+                Toast.makeText(context, R.string.eta_chat_attach_picker_unavailable, Toast.LENGTH_SHORT).show()
+            }
+            onDismiss()
+        }
+        val gap = with(LocalDensity.current) { 10.dp.roundToPx() }
+        val position = remember(gap) { EtaAttachmentPosition(gap) }
+        Popup(position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+            val shape = RoundedCornerShape(20.dp)
+            LazyColumn(Modifier.width(216.dp).heightIn(max = 374.dp).testTag("eta_attach_menu").clip(shape)
+                .background(colors.raised).border(.5.dp, colors.outline.copy(alpha = .7f), shape),
+                contentPadding = PaddingValues(5.dp)) {
+                if (localAnalysis) item {
+                    EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(10.dp), size = 12, color = colors.secondary)
+                }
+                if (visionAvailable) item {
+                    EtaChatMoreRow(R.string.eta_chat_attach_image, EtaIcon.Frame,
+                        enabled = pickerSessionId == null, tag = "eta_attach_image") { pick(imageTypes) }
+                }
+                item {
+                    EtaChatMoreRow(R.string.eta_chat_android_files, EtaIcon.File,
+                        enabled = pickerSessionId == null, tag = "eta_attach_document") {
+                        pick(if (visionAvailable) imageTypes + textTypes else textTypes)
+                    }
+                }
+                if (archAvailable) item {
+                    EtaChatMoreRow(R.string.eta_chat_arch_files, EtaIcon.Terminal, tag = "eta_attach_arch") { page = EtaAttachPage.Arch }
+                }
+                if (visionAvailable && onLiveCapture != null) item {
+                    EtaChatMoreRow(R.string.eta_chat_live_capture, EtaIcon.Crop, tag = "eta_attach_capture") {
+                        onDismiss()
+                        onLiveCapture()
+                    }
+                }
+                if (archiveDocuments != null && onArchivePage != null) item {
+                    EtaChatMoreRow(R.string.eta_archive_title, EtaIcon.Menu) { page = EtaAttachPage.Archive }
+                }
+                item { EtaChatMoreRow(R.string.eta_chat_more, EtaIcon.More) { page = EtaAttachPage.More } }
+            }
+        }
+        return
+    }
     if (page == EtaAttachPage.Archive && archiveDocuments != null && onArchivePage != null) {
         EtaArchiveReader(sessionId, archiveDocuments, onArchivePage, onBack = { page = EtaAttachPage.Menu },
             onClose = { page = EtaAttachPage.Menu; onDismiss() })
@@ -111,37 +207,7 @@ internal fun EtaAttachmentPicker(
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             when (page) {
-                EtaAttachPage.Menu -> {
-                    if (localAnalysis) item {
-                        EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 4.dp),
-                            size = 13, color = colors.secondary)
-                    }
-                    item {
-                        EtaActionRow(stringResource(R.string.eta_chat_live_capture), EtaIcon.Frame,
-                            enabled = visionAvailable && onLiveCapture != null, prominent = true) { onDismiss(); onLiveCapture?.invoke() }
-                    }
-                    item {
-                        EtaActionRow(stringResource(R.string.eta_chat_android_files), EtaIcon.File, enabled = pickerSessionId == null) {
-                            pickerSessionId = sessionId
-                            try {
-                                picker.launch(if (visionAvailable) imageTypes + textTypes else textTypes)
-                            } catch (_: ActivityNotFoundException) {
-                                pickerSessionId = null
-                                Toast.makeText(context, R.string.eta_chat_attach_picker_unavailable, Toast.LENGTH_SHORT).show()
-                            }
-                            onDismiss()
-                        }
-                    }
-                    item {
-                        EtaActionRow(stringResource(R.string.eta_chat_arch_files), EtaIcon.Terminal, enabled = archAvailable) {
-                            page = EtaAttachPage.Arch
-                        }
-                    }
-                    if (archiveDocuments != null && onArchivePage != null) item {
-                        EtaActionRow(stringResource(R.string.eta_archive_title), EtaIcon.File) { page = EtaAttachPage.Archive }
-                    }
-                    item { EtaActionRow(stringResource(R.string.eta_chat_more), EtaIcon.More) { page = EtaAttachPage.More } }
-                }
+                EtaAttachPage.Menu -> Unit
                 EtaAttachPage.More -> {
                     if (onInspectRecent != null) item {
                         EtaActionRow(stringResource(R.string.eta_chat_analyze_frame), EtaIcon.Search) {

@@ -13,7 +13,7 @@ import org.json.JSONTokener
 
 private const val MAX_CHAT_RESPONSE = 1_048_576
 
-internal suspend fun readEtaChatResponse(stream: InputStream, contentType: String?, onText: suspend (String) -> Unit): JSONObject {
+internal suspend fun readEtaChatResponse(stream: InputStream, contentType: String?, expectUsage: Boolean = false, onText: suspend (String) -> Unit): JSONObject {
     val bytes = stream.buffered().use { input ->
         input.mark(512)
         var first = input.read()
@@ -28,7 +28,7 @@ internal suspend fun readEtaChatResponse(stream: InputStream, contentType: Strin
             '<'.code -> throw EtaResponseFailure(EtaDiagnosticsIssue.Protocol, "Expected a chat response")
             else -> contentType?.substringBefore(';')?.trim().equals("application/json", ignoreCase = true)
         }
-        if (!json) return readEtaTurn(input, onText)
+        if (!json) return readEtaTurn(input, expectUsage, onText)
         input.readUpTo(MAX_CHAT_RESPONSE + 1)
     }
     currentCoroutineContext().ensureActive()
@@ -65,6 +65,7 @@ private fun chatResponse(json: String): JSONObject {
     require(calls.isNotEmpty() || reason !in setOf("tool_calls", "tool_use")) { "Provider returned an incomplete tool-call batch" }
     if (calls.isEmpty() && text.isBlank()) throw emptyChatReply(reason, refusal)
     val message = JSONObject().put("role", "assistant").put("content", text).put("finish_reason", reason)
+    message.putOpt(ETA_TOKENS, root.reportedTokens())
     if (refusal) message.put("refusal", true)
     if (calls.isNotEmpty()) {
         require(!refusal && calls.distinctBy { it.id }.size == calls.size) { "Invalid provider tool calls" }

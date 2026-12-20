@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">暫停</string>
+    <string name="eta_control_take">我來操作</string>
+    <string name="eta_control_resume">繼續</string>
+    <string name="eta_control_finishing">正在完成目前的操作</string>
+    <string name="eta_control_paused">已暫停</string>
+    <string name="eta_control_manual">正在手動操作</string>
+    <string name="eta_control_pending">繼續工作時將傳送補充說明。</string>
+    <string name="eta_control_edit">編輯計畫</string>
+    <string name="eta_control_revise">只保留以下待辦步驟，按順序進行。不要重複已完成的操作。</string>
+    <string name="eta_control_edit_help">編輯、調整順序或刪除待辦步驟。目前的步驟維持不變。</string>
+    <string name="eta_control_no_steps">沒有剩餘步驟。請總結結果，不要開始新的操作。</string>
+    <string name="eta_control_stale">計畫已變更，請重新開啟。</string>
+    <string name="eta_control_up">上移</string>
+    <string name="eta_control_down">下移</string>
+    <string name="eta_control_plan">工作計畫</string>
+    <string name="eta_control_tokens">已回報的權杖數 · %1$d · 含用量資訊的回覆數 · %2$d</string>
+    <string name="eta_control_unsent">補充說明未傳送，請先檢查對話再試一次。</string>
+    <string name="eta_control_execution">任務執行</string>
+    <string name="eta_control_unlimited_hint">遇到暫時性錯誤時自動重試，並繼續過長的 API 回覆。費用可能增加，權限不變。</string>
+    <string name="eta_control_manager">工作管理員</string>
+    <string name="eta_control_adaptive">依裝置資源調整</string>
+    <string name="eta_control_personal">聊天與記憶</string>
+    <string name="eta_control_entries">啟動器捷徑</string>
+    <string name="eta_control_help">有什麼可以幫你？</string>
+    <string name="eta_control_browser">開啟瀏覽器</string>
+    <string name="eta_control_no_browser">沒有可用的瀏覽器</string>
+    <string name="eta_control_models">模型</string>
+</resources>

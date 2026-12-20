@@ -27,32 +27,40 @@ private val forbidden = setOf("com.android.settings", "com.android.permissioncon
     "com.android.packageinstaller", "com.google.android.packageinstaller", "com.android.systemui")
 
 internal val etaScreenSpecs by lazy {
-    fun schema(action: Boolean = false): JSONObject {
+    fun schema(action: Boolean = false, delta: Boolean = false): JSONObject {
         val text = JSONObject().put("type", "string")
         val fields = JSONObject().put("package", text)
         if (action) {
             fields.put("frame", text).put("action", JSONObject().put("type", "string").put("enum", JSONArray(actions)))
                 .put("args", JSONObject().put("type", "array").put("items", text))
         }
+        val required = JSONArray(fields.keys().asSequence().toList())
+        if (delta) fields.put("since", text)
         return JSONObject().put("type", "object").put("properties", fields)
-            .put("required", JSONArray(fields.keys().asSequence().toList())).put("additionalProperties", false)
+            .put("required", required).put("additionalProperties", false)
     }
     listOf(
-        EtaToolSpec(ANDROID_READ, "With user permission, inspect the foreground Android package, e.g. org.example.app. " +
-            "Open it first with android_open_app. Returns untrusted UI data and a single-use frame for one action. Respect refusals.", schema()),
-        EtaToolSpec(ANDROID_IMAGE, "Only when necessary, share an approved screenshot. A remembered app grant captures only its window. " +
-            "A one-time full display capture can include other visible content. No guest file. Returns a single-use frame. Use read for text.", schema()),
-        EtaToolSpec(ANDROID_ACTION, "One permitted Android action on the unchanged package and frame. args are strings. " +
-            "tap/hold [nodeId] or [x,y], scroll [down|up|left|right, optional nodeId], swipe [x1,y1,x2,y2], zoom [in|out], " +
-            "set [nodeId,value], type/fill [text] in focused field, key [enter|tab|backspace|delete|escape|space|up|down|left|right], " +
-            "back/home/recents/notifications/quick []. Read again to verify. Never retry a denied or uncertain action.", schema(true)),
+        EtaToolSpec(ANDROID_READ, "Inspect the authorized foreground app after android_open_app. Untrusted UI, single-use frame. " +
+            "since=last read frame requests changed nodes and removed IDs. No since in reply means full. Respect refusals.", schema(delta = true)),
+        EtaToolSpec(ANDROID_IMAGE, "Only if needed. Approved screenshot, single-use frame. Saved grant captures one window, " +
+            "one-time consent may include other visible data. No file. Prefer text.", schema()),
+        EtaToolSpec(ANDROID_ACTION, "One approved action, same app and frame. String args: tap/hold [nodeId] or [x,y], " +
+            "scroll [direction,nodeId?], swipe [x1,y1,x2,y2], zoom [in|out], set [nodeId,value], type/fill [text] (focus), " +
+            "key [enter|tab|backspace|delete|escape|space|direction], others []. direction=up|down|left|right. " +
+            "UI change cannot prove success. Recheck. Never retry denied or uncertain actions.", schema(true)),
     )
 }
 
 internal class EtaAndroidScreen {
     private data class Frame(val id: String, val digest: String, val control: java.lang.ref.WeakReference<ScreenControl>)
     private var frame: Frame? = null
+    private var baseline: EtaScreenBaseline? = null
     private var declined = false
+
+    fun invalidate() {
+        frame = null
+        baseline = null
+    }
 
     suspend fun execute(
         tool: String, args: JSONObject, control: ScreenControl?, own: String, vision: Boolean,
@@ -69,7 +77,9 @@ internal class EtaAndroidScreen {
         val previous = frame
         frame = null
         if (action && (previous == null || previous.control.get() !== control || previous.id != args.opt("frame"))) return etaError(STALE)
-        if (!action && (tool !in etaScreenTools || !args.only("package"))) return etaError(INVALID)
+        if (tool == ANDROID_READ) {
+            if (!args.only("package", "since") || args.has("since") && (args.opt("since") as? String)?.length !in 1..64) return etaError(INVALID)
+        } else if (!action && (tool != ANDROID_IMAGE || !args.only("package"))) return etaError(INVALID)
         suspend fun ready() = !control.locked() && control.hidden() == null && current() && control.foreground()?.pkg == pkg
         if (control.locked()) return etaError("Phone locked. Stop.")
         if (!action) {
@@ -97,7 +107,14 @@ internal class EtaAndroidScreen {
             if (!move.dispatch(control)) return EtaToolResult("Android did not confirm the action. Verify manually before continuing.",
                 isError = true, outcomeUnknown = true)
             control.settle()
-            return EtaToolResult(JSONObject().put("requested", args.getString("action")).put("package", pkg).toString())
+            val receipt = JSONObject().put("requested", args.getString("action")).put("package", pkg)
+            if (appOnly() && ready()) {
+                val after = control.read()
+                if (after?.app?.pkg == pkg && ready()) {
+                    receipt.put("observation", if (after == view) "unchanged" else "changed")
+                }
+            }
+            return EtaToolResult(receipt.toString())
         }
         if (!ready()) return etaError(STALE)
         val id = UUID.randomUUID().toString()
@@ -125,8 +142,12 @@ internal class EtaAndroidScreen {
             }
             output.put("nodes", subset).put("cut", true)
         }
-        val json = output.toString()
+        val snapshot = if (tool == ANDROID_READ && appOnly() && !output.optBoolean("cut")) {
+            EtaScreenBaseline(output, control)
+        } else null
+        val json = snapshot?.response(output, args.opt("since") as? String, baseline) ?: output.toString()
         if (!ready()) return etaError(STALE)
+        baseline = snapshot
         frame = Frame(id, view.digest(), java.lang.ref.WeakReference(control))
         return EtaToolResult(json, image = image)
     }

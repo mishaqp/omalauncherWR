@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Wstrzymaj</string>
+    <string name="eta_control_take">Przejmuję</string>
+    <string name="eta_control_resume">Wznów</string>
+    <string name="eta_control_finishing">Kończenie bieżącej czynności</string>
+    <string name="eta_control_paused">Wstrzymano</string>
+    <string name="eta_control_manual">Masz kontrolę</string>
+    <string name="eta_control_pending">Uwaga zostanie wysłana po wznowieniu.</string>
+    <string name="eta_control_edit">Edytuj plan</string>
+    <string name="eta_control_revise">Zachowaj tylko te pozostałe kroki w podanej kolejności. Nie powtarzaj wykonanych czynności.</string>
+    <string name="eta_control_edit_help">Edytuj, przestawiaj lub usuwaj pozostałe kroki. Bieżący krok się nie zmieni.</string>
+    <string name="eta_control_no_steps">Nie ma więcej kroków. Podsumuj wynik bez rozpoczynania nowych działań.</string>
+    <string name="eta_control_stale">Plan się zmienił. Otwórz go ponownie.</string>
+    <string name="eta_control_up">Przesuń w górę</string>
+    <string name="eta_control_down">Przesuń w dół</string>
+    <string name="eta_control_plan">Plan zadania</string>
+    <string name="eta_control_tokens">Zgłoszone tokeny · %1$d · Odpowiedzi z danymi · %2$d</string>
+    <string name="eta_control_unsent">Nie wysłano uwagi. Sprawdź rozmowę przed ponowną próbą.</string>
+    <string name="eta_control_execution">Wykonywanie zadań</string>
+    <string name="eta_control_unlimited_hint">Ponawiaj żądania po chwilowych błędach i kontynuuj długie odpowiedzi API. Koszty mogą wzrosnąć. Uprawnienia się nie zmienią.</string>
+    <string name="eta_control_manager">Menedżer zadań</string>
+    <string name="eta_control_adaptive">Według zasobów urządzenia</string>
+    <string name="eta_control_personal">Czat i pamięć</string>
+    <string name="eta_control_entries">Skróty programu uruchamiającego</string>
+    <string name="eta_control_help">Jak mogę pomóc?</string>
+    <string name="eta_control_browser">Otwórz przeglądarkę</string>
+    <string name="eta_control_no_browser">Brak dostępnej przeglądarki</string>
+    <string name="eta_control_models">Modele</string>
+</resources>

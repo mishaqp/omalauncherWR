@@ -29,7 +29,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal data class EtaLocalSteerRequest(val receiptId: String, val text: String, val quote: EtaQuote? = null)
+internal data class EtaLocalSteerRequest(
+    val receiptId: String,
+    val text: String,
+    val quote: EtaQuote? = null,
+    val revisedPlan: EtaTurnPlan? = null,
+)
 
 internal class EtaLocalCodexFailure(
     val reason: String, val issue: EtaDiagnosticsIssue? = null, val readback: EtaCodexReadback? = null,

@@ -62,4 +62,21 @@ class EtaPanelComposerTest {
         assertEquals(0, rows.last())
         assertFalse(1 in rows || 2 in rows)
     }
+
+    @Test fun activePanelKeepsRoomForSteeringWithoutDisplacingStopOrTheTextField() {
+        assertFalse(etaPanelControls(338f, 308f, 1f, files = false).steer)
+        for (size in listOf(1f, 1.4f, 2f)) {
+            for (height in listOf(140f, 360f)) {
+                for (width in 118..420 step 6) {
+                    val controls = etaPanelControls(width.toFloat(), height, size, files = false, steering = true)
+                    if (width >= 280) assertTrue(controls.steer)
+                    if (controls.steer) {
+                        val buttons = 3 + if (controls.settings) 1 else 0
+                        val field = if (!controls.stacked) 74f else if (controls.model) 32f + 36f * size else 0f
+                        assertTrue("width=$width scale=$size controls=$controls", width >= 18 + buttons * 40 + field)
+                    }
+                }
+            }
+        }
+    }
 }

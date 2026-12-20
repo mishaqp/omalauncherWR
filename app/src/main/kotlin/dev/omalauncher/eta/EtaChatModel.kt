@@ -74,7 +74,11 @@ internal class EtaChatModel(
     var taskQueued by mutableStateOf(false)
         private set
     private var runLease: EtaRunLease? = null
+    var apiControl by mutableStateOf<EtaApiControl?>(null)
+        private set
+    private var deciding by mutableStateOf(false)
     fun awaitingWorkspaceDecision(value: Boolean) {
+        deciding = value
         runLease?.setWaitingForUser(value)
     }
     @Volatile private var visible = false
@@ -349,7 +353,30 @@ internal class EtaChatModel(
     val canChangeArchAccess get() = canChooseOptions && localChat != null
     val canPrepareAccess get() = (running || canChangeArchAccess) && !checkingAccess && localChat != null
     val steerPending get() = pendingSteer != null
-    val canSteer get() = attachments.isEmpty() && consoleAgent == EtaConsoleAgent.Codex && running && activeLocalTurn && !saving && !steerPending && localApproval == null
+    val controlAvailable get() = running && runSaved && !taskQueued && !deciding && !capturingHome &&
+        pendingCapture == null && !etaWorkspacePending(this) && apiControl?.phase?.let { it != EtaControlPhase.Finished } == true
+    val canRevise get() = running && !saving && !steerPending && localApproval == null && (controlAvailable ||
+        consoleAgent == EtaConsoleAgent.Codex && activeLocalTurn)
+    val canSteer get() = canRevise && attachments.isEmpty() && !importingAttachment
+
+    fun pauseRun(manual: Boolean) {
+        if (controlAvailable) apiControl?.pause(manual)
+    }
+
+    fun resumeRun() {
+        if (controlAvailable && attachmentContext.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == false) {
+            apiControl?.resume()
+        }
+    }
+
+    fun revisePlan(original: EtaTurnPlan, updated: List<String>): Boolean {
+        if (!canRevise || messages.lastOrNull { it.role == "user" && !it.liveClarification }?.turnPlan != original) return false
+        val plan = original.replacePending(updated) ?: return false
+        if (plan == original) return false
+        val text = plan.revisionText(attachmentContext.getString(R.string.eta_control_revise),
+            attachmentContext.getString(R.string.eta_control_no_steps))
+        return submitSteer(EtaLocalSteerRequest(UUID.randomUUID().toString(), text, revisedPlan = plan))
+    }
     val canChangeWorkspace get() = canChooseOptions && localChat?.threadId == null
     val canUseReference get() = canEditAttachments && canAttachImages &&
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()
@@ -1390,14 +1417,20 @@ internal class EtaChatModel(
     fun steer() {
         if (!canSteer) return
         val text = draft.trim()
-        if (text.isEmpty() || !text.etaPromptFits()) return
-        if (credentials.any { it.hasSecretIn(text) || it.hasSecretIn(quote?.excerpt.orEmpty()) }) {
+        submitSteer(EtaLocalSteerRequest(receiptId = UUID.randomUUID().toString(), text = text, quote = quote))
+    }
+
+    private fun submitSteer(request: EtaLocalSteerRequest): Boolean {
+        if (!canRevise || request.text.isBlank() || !request.text.etaPromptFits()) return false
+        if (credentials.any { it.hasSecretIn(request.text) || it.hasSecretIn(request.quote?.excerpt.orEmpty()) }) {
             steerNotice = R.string.eta_chat_key_in_message
-            return
+            return false
         }
-        val request = EtaLocalSteerRequest(receiptId = UUID.randomUUID().toString(), text = text, quote = quote)
+        val api = apiControl
+        if (api != null && !api.steer(request)) return false
         pendingSteer = request
         steerNotice = null
+        if (api != null) return true
         val channel = steeringChannel
         viewModelScope.launch {
             val cleared = withinStore { restart.clear(sessionId) }.isSuccess
@@ -1408,6 +1441,7 @@ internal class EtaChatModel(
                 steerNotice = R.string.eta_console_steer_rejected
             }
         }
+        return true
     }
 
     fun resumeInterrupted() {
@@ -2134,12 +2168,14 @@ internal class EtaChatModel(
             }
         } else null
         if (mode != EtaAccessMode.Default) recordAccess(EtaAccessEvent.Started, mode)
+        var runTools = tools
         val runAgent = if (visualOnly) visualAgent else if (originalLocal != null) agent else {
             if (route.target == entry.target) {
                 tools.prepare(route, prompt, folder, supportsImages)
                 agent
             } else {
                 val scoped = LauncherEtaTools(runtime, attachmentContext, route, canPresentWindows = { visible }, captureHome = ::requestHomeFrame, model = this@EtaChatModel)
+                runTools = scoped
                 scoped.prepare(route, prompt, folder, supportsImages)
                 chatAgent(scoped)
             }
@@ -2202,6 +2238,18 @@ internal class EtaChatModel(
             fun previousNetworkPause() = resuming && oldNetworkInterrupted && localTiming?.turnAccepted == null
             val requestIndex = withPrompt.lastIndex
             fun showLocalTranscript() = showTranscript(placeEtaTurnPlan(persisted, requestIndex, turnPlan))
+            suspend fun steerSaved(sent: EtaLocalSteerRequest) {
+                val revision = sent.revisedPlan
+                if (revision != null) {
+                    turnPlan = revision
+                    showLocalTranscript()
+                } else if (draft.trim() == sent.text && quote == sent.quote) {
+                    draft = ""
+                    quote = null
+                    persistComposer()
+                }
+                steerNotice = null
+            }
             fun publishTiming() {
                 val timing = localTiming ?: return
                 telemetry = telemetry?.copy(agentReady = timing.readyAt, firstReply = timing.firstReply,
@@ -2230,8 +2278,9 @@ internal class EtaChatModel(
             ) {
                 withContext(NonCancellable) {
                     val profile = acceptedConfig?.conversationKey.takeIf { originalLocal == null }
+                    val durable = if (apiControl != null) etaPlanCheckpoint(rows, requestIndex, turnPlan, pendingSteer) else rows
                     val committed = archiveOperation {
-                        store.archive.save(id, revision, rows, inFlight = true, initialWorkspace = folder, references = images,
+                        store.archive.save(id, revision, durable, inFlight = true, initialWorkspace = folder, references = images,
                             localCodex = localChat, sentImages = if (initial) sentImages else emptyList(), profileKey = profile,
                             resetStep = initial && !resuming, codexNetworkInterrupted = networkPause)
                     }
@@ -2434,9 +2483,9 @@ internal class EtaChatModel(
                         telemetry = telemetry?.copy(filesReady = SystemClock.elapsedRealtime())
                         telemetry?.let { diagnostic.update(it) }
                     }
-                    val startupBegan = System.nanoTime()
                     val final = etaRunWithCodexRecovery(originalLocal, ephemeral, contextWindow,
                         homeContext.takeIf { localCodex }?.let { scrub(it) }, { scrub(it) },
+                        continuity = EtaTasks.continuity(connectivity),
                         onEvent = { event, replacedThread ->
                             val previousTelemetry = telemetry
                             val receivedAt = SystemClock.elapsedRealtime()
@@ -2510,12 +2559,7 @@ internal class EtaChatModel(
                                             } finally {
                                                 pendingSteer = null
                                             }
-                                            if (draft.trim() == sent.text && quote == sent.quote) {
-                                                draft = ""
-                                                quote = null
-                                                persistComposer()
-                                            }
-                                            steerNotice = null
+                                            steerSaved(sent)
                                         } else {
                                             pendingSteer = null
                                             steerNotice = if (event.accepted == false) R.string.eta_console_steer_rejected else R.string.eta_console_steer_unknown
@@ -2604,7 +2648,7 @@ internal class EtaChatModel(
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = !ephemeral && (originalLocal.restoreCliPermissions || revoked),
                             fullAccess = mode.full, settings = originalLocal.settings, visualOnly = visualOnly, accessMode = mode,
                             retainSession = visible && mode == EtaAccessMode.Default, catalogue = catalogue, launcherContext = requestContext,
-                            startupStartedNanos = startupBegan,
+                            startupStartedNanos = System.nanoTime(),
                             onLaunch = { launch ->
                                 telemetry = telemetry?.copy(cliLaunch = launch)
                                 telemetry?.let { diagnostic.update(it) }
@@ -2710,18 +2754,67 @@ internal class EtaChatModel(
                 val resumeHistory = if (!resuming) emptyList() else withContext(Dispatchers.Default) {
                     etaResumeHistory(prior, current, ::redact)
                 }
+                if (!visualOnly) {
+                    val manual = runTools.canHandOver
+                    var takingOver = false
+                    fun updateControl(phase: EtaControlPhase) {
+                        val action: (() -> Unit)? = when (phase) {
+                            EtaControlPhase.Paused, EtaControlPhase.Manual -> ::resumeRun
+                            EtaControlPhase.Active -> { { pauseRun(manual) } }
+                            else -> null
+                        }
+                        val manualNow = phase == EtaControlPhase.Manual || phase == EtaControlPhase.TakingOver
+                        if (manualNow && !takingOver) EtaTasks.invalidateScreens()
+                        takingOver = manualNow
+                        lease.setControl(phase, manual, action)
+                    }
+                    apiControl = EtaApiControl(
+                        continuity = EtaTasks.continuity(connectivity.takeUnless { requestConfig.provider == EtaProviderId.CUSTOM }),
+                        onState = ::updateControl,
+                        onPark = { paused ->
+                            EtaTasks.park(task, paused)
+                            taskQueued = !paused && task.ticket.queued
+                            lease.setQueued(taskQueued)
+                            trace.waiting(paused, SystemClock.elapsedRealtime())
+                            directory.updateStatus(id, if (paused) EtaHistoryStatus.Waiting else EtaHistoryStatus.Running)
+                        },
+                        awaitSlot = {
+                            task.ticket.await()
+                            taskQueued = false
+                            lease.setQueued(false)
+                            if (etaPersonalOwner(this@EtaChatModel) != personalOwner || revokeOnFinish) throw CancellationException("Account changed")
+                        },
+                        onReturn = { runTools.refreshAfterHandoff()?.let(::redact) },
+                        manualAvailable = manual,
+                        onPlan = { plan ->
+                            turnPlan = plan.copy(steps = plan.steps.map { it.copy(text = redact(it.text)) })
+                            showLocalTranscript()
+                        },
+                        onTokens = { count ->
+                            telemetry = telemetry?.let { it.copy(reportedTokens = it.reportedTokens + count, usageReports = it.usageReports + 1) }
+                        },
+                    )
+                    updateControl(EtaControlPhase.Active)
+                }
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
                     confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote,
-                    resumeHistory = resumeHistory, onTranscript = { rows ->
+                    resumeHistory = resumeHistory, control = apiControl, onTranscript = { rows ->
                     val completed = withContext(Dispatchers.Default) {
                         val origin = current.conversationKey
                         rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
                             providerOrigin = current.provider, providerProfileKey = origin) }
                     }
                     checkpoint(withPrompt + completed)
-                    if (completed.lastOrNull()?.role == "assistant") clearPreview()
-                    showTranscript(persisted)
+                    val last = completed.lastOrNull()
+                    if (last?.role == "assistant" || last?.liveClarification == true) clearPreview()
+                    if (last?.liveClarification == true) {
+                        pendingSteer?.takeIf { it.receiptId == last.requestId }?.let {
+                            pendingSteer = null
+                            steerSaved(it)
+                        }
+                    }
+                    showLocalTranscript()
                 }) { event ->
                     withContext(Dispatchers.Main.immediate) {
                         val previousTelemetry = telemetry
@@ -2730,7 +2823,7 @@ internal class EtaChatModel(
                         when (event) {
                             is EtaEvent.Progress -> telemetry = telemetry?.let { prior ->
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
-                                if (nextRound) clearPreview()
+                                if (nextRound || event.retry != null) clearPreview()
                                 prior.progress(event, SystemClock.elapsedRealtime())
                             }
                             is EtaEvent.Summary -> {
@@ -2858,9 +2951,13 @@ internal class EtaChatModel(
                 activeLocalTurn = false
                 steering?.close()
                 steeringChannel = null
+                apiControl?.finish()
+                apiControl = null
+                runTools.endScreenSession()
+                deciding = false
                 if (pendingSteer != null) {
                     pendingSteer = null
-                    steerNotice = R.string.eta_console_steer_unknown
+                    steerNotice = if (originalLocal == null) R.string.eta_control_unsent else R.string.eta_console_steer_unknown
                 }
                 approvalDecision = null
                 questionDecision = null

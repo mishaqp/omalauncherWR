@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pozastavit</string>
+    <string name="eta_control_take">Přebírám</string>
+    <string name="eta_control_resume">Pokračovat</string>
+    <string name="eta_control_finishing">Dokončuji aktuální akci</string>
+    <string name="eta_control_paused">Pozastaveno</string>
+    <string name="eta_control_manual">Máte řízení</string>
+    <string name="eta_control_pending">Upřesnění se odešle po obnovení.</string>
+    <string name="eta_control_edit">Upravit plán</string>
+    <string name="eta_control_revise">Ponech jen tyto zbývající kroky v uvedeném pořadí. Neopakuj hotovou práci.</string>
+    <string name="eta_control_edit_help">Upravte, přesuňte nebo odstraňte zbývající kroky. Aktuální krok zůstane beze změny.</string>
+    <string name="eta_control_no_steps">Další kroky jsou zrušeny. Shrň výsledek bez zahájení nových akcí.</string>
+    <string name="eta_control_stale">Plán se změnil. Otevřete ho znovu.</string>
+    <string name="eta_control_up">Posunout nahoru</string>
+    <string name="eta_control_down">Posunout dolů</string>
+    <string name="eta_control_plan">Plán úlohy</string>
+    <string name="eta_control_tokens">Nahlášené tokeny · %1$d · Odpovědi s údaji · %2$d</string>
+    <string name="eta_control_unsent">Upřesnění se neodeslalo. Před dalším pokusem zkontrolujte chat.</string>
+    <string name="eta_control_execution">Provádění úloh</string>
+    <string name="eta_control_unlimited_hint">Automaticky opakovat požadavky při dočasných chybách a pokračovat v dlouhých odpovědích API. Náklady mohou vzrůst. Oprávnění se nemění.</string>
+    <string name="eta_control_manager">Správce úloh</string>
+    <string name="eta_control_adaptive">Podle možností zařízení</string>
+    <string name="eta_control_personal">Chat a paměť</string>
+    <string name="eta_control_entries">Zkratky spouštěče</string>
+    <string name="eta_control_help">Jak mohu pomoci?</string>
+    <string name="eta_control_browser">Otevřít prohlížeč</string>
+    <string name="eta_control_no_browser">Prohlížeč není dostupný</string>
+    <string name="eta_control_models">Modely</string>
+</resources>

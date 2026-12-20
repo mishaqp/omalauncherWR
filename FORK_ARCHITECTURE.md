@@ -5,6 +5,48 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.71 · In-flight Eta controls
+
+`EtaChatModel` owns one `EtaApiControl` for each native tool-capable turn.
+The full chat, home sheet, task manager and service notification use that
+same controller. A pause drains a started tool and releases the scheduler
+slot. Resume rejoins the queue. A clarification interrupts the provider
+request and discards unstarted commands. Preserve each call ID, its receipt
+and the user correction together when editing the transcript or its budget.
+Codex CLI keeps its native steering channel. Editing a pending plan uses
+the same correction path and never grants access to a tool.
+
+Manual control expires Android frames across sessions. A fresh read on
+return requires a prior authorized text read, the same remembered app,
+installation and account, and the normal live permission checks. Its UI
+text travels as a tool result for one request. A changed screen is only an
+observation. Arch file writes compare a read-back digest with the requested
+bytes. Keep usage counters optional and separate from model history.
+
+The OML panel opens the existing task. The chat activity reuses its
+session, model, draft and attachments. Both surfaces use `EtaModelChip`,
+`EtaModeChip` and `EtaChatAttachments`. Keep the account confirmation
+inside the full model picker when ownership of legacy data is unclear.
+`EtaSettingsScreen` groups execution, providers, appearance, launcher
+shortcuts, tools, per-account permissions and diagnostics. Both permission
+entry points use `EtaPrivacySettings`.
+
+The opt-in unlimited setting lives in `eta-work-queue` alongside the
+independent parallel task count. `EtaContinuity` reads its current state
+during a turn. Retry only a provider call, with backoff and an offline
+network callback. Free the API slot while waiting. Stop waiting on
+cancellation or opt-out. Continue a length-limited text answer with its
+saved prefix. Refusals, unusable responses and ambiguous tool outcomes
+still stop. Codex CLI can reconnect before dispatch. Once it accepts a
+turn, use its normal readback and recovery checks. A process restart must
+never implicitly authorize replay.
+
+Run `EtaControlTest`, `EtaInterruptionTest`, `EtaContinuityTest`,
+`EtaContinuationProtocolTest`, `EtaWorkTest`, `EtaTaskSchedulerTest`,
+`EtaChatLayoutTest`, `EtaPanelComposerTest` and `EtaArchToolsTest`
+when changing these paths. Test lock, revocation and foreground app
+changes before enabling a new handoff source.
+
 ## WR.70 · Omalauncher 2.1.0
 
 The second parent is [upstream v2.1.0](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55).

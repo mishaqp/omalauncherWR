@@ -33,6 +33,23 @@ class EtaLiveWorkStatusTest {
             etaLiveWorkStatus(plan, run, listOf(tool), waitingForUser = false, hasVisibleText = true))
     }
 
+    @Test fun aPausedTurnNeverReportsAnOldPlanStepOrProviderRetryAsCurrentWork() {
+        val retry = imageRun.copy(apiRetry = 3)
+        for ((control, resource) in listOf(
+            EtaControlPhase.Paused to R.string.eta_control_paused,
+            EtaControlPhase.Manual to R.string.eta_control_manual,
+            EtaControlPhase.TakingOver to R.string.eta_control_finishing,
+            EtaControlPhase.Pausing to R.string.eta_control_finishing,
+        )) {
+            for (run in listOf(imageRun, retry)) {
+                assertEquals(EtaLiveWorkStatus.Label(resource),
+                    etaLiveWorkStatus(plan, run, emptyList(), false, false, controlPhase = control))
+            }
+        }
+        assertEquals(EtaLiveWorkStatus.Step("Run tests"),
+            etaLiveWorkStatus(plan, imageRun, emptyList(), false, false, controlPhase = EtaControlPhase.Active))
+    }
+
     @Test fun activePlanStepIsShownWhileTheAgentIsWorking() {
         assertEquals(EtaLiveWorkStatus.Step("Run tests"),
             etaLiveWorkStatus(plan, imageRun, emptyList(), waitingForUser = false, hasVisibleText = false))

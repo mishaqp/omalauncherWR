@@ -155,7 +155,8 @@ internal suspend fun readEtaCodexResponse(
     }
     val typedItems = sortedMapOf<Int, JSONObject>()
     var terminal: JSONObject? = null
-    var terminalCompletion = false
+    var truncated = false
+    var startedTool = false
     var refused = false
     readProviderSse(stream) { data ->
         if (data.trim() == "[DONE]") return@readProviderSse false
@@ -182,26 +183,43 @@ internal suspend fun readEtaCodexResponse(
                 val value = event.opt(field) as? String ?: return@readProviderSse true
                 answers.append(event.optInt("output_index", 0), event.optInt("content_index", 0), value, field != "delta")
             }
-            "response.function_call_arguments.delta", "response.reasoning_text.delta" -> {
+            "response.output_item.added" -> {
+                if (event.optJSONObject("item")?.optString("type") == "function_call") startedTool = true
+            }
+            "response.function_call_arguments.delta", "response.function_call_arguments.done", "response.reasoning_text.delta" -> {
+                if (type.startsWith("response.function_call_arguments.")) startedTool = true
                 if (event.optInt("output_index", -1) in 0..127 && !(event.opt("delta") as? String).isNullOrEmpty()) etaProviderProgress()
             }
             "response.output_item.done" -> {
                 val index = event.getInt("output_index")
                 if (index !in 0..127) throw IOException("Codex returned too many output items")
-                typedItems[index] = event.getJSONObject("item")
+                val item = event.getJSONObject("item")
+                if (item.optString("type") == "function_call") startedTool = true
+                typedItems[index] = item
             }
-            "response.completed", "response.done" -> {
-                terminal = event.optJSONObject("response") ?: event
-                terminalCompletion = terminal.optString("status", "completed") == "completed"
+            "response.completed", "response.done", "response.incomplete" -> {
+                val response = event.optJSONObject("response") ?: event
+                val status = response.optString("status", "completed")
+                if (type == "response.incomplete" || status != "completed") {
+                    if (status != "incomplete" || startedTool || refused || !response.isNull("error") ||
+                        response.optJSONObject("incomplete_details")?.optString("reason") != "max_output_tokens") {
+                        throw IOException("Codex did not complete the response")
+                    }
+                    truncated = true
+                }
+                terminal = response
                 return@readProviderSse false
             }
-            "response.incomplete", "response.failed", "response.cancelled", "error" ->
+            "response.failed", "response.cancelled", "error" ->
                 throw IOException("Codex did not complete the response (" + type + ")")
         }
         true
     }
-    if (!terminalCompletion) throw IOException("Codex stream ended before completion")
-    val terminalItems = terminal?.optJSONArray("output")?.takeIf { it.length() > 0 }
+    if (terminal == null) throw EtaResponseFailure(
+        if (refused) EtaDiagnosticsIssue.ProviderRejected else EtaDiagnosticsIssue.StreamInterrupted,
+        "Codex stream ended before completion",
+    )
+    val terminalItems = terminal.optJSONArray("output")?.takeIf { it.length() > 0 }
     val raw = terminalItems ?: JSONArray(typedItems.values)
     if (raw.length() > 128) throw IOException("Codex returned too many output items")
     val output = JSONArray()
@@ -238,6 +256,7 @@ internal suspend fun readEtaCodexResponse(
             }
             "message" -> if (appendAssistant(item)) output.put(item)
             "function_call" -> {
+                if (truncated) throw IOException("Codex truncated a tool request")
                 val id = item.getString("call_id")
                 val name = item.getString("name")
                 val arguments = item.getString("arguments")
@@ -259,6 +278,9 @@ internal suspend fun readEtaCodexResponse(
         if (!text.startsWith(emitted)) text.clear()
     }
     val completeText = text.toString().ifEmpty { emitted.toString() }
+    if (truncated && (refused || completeText.isBlank() || !completeText.startsWith(emitted))) {
+        throw IOException("Codex did not provide continuable text")
+    }
     if (completeText.isEmpty() && calls.length() == 0) throw IOException("Codex returned an empty answer")
     if (emitted.isEmpty() && completeText.isNotEmpty()) {
         onText(completeText)
@@ -266,10 +288,15 @@ internal suspend fun readEtaCodexResponse(
         onText(completeText.substring(emitted.length))
     }
     return JSONObject().put("role", "assistant").put("content", completeText)
-        .put("finish_reason", if (calls.length() > 0) "tool_calls" else "stop")
+        .put("finish_reason", when {
+            truncated -> "max_output_tokens"
+            calls.length() > 0 -> "tool_calls"
+            else -> "stop"
+        })
         .also {
+            it.putOpt(ETA_TOKENS, terminal.reportedTokens())
             if (refused) it.put("refusal", true)
-            if (output.length() > 0) it.put(ETA_CODEX_OUTPUT, output)
+            if (!truncated && output.length() > 0) it.put(ETA_CODEX_OUTPUT, output)
             if (calls.length() > 0) it.put("tool_calls", calls)
         }
 }

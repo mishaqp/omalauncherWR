@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">暂停</string>
+    <string name="eta_control_take">我来操作</string>
+    <string name="eta_control_resume">继续</string>
+    <string name="eta_control_finishing">正在完成当前操作</string>
+    <string name="eta_control_paused">已暂停</string>
+    <string name="eta_control_manual">正在手动操作</string>
+    <string name="eta_control_pending">继续任务时将发送补充说明。</string>
+    <string name="eta_control_edit">编辑计划</string>
+    <string name="eta_control_revise">只保留以下待办步骤，按顺序进行。不要重复已完成的操作。</string>
+    <string name="eta_control_edit_help">编辑、调整顺序或删除待办步骤。当前步骤保持不变。</string>
+    <string name="eta_control_no_steps">没有剩余步骤。请总结结果，不要开始新的操作。</string>
+    <string name="eta_control_stale">计划已更改，请重新打开。</string>
+    <string name="eta_control_up">上移</string>
+    <string name="eta_control_down">下移</string>
+    <string name="eta_control_plan">任务计划</string>
+    <string name="eta_control_tokens">已报告的令牌数 · %1$d · 含用量数据的回复数 · %2$d</string>
+    <string name="eta_control_unsent">补充说明未发送，请先检查对话再重试。</string>
+    <string name="eta_control_execution">任务执行</string>
+    <string name="eta_control_unlimited_hint">遇到临时故障时自动重试，并继续过长的 API 回复。费用可能增加，权限不变。</string>
+    <string name="eta_control_manager">任务管理器</string>
+    <string name="eta_control_adaptive">根据设备资源调整</string>
+    <string name="eta_control_personal">聊天与记忆</string>
+    <string name="eta_control_entries">启动器快捷入口</string>
+    <string name="eta_control_help">有什么可以帮你？</string>
+    <string name="eta_control_browser">打开浏览器</string>
+    <string name="eta_control_no_browser">没有可用的浏览器</string>
+    <string name="eta_control_models">模型</string>
+</resources>

@@ -208,7 +208,7 @@ internal fun EtaAgentChatBody(model: EtaChatModel, onReviewRecovery: (() -> Unit
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
                         active -> etaLiveWorkStatus(plan, requestRun, cards, approval != null || etaWorkspacePending(model),
-                            hasStream, model.consoleAgent).text()
+                            hasStream, model.consoleAgent, model.apiControl?.phase).text()
                         showPending -> stringResource(R.string.eta_chat_progress_paused)
                         else -> etaTurnStatusText(plan, requestRun, cards, false)
                             ?: etaTurnStatusResource(record?.outcome)?.let { stringResource(it) }

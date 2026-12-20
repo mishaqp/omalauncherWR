@@ -44,8 +44,8 @@ class OwlCheckScriptTest {
                 .apply { environment()["HOME"] = home.path }
                 .start()
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!want.exists() && System.nanoTime() < until) Thread.sleep(10)
-        assertTrue("owl-check asked for no new preview", want.exists())
+        while (want.length() == 0L && System.nanoTime() < until) Thread.sleep(10)
+        assertTrue("owl-check asked for no new preview", want.isFile)
         assertEquals(hash, want.readText().trim())
         launcher()
         assertTrue("owl-check hung", p.waitFor(30, TimeUnit.SECONDS))

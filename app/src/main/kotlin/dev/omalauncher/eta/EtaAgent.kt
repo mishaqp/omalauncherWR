@@ -21,7 +21,9 @@ import org.json.JSONObject
 
 internal class EtaPageNotCreated : IOException("The provider stopped without creating the requested Home page")
 
-internal class EtaHttpException(val status: Int, val retryAfterMs: Long? = null) : IOException("Provider returned HTTP $status")
+internal class EtaHttpException(
+    val status: Int, val retryAfterMs: Long? = null, val serverDelayMs: Long? = retryAfterMs,
+) : IOException("Provider returned HTTP $status")
 
 internal fun interface EtaProvider {
     suspend fun complete(
@@ -85,6 +87,7 @@ internal class EtaAgent(
         extraContext: String = "",
         quote: EtaQuote? = null,
         resumeHistory: List<EtaMessage> = emptyList(),
+        control: EtaApiControl? = null,
         onTranscript: suspend (List<EtaMessage>) -> Unit,
         onEvent: suspend (EtaEvent) -> Unit,
     ): String {
@@ -114,14 +117,16 @@ internal class EtaAgent(
         val provider = if (config.provider == EtaProviderId.CODEX) codex else EtaProvider(::chatCompletions)
         val hasImage = attachments.any { it is EtaAttachment.Image }
         val pageRequest = confirmedHomeContinuation || etaRequestsNewHomePage(prompt) && (!etaPageReferencesImage(prompt) || hasImage)
-        val budget = EtaProviderBudget()
         val retry = AgentModelRetry()
         return AgentLoop(messages, tools, config.provider, { round, conversation, definitions ->
             var firstText = true
             var summaryLength = 0
-            budget.run {
-                retry.complete(request = { stream ->
+            retry.complete(control = control, request = { stream ->
+                control?.awaitActive()
+                val timeout = if (control?.continuity?.enabled() == true) 300_000 else 0
+                EtaProviderBudget(readTimeoutMs = timeout).run {
                     provider.completeWithSummary(config, conversation, definitions, stream) { delta ->
+                        control?.awaitActive()
                         if (delta.isNotEmpty()) etaProviderProgress()
                         if (delta.isNotEmpty() && summaryLength < 4096) {
                             val visible = delta.etaTextPrefix(4096 - summaryLength)
@@ -131,20 +136,23 @@ internal class EtaAgent(
                             }
                         }
                     }
-                }, onText = { delta ->
-                    if (delta.isNotEmpty()) {
-                        etaProviderProgress()
-                        if (firstText && delta.isNotBlank()) {
-                            firstText = false
-                            onEvent(EtaEvent.Progress(round, EtaPhase.FirstText))
-                        }
-                        onEvent(EtaEvent.Text(delta))
+                }
+            }, onText = { delta ->
+                control?.awaitActive()
+                if (delta.isNotEmpty()) {
+                    etaProviderProgress()
+                    if (firstText && delta.isNotBlank()) {
+                        firstText = false
+                        onEvent(EtaEvent.Progress(round, EtaPhase.FirstText))
                     }
-                }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error ->
-                    onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
-                })
-            }
-        }, onTranscript, onEvent, pageRequest, resumeHistory).run()
+                    onEvent(EtaEvent.Text(delta))
+                }
+            }, hasVisibleSummary = { summaryLength > 0 }, onRetry = { error ->
+                firstText = true
+                summaryLength = 0
+                onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error)))
+            })
+        }, onTranscript, onEvent, pageRequest, resumeHistory, control).run()
     }
 
     private suspend fun chatCompletions(
@@ -158,6 +166,9 @@ internal class EtaAgent(
             history.put(etaChatHistoryMessage(messages.getJSONObject(index), config.provider))
         }
         val request = JSONObject().put("model", config.model).put("stream", true).put("messages", history)
+        if (config.provider == EtaProviderId.OPENAI) {
+            request.put("stream_options", JSONObject().put("include_usage", true))
+        }
         if (config.provider == EtaProviderId.OPENROUTER && openRouterReasoning != null) {
             request.put("reasoning", JSONObject().put("effort", openRouterReasoning.wire))
         }
@@ -187,7 +198,9 @@ internal class EtaAgent(
             http.outputStream.use { it.write(body) }
             val status = http.etaResponseCode()
             if (status !in 200..299) throw etaHttpFailure(status, http)
-            readEtaChatResponse(http.inputStream, http.contentType) { delta -> withContext(caller) { onText(delta) } }
+            readEtaChatResponse(http.inputStream, http.contentType, expectUsage = config.provider == EtaProviderId.OPENAI) { delta ->
+                withContext(caller) { onText(delta) }
+            }
         }
     }
 
@@ -195,7 +208,7 @@ internal class EtaAgent(
 }
 
 
-private val chatPrivate = setOf(ETA_CODEX_OUTPUT)
+private val chatPrivate = setOf(ETA_CODEX_OUTPUT, ETA_TOKENS)
 private val deepSeekPrivate = chatPrivate + setOf("reasoning", "reasoning_details")
 private val openAiPrivate = deepSeekPrivate + "reasoning_content"
 

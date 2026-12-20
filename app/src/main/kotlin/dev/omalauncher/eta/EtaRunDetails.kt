@@ -34,7 +34,9 @@ internal sealed interface EtaLiveWorkStatus {
 internal fun etaLiveWorkStatus(
     plan: EtaTurnPlan?, run: EtaRunTelemetry?, cards: List<EtaToolCard>, waitingForUser: Boolean, hasVisibleText: Boolean,
     consoleAgent: EtaConsoleAgent? = null,
+    controlPhase: EtaControlPhase? = null,
 ): EtaLiveWorkStatus {
+    controlPhase?.label()?.let { return EtaLiveWorkStatus.Label(it) }
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
     if (run != null && run.apiRetry > 0 && run.ended == null) {
         val label = when (run.retryIssue) {
@@ -124,6 +126,9 @@ internal fun EtaRunMetrics(run: EtaRunTelemetry) {
     val colors = etaUi
     val now = etaRunClock(run)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (run.usageReports > 0) {
+            EtaText(stringResource(R.string.eta_control_tokens, run.reportedTokens, run.usageReports), color = colors.secondary, size = 12)
+        }
         if (run.showImageDelivery()) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
         EtaText(stringResource(R.string.eta_run_elapsed, runTime(now - run.began)), color = colors.secondary, size = 12)
         run.agentReady?.let { ready ->

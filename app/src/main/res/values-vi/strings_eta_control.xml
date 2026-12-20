@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Tạm dừng</string>
+    <string name="eta_control_take">Để tôi làm</string>
+    <string name="eta_control_resume">Tiếp tục</string>
+    <string name="eta_control_finishing">Đang hoàn tất thao tác hiện tại</string>
+    <string name="eta_control_paused">Đã tạm dừng</string>
+    <string name="eta_control_manual">Bạn đang điều khiển</string>
+    <string name="eta_control_pending">Nội dung bổ sung sẽ được gửi khi bạn tiếp tục.</string>
+    <string name="eta_control_edit">Sửa kế hoạch</string>
+    <string name="eta_control_revise">Chỉ giữ các bước còn lại sau đây theo thứ tự. Không lặp lại công việc đã xong.</string>
+    <string name="eta_control_edit_help">Sửa, sắp xếp lại hoặc xóa các bước còn lại. Bước hiện tại không thay đổi.</string>
+    <string name="eta_control_no_steps">Không còn bước nào. Hãy tóm tắt kết quả mà không bắt đầu hành động mới.</string>
+    <string name="eta_control_stale">Kế hoạch đã thay đổi. Hãy mở lại.</string>
+    <string name="eta_control_up">Di chuyển lên</string>
+    <string name="eta_control_down">Di chuyển xuống</string>
+    <string name="eta_control_plan">Kế hoạch nhiệm vụ</string>
+    <string name="eta_control_tokens">Token được báo cáo · %1$d · Phản hồi có dữ liệu · %2$d</string>
+    <string name="eta_control_unsent">Chưa gửi được nội dung bổ sung. Kiểm tra cuộc trò chuyện trước khi thử lại.</string>
+    <string name="eta_control_execution">Thực hiện tác vụ</string>
+    <string name="eta_control_unlimited_hint">Thử lại khi gặp lỗi tạm thời và tự động tiếp tục câu trả lời API dài. Chi phí có thể tăng. Quyền truy cập không đổi.</string>
+    <string name="eta_control_manager">Trình quản lý tác vụ</string>
+    <string name="eta_control_adaptive">Theo tài nguyên thiết bị</string>
+    <string name="eta_control_personal">Trò chuyện và bộ nhớ</string>
+    <string name="eta_control_entries">Lối tắt từ trình khởi chạy</string>
+    <string name="eta_control_help">Tôi có thể giúp gì?</string>
+    <string name="eta_control_browser">Mở trình duyệt</string>
+    <string name="eta_control_no_browser">Không có trình duyệt</string>
+    <string name="eta_control_models">Mô hình</string>
+</resources>

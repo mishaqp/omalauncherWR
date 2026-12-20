@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Пауза</string>
+    <string name="eta_control_take">Я сам</string>
+    <string name="eta_control_resume">Продолжить</string>
+    <string name="eta_control_finishing">Завершаю текущее действие</string>
+    <string name="eta_control_paused">На паузе</string>
+    <string name="eta_control_manual">Управление у вас</string>
+    <string name="eta_control_pending">Уточнение уйдёт, когда вы продолжите задачу.</string>
+    <string name="eta_control_edit">Изменить план</string>
+    <string name="eta_control_revise">Выполни оставшиеся шаги в таком порядке. Не повторяй сделанное.</string>
+    <string name="eta_control_edit_help">Меняйте порядок и текст следующих шагов или удаляйте их. Текущий шаг останется без изменений.</string>
+    <string name="eta_control_no_steps">Дальнейшие шаги отменены. Подведи итог, не начиная новых действий.</string>
+    <string name="eta_control_stale">План изменился. Откройте его заново.</string>
+    <string name="eta_control_up">Поднять выше</string>
+    <string name="eta_control_down">Опустить ниже</string>
+    <string name="eta_control_plan">План задачи</string>
+    <string name="eta_control_tokens">Токенов по данным API — %1$d. Ответов со статистикой — %2$d.</string>
+    <string name="eta_control_unsent">Не удалось отправить уточнение. Перед повтором проверьте диалог.</string>
+    <string name="eta_control_execution">Выполнение задач</string>
+    <string name="eta_control_unlimited_hint">Eta продолжит длинный ответ и повторит запрос при сбое связи. Расход токенов может вырасти. Права не меняются.</string>
+    <string name="eta_control_manager">Диспетчер задач</string>
+    <string name="eta_control_adaptive">По ресурсам устройства</string>
+    <string name="eta_control_personal">Чат и память</string>
+    <string name="eta_control_entries">Вызов Eta из лаунчера</string>
+    <string name="eta_control_help">Чем могу помочь?</string>
+    <string name="eta_control_browser">Открыть браузер</string>
+    <string name="eta_control_no_browser">Браузер недоступен</string>
+    <string name="eta_control_models">Модели</string>
+</resources>

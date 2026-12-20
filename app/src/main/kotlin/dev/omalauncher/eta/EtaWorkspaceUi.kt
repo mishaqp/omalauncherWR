@@ -39,6 +39,13 @@ private fun WorkspaceList(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
+internal fun EtaLauncherEntriesSheet(model: EtaChatModel, close: () -> Unit) {
+    EtaMobileSheet(stringResource(R.string.eta_control_entries), close) {
+        WorkspaceList { EtaSurfaceSettings(model.runtime) }
+    }
+}
+
+@Composable
 private fun Entry(tag: String, title: Int, icon: EtaIcon, detail: Int? = null, enabled: Boolean = true, click: () -> Unit) {
     EtaActionRow(stringResource(title), icon, detail?.let { stringResource(it) }, enabled = enabled,
         modifier = Modifier.testTag("eta_workspace_$tag"), onClick = click)

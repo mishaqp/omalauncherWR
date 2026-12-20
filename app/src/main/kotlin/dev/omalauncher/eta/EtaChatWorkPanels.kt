@@ -54,6 +54,16 @@ internal fun etaContextActionTitle(canCompact: Boolean, hasBrief: Boolean, hasCo
 }
 
 @Composable
+internal fun EtaPrivacySheet(model: EtaChatModel, close: () -> Unit) {
+    EtaMobileSheet(stringResource(R.string.eta_ws_privacy), close, secure = true) {
+        Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EtaPrivacySettings(model.runtime, model)
+        }
+    }
+}
+
+@Composable
 internal fun EtaChatWorkPanels(
     model: EtaChatModel,
     panel: EtaWorkPanel,
@@ -137,12 +147,7 @@ internal fun EtaChatWorkPanels(
             close()
             model.tools.desk.local(text)
         })
-        EtaWorkPanel.Access -> EtaMobileSheet(stringResource(R.string.eta_ws_privacy), close, secure = true) {
-            Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                EtaPrivacySettings(model.runtime, model)
-            }
-        }
+        EtaWorkPanel.Access -> EtaPrivacySheet(model, close)
         EtaWorkPanel.Materials -> EtaArtifactShelf(
             model.artifactLibrary, onClose = close, onBack = back, onAttach = model::attachArtifact, backfill = model::backfillArtifacts,
         )

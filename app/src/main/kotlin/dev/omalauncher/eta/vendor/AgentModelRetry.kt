@@ -5,7 +5,10 @@
  */
 package dev.omalauncher.eta.vendor
 
+import dev.omalauncher.eta.EtaApiControl
 import dev.omalauncher.eta.EtaDiagnosticsIssue
+import dev.omalauncher.eta.EtaProviderTimeout
+import dev.omalauncher.eta.etaRetryDelay
 import dev.omalauncher.eta.EtaHttpException
 import dev.omalauncher.eta.EtaResponseFailure
 import java.io.EOFException
@@ -24,40 +27,52 @@ internal class AgentModelRetry(
         request: suspend (suspend (String) -> Unit) -> JSONObject,
         onText: suspend (String) -> Unit,
         hasVisibleSummary: () -> Boolean = { false },
+        control: EtaApiControl? = null,
         onRetry: suspend (Exception) -> Unit = {},
     ): JSONObject {
         var retries = 0
         while (true) {
             currentCoroutineContext().ensureActive()
             var emittedText = false
+            var deliveryFailed = false
             try {
                 return request { delta ->
                     emittedText = true
+                    deliveryFailed = true
                     onText(delta)
+                    deliveryFailed = false
                 }
             } catch (failure: Exception) {
                 currentCoroutineContext().ensureActive()
-                if (emittedText || hasVisibleSummary() || retries == MAX_RETRIES) throw failure
+                if (deliveryFailed) throw failure
+                val continuous = control?.continuity?.enabled() == true
+                if (!continuous && (emittedText || hasVisibleSummary() || retries >= MAX_RETRIES)) throw failure
                 val minimumDelay = when (failure) {
                     is EtaHttpException -> when (failure.status) {
-                        429 -> failure.retryAfterMs ?: throw failure
+                        429 -> (if (continuous) failure.serverDelayMs else failure.retryAfterMs) ?: throw failure
                         in TRANSIENT_STATUS -> 0L
                         else -> throw failure
                     }
-                    is EtaResponseFailure -> if (failure.issue == EtaDiagnosticsIssue.EmptyReply && retries == 0) 0L else throw failure
-                    is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
+                    is EtaResponseFailure -> when {
+                        failure.issue == EtaDiagnosticsIssue.EmptyReply && retries == 0 && !emittedText && !hasVisibleSummary() -> 0L
+                        failure.issue == EtaDiagnosticsIssue.StreamInterrupted && continuous -> 0L
+                        else -> throw failure
+                    }
+                    is EtaProviderTimeout, is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
                     else -> throw failure
                 }
                 onRetry(failure)
-                waitBeforeRetry(maxOf(BASE_DELAY_MS shl retries, minimumDelay))
-                retries += 1
+                val delay = maxOf(etaRetryDelay(retries), minimumDelay)
+                if (continuous) {
+                    if (!control.retryAfter(delay)) throw failure
+                } else waitBeforeRetry(delay)
+                retries = (retries + 1).coerceAtMost(7)
             }
         }
     }
 
     private companion object {
         const val MAX_RETRIES = 3
-        const val BASE_DELAY_MS = 2_000L
         val TRANSIENT_STATUS = setOf(408, 500, 502, 503, 504, 524, 529)
     }
 }

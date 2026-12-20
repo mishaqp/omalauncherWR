@@ -84,6 +84,8 @@ class EtaArchToolsTest {
             val content = "hello\nworld '\$HOME'\n"
             val created = arch.execute("arch_write_file", file().put("text", content))
             assertFalse(created.text, created.isError)
+            assertTrue(JSONObject(created.text).optBoolean("verified"))
+            assertEquals(dev.omalauncher.widgets.lang.sha256Hex(content.toByteArray()), JSONObject(created.text).getString("sha256"))
             val read = arch.execute("arch_read_file", file())
             assertFalse(read.text, read.isError)
             val json = JSONObject(read.text)

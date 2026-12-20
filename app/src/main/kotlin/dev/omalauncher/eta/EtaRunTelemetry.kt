@@ -43,6 +43,8 @@ internal data class EtaRunTelemetry(
     val sessionTag: String? = null,
     val access: EtaAccessGrant? = null,
     val apiRetry: Int = 0,
+    val reportedTokens: Long = 0,
+    val usageReports: Int = 0,
 ) {
     fun progress(event: EtaEvent.Progress, now: Long) = copy(
         round = event.round, phase = event.phase, toolCount = event.toolCount,
@@ -50,7 +52,7 @@ internal data class EtaRunTelemetry(
         retryCount = retryCount + if (event.retry == null) 0 else 1,
         retryIssue = event.retry ?: retryIssue,
         firstReply = if (event.phase == EtaPhase.FirstText) firstReply ?: now else firstReply,
-        summary = if (event.round != round && event.phase == EtaPhase.Requesting) "" else summary,
+        summary = if (event.retry != null || event.round != round && event.phase == EtaPhase.Requesting) "" else summary,
     )
 }
 

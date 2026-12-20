@@ -40,11 +40,13 @@ internal fun decodeEtaPlanSteps(entries: JSONArray?, labelKey: String, activeSta
 
 internal fun placeEtaTurnPlan(rows: List<EtaMessage>, requestIndex: Int, plan: EtaTurnPlan?): List<EtaMessage> {
     val request = rows.getOrNull(requestIndex) ?: return rows
-    if (request.role != "user" || request.liveClarification || request.turnPlan == plan) return rows
-    return rows.toMutableList().apply { set(requestIndex, request.copy(turnPlan = plan)) }
+    val visible = plan?.takeIf { it.steps.isNotEmpty() }
+    if (request.role != "user" || request.liveClarification || request.turnPlan == visible) return rows
+    return rows.toMutableList().apply { set(requestIndex, request.copy(turnPlan = visible)) }
 }
 
 internal fun EtaTurnPlan.archiveJson(): JSONObject? {
+    if (steps.isEmpty()) return null
     val ending = outcome ?: return null
     return JSONObject().put("outcome", ending.name).put("steps", JSONArray(steps.map { step ->
         JSONObject().put("text", step.text).put("status", when (step.status) {

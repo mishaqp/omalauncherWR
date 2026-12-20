@@ -40,37 +40,51 @@ internal suspend fun etaRunWithCodexRecovery(
     launcherContext: String?,
     redact: (String) -> String,
     onEvent: suspend (event: EtaLocalCodexEvent, replacedThread: String?) -> Unit,
+    continuity: EtaContinuity? = null,
     run: suspend (resume: String?, launcherContext: String?, emit: suspend (EtaLocalCodexEvent) -> Unit) -> String,
 ): String {
     val thread = local.threadId
-    var opening = local.agent == EtaConsoleAgent.Codex && !visualOnly
-    var startupFailure: EtaLocalCodexEvent.Failed? = null
-    try {
-        return run(thread, launcherContext) { event ->
-            if (opening && event is EtaLocalCodexEvent.Failed) {
-                startupFailure = event
-            } else {
-                if (event !is EtaLocalCodexEvent.CodexOpening) opening = false
-                onEvent(event, null)
+    var reconnects = 0
+    var rebinding = false
+    var data = launcherContext
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        var opening = local.agent == EtaConsoleAgent.Codex && !visualOnly
+        var startupFailure: EtaLocalCodexEvent.Failed? = null
+        try {
+            return run(if (rebinding) null else thread, data) { event ->
+                if (opening && event is EtaLocalCodexEvent.Failed) {
+                    startupFailure = event
+                } else {
+                    if (event !is EtaLocalCodexEvent.CodexOpening) opening = false
+                    if (rebinding && event is EtaLocalCodexEvent.Ready) {
+                        if (event.threadId == thread || !etaLocalCodexThreadIdValid(event.threadId)) throw EtaLocalCodexFailure("resume_mismatch")
+                        onEvent(event, thread)
+                        rebinding = false
+                    } else onEvent(event, null)
+                }
             }
-        }
-    } catch (failure: EtaLocalCodexFailure) {
-        currentCoroutineContext().ensureActive()
-        val missing = thread != null && failure.reason == "thread_missing" &&
-            startupFailure == EtaLocalCodexEvent.Failed("thread_missing") && failure.issue == null
-        if (!opening || !missing && !failure.retryableOnOpen()) {
-            startupFailure?.let { onEvent(it, null) }
-            throw failure
-        }
-        val issue = if (missing) EtaDiagnosticsIssue.Resume else failure.issue ?: EtaDiagnosticsIssue.fromReason(failure.reason)
-        onEvent(EtaLocalCodexEvent.TurnRetry(issue, startupFailure?.connection), null)
-        currentCoroutineContext().ensureActive()
-        val data = if (missing) recoveredChatContext(context, launcherContext, redact) else launcherContext
-        return run(if (missing) null else thread, data) { event ->
-            if (missing && event is EtaLocalCodexEvent.Ready) {
-                if (event.threadId == thread || !etaLocalCodexThreadIdValid(event.threadId)) throw EtaLocalCodexFailure("resume_mismatch")
-                onEvent(event, thread)
-            } else onEvent(event, null)
+        } catch (failure: EtaLocalCodexFailure) {
+            currentCoroutineContext().ensureActive()
+            val missing = thread != null && !rebinding && failure.reason == "thread_missing" &&
+                startupFailure == EtaLocalCodexEvent.Failed("thread_missing") && failure.issue == null
+            val reconnect = continuity?.enabled() == true && failure.issue == EtaDiagnosticsIssue.Network &&
+                failure.retryableOnOpen()
+            if (!opening || !missing && !failure.retryableOnOpen() || reconnects > 0 && !reconnect) {
+                startupFailure?.let { onEvent(it, null) }
+                throw failure
+            }
+            val issue = if (missing) EtaDiagnosticsIssue.Resume else failure.issue ?: EtaDiagnosticsIssue.fromReason(failure.reason)
+            onEvent(EtaLocalCodexEvent.TurnRetry(issue, startupFailure?.connection), null)
+            currentCoroutineContext().ensureActive()
+            if (missing) {
+                rebinding = true
+                data = recoveredChatContext(context, launcherContext, redact)
+            } else if (reconnect && !continuity.waitForRetry(etaRetryDelay(reconnects))) {
+                startupFailure?.let { onEvent(it, null) }
+                throw failure
+            }
+            reconnects = (reconnects + 1).coerceAtMost(7)
         }
     }
 }

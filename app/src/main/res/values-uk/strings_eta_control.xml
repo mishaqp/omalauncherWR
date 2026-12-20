@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Пауза</string>
+    <string name="eta_control_take">Зроблю сам</string>
+    <string name="eta_control_resume">Продовжити</string>
+    <string name="eta_control_finishing">Завершую поточну дію</string>
+    <string name="eta_control_paused">На паузі</string>
+    <string name="eta_control_manual">Ви керуєте</string>
+    <string name="eta_control_pending">Уточнення буде надіслано після відновлення завдання.</string>
+    <string name="eta_control_edit">Змінити план</string>
+    <string name="eta_control_revise">Залиш лише ці наступні кроки в зазначеному порядку. Не повторюй зроблене.</string>
+    <string name="eta_control_edit_help">Змінюйте порядок і текст наступних кроків або видаляйте їх. Поточний крок не зміниться.</string>
+    <string name="eta_control_no_steps">Наступні кроки скасовано. Підбий підсумок, не починаючи нових дій.</string>
+    <string name="eta_control_stale">План змінився. Відкрийте його знову.</string>
+    <string name="eta_control_up">Підняти вище</string>
+    <string name="eta_control_down">Опустити нижче</string>
+    <string name="eta_control_plan">План завдання</string>
+    <string name="eta_control_tokens">Токени за даними API · %1$d · Відповідей із даними · %2$d</string>
+    <string name="eta_control_unsent">Уточнення не надіслано. Перевірте чат перед повтором.</string>
+    <string name="eta_control_execution">Виконання завдань</string>
+    <string name="eta_control_unlimited_hint">За тимчасових збоїв Eta повторить запит і продовжить довгу відповідь API. Витрати токенів можуть зрости. Дозволи не зміняться.</string>
+    <string name="eta_control_manager">Диспетчер завдань</string>
+    <string name="eta_control_adaptive">За ресурсами пристрою</string>
+    <string name="eta_control_personal">Чат і пам’ять</string>
+    <string name="eta_control_entries">Виклик Eta з лаунчера</string>
+    <string name="eta_control_help">Чим можу допомогти?</string>
+    <string name="eta_control_browser">Відкрити браузер</string>
+    <string name="eta_control_no_browser">Браузер недоступний</string>
+    <string name="eta_control_models">Моделі</string>
+</resources>

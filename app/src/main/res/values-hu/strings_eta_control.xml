@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Szünet</string>
+    <string name="eta_control_take">Átveszem</string>
+    <string name="eta_control_resume">Folytatás</string>
+    <string name="eta_control_finishing">Az aktuális művelet befejezése</string>
+    <string name="eta_control_paused">Szünetel</string>
+    <string name="eta_control_manual">Ön irányít</string>
+    <string name="eta_control_pending">A pontosítást folytatáskor küldjük el.</string>
+    <string name="eta_control_edit">Terv szerkesztése</string>
+    <string name="eta_control_revise">Csak ezek a további lépések maradjanak ebben a sorrendben. Ne ismételd meg a kész munkát.</string>
+    <string name="eta_control_edit_help">A hátralévő lépések szerkeszthetők, átrendezhetők és törölhetők. Az aktuális lépés nem változik.</string>
+    <string name="eta_control_no_steps">Nincs több lépés. Foglald össze az eredményt új műveletek indítása nélkül.</string>
+    <string name="eta_control_stale">A terv megváltozott. Nyissa meg újra.</string>
+    <string name="eta_control_up">Feljebb</string>
+    <string name="eta_control_down">Lejjebb</string>
+    <string name="eta_control_plan">Feladatterv</string>
+    <string name="eta_control_tokens">Jelentett tokenek · %1$d · Adatot közlő válaszok · %2$d</string>
+    <string name="eta_control_unsent">A pontosítást nem sikerült elküldeni. Újabb próbálkozás előtt ellenőrizze a beszélgetést.</string>
+    <string name="eta_control_execution">Feladatok futtatása</string>
+    <string name="eta_control_unlimited_hint">Átmeneti hibánál újrapróbálkozik, és folytatja a hosszú API-válaszokat. A költségek nőhetnek. Az engedélyek nem változnak.</string>
+    <string name="eta_control_manager">Feladatkezelő</string>
+    <string name="eta_control_adaptive">Az eszköz erőforrásai szerint</string>
+    <string name="eta_control_personal">Csevegés és memória</string>
+    <string name="eta_control_entries">Indítóparancsok</string>
+    <string name="eta_control_help">Miben segíthetek?</string>
+    <string name="eta_control_browser">Böngésző megnyitása</string>
+    <string name="eta_control_no_browser">Nincs elérhető böngésző</string>
+    <string name="eta_control_models">Modellek</string>
+</resources>

@@ -29,6 +29,12 @@ The launcher includes the [license text](app/src/main/assets/licenses/gpl-3.0.tx
   from [`AITypingIndicator` in `ChatMessageItem.kt`](https://github.com/Mangi-11/Eta/blob/26e98351cefaf1151b7cca649b2b04f0c860ec27/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L211-L238).
 * `eta/EtaV4Navigation.kt` and `eta/EtaV4ChatBody.kt` adapt the model picker, conversation pane,
   chat timeline and composer from Eta's native UI. The source headers link the exact donor components.
+* WR.71 uses [Eta's mascot](https://github.com/Mangi-11/Eta/blob/87a9f5c12b261abec1a9dddff6fe85f845bf3640/app/src/main/res/drawable/ic_splash_mascot.xml)
+  with the intrinsic size adjusted to 48 dp for the drawer in
+  `app/src/main/res/drawable/ic_eta_mascot.xml`, Copyright © 2026 蛮吉
+  (Mangi-11), under [GPL-3.0](app/src/main/assets/licenses/gpl-3.0.txt).
+  The conversation drawer follows [Eta's layout](https://github.com/Mangi-11/Eta/blob/87a9f5c12b261abec1a9dddff6fe85f845bf3640/app/src/main/kotlin/io/github/mangi/eta/ui/components/pane/ConversationPaneChrome.kt).
+  The launcher's own icon stays unchanged.
 * `eta/EtaMarkdownParser.kt` adapts Eta's Markdown document conversion under GPL-3.0-only.
   The original source is linked in the file header. The [JetBrains Markdown JVM library](https://github.com/JetBrains/markdown)
   is bundled at version `0.7.18` under [Apache-2.0](app/src/main/assets/licenses/apache-2.0.txt).

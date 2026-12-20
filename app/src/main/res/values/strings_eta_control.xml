@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pause</string>
+    <string name="eta_control_take">I\'ll take over</string>
+    <string name="eta_control_resume">Resume</string>
+    <string name="eta_control_finishing">Finishing current action</string>
+    <string name="eta_control_paused">Paused</string>
+    <string name="eta_control_manual">You\'re in control</string>
+    <string name="eta_control_pending">Your update will be sent when you resume.</string>
+    <string name="eta_control_edit">Edit plan</string>
+    <string name="eta_control_revise">Use only these remaining steps, in order. Don\'t repeat completed work.</string>
+    <string name="eta_control_edit_help">Edit, reorder or remove the remaining steps. The current step stays in place.</string>
+    <string name="eta_control_no_steps">No steps remain. Summarize the result without starting any new actions.</string>
+    <string name="eta_control_stale">The plan has changed. Reopen it before editing.</string>
+    <string name="eta_control_up">Move up</string>
+    <string name="eta_control_down">Move down</string>
+    <string name="eta_control_plan">Task plan</string>
+    <string name="eta_control_tokens">Reported tokens · %1$d · Responses with usage · %2$d</string>
+    <string name="eta_control_unsent">The update wasn\'t sent. Check the conversation before retrying.</string>
+    <string name="eta_control_execution">Task execution</string>
+    <string name="eta_control_unlimited_hint">Retry temporary failures and continue long API replies automatically. Extra requests may cost more. Permissions stay the same.</string>
+    <string name="eta_control_manager">Task manager</string>
+    <string name="eta_control_adaptive">Adaptive</string>
+    <string name="eta_control_personal">Chat and memory</string>
+    <string name="eta_control_entries">Launcher shortcuts</string>
+    <string name="eta_control_help">How can I help?</string>
+    <string name="eta_control_browser">Open browser</string>
+    <string name="eta_control_no_browser">No browser available</string>
+    <string name="eta_control_models">Models</string>
+</resources>

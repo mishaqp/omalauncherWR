@@ -84,7 +84,7 @@ private fun EtaChatModel.requiresInput() = localApproval != null || pendingCaptu
 private fun EtaChatModel.taskLabel(): Int = when {
     requiresInput() -> R.string.eta_chat_status_wait_short
     taskQueued -> R.string.eta_tasks_queued
-    else -> cards.lastOrNull { it.status == EtaToolStatus.Running }?.activityLabel()
+    else -> apiControl?.phase?.label() ?: cards.lastOrNull { it.status == EtaToolStatus.Running }?.activityLabel()
         ?: if (telemetry?.phase == EtaPhase.FirstText) R.string.eta_chat_model_replying else R.string.eta_chat_status_running
 }
 
@@ -121,7 +121,7 @@ private fun DenseTaskStatus(model: EtaChatModel, modifier: Modifier) {
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
     val label = stringResource(operation)
     val elapsed = start?.let { taskElapsed(taskTime(true) - it) }
-    EtaText(elapsed ?: label, modifier.clearAndSetSemantics {
+    EtaText(if (model.apiControl?.phase?.label() != null) label else elapsed ?: label, modifier.clearAndSetSemantics {
         contentDescription = if (elapsed == null) label else "$label, $elapsed"
     }, size = 12, maxLines = 1)
 }
@@ -189,7 +189,8 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
     val tasks = EtaTasks.active
     val last = EtaTasks.last
     val context = LocalContext.current
-    val task = tasks.firstOrNull { it.model.requiresInput() }
+    val task = tasks.firstOrNull { it.model.apiControl?.phase == EtaControlPhase.Manual }
+        ?: tasks.firstOrNull { it.model.requiresInput() }
         ?: tasks.lastOrNull { it.model == EtaTasks.current && !it.model.taskQueued }
         ?: tasks.lastOrNull { !it.model.taskQueued } ?: tasks.firstOrNull()
     if (task == null && last == null) return
@@ -205,7 +206,7 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
                 }.widthIn(min = 54.dp).heightIn(min = 40.dp).padding(start = if (tiny) 8.dp else 12.dp, end = if (task == null) 12.dp else 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (task != null) {
-                        val executing = tasks.count { !it.model.taskQueued }
+                        val executing = tasks.count { !it.model.taskQueued && it.model.apiControl?.canResume != true }
                         val label = if (executing == tasks.size) executing.toString() else "$executing/${tasks.size}"
                         if (task.model.requiresInput()) EtaMark(EtaIcon.Alert, etaUi.text, Modifier.size(15.dp))
                         else Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
@@ -219,6 +220,7 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
                         if (!dense) EtaText(taskElapsed(last.duration), size = 12, color = etaUi.secondary)
                     }
                 }
+                if (task != null && !dense) EtaTaskControl(task.model, capsule = true)
                 if (task != null) TaskStop { task.model.cancel() }
             }
         }
@@ -311,6 +313,7 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                                         size = 15, strong = true, maxLines = 2)
                                     TaskStatus(task, Modifier.fillMaxWidth())
                                 }
+                                EtaTaskControl(chat, capsule = false)
                                 TaskStop { chat.cancel() }
                             }
                         }
@@ -376,16 +379,16 @@ private fun TaskButton(icon: EtaIcon, label: Int, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun TaskLimits() {
+internal fun TaskLimits(showTitle: Boolean = true) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        EtaText(stringResource(R.string.eta_tasks_limit), size = 15, strong = true)
+        if (showTitle) EtaText(stringResource(R.string.eta_tasks_limit), size = 15, strong = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (n in 1..4) EtaPill(n.toString(), selected = EtaTasks.limit == n, modifier = Modifier.weight(1f)) {
                 EtaTasks.setLimit(context, n)
             }
         }
-        EtaPill(stringResource(R.string.eta_tasks_unlimited), selected = EtaTasks.limit == 0,
+        EtaPill(stringResource(R.string.eta_control_adaptive), selected = EtaTasks.limit == 0,
             modifier = Modifier.fillMaxWidth()) { EtaTasks.setLimit(context, 0) }
         if (EtaTasks.limit == 0) EtaText(stringResource(R.string.eta_tasks_adaptive), size = 13, color = etaUi.secondary)
     }

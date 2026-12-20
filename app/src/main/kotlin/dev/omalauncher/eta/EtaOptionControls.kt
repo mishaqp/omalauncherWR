@@ -87,34 +87,40 @@ internal fun EtaWorkspaceSheet(model: EtaChatModel, title: String, onClose: () -
 }
 
 @Composable
-internal fun EtaReasoningControl(model: EtaChatModel, compact: Boolean) {
+internal fun EtaReasoningControl(model: EtaChatModel, compact: Boolean, settings: Boolean = false) {
     if (model.consoleAgent != null) return
     val profile = model.config?.takeIf { it.provider == EtaProviderId.CODEX } ?: return
     var open by rememberSaveable(profile.profileKey) { mutableStateOf(false) }
     val title = stringResource(R.string.eta_reasoning_title)
-    EtaOptionButton(stringResource(profile.effectiveReasoning.label()), title, model.canChooseOptions, folder = false, compact = compact) {
-        open = true
+    val current = stringResource(profile.effectiveReasoning.label())
+    if (settings) {
+        EtaSettingsLink(R.string.eta_reasoning_title, "eta_settings_reasoning", detail = current, enabled = model.canChooseOptions) { open = true }
+    } else {
+        EtaOptionButton(current, title, model.canChooseOptions, folder = false, compact = compact) { open = true }
     }
-    if (open) {
-        LaunchedEffect(profile.profileKey) { model.refreshCodexCatalog(force = false) }
-        EtaOptionSheet(title, { open = false }) {
-            EtaText(profile.modelLabel, size = 14, color = etaUi.secondary, maxLines = 2)
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                for (value in listOf<EtaReasoningEffort?>(null) + profile.availableReasoning) {
-                    EtaOptionRow(stringResource(value.label()), null, profile.effectiveReasoning == value, model.canChooseOptions) {
-                        if (profile.effectiveReasoning != value) model.selectReasoning(value)
-                        open = false
-                    }
+    if (open) EtaReasoningPicker(model, profile) { open = false }
+}
+
+@Composable
+internal fun EtaReasoningPicker(model: EtaChatModel, profile: EtaConfig, close: () -> Unit) {
+    LaunchedEffect(profile.profileKey) { model.refreshCodexCatalog(force = false) }
+    EtaOptionSheet(stringResource(R.string.eta_reasoning_title), close) {
+        EtaText(profile.modelLabel, size = 14, color = etaUi.secondary, maxLines = 2)
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            for (value in listOf<EtaReasoningEffort?>(null) + profile.availableReasoning) {
+                EtaOptionRow(stringResource(value.label()), null, profile.effectiveReasoning == value, model.canChooseOptions) {
+                    if (profile.effectiveReasoning != value) model.selectReasoning(value)
+                    close()
                 }
             }
-            when {
-                model.checkingCatalog -> EtaText(stringResource(R.string.eta_reasoning_loading), color = etaUi.secondary, size = 13)
-                model.catalogCheckFailed -> EtaText(stringResource(R.string.eta_reasoning_refresh_error), color = etaUi.danger, size = 13)
-                profile.availableReasoning.isEmpty() -> EtaText(stringResource(R.string.eta_reasoning_unsupported), color = etaUi.secondary, size = 13)
-            }
-            EtaPill(stringResource(R.string.eta_reasoning_refresh), enabled = model.canChooseOptions) {
-                model.refreshCodexCatalog(force = true)
-            }
+        }
+        when {
+            model.checkingCatalog -> EtaText(stringResource(R.string.eta_reasoning_loading), color = etaUi.secondary, size = 13)
+            model.catalogCheckFailed -> EtaText(stringResource(R.string.eta_reasoning_refresh_error), color = etaUi.danger, size = 13)
+            profile.availableReasoning.isEmpty() -> EtaText(stringResource(R.string.eta_reasoning_unsupported), color = etaUi.secondary, size = 13)
+        }
+        EtaPill(stringResource(R.string.eta_reasoning_refresh), enabled = model.canChooseOptions) {
+            model.refreshCodexCatalog(force = true)
         }
     }
 }

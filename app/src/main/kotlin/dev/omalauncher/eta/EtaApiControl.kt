@@ -1,0 +1,162 @@
+package dev.omalauncher.eta
+
+import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+internal enum class EtaControlPhase { Active, Pausing, Paused, TakingOver, Manual, Finished }
+
+@MainThread
+internal class EtaApiControl(
+    private val onState: (EtaControlPhase) -> Unit = {},
+    private val onPark: (Boolean) -> Unit = {},
+    private val awaitSlot: suspend () -> Unit = {},
+    val onReturn: suspend () -> String? = { null },
+    val manualAvailable: Boolean = true,
+    val onPlan: (EtaTurnPlan) -> Unit = {},
+    val onTokens: (Long) -> Unit = {},
+    val continuity: EtaContinuity? = null,
+) {
+    var phase by mutableStateOf(EtaControlPhase.Active)
+        private set
+    private var provider: Job? = null
+    private var gate: CompletableDeferred<Unit>? = null
+    private var inTool = false
+    private var joining = false
+    private var parked = false
+    private var backingOff = false
+    var pending by mutableStateOf<EtaLocalSteerRequest?>(null)
+        private set
+    var refresh = false
+        private set
+    val canResume get() = phase == EtaControlPhase.Paused || phase == EtaControlPhase.Manual
+    val blocked get() = phase != EtaControlPhase.Active || redirected
+    val redirected get() = pending != null || refresh
+
+    private fun change(next: EtaControlPhase) {
+        if (phase == next) return
+        phase = next
+        updateSlot()
+        onState(next)
+    }
+
+    private fun updateSlot() {
+        val wait = canResume || backingOff
+        if (wait == parked || phase == EtaControlPhase.Finished) return
+        parked = wait
+        joining = !wait
+        onPark(wait)
+    }
+
+    suspend fun retryAfter(delay: Long): Boolean {
+        val policy = continuity ?: return false
+        if (!policy.enabled()) return false
+        backingOff = true
+        updateSlot()
+        try {
+            if (!policy.waitForRetry(delay)) return false
+        } finally {
+            backingOff = false
+            updateSlot()
+        }
+        awaitActive()
+        return !redirected && policy.enabled()
+    }
+
+    fun steer(request: EtaLocalSteerRequest): Boolean {
+        if (phase == EtaControlPhase.Finished || pending != null || request.text.isBlank() || !request.text.etaPromptFits()) return false
+        pending = request
+        provider?.cancel()
+        return true
+    }
+
+    fun pause(manual: Boolean = false): Boolean {
+        if (phase != EtaControlPhase.Active || manual && !manualAvailable) return false
+        gate = CompletableDeferred()
+        change(when {
+            manual && inTool -> EtaControlPhase.TakingOver
+            manual -> EtaControlPhase.Manual
+            inTool -> EtaControlPhase.Pausing
+            else -> EtaControlPhase.Paused
+        })
+        if (manual) {
+            refresh = true
+            provider?.cancel()
+        }
+        return true
+    }
+
+    fun resume(): Boolean {
+        if (!canResume) return false
+        val release = gate ?: return false
+        gate = null
+        change(EtaControlPhase.Active)
+        release.complete(Unit)
+        return true
+    }
+
+    suspend fun awaitActive() {
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val wait = gate
+            if (wait != null) {
+                wait.await()
+                continue
+            }
+            if (joining) {
+                awaitSlot()
+                joining = false
+            }
+            if (gate == null) return
+        }
+    }
+
+    suspend fun <T> tool(block: suspend () -> T): T {
+        inTool = true
+        try {
+            return block()
+        } finally {
+            inTool = false
+            if (phase == EtaControlPhase.Pausing) change(EtaControlPhase.Paused)
+            if (phase == EtaControlPhase.TakingOver) change(EtaControlPhase.Manual)
+        }
+    }
+
+    suspend fun <T : Any> request(block: suspend () -> T): T? = coroutineScope {
+        awaitActive()
+        if (redirected) return@coroutineScope null
+        val request = async(start = CoroutineStart.LAZY) { block() }
+        provider = request
+        try {
+            request.await()
+        } catch (stop: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            if (!redirected) throw stop
+            null
+        } finally {
+            provider = null
+        }
+    }
+
+    fun takeRefresh(): Boolean = refresh.also { refresh = false }
+
+    fun accepted(request: EtaLocalSteerRequest) {
+        if (pending === request) pending = null
+    }
+
+    fun finish() {
+        provider?.cancel()
+        gate?.cancel()
+        gate = null
+        change(EtaControlPhase.Finished)
+    }
+}

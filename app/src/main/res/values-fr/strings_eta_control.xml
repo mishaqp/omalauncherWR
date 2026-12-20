@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Pause</string>
+    <string name="eta_control_take">Je prends la main</string>
+    <string name="eta_control_resume">Reprendre</string>
+    <string name="eta_control_finishing">Fin de l’action en cours</string>
+    <string name="eta_control_paused">En pause</string>
+    <string name="eta_control_manual">Vous avez la main</string>
+    <string name="eta_control_pending">La précision sera envoyée à la reprise.</string>
+    <string name="eta_control_edit">Modifier le plan</string>
+    <string name="eta_control_revise">Ne garde que ces étapes restantes, dans cet ordre. Ne répète pas ce qui est terminé.</string>
+    <string name="eta_control_edit_help">Modifiez, réorganisez ou supprimez les étapes restantes. L’étape en cours reste inchangée.</string>
+    <string name="eta_control_no_steps">Il ne reste aucune étape. Résume le résultat sans lancer de nouvelle action.</string>
+    <string name="eta_control_stale">Le plan a changé. Rouvrez-le.</string>
+    <string name="eta_control_up">Monter</string>
+    <string name="eta_control_down">Descendre</string>
+    <string name="eta_control_plan">Plan de la tâche</string>
+    <string name="eta_control_tokens">Jetons déclarés · %1$d · Réponses avec données · %2$d</string>
+    <string name="eta_control_unsent">Précision non envoyée. Vérifiez la conversation avant de réessayer.</string>
+    <string name="eta_control_execution">Exécution des tâches</string>
+    <string name="eta_control_unlimited_hint">Réessaie en cas de panne temporaire et poursuit les longues réponses de l’API. Le coût peut augmenter. Les autorisations restent inchangées.</string>
+    <string name="eta_control_manager">Gestionnaire de tâches</string>
+    <string name="eta_control_adaptive">Selon les ressources de l’appareil</string>
+    <string name="eta_control_personal">Discussion et mémoire</string>
+    <string name="eta_control_entries">Raccourcis du lanceur</string>
+    <string name="eta_control_help">Comment puis-je vous aider ?</string>
+    <string name="eta_control_browser">Ouvrir le navigateur</string>
+    <string name="eta_control_no_browser">Aucun navigateur disponible</string>
+    <string name="eta_control_models">Modèles</string>
+</resources>

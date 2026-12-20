@@ -1,0 +1,29 @@
+<resources>
+    <string name="eta_control_pause">Jeda</string>
+    <string name="eta_control_take">Saya ambil alih</string>
+    <string name="eta_control_resume">Lanjutkan</string>
+    <string name="eta_control_finishing">Menyelesaikan tindakan saat ini</string>
+    <string name="eta_control_paused">Dijeda</string>
+    <string name="eta_control_manual">Anda memegang kendali</string>
+    <string name="eta_control_pending">Koreksi dikirim saat tugas dilanjutkan.</string>
+    <string name="eta_control_edit">Edit rencana</string>
+    <string name="eta_control_revise">Sisakan hanya langkah berikut sesuai urutan. Jangan ulangi pekerjaan yang sudah selesai.</string>
+    <string name="eta_control_edit_help">Edit, urutkan ulang, atau hapus langkah yang tersisa. Langkah saat ini tidak berubah.</string>
+    <string name="eta_control_no_steps">Tidak ada langkah tersisa. Rangkum hasil tanpa memulai tindakan baru.</string>
+    <string name="eta_control_stale">Rencana berubah. Buka kembali rencana.</string>
+    <string name="eta_control_up">Pindah ke atas</string>
+    <string name="eta_control_down">Pindah ke bawah</string>
+    <string name="eta_control_plan">Rencana tugas</string>
+    <string name="eta_control_tokens">Token yang dilaporkan · %1$d · Respons dengan data · %2$d</string>
+    <string name="eta_control_unsent">Koreksi tidak terkirim. Periksa obrolan sebelum mencoba lagi.</string>
+    <string name="eta_control_execution">Pelaksanaan tugas</string>
+    <string name="eta_control_unlimited_hint">Coba lagi saat ada gangguan sementara dan lanjutkan jawaban API yang panjang secara otomatis. Biaya bisa bertambah. Izin tidak berubah.</string>
+    <string name="eta_control_manager">Pengelola tugas</string>
+    <string name="eta_control_adaptive">Sesuai kapasitas perangkat</string>
+    <string name="eta_control_personal">Obrolan dan memori</string>
+    <string name="eta_control_entries">Pintasan peluncur</string>
+    <string name="eta_control_help">Ada yang bisa saya bantu?</string>
+    <string name="eta_control_browser">Buka browser</string>
+    <string name="eta_control_no_browser">Browser tidak tersedia</string>
+    <string name="eta_control_models">Model</string>
+</resources>
