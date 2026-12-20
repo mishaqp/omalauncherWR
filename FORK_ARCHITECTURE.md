@@ -5,6 +5,34 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## Eta work in main
+
+- `EtaChatModel` separates clarifications to a running agent from queued
+  messages. Preserve the single-message draft decoder, protected storage,
+  account binding, attachment limits and manual recovery of ambiguous
+  deliveries. Exercise reorder, process death, reconnection, draft
+  restoration and changes of project, profile and permissions.
+- `EtaHandoff` prepares editable, local excerpts of visible messages.
+  Check the destination before sending and invalidate return links when
+  either session is cleared. Never propagate grants between sessions.
+- `EtaPeerReview` is an explicit API request for two independent opinions
+  on the latest message and its enabled attachments. The scheduler may
+  grant one extra reader slot. Both helpers have empty tool lists. The
+  main agent receives untrusted notes and retains its own access policy.
+  Verify cancellation, recipient changes and usage totals. Keep ordinary
+  requests, deferred retries and resumes free of extra review calls.
+- `EtaProjectReviewSheet` opens existing project and workspace controls.
+  `EtaProjectFiles` handles small, regular text files in the Arch project
+  for `arch_write_file`. Verify paths, file identity, expected content
+  and project context before any restore. Test symlinks, external changes,
+  failed writes and stale OWL evidence after updating the runtime.
+- `EtaTileService` enters the chat after keyguard dismissal. Keep the
+  service bound to SystemUI through BIND_QUICK_SETTINGS_TILE. Test the
+  Android back gesture with modal panels, cancellation and repeated drags.
+- `diagnostics/ProblemCapture` stores a bounded, opt-in capture separately
+  from normal logs. Test expiry, process restart, frame sampling, deletion
+  and ZIP selection with regular logging both on and off.
+
 ## WR.72 · Session identity, continuity and diagnostics
 
 - A console draft without an explicit account binding stays local across
@@ -30,7 +58,9 @@ for the compositor, widgets, startup and Linux runtime.
   `method_id` against Java's String.hashCode of the runtime binary class
   name, a hash sign and the method name in that exact APK. Use the
   reported line and surrounding frames to disambiguate collisions. A
-  method ID alone does not establish the root cause.
+  method ID alone does not establish the root cause. When using R8
+  retrace, verify the mapping ID against the exact APK. A rebuild from
+  the same Git commit can produce a different mapping.
 
 ## WR.71 · In-flight Eta controls
 

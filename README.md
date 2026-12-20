@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.72 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -192,6 +192,28 @@ Arch on the device. Successful grants persist across chats and restarts.
   the floating voice bubble over other apps and the accessibility lock
   gesture. Ordinary app launching, OML, OWL and chat still work.
 
+### On main · Eta changes since WR.71
+
+- Add **Eta** from the Android Quick Settings tile editor to reopen a task
+  or a chat. Android asks you to unlock the phone first.
+- While Eta works, send a clarification to the current task or queue a
+  separate follow-up. Edit, move or remove pending messages. The queue
+  holds up to 16 messages within a combined 2 MiB limit. Check interrupted
+  requests before continuing.
+- Review your project folder, file changes and OWL output from the chat
+  menu. File history covers OWL and eligible small text files saved with
+  `arch_write_file`. Shell commands have no general undo. Inspect the
+  diff before restoring an eligible file. If someone
+  edited it again, Eta refuses to overwrite the newer copy.
+- Check the recipient and edit a handoff before sending it. Bring a
+  reply back as a draft while the original session is still open.
+- In an API chat, write a draft and choose **Two assistants** from the
+  chat menu. Confirm only if the selected model can receive the current
+  message and attachments twice more. These requests cost tokens.
+  The helpers share no additional history or tools. They run in sequence
+  if no second slot is available. The main agent checks their suggestions
+  and produces one reply.
+
 ### Diagnostics
 
 Open launcher **Settings → OML diagnostics**. The current session keeps
@@ -199,6 +221,12 @@ up to 512 events in memory. Enable **Keep OML logs between restarts**
 before reproducing a crash or a freeze. This saves up to four earlier
 sessions locally and measures slow frames and touch delivery. Turning it
 off deletes the OML logs. Android manages its own process exit records.
+
+Use **Why isn’t it working?** beside a chat error to check the selected
+agent, account and access. **Record a problem** captures up to five minutes
+of OML and Eta events locally. A new capture replaces the previous one.
+Regular logging retains its own settings. Select the recording when
+exporting if you want to share it.
 
 Select **Include earlier sessions and Android exit reasons** if relevant.
 Choose **Include Eta diagnostics** to add the latest task. Enable
@@ -212,7 +240,7 @@ installed app names and touch coordinates.
 
 ### Updating WR
 
-To install WR.72 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.72/Omalauncher-OML-2.1.0-oml.72-arm64-v8a.apk)
+WR.72 is in development. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch
