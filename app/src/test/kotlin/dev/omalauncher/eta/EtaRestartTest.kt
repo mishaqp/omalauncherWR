@@ -22,6 +22,20 @@ class EtaRestartTest {
     private var time = 100L
     private val restart get() = EtaRestart(vault) { time }
 
+    @Test fun provisionalReadbackIsBoundToOneAttemptEvenWhenTheUserRequestIdIsReused() {
+        val attempt = UUID.randomUUID().toString()
+        val message = history.messages.single().copy(artifactTurnId = attempt)
+        val posted = history.copy(messages = listOf(message))
+        val before = token.copy(turn = "", clientMessage = attempt)
+        restart.save(id, revision, request, EtaWorkspace.HOME, before)
+        assertEquals(before, restart.pending(id, posted))
+        assertNull(restart.pending(id, history))
+        assertNull(restart.pending(id, posted.copy(messages = listOf(message.copy(artifactTurnId = revision)))))
+        val after = before.copy(turn = "server-turn")
+        restart.save(id, revision, request, EtaWorkspace.HOME, after)
+        assertEquals(after, restart.pending(id, posted))
+    }
+
     @Test fun onlyTheSameInterruptedTurnCanRecoverOnce() {
         restart.save(id, revision, request, EtaWorkspace.HOME, token)
         assertEquals(token, restart.pending(id, history))

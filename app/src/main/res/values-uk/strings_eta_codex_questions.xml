@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_codex_question_required">Codex чекає на відповідь</string>
+    <string name="eta_codex_question_optional">Запитання Codex · відповідь за бажанням</string>
+</resources>

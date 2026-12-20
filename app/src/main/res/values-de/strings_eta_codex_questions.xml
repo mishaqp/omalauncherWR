@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_codex_question_required">Codex wartet auf deine Antwort</string>
+    <string name="eta_codex_question_optional">Codex fragt · optional</string>
+</resources>

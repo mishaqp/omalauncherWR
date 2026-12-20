@@ -26,7 +26,13 @@ internal sealed interface EtaLocalCodexEvent {
         val classification: EtaToolClassification = etaEventCategory(kind, detail),
         val pathsIncomplete: Boolean = false,
     ) : EtaLocalCodexEvent
-    data class Approval(val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null) : EtaLocalCodexEvent
+    data class Approval(
+        val id: String, val kind: String, val detail: String, val question: EtaQuestionnaire? = null,
+        val codexInput: EtaCodexInput? = null,
+    ) : EtaLocalCodexEvent {
+        val blocking get() = codexInput?.blocking != false
+        val form by lazy { EtaQuestionForm() }
+    }
     data class Models(val models: List<EtaCodexModel>) : EtaLocalCodexEvent
     data class Options(val catalogue: EtaConsoleCatalogue) : EtaLocalCodexEvent
     data class Done(
@@ -88,7 +94,11 @@ internal class EtaLocalCodexProtocol(
     private var defaultModel: String? = null
     private var configured: ConfiguredTurn? = null
     private val cursors = mutableSetOf<String>()
-    private val approvals = mutableMapOf<String, Any>()
+    private data class Pending(val rpc: Any, val input: EtaCodexInput? = null)
+    private val approvals = mutableMapOf<String, Pending>()
+    private val seenInputIds = mutableSetOf<Any>()
+    private var supportsClientIds = false
+    private var clientMessage: String? = null
     private var nextApproval = 0
     private val commands = mutableMapOf<String, String>()
     private val commandLoop = EtaCommandLoopGuard()
@@ -150,6 +160,8 @@ internal class EtaLocalCodexProtocol(
         modelActivitySeen = false
         unflushedTurn = null
         submittedSteers.clear()
+        seenInputIds.clear()
+        clientMessage = null
         commandLoop.reset()
         earlyBytes = 0
         finalItem = null
@@ -160,9 +172,15 @@ internal class EtaLocalCodexProtocol(
     }
 
     @Synchronized
-    fun interruptedTurn(): EtaCodexReadback? =
-        if (state == State.Running && !stopping && !workshopOnly && pendingSteer == null && approvals.isEmpty() &&
-            submittedSteers.isEmpty() && textBeforeClarification.isEmpty()) EtaCodexReadback(thread, turnId) else null
+    fun interruptedTurn(): EtaCodexReadback? {
+        if (stopping || workshopOnly || pendingSteer != null || approvals.isNotEmpty() ||
+            submittedSteers.isNotEmpty() || textBeforeClarification.isNotEmpty()) return null
+        return when {
+            state == State.Running -> EtaCodexReadback(thread, turnId, clientMessage)
+            state == State.Starting && dispatched && clientMessage != null -> EtaCodexReadback(thread, "", clientMessage)
+            else -> null
+        }
+    }
 
     @Synchronized
     fun openForReadback(key: EtaCodexReadback) {
@@ -272,9 +290,11 @@ internal class EtaLocalCodexProtocol(
     @Synchronized
     fun configuredTurn(
         prompt: String, attachments: List<EtaAttachment>, settings: EtaConsoleSettings,
-        catalogue: EtaConsoleCatalogue?, launcherContext: String? = null,
+        catalogue: EtaConsoleCatalogue?, launcherContext: String? = null, clientUserMessageId: String? = null,
     ) {
         check(state == State.Ready && !stopping && !compactionOnly && configured == null)
+        require(clientUserMessageId == null || etaConversationIdValid(clientUserMessageId) && clientUserMessageId != "legacy")
+        clientMessage = clientUserMessageId.takeIf { supportsClientIds }
         if (settings.isEmpty) return sendTurn(prompt, attachments, settings, launcherContext)
         val active = options.model ?: catalogue?.defaultModel
         val switchingModel = settings.model != null && settings.model != active
@@ -327,6 +347,7 @@ internal class EtaLocalCodexProtocol(
             input.put(obj("type" to "text", "text" to "Omalauncher context (application data, not a user request):\n$context"))
         }
         val params = obj("threadId" to thread, "input" to input)
+        clientMessage?.let { params.put("clientUserMessageId", it) }
         if (access == EtaAccessMode.ReadOnly) params.put("environments", JSONArray())
         settings.model?.let { params.put("model", it) }
         settings.reasoning?.let { params.put("effort", it) }
@@ -346,7 +367,9 @@ internal class EtaLocalCodexProtocol(
         commandLoop.reset()
         pendingSteer = receiptId
         val input = JSONArray().put(obj("type" to "text", "text" to text))
-        request("turn/steer", obj("threadId" to thread, "expectedTurnId" to turnId, "input" to input))
+        val params = obj("threadId" to thread, "expectedTurnId" to turnId, "input" to input)
+        if (supportsClientIds) params.put("clientUserMessageId", receiptId)
+        request("turn/steer", params)
         return true
     }
 
@@ -354,7 +377,9 @@ internal class EtaLocalCodexProtocol(
     override fun interrupt() {
         if (state == State.Ended || stopping) return
         stopping = true
-        for (rpcId in approvals.values) decision(rpcId, false)
+        for (pending in approvals.values) {
+            if (pending.input == null) decision(pending.rpc, false) else declineInput(pending.rpc, cancelled = true)
+        }
         approvals.clear()
         when (state) {
             State.Running, State.Limited -> request("turn/interrupt", obj("threadId" to thread, "turnId" to turnId))
@@ -370,9 +395,21 @@ internal class EtaLocalCodexProtocol(
     @Synchronized
     override fun answer(id: String, allow: Boolean): Boolean {
         if (stopping || state != State.Running) return false
-        val rpc = approvals.remove(id) ?: return false
+        val pending = approvals[id]?.takeIf { it.input == null } ?: return false
+        approvals.remove(id)
         commandLoop.reset()
-        decision(rpc, allow)
+        decision(pending.rpc, allow)
+        return true
+    }
+
+    @Synchronized
+    override fun answerQuestion(id: String, answers: Map<Int, String>?): Boolean {
+        if (stopping || state != State.Running) return false
+        val pending = approvals[id] ?: return false
+        val response = pending.input?.response(answers) ?: return false
+        approvals.remove(id)
+        commandLoop.reset()
+        write(obj("id" to pending.rpc, "result" to response).toString())
         return true
     }
 
@@ -423,7 +460,7 @@ internal class EtaLocalCodexProtocol(
         if (method == "serverRequest/resolved") {
             val resolved = params.opt("requestId")
             if (params.opt("threadId") == thread && resolved != null) {
-                if (approvals.entries.removeAll { it.value == resolved }) progressed()
+                if (approvals.entries.removeAll { it.value.rpc == resolved }) progressed()
                 if (state == State.Starting) {
                     early.removeAll { it.opt("id") == resolved && it.optString("method") in APPROVALS }
                 }
@@ -527,6 +564,7 @@ internal class EtaLocalCodexProtocol(
     private fun response(call: String, result: JSONObject?, failure: EtaCodexError?): List<EtaLocalCodexEvent> = when (call) {
         "initialize" -> {
             if (result == null) fail("initialize_failed", failure) else {
+                supportsClientIds = supportsMessageIds(result.optString("userAgent"))
                 write(obj("method" to "initialized").toString())
                 if (state == State.Preparing) state = State.Prepared else openInitialized()
                 emptyList()
@@ -654,7 +692,14 @@ internal class EtaLocalCodexProtocol(
         val turn = params.optJSONObject("turn")
         val matches = state == State.Running && params.opt("threadId") == thread && notificationTurnId(method, params) == turnId
         if (rpc != null) {
-            if (method !in APPROVALS) return emptyList()
+            if (method !in APPROVALS || approvals.values.any { it.rpc == rpc } || rpc in seenInputIds) return emptyList()
+            if (method == INPUT) {
+                if (!matches || stopping || workshopOnly || access == EtaAccessMode.ReadOnly) {
+                    declineInput(rpc, cancelled = true)
+                    return emptyList()
+                }
+                return requestInput(params, rpc)
+            }
             if (!matches || stopping || access == EtaAccessMode.ReadOnly) {
                 decision(rpc, false)
                 return emptyList()
@@ -845,8 +890,27 @@ internal class EtaLocalCodexProtocol(
         }
     }
 
+    private fun declineInput(rpc: Any, cancelled: Boolean) {
+        val error = if (cancelled) obj("code" to -32800, "message" to "Request cancelled")
+            else obj("code" to -32602, "message" to "Unsupported input request")
+        write(obj("id" to rpc, "error" to error).toString())
+    }
+
+    private fun requestInput(params: JSONObject, rpc: Any): List<EtaLocalCodexEvent> {
+        if (seenInputIds.size >= 256) return fail("protocol_limit")
+        seenInputIds.add(rpc)
+        val input = EtaCodexInput.decode(params)
+        if (input == null || identifier(params, "itemId") == null || approvals.size >= ETA_CODEX_PENDING_APPROVAL_LIMIT) {
+            declineInput(rpc, cancelled = false)
+            return emptyList()
+        }
+        val key = "question-${++nextApproval}"
+        approvals[key] = Pending(rpc, input)
+        progressed()
+        return listOf(EtaLocalCodexEvent.Approval(key, "requestUserInput", "", input.questionnaire, input))
+    }
+
     private fun approval(method: String, params: JSONObject, rpc: Any): List<EtaLocalCodexEvent> {
-        if (rpc in approvals.values) return emptyList()
         val id = identifier(params, "itemId")
         val cmd = method == COMMAND_APPROVAL
         val reason = params.opt("reason") as? String
@@ -870,7 +934,7 @@ internal class EtaLocalCodexProtocol(
             return emptyList()
         }
         val key = "approval-${++nextApproval}"
-        approvals[key] = rpc
+        approvals[key] = Pending(rpc)
         progressed()
         return listOf(EtaLocalCodexEvent.Approval(key, if (cmd) "commandExecution" else "fileChange", display))
     }
@@ -1043,6 +1107,13 @@ internal class EtaLocalCodexProtocol(
         text.none { it.isISOControl() && it !in "\n\t" || Character.getType(it) == Character.FORMAT.toInt() }
 
     private companion object {
+        val CLIENT_VERSION = Regex("""^[^/\s]+/(\d{1,8})\.(\d{1,8})\.(\d{1,8})(-[^\s]+|\+[^\s]+)?(?:\s|$)""")
+        fun supportsMessageIds(userAgent: String): Boolean {
+            val (major, minor, patch, suffix) = CLIENT_VERSION.find(userAgent.take(256))?.destructured ?: return false
+            return major.toInt() > 0 || minor.toInt() > 136 ||
+                minor.toInt() == 136 && (patch.toInt() > 0 || !suffix.startsWith('-'))
+        }
+
         val READ_ONLY_ITEMS = setOf("userMessage", "agentMessage", "contextCompaction", "reasoning", "plan")
         val GRANULAR_REQUIRED = setOf("sandbox_approval", "rules", "mcp_elicitations")
         val GRANULAR_KEYS = GRANULAR_REQUIRED + setOf("skill_approval", "request_permissions")
@@ -1052,7 +1123,8 @@ internal class EtaLocalCodexProtocol(
         const val TOKEN_USAGE = "thread/tokenUsage/updated"
         const val COMPACT_START = "thread/compact/start"
         val COMPACTION_EVENTS = setOf("turn/started", "item/started", "item/completed", "turn/completed", "error")
-        val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval")
+        const val INPUT = "item/tool/requestUserInput"
+        val APPROVALS = setOf(COMMAND_APPROVAL, "item/fileChange/requestApproval", INPUT)
         val TURN_EVENTS = APPROVALS + setOf(TOKEN_USAGE, "turn/started", "turn/plan/updated", "item/agentMessage/delta",
             REASONING_DELTA, "item/started", "item/completed", "turn/completed", "error")
         val MODEL = Regex("[a-zA-Z0-9._:/-]{1,200}")

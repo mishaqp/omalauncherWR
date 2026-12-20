@@ -55,7 +55,11 @@ internal fun EtaQuestionCard(
 ) {
     val questionnaire = approval.question ?: return
     val colors = etaUi
-    val header = stringResource(R.string.eta_chat_qwen_question)
+    val header = stringResource(when {
+        approval.codexInput == null -> R.string.eta_chat_qwen_question
+        approval.blocking -> R.string.eta_codex_question_required
+        else -> R.string.eta_codex_question_optional
+    })
     var open by rememberSaveable(approval.id) { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -71,7 +75,7 @@ internal fun EtaQuestionCard(
         }
         EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(12.dp))
     }
-    if (open) EtaQuestionSheet(questionnaire, form.index, form.drafts, credentials, onIndex = { form.index = it }, onAnswer = { answer ->
+    if (open) EtaQuestionSheet(header, approval.codexInput, questionnaire, form.index, form.drafts, credentials, onIndex = { form.index = it }, onAnswer = { answer ->
         onAnswer(answer)
         if (answer == null) open = false
     }, onClose = { open = false })
@@ -79,6 +83,7 @@ internal fun EtaQuestionCard(
 
 @Composable
 private fun EtaQuestionSheet(
+    header: String, input: EtaCodexInput?,
     questionnaire: EtaQuestionnaire, index: Int, drafts: MutableMap<Int, EtaQuestionDraft>, credentials: List<EtaConfig>, onIndex: (Int) -> Unit,
     onAnswer: (Map<Int, String>?) -> Unit, onClose: () -> Unit,
 ) {
@@ -87,8 +92,7 @@ private fun EtaQuestionSheet(
     val draft = drafts[index] ?: EtaQuestionDraft()
     val issue = draft.issue(question, credentials)
     val last = index == questionnaire.questions.lastIndex
-    val header = stringResource(R.string.eta_chat_qwen_question)
-    EtaMobileSheet(header, onClose = onClose, onBack = if (index > 0) ({ onIndex(index - 1) }) else null) {
+    EtaMobileSheet(header, onClose = onClose, secure = true, onBack = if (index > 0) ({ onIndex(index - 1) }) else null) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
             state = remember(index) { LazyListState() },
@@ -112,7 +116,7 @@ private fun EtaQuestionSheet(
                         color = colors.secondary, size = 12, maxLines = 2)
                 }
             }
-            item {
+            if (input?.allowsText(index) != false) item {
                 if (draft.writing || question.options.isEmpty()) {
                     EtaField(draft.text, { drafts[index] = draft.copy(text = it) },
                         stringResource(R.string.eta_chat_question_own), multiline = true)

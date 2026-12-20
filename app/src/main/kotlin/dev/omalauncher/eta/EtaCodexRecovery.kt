@@ -9,26 +9,38 @@ internal data class EtaReadbackEffect(val tool: String, val idHash: String)
 
 internal fun etaRecoveryItemKey(id: String) = etaRecoverySha256(id.toByteArray()).take(24)
 
-internal data class EtaCodexReadback(val thread: String, val turn: String) {
+internal data class EtaCodexReadback(val thread: String, val turn: String, val clientMessage: String? = null) {
+    val valid get() = etaLocalCodexThreadIdValid(thread) &&
+        (turn.isEmpty() && clientMessage != null || turn.isNotBlank() && turn.length <= 256 && turn.none(Char::isISOControl)) &&
+        (clientMessage == null || clientMessage != "legacy" && etaConversationIdValid(clientMessage))
+
     fun finalAnswer(result: JSONObject?): EtaLocalCodexEvent.Done? {
         val page = result?.optJSONArray("data")?.takeIf { it.length() == 1 } ?: return null
         val row = page.optJSONObject(0) ?: return null
-        if (row.opt("id") != turn || row.opt("status") != "completed" || !row.isNull("error") ||
-            row.opt("itemsView") != "full") return null
+        val serverTurn = row.opt("id") as? String ?: return null
+        if (serverTurn.isBlank() || serverTurn.length > 256 || serverTurn.any(Char::isISOControl) ||
+            turn.isNotEmpty() && serverTurn != turn || !row.isNull("threadId") && row.opt("threadId") != thread ||
+            row.opt("status") != "completed" || !row.isNull("error") || row.opt("itemsView") != "full") return null
         val items = row.optJSONArray("items") ?: return null
         val last = items.optJSONObject(items.length() - 1) ?: return null
         if (last.opt("type") != "agentMessage" || last.opt("phase") != "final_answer" ||
             !last.isNull("moderation") || !last.isNull("delivery")) return null
         val text = (last.opt("text") as? String)?.takeIf { it.isNotBlank() && it.length <= ETA_CONSOLE_ANSWER_LIMIT } ?: return null
+        var matched = false
         val effects = mutableListOf<EtaReadbackEffect>()
         for (i in 0 until items.length() - 1) {
             val item = items.optJSONObject(i) ?: return null
             val type = item.opt("type") as? String ?: return null
+            if (type == "userMessage" && clientMessage != null && !item.isNull("clientId")) {
+                if (matched || item.opt("clientId") != clientMessage) return null
+                matched = true
+            }
             if (type !in setOf("commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall")) continue
             val id = (item.opt("id") as? String)?.takeIf { it.isNotBlank() } ?: return null
             if (effects.size >= ETA_RECOVERY_STEP_LIMIT) return null
             effects += EtaReadbackEffect(type, etaRecoveryItemKey(id))
         }
+        if (turn.isEmpty() && !matched) return null
         return EtaLocalCodexEvent.Done(text, readbackEffects = effects)
     }
 }

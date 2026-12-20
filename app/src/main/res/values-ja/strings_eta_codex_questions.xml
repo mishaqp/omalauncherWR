@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_codex_question_required">Codex が回答を待っています</string>
+    <string name="eta_codex_question_optional">Codex からの質問 · 回答は任意</string>
+</resources>

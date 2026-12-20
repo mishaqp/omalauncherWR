@@ -238,7 +238,10 @@ internal class EtaLocalCodexRuntime(
         inheritApprovalOnResume: Boolean = false,
         fullAccess: Boolean = false,
         settings: EtaConsoleSettings = EtaConsoleSettings(model, effort?.wire),
-        ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>? = { null },
+        ask: suspend (EtaLocalCodexEvent.Approval) -> Map<Int, String>? = {
+            if (it.codexInput != null) throw EtaLocalCodexFailure("permission_unavailable")
+            null
+        },
         visualOnly: Boolean = false,
         workshopOnly: Boolean = false,
         retainSession: Boolean = false,
@@ -248,6 +251,7 @@ internal class EtaLocalCodexRuntime(
         startupStartedNanos: Long = System.nanoTime(),
         onLaunch: (suspend (EtaConsoleLaunch) -> Unit)? = null,
         accessMode: EtaAccessMode = if (fullAccess) EtaAccessMode.Arch else EtaAccessMode.Default,
+        clientUserMessageId: String? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -274,7 +278,7 @@ internal class EtaLocalCodexRuntime(
                         if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                         onEvent(event)
                     }, approve, ask, agent, steering, false, startupStartedNanos, initialReady, onAccepted) {
-                        safeProtocol { configureTurn(codex.protocol, prompt, attachments, settings, catalogue, launcherContext) }
+                        safeProtocol { configureTurn(codex.protocol, prompt, attachments, settings, catalogue, launcherContext, clientUserMessageId) }
                     }
                 }
             }
@@ -288,7 +292,7 @@ internal class EtaLocalCodexRuntime(
                         fullAccess = mode.full)
                 }
                 pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools, startupStartedNanos, onAccepted = onAccepted) {
-                    safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext) }
+                    safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext, clientUserMessageId) }
                 }
             }
         }
@@ -309,7 +313,7 @@ internal class EtaLocalCodexRuntime(
         conversationId: String, folder: String, key: EtaCodexReadback,
     ): EtaLocalCodexEvent.Done? {
         currentCoroutineContext().ensureActive()
-        if (!etaLocalCodexThreadIdValid(key.thread) || key.turn.length !in 1..256 || key.turn.any(Char::isISOControl)) return null
+        if (!key.valid) return null
         return try {
             withTimeoutOrNull(minOf(12_000L, startupTimeoutMs)) {
                 closeWarm()
@@ -435,9 +439,9 @@ internal class EtaLocalCodexRuntime(
 
     private fun configureTurn(
         protocol: EtaConsoleProtocol, prompt: String, attachments: List<EtaAttachment>,
-        settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?, launcherContext: String?,
+        settings: EtaConsoleSettings, catalogue: EtaConsoleCatalogue?, launcherContext: String?, clientUserMessageId: String?,
     ) {
-        if (protocol is EtaLocalCodexProtocol) protocol.configuredTurn(prompt, attachments, settings, catalogue, launcherContext)
+        if (protocol is EtaLocalCodexProtocol) protocol.configuredTurn(prompt, attachments, settings, catalogue, launcherContext, clientUserMessageId)
         else protocol.configuredTurn(prompt, attachments, settings)
     }
 
@@ -617,7 +621,7 @@ internal class EtaLocalCodexRuntime(
         var responder: Job? = null
         var visibleApproval: String? = null
         suspend fun showNextApproval() {
-            val question = awaitingApproval.values.firstOrNull()
+            val question = awaitingApproval.values.firstOrNull { it.blocking } ?: awaitingApproval.values.firstOrNull()
             if (visibleApproval == question?.id) return
             responder?.cancelAndJoin()
             visibleApproval = question?.id
@@ -628,6 +632,7 @@ internal class EtaLocalCodexRuntime(
                     else ConsoleInput.Answer(approvalToken, question.id, approve(question))
                 } catch (_: CancellationException) {
                     ensureActive()
+                    if (question.codexInput != null) throw EtaLocalCodexFailure("permission_unavailable")
                     if (question.question != null) ConsoleInput.QuestionAnswer(approvalToken, question.id, question.question, null)
                     else ConsoleInput.Answer(approvalToken, question.id, false)
                 }
@@ -681,7 +686,7 @@ internal class EtaLocalCodexRuntime(
                 ensureActive()
                 val timeout = when {
                     !protocol.promptSent -> startupTimeoutMs - elapsedMs(started)
-                    awaitingApproval.isNotEmpty() -> null
+                    awaitingApproval.values.any { it.blocking } -> null
                     else -> turnIdleTimeoutMs?.minus(elapsedMs(lastProgress))
                 }
                 val input = if (timeout == null) receive() else {

@@ -8,7 +8,8 @@ internal class EtaRestart(private val files: EtaPrivateFiles, private val now: (
         require(etaConversationIdValid(id))
         val row = JSONObject().put("chat", id).put("revision", revision).put("request", request).put("project", project)
             .put("thread", key.thread).put("turn", key.turn).put("time", now())
-        val bytes = Versioned.write(1, row).toByteArray()
+        key.clientMessage?.let { row.put("clientMessage", it) }
+        val bytes = Versioned.write(if (key.clientMessage == null) 1 else 2, row).toByteArray()
         require(bytes.size <= 8192)
         files.write("$id.json", bytes)
     }
@@ -20,11 +21,16 @@ internal class EtaRestart(private val files: EtaPrivateFiles, private val now: (
         val request = history.messages.lastOrNull()?.takeIf { it.role == "user" && !it.liveClarification }?.requestId
             ?: return@locked null
         val bytes = files.read("$id.json", 8192) ?: return@locked null
-        val row = Versioned.read(bytes.decodeToString(throwOnInvalidSequence = true), 1) as? JSONObject ?: return@locked null
+        val row = Versioned.read(bytes.decodeToString(throwOnInvalidSequence = true), 2) { from, data ->
+            require(from == 1)
+            data
+        } as? JSONObject ?: return@locked null
         if (row.opt("chat") != id || row.opt("revision") != history.revision || row.opt("request") != request ||
             row.opt("project") != (history.workspace ?: EtaWorkspace.HOME) || row.opt("thread") != chat.threadId ||
             now() - row.getLong("time") !in 0L..86_400_000L) return@locked null
-        EtaCodexReadback(chat.threadId, row.getString("turn"))
+        val client = if (row.isNull("clientMessage")) null else row.getString("clientMessage")
+        if (client != null && history.messages.last().artifactTurnId != client) return@locked null
+        EtaCodexReadback(chat.threadId, row.getString("turn"), client).takeIf { it.valid }
     }
 
     fun clear(id: String) = files.locked { files.delete("$id.json") }

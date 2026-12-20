@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_codex_question_required">Codex 正在等待回覆</string>
+    <string name="eta_codex_question_optional">Codex 提問 · 可選</string>
+</resources>
