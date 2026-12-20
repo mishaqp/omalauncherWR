@@ -88,7 +88,7 @@ private class EtaWebTab {
         val holder = FrameLayout(context)
         try {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                external = true
+                fallback()
                 return holder
             }
             val profiles = ProfileStore.getInstance()
@@ -119,10 +119,16 @@ private class EtaWebTab {
             holder.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             page?.let { web.loadUrl(it.toASCIIString()) }
         } catch (_: RuntimeException) {
-            destroy()
-            external = true
+            fallback()
         }
         return holder
+    }
+
+    private fun fallback() {
+        destroy()
+        external = true
+        loading = false
+        canGoBack = false
     }
 
     fun active(active: Boolean) {
@@ -208,11 +214,7 @@ private class EtaWebTab {
         }
 
         override fun onRenderProcessGone(web: WebView, detail: RenderProcessGoneDetail): Boolean {
-            if (web === view) {
-                destroy()
-                external = true
-                loading = false
-            }
+            if (web === view) fallback()
             return true
         }
     }

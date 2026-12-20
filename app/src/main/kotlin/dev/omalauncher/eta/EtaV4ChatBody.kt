@@ -218,7 +218,7 @@ internal fun EtaAgentChatBody(
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
                         active -> {
-                            val status = etaLiveWorkStatus(plan, requestRun, cards, approval != null || etaWorkspacePending(model),
+                            val status = etaLiveWorkStatus(plan, requestRun, cards, model.etaWaitingForInput(),
                                 hasStream, model.consoleAgent, model.apiControl?.phase)
                             if (status is EtaLiveWorkStatus.Step && plan != null) {
                                 val completed = plan.steps.count { it.status == EtaPlanStatus.Done }
