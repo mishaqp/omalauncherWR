@@ -251,15 +251,67 @@ internal class EtaFileUndo(
     }
 
     fun entries(sessionId: String): List<EtaFileUndoEntry> {
-        val activeProject = project()
-        val rows = files.locked {
-            val widgets = load(sessionId)
-            if (activeProject == null) widgets else (widgets + load(sessionId, true).filter {
-                it.workspace == activeProject.workspace && activeProject.accepts(it.name)
-            }).sortedByDescending { it.at }
+        val rows = files.locked { readRows(sessionId) }
+        return revisions(rows)
+    }
+
+    private fun readRows(sessionId: String): List<Snapshot> {
+        val widgets = load(sessionId)
+        val activeProject = project() ?: return widgets
+        val projects = load(sessionId, true).filter {
+            it.workspace == activeProject.workspace && activeProject.accepts(it.name)
         }
+        return (widgets + projects).sortedByDescending { it.at }
+    }
+
+    private fun revisions(rows: List<Snapshot>): List<EtaFileUndoEntry> {
         val histories = rows.groupBy { it.name }.mapValues { History(it.value) }
         return rows.map { histories.getValue(it.name).entry(it) }
+    }
+
+    fun restoreGroup(sessionId: String, selected: List<EtaFileUndoEntry>): EtaGroupRestore {
+        if (selected.isEmpty() || selected.size > MAX_ROWS * 2 || selected.any { !it.canUndoInGroup } ||
+            selected.any { it.requestId != selected.first().requestId } || selected.distinctBy { it.name }.size != selected.size) {
+            return EtaGroupRestore.Conflict
+        }
+        val request = selected.map { it.copy(selectAfter = false) }
+        val result = synchronized(EtaOwlFiles.publishLock) {
+            files.locked {
+                val current = revisions(readRows(sessionId))
+                if (request.any { it !in current }) return@locked EtaGroupRestore.Conflict
+                val applied = mutableListOf<EtaFileUndoEntry>()
+                for (entry in request) {
+                    val ok = try {
+                        publish(sessionId, entry)
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (!ok) return@locked compensate(sessionId, applied)
+                    applied.add(entry)
+                }
+                EtaGroupRestore.Applied
+            }
+        }
+        if (result == EtaGroupRestore.Applied) {
+            for (entry in request) if (!entry.projectFile) entry.before?.let { notifyGallery(entry.name, it) }
+        }
+        return result
+    }
+
+    private fun compensate(sessionId: String, applied: List<EtaFileUndoEntry>): EtaGroupRestore {
+        var complete = true
+        for (entry in applied.asReversed()) {
+            val restored = try {
+                val rows = readRows(sessionId).filter { it.name == entry.name }
+                val undo = revisions(rows).singleOrNull { it.requestId == entry.requestId && it.currentToken == it.token }
+                undo != null && undo.undone && undo.before == entry.before && undo.after == entry.after &&
+                    publish(sessionId, undo.copy(selectAfter = true))
+            } catch (_: Exception) {
+                false
+            }
+            if (!restored) complete = false
+        }
+        return if (complete) EtaGroupRestore.Conflict else EtaGroupRestore.Partial
     }
 
     private fun activeSnapshot(rows: List<Snapshot>): Snapshot {

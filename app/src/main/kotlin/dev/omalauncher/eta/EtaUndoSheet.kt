@@ -47,7 +47,7 @@ private fun EtaFileUndoEntry.actionLabel() = when {
 }
 
 @Composable
-private fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContext.current, at,
+internal fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContext.current, at,
     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
 
 @Composable
@@ -117,6 +117,15 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
         }
     }
 
+    var tasks by remember { mutableStateOf(false) }
+    if (tasks) {
+        EtaProjectChangesSheet(model, onClose) {
+            tasks = false
+            reload++
+        }
+        return
+    }
+
     val byFile = remember(entries) { entries?.groupBy { it.name } }
     val choice = selected
     val versions = file?.let { byFile?.get(it) }
@@ -152,6 +161,9 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                 item {
                     val scopeLabel = if (choice?.projectFile == false) R.string.eta_project_history_scope else R.string.eta_review_scope
                     EtaText(stringResource(scopeLabel), size = 13, color = etaUi.secondary)
+                }
+                if (file == null && !entries.isNullOrEmpty()) item {
+                    EtaPill(stringResource(R.string.eta_changes_title), icon = EtaIcon.Workspace) { tasks = true }
                 }
                 file?.let { name -> item { EtaText(name, strong = true) } }
                 result?.let { label -> item {
@@ -232,22 +244,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                             if (changes) {
                                 if (diff == null) item { EtaText(stringResource(R.string.settings_checking)) }
                                 items(diff.orEmpty()) { row ->
-                                    val ink = when (row.edit) {
-                                        EtaLineEdit.Added -> etaUi.success
-                                        EtaLineEdit.Removed -> etaUi.danger
-                                        EtaLineEdit.Same, EtaLineEdit.Gap -> etaUi.secondary
-                                    }
-                                    val prefix = when (row.edit) {
-                                        EtaLineEdit.Added -> "+ "
-                                        EtaLineEdit.Removed -> "− "
-                                        else -> "  "
-                                    }
-                                    val surface = if (row.edit == EtaLineEdit.Added || row.edit == EtaLineEdit.Removed)
-                                        ink.copy(alpha = .09f) else etaUi.background
-                                    BasicText(prefix + row.text, Modifier.fillMaxWidth().background(surface)
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                        style = TextStyle(fontFamily = FontFamily.Monospace, color = ink,
-                                            fontSize = 13.sp, lineHeight = 18.sp))
+                                    EtaProjectDiffLine(row)
                                 }
                             } else {
                                 item {
@@ -281,4 +278,24 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
             }
         }
     }
+}
+
+@Composable
+internal fun EtaProjectDiffLine(row: EtaChangeRow) {
+    val ink = when (row.edit) {
+        EtaLineEdit.Added -> etaUi.success
+        EtaLineEdit.Removed -> etaUi.danger
+        EtaLineEdit.Same, EtaLineEdit.Gap -> etaUi.secondary
+    }
+    val prefix = when (row.edit) {
+        EtaLineEdit.Added -> "+ "
+        EtaLineEdit.Removed -> "− "
+        else -> "  "
+    }
+    val surface = if (row.edit == EtaLineEdit.Added || row.edit == EtaLineEdit.Removed)
+        ink.copy(alpha = .09f) else etaUi.background
+    BasicText(prefix + row.text, Modifier.fillMaxWidth().background(surface)
+        .padding(horizontal = 6.dp, vertical = 2.dp),
+        style = TextStyle(fontFamily = FontFamily.Monospace, color = ink,
+            fontSize = 13.sp, lineHeight = 18.sp))
 }

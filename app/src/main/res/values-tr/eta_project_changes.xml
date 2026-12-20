@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Göreve göre değişiklikler</string>
+    <string name="eta_changes_hint">Geri alınacak düzenlemeleri seçin. Diğer dosyalar olduğu gibi kalır.</string>
+    <string name="eta_changes_locked">Yalnızca görüntüleme · sürüm değişti</string>
+    <string name="eta_changes_confirm">Değişiklikleri geri al (%1$d)</string>
+    <string name="eta_changes_confirm_note">Yeni dosyalar silinir. Seçilen diğer dosyalar görevden önceki durumuna döner.</string>
+    <string name="eta_changes_partial">Bazı değişiklikler geri alınamadı. Dosyaları elle kontrol edin.</string>
+</resources>

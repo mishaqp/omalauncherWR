@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">タスク別の変更</string>
+    <string name="eta_changes_hint">取り消す変更を選択してください。他のファイルは変更されません。</string>
+    <string name="eta_changes_locked">表示のみ · 以前のバージョン</string>
+    <string name="eta_changes_confirm">変更を取り消す（%1$d）</string>
+    <string name="eta_changes_confirm_note">新しいファイルを削除し、選択した他のファイルをタスク開始前の状態に戻します。</string>
+    <string name="eta_changes_partial">一部の変更を取り消せませんでした。ファイルを手動で確認してください。</string>
+</resources>

@@ -247,4 +247,147 @@ class EtaProjectReviewTest {
             }""")
         }
     }
+
+    private fun editWidget(name: String, text: String, request: String = "r"): File {
+        val widget = File(widgetDir, name)
+        val log = history
+        val before = log.capture()
+        widget.writeText(text)
+        log.recordWidget("chat", request, before, name, null)
+        return widget
+    }
+
+    @Test fun groupedUndoTouchesOnlySelectedFilesAndKeepsRedo() {
+        target.writeText("one")
+        change("two")
+        val created = editWidget("clock.owl", "clock")
+        val kept = editWidget("keep.owl", "keep")
+        val selected = history.entries("chat").filterNot { it.name == kept.name }
+        assertEquals(EtaGroupRestore.Applied, history.restoreGroup("chat", selected))
+        assertEquals("one", target.readText())
+        assertFalse(created.exists())
+        assertEquals("keep", kept.readText())
+        assertEquals(EtaGroupRestore.Conflict, history.restoreGroup("chat", selected))
+        val redo = history.entries("chat").single { it.name == created.name }
+        assertTrue(history.restore("chat", redo))
+        assertEquals("clock", created.readText())
+    }
+
+    @Test fun preflightRejectsAnEntireSelectionAfterAnOutsideEdit() {
+        target.writeText("one")
+        change("two")
+        val widget = editWidget("clock.owl", "v2")
+        val selected = history.entries("chat").sortedByDescending { it.projectFile }
+        var records = 0
+        beforeWrite = { records++ }
+        widget.writeText("manual")
+        assertEquals(EtaGroupRestore.Conflict, history.restoreGroup("chat", selected))
+        assertEquals(0, records)
+        assertEquals("two", target.readText())
+        assertEquals("manual", widget.readText())
+    }
+
+    @Test fun groupCannotIncludeTwoTasksOrMoveAnOlderVersionOverANewerOne() {
+        target.writeText("one")
+        change("two")
+        editWidget("clock.owl", "v2", "other")
+        val edits = history.entries("chat")
+        for (invalid in listOf(emptyList(), edits, edits + edits, listOf(edits.first(), edits.first()))) {
+            assertEquals(EtaGroupRestore.Conflict, history.restoreGroup("chat", invalid))
+        }
+        change("three", "later")
+        val old = history.entries("chat").single { it.requestId == "r" }
+        assertFalse(old.canUndoInGroup)
+        assertEquals(EtaGroupRestore.Conflict, history.restoreGroup("chat", listOf(old)))
+        assertEquals("three", target.readText())
+    }
+
+    @Test fun interveningEditDuringPublicationReversesOnlyTheUncontestedRestores() {
+        target.writeText("one")
+        change("two")
+        val widget = editWidget("clock.owl", "v2")
+        val selected = history.entries("chat").sortedByDescending { it.projectFile }
+        var writes = 0
+        beforeWrite = { if (++writes == 2) widget.writeText("manual") }
+        assertEquals(EtaGroupRestore.Conflict, history.restoreGroup("chat", selected))
+        assertEquals("two", target.readText())
+        assertEquals("manual", widget.readText())
+        assertTrue(history.entries("chat").single { it.projectFile }.canUndoInGroup)
+    }
+
+    @Test fun aSecondOutsideWriterIsNeverOverwrittenByCompensation() {
+        target.writeText("one")
+        change("two")
+        val widget = editWidget("clock.owl", "v2")
+        val selected = history.entries("chat").sortedByDescending { it.projectFile }
+        var writes = 0
+        beforeWrite = {
+            if (++writes == 2) {
+                target.writeText("outside")
+                widget.writeText("manual")
+            }
+        }
+        assertEquals(EtaGroupRestore.Partial, history.restoreGroup("chat", selected))
+        assertEquals("outside", target.readText())
+        assertEquals("manual", widget.readText())
+    }
+
+    @Test fun projectInputChecksSurviveRestartAndNeverCountAsOutputs() {
+        target.writeText("a private body")
+        val digest = etaRecoverySha256(target.readBytes())
+        val proof = requireNotNull(etaProjectRead(workspace, target.name, digest))
+        assertEquals(path, proof.path)
+        val journal = EtaRecoveryJournal(vault)
+        val step = EtaRecoveryStep("r:1:1", "arch_read_file", EtaToolStatus.Done, inputs = listOf(proof))
+        journal.save("chat", listOf(step))
+        val recovered = EtaRecoveryJournal(vault).load("chat")
+        assertEquals(listOf(step), recovered)
+        assertFalse(data.values.single().decodeToString().contains("a private body"))
+        val checks = etaVerifyRecovery(recovered, workspace, storage)
+        assertTrue(etaRecoveryLatestFiles(checks).isEmpty())
+        assertEquals(etaRecoveryReport(checks), etaProjectRecoveryReport(checks, workspace, storage))
+        target.writeText("external update")
+        val report = etaProjectRecoveryReport(checks, workspace, storage)
+        val row = JSONObject(report).getJSONArray("stale_or_unverified_inputs").getJSONObject(0)
+        assertEquals("Different", row.getString("status"))
+        assertEquals(path, row.getString("path"))
+        assertFalse(report.contains(digest))
+        assertFalse(report.contains("external update"))
+        assertTrue(target.delete())
+        assertEquals(EtaRecoveryFileState.Missing, etaChangedProjectInputs(recovered, workspace, storage).single().state)
+    }
+
+    @Test fun freshReadsAndVerifiedWritesSupersedeOldInputs() {
+        target.writeText("new")
+        val current = etaRecoverySha256(target.readBytes())
+        val read = EtaRecoveryStep("first", "arch_read_files", EtaToolStatus.Done,
+            inputs = listOf(EtaRecoveryFile(path, "1".repeat(64))))
+        val second = read.copy(id = "next", inputs = listOf(EtaRecoveryFile(path, current)))
+        val write = EtaRecoveryStep("write", "arch_write_file", EtaToolStatus.Done, listOf(EtaRecoveryFile(path, current)))
+        fun stale(vararg steps: EtaRecoveryStep) = etaChangedProjectInputs(steps.toList(), workspace, storage)
+        assertTrue(stale(read, second).isEmpty())
+        assertTrue(stale(read, write).isEmpty())
+        assertEquals(1, stale(read, write.copy(status = EtaToolStatus.Failed)).size)
+        assertEquals(1, stale(write, read).size)
+        for (excluded in listOf(".env", ".ssh/config", "../secrets", "/tmp/file", "auth.json", "server.pem")) {
+            assertNull(etaProjectRead(workspace, excluded, current))
+        }
+        assertNull(etaProjectRead(workspace, "main.kt", "bad"))
+        assertTrue(stale(read.copy(name = "arch_run")).isEmpty())
+    }
+
+    @Test fun actualSingleBatchAndCachedArchReadsRetainOnlySafeInputs() = kotlinx.coroutines.runBlocking {
+        target.writeText("content")
+        File(guest, "app/.env").writeText("fixture")
+        val arch = EtaArchTools({ true }, { script -> ProcessBuilder("/bin/sh", "-c", script).directory(guest).start() },
+            { it.destroyForcibly() })
+        val arg = JSONObject().put("path", "app/main.kt")
+        val first = arch.execute("arch_read_file", arg)
+        val hit = arch.execute("arch_read_file", arg)
+        val batch = arch.execute("arch_read_files", JSONObject().put("paths", org.json.JSONArray(listOf("app/main.kt", "app/.env"))))
+        val expected = listOf(EtaRecoveryFile(path, etaRecoverySha256(target.readBytes())))
+        assertEquals(expected, first.projectReads)
+        assertEquals(expected, hit.projectReads)
+        assertEquals(expected, batch.projectReads)
+    }
 }

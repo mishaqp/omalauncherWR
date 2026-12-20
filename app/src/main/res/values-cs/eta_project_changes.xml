@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Změny podle úkolů</string>
+    <string name="eta_changes_hint">Vyberte změny, které chcete vrátit. Ostatní soubory se nezmění.</string>
+    <string name="eta_changes_locked">Pouze náhled · verze se změnila</string>
+    <string name="eta_changes_confirm">Vrátit změny (%1$d)</string>
+    <string name="eta_changes_confirm_note">Nové soubory se odstraní. Ostatní vybrané soubory se vrátí do stavu před úkolem.</string>
+    <string name="eta_changes_partial">Některé změny nešlo vrátit. Zkontrolujte soubory ručně.</string>
+</resources>

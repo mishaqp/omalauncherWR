@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">작업별 변경 사항</string>
+    <string name="eta_changes_hint">되돌릴 변경 사항을 선택하세요. 다른 파일은 그대로 유지됩니다.</string>
+    <string name="eta_changes_locked">보기 전용 · 버전 변경됨</string>
+    <string name="eta_changes_confirm">변경 사항 실행 취소(%1$d)</string>
+    <string name="eta_changes_confirm_note">새 파일은 삭제되고 선택한 나머지 파일은 작업 전 상태로 복원됩니다.</string>
+    <string name="eta_changes_partial">일부 변경 사항을 되돌리지 못했습니다. 파일을 직접 확인하세요.</string>
+</resources>

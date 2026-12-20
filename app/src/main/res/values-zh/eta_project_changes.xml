@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">按任务查看更改</string>
+    <string name="eta_changes_hint">选择要撤销的更改。其他文件保持不变。</string>
+    <string name="eta_changes_locked">仅查看 · 版本已更改</string>
+    <string name="eta_changes_confirm">撤销更改（%1$d）</string>
+    <string name="eta_changes_confirm_note">将删除新建文件，其他已选文件将恢复到任务开始前的状态。</string>
+    <string name="eta_changes_partial">部分更改无法撤销。请手动检查文件。</string>
+</resources>

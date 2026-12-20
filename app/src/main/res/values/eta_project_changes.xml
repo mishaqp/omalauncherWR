@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Changes by task</string>
+    <string name="eta_changes_hint">Select edits to undo. Other files stay as they are.</string>
+    <string name="eta_changes_locked">View only · no longer current</string>
+    <string name="eta_changes_confirm">Undo changes (%1$d)</string>
+    <string name="eta_changes_confirm_note">New files will be deleted. Other selected files will be restored to their state before the task.</string>
+    <string name="eta_changes_partial">Some changes could not be reversed. Check the files manually.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Perubahan per tugas</string>
+    <string name="eta_changes_hint">Pilih perubahan yang ingin dibatalkan. Berkas lain tetap sama.</string>
+    <string name="eta_changes_locked">Hanya lihat · versi berubah</string>
+    <string name="eta_changes_confirm">Batalkan perubahan (%1$d)</string>
+    <string name="eta_changes_confirm_note">Berkas baru akan dihapus. Berkas terpilih lainnya akan kembali ke kondisi sebelum tugas.</string>
+    <string name="eta_changes_partial">Sebagian perubahan gagal dibatalkan. Periksa berkas secara manual.</string>
+</resources>

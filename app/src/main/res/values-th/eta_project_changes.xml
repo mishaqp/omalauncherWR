@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">การเปลี่ยนแปลงตามงาน</string>
+    <string name="eta_changes_hint">เลือกการแก้ไขที่จะเลิกทำ ไฟล์อื่นจะไม่เปลี่ยนแปลง</string>
+    <string name="eta_changes_locked">ดูเท่านั้น · เวอร์ชันเปลี่ยนแล้ว</string>
+    <string name="eta_changes_confirm">เลิกทำการเปลี่ยนแปลง (%1$d)</string>
+    <string name="eta_changes_confirm_note">ไฟล์ใหม่จะถูกลบ ไฟล์อื่นที่เลือกจะกลับสู่สถานะก่อนเริ่มงาน</string>
+    <string name="eta_changes_partial">เลิกทำการเปลี่ยนแปลงบางรายการไม่ได้ โปรดตรวจสอบไฟล์ด้วยตนเอง</string>
+</resources>

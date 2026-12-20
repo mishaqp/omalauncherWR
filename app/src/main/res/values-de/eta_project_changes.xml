@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Änderungen nach Aufgabe</string>
+    <string name="eta_changes_hint">Wähle die Änderungen zum Rückgängigmachen aus. Andere Dateien bleiben unverändert.</string>
+    <string name="eta_changes_locked">Nur Ansicht · nicht mehr aktuell</string>
+    <string name="eta_changes_confirm">Änderungen rückgängig machen (%1$d)</string>
+    <string name="eta_changes_confirm_note">Neue Dateien werden gelöscht. Die übrigen ausgewählten Dateien erhalten ihren Stand vor der Aufgabe.</string>
+    <string name="eta_changes_partial">Nicht alle Änderungen konnten rückgängig gemacht werden. Prüfe die Dateien manuell.</string>
+</resources>

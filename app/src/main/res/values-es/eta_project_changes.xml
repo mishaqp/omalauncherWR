@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Cambios por tarea</string>
+    <string name="eta_changes_hint">Selecciona los cambios que quieras deshacer. Los demás archivos no cambiarán.</string>
+    <string name="eta_changes_locked">Solo lectura · la versión cambió</string>
+    <string name="eta_changes_confirm">Deshacer cambios (%1$d)</string>
+    <string name="eta_changes_confirm_note">Se eliminarán los archivos nuevos. Los demás archivos seleccionados volverán al estado anterior a la tarea.</string>
+    <string name="eta_changes_partial">No se pudieron deshacer todos los cambios. Revisa los archivos manualmente.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Módosítások feladatonként</string>
+    <string name="eta_changes_hint">Válaszd ki a visszavonandó módosításokat. A többi fájl nem változik.</string>
+    <string name="eta_changes_locked">Csak olvasható · másik verzió</string>
+    <string name="eta_changes_confirm">Módosítások visszavonása (%1$d)</string>
+    <string name="eta_changes_confirm_note">Az új fájlok törlődnek. A többi kijelölt fájl a feladat előtti állapotba kerül.</string>
+    <string name="eta_changes_partial">Nem sikerült mindent visszavonni. Ellenőrizd a fájlokat kézzel.</string>
+</resources>

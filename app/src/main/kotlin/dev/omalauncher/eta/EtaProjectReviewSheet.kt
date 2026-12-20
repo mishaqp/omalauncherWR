@@ -28,7 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class ProjectSection { Overview, Folder, Notes, History, Artifacts, Workspace }
+private enum class ProjectSection { Overview, Folder, Notes, History, Changes, Artifacts, Workspace }
 
 @Composable
 internal fun EtaProjectReviewSheet(model: EtaChatModel, onClose: () -> Unit) =
@@ -39,6 +39,7 @@ internal fun EtaProjectReviewSheet(model: EtaChatModel, onClose: () -> Unit) =
             ProjectSection.Folder -> EtaWorkspaceSheet(model, stringResource(R.string.eta_workspace_title), back)
             ProjectSection.Notes -> EtaProjectNotesPanel(model, onClose, back)
             ProjectSection.History -> EtaUndoSheet(model, onClose, back)
+            ProjectSection.Changes -> EtaProjectChangesSheet(model, onClose, back)
             ProjectSection.Artifacts -> EtaArtifactShelf(
                 model.artifactLibrary, onClose = onClose, onBack = back, onAttach = model::attachArtifact, backfill = model::backfillArtifacts,
             )
@@ -95,6 +96,10 @@ private fun ProjectOverview(model: EtaChatModel, onClose: () -> Unit, open: (Pro
             }
             item {
                 EtaActionRow(stringResource(R.string.eta_project_memory), EtaIcon.Star) { open(ProjectSection.Notes) }
+            }
+            item {
+                EtaActionRow(stringResource(R.string.eta_changes_title), EtaIcon.Workspace,
+                    enabled = model.canChooseOptions, modifier = Modifier.testTag("eta_project_changes")) { open(ProjectSection.Changes) }
             }
             item {
                 EtaActionRow(stringResource(R.string.eta_project_history_title), EtaIcon.Clock,

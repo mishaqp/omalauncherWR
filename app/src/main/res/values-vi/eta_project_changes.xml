@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Thay đổi theo tác vụ</string>
+    <string name="eta_changes_hint">Chọn các chỉnh sửa cần hoàn tác. Các tệp khác sẽ không thay đổi.</string>
+    <string name="eta_changes_locked">Chỉ xem · phiên bản đã thay đổi</string>
+    <string name="eta_changes_confirm">Hoàn tác thay đổi (%1$d)</string>
+    <string name="eta_changes_confirm_note">Tệp mới sẽ bị xóa. Các tệp khác đã chọn sẽ trở lại trạng thái trước tác vụ.</string>
+    <string name="eta_changes_partial">Không thể hoàn tác một số thay đổi. Hãy kiểm tra thủ công các tệp.</string>
+</resources>

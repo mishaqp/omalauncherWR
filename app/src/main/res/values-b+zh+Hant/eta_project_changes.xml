@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">依任務查看變更</string>
+    <string name="eta_changes_hint">選取要復原的變更。其他檔案維持原狀。</string>
+    <string name="eta_changes_locked">僅供檢視 · 版本已變更</string>
+    <string name="eta_changes_confirm">復原變更（%1$d）</string>
+    <string name="eta_changes_confirm_note">將刪除新建的檔案，其他已選取的檔案會還原至任務開始前的狀態。</string>
+    <string name="eta_changes_partial">部分變更無法復原。請手動檢查檔案。</string>
+</resources>

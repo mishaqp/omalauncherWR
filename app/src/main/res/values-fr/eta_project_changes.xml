@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Modifications par tâche</string>
+    <string name="eta_changes_hint">Choisissez les modifications à annuler. Les autres fichiers resteront intacts.</string>
+    <string name="eta_changes_locked">Consultation seule · version modifiée</string>
+    <string name="eta_changes_confirm">Annuler les modifications (%1$d)</string>
+    <string name="eta_changes_confirm_note">Les nouveaux fichiers seront supprimés. Les autres fichiers sélectionnés retrouveront leur état antérieur à la tâche.</string>
+    <string name="eta_changes_partial">Certaines modifications restent en place. Vérifiez les fichiers manuellement.</string>
+</resources>

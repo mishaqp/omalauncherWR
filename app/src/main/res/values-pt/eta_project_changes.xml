@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Alterações por tarefa</string>
+    <string name="eta_changes_hint">Selecione as alterações a anular. Os restantes ficheiros não serão alterados.</string>
+    <string name="eta_changes_locked">Só leitura · versão alterada</string>
+    <string name="eta_changes_confirm">Anular alterações (%1$d)</string>
+    <string name="eta_changes_confirm_note">Os novos ficheiros serão eliminados. Os outros ficheiros selecionados voltarão ao estado anterior à tarefa.</string>
+    <string name="eta_changes_partial">Não foi possível anular todas as alterações. Verifique os ficheiros manualmente.</string>
+</resources>

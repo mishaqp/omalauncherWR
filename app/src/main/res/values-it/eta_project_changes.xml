@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Modifiche per attività</string>
+    <string name="eta_changes_hint">Scegli le modifiche da annullare. Gli altri file resteranno invariati.</string>
+    <string name="eta_changes_locked">Sola lettura · versione cambiata</string>
+    <string name="eta_changes_confirm">Annulla modifiche (%1$d)</string>
+    <string name="eta_changes_confirm_note">I nuovi file saranno eliminati. Gli altri file selezionati torneranno allo stato precedente al lavoro.</string>
+    <string name="eta_changes_partial">Impossibile annullare tutte le modifiche. Controlla i file manualmente.</string>
+</resources>

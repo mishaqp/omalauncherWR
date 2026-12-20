@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">تغییرات هر کار</string>
+    <string name="eta_changes_hint">تغییراتی را که باید لغو شوند انتخاب کنید. فایل‌های دیگر تغییر نمی‌کنند.</string>
+    <string name="eta_changes_locked">فقط نمایش · نسخه تغییر کرده است</string>
+    <string name="eta_changes_confirm">لغو تغییرات (%1$d)</string>
+    <string name="eta_changes_confirm_note">فایل‌های جدید حذف می‌شوند. سایر فایل‌های انتخابی به وضعیت قبل از کار برمی‌گردند.</string>
+    <string name="eta_changes_partial">لغو برخی تغییرات ممکن نبود. فایل‌ها را دستی بررسی کنید.</string>
+</resources>

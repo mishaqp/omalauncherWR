@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Зміни за завданнями</string>
+    <string name="eta_changes_hint">Виберіть зміни для скасування. Інші файли не зміняться.</string>
+    <string name="eta_changes_locked">Лише перегляд · версія змінилася</string>
+    <string name="eta_changes_confirm">Скасувати зміни (%1$d)</string>
+    <string name="eta_changes_confirm_note">Нові файли буде видалено. Інші вибрані файли повернуться до стану до завдання.</string>
+    <string name="eta_changes_partial">Не всі зміни вдалося скасувати. Перевірте файли вручну.</string>
+</resources>

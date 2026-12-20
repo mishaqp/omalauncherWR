@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">التعديلات حسب المهمة</string>
+    <string name="eta_changes_hint">اختر التعديلات للتراجع عنها. ستبقى الملفات الأخرى كما هي.</string>
+    <string name="eta_changes_locked">للعرض فقط · تغيّر الإصدار</string>
+    <string name="eta_changes_confirm">التراجع عن التعديلات (%1$d)</string>
+    <string name="eta_changes_confirm_note">ستُحذف الملفات الجديدة وستعود الملفات الأخرى المحددة إلى حالتها قبل المهمة.</string>
+    <string name="eta_changes_partial">تعذر التراجع عن بعض التعديلات. تحقق من الملفات يدويًا.</string>
+</resources>

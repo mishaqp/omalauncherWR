@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Zmiany według zadań</string>
+    <string name="eta_changes_hint">Wybierz zmiany do cofnięcia. Inne pliki pozostaną bez zmian.</string>
+    <string name="eta_changes_locked">Tylko podgląd · wersja zmieniona</string>
+    <string name="eta_changes_confirm">Cofnij zmiany (%1$d)</string>
+    <string name="eta_changes_confirm_note">Nowe pliki zostaną usunięte. Pozostałe zaznaczone pliki wrócą do stanu sprzed zadania.</string>
+    <string name="eta_changes_partial">Nie udało się cofnąć wszystkich zmian. Sprawdź pliki ręcznie.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Правки по задачам</string>
+    <string name="eta_changes_hint">Выберите правки для отмены. Остальные файлы останутся без изменений.</string>
+    <string name="eta_changes_locked">Только просмотр · версия сменилась</string>
+    <string name="eta_changes_confirm">Отменить правки (%1$d)</string>
+    <string name="eta_changes_confirm_note">Новые файлы будут удалены. Остальные выбранные файлы вернутся к состоянию до задачи.</string>
+    <string name="eta_changes_partial">Не удалось отменить все изменения. Проверьте файлы вручную.</string>
+</resources>
