@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Neden çalışmıyor?</string>
+    <string name="eta_triage_start_arch">Arch’ı başlat</string>
+    <string name="eta_triage_account">Hesabı ve modele erişimi kontrol edin.</string>
+    <string name="eta_triage_record">Sorunu kaydet · 5 dk</string>
+    <string name="eta_triage_note">OML ve Eta en fazla 5 dakika kaydedilir. Önceki sorun kaydının üzerine yazılır. Normal günlük ayarları korunur.</string>
+    <string name="eta_triage_attach">Sorun kaydını ekle</string>
+</resources>

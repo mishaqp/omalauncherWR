@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Warum funktioniert es nicht?</string>
+    <string name="eta_triage_start_arch">Arch starten</string>
+    <string name="eta_triage_account">Konto und Modellzugriff prüfen.</string>
+    <string name="eta_triage_record">Problem aufzeichnen · 5 Min.</string>
+    <string name="eta_triage_note">OML und Eta werden bis zu 5 Minuten lang aufgezeichnet. Die letzte Aufzeichnung wird ersetzt. Die üblichen Protokolleinstellungen bleiben erhalten.</string>
+    <string name="eta_triage_attach">Problemaufzeichnung anhängen</string>
+</resources>

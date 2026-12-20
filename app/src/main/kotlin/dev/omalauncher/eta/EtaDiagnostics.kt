@@ -7,8 +7,10 @@ import dev.omalauncher.BuildConfig
 import dev.omalauncher.diagnostics.Area
 import dev.omalauncher.diagnostics.LauncherDiagnostics
 import dev.omalauncher.diagnostics.LauncherReport
+import dev.omalauncher.diagnostics.ProblemWindow
 import dev.omalauncher.diagnostics.Signal
 import dev.omalauncher.linux.EtaRootCheck
+import java.io.File
 import java.io.OutputStream
 import java.util.UUID
 import java.util.zip.ZipEntry
@@ -257,7 +259,7 @@ internal data class EtaDiagnosticRun(
 
 internal const val ETA_DIAGNOSTIC_LOG_LIMIT = 64
 
-internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
+internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles, private val temporary: Boolean = false) {
     private data class Entry(val key: UUID, val run: EtaDiagnosticRun)
     private data class State(val recording: Boolean, val entries: List<Entry>)
 
@@ -285,7 +287,7 @@ internal class EtaDiagnosticJournal(private val files: EtaPrivateFiles) {
 
     fun record(key: UUID, run: EtaDiagnosticRun) = files.locked {
         val current = readState()
-        if (!current.recording) return@locked
+        if (!current.recording && !temporary) return@locked
         val index = current.entries.indexOfFirst { it.key == key }
         val trace = run.trace
         if (trace != null && trace.calls.isNotEmpty()) {
@@ -335,22 +337,28 @@ internal data class EtaRootDiagnostic(val agent: EtaConsoleAgent?, val result: E
         .putOpt("source", "API".takeIf { agent == null })
 }
 
+internal data class EtaIncident(val window: ProblemWindow, val runs: List<EtaDiagnosticRun>)
+
 internal data class EtaDiagnosticSnapshot(
     val recording: Boolean, val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>, val writeFailed: Boolean,
-    val rootCheck: EtaRootDiagnostic? = null,
+    val rootCheck: EtaRootDiagnostic? = null, val incident: EtaIncident? = null,
 ) {
     fun selected(includeLogs: Boolean) = EtaDiagnosticExport(lastRun, logs.takeIf { includeLogs }.orEmpty(),
-        rootCheck?.takeIf { includeLogs || lastRun == null || lastRun.cli == it.agent }, includeEta = true)
+        rootCheck?.takeIf { includeLogs || lastRun == null || lastRun.cli == it.agent }, includeEta = true, incident = incident)
 }
 
 internal data class EtaDiagnosticExport(
     val lastRun: EtaDiagnosticRun?, val logs: List<EtaDiagnosticRun>, val rootCheck: EtaRootDiagnostic? = null,
     val launcher: LauncherReport? = null, val includePast: Boolean = false, val includeEta: Boolean = false,
+    val incident: EtaIncident? = null,
 ) {
     val hasContent: Boolean get() = launcher != null || lastRun != null || logs.isNotEmpty() || rootCheck != null
 
     fun files(): Map<String, String> = buildMap {
         launcher?.let { putAll(it.files(includePast, includeEta)) }
+        if (includeEta && incident != null && incident.window == launcher?.problem?.window && incident.runs.isNotEmpty()) {
+            put("eta-problem.json", JSONArray(incident.runs.map(EtaDiagnosticRun::json)).toString())
+        }
         lastRun?.let { put("last-run.json", it.json().toString(2)) }
         rootCheck?.let { put("last-root-check.json", it.json().toString(2)) }
         if (logs.isNotEmpty()) put("recorded-runs.json", JSONArray(logs.map(EtaDiagnosticRun::json)).toString(2))
@@ -406,13 +414,23 @@ internal object EtaDiagnostics {
     suspend fun read(context: Context): EtaDiagnosticSnapshot = withContext(worker) {
         val keys = synchronized(lock) { active.toSet() }
         val (recording, entries) = journal(context).read(keys)
-        synchronized(lock) { EtaDiagnosticSnapshot(recording, latest?.second, entries, writeFailed, lastRootCheck) }
+        val incident = LauncherDiagnostics.readProblem { folder, window ->
+            runCatching { EtaIncident(window, incidentJournal(folder).read(keys).second) }
+        }
+        synchronized(lock) {
+            EtaDiagnosticSnapshot(recording, latest?.second, entries, writeFailed || incident?.isFailure == true,
+                lastRootCheck, incident?.getOrNull())
+        }
     }
 
     suspend fun setRecording(context: Context, recording: Boolean) = withContext(worker) {
+        if (!recording) LauncherDiagnostics.stopProblem()
         journal(context).setRecording(recording)
         synchronized(lock) { writeFailed = false }
     }
+
+    private fun incidentJournal(folder: File) =
+        EtaDiagnosticJournal(EtaChatStore(folder, null).privateFiles("diagnostics-v1"), temporary = true)
 
     private fun journal(context: Context) = EtaDiagnosticJournal(EtaChatStore(context.applicationContext, null).privateFiles("diagnostics-v1"))
 
@@ -421,6 +439,7 @@ internal object EtaDiagnostics {
             agent, provider, telemetry, issue, SystemClock.elapsedRealtime())
 
     private fun save(journal: EtaDiagnosticJournal, key: UUID, snapshot: EtaDiagnosticRun) {
+        LauncherDiagnostics.duringProblem { folder -> incidentJournal(folder).record(key, snapshot) }
         scope.launch {
             val failed = runCatching { journal.record(key, snapshot) }.isFailure
             synchronized(lock) { writeFailed = failed }

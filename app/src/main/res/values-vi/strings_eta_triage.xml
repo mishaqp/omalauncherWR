@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Vì sao không hoạt động?</string>
+    <string name="eta_triage_start_arch">Khởi chạy Arch</string>
+    <string name="eta_triage_account">Kiểm tra tài khoản và quyền truy cập mô hình.</string>
+    <string name="eta_triage_record">Ghi lại sự cố · 5 phút</string>
+    <string name="eta_triage_note">Ghi OML và Eta tối đa 5 phút, thay thế bản ghi sự cố trước đó và giữ nguyên cài đặt nhật ký thông thường.</string>
+    <string name="eta_triage_attach">Đính kèm bản ghi sự cố</string>
+</resources>

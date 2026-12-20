@@ -69,6 +69,10 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
 
     fun frameStats(): JSONArray = JSONArray(active.values.mapNotNull { it.frameStats() })
 
+    fun endSegment(publish: (Area, Signal, Int) -> Unit) {
+        for (item in active.values) item.stopMeasuring(emit = publish)
+    }
+
     fun syncRecording(reset: Boolean = false) {
         if (reset) for (item in active.values) item.stopMeasuring(publish = false)
         if (active.isNotEmpty() && LauncherDiagnostics.recording) {
@@ -172,11 +176,13 @@ private class VisibleWindow(private val activity: Activity, private val started:
             .put("gestures", input.gestures).put("cancelled", input.cancelled).put("max_delivery_ms", input.maxDelayMs)
     }
 
-    fun stopMeasuring(publish: Boolean = true) {
+    fun stopMeasuring(publish: Boolean = true, emit: (Area, Signal, Int) -> Unit = { area, signal, value ->
+        event(area, signal, value)
+    }) {
         if (publish && input.gestures > 0) {
-            event(Area.Input, Signal.Count, input.gestures)
-            event(Area.Input, Signal.Cancel, input.cancelled)
-            event(Area.Input, Signal.Slow, input.maxDelayMs)
+            emit(Area.Input, Signal.Count, input.gestures)
+            emit(Area.Input, Signal.Cancel, input.cancelled)
+            emit(Area.Input, Signal.Slow, input.maxDelayMs)
         }
         input = InputCounts()
         val metrics = listener ?: return
@@ -188,17 +194,17 @@ private class VisibleWindow(private val activity: Activity, private val started:
         }
         val stats = counts.snapshot()
         if (publish && stats.drawn > 0) {
-            event(framesArea, Signal.Count, stats.drawn)
-            event(framesArea, Signal.Slow, stats.overBudget)
-            event(framesArea, Signal.Frozen, stats.frozen)
-            event(framesArea, Signal.SamplesLost, stats.missedSamples)
+            emit(framesArea, Signal.Count, stats.drawn)
+            emit(framesArea, Signal.Slow, stats.overBudget)
+            emit(framesArea, Signal.Frozen, stats.frozen)
+            emit(framesArea, Signal.SamplesLost, stats.missedSamples)
             if (stats.overBudget > 0) {
-                event(framesArea, Signal.Input, stats.inputMs)
-                event(framesArea, Signal.Layout, stats.layoutMs)
-                event(framesArea, Signal.Draw, stats.drawMs)
-                stats.gpuMs?.let { event(framesArea, Signal.Gpu, it) }
+                emit(framesArea, Signal.Input, stats.inputMs)
+                emit(framesArea, Signal.Layout, stats.layoutMs)
+                emit(framesArea, Signal.Draw, stats.drawMs)
+                stats.gpuMs?.let { emit(framesArea, Signal.Gpu, it) }
             }
-            event(framesArea, Signal.Stop, stats.longestMs)
+            emit(framesArea, Signal.Stop, stats.longestMs)
         }
     }
 

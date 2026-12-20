@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Perché non funziona?</string>
+    <string name="eta_triage_start_arch">Avvia Arch</string>
+    <string name="eta_triage_account">Controlla l’account e l’accesso al modello.</string>
+    <string name="eta_triage_record">Registra problema · 5 min</string>
+    <string name="eta_triage_note">Registra OML ed Eta per un massimo di 5 minuti. Sostituisce la registrazione precedente senza modificare le impostazioni dei log normali.</string>
+    <string name="eta_triage_attach">Includi registrazione del problema</string>
+</resources>

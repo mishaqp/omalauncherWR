@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">为什么无法使用？</string>
+    <string name="eta_triage_start_arch">启动 Arch</string>
+    <string name="eta_triage_account">请检查账户和模型访问权限。</string>
+    <string name="eta_triage_record">记录问题 · 5 分钟</string>
+    <string name="eta_triage_note">记录 OML 和 Eta 最多 5 分钟，替换上一次问题记录。常规日志设置保持不变。</string>
+    <string name="eta_triage_attach">附上问题记录</string>
+</resources>

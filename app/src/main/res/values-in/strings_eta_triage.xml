@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Mengapa tidak berfungsi?</string>
+    <string name="eta_triage_start_arch">Jalankan Arch</string>
+    <string name="eta_triage_account">Periksa akun dan akses model.</string>
+    <string name="eta_triage_record">Rekam masalah · 5 menit</string>
+    <string name="eta_triage_note">Merekam OML dan Eta hingga 5 menit. Mengganti rekaman masalah sebelumnya tanpa mengubah setelan log biasa.</string>
+    <string name="eta_triage_attach">Sertakan rekaman masalah</string>
+</resources>

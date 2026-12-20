@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Miért nem működik?</string>
+    <string name="eta_triage_start_arch">Arch indítása</string>
+    <string name="eta_triage_account">Ellenőrizze a fiókot és a modellhez való hozzáférést.</string>
+    <string name="eta_triage_record">Probléma rögzítése · 5 perc</string>
+    <string name="eta_triage_note">Az OML és az Eta legfeljebb 5 perces naplója felülírja az előző hibafelvételt. A normál naplózás beállításai megmaradnak.</string>
+    <string name="eta_triage_attach">Hibafelvétel csatolása</string>
+</resources>

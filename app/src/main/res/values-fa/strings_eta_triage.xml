@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">چرا کار نمی‌کند؟</string>
+    <string name="eta_triage_start_arch">اجرای Arch</string>
+    <string name="eta_triage_account">حساب و دسترسی به مدل را بررسی کنید.</string>
+    <string name="eta_triage_record">ثبت مشکل · ۵ دقیقه</string>
+    <string name="eta_triage_note">فعالیت OML و Eta تا ۵ دقیقه ثبت و جایگزین گزارش قبلی مشکل می‌شود. تنظیمات گزارش‌های معمولی تغییر نمی‌کند.</string>
+    <string name="eta_triage_attach">افزودن گزارش مشکل</string>
+</resources>

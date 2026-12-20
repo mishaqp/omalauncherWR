@@ -25,7 +25,7 @@ internal enum class Signal {
     On, Off, Unlocked, Configuration, Trim, Load, Save, Import, Export, Launch, Exit, Cancel,
     Connected, Disconnected, Selected, Request, Refresh, Done, Paused, Waiting,
     Failure, Network, IO, Timeout, Denied, Invalid, Crash, Slow, Frozen, Count, SamplesLost, Input, Layout, Draw, Gpu,
-    MemoryLimit, Missing, Linkage, InvalidState, NullValue, Bounds, Concurrency, Corrupt, Unsupported, StackLimit,
+    MemoryLimit, Missing, Linkage, InvalidState, NullValue, Bounds, Concurrency, Corrupt, Unsupported, StackLimit, Mark,
 }
 
 internal fun launcherProblem(error: Throwable): Signal {

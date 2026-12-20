@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Proč to nefunguje?</string>
+    <string name="eta_triage_start_arch">Spustit Arch</string>
+    <string name="eta_triage_account">Zkontrolujte účet a přístup k modelu.</string>
+    <string name="eta_triage_record">Zaznamenat problém · 5 min</string>
+    <string name="eta_triage_note">Záznam OML a Eta po dobu až 5 minut nahradí předchozí záznam problému. Nastavení běžných protokolů zůstane stejné.</string>
+    <string name="eta_triage_attach">Přiložit záznam problému</string>
+</resources>

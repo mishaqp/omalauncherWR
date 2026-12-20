@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">ทำไมจึงไม่ทำงาน</string>
+    <string name="eta_triage_start_arch">เริ่ม Arch</string>
+    <string name="eta_triage_account">ตรวจสอบบัญชีและสิทธิ์เข้าถึงโมเดล</string>
+    <string name="eta_triage_record">บันทึกปัญหา · 5 นาที</string>
+    <string name="eta_triage_note">บันทึก OML และ Eta สูงสุด 5 นาทีแทนบันทึกปัญหาก่อนหน้า โดยคงการตั้งค่าบันทึกปกติไว้</string>
+    <string name="eta_triage_attach">รวมบันทึกปัญหา</string>
+</resources>

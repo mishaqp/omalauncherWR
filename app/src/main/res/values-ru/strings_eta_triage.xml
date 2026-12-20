@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Почему не работает?</string>
+    <string name="eta_triage_start_arch">Запустить Arch</string>
+    <string name="eta_triage_account">Проверьте аккаунт и доступ к модели.</string>
+    <string name="eta_triage_record">Записать проблему · 5 мин</string>
+    <string name="eta_triage_note">Запись OML и Eta на 5 минут заменит предыдущую запись проблемы. Настройки постоянных журналов сохранятся.</string>
+    <string name="eta_triage_attach">Включить запись проблемы в отчёт</string>
+</resources>

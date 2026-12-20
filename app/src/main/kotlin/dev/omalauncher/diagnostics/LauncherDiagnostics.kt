@@ -16,6 +16,7 @@ import android.os.StatFs
 import android.os.SystemClock
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.system.registerNotExported
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -36,6 +39,7 @@ internal data class LauncherReport(
     val failed: Boolean,
     val exits: String? = null,
     val revision: Long = DiagnosticShares.revision.value,
+    val problem: ProblemReport? = null,
 ) {
     private fun system(includeEta: Boolean): String {
         if (includeEta) return runtime
@@ -50,6 +54,7 @@ internal data class LauncherReport(
     fun files(includeHistory: Boolean, includeEta: Boolean): Map<String, String> = buildMap {
         put("oml-runtime.json", system(includeEta))
         put("oml-session.json", current.json(includeEta).toString())
+        problem?.let { put("oml-problem.json", it.json(includeEta).toString()) }
         if (includeHistory && exits != null) put("android-exits.json", exits)
         if (includeHistory && previous.isNotEmpty()) {
             put("oml-history.json", JSONArray(previous.map { it.json(includeEta) }).toString())
@@ -68,19 +73,102 @@ internal object LauncherDiagnostics {
     private var crashHandler = false
     private var windows: LauncherWindows? = null
     @Volatile private var active = false
-    @Volatile var recording = false
-        private set
+    @Volatile private var persistent = false
+    @Volatile private var problem: ProblemCapture? = null
+    private val timed = MutableStateFlow<ProblemWindow?>(null)
+    val problemWindow = timed.asStateFlow()
+    val recording get() = persistent || activeWindow() != null
+
+    private fun activeWindow() = timed.value?.takeIf {
+        it.duration == null && it.remaining(System.currentTimeMillis(), clock()) > 0
+    }
+
+    private fun armWindow() {
+        val window = problem?.window ?: return
+        timed.value = window
+        if (window.duration != null) return
+        scope.launch {
+            val remaining = window.remaining(System.currentTimeMillis(), clock())
+            if (remaining > 0) delay(remaining)
+            if (timed.value === window) runCatching { endProblem() }.onFailure { failed = true }
+        }
+    }
+
+    fun duringProblem(write: (File) -> Unit) {
+        val window = activeWindow() ?: return
+        scope.launch {
+            val target = problem ?: return@launch
+            if (target.window === window) runCatching { write(target.directory) }.onFailure { failed = true }
+        }
+    }
+
+    suspend fun <T> readProblem(read: (File, ProblemWindow) -> T): T? = withContext(io) {
+        val target = problem ?: return@withContext null
+        target.window?.let { read(target.directory, it) }
+    }
+
+    suspend fun startProblem(context: Context) = withContext(NonCancellable + io) {
+        val app = context.applicationContext
+        val target = checkNotNull(problem)
+        if (target.window?.let { it.duration == null } == true) return@withContext
+        timed.value = null
+        target.clear()
+        DiagnosticShares.clear(app.cacheDir)
+        val window = ProblemWindow(System.currentTimeMillis(), clock())
+        target.start(window)
+        if (persistent) withContext(Dispatchers.Main.immediate) {
+            if (target.window === window) windows?.endSegment { area, signal, value -> event(area, signal, value) }
+        }
+        if (target.window !== window) return@withContext
+        armWindow()
+        installCrashHandler(storage(app))
+        event(Area.App, Signal.Mark)
+        target.save()
+        withContext(Dispatchers.Main.immediate) { windows?.syncRecording() }
+    }
+
+    suspend fun stopProblem() = withContext(NonCancellable + io) { endProblem() }
+
+    private suspend fun endProblem() {
+        val target = problem ?: return
+        val window = target.window ?: return
+        if (window.duration != null) return
+        withContext(Dispatchers.Main.immediate) {
+            if (target.window === window) windows?.endSegment { area, signal, value ->
+                emit(area, signal, value, null, window)
+            }
+        }
+        if (target.window !== window) return
+        try {
+            target.finish(System.currentTimeMillis(), clock())
+        } finally {
+            timed.value = target.window
+            withContext(Dispatchers.Main.immediate) { windows?.syncRecording() }
+        }
+    }
 
     private fun session() = buffer.session(BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT)
 
     fun clock(): Long = if (active) SystemClock.elapsedRealtime() else 0
 
     fun event(area: Area, signal: Signal, value: Int? = null, since: Long? = null) {
-        if (!active) return
+        if (active) emit(area, signal, value, since, activeWindow())
+    }
+
+    private fun emit(area: Area, signal: Signal, value: Int?, since: Long?, window: ProblemWindow?) {
         val now = clock()
-        buffer.record(LauncherEvent((now - Process.getStartElapsedRealtime()).coerceAtLeast(0),
-            area, signal, since?.let { (now - it).coerceAtLeast(0) }, value))
-        if (recording && !pending.getAndSet(true)) dirty.trySend(Unit)
+        val event = LauncherEvent((now - Process.getStartElapsedRealtime()).coerceAtLeast(0),
+            area, signal, since?.let { (now - it).coerceAtLeast(0) }, value)
+        buffer.record(event)
+        if (window != null) {
+            problem?.record(window, event)
+        } else if (signal == Signal.On || signal == Signal.Resume) {
+            val stale = timed.value
+            if (stale != null && stale.duration == null) scope.launch {
+                if (timed.value === stale) runCatching { endProblem() }.onFailure { failed = true }
+            }
+        }
+        if ((persistent || window != null) && !pending.getAndSet(true)) dirty.trySend(Unit)
     }
 
     fun failure(area: Area, failure: Throwable, since: Long? = null) = event(area, launcherProblem(failure), since = since)
@@ -114,10 +202,20 @@ internal object LauncherDiagnostics {
         scope.launch {
             runCatching {
                 val store = storage(app)
-                if (store.load()) {
-                    recording = true
+                persistent = store.load()
+                if (persistent) {
                     installCrashHandler(store)
                     store.write(session())
+                }
+            }.onFailure { failed = true }
+            runCatching {
+                val target = ProblemCapture(app.noBackupFilesDir, BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT)
+                problem = target
+                target.load()
+                armWindow()
+                if (activeWindow() != null) {
+                    installCrashHandler(storage(app))
+                    event(Area.App, Signal.Resume)
                 }
             }.onFailure { failed = true }
             if (recording) launch(Dispatchers.Main) { observer.syncRecording() }
@@ -130,8 +228,10 @@ internal object LauncherDiagnostics {
     }
 
     private fun savePending() {
-        if (recording && pending.getAndSet(false)) {
-            failed = runCatching { history?.write(session()) }.isFailure
+        if (pending.getAndSet(false)) {
+            val failure = persistent && runCatching { history?.write(session()) }.isFailure
+            val windowFailure = activeWindow() != null && runCatching { problem?.save() }.isFailure
+            failed = failure || windowFailure
         }
     }
 
@@ -154,8 +254,11 @@ internal object LauncherDiagnostics {
                     val main = thread === Looper.getMainLooper().thread
                     event(Area.App, Signal.Crash, if (main) 1 else 0)
                     failure(if (error is OutOfMemoryError) Area.Memory else Area.App, error)
-                    val summary = session()
-                    store.crash(runCatching { summary.withCrashSites(error) }.getOrDefault(summary))
+                    if (persistent) {
+                        val summary = session()
+                        store.crash(runCatching { summary.withCrashSites(error) }.getOrDefault(summary))
+                    }
+                    if (activeWindow() != null) problem?.crash(error)
                 } catch (_: Throwable) {
                     failed = true
                 }
@@ -170,20 +273,25 @@ internal object LauncherDiagnostics {
         withContext(NonCancellable + io) {
             try {
                 val store = storage(context.applicationContext)
-                val keep = persist ?: recording
+                val keep = persist ?: persistent
                 if (persist != true) {
-                    recording = false
+                    persistent = false
+                    timed.value = null
                     pending.set(false)
                     buffer.clear()
                     try {
-                        store.disable()
+                        try {
+                            store.disable()
+                        } finally {
+                            problem?.clear()
+                        }
                     } finally {
                         DiagnosticShares.clear(context.cacheDir)
                     }
                 }
                 if (keep) {
                     store.enable(session())
-                    recording = true
+                    persistent = true
                     installCrashHandler(store)
                 }
                 failed = false
@@ -197,6 +305,7 @@ internal object LauncherDiagnostics {
     }
 
     suspend fun report(context: Context): LauncherReport = withContext(io) {
+        if (timed.value != null && activeWindow() == null) endProblem()
         val app = context.applicationContext
         var exits: String? = null
         val unavailable = JSONArray()
@@ -209,7 +318,7 @@ internal object LauncherDiagnostics {
         }
         val stats = JSONObject().put("schema", 1).put("app_version_code", BuildConfig.VERSION_CODE)
             .put("sdk", Build.VERSION.SDK_INT).put("process_ms", clock() - Process.getStartElapsedRealtime())
-            .put("cpu_ms", Process.getElapsedCpuTime()).put("persistent", recording)
+            .put("cpu_ms", Process.getElapsedCpuTime()).put("persistent", persistent)
         sample("memory") {
             val memory = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }
             val heap = Runtime.getRuntime()
@@ -259,6 +368,7 @@ internal object LauncherDiagnostics {
         stats.put("width_dp", screen.screenWidthDp).put("height_dp", screen.screenHeightDp)
             .put("density_dpi", screen.densityDpi).put("font_percent", (screen.fontScale * 100).toInt())
         if (recording) stats.putOpt("active_frames", withContext(Dispatchers.Main.immediate) { windows?.frameStats() })
-        LauncherReport(session(), history?.previous.orEmpty(), stats.toString(2), recording, failed, exits)
+        LauncherReport(session(), history?.previous.orEmpty(), stats.toString(2), persistent, failed, exits,
+            problem = problem?.report())
     }
 }

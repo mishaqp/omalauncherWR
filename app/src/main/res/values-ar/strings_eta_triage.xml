@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">لماذا لا يعمل؟</string>
+    <string name="eta_triage_start_arch">تشغيل Arch</string>
+    <string name="eta_triage_account">تحقّق من حسابك وإمكانية الوصول إلى النموذج.</string>
+    <string name="eta_triage_record">تسجيل مشكلة · ٥ دقائق</string>
+    <string name="eta_triage_note">يتم تسجيل OML وEta لمدة تصل إلى ٥ دقائق. يحل التسجيل محل التسجيل السابق دون تغيير إعدادات السجلات العادية.</string>
+    <string name="eta_triage_attach">تضمين تسجيل المشكلة</string>
+</resources>

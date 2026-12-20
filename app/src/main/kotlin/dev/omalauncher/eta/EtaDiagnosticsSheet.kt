@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,8 +41,12 @@ import dev.omalauncher.R
 import dev.omalauncher.diagnostics.DiagnosticShares
 import dev.omalauncher.diagnostics.LauncherDiagnostics
 import dev.omalauncher.diagnostics.LauncherReport
+import dev.omalauncher.diagnostics.ProblemWindow
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -67,11 +72,13 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLa
     var includeLogs by rememberSaveable { mutableStateOf(false) }
     var includeEta by rememberSaveable { mutableStateOf(!fromLauncher) }
     var includeOml by rememberSaveable { mutableStateOf(true) }
+    var includeProblem by rememberSaveable { mutableStateOf(true) }
     var includePast by rememberSaveable { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf(true) }
 
     val revision by DiagnosticShares.revision.collectAsState()
-    LaunchedEffect(context, refresh, includeEta, revision) {
+    val timed by LauncherDiagnostics.problemWindow.collectAsState()
+    LaunchedEffect(context, refresh, includeEta, revision, timed) {
         reading = true
         error = null
         snapshot = null
@@ -103,10 +110,11 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLa
         }
     }
     val current = snapshot.takeIf { includeEta }
-    val report = launcher?.takeIf { it.revision == revision }
-    val export = remember(current, includeLogs, report, includeOml, includePast) {
+    val report = launcher?.takeIf { it.revision == revision && it.problem?.window == timed }
+    val export = remember(current, includeLogs, report, includeOml, includePast, includeProblem) {
+        val selected = report?.takeIf { includeOml }?.let { if (includeProblem) it else it.copy(problem = null) }
         (current?.selected(includeLogs) ?: EtaDiagnosticExport(null, emptyList()))
-            .copy(launcher = report.takeIf { includeOml }, includePast = includePast)
+            .copy(launcher = selected, includePast = includePast)
     }
     var contents by remember(export, preview) { mutableStateOf<Map<String, List<String>>?>(null) }
     LaunchedEffect(export, preview) {
@@ -126,6 +134,23 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLa
                 EtaText(stringResource(R.string.settings_checking), size = 13, color = colors.secondary)
             }
             if (report != null) {
+                item {
+                    ProblemControls(timed, enabled) { stop ->
+                        update {
+                            if (stop) {
+                                LauncherDiagnostics.stopProblem()
+                            } else {
+                                LauncherDiagnostics.startProblem(context)
+                                includeProblem = true
+                                includeOml = true
+                                includeEta = true
+                            }
+                        }
+                    }
+                    if (includeOml && report.problem != null) {
+                        EtaDiagnosticsSwitch(stringResource(R.string.eta_triage_attach), includeProblem, enabled) { includeProblem = it }
+                    }
+                }
                 item {
                     EtaDiagnosticsSwitch(stringResource(R.string.oml_debug_persist), report.recording, enabled) { recording ->
                         update { LauncherDiagnostics.configure(context, recording) }
@@ -207,6 +232,28 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLa
             }
         }
     }
+}
+
+@Composable
+private fun ProblemControls(window: ProblemWindow?, enabled: Boolean, change: (Boolean) -> Unit) {
+    val recording = window != null && window.duration == null
+    val button = if (window != null && recording) {
+        fun seconds() = (window.remaining(System.currentTimeMillis(), SystemClock.elapsedRealtime()) + 999) / 1000
+        var left by remember(window) { mutableStateOf(seconds()) }
+        LaunchedEffect(window) {
+            do {
+                left = seconds()
+                if (left > 0) delay(1000)
+            } while (left > 0)
+        }
+        stringResource(R.string.eta_run_stop) + " · ${left / 60}:" + (left % 60).toString().padStart(2, '0')
+    } else stringResource(R.string.eta_triage_record)
+    EtaPill(button, enabled = enabled, primary = recording, modifier = Modifier.fillMaxWidth()) { change(recording) }
+    if (window != null) {
+        val stamp = remember(window.started) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(window.started)) }
+        EtaText(stamp, size = 13, strong = true)
+    }
+    EtaText(stringResource(R.string.eta_triage_note), size = 13, color = etaUi.secondary)
 }
 
 @Composable

@@ -172,6 +172,31 @@ class EtaDiagnosticsTest {
         assertFalse(report(request).json().has("screen_calls"))
     }
 
+    @Test fun temporaryCaptureDoesNotChangeThePermanentJournalOrEscapeTheSelectedWindow() {
+        val history = EtaDiagnosticJournal(MemoryFiles())
+        val capture = EtaDiagnosticJournal(MemoryFiles(), temporary = true)
+        val key = UUID.randomUUID()
+        val run = report(request)
+        history.record(key, run)
+        capture.record(key, run)
+        assertEquals(false to emptyList<EtaDiagnosticRun>(), history.read())
+        assertEquals(false to listOf(run), capture.read())
+        val stamp = dev.omalauncher.diagnostics.ProblemWindow(1_200, 1_200, 1200)
+        val problem = dev.omalauncher.diagnostics.ProblemReport(stamp, listOf(LauncherSession(211, 37, 0,
+            listOf(LauncherEvent(32, Area.Eta, Signal.Request)))))
+        val report = LauncherReport(LauncherSession(211, 37, 0, emptyList()), emptyList(), "{}", false, false, problem = problem)
+        val payload = EtaDiagnosticExport(null, emptyList(), launcher = report, includeEta = true,
+            incident = EtaIncident(stamp, listOf(run)))
+        val files = unpack(payload)
+        assertTrue("eta-problem.json" in files)
+        assertFalse("private" in files.toString())
+        assertFalse("eta-problem.json" in unpack(payload.copy(incident = EtaIncident(stamp.copy(started = 3000), listOf(run)))))
+        val omitted = unpack(payload.copy(includeEta = false))
+        assertFalse("eta-problem.json" in omitted)
+        assertFalse("Request" in omitted.toString())
+        assertFalse("problem" in unpack(payload.copy(launcher = report.copy(problem = null))).toString())
+    }
+
     @Test fun continuousRecordingSurvivesReopeningAndStopsWhenTurnedOff() {
         val files = MemoryFiles()
         val journal = EtaDiagnosticJournal(files)

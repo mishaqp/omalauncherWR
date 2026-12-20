@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Why isn’t it working?</string>
+    <string name="eta_triage_start_arch">Start Arch</string>
+    <string name="eta_triage_account">Check your account and model access.</string>
+    <string name="eta_triage_record">Record a problem · 5 min</string>
+    <string name="eta_triage_note">Records OML and Eta for up to 5 minutes. Replaces the last capture. Regular logs keep their settings.</string>
+    <string name="eta_triage_attach">Include problem recording</string>
+</resources>
