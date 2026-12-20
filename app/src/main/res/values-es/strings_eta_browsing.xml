@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Página web</string>
+    <string name="eta_browser_address">Dirección HTTPS</string>
+    <string name="eta_browser_note">Pestaña aislada sin scripts. Navega y copia el texto que quieras compartir. Eta no ve la página.</string>
+    <string name="eta_browser_external">Este WebView no puede aislar pestañas. Abre el enlace en el navegador externo.</string>
+    <string name="eta_browser_blocked">Sitio bloqueado o no disponible. Usa páginas HTTPS públicas.</string>
+    <string name="eta_browser_cross_site">Otro sitio. Comprueba la dirección antes de abrirlo.</string>
+    <string name="eta_browser_share">Al chat</string>
+    <string name="eta_browser_review">Pega el texto copiado y revísalo. Solo se adjuntará este fragmento al borrador. Evita contraseñas y códigos.</string>
+    <string name="eta_browser_excerpt">Fragmento de la página</string>
+</resources>

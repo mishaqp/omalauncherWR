@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Weboldal</string>
+    <string name="eta_browser_address">HTTPS-cím</string>
+    <string name="eta_browser_note">Elkülönített lap parancsfájlok nélkül. Böngéssz és másold ki a kívánt szöveget. Eta nem látja az oldalt.</string>
+    <string name="eta_browser_external">Ez a WebView nem tudja elkülöníteni a lapokat. Nyisd meg a hivatkozást külső böngészőben.</string>
+    <string name="eta_browser_blocked">Az oldal nem érhető el vagy le van tiltva. Használj nyilvános HTTPS-oldalt.</string>
+    <string name="eta_browser_cross_site">Másik webhely. Megnyitás előtt ellenőrizd a címet.</string>
+    <string name="eta_browser_share">Csevegésbe</string>
+    <string name="eta_browser_review">Illeszd be a másolt szöveget és ellenőrizd. Csak ez a részlet kerül a piszkozatba. Jelszót és kódot ne adj meg.</string>
+    <string name="eta_browser_excerpt">Oldalrészlet</string>
+</resources>

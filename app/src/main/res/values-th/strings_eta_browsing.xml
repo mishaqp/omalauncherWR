@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">หน้าเว็บ</string>
+    <string name="eta_browser_address">ที่อยู่ HTTPS</string>
+    <string name="eta_browser_note">แท็บแยกที่ไม่มีสคริปต์ เรียกดูและคัดลอกข้อความที่ต้องการด้วยตัวเอง Eta จะไม่เห็นหน้านี้</string>
+    <string name="eta_browser_external">WebView นี้แยกแท็บไม่ได้ โปรดเปิดลิงก์ในเบราว์เซอร์ภายนอก</string>
+    <string name="eta_browser_blocked">ไซต์ไม่พร้อมใช้งานหรือถูกบล็อก ใช้หน้า HTTPS สาธารณะเท่านั้น</string>
+    <string name="eta_browser_cross_site">ไซต์อื่น โปรดตรวจสอบที่อยู่ก่อนเปิด</string>
+    <string name="eta_browser_share">ไปยังแชท</string>
+    <string name="eta_browser_review">วางข้อความที่คัดลอกแล้วตรวจสอบ เฉพาะส่วนนี้จะแนบไปกับฉบับร่าง อย่าใส่รหัสผ่านหรือรหัสยืนยัน</string>
+    <string name="eta_browser_excerpt">ข้อความจากหน้าเว็บ</string>
+</resources>

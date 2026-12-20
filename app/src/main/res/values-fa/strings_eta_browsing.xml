@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">صفحهٔ وب</string>
+    <string name="eta_browser_address">نشانی HTTPS</string>
+    <string name="eta_browser_note">زبانهٔ جدا بدون اسکریپت. خودتان مرور و متن دلخواه را کپی کنید. Eta صفحه را نمی‌بیند.</string>
+    <string name="eta_browser_external">این WebView نمی‌تواند زبانه‌ها را جدا کند. پیوند را در مرورگر خارجی باز کنید.</string>
+    <string name="eta_browser_blocked">سایت در دسترس نیست یا مسدود است. از صفحات عمومی HTTPS استفاده کنید.</string>
+    <string name="eta_browser_cross_site">سایت دیگری است. پیش از باز کردن نشانی را بررسی کنید.</string>
+    <string name="eta_browser_share">به گفتگو</string>
+    <string name="eta_browser_review">متن کپی‌شده را جای‌گذاری و بررسی کنید. فقط این بخش به پیش‌نویس پیوست می‌شود. رمز یا کد وارد نکنید.</string>
+    <string name="eta_browser_excerpt">بخشی از صفحه</string>
+</resources>

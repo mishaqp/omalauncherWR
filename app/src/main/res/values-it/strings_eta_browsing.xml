@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Pagina web</string>
+    <string name="eta_browser_address">Indirizzo HTTPS</string>
+    <string name="eta_browser_note">Scheda isolata senza script. Naviga e copia il testo che vuoi condividere. Eta non vede la pagina.</string>
+    <string name="eta_browser_external">Questa WebView non può isolare le schede. Apri il link nel browser esterno.</string>
+    <string name="eta_browser_blocked">Sito bloccato o non disponibile. Usa pagine HTTPS pubbliche.</string>
+    <string name="eta_browser_cross_site">Altro sito. Verifica l’indirizzo prima di aprirlo.</string>
+    <string name="eta_browser_share">Alla chat</string>
+    <string name="eta_browser_review">Incolla il testo copiato e controllalo. Solo questo estratto verrà allegato alla bozza. Evita password e codici.</string>
+    <string name="eta_browser_excerpt">Estratto della pagina</string>
+</resources>

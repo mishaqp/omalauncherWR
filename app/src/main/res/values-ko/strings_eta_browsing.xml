@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">웹페이지</string>
+    <string name="eta_browser_address">HTTPS 주소</string>
+    <string name="eta_browser_note">스크립트가 없는 격리된 탭입니다. 직접 탐색하고 필요한 텍스트를 복사하세요. Eta는 페이지를 볼 수 없습니다.</string>
+    <string name="eta_browser_external">이 WebView는 탭을 격리할 수 없습니다. 외부 브라우저에서 링크를 여세요.</string>
+    <string name="eta_browser_blocked">사이트를 사용할 수 없거나 차단되었습니다. 공개 HTTPS 페이지만 사용하세요.</string>
+    <string name="eta_browser_cross_site">다른 사이트입니다. 열기 전에 주소를 확인하세요.</string>
+    <string name="eta_browser_share">채팅으로</string>
+    <string name="eta_browser_review">복사한 텍스트를 붙여넣고 확인하세요. 해당 부분만 초안에 첨부됩니다. 비밀번호나 코드는 넣지 마세요.</string>
+    <string name="eta_browser_excerpt">페이지 발췌</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Strona internetowa</string>
+    <string name="eta_browser_address">Adres HTTPS</string>
+    <string name="eta_browser_note">Osobna karta bez skryptów. Przeglądaj i skopiuj wybrany tekst. Eta nie widzi strony.</string>
+    <string name="eta_browser_external">Ten WebView nie izoluje kart. Otwórz link w zewnętrznej przeglądarce.</string>
+    <string name="eta_browser_blocked">Strona niedostępna lub zablokowana. Użyj publicznej strony HTTPS.</string>
+    <string name="eta_browser_cross_site">Inna witryna. Sprawdź adres przed otwarciem.</string>
+    <string name="eta_browser_share">Do czatu</string>
+    <string name="eta_browser_review">Wklej skopiowany tekst i sprawdź go. Tylko ten fragment zostanie dodany do szkicu. Pomiń hasła i kody.</string>
+    <string name="eta_browser_excerpt">Fragment strony</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Webseite</string>
+    <string name="eta_browser_address">HTTPS-Adresse</string>
+    <string name="eta_browser_note">Isolierter Tab ohne Skripte. Bediene die Seite selbst und kopiere den gewünschten Text. Eta sieht die Seite nicht.</string>
+    <string name="eta_browser_external">Diese WebView kann Tabs nicht isolieren. Öffne den Link im externen Browser.</string>
+    <string name="eta_browser_blocked">Seite nicht erreichbar oder gesperrt. Nutze öffentliche HTTPS-Seiten.</string>
+    <string name="eta_browser_cross_site">Andere Website. Prüfe vor dem Öffnen die Adresse.</string>
+    <string name="eta_browser_share">Zum Chat</string>
+    <string name="eta_browser_review">Füge den kopierten Text ein und prüfe ihn. Nur dieser Auszug wird dem Entwurf angehängt. Lass Passwörter und Codes weg.</string>
+    <string name="eta_browser_excerpt">Seitenauszug</string>
+</resources>

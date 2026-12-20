@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Halaman web</string>
+    <string name="eta_browser_address">Alamat HTTPS</string>
+    <string name="eta_browser_note">Tab terisolasi tanpa skrip. Jelajahi dan salin teks yang ingin dibagikan. Eta tidak melihat halaman.</string>
+    <string name="eta_browser_external">WebView ini tidak dapat mengisolasi tab. Buka tautan di browser eksternal.</string>
+    <string name="eta_browser_blocked">Situs tidak tersedia atau diblokir. Gunakan halaman HTTPS publik.</string>
+    <string name="eta_browser_cross_site">Situs lain. Periksa alamat sebelum membukanya.</string>
+    <string name="eta_browser_share">Ke chat</string>
+    <string name="eta_browser_review">Tempel teks yang disalin dan periksa. Hanya kutipan ini yang dilampirkan ke draf. Jangan sertakan sandi atau kode.</string>
+    <string name="eta_browser_excerpt">Kutipan halaman</string>
+</resources>

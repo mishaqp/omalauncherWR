@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Page web</string>
+    <string name="eta_browser_address">Adresse HTTPS</string>
+    <string name="eta_browser_note">Onglet isolé sans scripts. Naviguez et copiez le texte à partager. Eta ne voit pas la page.</string>
+    <string name="eta_browser_external">Ce WebView ne peut pas isoler les onglets. Ouvrez le lien dans le navigateur externe.</string>
+    <string name="eta_browser_blocked">Site indisponible ou bloqué. Utilisez des pages HTTPS publiques.</string>
+    <string name="eta_browser_cross_site">Autre site. Vérifiez l’adresse avant de l’ouvrir.</string>
+    <string name="eta_browser_share">Vers le chat</string>
+    <string name="eta_browser_review">Collez le texte copié et vérifiez-le. Seul cet extrait sera joint au brouillon. Évitez les mots de passe et les codes.</string>
+    <string name="eta_browser_excerpt">Extrait de la page</string>
+</resources>

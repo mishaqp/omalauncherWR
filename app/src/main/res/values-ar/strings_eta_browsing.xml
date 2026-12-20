@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">صفحة ويب</string>
+    <string name="eta_browser_address">عنوان HTTPS</string>
+    <string name="eta_browser_note">علامة تبويب معزولة بلا نصوص برمجية. تصفح وانسخ النص الذي تريده. لا ترى Eta الصفحة.</string>
+    <string name="eta_browser_external">لا يدعم WebView هذا عزل علامات التبويب. افتح الرابط في متصفح خارجي.</string>
+    <string name="eta_browser_blocked">الموقع غير متاح أو محظور. استخدم صفحات HTTPS عامة.</string>
+    <string name="eta_browser_cross_site">موقع آخر. تحقق من العنوان قبل فتحه.</string>
+    <string name="eta_browser_share">إلى الدردشة</string>
+    <string name="eta_browser_review">ألصق النص المنسوخ وراجعه. سيُرفق هذا المقتطف فقط بالمسودة. لا تضف كلمات مرور أو رموزًا.</string>
+    <string name="eta_browser_excerpt">مقتطف من الصفحة</string>
+</resources>

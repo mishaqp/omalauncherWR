@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Webová stránka</string>
+    <string name="eta_browser_address">Adresa HTTPS</string>
+    <string name="eta_browser_note">Izolovaná karta bez skriptů. Procházejte stránku a zkopírujte vybraný text. Eta stránku nevidí.</string>
+    <string name="eta_browser_external">Tento WebView neumí izolovat karty. Otevřete odkaz v externím prohlížeči.</string>
+    <string name="eta_browser_blocked">Web je nedostupný nebo blokovaný. Použijte veřejnou stránku HTTPS.</string>
+    <string name="eta_browser_cross_site">Jiný web. Před otevřením zkontrolujte adresu.</string>
+    <string name="eta_browser_share">Do chatu</string>
+    <string name="eta_browser_review">Vložte zkopírovaný text a zkontrolujte ho. Ke konceptu se připojí jen tento úryvek. Vynechte hesla a kódy.</string>
+    <string name="eta_browser_excerpt">Úryvek stránky</string>
+</resources>

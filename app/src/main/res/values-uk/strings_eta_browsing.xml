@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Вебсторінка</string>
+    <string name="eta_browser_address">Адреса HTTPS</string>
+    <string name="eta_browser_note">Ізольована вкладка без скриптів. Керуй сайтом самостійно та скопіюй потрібний текст. Eta не бачить сторінку.</string>
+    <string name="eta_browser_external">Цей WebView не підтримує ізоляцію вкладок. Відкрий посилання у зовнішньому браузері.</string>
+    <string name="eta_browser_blocked">Сайт недоступний або заблокований. Потрібна публічна HTTPS-сторінка.</string>
+    <string name="eta_browser_cross_site">Інший сайт. Перевір адресу перед переходом.</string>
+    <string name="eta_browser_share">У чат</string>
+    <string name="eta_browser_review">Встав скопійований текст і перевір його. Лише цей фрагмент буде додано до чернетки. Не додавай паролі та коди.</string>
+    <string name="eta_browser_excerpt">Фрагмент сторінки</string>
+</resources>

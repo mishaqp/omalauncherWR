@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Trang web</string>
+    <string name="eta_browser_address">Địa chỉ HTTPS</string>
+    <string name="eta_browser_note">Thẻ cách ly không chạy tập lệnh. Hãy tự duyệt và sao chép văn bản cần chia sẻ. Eta không thấy trang.</string>
+    <string name="eta_browser_external">WebView này không cách ly được thẻ. Hãy mở liên kết bằng trình duyệt ngoài.</string>
+    <string name="eta_browser_blocked">Trang không khả dụng hoặc bị chặn. Chỉ dùng trang HTTPS công khai.</string>
+    <string name="eta_browser_cross_site">Trang khác. Kiểm tra địa chỉ trước khi mở.</string>
+    <string name="eta_browser_share">Vào chat</string>
+    <string name="eta_browser_review">Dán nội dung đã sao chép và kiểm tra. Chỉ đoạn này được đính kèm vào bản nháp. Không thêm mật khẩu hoặc mã.</string>
+    <string name="eta_browser_excerpt">Trích đoạn trang</string>
+</resources>

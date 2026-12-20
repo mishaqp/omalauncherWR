@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">网页</string>
+    <string name="eta_browser_address">HTTPS 地址</string>
+    <string name="eta_browser_note">独立标签页已禁用脚本。请自行浏览并复制所需文本。Eta 看不到网页。</string>
+    <string name="eta_browser_external">当前 WebView 无法隔离标签页，请使用外部浏览器打开链接。</string>
+    <string name="eta_browser_blocked">网站不可用或已被拦截。请使用公开的 HTTPS 网页。</string>
+    <string name="eta_browser_cross_site">即将前往其他网站，请先检查地址。</string>
+    <string name="eta_browser_share">带回聊天</string>
+    <string name="eta_browser_review">请粘贴并检查复制的文本。只有这段内容会附加到草稿。请勿包含密码或验证码。</string>
+    <string name="eta_browser_excerpt">网页摘录</string>
+</resources>

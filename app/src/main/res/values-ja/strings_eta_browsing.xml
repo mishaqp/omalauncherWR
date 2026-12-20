@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">ウェブページ</string>
+    <string name="eta_browser_address">HTTPS アドレス</string>
+    <string name="eta_browser_note">スクリプトを無効にした独立タブです。ご自身で操作し、必要なテキストをコピーしてください。Eta はページを閲覧できません。</string>
+    <string name="eta_browser_external">この WebView はタブを分離できません。外部ブラウザでリンクを開いてください。</string>
+    <string name="eta_browser_blocked">サイトが利用できないかブロックされています。公開 HTTPS ページを使ってください。</string>
+    <string name="eta_browser_cross_site">別のサイトです。開く前にアドレスを確認してください。</string>
+    <string name="eta_browser_share">チャットへ</string>
+    <string name="eta_browser_review">コピーしたテキストを貼り付けて確認してください。この抜粋だけが下書きに添付されます。パスワードやコードは含めないでください。</string>
+    <string name="eta_browser_excerpt">ページの抜粋</string>
+</resources>

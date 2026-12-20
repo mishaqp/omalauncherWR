@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">網頁</string>
+    <string name="eta_browser_address">HTTPS 位址</string>
+    <string name="eta_browser_note">獨立分頁已停用指令碼。請自行瀏覽並複製所需文字。Eta 看不到網頁。</string>
+    <string name="eta_browser_external">目前的 WebView 無法隔離分頁，請使用外部瀏覽器開啟連結。</string>
+    <string name="eta_browser_blocked">網站無法使用或已遭封鎖。請使用公開的 HTTPS 網頁。</string>
+    <string name="eta_browser_cross_site">即將前往其他網站，請先檢查位址。</string>
+    <string name="eta_browser_share">帶回對話</string>
+    <string name="eta_browser_review">請貼上並檢查複製的文字。只有這段內容會附加到草稿。請勿包含密碼或驗證碼。</string>
+    <string name="eta_browser_excerpt">網頁摘錄</string>
+</resources>

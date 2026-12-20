@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Web page</string>
+    <string name="eta_browser_address">HTTPS address</string>
+    <string name="eta_browser_note">Private tab without scripts. Browse the site yourself and copy the text you want to share. Eta cannot see the page.</string>
+    <string name="eta_browser_external">This WebView cannot isolate tabs. Open the link in your external browser.</string>
+    <string name="eta_browser_blocked">Site unavailable or blocked. Use public HTTPS pages only.</string>
+    <string name="eta_browser_cross_site">New site. Check the address before opening.</string>
+    <string name="eta_browser_share">To chat</string>
+    <string name="eta_browser_review">Paste the copied text and review it. Only this excerpt will be attached to the draft. Do not include passwords or codes.</string>
+    <string name="eta_browser_excerpt">Page excerpt</string>
+</resources>

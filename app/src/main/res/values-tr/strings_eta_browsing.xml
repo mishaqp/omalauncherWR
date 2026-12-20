@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Web sayfası</string>
+    <string name="eta_browser_address">HTTPS adresi</string>
+    <string name="eta_browser_note">Komut dosyaları kapalı, yalıtılmış sekme. Gezinin ve seçtiğiniz metni kopyalayın. Eta sayfayı görmez.</string>
+    <string name="eta_browser_external">Bu WebView sekmeleri yalıtamıyor. Bağlantıyı harici tarayıcıda açın.</string>
+    <string name="eta_browser_blocked">Site kullanılamıyor veya engellendi. Herkese açık HTTPS sayfalarını kullanın.</string>
+    <string name="eta_browser_cross_site">Farklı site. Açmadan önce adresi kontrol edin.</string>
+    <string name="eta_browser_share">Sohbete</string>
+    <string name="eta_browser_review">Kopyalanan metni yapıştırıp kontrol edin. Yalnızca bu bölüm taslağa eklenir. Şifre ve kod eklemeyin.</string>
+    <string name="eta_browser_excerpt">Sayfadan alıntı</string>
+</resources>
