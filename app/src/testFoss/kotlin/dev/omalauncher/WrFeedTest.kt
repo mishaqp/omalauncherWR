@@ -50,6 +50,21 @@ class WrFeedTest {
         assertNull(pick(item(release), preview = false, from = previous))
     }
 
+    @Test fun offersWr70OnlyOnThePreviewChannelAndAcceptsTheWrCodeInsteadOfTheUpstreamCode() {
+        val previous = "2.0.0-oml.69"
+        val release = "2.1.0-oml.70"
+        val candidates = arrayOf(item("2.1.0", false), item(previous), item(release))
+        val found = requireNotNull(pick(*candidates, from = previous))
+        assertEquals(release, found.version)
+        assertNull(pick(*candidates, from = previous, preview = false))
+        assertNull(pick(*candidates, from = release))
+        val installed = WrIdentity(WR_PACKAGE, previous, 207, "4931507fc0ecbdb00ccad796988d319f0ab0944599f7b568953cf93d29863d50")
+        found.checkIdentity(installed, installed.copy(name = release, code = 208), false)
+        assertThrows(IllegalArgumentException::class.java) {
+            found.checkIdentity(installed, installed.copy(name = release, code = 60), false)
+        }
+    }
+
     @Test fun findsAnUpdateBehindAnotherPageOfUnrelatedProducts() {
         val calls = mutableListOf<String>()
         val source = WrTransport { url ->

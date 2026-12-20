@@ -5,6 +5,13 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.70 · Omalauncher 2.1.0
+
+The second parent is [upstream v2.1.0](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55).
+Keep `PackagesScreen` aligned with upstream. After importing a Linux app list,
+check that missing apps appear immediately, search hides the card and the list
+retains a manual scroll position. Check WR.69 upgrades using `WrFeedTest`.
+
 ## WR.69 · Portable Eta records
 
 The second parent is [upstream 584ece8f](https://github.com/SimonSchubert/omalauncher/commit/584ece8f3f3be120d7cc822cb1ac073391197140).

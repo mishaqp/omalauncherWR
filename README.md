@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-WR.69 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.0.0 through [`584ece8f`](https://github.com/SimonSchubert/omalauncher/commit/584ece8f3f3be120d7cc822cb1ac073391197140). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+WR.70 tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -53,7 +53,7 @@ agent can rewrite it. Here Grok sorts it into folders:
 
 <img src="art/drawer-folders.webp" width="360" alt="Grok rewrites drawer.owl, and the app drawer opens sorted into folders">
 
-### WR.69 · Backup
+### Backup
 
 Open **Settings → Backup** and choose what to export. Turn on **Eta**
 for chats, pinned titles, page and project memory, commands and models.
@@ -69,7 +69,7 @@ drafts, attachments, project files and Linux files stay on the original device.
 Include **Home** to carry the page IDs used by page memory. Other launcher
 sections can replace local settings. Import only files you trust and make a
 fresh export first. The Linux app list helps reinstall packages under
-**Settings → Packages**.
+**Settings → Packages**. Missing apps appear at the top when you open the list.
 
 ### Eta on standard OML pages
 
@@ -175,7 +175,7 @@ Arch on the device. Successful grants persist across chats and restarts.
 
 ### Updating WR
 
-To install WR.69 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.0.0-oml.69/Omalauncher-OML-2.0.0-oml.69-arm64-v8a.apk)
+To install WR.70 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.70/Omalauncher-OML-2.1.0-oml.70-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch
