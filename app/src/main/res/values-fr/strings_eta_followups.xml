@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Préciser maintenant</string>
+    <string name="eta_followup_after">Après cette tâche</string>
+    <string name="eta_followup_full">La file est pleine. Votre message reste dans la zone de saisie.</string>
+</resources>

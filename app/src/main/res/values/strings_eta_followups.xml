@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Clarify now</string>
+    <string name="eta_followup_after">After this turn</string>
+    <string name="eta_followup_full">Queue full. Your message is still in the composer.</string>
+</resources>

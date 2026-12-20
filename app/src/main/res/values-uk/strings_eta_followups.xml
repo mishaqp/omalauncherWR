@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Уточнити зараз</string>
+    <string name="eta_followup_after">Після поточного завдання</string>
+    <string name="eta_followup_full">Черга заповнена. Повідомлення залишилось у полі вводу.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">وضّح الآن</string>
+    <string name="eta_followup_after">بعد المهمة الحالية</string>
+    <string name="eta_followup_full">قائمة الانتظار ممتلئة. ما زالت رسالتك في حقل الكتابة.</string>
+</resources>

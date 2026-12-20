@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Şimdi açıkla</string>
+    <string name="eta_followup_after">Bu görevden sonra</string>
+    <string name="eta_followup_full">Kuyruk dolu. Mesajın hâlâ giriş alanında.</string>
+</resources>

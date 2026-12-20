@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Chiarisci ora</string>
+    <string name="eta_followup_after">Dopo questa attività</string>
+    <string name="eta_followup_full">La coda è piena. Il messaggio è rimasto nel campo di testo.</string>
+</resources>

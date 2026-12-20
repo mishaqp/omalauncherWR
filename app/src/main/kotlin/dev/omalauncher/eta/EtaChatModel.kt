@@ -289,8 +289,10 @@ internal class EtaChatModel(
         private set
     var quote by mutableStateOf<EtaQuote?>(null)
         private set
-    var queuedMessage by mutableStateOf<EtaQueuedMessage?>(null)
+    var queuedMessages by mutableStateOf<List<EtaQueuedMessage>>(emptyList())
         private set
+    val queuedMessage get() = queuedMessages.firstOrNull()
+    var editingQueuedId by mutableStateOf<String?>(null)
     private var dispatchingQueueId by mutableStateOf<String?>(null)
     var notice by mutableStateOf<Int?>(null)
         private set
@@ -303,8 +305,8 @@ internal class EtaChatModel(
     val canEditAttachments get() = composerReady && !designer.busy && !loading && !saving && !importingAttachment
     val hasUnsentChat by derivedStateOf { activeConversationId == null && composerSnapshot() != null }
     val canChooseOptions get() = canEditAttachments && !running
-    val canQueueMessage get() = running && runSaved && configured && canEditAttachments && !steerPending && queuedMessage == null &&
-        (draft.isNotBlank() || attachments.isNotEmpty())
+    val canQueueMessage get() = (if (running) runSaved else queuedMessage != null) && configured && canEditAttachments &&
+        !steerPending && !queuedSending && (draft.isNotBlank() || attachments.isNotEmpty())
     val queuedSending get() = queuedMessage?.id?.let { it == dispatchingQueueId } == true
     val queuedNeedsReview get() = !queuedSending && queuedMessage?.stillPending(transcript) == false
     val queuedWaitingForNetwork get() = queuedMessage?.delivery == EtaQueueDelivery.OnReconnect &&
@@ -314,7 +316,8 @@ internal class EtaChatModel(
         (consoleAgent == null && config != null && networkStatus == EtaNetworkStatus.Offline)
     val canRemoveQueuedMessage get() = canEditAttachments && !queuedSending
     val canEditQueuedMessage get() = canRemoveQueuedMessage && !steerPending && draft.isEmpty() && attachments.isEmpty() && quote == null
-    val canSendQueuedMessage get() = canChooseOptions && accessSelection.allowsSending && configured && queuedMessage?.let {
+    val canSendQueuedMessage get() = canChooseOptions && accessSelection.allowsSending && configured && !hasInterruptedRun &&
+        editingQueuedId == null && queuedMessage?.let {
         it.stillPending(transcript) && (it.delivery != EtaQueueDelivery.OnReconnect ||
             consoleAgent == EtaConsoleAgent.Codex && archAvailable && networkStatus != EtaNetworkStatus.Offline)
     } == true
@@ -451,7 +454,7 @@ internal class EtaChatModel(
                 draft = composer?.text ?: initial?.text ?: legacyText
                 attachments = composer?.attachments ?: initial?.attachments.orEmpty()
                 quote = composer?.quote ?: initial?.quote
-                queuedMessage = composer?.queued
+                queuedMessages = composer?.messageQueue.orEmpty()
                 referenceOverride = composer?.referenceOverride ?: initial?.referenceOverride
                 boundProfileKey = etaRestoredProfile(archivedProfileKey, composer?.profileKey, revision != null)
                 if (revision == null && boundProfileKey == null && (composer?.localChat ?: seed.localChat) == null) {
@@ -1639,7 +1642,7 @@ internal class EtaChatModel(
                     draft = ""
                     attachments = emptyList()
                     quote = null
-                    queuedMessage = null
+                    queuedMessages = emptyList()
                     steerNotice = null
                     publishDraft()
                 }
@@ -1894,9 +1897,13 @@ internal class EtaChatModel(
     }
 
     private fun queueComposer(text: String, files: EtaOutgoingFiles, delivery: EtaQueueDelivery) {
+        if (queuedMessages.size >= ETA_FOLLOWUP_LIMIT) {
+            notice = R.string.eta_followup_full
+            return
+        }
         val queuedFiles = files.items.map { if (it is EtaAttachment.Image) it.copy(editSource = null) else it }
         changeQueue {
-            queuedMessage = EtaQueuedMessage(UUID.randomUUID().toString(), text, queuedFiles, quote, delivery)
+            queuedMessages = queuedMessages + EtaQueuedMessage(UUID.randomUUID().toString(), text, queuedFiles, quote, delivery)
             draft = ""
             attachments = emptyList()
             quote = null
@@ -1904,28 +1911,50 @@ internal class EtaChatModel(
         }
     }
 
-    fun editQueuedMessage() {
-        val queued = queuedMessage ?: return
-        if (!canEditQueuedMessage) return
+    fun restoreFollowUp(item: EtaQueuedMessage) {
+        if (!canEditQueuedMessage || item !in queuedMessages) return
         changeQueue {
-            draft = queued.text
-            attachments = queued.attachments
-            quote = queued.quote
+            draft = item.text
+            attachments = item.attachments
+            quote = item.quote
             referenceOverride = false
-            queuedMessage = null
+            queuedMessages = queuedMessages - item
         }
     }
 
-    fun removeQueuedMessage() {
-        if (!canRemoveQueuedMessage || queuedMessage == null) return
-        changeQueue { queuedMessage = null }
+    fun canMoveFollowUp(item: EtaQueuedMessage, delta: Int) = canRemoveQueuedMessage &&
+        queuedMessages.moveFollowup(item, delta, dispatchingQueueId, transcript) !== queuedMessages
+
+    fun moveFollowUp(item: EtaQueuedMessage, delta: Int) {
+        if (!canRemoveQueuedMessage) return
+        val changed = queuedMessages.moveFollowup(item, delta, dispatchingQueueId, transcript)
+        if (changed !== queuedMessages) changeQueue { queuedMessages = changed }
     }
 
-    fun sendQueuedMessage() {
-        if (canSendQueuedMessage) queuedMessage?.let { send(resumeSaved = false, queued = it, reveal = true) }
+    fun canRewriteFollowUp(item: EtaQueuedMessage) = canRemoveQueuedMessage && item in queuedMessages &&
+        (item.id != queuedMessage?.id || !queuedNeedsReview) && item.delivery != EtaQueueDelivery.VerifyDelivery
+
+    fun rewriteFollowUp(item: EtaQueuedMessage, text: String) {
+        if (!canRewriteFollowUp(item) || !text.etaPromptFits() || text.isBlank() && item.attachments.isEmpty()) return
+        if (credentials.any { it.hasSecretIn(text) }) {
+            notice = R.string.eta_chat_key_in_message
+            return
+        }
+        changeQueue(onSaved = { if (editingQueuedId == item.id) editingQueuedId = null }) {
+            queuedMessages = queuedMessages.map { if (it == item) it.copy(text = text) else it }
+        }
     }
 
-    private fun changeQueue(change: () -> Unit) {
+    fun removeFollowUp(item: EtaQueuedMessage) {
+        if (!canRemoveQueuedMessage || item !in queuedMessages) return
+        changeQueue { queuedMessages = queuedMessages - item }
+    }
+
+    fun sendQueuedMessage(item: EtaQueuedMessage) {
+        if (canSendQueuedMessage && queuedMessage == item) send(resumeSaved = false, queued = item, reveal = true)
+    }
+
+    private fun changeQueue(onSaved: () -> Unit = {}, change: () -> Unit) {
         val previous = composerSnapshot() ?: EtaDraft()
         saving = true
         change()
@@ -1936,8 +1965,8 @@ internal class EtaChatModel(
                     attachments = previous.attachments
                     quote = previous.quote
                     referenceOverride = previous.referenceOverride
-                    queuedMessage = previous.queued
-                }
+                    queuedMessages = previous.messageQueue
+                } else onSaved()
             } finally {
                 saving = false
             }
@@ -1947,7 +1976,8 @@ internal class EtaChatModel(
     private fun composerSnapshot(): EtaDraft? {
         if (!composerReady) return null
         val snapshot = EtaDraft(draft, attachments, boundProfileKey.takeUnless { it == archivedProfileKey },
-            localChat.takeIf { revision == null }, workspace.takeIf { revision == null }, referenceOverride, queuedMessage, quote)
+            localChat.takeIf { revision == null }, workspace.takeIf { revision == null }, referenceOverride, queuedMessage, quote,
+            queuedMessages.drop(1))
         return snapshot.takeUnless { it == EtaDraft() || revision == null && it == EtaDraft(profileKey = it.profileKey) }
     }
 
@@ -1962,8 +1992,10 @@ internal class EtaChatModel(
     private suspend fun persistComposer(refresh: Boolean = true): Boolean = draftLock.withLock {
         if (!composerReady) return@withLock false
         val snapshot = composerSnapshot()
-        if (snapshot != null && credentials.any { it.hasSecretIn(snapshot.text) || it.hasSecretIn(snapshot.quote?.excerpt.orEmpty()) ||
-                it.hasSecretIn(snapshot.queued?.text.orEmpty()) || it.hasSecretIn(snapshot.queued?.quote?.excerpt.orEmpty()) }) {
+        if (snapshot != null && credentials.any { profile ->
+                profile.hasSecretIn(snapshot.text) || profile.hasSecretIn(snapshot.quote?.excerpt.orEmpty()) ||
+                    queuedMessages.any { profile.hasSecretIn(it.text) || profile.hasSecretIn(it.quote?.excerpt.orEmpty()) }
+            }) {
             return@withLock false
         }
         if (snapshot == savedDraft && legacyDraftKey == null) return@withLock true
@@ -2165,9 +2197,10 @@ internal class EtaChatModel(
                 resuming || mode != EtaAccessMode.Default -> notice = R.string.eta_codex_wait_to_continue
                 queued?.delivery == EtaQueueDelivery.AfterRun -> changeQueue {
                     notice = null
-                    queuedMessage = queued.copy(delivery = EtaQueueDelivery.OnReconnect)
+                    queuedMessages = listOf(queued.copy(delivery = EtaQueueDelivery.OnReconnect)) + queuedMessages.drop(1)
                 }
                 queued != null -> Unit
+                queuedMessage != null && consumeComposer -> queueComposer(prompt, files, EtaQueueDelivery.AfterRun)
                 queuedMessage != null -> notice = R.string.eta_queue_offline_full
                 consumeComposer -> {
                     notice = null
@@ -2338,7 +2371,7 @@ internal class EtaChatModel(
             }
             suspend fun confirmQueuedDelivery() {
                 if (queued == null || queuedMessage?.id != queued.id) return
-                queuedMessage = null
+                queuedMessages = queuedMessages.drop(1)
                 dispatchingQueueId = null
                 persistComposer()
             }
@@ -2381,10 +2414,11 @@ internal class EtaChatModel(
                         if (consumeComposer && submission == null) {
                             applyComposer(etaConsumeSentDraft(originalDraft, composerSnapshot() ?: EtaDraft()))
                         }
-                        if (queued?.delivery == EtaQueueDelivery.OnReconnect) {
-                            queuedMessage = queued.copy(delivery = EtaQueueDelivery.VerifyDelivery)
+                        if (queued != null) {
+                            val before = queuedMessages
+                            queuedMessages = listOf(queued.copy(delivery = EtaQueueDelivery.VerifyDelivery)) + before.drop(1)
                             if (!persistComposer(refresh = false)) {
-                                queuedMessage = queued
+                                queuedMessages = before
                                 throw ArchiveFailure(java.io.IOException("Could not save queued delivery state"))
                             }
                         } else persistComposer(refresh = false)
@@ -3206,9 +3240,10 @@ internal class EtaChatModel(
                 }
                 if (revokeOnFinish && revoked) saveAccess(EtaAccessGrant())
                 else if (runGrant != runGrant.afterTask()) expireAccess()
+                val queueRoot = activeApiRoot
                 val nextQueue = queuedMessage?.takeIf {
-                    !revokeOnFinish && accessSelection.allowsSending && grant == runGrant &&
-                        it.shouldFollowRun(queueIdAtStart, outcome, visible)
+                    editingQueuedId == null && !revokeOnFinish && accessSelection.allowsSending && grant == runGrant &&
+                        it.followsQueuedTurn(queueIdAtStart, queued?.id, outcome, visible)
                 }
                 activeGrant = null
                 activeApiRoot = null
@@ -3228,8 +3263,9 @@ internal class EtaChatModel(
                 persistComposer(refresh = false)
                 refreshDirectory()
                 if (nextQueue != null && visible && accessSelection.allowsSending && grant == runGrant &&
-                    telemetry?.began == submittedAt &&
-                    queuedMessage == nextQueue && savedDraft?.queued == nextQueue) {
+                    telemetry?.began == submittedAt && etaPersonalOwner(this@EtaChatModel) == personalOwner &&
+                    (originalLocal != null || runtime.etaDeviceAccess.apiRoot(apiRootOwner()) === queueRoot) &&
+                    queuedMessage == nextQueue && savedDraft?.messageQueue == queuedMessages) {
                     send(resumeSaved = false, queued = nextQueue)
                 } else if (localCodex && codexContext.shouldCompact(
                         fresh = contextReported && telemetry?.began == submittedAt && revision == runRevision,

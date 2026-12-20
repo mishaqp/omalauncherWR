@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Esclarecer agora</string>
+    <string name="eta_followup_after">Após esta tarefa</string>
+    <string name="eta_followup_full">A fila está cheia. A mensagem continua no campo de texto.</string>
+</resources>

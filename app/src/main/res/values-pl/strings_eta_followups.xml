@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Doprecyzuj teraz</string>
+    <string name="eta_followup_after">Po bieżącym zadaniu</string>
+    <string name="eta_followup_full">Kolejka jest pełna. Wiadomość pozostała w polu tekstowym.</string>
+</resources>

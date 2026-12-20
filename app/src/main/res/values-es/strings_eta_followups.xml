@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Aclarar ahora</string>
+    <string name="eta_followup_after">Después de esta tarea</string>
+    <string name="eta_followup_full">La cola está llena. Tu mensaje sigue en el campo de texto.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Perjelas sekarang</string>
+    <string name="eta_followup_after">Setelah tugas ini</string>
+    <string name="eta_followup_full">Antrean penuh. Pesan Anda masih ada di kolom teks.</string>
+</resources>

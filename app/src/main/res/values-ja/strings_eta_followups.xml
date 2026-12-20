@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">今すぐ補足</string>
+    <string name="eta_followup_after">現在の処理後</string>
+    <string name="eta_followup_full">キューがいっぱいです。メッセージは入力欄に残っています。</string>
+</resources>

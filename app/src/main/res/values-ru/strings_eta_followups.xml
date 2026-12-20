@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Уточнить сейчас</string>
+    <string name="eta_followup_after">После текущей</string>
+    <string name="eta_followup_full">Очередь заполнена. Сообщение осталось в поле ввода.</string>
+</resources>

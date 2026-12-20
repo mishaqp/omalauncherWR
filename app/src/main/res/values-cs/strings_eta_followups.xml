@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Upřesnit teď</string>
+    <string name="eta_followup_after">Po aktuální úloze</string>
+    <string name="eta_followup_full">Fronta je plná. Zpráva zůstala v poli pro psaní.</string>
+</resources>

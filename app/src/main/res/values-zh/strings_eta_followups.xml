@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">立即补充</string>
+    <string name="eta_followup_after">当前任务结束后</string>
+    <string name="eta_followup_full">队列已满。消息仍在输入框中。</string>
+</resources>

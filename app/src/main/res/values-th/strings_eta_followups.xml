@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">ชี้แจงตอนนี้</string>
+    <string name="eta_followup_after">หลังงานปัจจุบัน</string>
+    <string name="eta_followup_full">คิวเต็มแล้ว ข้อความของคุณยังอยู่ในช่องป้อนข้อความ</string>
+</resources>

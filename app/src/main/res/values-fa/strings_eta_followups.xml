@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">اکنون توضیح بده</string>
+    <string name="eta_followup_after">پس از کار فعلی</string>
+    <string name="eta_followup_full">صف پر است. پیام شما هنوز در کادر نوشتن است.</string>
+</resources>
