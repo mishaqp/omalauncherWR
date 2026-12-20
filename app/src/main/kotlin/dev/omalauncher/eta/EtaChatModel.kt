@@ -383,7 +383,9 @@ internal class EtaChatModel(
             attachmentContext.getString(R.string.eta_control_no_steps))
         return submitSteer(EtaLocalSteerRequest(UUID.randomUUID().toString(), text, revisedPlan = plan))
     }
-    val canChangeWorkspace get() = canChooseOptions && localChat?.threadId == null
+    private val contextPolicy by derivedStateOf { EtaChatContextPolicy(activeConversationId, localChat, queuedMessage) }
+    val canChangeFocus get() = canChooseOptions && contextPolicy.changeFocus
+    val canChangeWorkspace get() = canChooseOptions && contextPolicy.changeWorkspace
     val canUseReference get() = canEditAttachments && canAttachImages &&
         attachments.none { it is EtaAttachment.Image } && referenceImages.isNotEmpty()
     val willReuseReference get() = canUseReference && nextRequestFiles.includesReference
@@ -845,7 +847,7 @@ internal class EtaChatModel(
         if (!canChooseOptions || profiles.none { it.conversationKey == profile.conversationKey }) return
         if (needsRecipientConfirmation && !confirmLegacy) return
         val owner = boundProfileKey.etaRecipient()
-        if (localChat != null && activeConversationId != null ||
+        if (localChat != null && !contextPolicy.replaceAgent ||
             hasRecipientData && owner != null && owner != profile.conversationKey.etaRecipient()) {
             onNew(EtaChatSeed(profileKey = profile.conversationKey, workspace = workspace, restoreLegacyDraft = false))
         } else {
@@ -1038,7 +1040,7 @@ internal class EtaChatModel(
 
     fun newConsoleConversation(selected: EtaConsoleAgent, onNew: (EtaChatSeed) -> Unit) {
         if (!canChooseOptions || selected == consoleAgent) return
-        if (activeConversationId == null) replaceConsole(selected)
+        if (contextPolicy.replaceAgent) replaceConsole(selected)
         else onNew(EtaChatSeed(localChat = EtaLocalChat(agent = selected), workspace = workspace, restoreLegacyDraft = false))
     }
 
@@ -1095,7 +1097,7 @@ internal class EtaChatModel(
                         withinStore { store.archive.setLocalOptions(id, expected, settings) }.getOrThrow()
                     }
                     if (local.settings.model != settings.model) codexContext = EtaCodexContext()
-                } else if (id == null) {
+                } else if (contextPolicy.replaceAgent) {
                     replaceConsole(agent, settings)
                 } else {
                     onNew(EtaChatSeed(localChat = EtaLocalChat(agent = agent, settings = settings), workspace = folder,
@@ -1778,7 +1780,7 @@ internal class EtaChatModel(
     }
 
     fun chooseFocus(focus: EtaChatFocus) {
-        if (!canChooseOptions || focusChoices().none { it.focus == focus }) return
+        if (!canChangeFocus || focusChoices().none { it.focus == focus }) return
         focusOverride = focus
         focusPrefs.edit { putString(sessionId, focus.encode()) }
     }

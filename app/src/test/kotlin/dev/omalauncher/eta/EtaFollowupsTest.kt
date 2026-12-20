@@ -47,6 +47,29 @@ class EtaFollowupsTest {
         assertEquals(good, storage().load(session))
     }
 
+    @Test fun offlineCodexDraftBindsTheProjectFocusAndAgentBeforeTheFirstThreadExists() {
+        val codex = EtaLocalChat(agent = EtaConsoleAgent.Codex)
+        val head = first.copy(delivery = EtaQueueDelivery.OnReconnect)
+        storage().save(session, EtaDraft(localChat = codex, workspace = "/root/a", queued = head, following = listOf(second)))
+        val reopened = requireNotNull(storage().load(session))
+        assertEquals("/root/a", reopened.workspace)
+        assertEquals(listOf(head, second), reopened.messageQueue)
+        for (delivery in EtaQueueDelivery.entries) {
+            val bound = EtaChatContextPolicy(null, reopened.localChat, head.copy(delivery = delivery))
+            assertFalse(bound.replaceAgent)
+            assertFalse(bound.changeWorkspace)
+            assertFalse(bound.changeFocus)
+        }
+        val empty = EtaChatContextPolicy(null, codex, null)
+        assertTrue(empty.replaceAgent)
+        assertTrue(empty.changeWorkspace)
+        assertTrue(empty.changeFocus)
+        val started = EtaChatContextPolicy(session, codex.copy(threadId = id()), null)
+        assertFalse(started.replaceAgent)
+        assertFalse(started.changeWorkspace)
+        assertTrue(started.changeFocus)
+    }
+
     @Test fun cancellingAnOfflineFirstRequestDoesNotSendOrStrandItsFollowups() {
         val head = first.copy(delivery = EtaQueueDelivery.OnReconnect)
         val waiting = listOf(head, second, last)
