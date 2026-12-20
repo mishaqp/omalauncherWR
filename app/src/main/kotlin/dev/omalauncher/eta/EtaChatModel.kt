@@ -2127,13 +2127,17 @@ internal class EtaChatModel(
 
     fun send() = send(resumeSaved = false)
 
+    fun sendWithReview() = send(resumeSaved = false, consult = true)
+
     fun requestFilesNotice(files: EtaOutgoingFiles): Int? {
         if (files.items.any { it is EtaAttachment.Image } && !canAttachImages) return R.string.eta_request_no_image_support
         return attachmentNotice(files.items, config?.provider.takeIf { consoleAgent == null }, credentials)
     }
 
     private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null, queued: EtaQueuedMessage? = null,
-        reconnect: Boolean = false, reveal: Boolean = queued == null, retry: Pair<EtaDeferredRetry, EtaMessage>? = null) {
+        reconnect: Boolean = false, reveal: Boolean = queued == null, retry: Pair<EtaDeferredRetry, EtaMessage>? = null,
+        consult: Boolean = false) {
+        if (consult && !canRequestPeerReview()) return
         val deferredRequest = retry?.second
         val originalLocal = localChat
         val current = config
@@ -2913,7 +2917,7 @@ internal class EtaChatModel(
                             }
                             return
                         }
-                        if (retryEpoch == null || originalDesk == null || retryEpoch != EtaTasks.retryEpoch || wait !in 1L..86_400_000L ||
+                        if (consult || retryEpoch == null || originalDesk == null || retryEpoch != EtaTasks.retryEpoch || wait !in 1L..86_400_000L ||
                             deferredRequest != null || resuming || queued != null || route.target != null || activeApiRoot != null || ephemeral ||
                             originalDraft.attachments.isNotEmpty() || sentQuote != null || referenceImages.isNotEmpty() ||
                             evidence.isNotEmpty() || lastStep != null || turnPlan != null || pendingSteer != null ||
@@ -2984,7 +2988,7 @@ internal class EtaChatModel(
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
                     confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote,
-                    resumeHistory = resumeHistory, control = apiControl, onTranscript = { rows ->
+                    resumeHistory = resumeHistory, control = apiControl, consult = consult, onTranscript = { rows ->
                     val completed = withContext(Dispatchers.Default) {
                         val origin = current.conversationKey
                         rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
