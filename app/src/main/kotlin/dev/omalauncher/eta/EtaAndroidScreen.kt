@@ -47,8 +47,30 @@ internal val etaScreenSpecs by lazy {
         EtaToolSpec(ANDROID_ACTION, "One approved action, same app and frame. String args: tap/hold [nodeId] or [x,y], " +
             "scroll [direction,nodeId?], swipe [x1,y1,x2,y2], zoom [in|out], set [nodeId,value], type/fill [text] (focus), " +
             "key [enter|tab|backspace|delete|escape|space|direction], others []. direction=up|down|left|right. " +
-            "UI change cannot prove success. Recheck. Never retry denied or uncertain actions.", schema(true)),
+            "Optional change reports only structure, layout, state, text or partial observation. UI change cannot prove success. Recheck. Never retry denied or uncertain actions.", schema(true)),
     )
+}
+
+internal fun etaScreenChange(before: ScreenView, after: ScreenView): String? {
+    if (before.app.pkg != after.app.pkg || before == after) return null
+    if (before.cut || after.cut) return "partial"
+    if (before.nodes.size != after.nodes.size || before.ids != after.ids) return "structure"
+    var layout = before.width != after.width || before.height != after.height || before.keyboard != after.keyboard
+    var state = false
+    for (index in before.nodes.indices) {
+        val old = before.nodes[index]
+        val new = after.nodes[index]
+        if (old.role != new.role || old.res != new.res || old.parent != new.parent ||
+            old.click != new.click || old.edit != new.edit || old.scroll != new.scroll) return "structure"
+        if (old.bounds != new.bounds) layout = true
+        if (old.checked != new.checked || old.selected != new.selected || old.focused != new.focused ||
+            old.disabled != new.disabled || old.range != new.range || old.state != new.state) state = true
+    }
+    return when {
+        layout -> "layout"
+        state -> "state"
+        else -> "text"
+    }
 }
 
 internal class EtaAndroidScreen {
@@ -110,8 +132,10 @@ internal class EtaAndroidScreen {
             val receipt = JSONObject().put("requested", args.getString("action")).put("package", pkg)
             if (appOnly() && ready()) {
                 val after = control.read()
-                if (after?.app?.pkg == pkg && ready()) {
-                    receipt.put("observation", if (after == view) "unchanged" else "changed")
+                if (after?.app?.pkg == pkg && ready() && appOnly()) {
+                    val change = etaScreenChange(view, after)
+                    receipt.put("observation", if (change == null) "unchanged" else "changed")
+                    receipt.putOpt("change", change)
                 }
             }
             return EtaToolResult(receipt.toString())

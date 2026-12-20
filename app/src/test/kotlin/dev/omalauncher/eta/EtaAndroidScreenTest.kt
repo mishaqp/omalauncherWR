@@ -5,6 +5,7 @@ import dev.omalauncher.linux.ScreenCommands
 import dev.omalauncher.linux.ScreenCommandsTest.FakeScreen
 import dev.omalauncher.linux.ScreenAnswer
 import dev.omalauncher.linux.ScreenNode
+import dev.omalauncher.linux.ScreenView
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -35,6 +36,51 @@ class EtaAndroidScreenTest {
         val read = call(ANDROID_READ)
         assertFalse(read.text, read.isError)
         return args().put("frame", JSONObject(read.text).getString("frame")).put("action", action).put("args", JSONArray(values.toList()))
+    }
+
+    @Test fun classifyOnlyObservedDifferencesWithoutGuessingSuccess() {
+        val button = ScreenNode("Button", "Send", "", "send", listOf(0, 0, 55, 60), click = true)
+        val view = ScreenView(app, 800, 1280, false, listOf(button))
+        fun change(node: ScreenNode) = etaScreenChange(view, view.copy(nodes = listOf(node)))
+        assertNull(change(button))
+        assertEquals("text", change(button.copy(text = "3:07")))
+        assertEquals("text", change(button.copy(desc = "Timer")))
+        assertEquals("state", change(button.copy(checked = true, text = "ON")))
+        assertEquals("state", change(button.copy(disabled = true)))
+        assertEquals("structure", change(button.copy(res = "cancel")))
+        assertEquals("structure", change(button.copy(role = "Input")))
+        assertEquals("structure", change(button.copy(click = false)))
+        assertEquals("layout", change(button.copy(bounds = listOf(2, 2, 52, 62))))
+        assertEquals("layout", etaScreenChange(view, view.copy(keyboard = true)))
+        assertEquals("partial", etaScreenChange(view, view.copy(cut = true)))
+        assertEquals("structure", etaScreenChange(view, view.copy(nodes = emptyList())))
+        assertNull(etaScreenChange(view, view.copy(app = ScreenApp("org.other", "Other"))))
+    }
+
+    @Test fun observationIsPrivateSingleUseAndRequiresAnAppGrantThroughout() = runBlocking {
+        phone.pages = listOf("clock", "private next page", "another value")
+        val request = move("scroll", "down")
+        suspend fun action(data: JSONObject, trusted: () -> Boolean) = session.execute(
+            ANDROID_ACTION, data, phone, "dev.omalauncher.oml", false, { allowed }, trusted,
+        ) { _, _ -> true }
+        val result = action(request) { true }
+        val receipt = JSONObject(result.text)
+        assertEquals("changed", receipt.getString("observation"))
+        assertEquals("text", receipt.getString("change"))
+        assertFalse(result.text.contains("private") || result.text.contains("send"))
+        assertTrue(action(request) { true }.isError)
+        var calls = 0
+        val second = action(move("scroll", "down")) { ++calls == 1 }
+        assertFalse(JSONObject(second.text).has("observation"))
+        assertFalse(JSONObject(second.text).has("change"))
+    }
+
+    @Test fun aTextOnlyChangeStillBlocksStaleInput() = runBlocking {
+        phone.pages = listOf("10:32", "10:33")
+        val request = move("tap", "0")
+        pending = { phone.page++ }
+        assertTrue(call(ANDROID_ACTION, request).isError)
+        assertTrue(phone.done.isEmpty())
     }
 
     @Test fun oneReadOneActionAndNoReplay() = runBlocking {
