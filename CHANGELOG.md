@@ -4,7 +4,7 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
-## 2.1.0-oml.79 (versionCode 221)
+## 2.1.0-oml.79.1 (versionCode 222)
 
 - Design the search bar in Appearance with a live sample, review and explicit Apply. Adjust height, corners, outline, font, colors, background opacity and focus animation. Hide the agent selector, Eta controls or microphone independently.
 - Add up to six buttons on either side of the search field. Pick built-in symbols, application icons or your own artwork. Choose separate tap and hold actions. Extra buttons move into an overflow menu when space is tight.
