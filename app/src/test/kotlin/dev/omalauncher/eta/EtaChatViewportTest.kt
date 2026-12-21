@@ -8,6 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaChatViewportTest {
+    @Test fun theStatusOpensTheTaskWhenTheComposerCannotFitItsControls() {
+        assertFalse(etaTaskFitsInline(etaComposerDetailsHeight(120f, 2f)))
+        assertFalse(etaTaskFitsInline(etaComposerDetailsHeight(140f, 2f)))
+        assertTrue(etaTaskFitsInline(etaComposerDetailsHeight(160f, 2f)))
+        assertTrue(etaTaskFitsInline(etaComposerDetailsHeight(140f, 1f)))
+    }
+
     @Test fun anActiveTaskAndItsControlsShareOneLineOnAShortScreen() {
         for (height in listOf(160f, 180f, 200f)) {
             assertTrue(etaInlineTaskControls(height, 2f))

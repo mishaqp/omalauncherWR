@@ -56,7 +56,7 @@ internal fun rememberEtaTaskSheet(model: EtaChatModel): MutableState<Boolean> {
 @Composable
 internal fun EtaTaskOverview(
     model: EtaChatModel, onOpenChat: (() -> Unit)? = null,
-    sheet: MutableState<Boolean> = rememberEtaTaskSheet(model), compact: Boolean = false,
+    sheet: MutableState<Boolean> = rememberEtaTaskSheet(model), inlineHeight: Float? = null,
 ) {
     if (!model.ownsTaskProgress()) return
     var open by sheet
@@ -72,7 +72,7 @@ internal fun EtaTaskOverview(
         open = true
     }
     val icon = if (team == null) EtaIcon.Clock else EtaIcon.Models
-    if (compact) {
+    if (inlineHeight != null && etaTaskFitsInline(inlineHeight)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).heightIn(min = 40.dp).testTag("eta_task_overview")
                 .clip(EtaShapes.row).clickable(role = Role.Button, onClick = show).padding(horizontal = 10.dp),
@@ -83,7 +83,7 @@ internal fun EtaTaskOverview(
             }
             EtaTaskControl(model, capsule = true)
         }
-    } else {
+    } else if (inlineHeight == null) {
         val report = rememberTaskUsage(model)
         val usage = report.percent?.let { stringResource(R.string.eta_codex_context_used, it) }
             ?: report.total?.let { stringResource(R.string.eta_task_tokens, it) }

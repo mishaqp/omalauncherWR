@@ -194,13 +194,13 @@ internal fun EtaAgentChatInputBar(
                     EtaPill(stringResource(R.string.eta_access_review), modifier = Modifier.fillMaxWidth(),
                         icon = EtaIcon.Alert, onClick = onPermissions)
                 }
+                if (inlineTask != null) EtaTaskOverview(model, sheet = inlineTask, inlineHeight = detailsHeight)
                 if (usage != null) {
                     EtaText(stringResource(R.string.eta_codex_context_used, usage),
                         Modifier.padding(start = 9.dp, top = 4.dp), size = 12,
                         color = if (model.codexContext.high) colors.danger else colors.secondary)
                 }
-                if (inlineTask != null) EtaTaskOverview(model, sheet = inlineTask, compact = true)
-                else if (model.running) EtaTurnControls(model, plan)
+                if (inlineTask == null && model.running) EtaTurnControls(model, plan)
                 if (status != null && detailsExpanded) EtaProgressDetails(status, plan, model.cards, run)
                 if (model.localImageAnalysis && model.attachments.any { it is EtaAttachment.Image }) {
                     EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 9.dp), size = 12, color = colors.secondary)
@@ -322,12 +322,13 @@ internal fun EtaAgentChatInputBar(
                     ) { expanded = !expanded }
                 }
                 if (status != null) {
-                    EtaComposerWorkStatus(status, waiting, detailsExpanded, compact, run, Modifier.weight(1f)) {
-                        if (!detailsExpanded && imeVisible && detailsHeight < 48f) {
+                    val stageSheet = inlineTask?.takeUnless { etaTaskFitsInline(detailsHeight) }
+                    EtaComposerWorkStatus(status, waiting, detailsExpanded && stageSheet == null, compact, run, Modifier.weight(1f)) {
+                        if (stageSheet != null || !detailsExpanded && imeVisible && detailsHeight < 48f) {
                             focusManager.clearFocus()
                             keyboard?.hide()
                         }
-                        detailsExpanded = !detailsExpanded
+                        if (stageSheet != null) stageSheet.value = true else detailsExpanded = !detailsExpanded
                     }
                 }
                 if (showSettings) {
