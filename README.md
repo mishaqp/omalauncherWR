@@ -214,6 +214,17 @@ Arch on the device. Successful grants persist across chats and restarts.
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
 
+### WR.75.1 · Recovery and data safety
+
+- Resuming a saved task leaves a separate message or quote and its files
+  in the composer. Files you attach to an empty composer or a continuation
+  request can still accompany the resumed task.
+- Stopping a reconnect before dispatch leaves the message in the queue
+  for manual sending. Check the recovery panel for unresolved CLI actions.
+- If an edited home layout lists only unavailable apps, the previous
+  shortcuts stay in place. Correct the entries in `layout.toml` or use
+  `tiles = []` for an intentionally empty page.
+
 ### WR.75 · Eta Autonomy
 
 - Type a new task, open **⋮ → Agent team**, choose the models and confirm.

@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.75.1 (versionCode 217)
+
+- Keep unrelated drafts and attachments out of a resumed task. Preserve sent text files and OWL project images when reopening long filenames.
+- Keep stopped offline messages queued for manual delivery. Recheck uncertain CLI operations, Android screen state and tool access before acting.
+- Handle late Codex receipts, reject malformed provider responses and keep inconsistent token breakdowns out of task totals.
+- Preserve home shortcuts when a layout is incomplete or none of its apps resolve. Allow another undo attempt after closing a busy development terminal.
+
 ## 2.1.0-oml.75 (versionCode 216)
 
 - Delegate planning, development, testing and review to selected API profiles and supported console helpers. Keep tool execution with the main agent.
