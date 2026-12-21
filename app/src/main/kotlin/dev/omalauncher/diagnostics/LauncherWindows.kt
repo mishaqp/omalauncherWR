@@ -198,7 +198,9 @@ private class VisibleWindow(private val activity: Activity, private val started:
         val hz = decor.display?.refreshRate?.takeIf { it.isFinite() && it > 0 } ?: 0f
         val batch = FrameCounts()
         batch.refreshRate(hz)
+        val limit = window?.let { ProblemFrames(it, LauncherDiagnostics::expireProblem) }
         val metrics = Window.OnFrameMetricsAvailableListener { _, frame, dropped ->
+            if (limit != null && !limit.accepts(System.currentTimeMillis(), clock())) return@OnFrameMetricsAvailableListener
             val deadline = if (Build.VERSION.SDK_INT >= 31) frame.getMetric(FrameMetrics.DEADLINE) else 0L
             batch.add(frame.getMetric(FrameMetrics.TOTAL_DURATION), deadline, dropped,
                 frame.getMetric(FrameMetrics.INPUT_HANDLING_DURATION), frame.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),

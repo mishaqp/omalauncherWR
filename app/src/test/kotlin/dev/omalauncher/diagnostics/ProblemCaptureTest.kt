@@ -9,6 +9,25 @@ import org.junit.rules.TemporaryFolder
 class ProblemCaptureTest {
     @get:Rule val temp = TemporaryFolder()
 
+    @Test fun expiredFrameWindowClosesOnceEvenIfClocksChangeBeforeTheTimerRuns() {
+        val window = ProblemWindow(1_000_000, 10_000)
+        for ((wall, elapsed) in listOf(1_300_000L to 12_500L, 999_999L to 12_500L, 1_005_000L to 310_000L)) {
+            val closed = mutableListOf<ProblemWindow>()
+            val limit = ProblemFrames(window) { closed.add(it) }
+            val frames = FrameCounts()
+            frames.refreshRate(90f)
+            fun sample(now: Long, uptime: Long) {
+                if (limit.accepts(now, uptime)) frames.add(12_000_000, 11_000_000, 0)
+            }
+            sample(1_001_000, 11_000)
+            assertTrue(closed.isEmpty())
+            sample(wall, elapsed)
+            sample(1_004_000, 14_000)
+            assertSame(window, closed.single())
+            assertEquals(1, frames.snapshot().drawn)
+        }
+    }
+
     @Test fun stoppedCaptureRetainsPerScreenFrameRatesAfterEventRotationAndFiltersEta() {
         val root = temp.newFolder()
         val capture = ProblemCapture(root, 211, 37)

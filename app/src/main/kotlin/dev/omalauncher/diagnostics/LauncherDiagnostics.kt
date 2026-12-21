@@ -97,6 +97,12 @@ internal object LauncherDiagnostics {
         }
     }
 
+    internal fun expireProblem(window: ProblemWindow) {
+        scope.launch {
+            if (timed.value === window) runCatching { endProblem() }.onFailure { failed = true }
+        }
+    }
+
     fun duringProblem(write: (File) -> Unit) {
         val window = activeWindow() ?: return
         scope.launch {
@@ -167,9 +173,7 @@ internal object LauncherDiagnostics {
             problem?.record(window, event)
         } else if (signal == Signal.On || signal == Signal.Resume) {
             val stale = timed.value
-            if (stale != null && stale.duration == null) scope.launch {
-                if (timed.value === stale) runCatching { endProblem() }.onFailure { failed = true }
-            }
+            if (stale != null && stale.duration == null) expireProblem(stale)
         }
         if ((persistent || window != null) && !pending.getAndSet(true)) dirty.trySend(Unit)
     }

@@ -28,6 +28,18 @@ internal data class ProblemWindow(val started: Long, val elapsed: Long, val dura
     }
 }
 
+internal class ProblemFrames(private val window: ProblemWindow, private val expire: (ProblemWindow) -> Unit) {
+    private var ended = false
+
+    fun accepts(wall: Long, elapsed: Long): Boolean {
+        if (ended) return false
+        if (window.remaining(wall, elapsed) > 0) return true
+        ended = true
+        expire(window)
+        return false
+    }
+}
+
 internal data class ProblemReport(val window: ProblemWindow, val sessions: List<LauncherSession>) {
     fun json(includeEta: Boolean) = JSONObject().put("schema", 1)
         .put("started_at_ms", window.started).putOpt("duration_ms", window.duration)
