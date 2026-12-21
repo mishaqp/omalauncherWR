@@ -83,7 +83,7 @@ class EtaComposeUiTest {
         val sample = etaBarRequestPrompt("", "").substringAfter("font ∈ {mono, sans, serif}").trim()
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                EtaMarkdown(sample, promptBar = settings)
+                EtaMarkdown(sample, renderBar = { block -> EtaBarProposal(block, settings) })
             }
         }
         compose.waitUntil(10_000) {

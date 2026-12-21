@@ -73,9 +73,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import dev.omalauncher.R
-import dev.omalauncher.ui.home.PromptBarSettings
-import dev.omalauncher.ui.home.PromptBarSample
-import dev.omalauncher.ui.home.PromptBarStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -89,7 +86,7 @@ private val etaDefaultMarkdownStyle = TextStyle(fontSize = ETA_MESSAGE_TEXT_SP.s
 @Composable
 internal fun EtaMarkdown(
     text: String, modifier: Modifier = Modifier, bodyStyle: TextStyle = etaDefaultMarkdownStyle,
-    promptBar: PromptBarSettings? = null, evidence: List<EtaAnswerSource>? = null, onHeading: ((LayoutCoordinates) -> Unit)? = null,
+    renderBar: (@Composable (EtaMd.Code) -> Unit)? = null, evidence: List<EtaAnswerSource>? = null, onHeading: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val latest by rememberUpdatedState(text)
     val parsed by produceState("" to emptyList<EtaMd>()) {
@@ -132,7 +129,7 @@ internal fun EtaMarkdown(
     SelectionContainer(modifier) {
         if (parsed.first.isNotEmpty() && text.startsWith(parsed.first)) {
             MdBlocks(parsed.second, bodyStyle, anchors = anchors.takeIf { showOutline },
-                promptBar = promptBar.takeIf { parsed.first == text })
+                renderBar = if (parsed.first == text) renderBar else null)
         } else {
             BasicText(text, style = bodyStyle.copy(color = etaUi.text))
         }
@@ -146,7 +143,7 @@ internal fun EtaMarkdown(
 
 @Composable
 private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifier = Modifier,
-    anchors: MutableMap<Int, LayoutCoordinates>? = null, promptBar: PromptBarSettings? = null) {
+    anchors: MutableMap<Int, LayoutCoordinates>? = null, renderBar: (@Composable (EtaMd.Code) -> Unit)? = null) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(11.dp)) {
         for ((index, block) in blocks.withIndex()) {
             when (block) {
@@ -174,9 +171,9 @@ private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifi
                         drawRect(accent, topLeft = Offset(x, 0f), size = Size(rail, size.height))
                     }.padding(horizontal = 13.dp, vertical = 9.dp))
                 }
-                is EtaMd.Code -> if (block.language == "oml-bar" && promptBar != null) {
-                    DisableSelection { EtaBarProposal(block, promptBar) }
-                } else MdCode(block)
+                is EtaMd.Code -> if (block.language == "oml-bar" && renderBar != null) {
+                    DisableSelection { renderBar(block) }
+                } else EtaMdCode(block)
                 is EtaMd.Table -> MdTable(block)
                 EtaMd.Rule -> Spacer(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp).background(etaUi.outline))
             }
@@ -211,35 +208,7 @@ private fun MdText(body: EtaRich, modifier: Modifier = Modifier, style: TextStyl
 }
 
 @Composable
-private fun EtaBarProposal(block: EtaMd.Code, settings: PromptBarSettings) {
-    val style = remember(block.text) { PromptBarStyle.parse(block.text) }
-    if (style == null) {
-        EtaText(stringResource(R.string.prompt_bar_invalid), color = etaUi.secondary, size = 13)
-        MdCode(block)
-        return
-    }
-    if (!settings.enabled) {
-        EtaText(stringResource(R.string.prompt_bar_hidden), color = etaUi.secondary, size = 13)
-        return
-    }
-    PromptBarSample(style)
-    val applied = settings.custom?.source == style.source
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        EtaPill(stringResource(if (applied) R.string.prompt_bar_applied else R.string.prompt_bar_apply),
-            primary = !applied, enabled = !applied, icon = EtaIcon.Check,
-            modifier = Modifier.weight(1f).testTag("eta_apply_prompt_bar")) {
-            settings.applyStyle(style)
-        }
-    }
-    var details by remember(block.text) { mutableStateOf(false) }
-    EtaPill(stringResource(if (details) R.string.eta_result_less else R.string.eta_result_details),
-        icon = if (details) EtaIcon.Collapse else EtaIcon.Expand) { details = !details }
-    if (details) MdCode(block)
-}
-
-@Composable
-private fun MdCode(block: EtaMd.Code) {
+internal fun EtaMdCode(block: EtaMd.Code) {
     val context = LocalContext.current
     val colors = etaUi
     val shape = RoundedCornerShape(14.dp)

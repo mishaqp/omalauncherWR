@@ -75,7 +75,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
+import dev.omalauncher.ui.home.PromptBarSample
 import dev.omalauncher.ui.home.PromptBarSettings
+import dev.omalauncher.ui.home.PromptBarStyle
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.LeftToRight
 import kotlin.math.roundToInt
@@ -704,9 +706,38 @@ private fun EtaTimelineMessage(
             }
         }
     } else {
-        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), promptBar = promptBar, evidence = evidence, onHeading = onHeading,
+        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence, onHeading = onHeading,
+            renderBar = if (promptBar == null) null else { block -> EtaBarProposal(block, promptBar) },
             bodyStyle = if (compactSize == null) owlAnswerText else owlAnswerText.copy(fontSize = compactSize.sp, lineHeight = (compactSize + 6).sp))
     }
+}
+
+@Composable
+internal fun EtaBarProposal(block: EtaMd.Code, settings: PromptBarSettings) {
+    val style = remember(block.text) { PromptBarStyle.parse(block.text) }
+    if (style == null) {
+        EtaText(stringResource(R.string.prompt_bar_invalid), color = etaUi.secondary, size = 13)
+        EtaMdCode(block)
+        return
+    }
+    if (!settings.enabled) {
+        EtaText(stringResource(R.string.prompt_bar_hidden), color = etaUi.secondary, size = 13)
+        return
+    }
+    PromptBarSample(style)
+    val applied = settings.custom?.source == style.source
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        EtaPill(stringResource(if (applied) R.string.prompt_bar_applied else R.string.prompt_bar_apply),
+            primary = !applied, enabled = !applied, icon = EtaIcon.Check,
+            modifier = Modifier.weight(1f).testTag("eta_apply_prompt_bar")) {
+            settings.applyStyle(style)
+        }
+    }
+    var details by remember(block.text) { mutableStateOf(false) }
+    EtaPill(stringResource(if (details) R.string.eta_result_less else R.string.eta_result_details),
+        icon = if (details) EtaIcon.Collapse else EtaIcon.Expand) { details = !details }
+    if (details) EtaMdCode(block)
 }
 
 @Composable
