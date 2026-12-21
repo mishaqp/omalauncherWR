@@ -186,10 +186,9 @@ internal fun EtaSettingsLink(label: Int, tag: String, detail: String? = null, va
 
 @Composable
 internal fun EtaSettingsToggle(
-    label: String, tag: String, value: Boolean, enabled: Boolean = true,
+    label: String, tag: String, checked: Boolean, enabled: Boolean = true,
     change: (Boolean) -> Unit, detail: String? = null,
 ) {
-    val checked = value && enabled
     val position by animateDpAsState(if (checked) 17.dp else 0.dp, tween(145), label = "Knob")
     Row(Modifier.fillMaxWidth().testTag(tag).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change)
         .heightIn(min = 48.dp).padding(horizontal = 13.dp, vertical = 9.dp),

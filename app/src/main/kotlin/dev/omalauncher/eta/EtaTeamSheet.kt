@@ -3,6 +3,7 @@ package dev.omalauncher.eta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -82,17 +86,18 @@ internal fun EtaTeamSheet(model: EtaChatModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             EtaText(stringResource(R.string.eta_team_detail, lead?.label.orEmpty()), size = 14, color = etaUi.secondary)
             if (quote != null) EtaText("«${quote.excerpt}»", size = 14, color = etaUi.secondary)
-            if (draft.isNotBlank()) EtaText(draft, size = 15, maxLines = 5)
+            if (draft.isNotBlank()) EtaText(draft, size = 15)
             if (texts.isNotEmpty()) {
                 EtaPill(stringResource(R.string.eta_team_share), selected = share, icon = if (share) EtaIcon.Check else EtaIcon.File,
                     modifier = Modifier.fillMaxWidth().testTag("eta_team_share")) { share = !share }
-                for (file in texts) EtaText(file.name, size = 13, maxLines = 2, color = etaUi.secondary)
+                for (file in texts) EtaText(file.name, size = 13, color = etaUi.secondary)
             }
             for (entry in EtaTeamRole.entries) {
                 val target = selected[entry]
                 EtaActionRow(stringResource(entry.label), if (target is EtaWorkshopModel.Console) EtaIcon.Terminal else EtaIcon.Models,
                     detail = target?.label ?: stringResource(R.string.eta_chat_select_model),
                     enabled = selected.isNotEmpty() || entry == EtaTeamRole.Planning,
+                    detailMaxLines = Int.MAX_VALUE,
                     modifier = Modifier.testTag("eta_team_${entry.name}")) { choosing = entry }
             }
             if (current() == null) EtaText(stringResource(R.string.eta_team_start), size = 13, color = etaUi.secondary)
@@ -179,11 +184,15 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
     val latest = model.apiControl?.phase?.label()?.takeIf { progress.done < progress.members.size }
         ?: progress.members.firstOrNull { it.state == EtaTeamState.Running }?.role?.label
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("eta_team_progress")) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) { expanded = !expanded },
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+            if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
+        }.clickable(role = Role.Button) { expanded = !expanded },
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            EtaTeamSummary(progress)
-            if (latest != null) EtaText(stringResource(latest), Modifier.weight(1f), size = 13, maxLines = 1)
-            EtaMark(if (expanded) EtaIcon.Collapse else EtaIcon.Expand, colors.secondary, Modifier.padding(4.dp).size(20.dp))
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EtaTeamSummary(progress)
+                if (latest != null) EtaText(stringResource(latest), size = 13)
+            }
+            EtaMark(if (expanded) EtaIcon.Expand else EtaIcon.Chevron, colors.secondary, Modifier.padding(4.dp).size(16.dp))
         }
         if (expanded) {
             val limit = if (expandedByDefault) Modifier else Modifier.heightIn(max = 208.dp).verticalScroll(rememberScrollState())
@@ -216,7 +225,11 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(member.label + " · " + stringResource(member.state.label), size = 14, strong = true)
             member.durationMs?.let { EtaText(stringResource(R.string.eta_run_elapsed, android.text.format.DateUtils.formatElapsedTime(it / 1000)), size = 13) }
-            member.tokens?.let { EtaText(stringResource(R.string.eta_control_tokens, it, member.usage.reports), size = 13) }
+            member.tokens?.let { tokens ->
+                val usage = if (member.usage.reports == 1) stringResource(R.string.eta_task_tokens, tokens)
+                    else stringResource(R.string.eta_control_tokens, tokens, member.usage.reports)
+                EtaText(usage, size = 13)
+            }
             member.breakdown?.let {
                 val input = stringResource(R.string.eta_count_in, it.input)
                 val output = stringResource(R.string.eta_count_out, it.output)

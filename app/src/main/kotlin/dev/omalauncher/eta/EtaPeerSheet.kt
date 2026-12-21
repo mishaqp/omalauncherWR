@@ -33,10 +33,10 @@ internal fun EtaPeerSheet(model: EtaChatModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EtaText(stringResource(R.string.eta_peers_detail, config?.modelLabel.orEmpty()), size = 14, color = etaUi.secondary)
             if (quote != null) EtaText("«${quote.excerpt}»", size = 14, color = etaUi.secondary)
-            if (draft.isNotBlank()) EtaText(draft, size = 15, maxLines = 5)
+            if (draft.isNotBlank()) EtaText(draft, size = 15)
             if (files.items.isNotEmpty()) {
                 EtaText(stringResource(R.string.eta_surface_files, files.items.size), size = 14, strong = true)
-                files.items.forEach { file -> EtaText(file.name, size = 13, maxLines = 2, color = etaUi.secondary) }
+                files.items.forEach { file -> EtaText(file.name, size = 13, color = etaUi.secondary) }
             }
             val ready = current()
             if (!ready) EtaText(stringResource(R.string.eta_peers_prompt), size = 13, color = etaUi.secondary)

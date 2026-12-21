@@ -40,6 +40,11 @@ internal fun etaTaskRequest(messages: List<EtaMessage>, turn: String?) = message
     it.role == "user" && !it.liveClarification && !it.planRevision && (turn == null || it.artifactTurnId == turn)
 }
 
+internal fun etaTaskAgentLabel(
+    profile: EtaConfig?, console: EtaConsoleAgent?, consoleModel: String?, team: EtaTeamProgress? = null,
+) = team?.leaderLabel ?: console?.let { listOfNotNull(it.label, consoleModel).joinToString(" · ") }
+    ?: profile?.let { listOf(it.provider.label, etaHeaderModelName(it.model)).joinToString(" · ") }
+
 @Composable
 internal fun EtaTaskOverview(model: EtaChatModel, onOpenChat: (() -> Unit)? = null) {
     if (!model.ownsTaskProgress()) return
@@ -110,9 +115,8 @@ private fun EtaTaskRoot(
     val streaming by remember(model) { derivedStateOf { model.streamed.isNotBlank() } }
     val status = if (run?.outcome != null) stringResource(run.outcome.taskLabel())
         else etaRunningStatus(model, plan, waiting, streaming)
-    val agent = model.consoleAgent?.let { console ->
-        listOfNotNull(console.label, model.consoleSettings.model ?: model.consoleDefaultModel).joinToString(" · ")
-    } ?: model.config?.let { listOf(it.provider.label, etaHeaderModelName(it.model)).joinToString(" · ") }
+    val agent = etaTaskAgentLabel(model.config, model.consoleAgent,
+        model.consoleSettings.model ?: model.consoleDefaultModel, model.teamProgress)
     Column(Modifier.fillMaxWidth().clip(EtaShapes.control).background(colors.raised).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,

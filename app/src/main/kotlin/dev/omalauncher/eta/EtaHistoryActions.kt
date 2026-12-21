@@ -70,7 +70,8 @@ internal fun EtaHistoryOptions(
     EtaMobileSheet(stringResource(R.string.eta_chat_history), onClose) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 11.dp, end = 11.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            EtaSettingsToggle(stringResource(R.string.eta_history_preview), "eta_history_preview", preview, !compact, changePreview)
+            EtaSettingsToggle(stringResource(R.string.eta_history_preview), "eta_history_preview",
+                preview && !compact, !compact, changePreview)
             EtaSettingsToggle(stringResource(R.string.eta_history_compact), "eta_history_compact", compact, true, changeCompact)
             if (onWorkshop != null) EtaActionRow(stringResource(R.string.eta_workshop_title), EtaIcon.File,
                 enabled = canNavigate) { onClose(); onWorkshop() }

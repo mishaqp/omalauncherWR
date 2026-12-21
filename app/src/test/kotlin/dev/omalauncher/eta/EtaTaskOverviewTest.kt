@@ -8,6 +8,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaTaskOverviewTest {
+    @Test fun changingModelsKeepsTheOriginalTeamLeaderInTheTaskOverview() {
+        val first = EtaConfig("same-account", "first")
+        val second = first.copy(model = "second")
+        val team = EtaTeamProgress(emptyList(), leaderLabel = etaTaskAgentLabel(first, null, null))
+        assertEquals("OpenRouter · first", etaTaskAgentLabel(second, null, null, team))
+        assertEquals("OpenRouter · second", etaTaskAgentLabel(second, null, null))
+
+        val cli = EtaConsoleAgent.Codex
+        val consoleTeam = EtaTeamProgress(emptyList(), leaderLabel = etaTaskAgentLabel(first, cli, "original"))
+        assertEquals("Codex · original", etaTaskAgentLabel(first, cli, "new", consoleTeam))
+        assertEquals("Codex", etaTaskAgentLabel(first, cli, null))
+    }
+
     @Test fun anUnreportedRunIsDifferentFromAReportedZero() {
         assertFalse(etaTaskUsage(null).available)
         val run = EtaRunTelemetry(began = 1)

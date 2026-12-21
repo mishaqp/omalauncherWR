@@ -51,7 +51,9 @@ internal data class EtaTeamMemberProgress(
     val breakdown get() = usage.breakdown
 }
 
-internal data class EtaTeamProgress(val members: List<EtaTeamMemberProgress>, val owner: String? = null) {
+internal data class EtaTeamProgress(
+    val members: List<EtaTeamMemberProgress>, val owner: String? = null, val leaderLabel: String? = null,
+) {
     val done get() = members.count { it.finished }
     val failures get() = members.count { it.state == EtaTeamState.Failed }
     val tokens get() = members.sumOf { it.tokens ?: 0L }

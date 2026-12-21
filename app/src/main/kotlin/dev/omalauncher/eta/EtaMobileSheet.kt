@@ -55,7 +55,7 @@ internal fun EtaMobileSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = etaUi
-    val dismiss = stringResource(R.string.eta_chat_back)
+    val dismiss = stringResource(R.string.eta_ws_dismiss)
     Dialog(
         onDismissRequest = onBack ?: onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false,
@@ -81,7 +81,7 @@ internal fun EtaMobileSheet(
                     Modifier.fillMaxWidth().padding(start = if (onBack == null) 18.dp else 3.dp, end = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onBack != null) EtaIconButton(EtaIcon.Collapse, dismiss, onClick = onBack)
+                    if (onBack != null) EtaIconButton(EtaIcon.Collapse, stringResource(R.string.eta_chat_back), onClick = onBack)
                     EtaText(title, Modifier.weight(1f).semantics { heading() }, size = 19, strong = true, maxLines = 2)
                     EtaIconButton(EtaIcon.Close, dismiss, onClick = onClose)
                 }
@@ -95,6 +95,7 @@ internal fun EtaMobileSheet(
 internal fun EtaActionRow(
     title: String, icon: EtaIcon, detail: String? = null, enabled: Boolean = true, prominent: Boolean = false,
     modifier: Modifier = Modifier,
+    detailMaxLines: Int = 2,
     onClick: () -> Unit,
 ) {
     val colors = etaUi
@@ -110,7 +111,7 @@ internal fun EtaActionRow(
         EtaMark(icon, if (enabled) ink else ink.copy(alpha = .6f), Modifier.size(19.dp))
         Column(Modifier.weight(1f)) {
             EtaText(title, size = 15, strong = prominent, color = ink)
-            detail?.let { EtaText(it, size = 12, color = colors.secondary, maxLines = 2) }
+            detail?.let { EtaText(it, size = 12, color = colors.secondary, maxLines = detailMaxLines) }
         }
         val rotation = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
         EtaMark(EtaIcon.Chevron, if (enabled) colors.secondary else colors.secondary.copy(alpha = .4f),

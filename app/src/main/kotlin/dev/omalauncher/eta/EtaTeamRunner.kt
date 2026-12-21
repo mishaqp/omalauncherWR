@@ -49,6 +49,7 @@ internal suspend fun etaRunTeam(
     val files = plan.sharedFiles(outgoing)
     val credentials = chat.credentials
     val owner = etaPersonalOwner(chat)
+    val leader = etaTaskAgentLabel(chat.config, chat.consoleAgent, chat.consoleSettings.model ?: chat.consoleDefaultModel)
     val store = EtaChatStore(runtime.context.applicationContext, chat.historyTarget)
     val agent = EtaAgent(EtaWorkshopNoTools, "", codex = chat.workshopCodexProvider())
     suspend fun checkRecipients() {
@@ -57,7 +58,7 @@ internal suspend fun etaRunTeam(
         if (chat.apiControl?.redirected == true) throw CancellationException("Task redirected")
         if (!plan.available(chat.profiles, chat.archAvailable)) throw CancellationException("Team recipient changed")
     }
-    return etaDelegateTeam(plan, ::checkRecipients, report = { report(it.copy(owner = owner)) },
+    return etaDelegateTeam(plan, ::checkRecipients, report = { report(it.copy(owner = owner, leaderLabel = leader)) },
         readerSlot = { EtaTasks.withReaderSlot(it) }, awaitReady = awaitReady) { role, instructions, meter ->
         val profiles = withContext(Dispatchers.IO) { store.profiles() }
         if (!plan.available(profiles.profiles, chat.archAvailable)) throw CancellationException("Team profile removed")
