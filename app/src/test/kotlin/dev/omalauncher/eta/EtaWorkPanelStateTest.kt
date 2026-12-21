@@ -54,6 +54,14 @@ class EtaWorkPanelStateTest {
         assertNull(etaRecoveryBlock(null, true, false, checks = null))
     }
 
+    @Test fun consoleRecoveryWaitsForPermissionReviewAndRejectsReadOnlySessions() {
+        val pending = EtaAccessSelection(EtaAccessGrant(EtaAccessMode.Arch))
+        assertEquals(R.string.eta_access_review, etaRecoveryBlock(codex, true, true, emptyList(), access = pending))
+        assertEquals(R.string.eta_access_blocked, etaRecoveryBlock(qwen, true, true, emptyList(), mode = EtaAccessMode.ReadOnly))
+        assertNull(etaRecoveryBlock(codex, true, true, emptyList(), access = pending.finish(null), mode = EtaAccessMode.Arch))
+        assertNull(etaRecoveryBlock(null, true, false, emptyList(), access = pending, mode = EtaAccessMode.ReadOnly))
+    }
+
     @Test fun manualRecoveryBlocksUnresolvedLocalActionsButAllowsApiAndReadOnlySteps() {
         val search = EtaRecoveryCheck(EtaRecoveryStep("req:1", "webSearch", EtaToolStatus.Running), emptyList())
         val command = EtaRecoveryCheck(EtaRecoveryStep("req:2", "commandExecution", EtaToolStatus.Stopped), emptyList())

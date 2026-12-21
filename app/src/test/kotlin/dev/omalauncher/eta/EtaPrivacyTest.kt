@@ -17,6 +17,24 @@ class EtaPrivacyTest {
     private val ordinary = EtaPrivacyPolicy()
     private val developer = EtaPrivacyPolicy(EtaPrivacyProfile.Developer)
 
+    @Test fun anOlderEditorCannotUndoANewerDenialOrChangeAnotherAccount() {
+        val custom = EtaPrivacyPolicy(EtaPrivacyProfile.Custom)
+        val outer = EtaPrivacySnapshot("owner", custom)
+        val inner = EtaPrivacySnapshot("owner", custom)
+        var stored = custom
+        fun disable(editor: EtaPrivacySnapshot, owner: String, name: String) {
+            if (editor.matches(owner, stored)) stored = editor.policy.copy(disabled = editor.policy.disabled + name)
+        }
+        disable(inner, "owner", ETA_TERMINAL_TEXT)
+        disable(outer, "owner", ETA_WINDOW_IMAGE)
+        assertEquals(setOf(ETA_TERMINAL_TEXT), stored.disabled)
+        val refreshed = EtaPrivacySnapshot("owner", stored)
+        disable(refreshed, "other", ETA_WINDOW_IMAGE)
+        assertEquals(setOf(ETA_TERMINAL_TEXT), stored.disabled)
+        disable(refreshed, "owner", ETA_WINDOW_IMAGE)
+        assertEquals(setOf(ETA_TERMINAL_TEXT, ETA_WINDOW_IMAGE), stored.disabled)
+    }
+
     @Test fun noProfileSilentlyAllowsCommandsPackageInstallsOrUnknownTools() {
         for (profile in EtaPrivacyProfile.entries) {
             val policy = EtaPrivacyPolicy(profile)

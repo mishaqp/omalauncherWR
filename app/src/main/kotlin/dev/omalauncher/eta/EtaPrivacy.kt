@@ -2,7 +2,10 @@ package dev.omalauncher.eta
 
 import android.app.KeyguardManager
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CompletableDeferred
@@ -113,8 +116,16 @@ internal fun EtaChatModel.privacyKey(): String {
     return sha256Hex(account.toByteArray())
 }
 
+internal data class EtaPrivacySnapshot(val owner: String, val policy: EtaPrivacyPolicy) {
+    fun matches(currentOwner: String, current: EtaPrivacyPolicy) = owner == currentOwner && policy == current
+
+    fun isCurrent(context: Context, model: EtaChatModel) = matches(model.privacyKey(), EtaPrivacy.load(context, owner))
+}
+
 internal object EtaPrivacy {
     private val pending = mutableStateMapOf<EtaChatModel, Request>()
+    var revision by mutableLongStateOf(0L)
+        private set
 
     internal class Request(
         val key: String, val tool: String, val project: String, val detail: String,
@@ -137,6 +148,7 @@ internal object EtaPrivacy {
             putString("profile.$key", policy.profile.name)
             putStringSet("disabled.$key", policy.disabled)
         }
+        revision++
         pending.values.filter { it.key == key }.forEach { it.answer.complete(false) }
     }
 

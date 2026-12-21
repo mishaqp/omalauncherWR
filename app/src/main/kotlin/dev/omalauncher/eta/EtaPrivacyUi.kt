@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -88,9 +89,10 @@ private fun Option(
 internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
     val context = LocalContext.current
     val key = model.privacyKey()
-    var policy by remember(key) { mutableStateOf(EtaPrivacy.load(context, key)) }
+    val snapshot = remember(key, EtaPrivacy.revision) { EtaPrivacySnapshot(key, EtaPrivacy.load(context, key)) }
+    val policy = snapshot.policy
     var edit by remember(model, key) { mutableStateOf(false) }
-    var share by remember(model, key) { mutableStateOf(false) }
+    var share by remember(model, snapshot) { mutableStateOf(false) }
     EtaSettingsLink(R.string.eta_privacy_tools, "eta_privacy_tools", stringResource(policy.profile.label)) { edit = true }
     EtaSettingsLink(R.string.eta_privacy_share, "eta_privacy_share", enabled = model.canEditAttachments) { share = true }
     if (model.consoleAgent == null && ANDROID_READ in model.toolNames) EtaAppPermissions(runtime, key)
@@ -98,9 +100,9 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
         runtime.etaDeviceAccess.apiOwners.isNotEmpty()) EtaRootPermissions(runtime, model, policy)
     if (edit) EtaMobileSheet(stringResource(R.string.eta_privacy_tools), { edit = false }, secure = true) {
         fun save(next: EtaPrivacyPolicy) {
+            if (!snapshot.isCurrent(context, model)) return
             if (!next.allowed(ANDROID_ROOT_RUN)) runtime.etaDeviceAccess.setApiRoot(key, false)
             EtaPrivacy.save(context, key, next)
-            policy = next
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(stringResource(R.string.eta_privacy_notice), size = 13, color = etaUi.secondary)
@@ -122,7 +124,7 @@ internal fun EtaPrivacySettings(runtime: Runtime, model: EtaChatModel) {
             }
         }
     }
-    if (share) EtaPrivacyShare(runtime, model, key, policy) { share = false }
+    if (share) EtaPrivacyShare(runtime, model, snapshot) { share = false }
 }
 
 @Composable
@@ -237,16 +239,21 @@ internal fun EtaPrivacyApproval(model: EtaChatModel) {
     }
     val deny = { request.answer.complete(false); Unit }
     EtaMobileSheet(stringResource(R.string.eta_privacy_approve), deny, secure = true) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            EtaText(stringResource(label(request.tool)), strong = true)
-            EtaText(request.tool, size = 13, color = etaUi.secondary)
-            if (request.tool.startsWith("arch_") && request.tool != "arch_install_package") {
-                EtaText(request.project, size = 13, color = etaUi.secondary, maxLines = 3)
-            }
-            EtaText(request.detail, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), size = 13)
-            Option(stringResource(R.string.eta_console_deny), "deny", onClick = deny)
-            Option(stringResource(R.string.eta_console_allow_once), "allow", selected = true) {
-                request.answer.complete(true)
+        key(request) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EtaText(stringResource(label(request.tool)), strong = true)
+                    EtaText(request.tool, size = 13, color = etaUi.secondary)
+                    if (request.tool.startsWith("arch_") && request.tool != "arch_install_package") {
+                        EtaText(request.project, size = 13, color = etaUi.secondary)
+                    }
+                    EtaText(request.detail, size = 13)
+                }
+                Option(stringResource(R.string.eta_console_deny), "deny", onClick = deny)
+                Option(stringResource(R.string.eta_console_allow_once), "allow", selected = true) {
+                    request.answer.complete(true)
+                }
             }
         }
     }
@@ -271,9 +278,10 @@ internal fun Modifier.etaPrivacyAnchor(runtime: Runtime, item: HomeItem, state: 
 }
 
 @Composable
-private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, policy: EtaPrivacyPolicy, close: () -> Unit) {
+private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, snapshot: EtaPrivacySnapshot, close: () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current ?: return
+    val policy = snapshot.policy
     val scope = rememberCoroutineScope()
     var preview by remember { mutableStateOf<EtaAttachment?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -283,13 +291,13 @@ private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, 
     EtaMobileSheet(stringResource(R.string.eta_privacy_share), close, secure = true) {
         val dialog = LocalView.current
         fun collect(read: suspend () -> EtaAttachment?) {
-            if (busy) return
+            if (busy || !snapshot.isCurrent(context, model)) return
             busy = true
             failed = false
             scope.launch {
                 try {
                     val item = read()
-                    if (model.privacyKey() == key && EtaPrivacy.load(context, key) == policy) preview = item
+                    if (snapshot.isCurrent(context, model)) preview = item
                     failed = preview == null
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -340,8 +348,7 @@ private fun EtaPrivacyShare(runtime: Runtime, model: EtaChatModel, key: String, 
                     }
                 }
                 Option(stringResource(R.string.eta_privacy_attach), "attach", selected = true, enabled = ready) {
-                    if (model.privacyKey() == key && EtaPrivacy.load(context, key) == policy &&
-                        model.attachArtifact(attachment)) close() else failed = true
+                    if (snapshot.isCurrent(context, model) && model.attachArtifact(attachment)) close() else failed = true
                 }
                 Option(stringResource(R.string.eta_chat_back), "back") { preview = null; failed = false }
             }

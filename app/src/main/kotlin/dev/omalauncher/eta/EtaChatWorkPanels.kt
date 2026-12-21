@@ -44,6 +44,7 @@ internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, pro
 internal fun etaRecoveryBlock(
     console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean,
     checks: List<EtaRecoveryCheck>?, lastStep: EtaSavedStep? = null,
+    access: EtaAccessSelection = EtaAccessSelection(), mode: EtaAccessMode = EtaAccessMode.Default,
 ): Int? = when {
     console != null && !archAvailable -> R.string.eta_console_linux_stopped
     !configured -> R.string.eta_chat_profile_missing
@@ -51,6 +52,8 @@ internal fun etaRecoveryBlock(
     checks == null -> R.string.eta_recovery_read_failed
     checks.isEmpty() && lastStep?.completed == false -> R.string.eta_recovery_uncertain
     checks.any { it.step.blocksLocalReplay() } -> R.string.eta_recovery_uncertain
+    !access.allowsSending -> R.string.eta_access_review
+    mode == EtaAccessMode.ReadOnly -> R.string.eta_access_blocked
     else -> null
 }
 
@@ -189,7 +192,8 @@ internal fun EtaChatWorkPanels(
             }
             val checks = inspection?.getOrNull()
             val blocked = if (inspection == null) null else
-                etaRecoveryBlock(model.consoleAgent, model.configured, model.archAvailable, checks, model.lastStep)
+                etaRecoveryBlock(model.consoleAgent, model.configured, model.archAvailable, checks, model.lastStep,
+                    model.accessSelection, model.accessMode)
             val problem = blocked ?: R.string.eta_recovery_read_failed.takeIf { inspection?.isFailure == true }
             EtaRecoverySheet(checks.orEmpty(), loading = inspection == null, onClose = close, onContinue = {
                 close()
