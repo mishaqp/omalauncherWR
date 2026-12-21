@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_queue_add">Adaugă la coadă</string>
+    <string name="eta_queue_pending">Mesaj în coadă</string>
+    <string name="eta_queue_edit">Editează în câmpul de mesaj</string>
+    <string name="eta_queue_remove">Elimină din coadă</string>
+    <string name="eta_queue_sending">Se trimite mesajul din coadă…</string>
+    <string name="eta_queue_review">Verifică mesajul din coadă</string>
+    <string name="eta_queue_review_help">Livrarea nu a putut fi confirmată. Verifică conversația înainte de a retrimite acest mesaj.</string>
+    <string name="eta_queue_waiting_network">Se așteaptă conexiunea la rețea</string>
+    <string name="eta_queue_reconnect_help">Owl va trimite mesajul când se restabilește conexiunea la rețea și această conversație Codex e deschisă.</string>
+    <string name="eta_queue_offline_full">Ai deja un mesaj în coadă. Acesta rămâne în câmpul de mesaj.</string>
+    <string name="eta_codex_wait_to_continue">Reconectează-te la rețea pentru a continua.</string>
+</resources>

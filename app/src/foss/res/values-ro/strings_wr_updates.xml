@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">Actualizări WR</string>
+    <string name="wr_update_auto">Verificări automate</string>
+    <string name="wr_update_stable">Doar versiuni stabile</string>
+    <string name="wr_update_preview">Include versiunile preliminare</string>
+    <string name="wr_update_check">Verifică acum</string>
+    <string name="wr_update_current">Nu există o versiune mai nouă pe acest canal</string>
+    <string name="wr_update_notes">Note despre versiune</string>
+    <string name="wr_update_download">Descarcă APK-ul</string>
+    <string name="wr_update_verify">Se verifică APK-ul…</string>
+    <string name="wr_update_install">Instalează actualizarea</string>
+    <string name="wr_update_permission">Permite instalările din această sursă în Android, apoi atinge din nou „Instalează”.</string>
+    <string name="wr_update_network">GitHub nu e disponibil. Încearcă din nou mai târziu.</string>
+    <string name="wr_update_transfer">Descărcarea nu a reușit. Verifică conexiunea și spațiul liber.</string>
+    <string name="wr_update_unsafe">APK nevalid sau incompatibil. Instalare blocată.</string>
+    <string name="wr_update_installer">Nu s-a putut deschide programul de instalare al sistemului.</string>
+    <string name="wr_update_busy">Așteaptă să se termine celelalte actualizări.</string>
+</resources>

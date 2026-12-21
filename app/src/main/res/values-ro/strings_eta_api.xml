@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Server personalizat (compatibil cu OpenAI)</string>
+    <string name="eta_api_base_url">Adresa URL de bază a API-ului</string>
+    <string name="eta_api_base_hint">Folosește o adresă HTTPS de încredere, de exemplu https://example.com/v1. Pentru un server de pe acest telefon, încearcă http://127.0.0.1:8080/v1. Cheia e opțională.</string>
+    <string name="eta_api_bad_url">Verifică adresa URL. Folosește HTTPS sau, pe acest telefon, HTTP. Omite cheile și parametrii de interogare.</string>
+    <string name="eta_api_load_models">Încarcă modelele</string>
+    <string name="eta_api_loading_models">Se încarcă modelele…</string>
+    <string name="eta_api_no_models">Serverul nu a returnat niciun model. Poți introduce manual ID-ul unui model.</string>
+    <string name="eta_api_models_failed">Lista nu a putut fi încărcată. Verifică adresa URL și conexiunea sau introdu manual ID-ul unui model.</string>
+    <string name="eta_api_models_auth">Verifică cheia API și accesul la lista de modele.</string>
+    <string name="eta_api_models_limit">Serverul limitează numărul de cereri. Încearcă din nou mai târziu sau introdu manual ID-ul unui model.</string>
+    <string name="eta_api_saved_hosts">Servere salvate</string>
+    <string name="eta_api_forget_host">Uită acest server</string>
+    <string name="eta_api_no_progress">Sarcina a fost suspendată după mai mulți pași fără rezultate noi. Verifică ultimul pas înainte de a continua.</string>
+</resources>

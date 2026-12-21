@@ -1,0 +1,7 @@
+<resources>
+    <string name="eta_opt_task">Gestionarea sarcinilor</string>
+    <string name="eta_opt_files">Fișiere și rezultate salvate</string>
+    <string name="eta_opt_tools">Instrumente</string>
+    <string name="eta_opt_context">Context și memorie</string>
+    <string name="eta_opt_diagnostics">Diagnosticare</string>
+</resources>

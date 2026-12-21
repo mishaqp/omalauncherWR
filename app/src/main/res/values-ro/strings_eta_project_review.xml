@@ -1,0 +1,12 @@
+<resources>
+    <string name="eta_review_project">Proiectul conversației</string>
+    <string name="eta_review_check">Verifică rezultatele</string>
+    <string name="eta_review_scope">Modificări salvate în această conversație pentru OWL și pentru fișierele text mici din Arch scrise prin arch_write_file.</string>
+    <string name="eta_review_no_files">Nu s-a înregistrat niciun fișier.</string>
+    <string name="eta_review_written">Scris</string>
+    <string name="eta_review_compiled">Compilat</string>
+    <string name="eta_review_invalid">Compilarea a eșuat</string>
+    <string name="eta_review_no_page">Pe nicio pagină</string>
+    <string name="eta_review_preview_blocked">Nu există o previzualizare sigură pentru această versiune.</string>
+    <string name="eta_review_preview_note">Previzualizare interactivă cu date de exemplu. Modificările nu se salvează.</string>
+</resources>

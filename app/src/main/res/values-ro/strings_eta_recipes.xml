@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Diagnostichează o închidere neașteptată</string>
+    <string name="eta_recipe_prompt">Analizează problema cu %1$s din ultimele %2$s min. Evenimentele provin din WR. Aplicația selectată nu este sursa lor. Separă faptele confirmate de presupuneri. Nu modifica nimic.</string>
+    <string name="eta_recipe_parameters">Parametri</string>
+    <string name="eta_recipe_hint">Inserează un câmp sau scrie {{topic}}. Poți folosi cel mult șase câmpuri diferite.</string>
+    <string name="eta_recipe_app">Numele aplicației sau al pachetului</string>
+    <string name="eta_recipe_events">Evenimente WR</string>
+    <string name="eta_recipe_privacy">Doar sesiunea WR curentă. Evenimentele nu sunt asociate unor aplicații anume. Alege ce vrei să incluzi.</string>
+    <string name="eta_recipe_empty">Niciun eveniment inclus</string>
+    <string name="eta_recipe_draft">Verifică schița înainte de a o trimite chiar tu.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Scrie sau lipește cod OWL</string>
+    <string name="eta_workshop_editor_save">Salvează schița</string>
+    <string name="eta_workshop_editor_note">Se va modifica doar schița din atelier.</string>
+    <string name="eta_workshop_editor_version">Versiunea %1$d</string>
+    <string name="eta_workshop_editor_history">Versiunile anterioare vor apărea după ce salvezi o modificare.</string>
+    <string name="eta_workshop_editor_unchanged">Nicio modificare</string>
+    <string name="eta_workshop_editor_limit">Cel mult %1$d KiB de cod</string>
+</resources>

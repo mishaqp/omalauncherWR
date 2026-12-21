@@ -1,0 +1,30 @@
+<resources>
+    <string name="eta_control_pause">Pauză</string>
+    <string name="eta_control_take">Preiau controlul</string>
+    <string name="eta_control_resume">Reia</string>
+    <string name="eta_control_finishing">Se încheie acțiunea curentă</string>
+    <string name="eta_control_paused">În pauză</string>
+    <string name="eta_control_manual">Tu deții controlul</string>
+    <string name="eta_control_pending">Actualizarea ta va fi trimisă când reiei sarcina.</string>
+    <string name="eta_control_edit">Editează planul</string>
+    <string name="eta_control_revise">Urmează doar acești pași rămași, în ordine. Nu repeta ce ai făcut deja.</string>
+    <string name="eta_control_edit_help">Editează, reordonează sau elimină pașii rămași. Pasul curent rămâne pe loc.</string>
+    <string name="eta_control_no_steps">Nu mai sunt pași de urmat. Rezumă rezultatul fără să începi alte acțiuni.</string>
+    <string name="eta_control_stale">Planul s-a schimbat. Redeschide-l înainte de a-l edita.</string>
+    <string name="eta_control_up">Mută în sus</string>
+    <string name="eta_control_down">Mută în jos</string>
+    <string name="eta_control_plan">Planul sarcinii</string>
+    <string name="eta_control_tokens">Tokenuri raportate · %1$d · Răspunsuri cu date de consum · %2$d</string>
+    <string name="eta_control_unsent">Actualizarea nu a fost trimisă. Verifică conversația înainte de a reîncerca.</string>
+    <string name="eta_control_execution">Executarea sarcinilor</string>
+    <string name="eta_control_unlimited_hint">Reîncearcă automat în caz de erori temporare și continuă răspunsurile API lungi. Cererile suplimentare pot costa mai mult. Permisiunile rămân aceleași.</string>
+    <string name="eta_control_manager">Manager de sarcini</string>
+    <string name="eta_control_adaptive">Adaptiv</string>
+    <string name="eta_control_personal">Conversații și memorie</string>
+    <string name="eta_control_entries">Comenzi rapide în launcher</string>
+    <string name="eta_control_help">Cu ce te pot ajuta?</string>
+    <string name="eta_control_browser">Deschide browserul</string>
+    <string name="eta_control_no_browser">Niciun browser disponibil</string>
+    <string name="eta_control_models">Modele</string>
+    <string name="eta_control_revised">Plan actualizat</string>
+</resources>

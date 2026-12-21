@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Ultimele verificări pentru fiecare fișier</string>
+    <string name="eta_recovery_present">Fișierul există · conținut neverificat</string>
+    <string name="eta_recovery_copy_path">Copiază calea</string>
+    <string name="eta_recovery_recheck">Verifică din nou fișierele</string>
+    <string name="eta_access_session_changed">Contul sau permisiunile s-au schimbat în timpul așteptării. Verifică conversația înainte de a trimite din nou.</string>
+    <string name="eta_files_verified">Fișiere verificate · %1$d</string>
+    <string name="eta_files_changed">Fișiere de revizuit · %1$d</string>
+    <string name="eta_files_unverified">Fișiere neverificate · %1$d</string>
+    <string name="eta_retry_after_restart">Reia după repornire</string>
+    <string name="eta_retry_after_restart_hint">Când redeschizi conversația, retrimite o cerere text respinsă înainte să înceapă lucrul. Fără acces root sau atașamente. Furnizorul poate taxa cererea.</string>
+    <string name="eta_retry_in">Reîncercare în %1$d s</string>
+</resources>

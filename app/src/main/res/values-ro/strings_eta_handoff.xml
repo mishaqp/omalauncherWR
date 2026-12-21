@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Conversația inițială</string>
+    <string name="eta_handoff_return">Adu răspunsul înapoi</string>
+    <string name="eta_handoff_review_return">Verifică textul. Se va deschide ca schiță netrimisă în conversația inițială.</string>
+    <string name="eta_handoff_busy">Conversația inițială trebuie să fie disponibilă, fără sarcini active, schițe sau atașamente.</string>
+</resources>

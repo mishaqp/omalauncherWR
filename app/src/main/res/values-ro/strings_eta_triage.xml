@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">De ce nu funcționează?</string>
+    <string name="eta_triage_start_arch">Pornește Arch</string>
+    <string name="eta_triage_account">Verifică-ți contul și accesul la model.</string>
+    <string name="eta_triage_record">Înregistrează o problemă · 5 min</string>
+    <string name="eta_triage_note">Înregistrează activitatea OML și Eta timp de cel mult 5 minute. Înlocuiește ultima captură. Jurnalele obișnuite își păstrează setările.</string>
+    <string name="eta_triage_attach">Include înregistrarea problemei</string>
+</resources>

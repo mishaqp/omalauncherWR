@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_source_title">Surse</string>
+    <string name="eta_source_links">Linkuri din răspuns</string>
+    <string name="eta_source_files">Fișiere citite</string>
+    <string name="eta_source_branch">Continuă de aici</string>
+    <string name="eta_source_branch_detail">În noua conversație se copiază doar textul vizibil până la acest răspuns inclusiv. Atașamentele, permisiunile și operațiunile rămân în conversația inițială. Nu se trimite nimic.</string>
+    <string name="eta_source_select">Selectează mesaje</string>
+    <string name="eta_source_note">Editează notița înainte de salvare</string>
+</resources>

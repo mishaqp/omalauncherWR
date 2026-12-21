@@ -1,0 +1,21 @@
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Buton Eta în bara launcherului</string>
+    <string name="eta_surface_hold">Eta în meniul deschis prin apăsare lungă pe ecranul de pornire</string>
+    <string name="eta_surface_search">Întreabă Eta din căutarea de aplicații</string>
+    <string name="eta_surface_button">Buton flotant</string>
+    <string name="eta_surface_edge">Glisează spre interior de la mânerul din dreapta</string>
+    <string name="eta_surface_quick">Linie de comandă deasupra barei launcherului</string>
+    <string name="eta_surface_mono">Panouri monocrome</string>
+    <string name="eta_surface_detail">Căutarea rămâne locală. „Întreabă Eta” copiază căutarea într-o schiță. Verific-o înainte de trimitere.</string>
+    <string name="eta_surface_ask">Întreabă Eta</string>
+    <string name="eta_surface_app">Aplicația selectată · %1$s</string>
+    <string name="eta_surface_tasks">Sarcini</string>
+    <string name="eta_surface_tools">Spațiu de lucru</string>
+    <string name="eta_surface_expand">Conversația completă</string>
+    <string name="eta_surface_entry">Mesaj…</string>
+    <string name="eta_surface_command">Întreabă Eta sau rulează o comandă</string>
+    <string name="eta_surface_files">Fișiere · %1$d</string>
+    <string name="eta_surface_review">Verifică în conversația completă</string>
+    <string name="eta_surface_context">Verifică schița și atașamentele în conversația completă înainte de trimitere.</string>
+</resources>

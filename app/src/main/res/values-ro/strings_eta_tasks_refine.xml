@@ -1,0 +1,5 @@
+<resources>
+    <string name="eta_tasks_active">Active</string>
+    <string name="eta_tasks_history">Istoric</string>
+    <string name="eta_tasks_idle">Nicio sarcină activă</string>
+</resources>

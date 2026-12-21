@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Arhive</string>
+    <string name="eta_archive_open">Alege un fișier ZIP, TAR sau TAR.GZ</string>
+    <string name="eta_archive_attach">Atașează această parte</string>
+    <string name="eta_archive_done">Nu mai sunt elemente</string>
+    <string name="eta_archive_changed">Arhiva s-a schimbat. Alege-o din nou ca să reiei de la început.</string>
+    <string name="eta_archive_skipped">Omis · element neacceptat</string>
+    <string name="eta_archive_entry_large">Omis · textul depășește limita de dimensiune</string>
+    <string name="eta_archive_attach_failed">Această parte nu a putut fi salvată în schiță.</string>
+</resources>

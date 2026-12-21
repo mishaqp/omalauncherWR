@@ -1,0 +1,9 @@
+<resources>
+    <string name="eta_recall">Preia din conversații</string>
+    <string name="eta_recall_info">Alege un fragment din altă conversație a acestui cont. În schiță va fi inclus doar citatul selectat.</string>
+    <string name="eta_count_in">Intrare · %1$d</string>
+    <string name="eta_count_out">Ieșire · %1$d</string>
+    <string name="eta_count_cache">Din cache · %1$d</string>
+    <string name="eta_recall_empty">Niciun mesaj găsit</string>
+    <string name="eta_recall_share">Trimite doar citatul selectat către %1$s</string>
+</resources>

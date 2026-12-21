@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Previzualizare</string>
+    <string name="eta_studio_code">Cod</string>
+    <string name="eta_studio_versions">Versiuni</string>
+    <string name="eta_studio_blank">Începe de la zero</string>
+    <string name="eta_studio_example">Deschide un exemplu offline</string>
+    <string name="eta_studio_remix">Creează o copie</string>
+    <string name="eta_studio_old">Se afișează ultima schiță funcțională</string>
+    <string name="eta_studio_place">Adaugă pe pagină</string>
+    <string name="eta_studio_placed">Adăugat pe ecranul de pornire</string>
+    <string name="eta_studio_warning">Modificările de aici sunt temporare. Pe acest dispozitiv rămâne o miniatură.</string>
+    <string name="eta_studio_tile">Actualizează widgetul</string>
+    <string name="eta_studio_grid">Deschide o dată ecranul de pornire OML ca să se încarce grila.</string>
+    <string name="eta_studio_copy_note">Copiază codul sursă și imaginile fără conversație sau valorile salvate.</string>
+    <string name="eta_studio_conflict">Folosește butonul de copiere ca să păstrezi versiunea instalată.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Modificări după sarcină</string>
+    <string name="eta_changes_hint">Alege modificările pe care vrei să le anulezi. Celelalte fișiere rămân neschimbate.</string>
+    <string name="eta_changes_locked">Doar pentru vizualizare · versiune veche</string>
+    <string name="eta_changes_confirm">Anulează modificările (%1$d)</string>
+    <string name="eta_changes_confirm_note">Fișierele noi vor fi șterse. Celelalte fișiere selectate vor fi readuse la starea de dinaintea sarcinii.</string>
+    <string name="eta_changes_partial">Unele modificări nu au putut fi anulate. Verifică manual fișierele.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_history_today">Azi</string>
+    <string name="eta_history_yesterday">Ieri</string>
+    <string name="eta_history_week">Ultimele 7 zile</string>
+    <string name="eta_history_earlier">Mai demult</string>
+    <string name="eta_history_drafts">Schițe</string>
+    <string name="eta_history_preview">Arată previzualizările mesajelor</string>
+    <string name="eta_history_compact">Istoric compact</string>
+    <string name="eta_history_pin">Fixează</string>
+    <string name="eta_history_unpin">Anulează fixarea</string>
+    <string name="eta_history_rename">Redenumește conversația</string>
+    <string name="eta_history_delete">Șterge conversația</string>
+</resources>

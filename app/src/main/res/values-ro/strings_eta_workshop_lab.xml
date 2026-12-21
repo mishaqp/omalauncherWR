@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Dimensiunea previzualizării</string>
+    <string name="eta_workshop_lab_live">Date în timp real</string>
+    <string name="eta_workshop_lab_test">Date de test</string>
+    <string name="eta_workshop_lab_hint">Încearcă valori de exemplu în această previzualizare. Versiunea instalată folosește date în timp real.</string>
+    <string name="eta_workshop_lab_level">Nivelul bateriei</string>
+    <string name="eta_workshop_lab_temperature">Temperatură</string>
+    <string name="eta_workshop_lab_charging">Se încarcă</string>
+    <string name="eta_workshop_lab_time">Ora</string>
+    <string name="eta_workshop_lab_tilt">Înclinare</string>
+    <string name="eta_workshop_lab_playing">În redare</string>
+    <string name="eta_workshop_lab_position">Progresul redării piesei</string>
+    <string name="eta_workshop_lab_android">Versiunea Android</string>
+</resources>

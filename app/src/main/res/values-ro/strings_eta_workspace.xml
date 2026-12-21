@@ -1,0 +1,34 @@
+<resources>
+    <string name="eta_ws_title">Spațiu de lucru</string>
+    <string name="eta_ws_tasks">Sarcini</string>
+    <string name="eta_ws_personal">Memorie și comenzi</string>
+    <string name="eta_ws_privacy">Acces și confidențialitate</string>
+    <string name="eta_ws_local">Pe acest dispozitiv</string>
+    <string name="eta_ws_hint">Comandă sau acțiuni JSON</string>
+    <string name="eta_ws_run">Rulează local</string>
+    <string name="eta_ws_development">Desktop pentru dezvoltare</string>
+    <string name="eta_ws_dev_detail">Pagină OML nouă cu un terminal Linux, un browser HTTPS care încarcă pagina la atingere și un monitor de memorie.</string>
+    <string name="eta_ws_battery">Widget pentru baterie</string>
+    <string name="eta_ws_app">Aplicație OWL cu contor</string>
+    <string name="eta_ws_page">Pagina %1$d</string>
+    <string name="eta_ws_invalid">Nu se pot pregăti modificările. Verifică comanda, permisiunile și spațiul disponibil.</string>
+    <string name="eta_ws_denied">Deblochează dispozitivul și verifică accesul la spațiul de lucru.</string>
+    <string name="eta_ws_checking">Se verifică aranjarea elementelor…</string>
+    <string name="eta_ws_canceled">Acțiune anulată. Nu s-a modificat nimic.</string>
+    <string name="eta_ws_applying">Se aplică modificările…</string>
+    <string name="eta_ws_applied">Modificări aplicate</string>
+    <string name="eta_ws_stale">Nu s-au putut confirma modificările. Verifică aranjarea actuală a elementelor înainte de a reîncerca.</string>
+    <string name="eta_ws_reverted">Aranjarea elementelor a fost restaurată</string>
+    <string name="eta_ws_review">Verifică modificările</string>
+    <string name="eta_ws_source">Cod sursă OWL</string>
+    <string name="eta_ws_isolated">Previzualizare izolată cu date de exemplu. Verifică codul înainte de instalare.</string>
+    <string name="eta_ws_before">Acum</string>
+    <string name="eta_ws_after">Propunere</string>
+    <string name="eta_ws_cancel">Anulează</string>
+    <string name="eta_ws_apply">Aplică</string>
+    <string name="eta_ws_undo">Restaurează aranjarea</string>
+    <string name="eta_ws_open">Deschide</string>
+    <string name="eta_ws_dismiss">Închide</string>
+    <string name="eta_ws_summary">Pictograme %1$d · Dosare %2$d · Widgeturi %3$d</string>
+    <string name="eta_ws_save">Salvează drept comandă</string>
+</resources>

@@ -147,4 +147,11 @@
     <string name="backup_part_linux_apps_about">o listă cu cele instalate de tine. setări › pachete le poate instala din nou după un import.</string>
     <string name="backup_part_none">nimic</string>
     <string name="settings_packages_missing">lipsesc: %1$d. atinge pentru a le instala</string>
+    <string name="backup_eta_about">conversații, memorie, notițe de proiect, comenzi și modele. e nevoie de parolă. nu include atașamente, sesiuni sau permisiuni.</string>
+    <string name="backup_eta_keys">chei API Eta</string>
+    <string name="backup_eta_keys_about">include cheile criptate. fără ele, va trebui să conectezi din nou același cont după import.</string>
+    <string name="backup_eta_password">păstrează parola. sunt criptate doar datele Eta și cheile selectate ale widgeturilor. o parolă pierdută nu poate fi recuperată.</string>
+    <string name="backup_eta_import">introdu parola copiei de rezervă. dacă un element există deja în Eta, se păstrează versiunea locală.</string>
+    <string name="backup_eta_busy">încheie sau oprește sarcinile Eta active înainte de import.</string>
+    <string name="backup_eta_workshop_about">criptează schițele proiectelor, versiunile, conversațiile și imaginile, inclusiv capturile de ecran. proiectele se restaurează ca schițe nepublicate. copia de rezervă a ecranului de pornire și a widgeturilor include copii necriptate ale versiunilor publicate.</string>
 </resources>

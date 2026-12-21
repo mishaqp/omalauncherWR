@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_start_quick">Acțiuni rapide</string>
+    <string name="eta_start_desktop">Creează un desktop</string>
+    <string name="eta_start_project">Explorează proiectul</string>
+    <string name="eta_start_project_prompt">Analizează structura proiectului curent și explică-mi de unde să încep. Nu modifica niciun fișier.</string>
+    <string name="eta_start_widget">Creează un widget OWL</string>
+    <string name="eta_start_terminal">Deschide terminalul</string>
+    <string name="eta_start_show">Arată</string>
+    <string name="eta_start_hide">Ascunde</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Doi asistenți</string>
+    <string name="eta_peers_detail">Două cereri suplimentare către %1$s vor folosi mesajul curent și atașamentele lui. Aceste cereri consumă tokenuri. Un asistent analizează problema, iar celălalt verifică soluția. Doar agentul principal poate folosi instrumente.</string>
+    <string name="eta_peers_prompt">Începe cu o cerere API nouă. Introdu sarcina, încheie ce ai în lucru și dezactivează refolosirea imaginilor anterioare.</string>
+    <string name="eta_peers_failed">Eșecuri · %1$d</string>
+</resources>

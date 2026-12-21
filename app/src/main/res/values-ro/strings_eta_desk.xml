@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_desk_value">Conținut</string>
+    <string name="eta_desk_width">Lățime</string>
+    <string name="eta_desk_kind">Tip</string>
+    <string name="eta_desk_new">Pagină nouă</string>
+    <string name="eta_desk_web">Pagină web</string>
+    <string name="eta_desk_name">Nume</string>
+    <string name="eta_desk_height">înălțime</string>
+    <string name="eta_desk_shortcut">Comandă rapidă</string>
+    <string name="eta_desk_profile">Profil</string>
+</resources>

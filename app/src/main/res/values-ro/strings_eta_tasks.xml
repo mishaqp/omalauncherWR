@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">În coadă</string>
+    <string name="eta_tasks_limit">Sarcini în paralel</string>
+    <string name="eta_tasks_unlimited">Nelimitat</string>
+    <string name="eta_tasks_adaptive">Eta ajustează numărul de sarcini simultane în funcție de memoria disponibilă. Sesiunile de consolă cu acces la scriere rulează pe rând.</string>
+    <string name="eta_tasks_empty">Încă nu există sarcini pentru acest cont.</string>
+    <string name="eta_tasks_redraft">Schiță nouă</string>
+</resources>

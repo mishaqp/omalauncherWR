@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Se așteaptă reluarea</string>
+    <string name="eta_network_requested">S-a cerut reluarea automată</string>
+    <string name="eta_network_completed">Finalizare după reluarea automată</string>
+    <string name="eta_network_stopped">Reluare automată oprită</string>
+    <string name="eta_network_changed">Rețeaua s-a schimbat</string>
+</resources>

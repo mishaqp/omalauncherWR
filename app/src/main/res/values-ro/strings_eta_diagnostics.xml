@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Diagnosticarea sarcinilor</string>
+    <string name="eta_diagnostics_logs">Jurnalizare continuă a rulărilor</string>
+    <string name="eta_diagnostics_logs_detail">Păstrează ultimele %1$d de rulări pe acest dispozitiv. Când dezactivezi jurnalizarea, nu se mai adaugă înregistrări noi, iar cele existente se păstrează.</string>
+    <string name="eta_diagnostics_include_logs">Include jurnalele salvate (%1$d)</string>
+    <string name="eta_diagnostics_privacy">Arhiva ZIP include versiuni, stări, coduri de eroare, durate, categorii de instrumente și un pseudonim pentru sesiune. Nu include mesaje, comenzi sau căi de fișiere.</string>
+    <string name="eta_diagnostics_preview">Previzualizează conținutul arhivei ZIP</string>
+    <string name="eta_diagnostics_empty">Încă nu există date de diagnosticare pentru rulări.</string>
+    <string name="eta_diagnostics_share">Trimite arhiva ZIP</string>
+    <string name="eta_diagnostics_read_failed">Datele de diagnosticare nu au putut fi citite.</string>
+    <string name="eta_diagnostics_write_failed">Jurnalul de diagnosticare nu a putut fi actualizat.</string>
+    <string name="eta_diagnostics_share_failed">Arhiva ZIP cu date de diagnosticare nu a putut fi trimisă.</string>
+    <string name="oml_debug_title">Diagnosticare OML</string>
+    <string name="oml_debug_files">Evenimente din launcher și starea sistemului</string>
+    <string name="oml_debug_persist">Păstrează jurnalele OML între reporniri</string>
+    <string name="oml_debug_policy">Cel mult 512 evenimente pe sesiune. Înregistrarea adaugă timpii de afișare a cadrelor. Dezactivarea ei șterge jurnalele OML salvate. Nu se înregistrează conținutul ecranului, datele introduse sau numele aplicațiilor.</string>
+    <string name="oml_debug_past">Include sesiunile anterioare și motivele închiderii raportate de Android</string>
+    <string name="oml_debug_clear">Șterge jurnalele OML</string>
+    <string name="oml_debug_task">Include datele de diagnosticare Eta</string>
+</resources>

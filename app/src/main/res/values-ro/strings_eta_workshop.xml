@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">Atelier OWL</string>
+    <string name="eta_workshop_program">Program</string>
+    <string name="eta_workshop_game">Joc</string>
+    <string name="eta_workshop_new">Proiect nou</string>
+    <string name="eta_workshop_prompt">Descrie ce vrei să creezi sau să schimbi…</string>
+    <string name="eta_workshop_generate">Creează schița</string>
+    <string name="eta_workshop_preview">Încearcă previzualizarea</string>
+    <string name="eta_workshop_publish">Adaugă în meniul de aplicații</string>
+    <string name="eta_workshop_update">Actualizează în meniul de aplicații</string>
+    <string name="eta_workshop_added">Salvat în meniul de aplicații</string>
+    <string name="eta_workshop_checked">OWL %1$d · verificarea compilatorului a reușit</string>
+    <string name="eta_workshop_repair">Se corectează codul după verificarea compilatorului…</string>
+    <string name="eta_workshop_preview_note">Încearcă aici comenzile. Datele din previzualizare nu se salvează.</string>
+    <string name="eta_workshop_projects">Proiecte</string>
+    <string name="eta_workshop_attach_screenshot">Captură de ecran în conversație</string>
+    <string name="eta_workshop_attach_asset">Imagine pentru proiect</string>
+    <string name="eta_workshop_restore">Restaurează schița anterioară</string>
+    <string name="eta_workshop_restore_note">Aplicația din meniu rămâne neschimbată până când confirmi actualizarea în previzualizare.</string>
+    <string name="eta_workshop_restored">Schița anterioară a fost restaurată</string>
+    <string name="eta_workshop_edit_preview">Editează din previzualizare</string>
+    <string name="eta_workshop_edit_hint">Marchează zona de modificat sau atașează întreaga previzualizare.</string>
+    <string name="eta_workshop_edit_attach">Atașează la schiță</string>
+</resources>

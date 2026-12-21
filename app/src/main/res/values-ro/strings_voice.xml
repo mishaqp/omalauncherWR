@@ -132,4 +132,8 @@
     <string name="voice_screen_on">agentul poate vedea și folosi ecranul</string>
     <string name="voice_screen_off">agentul nu poate vedea ecranul</string>
     <string name="voice_screen_why">android lasă un agent să vadă ecranul doar printr-un serviciu de accesibilitate. activează-l pe cel al omalauncher în lista care se deschide: agentul citește atunci ecranul și atinge și scrie doar în aplicațiile permise de tine. același serviciu blochează ecranul la atingere dublă</string>
+    <string name="screen_ask_once">o singură dată · datele vizibile pot ajunge la modelul ales</string>
+    <string name="eta_screen_read">Citește ecranul Android</string>
+    <string name="eta_screen_image">Trimite captura întregului ecran</string>
+    <string name="eta_screen_control">Controlează Android</string>
 </resources>

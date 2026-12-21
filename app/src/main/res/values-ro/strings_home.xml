@@ -66,4 +66,6 @@
     <string name="home_clear_text">șterge</string>
     <string name="home_create_wallpaper">imagine de fundal</string>
     <string name="home_back_to_voice">înapoi la voce</string>
+    <string name="home_diagnose_with_oml">diagnostichează în OML</string>
+    <string name="home_widget_ai">AI</string>
 </resources>

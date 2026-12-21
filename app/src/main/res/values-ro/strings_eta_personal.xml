@@ -1,0 +1,24 @@
+<resources>
+    <string name="eta_personal_title">Memorie și comenzi</string>
+    <string name="eta_personal_user">Cont</string>
+    <string name="eta_personal_workspace">Desktop</string>
+    <string name="eta_personal_project">Proiect</string>
+    <string name="eta_personal_commands">Comenzi</string>
+    <string name="eta_personal_note">Notițe</string>
+    <string name="eta_personal_disclosure">Notițele salvate sunt trimise modelului în contextul ales. Nu include niciodată date secrete. Ca să ștergi notițele, golește câmpul și salvează.</string>
+    <string name="eta_personal_page">Desktop %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Verifică notițele din WR.64</string>
+    <string name="eta_personal_unavailable">Indisponibil pentru acest cont.</string>
+    <string name="eta_personal_conflict">S-a modificat în altă parte. Actualizează mai întâi.</string>
+    <string name="eta_personal_new">Comandă nouă</string>
+    <string name="eta_personal_local">Local</string>
+    <string name="eta_personal_command">Comandă</string>
+    <string name="eta_personal_examples">Pentru rulare offline, folosește development, battery, oml, owl app sau o listă de acțiuni în format JSON.</string>
+    <string name="eta_personal_run">Rulează local</string>
+    <string name="eta_personal_pin">Adaugă pe ecranul de pornire</string>
+    <string name="eta_personal_unpin">Elimină de pe ecranul de pornire</string>
+    <string name="eta_personal_no_page">Creează mai întâi o pagină OML.</string>
+    <string name="eta_personal_remove">Ștergi %1$s și comanda rapidă asociată?</string>
+    <string name="eta_personal_name">Nume</string>
+</resources>

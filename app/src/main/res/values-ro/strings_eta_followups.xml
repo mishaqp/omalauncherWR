@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Clarifică acum</string>
+    <string name="eta_followup_after">După această rundă</string>
+    <string name="eta_followup_full">Coada e plină. Mesajul tău e încă în câmpul de mesaj.</string>
+</resources>

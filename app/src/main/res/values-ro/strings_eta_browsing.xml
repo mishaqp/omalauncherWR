@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Pagină web</string>
+    <string name="eta_browser_address">Adresă HTTPS</string>
+    <string name="eta_browser_note">Filă privată fără scripturi. Explorează site-ul și copiază textul pe care vrei să îl trimiți. Eta nu poate vedea pagina.</string>
+    <string name="eta_browser_external">Această versiune WebView nu poate izola filele. Deschide linkul în browserul extern.</string>
+    <string name="eta_browser_blocked">Site indisponibil sau blocat. Folosește doar pagini HTTPS publice.</string>
+    <string name="eta_browser_cross_site">Site nou. Verifică adresa înainte de a o deschide.</string>
+    <string name="eta_browser_share">În conversație</string>
+    <string name="eta_browser_review">Lipește textul copiat și verifică-l. La schiță se va atașa doar acest fragment. Nu include parole sau coduri.</string>
+    <string name="eta_browser_excerpt">Fragment din pagină</string>
+</resources>

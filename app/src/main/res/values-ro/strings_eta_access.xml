@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Permisiuni pentru %1$s</string>
+    <string name="eta_access_default">Permisiuni implicite</string>
+    <string name="eta_access_auto">Verificare automată</string>
+    <string name="eta_access_auto_detail">Eta aprobă cererile simple de citire din linia de comandă și îți cere acordul pentru celelalte permisiuni.</string>
+    <string name="eta_access_read">Doar citire</string>
+    <string name="eta_access_read_detail">Analizează conversația și atașamentele fără a rula comenzi sau a modifica fișiere.</string>
+    <string name="eta_access_android">Acces root în Android · KernelSU</string>
+    <string name="eta_access_android_detail">Agentul poate schimba setările sistemului și șterge date fără să îți mai ceară acordul.</string>
+    <string name="eta_access_scope">Durată</string>
+    <string name="eta_access_task">O singură sarcină</string>
+    <string name="eta_access_chat">Până ieși din conversație</string>
+    <string name="eta_access_always">Întotdeauna în această conversație</string>
+    <string name="eta_access_grant">Acordă acces</string>
+    <string name="eta_access_revoke">Revocă accesul</string>
+    <string name="eta_access_stop">Oprește și revocă accesul</string>
+    <string name="eta_access_warning">Modificările pot fi ireversibile. Dacă revoci accesul în Eta, OML își păstrează accesul root în KernelSU.</string>
+    <string name="eta_access_checking">Se verifică KernelSU și Arch…</string>
+    <string name="eta_access_check_failed">KernelSU sau mediul Arch nativ nu e disponibil. Verifică accesul root pentru OML și pornește Arch.</string>
+    <string name="eta_access_log">Istoricul permisiunilor</string>
+    <string name="eta_access_granted">Acces acordat</string>
+    <string name="eta_access_started">Sarcină începută</string>
+    <string name="eta_access_tool">Activitatea instrumentelor</string>
+    <string name="eta_access_revoked">Acces revocat</string>
+    <string name="eta_access_denied">Acces refuzat</string>
+    <string name="eta_access_finished">Sarcină încheiată</string>
+    <string name="eta_access_blocked">Acest mod de acces nu e disponibil pentru acest agent sau pentru această sesiune. Alege alte permisiuni.</string>
+    <string name="eta_access_wait_turn">O sarcină e în curs. Alege permisiunile acum și confirmă-le după ce sarcina se termină sau o oprești.</string>
+    <string name="eta_access_once_hint">După această sarcină, permisiunile revin la valorile implicite.</string>
+    <string name="eta_access_review">Confirmă sau anulează modificările permisiunilor</string>
+    <string name="eta_device_once">Permite o dată</string>
+    <string name="eta_device_remember">Întotdeauna pentru această aplicație</string>
+    <string name="eta_device_trusted">Aplicații de încredere</string>
+    <string name="eta_device_root">Acces root complet</string>
+    <string name="eta_device_root_note">Alege un cont API sau un agent de consolă. Toate modelele din acel cont pot rula comenzi ca root în conversațiile generale și pot trimite rezultatele furnizorului fără să îți mai ceară acordul, chiar și după repornire. Permisiunile separate pentru conversațiile din linia de comandă rămân valabile.</string>
+    <string name="eta_device_explain">La prima cerere, alege „Întotdeauna pentru această aplicație” ca să permiți acestui cont Eta să citească și să controleze aplicația fără să îți mai ceară acordul. Modelul ales poate primi text și imagini din această fereastră.</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="eta_privacy_ordinary">Normal</string>
+    <string name="eta_privacy_developer">Dezvoltator</string>
+    <string name="eta_privacy_custom">Personalizat</string>
+    <string name="eta_privacy_tools">Permisiunile instrumentelor</string>
+    <string name="eta_privacy_share">Trimite un widget sau un terminal</string>
+    <string name="eta_privacy_image">Captură a widgetului</string>
+    <string name="eta_privacy_text">Text din terminal</string>
+    <string name="eta_privacy_layout">Editează spațiul de lucru</string>
+    <string name="eta_privacy_notice">Modul Dezvoltator permite crearea de fișiere noi în proiect fără să îți ceară acordul. Comenzile shell, instalarea pachetelor și suprascrierile necesită în continuare aprobare. Agenții de consolă au permisiuni separate.</string>
+    <string name="eta_privacy_approve">Permiți această operațiune?</string>
+    <string name="eta_privacy_pick">Alege un widget OWL vizibil sau o sesiune Omaterminal deschisă. Eta citește textul selectat în terminal sau cel mult 48 de linii recente.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Deschide mai întâi un widget OWL sau pornește Omaterminal.</string>
+    <string name="eta_privacy_review">Verifică dacă există date private. Când trimiți schița, %1$s primește această copie. Ea poate fi procesată în cloud.</string>
+    <string name="eta_privacy_attach">Adaugă la schiță</string>
+    <string name="eta_privacy_unavailable">Verifică vizibilitatea, permisiunile și limitele pentru atașamente.</string>
+</resources>
