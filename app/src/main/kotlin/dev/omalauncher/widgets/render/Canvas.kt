@@ -91,8 +91,6 @@ import java.util.WeakHashMap
 
 private const val MAX_OPS = 4000
 
-private const val MAX_ARGS = 8
-
 private const val MAX_SOLIDS = 256
 
 private const val MAX_KEPT = 256
@@ -109,7 +107,15 @@ private class InstanceTexts {
 @get:MainThread
 private val instanceTexts = WeakHashMap<WidgetInstance, InstanceTexts>()
 
+private class ModelVectors {
+    val at = FloatArray(3)
+    val turn = FloatArray(3)
+    val scale = FloatArray(3)
+}
+
 private class Kept {
+    val scratch = CanvasScratch()
+    var vectors: ModelVectors? = null
     val solids = HashMap<Int, SolidColor>()
     val paths = IdentityHashMap<WNode.Draw, OpPaths<Path>>()
     var pass = 0L
@@ -301,6 +307,7 @@ internal fun CanvasNode(
                 }
             }
         }
+        kept.scratch.endFrame()
         runs.animating = inst.timeReads != reads
         if (keeping) runs.end() else if (!runs.animating) runs.clear()
         inst.recordDraw(System.nanoTime() - started)
@@ -321,17 +328,11 @@ private class Painter(
 
     private val pass = ++kept.pass
 
-    private val at = FloatArray(3)
-    private val turn = FloatArray(3)
-    private val scale3 = FloatArray(3)
-
     var ops = 0
 
     private var keptInside: (() -> Env)? = null
 
     private var alpha = 1f
-
-    private val numbersByDepth = ArrayList<FloatArray>()
 
     private var depth = 0
 
@@ -483,8 +484,6 @@ private class Painter(
         for (k in start until end) paintNode(nodes[k], env)
     }
 
-    private fun f(v: Value) = if (v is Num) v.v.toFloat() else v.num()?.toFloat() ?: 0f
-
     private fun solid(argb: Int): SolidColor {
         val solids = kept.solids
         solids[argb]?.let { return it }
@@ -507,8 +506,8 @@ private class Painter(
         if (kp.isFor(points, closed)) {
             kp.unchanged()
         } else {
-            val size = coords(points)
-            if (kp.take(points, closed, scratch, size)) {
+            val size = kept.scratch.coords(points)
+            if (kp.take(points, closed, kept.scratch.coordinates, size)) {
                 val path = kp.path
                 val c = kp.coords
                 path.rewind()
@@ -520,32 +519,6 @@ private class Painter(
             }
         }
         return kp.takeIf { it.size >= 4 }
-    }
-
-    private var scratch = FloatArray(32)
-
-    private fun coords(points: Value): Int {
-        var size = 0
-        for (v in Builtins.iterable(points)) {
-            val x: Float
-            val y: Float
-            when (v) {
-                is Lst -> {
-                    if (v.items.size < 2) continue
-                    x = f(v.items[0])
-                    y = f(v.items[1])
-                }
-                is Obj -> {
-                    x = f(v.fields["x"] ?: continue)
-                    y = f(v.fields["y"] ?: continue)
-                }
-                else -> continue
-            }
-            if (size + 2 > scratch.size) scratch = scratch.copyOf(scratch.size * 2)
-            scratch[size++] = x
-            scratch[size++] = y
-        }
-        return size
     }
 
     private fun textLayouts(n: WNode.Draw): TextLayouts<TextLayoutResult> {
@@ -614,8 +587,7 @@ private class Painter(
         env: Env,
     ) {
         if (++ops > MAX_OPS) throw WidgetError("more than $MAX_OPS drawing calls in one frame")
-        if (depth == numbersByDepth.size) numbersByDepth += FloatArray(MAX_ARGS)
-        val v = numbersByDepth[depth++]
+        val v = kept.scratch.arguments(depth++)
         try {
             drawOp(n, env, v)
         } finally {
@@ -867,11 +839,12 @@ private class Painter(
                 th = bitmap.height.toFloat()
             }
         }
+        val vectors = kept.vectors ?: ModelVectors().also { kept.vectors = it }
         s.add(
             mesh,
-            vec3(args.at, env, 0f, at),
-            vec3(args.turn, env, 0f, turn),
-            vec3(args.scale, env, 1f, scale3),
+            vec3(args.at, env, 0f, vectors.at),
+            vec3(args.turn, env, 0f, vectors.turn),
+            vec3(args.scale, env, 1f, vectors.scale),
             color,
             palette,
             args.ambient?.let { eval(it, env) }?.num()?.toFloat() ?: Float.NaN,

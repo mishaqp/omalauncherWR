@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -649,6 +650,13 @@ private fun OnPage(
 }
 
 @Composable
+private fun Runtime.homeIcon(shortcut: Shortcut): ImageBitmap? {
+    val mono = LauncherStyle.monochromeIcons
+    if (shortcut.isStore || shortcut.component == null && shortcut.androidShortcut == null) return shortcutIcon(shortcut, mono)
+    return remember(this, shortcut, mono) { tileState { shortcutIcon(shortcut, mono) } }.value
+}
+
+@Composable
 private fun HomeTile(
     item: HomeItem,
     modifier: Modifier,
@@ -722,7 +730,7 @@ private fun HomeTile(
             ShortcutTile(
                 shortcut = item,
                 label = runtime.shortcutLabel(item),
-                icon = runtime.shortcutIcon(item, LauncherStyle.monochromeIcons),
+                icon = runtime.homeIcon(item),
                 focused = highlighted,
                 modifier = tile,
                 onTap = open,
@@ -733,7 +741,7 @@ private fun HomeTile(
         is Folder ->
             FolderTile(
                 folder = item,
-                icons = item.apps.take(4).map { runtime.shortcutIcon(it, LauncherStyle.monochromeIcons) },
+                icons = item.apps.take(4).map { runtime.homeIcon(it) },
                 labels = item.apps.take(4).map { runtime.shortcutLabel(it) },
                 focused = highlighted,
                 modifier = tile,

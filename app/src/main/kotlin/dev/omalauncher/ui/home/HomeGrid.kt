@@ -47,6 +47,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -255,6 +256,8 @@ internal class Arrange {
 }
 
 internal const val PAGES_KEPT_EITHER_SIDE = 2
+
+internal fun <T> tileState(read: () -> T) = derivedStateOf(structuralEqualityPolicy(), read)
 
 @Stable
 internal class TilesMadeOutOfSight {
@@ -751,7 +754,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().then(curl.slot(slot)).focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), { inSight || it in made }, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    TiledPage(page, itemsOn(page), inSight, made, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
                                 }
                             }
                         }
@@ -846,10 +849,32 @@ private const val REORDER_MS = 250L
 private const val FOLDER_EXIT_MS = 400L
 
 @Composable
+private fun PageTile(
+    item: HomeItem,
+    cell: Cell,
+    grid: Grid,
+    inSight: Boolean,
+    made: TilesMadeOutOfSight,
+    selected: Boolean,
+    render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
+) {
+    val key = item.key
+    if (!inSight && !remember(made, key) { tileState { key in made } }.value) return
+    val rect = grid.rect(item, cell)
+    val density = LocalDensity.current
+    val modifier = remember(rect, density) {
+        Modifier.offset { IntOffset(rect.left, rect.top) }
+            .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
+    }
+    render(item, modifier, selected)
+}
+
+@Composable
 private fun TiledPage(
     page: Int,
     items: List<HomeItem>,
-    shown: (String) -> Boolean,
+    inSight: Boolean,
+    made: TilesMadeOutOfSight,
     layout: WidgetLayout,
     grid: Grid,
     arrange: Arrange,
@@ -902,16 +927,9 @@ private fun TiledPage(
         if (carried != null) DropPreview(page, grid, arrange)
         val placed = layout.placed(items, grid)
         for ((item, cell) in placed) {
-            if (item.key == carried || !shown(item.key)) continue
-            val rect = grid.rect(item, cell)
+            if (item.key == carried) continue
             androidx.compose.runtime.key(item.key) {
-                render(
-                    item,
-                    Modifier
-                        .offset { IntOffset(rect.left, rect.top) }
-                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
-                    selected == item.key || arrange.swapWith == item.key,
-                )
+                PageTile(item, cell, grid, inSight, made, selected == item.key || arrange.swapWith == item.key, render)
             }
         }
         val (sel, selCell) = placed.firstOrNull { it.first.key == selected } ?: (null to null)

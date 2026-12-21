@@ -1,6 +1,7 @@
 package dev.omalauncher
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -9,6 +10,7 @@ import dev.omalauncher.backup.Backup
 import dev.omalauncher.diagnostics.Area
 import dev.omalauncher.diagnostics.LauncherDiagnostics
 import dev.omalauncher.diagnostics.Signal
+import dev.omalauncher.graphics.Thumbnails
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
@@ -35,6 +37,7 @@ class App : Application() {
 
     override fun onTrimMemory(level: Int) {
         LauncherDiagnostics.event(Area.Memory, Signal.Trim, level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) Thumbnails.release()
         super.onTrimMemory(level)
     }
 

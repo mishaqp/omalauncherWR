@@ -22,6 +22,8 @@ object Thumbnails {
             ) = value.image.width * value.image.height * 4
         }
 
+    internal fun release() = cache.evictAll()
+
     private fun key(
         name: String,
         width: Int,
