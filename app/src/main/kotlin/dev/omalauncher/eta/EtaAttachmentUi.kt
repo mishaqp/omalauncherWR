@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -43,6 +44,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -267,7 +271,7 @@ internal fun EtaAttachmentTray(
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
 ) {
     val colors = etaUi
-    var opened by remember { mutableStateOf<EtaAttachment.Image?>(null) }
+    var opened by remember(attachments) { mutableStateOf<EtaAttachment.Image?>(null) }
     var reading by remember(attachments) { mutableStateOf<EtaAttachment.Text?>(null) }
     reading?.let { text -> EtaTextFileReader(text.name, text, { reading = null }) { text.content } }
     LazyRow(
@@ -281,7 +285,7 @@ internal fun EtaAttachmentTray(
             val label = if (image == null) stringResource(R.string.eta_file_read)
                 else stringResource(R.string.eta_chat_view_image, attachment.name)
             Row(
-                Modifier.widthIn(max = 164.dp).clip(shape).background(colors.surface)
+                Modifier.widthIn(max = if (attachments.size == 1) 254.dp else 196.dp).clip(shape).background(colors.surface)
                     .border(.5.dp, colors.outline.copy(alpha = .7f), shape),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -299,7 +303,9 @@ internal fun EtaAttachmentTray(
                 ) {
                     if (image != null) key(image.jpeg) { EtaAttachmentThumbnail(image) }
                     else EtaMark(EtaIcon.File, colors.secondary, Modifier.size(18.dp))
-                    EtaText(attachment.name, Modifier.weight(1f, fill = false), size = 13, maxLines = 1)
+                    BasicText(attachment.name, Modifier.weight(1f, fill = false),
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 18.sp),
+                        maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 }
                 EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, attachment.name), canRemove) {
                     onRemove(attachment)

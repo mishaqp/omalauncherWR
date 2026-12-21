@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -240,19 +242,23 @@ internal fun EtaPrivacyApproval(model: EtaChatModel) {
     val deny = { request.answer.complete(false); Unit }
     EtaMobileSheet(stringResource(R.string.eta_privacy_approve), deny, secure = true) {
         key(request) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaText(stringResource(label(request.tool)), strong = true)
-                    EtaText(request.tool, size = 13, color = etaUi.secondary)
-                    if (request.tool.startsWith("arch_") && request.tool != "arch_install_package") {
-                        EtaText(request.project, size = 13, color = etaUi.secondary)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val short = maxHeight < 220.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val body = if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                Column(body.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val details = if (short) Modifier else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    Column(details, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EtaText(stringResource(label(request.tool)), strong = true)
+                        EtaText(request.tool, size = 13, color = etaUi.secondary)
+                        if (request.tool.startsWith("arch_") && request.tool != "arch_install_package") {
+                            EtaText(request.project, size = 13, color = etaUi.secondary)
+                        }
+                        EtaText(request.detail, size = 13)
                     }
-                    EtaText(request.detail, size = 13)
-                }
-                Option(stringResource(R.string.eta_console_deny), "deny", onClick = deny)
-                Option(stringResource(R.string.eta_console_allow_once), "allow", selected = true) {
-                    request.answer.complete(true)
+                    Option(stringResource(R.string.eta_console_deny), "deny", onClick = deny)
+                    Option(stringResource(R.string.eta_console_allow_once), "allow", selected = true) {
+                        request.answer.complete(true)
+                    }
                 }
             }
         }

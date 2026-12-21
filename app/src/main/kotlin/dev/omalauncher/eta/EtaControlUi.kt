@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +56,12 @@ internal fun EtaTaskControl(model: EtaChatModel, capsule: Boolean) {
         take -> R.string.eta_control_take
         else -> R.string.eta_control_pause
     })
-    Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).testTag("eta_task_control")
+    val button = if (!take) Modifier else Modifier.layout { child, bounds ->
+        val max = etaTakeoverMaxWidth(bounds.maxWidth.toDp().value).dp.roundToPx().coerceIn(bounds.minWidth, bounds.maxWidth)
+        val placeable = child.measure(bounds.copy(maxWidth = max))
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+    Box(button.heightIn(min = 40.dp).clip(CircleShape).testTag("eta_task_control")
         .semantics { contentDescription = label }
         .clickable(role = Role.Button) { if (resume) model.resumeRun() else model.pauseRun(take) }
         .padding(horizontal = if (take && capsule) 5.dp else 10.dp), contentAlignment = Alignment.Center) {

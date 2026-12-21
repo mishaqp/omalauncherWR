@@ -8,6 +8,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaChatViewportTest {
+    @Test fun enlargedMenusKeepADismissMarginAndDoNotShrinkOnExpansion() {
+        assertEquals(211f, etaChatMenuWidth(393f, 1f, false), .01f)
+        assertEquals(250f, etaChatMenuWidth(393f, 1f, true), .01f)
+        assertTrue(etaChatMenuWidth(320f, 1.45f, false) >= 270f)
+        for (window in listOf(160f, 240f, 320f, 600f)) {
+            val basic = etaChatMenuWidth(window, 2f, false)
+            val expanded = etaChatMenuWidth(window, 2f, true)
+            assertTrue(basic in 0f..expanded)
+            assertTrue(expanded <= window - 32f)
+        }
+    }
+
+    @Test fun manualControlLeavesRoomForTheChatAndStopTargets() {
+        for (row in listOf(168f, 208f, 254f, 320f)) {
+            val limit = etaTakeoverMaxWidth(row)
+            assertTrue(limit >= 40f)
+            assertTrue(row - limit >= 54f + 40f)
+        }
+        assertEquals(0f, etaTakeoverMaxWidth(80f), 0f)
+    }
+
     @Test fun restoringHistoryIgnoresTheExistingRevealAndFirstUnmeasuredViewport() {
         val events = EtaChatViewportEvents(4)
         assertFalse(events.reveal(4, jumping = false))

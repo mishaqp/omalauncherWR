@@ -98,6 +98,14 @@ internal fun etaBottomTarget(
     return EtaBottomTarget(totalItems - 1, viewportHeight, rowHeight)
 }
 
+internal fun etaChatMenuWidth(windowDp: Float, fontScale: Float, expanded: Boolean): Float {
+    val base = if (expanded) 250f else 211f
+    val scaled = 64f + (base - 64f) * fontScale.coerceIn(1f, 2f)
+    return minOf(scaled, (windowDp - 32f).coerceAtLeast(0f))
+}
+
+internal fun etaTakeoverMaxWidth(rowDp: Float): Float = (rowDp - 54f - 40f).coerceAtLeast(0f)
+
 internal fun etaChatNoticeLimit(viewportDp: Float, fontScale: Float): Float {
     val available = (viewportDp - etaComposerBaseHeight(fontScale)).coerceAtLeast(0f)
     val reserve = (available - etaChatHeaderHeight.value).coerceAtLeast(0f)

@@ -179,6 +179,7 @@ internal fun EtaChatScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding()) {
         val viewportDp = maxHeight.value
+        val windowDp = maxWidth.value
         val headerPx = with(LocalDensity.current) { etaChatHeaderHeight.roundToPx() }
         var headerFits by remember(headerPx) { mutableStateOf(true) }
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -194,74 +195,72 @@ internal fun EtaChatScreen(
             } else key(model.historyTarget, sessionId) {
                 EtaAgentChatBody(model, reviewRecovery, onSelectConversation, chatArea)
             }
-            EtaTaskOverview(model)
-            if (visibleNotice != null || reviewRecovery != null || model.signingIn) {
-                val limit = etaChatNoticeLimit(viewportDp, LocalDensity.current.fontScale)
-                val scroll = key(sessionId, visibleNotice, reviewRecovery != null, model.signingIn) { rememberScrollState() }
-                Column(Modifier.fillMaxWidth().heightIn(max = limit.dp).verticalScroll(scroll)) {
-                    visibleNotice?.let { notice ->
-                        val httpStatus = model.httpStatus
-                        val text = if (notice == R.string.eta_chat_http_error && httpStatus != null) {
-                            stringResource(notice, model.config?.provider?.label.orEmpty(), httpStatus)
-                        } else stringResource(notice)
-                        val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed ||
-                            notice == R.string.eta_api_no_progress || notice == R.string.eta_run_interrupted || notice == R.string.eta_chat_draft_saved
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            EtaText(text, size = 13, color = if (info) colors.secondary else colors.danger)
-                            if (!info) EtaFailureHelp(model, notice, onAccount = openConfiguration, onAgent = openAgents,
-                                onAccess = { if (model.consoleAgent != null) permissionsOpen = true else workPanel = EtaWorkPanel.Access })
-                            if (notice == R.string.eta_chat_codex_reconnect_notice) {
-                                EtaPill(stringResource(R.string.eta_chat_codex_reconnect), canEditSettings, primary = true, onClick = onCodexLogin)
-                            } else if (model.readFailed) {
-                                EtaPill(stringResource(R.string.settings_retry), primary = true, onClick = model::retryOpen)
-                            } else if (notice == R.string.eta_chat_draft_limit) {
-                                EtaPill(stringResource(R.string.eta_chat_draft_save), model.canEditAttachments, onClick = model::saveDraft)
-                            }
-                        }
-                    }
-                    if (reviewRecovery != null) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (!overlayOpen) model.offeredRetry?.let { EtaRetryOffer(model, it) }
-                            val limitFiles = model.codexLimitFiles
-                            if (limitFiles != null && model.archAvailable) {
-                                EtaPill(stringResource(R.string.eta_handoff_qwen_draft), enabled = canEditSettings, primary = true) {
-                                    model.handoffFiles.value = limitFiles
-                                    workPanel = EtaWorkPanel.LimitHandoff
-                                }
-                            }
-                            if (model.codexNetworkInterrupted) {
-                                EtaText(stringResource(R.string.eta_codex_network_interrupted), size = 13, color = colors.secondary)
-                            }
-                            model.lastStep?.let { step ->
-                                val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
-                                EtaText(stringResource(label, step.label), size = 12, color = colors.secondary, maxLines = 2)
-                            }
-                            EtaPill(stringResource(R.string.eta_console_continue), enabled = !model.loading && !model.saving,
-                                primary = limitFiles == null || !model.archAvailable, onClick = reviewRecovery)
-                        }
-                    }
-                    if (model.signingIn) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            EtaTypingIndicator()
-                            EtaText(stringResource(R.string.eta_chat_codex_waiting), Modifier.weight(1f), size = 13, color = colors.secondary)
-                            EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
+            val limit = etaChatNoticeLimit(viewportDp, LocalDensity.current.fontScale)
+            val scroll = key(sessionId, visibleNotice, reviewRecovery != null, model.signingIn) { rememberScrollState() }
+            Column(Modifier.fillMaxWidth().heightIn(max = limit.dp).verticalScroll(scroll)) {
+                visibleNotice?.let { notice ->
+                    val httpStatus = model.httpStatus
+                    val text = if (notice == R.string.eta_chat_http_error && httpStatus != null) {
+                        stringResource(notice, model.config?.provider?.label.orEmpty(), httpStatus)
+                    } else stringResource(notice)
+                    val info = notice == R.string.eta_chat_cancelled || notice == R.string.eta_chat_history_changed ||
+                        notice == R.string.eta_api_no_progress || notice == R.string.eta_run_interrupted || notice == R.string.eta_chat_draft_saved
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        EtaText(text, size = 13, color = if (info) colors.secondary else colors.danger)
+                        if (!info) EtaFailureHelp(model, notice, onAccount = openConfiguration, onAgent = openAgents,
+                            onAccess = { if (model.consoleAgent != null) permissionsOpen = true else workPanel = EtaWorkPanel.Access })
+                        if (notice == R.string.eta_chat_codex_reconnect_notice) {
+                            EtaPill(stringResource(R.string.eta_chat_codex_reconnect), canEditSettings, primary = true, onClick = onCodexLogin)
+                        } else if (model.readFailed) {
+                            EtaPill(stringResource(R.string.settings_retry), primary = true, onClick = model::retryOpen)
+                        } else if (notice == R.string.eta_chat_draft_limit) {
+                            EtaPill(stringResource(R.string.eta_chat_draft_save), model.canEditAttachments, onClick = model::saveDraft)
                         }
                     }
                 }
+                if (reviewRecovery != null) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (!overlayOpen) model.offeredRetry?.let { EtaRetryOffer(model, it) }
+                        val limitFiles = model.codexLimitFiles
+                        if (limitFiles != null && model.archAvailable) {
+                            EtaPill(stringResource(R.string.eta_handoff_qwen_draft), enabled = canEditSettings, primary = true) {
+                                model.handoffFiles.value = limitFiles
+                                workPanel = EtaWorkPanel.LimitHandoff
+                            }
+                        }
+                        if (model.codexNetworkInterrupted) {
+                            EtaText(stringResource(R.string.eta_codex_network_interrupted), size = 13, color = colors.secondary)
+                        }
+                        model.lastStep?.let { step ->
+                            val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending
+                            EtaText(stringResource(label, step.label), size = 12, color = colors.secondary, maxLines = 2)
+                        }
+                        EtaPill(stringResource(R.string.eta_console_continue), enabled = !model.loading && !model.saving,
+                            primary = limitFiles == null || !model.archAvailable, onClick = reviewRecovery)
+                    }
+                }
+                if (model.signingIn) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        EtaTypingIndicator()
+                        EtaText(stringResource(R.string.eta_chat_codex_waiting), Modifier.weight(1f), size = 13, color = colors.secondary)
+                        EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
+                    }
+                }
+                EtaTaskOverview(model)
+                EtaPeerStatus(model)
+                EtaHandoffReturn(model, onSelectConversation)
+                key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }
             }
-            EtaPeerStatus(model)
-            EtaHandoffReturn(model, onSelectConversation)
-            key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }
             Box(Modifier.fillMaxWidth()) {
                 EtaChatAttachments(model, attachmentOpen, onLiveCapture = onLiveCapture) { attachmentOpen = false }
                 key(model.historyTarget, sessionId) {
@@ -278,7 +277,7 @@ internal fun EtaChatScreen(
                 onHistory = { paneOpen = true }, onNew = newChat, onMore = { moreOpen = true },
                 onModels = openModels, onSelect = chooseModel, onAgents = openAgents,
                 moreMenu = {
-                    if (moreOpen) EtaChatMoreMenu(model, canNavigate, startScreen,
+                    if (moreOpen) EtaChatMoreMenu(model, canNavigate, startScreen, windowDp,
                         onNew = newChat, onDesk = { deskOpen = true }, onFocus = { focusOpen = true },
                         onDismiss = { moreOpen = false }, onActions = { workPanel = EtaWorkPanel.Actions },
                         onTasks = { workPanel = EtaWorkPanel.Tasks },
@@ -445,6 +444,7 @@ private fun EtaChatMoreMenu(
     model: EtaChatModel,
     canNavigate: Boolean,
     startScreen: Boolean,
+    windowDp: Float,
     onNew: () -> Unit,
     onDesk: () -> Unit,
     onFocus: () -> Unit,
@@ -470,7 +470,7 @@ private fun EtaChatMoreMenu(
     var more by remember(model) { mutableStateOf(!startScreen) }
     Popup(Alignment.TopEnd, IntOffset(0, down), onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(if (more) 250.dp else 211.dp).heightIn(max = 456.dp).clip(shape).background(colors.raised)
+            Modifier.width(etaChatMenuWidth(windowDp, LocalDensity.current.fontScale, more).dp).heightIn(max = 456.dp).clip(shape).background(colors.raised)
                 .border(.5.dp, colors.outline.copy(alpha = .64f), shape).verticalScroll(rememberScrollState()).padding(5.dp),
         ) {
             EtaChatMoreRow(R.string.eta_chat_new, EtaIcon.MessagePlus, canNavigate, "eta_action_new") { onDismiss(); onNew() }
