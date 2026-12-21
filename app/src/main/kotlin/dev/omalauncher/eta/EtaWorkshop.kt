@@ -76,13 +76,14 @@ internal fun etaCheckWorkshopSource(
         }
         Compiler.compile(install)
     } catch (e: CompileError) {
-        if (e.pos in code.indices && barProperty.matchesAt(code, e.pos) && OwlKind.of(code) == expected) {
+        val unknownProperty = e.message.orEmpty().let { it.startsWith("an app only takes ") || it.startsWith("unknown widget property ") }
+        if (unknownProperty && e.pos in code.indices && barProperty.matchesAt(code, e.pos)) {
             val hint = CompileError("Only a panel can style the launcher prompt bar with bar (OWL 35). Use nodes inside your ${expected.word} for its own controls.", e.pos)
             throw IllegalArgumentException(Source(code).format(hint))
         }
         throw IllegalArgumentException(if (e.pos <= code.length) Source(code).format(e) else e.message)
     }
-    require(program.kind == expected) { "This project needs an OWL ${expected.word} declaration. A ${program.kind.word} belongs in a separate file." }
+    require(program.kind == expected) { "This project needs an OWL ${expected.word} declaration. The supplied file declares ${program.kind.word}." }
     if (expected == OwlKind.Widget) {
         require(program.level in 1..Compiler.LEVEL) { "Use an OWL level between 1 and ${Compiler.LEVEL}." }
         program.size?.let { size ->

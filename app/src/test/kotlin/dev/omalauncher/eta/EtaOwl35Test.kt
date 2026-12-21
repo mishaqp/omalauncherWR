@@ -58,6 +58,10 @@ class EtaOwl35Test {
         assertEquals("failed", failed.getString("status"))
         assertTrue("needs owl 35" in failed.getString("diagnostic"))
         assertFalse(failed.has("hasPromptBarStyle"))
+        custom.writeText("""widget "Other" { Text { text: "bar:" } }""")
+        val wrongKind = read().getJSONObject("compiler")
+        assertEquals("wrong_kind", wrongKind.getString("status"))
+        assertEquals("panel", wrongKind.getString("expectedKind"))
     }
 
     @Test fun workshopPreservesTheDeclaredLevelAndExplainsPanelOnlyFeatures() {
@@ -77,6 +81,9 @@ class EtaOwl35Test {
             val misuse = assertThrows(IllegalArgumentException::class.java) { check(invalid) }
             assertTrue("panel" in misuse.message.orEmpty())
             assertTrue(misuse.message.orEmpty().startsWith("1:${invalid.indexOf("bar:") + 1}:"))
+            val expression = """$word "Reader" { meta { owl: 35 }; Text { text: true ? bar : "Open" } }"""
+            val unknown = assertThrows(IllegalArgumentException::class.java) { check(expression) }
+            assertTrue("unknown name 'bar'" in unknown.message.orEmpty())
         }
     }
 }
