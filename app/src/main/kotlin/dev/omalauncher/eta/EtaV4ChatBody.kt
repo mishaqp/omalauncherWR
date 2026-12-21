@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
+import dev.omalauncher.ui.home.PromptBarSettings
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.LeftToRight
 import kotlin.math.roundToInt
@@ -279,7 +280,7 @@ internal fun EtaAgentChatBody(
                         fadeInSpec = tween(130), placementSpec = null, fadeOutSpec = null)) {
                         @Composable
                         fun Message() {
-                            EtaTimelineMessage(message, images, files = chatFiles[message.artifactTurnId].orEmpty(),
+                            EtaTimelineMessage(message, images, promptBar = model.runtime.promptBar, files = chatFiles[message.artifactTurnId].orEmpty(),
                                 evidence = evidence[index].orEmpty().takeIf { message.role == "assistant" },
                                 onHeading = { heading ->
                                     val parent = rowLayout
@@ -647,6 +648,7 @@ private val owlAnswerText = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, lett
 @Composable
 private fun EtaTimelineMessage(
     message: EtaMessage, images: List<EtaAttachment.Image> = emptyList(),
+    promptBar: PromptBarSettings? = null,
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
@@ -702,7 +704,7 @@ private fun EtaTimelineMessage(
             }
         }
     } else {
-        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence, onHeading = onHeading,
+        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), promptBar = promptBar, evidence = evidence, onHeading = onHeading,
             bodyStyle = if (compactSize == null) owlAnswerText else owlAnswerText.copy(fontSize = compactSize.sp, lineHeight = (compactSize + 6).sp))
     }
 }

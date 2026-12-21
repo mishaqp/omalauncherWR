@@ -28,12 +28,16 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.ui.home.PromptBarSettings
+import dev.omalauncher.ui.settings.PromptBarSection
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -70,6 +74,61 @@ class EtaComposeUiTest {
         host.get().setContent {
             EtaChatColors(EtaChatAppearance(EtaChatTheme.Dark), systemDark = true, content)
         }
+    }
+
+    @Test fun promptBarProposalNeedsATapSurvivesReopeningAndRespectsHiding() {
+        val context = host.get()
+        val prefs = context.getSharedPreferences("bar-test", 0)
+        val settings = PromptBarSettings(prefs)
+        val sample = etaBarRequestPrompt("", "").substringAfter("font ∈ {mono, sans, serif}").trim()
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                EtaMarkdown(sample, promptBar = settings)
+            }
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("eta_apply_prompt_bar").fetchSemanticsNodes().isNotEmpty()
+        }
+        val apply = compose.onNodeWithTag("eta_apply_prompt_bar")
+        compose.onNodeWithTag("prompt_bar_sample").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(settings.enabled && settings.custom == null) }
+        apply.performScrollTo().assertIsEnabled().performTouchInput { click() }
+        apply.assertIsNotEnabled()
+        compose.runOnIdle {
+            assertTrue(settings.custom != null && settings.custom?.source == PromptBarSettings(prefs).custom?.source)
+            settings.setVisible(false)
+        }
+        apply.assertDoesNotExist()
+        compose.onNodeWithTag("prompt_bar_sample").assertDoesNotExist()
+        compose.runOnIdle {
+            assertTrue(!PromptBarSettings(prefs).enabled)
+            settings.setVisible(true)
+        }
+        apply.assertIsNotEnabled()
+        compose.runOnIdle { settings.applyStyle(null) }
+        apply.assertIsEnabled()
+        compose.runOnIdle { assertTrue(PromptBarSettings(prefs).custom == null) }
+    }
+
+    @Test fun appearanceCanTurnOffThePromptAndRestoreItWithoutEta() {
+        val context = host.get()
+        val prefs = context.getSharedPreferences("visibility-test", 0)
+        val settings = PromptBarSettings(prefs)
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                PromptBarSection(settings)
+            }
+        }
+        fun tap(label: Int, compact: Int) {
+            val text = context.getString(label)
+            val shown = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            compose.onNodeWithText(if (shown) text else context.getString(compact))
+                .performScrollTo().performTouchInput { click() }
+        }
+        tap(R.string.prompt_bar_disable, R.string.style_off)
+        compose.runOnIdle { assertTrue(!PromptBarSettings(prefs).enabled) }
+        tap(R.string.prompt_bar_enable, R.string.style_on)
+        compose.runOnIdle { assertTrue(PromptBarSettings(prefs).enabled) }
     }
 
     @Test fun narrowPlanFollowsReportedProgressWhileReadingAStep() {
