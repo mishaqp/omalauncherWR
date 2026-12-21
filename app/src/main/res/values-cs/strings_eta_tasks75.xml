@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Aktuální úloha</string>
+    <string name="eta_task_tokens">Hlášené tokeny · %1$d</string>
+    <string name="eta_task_timing">Čas a aktivita</string>
+    <string name="eta_task_usage">Kontext a tokeny</string>
+    <string name="eta_task_last_report">Poslední přehled využití</string>
+    <string name="eta_task_no_usage">Žádné údaje o využití</string>
+    <string name="eta_task_last_input">Poslední hlášený počet vstupních tokenů · %1$d</string>
+</resources>

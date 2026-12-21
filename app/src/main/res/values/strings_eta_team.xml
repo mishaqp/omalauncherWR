@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Agent team</string>
+    <string name="eta_team_planning">Planning</string>
+    <string name="eta_team_development">Development</string>
+    <string name="eta_team_testing">Testing</string>
+    <string name="eta_team_review">Review</string>
+    <string name="eta_team_share">Share only the text files listed below</string>
+    <string name="eta_team_start">Enter a new task, finish pending work and choose a model for each role.</string>
+    <string name="eta_team_detail">%1$s leads. The planner picks roles for this request. Each selected model gets the message and quote, without images or history. Review also gets the drafts. Only the lead can use tools and run tests. Up to four extra calls use tokens.</string>
+</resources>

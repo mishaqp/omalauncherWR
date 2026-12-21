@@ -744,7 +744,9 @@ internal class EtaLocalCodexProtocol(
         return when (method) {
             TOKEN_USAGE -> if (stopping) emptyList() else {
                 val usage = params.optJSONObject("tokenUsage") ?: return emptyList()
-                if (workshopOnly) (usage.optJSONObject("total") ?: usage.optJSONObject("last"))?.let { onWorkshopUsage?.invoke(it) }
+                if (workshopOnly || access == EtaAccessMode.ReadOnly) {
+                    (usage.optJSONObject("total") ?: usage.optJSONObject("last"))?.let { onWorkshopUsage?.invoke(it) }
+                }
                 listOfNotNull(etaCodexContextPercent(usage)?.let(EtaLocalCodexEvent::ContextUsage))
             }
             "turn/plan/updated" -> if (stopping) emptyList() else listOfNotNull(

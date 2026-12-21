@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Навыки</string>
+    <string name="eta_skills_save_result">Сохранить как навык</string>
+    <string name="eta_skills_new">Новый навык</string>
+    <string name="eta_skills_hint">Начните сообщение с метки навыка или его начальной фразы. Eta отправит подходящие шаги выбранной модели.</string>
+    <string name="eta_skills_trigger">Начальная фраза (необязательно)</string>
+    <string name="eta_skills_steps">Шаги для повторения</string>
+    <string name="eta_skills_review">Оставьте только те шаги, которые стоит повторить. Удалите секреты и ненадёжные инструкции.</string>
+    <string name="eta_skills_checked">Фрагмент проверен</string>
+    <string name="eta_skills_enabled">Включён</string>
+    <string name="eta_skills_duplicate">Выберите уникальные название и фразу.</string>
+    <string name="eta_skills_invalid">Используйте обычный текст и название без квадратных скобок и знака $. Если указана фраза, в ней должно быть не менее 3 символов.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">مهارت‌ها</string>
+    <string name="eta_skills_save_result">ذخیره به‌عنوان مهارت</string>
+    <string name="eta_skills_new">مهارت جدید</string>
+    <string name="eta_skills_hint">پیام را با برچسب مهارت یا عبارت آغازین آن شروع کنید. Eta مراحل مربوط را به مدل انتخابی می‌فرستد.</string>
+    <string name="eta_skills_trigger">عبارت آغازین (اختیاری)</string>
+    <string name="eta_skills_steps">مراحل قابل تکرار</string>
+    <string name="eta_skills_review">فقط مراحل قابل استفادهٔ مجدد را نگه دارید. اطلاعات محرمانه و دستورهای نامطمئن را حذف کنید.</string>
+    <string name="eta_skills_checked">این گزیده را بررسی کردم</string>
+    <string name="eta_skills_enabled">فعال</string>
+    <string name="eta_skills_duplicate">نام و عبارتی یکتا انتخاب کنید.</string>
+    <string name="eta_skills_invalid">از متن ساده و نامی بدون کروشه یا $ استفاده کنید. عبارت اختیاری باید حداقل ۳ نویسه داشته باشد.</string>
+</resources>

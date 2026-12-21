@@ -56,7 +56,7 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
     LaunchedEffect(console, options.model, canRefreshOptions) {
         if (console != null && canRefreshOptions) model.refreshConsoleOptions(options.model)
     }
-    EtaMobileSheet(stringResource(R.string.eta_request_preview), onClose = onClose) {
+    EtaMobileSheet(stringResource(R.string.eta_request_preview), onClose = onClose, secure = true) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -78,6 +78,7 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
                     }
                 }
             }
+            item { EtaTaskUsage(model, preview = true) }
             model.contextBrief?.let { brief ->
                 item {
                     EtaActionRow(stringResource(R.string.eta_context_brief), EtaIcon.Chat) { showBrief = !showBrief }
@@ -92,6 +93,7 @@ internal fun EtaRequestPreview(model: EtaChatModel, onClose: () -> Unit) {
                     if (showNotes) EtaText(memory, Modifier.padding(8.dp), size = 14)
                 }
             }
+            item { EtaSkillsPreview(model) }
             item { EtaRequestHeading(R.string.eta_request_send_files) }
             if (model.running) item { EtaText(stringResource(R.string.eta_chat_next_draft), size = 13, color = colors.secondary) }
             if (model.importingAttachment) item { EtaText(stringResource(R.string.eta_chat_attach_importing), size = 13, color = colors.secondary) }

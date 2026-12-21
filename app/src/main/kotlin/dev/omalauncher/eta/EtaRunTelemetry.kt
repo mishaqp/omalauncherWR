@@ -48,6 +48,8 @@ internal data class EtaRunTelemetry(
     val usageReports: Int = 0,
     val breakdown: EtaTokenBreakdown? = null,
     val breakdownReports: Int = 0,
+    val waitingForNetwork: Boolean = false,
+    val lastInputTokens: Long? = null,
 ) {
     fun progress(event: EtaEvent.Progress, now: Long) = copy(
         round = event.round, phase = event.phase, toolCount = event.toolCount,

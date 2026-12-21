@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">技能</string>
+    <string name="eta_skills_save_result">儲存為技能</string>
+    <string name="eta_skills_new">新增技能</string>
+    <string name="eta_skills_hint">在訊息開頭輸入技能標籤或起始詞。Eta 會將相符的步驟傳送給所選模型。</string>
+    <string name="eta_skills_trigger">起始詞（選填）</string>
+    <string name="eta_skills_steps">要重複使用的步驟</string>
+    <string name="eta_skills_review">只保留可重複使用的步驟。移除機密資訊和不可信的指示。</string>
+    <string name="eta_skills_checked">我已檢閱這段摘錄</string>
+    <string name="eta_skills_enabled">已啟用</string>
+    <string name="eta_skills_duplicate">請選擇不重複的名稱和起始詞。</string>
+    <string name="eta_skills_invalid">請使用純文字。名稱不可包含方括號或 $。若填寫起始詞，至少須有 3 個字元。</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Készségek</string>
+    <string name="eta_skills_save_result">Mentés készségként</string>
+    <string name="eta_skills_new">Új készség</string>
+    <string name="eta_skills_hint">Kezdd az üzenetet a készség címkéjével vagy a kezdőkifejezéssel. Az Eta elküldi a megfelelő lépéseket a kiválasztott modellnek.</string>
+    <string name="eta_skills_trigger">Kezdőkifejezés (nem kötelező)</string>
+    <string name="eta_skills_steps">Megismétlendő lépések</string>
+    <string name="eta_skills_review">Csak az újra felhasználható lépéseket tartsd meg. Távolítsd el a titkos adatokat és a kétes utasításokat.</string>
+    <string name="eta_skills_checked">Átnéztem ezt a részletet</string>
+    <string name="eta_skills_enabled">Engedélyezve</string>
+    <string name="eta_skills_duplicate">Válassz egyedi nevet és kifejezést.</string>
+    <string name="eta_skills_invalid">Használj egyszerű szöveget és szögletes zárójel vagy $ nélküli nevet. Az opcionális kifejezés legalább 3 karakter legyen.</string>
+</resources>

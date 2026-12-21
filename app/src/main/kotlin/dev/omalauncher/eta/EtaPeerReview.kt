@@ -45,15 +45,17 @@ internal suspend fun etaPeerReview(
             null
         }
         currentCoroutineContext().ensureActive()
-        val accepted = response?.takeIf {
-            it.isNull("refusal") && it.isNull("tool_calls") &&
-                it.optString("finish_reason", "") in setOf("", "completed", "stop", "end_turn")
-        }
-        return EtaPeerNote(role, (accepted?.opt("content") as? String)?.trim()?.takeIf(String::isNotEmpty)?.etaTextPrefix(2400),
+        return EtaPeerNote(role, response?.etaPeerText()?.etaTextPrefix(2400),
             response?.optLong(ETA_TOKENS, -1)?.takeIf { it >= 0 }, response?.tokenBreakdown()).also(report)
     }
     if (parallel) roles.map { (role, task) -> async { consult(role, task) } }.awaitAll()
     else roles.map { (role, task) -> consult(role, task) }
+}
+
+internal fun JSONObject.etaPeerText(): String? {
+    if (!isNull("refusal") || !isNull("tool_calls") ||
+        optString("finish_reason", "") !in setOf("", "completed", "stop", "end_turn")) return null
+    return (opt("content") as? String)?.trim()?.takeIf(String::isNotEmpty)
 }
 
 internal fun etaPeerContext(notes: List<EtaPeerNote>): String {
@@ -65,7 +67,11 @@ internal fun etaPeerContext(notes: List<EtaPeerNote>): String {
 }
 
 internal fun etaAttachReviews(user: JSONObject, notes: List<EtaPeerNote>) {
-    val context = etaPeerContext(notes)
+    etaAttachTeam(user, etaPeerContext(notes))
+}
+
+internal fun etaAttachTeam(user: JSONObject, context: String) {
+    if (context.isBlank()) return
     when (val input = user.get("content")) {
         is String -> user.put("content", "$context\n\nOriginal user request:\n$input")
         is JSONArray -> {

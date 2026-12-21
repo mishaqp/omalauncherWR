@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Pokaż niezmienione wiersze · %1$d</string>
+    <string name="eta_diff_hide_context">Ukryj niezmienione wiersze · %1$d</string>
+    <string name="eta_result_details">Pokaż szczegóły</string>
+    <string name="eta_result_less">Pokaż mniej</string>
+    <string name="eta_result_no_output">Nie zarejestrowano danych wyjściowych</string>
+    <string name="eta_result_task_changes">Zmiany w tym zadaniu</string>
+    <string name="eta_result_exit">Kod wyjścia %1$d</string>
+    <string name="eta_result_timeout">Przekroczono limit czasu</string>
+    <string name="eta_result_copy">Kopiuj wynik</string>
+</resources>

@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
@@ -25,10 +26,15 @@ internal data class EtaNetworkSnapshot(val status: EtaNetworkStatus = EtaNetwork
     }
 }
 
-internal class EtaAndroidNetwork(context: Context) {
+internal interface EtaNetworkMonitor {
+    fun current(requireValidated: Boolean = false): EtaNetworkStatus
+    suspend fun awaitConnection(requireValidated: Boolean = false)
+}
+
+internal class EtaAndroidNetwork(context: Context) : EtaNetworkMonitor {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
 
-    fun current(requireValidated: Boolean = false): EtaNetworkStatus = runCatching {
+    override fun current(requireValidated: Boolean): EtaNetworkStatus = runCatching {
         val connectivity = manager ?: return EtaNetworkStatus.Unknown
         val active = connectivity.activeNetwork ?: return EtaNetworkStatus.Offline
         val capabilities = connectivity.getNetworkCapabilities(active) ?: return EtaNetworkStatus.Unknown
@@ -37,13 +43,16 @@ internal class EtaAndroidNetwork(context: Context) {
         } else capabilities.etaNetworkStatus()
     }.getOrDefault(EtaNetworkStatus.Unknown)
 
-    suspend fun awaitConnection(requireValidated: Boolean = false) {
+    override suspend fun awaitConnection(requireValidated: Boolean) {
         fun ready() = when (current(requireValidated)) {
             EtaNetworkStatus.Available -> true
             EtaNetworkStatus.Unknown -> !requireValidated
             EtaNetworkStatus.Offline -> false
         }
-        if (!ready()) changes().firstOrNull { ready() }
+        while (!ready()) {
+            if (changes().firstOrNull { ready() } != null) return
+            delay(15_000)
+        }
     }
 
     fun changes(): Flow<Unit> = callbackFlow {

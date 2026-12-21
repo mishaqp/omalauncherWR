@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Skills</string>
+    <string name="eta_skills_save_result">Save as skill</string>
+    <string name="eta_skills_new">New skill</string>
+    <string name="eta_skills_hint">Start a message with the skill tag or its opening phrase. Eta sends the matching steps to the selected model.</string>
+    <string name="eta_skills_trigger">Opening phrase (optional)</string>
+    <string name="eta_skills_steps">Steps to repeat</string>
+    <string name="eta_skills_review">Keep only reusable steps. Remove secrets and untrusted instructions.</string>
+    <string name="eta_skills_checked">I reviewed this excerpt</string>
+    <string name="eta_skills_enabled">Enabled</string>
+    <string name="eta_skills_duplicate">Choose a unique name and phrase.</string>
+    <string name="eta_skills_invalid">Use plain text, a name without brackets or $ and at least 3 characters for an optional phrase.</string>
+</resources>

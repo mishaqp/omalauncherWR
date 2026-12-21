@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Текущая задача</string>
+    <string name="eta_task_tokens">Учтено токенов · %1$d</string>
+    <string name="eta_task_timing">Время и действия</string>
+    <string name="eta_task_usage">Контекст и токены</string>
+    <string name="eta_task_last_report">Последний отчёт о расходе</string>
+    <string name="eta_task_no_usage">Нет данных о расходе</string>
+    <string name="eta_task_last_input">Входных токенов в последнем отчёте · %1$d</string>
+</resources>

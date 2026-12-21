@@ -14,7 +14,7 @@ import org.json.JSONTokener
 private const val MAX_CHAT_RESPONSE = 1_048_576
 
 internal suspend fun readEtaChatResponse(stream: InputStream, contentType: String?, expectUsage: Boolean = false, onText: suspend (String) -> Unit): JSONObject {
-    val bytes = stream.buffered().use { input ->
+    val bytes = stream.buffered().useProviderInput { input ->
         input.mark(512)
         var first = input.read()
         if (first == 0xef && input.read() == 0xbb && input.read() == 0xbf) first = input.read()

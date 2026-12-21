@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 
-internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics, Personal, Access, Workspace, Tasks, Request }
+internal enum class EtaWorkPanel { Actions, Materials, Handoff, LimitHandoff, Compact, Memory, Recovery, Gallery, Undo, Diagnostics, Personal, Access, Workspace, Tasks, Request, SaveSkill }
 
 internal fun etaHandoffSelection(key: String?, consoles: List<EtaConsoleAgent>, profiles: List<EtaConfig>): String? =
     key ?: consoles.firstOrNull()?.bin ?: profiles.firstOrNull()?.conversationKey
@@ -76,7 +76,9 @@ internal fun EtaChatWorkPanels(
     }
     val close = { leave(null) }
     val back = { leave(EtaWorkPanel.Actions) }
+    val result = if (model.canChooseOptions && !model.hasInterruptedRun) etaSkillAnswer(model.messages) else null
     when (panel) {
+        EtaWorkPanel.SaveSkill -> EtaSkillsSheet(model, close, back, result)
         EtaWorkPanel.Actions -> EtaMobileSheet(stringResource(R.string.eta_chat_actions), onClose = close) {
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f, fill = false).testTag("eta_action_list"),
@@ -116,6 +118,9 @@ internal fun EtaChatWorkPanels(
                     EtaActionRow(stringResource(R.string.eta_ws_privacy), EtaIcon.Check) { onPanel(EtaWorkPanel.Access) }
                 }
                 item { EtaOptionHeading(R.string.eta_opt_context) }
+                if (result != null) item {
+                    EtaActionRow(stringResource(R.string.eta_skills_save_result), EtaIcon.Star) { onPanel(EtaWorkPanel.SaveSkill) }
+                }
                 item {
                     EtaActionRow(stringResource(R.string.eta_personal_title), EtaIcon.Star) { onPanel(EtaWorkPanel.Personal) }
                 }

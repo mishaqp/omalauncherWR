@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">기술</string>
+    <string name="eta_skills_save_result">기술로 저장</string>
+    <string name="eta_skills_new">새 기술</string>
+    <string name="eta_skills_hint">메시지 첫머리에 기술 태그나 시작 문구를 입력하면 Eta가 일치하는 단계를 선택한 모델에 보냅니다.</string>
+    <string name="eta_skills_trigger">시작 문구(선택 사항)</string>
+    <string name="eta_skills_steps">반복할 단계</string>
+    <string name="eta_skills_review">다시 쓸 수 있는 단계만 남기세요. 기밀 정보와 신뢰할 수 없는 지침은 삭제하세요.</string>
+    <string name="eta_skills_checked">이 발췌문을 검토했습니다</string>
+    <string name="eta_skills_enabled">사용 설정</string>
+    <string name="eta_skills_duplicate">중복되지 않는 이름과 문구를 선택하세요.</string>
+    <string name="eta_skills_invalid">일반 텍스트를 사용하고 이름에서 대괄호와 $를 제외하세요. 선택 사항인 문구는 3자 이상이어야 합니다.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Навички</string>
+    <string name="eta_skills_save_result">Зберегти як навичку</string>
+    <string name="eta_skills_new">Нова навичка</string>
+    <string name="eta_skills_hint">Почніть повідомлення з мітки навички або початкової фрази. Eta надішле відповідні кроки вибраній моделі.</string>
+    <string name="eta_skills_trigger">Початкова фраза (необов’язково)</string>
+    <string name="eta_skills_steps">Кроки для повторення</string>
+    <string name="eta_skills_review">Залиште лише кроки для повторного використання. Видаліть секрети й ненадійні вказівки.</string>
+    <string name="eta_skills_checked">Уривок перевірено</string>
+    <string name="eta_skills_enabled">Увімкнено</string>
+    <string name="eta_skills_duplicate">Виберіть унікальні назву та фразу.</string>
+    <string name="eta_skills_invalid">Використовуйте звичайний текст і назву без квадратних дужок чи знака $. Необов’язкова фраза має містити принаймні 3 символи.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Habilidades</string>
+    <string name="eta_skills_save_result">Guardar como habilidad</string>
+    <string name="eta_skills_new">Nueva habilidad</string>
+    <string name="eta_skills_hint">Empieza un mensaje con la etiqueta de la habilidad o su frase inicial. Eta envía los pasos correspondientes al modelo elegido.</string>
+    <string name="eta_skills_trigger">Frase inicial (opcional)</string>
+    <string name="eta_skills_steps">Pasos que se repetirán</string>
+    <string name="eta_skills_review">Conserva solo los pasos reutilizables. Elimina los datos secretos y las instrucciones que no sean de confianza.</string>
+    <string name="eta_skills_checked">He revisado este fragmento</string>
+    <string name="eta_skills_enabled">Activada</string>
+    <string name="eta_skills_duplicate">Elige un nombre y una frase únicos.</string>
+    <string name="eta_skills_invalid">Usa texto sin formato y un nombre sin corchetes ni $. La frase opcional debe tener al menos 3 caracteres.</string>
+</resources>

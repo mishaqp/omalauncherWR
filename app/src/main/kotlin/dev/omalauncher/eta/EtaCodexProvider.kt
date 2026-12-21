@@ -13,6 +13,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -76,8 +77,13 @@ internal class EtaCodexProvider(
         val current = currentSession?.invoke(session) ?: cached ?: session
         val valid = current.expiresAt > System.currentTimeMillis() + 60_000
         if (valid && (!rejected || current.accessToken != session.accessToken)) return@withLock current
-        val next = auth.refresh(current)
-        onRefreshed(current, next)
+        val next = try {
+            auth.refresh(current).also { onRefreshed(current, it) }
+        } catch (failure: IOException) {
+            currentCoroutineContext().ensureActive()
+            if (failure is EtaCodexAuthException) throw failure
+            throw EtaCodexAuthException("oauth_request_failed", "Codex session refresh could not be confirmed")
+        }
         lastRefresh = session to next
         next
     }

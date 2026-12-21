@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Abilități</string>
+    <string name="eta_skills_save_result">Salvează ca abilitate</string>
+    <string name="eta_skills_new">Abilitate nouă</string>
+    <string name="eta_skills_hint">Începe mesajul cu eticheta abilității sau cu fraza inițială. Eta trimite pașii corespunzători modelului ales.</string>
+    <string name="eta_skills_trigger">Frază inițială (opțional)</string>
+    <string name="eta_skills_steps">Pași de repetat</string>
+    <string name="eta_skills_review">Păstrează doar pașii reutilizabili. Elimină datele secrete și instrucțiunile nesigure.</string>
+    <string name="eta_skills_checked">Am verificat acest fragment</string>
+    <string name="eta_skills_enabled">Activată</string>
+    <string name="eta_skills_duplicate">Alege un nume și o frază unice.</string>
+    <string name="eta_skills_invalid">Folosește text simplu și un nume fără paranteze drepte sau $. Fraza opțională trebuie să aibă cel puțin 3 caractere.</string>
+</resources>

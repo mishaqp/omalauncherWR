@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Attività corrente</string>
+    <string name="eta_task_tokens">Token segnalati · %1$d</string>
+    <string name="eta_task_timing">Tempi e attività</string>
+    <string name="eta_task_usage">Contesto e token</string>
+    <string name="eta_task_last_report">Ultimo rapporto sui consumi</string>
+    <string name="eta_task_no_usage">Nessun consumo segnalato</string>
+    <string name="eta_task_last_input">Ultimo input segnalato · %1$d token</string>
+</resources>

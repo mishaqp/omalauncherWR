@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">スキル</string>
+    <string name="eta_skills_save_result">スキルとして保存</string>
+    <string name="eta_skills_new">新しいスキル</string>
+    <string name="eta_skills_hint">メッセージの先頭にスキルのタグか開始フレーズを入力すると、Eta が該当する手順を選択中のモデルに送信します。</string>
+    <string name="eta_skills_trigger">開始フレーズ（任意）</string>
+    <string name="eta_skills_steps">繰り返す手順</string>
+    <string name="eta_skills_review">再利用できる手順だけを残し、機密情報や信頼できない指示は削除してください。</string>
+    <string name="eta_skills_checked">この抜粋を確認しました</string>
+    <string name="eta_skills_enabled">有効</string>
+    <string name="eta_skills_duplicate">重複しない名前とフレーズを選んでください。</string>
+    <string name="eta_skills_invalid">プレーンテキストを使い、名前には角かっこや $ を含めないでください。任意のフレーズは 3 文字以上にしてください。</string>
+</resources>

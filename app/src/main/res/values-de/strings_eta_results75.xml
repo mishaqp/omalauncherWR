@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Unveränderte Zeilen anzeigen · %1$d</string>
+    <string name="eta_diff_hide_context">Unveränderte Zeilen ausblenden · %1$d</string>
+    <string name="eta_result_details">Details anzeigen</string>
+    <string name="eta_result_less">Weniger anzeigen</string>
+    <string name="eta_result_no_output">Keine Ausgabe aufgezeichnet</string>
+    <string name="eta_result_task_changes">Änderungen für diese Aufgabe</string>
+    <string name="eta_result_exit">Exit-Code %1$d</string>
+    <string name="eta_result_timeout">Zeitlimit überschritten</string>
+    <string name="eta_result_copy">Ergebnis kopieren</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Compétences</string>
+    <string name="eta_skills_save_result">Enregistrer comme compétence</string>
+    <string name="eta_skills_new">Nouvelle compétence</string>
+    <string name="eta_skills_hint">Commencez un message par la balise de la compétence ou sa phrase d’ouverture. Eta envoie les étapes correspondantes au modèle choisi.</string>
+    <string name="eta_skills_trigger">Phrase d’ouverture (facultative)</string>
+    <string name="eta_skills_steps">Étapes à répéter</string>
+    <string name="eta_skills_review">Gardez uniquement les étapes réutilisables. Retirez les données secrètes et les consignes douteuses.</string>
+    <string name="eta_skills_checked">J’ai vérifié cet extrait</string>
+    <string name="eta_skills_enabled">Activée</string>
+    <string name="eta_skills_duplicate">Choisissez un nom et une phrase uniques.</string>
+    <string name="eta_skills_invalid">Utilisez du texte brut et un nom sans crochets ni $. La phrase facultative doit comporter au moins 3 caractères.</string>
+</resources>

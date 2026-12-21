@@ -9,6 +9,7 @@ package dev.omalauncher.eta
 import java.io.IOException
 import java.io.InputStream
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 internal const val ETA_CODEX_OUTPUT = "_eta_codex_output"
@@ -158,9 +159,14 @@ internal suspend fun readEtaCodexResponse(
     var truncated = false
     var startedTool = false
     var refused = false
-    readProviderSse(stream) { data ->
+    readProviderSse(stream, refused = { refused }) { data, atEof ->
         if (data.trim() == "[DONE]") return@readProviderSse false
-        val event = JSONObject(data)
+        val event = try {
+            JSONObject(data)
+        } catch (failure: JSONException) {
+            if (atEof && data.trimStart().startsWith('{') && !data.trimEnd().endsWith('}')) return@readProviderSse false
+            throw failure
+        }
         if (!event.isNull("error")) throw IOException("Codex reported a streaming error")
         when (val type = event.optString("type")) {
             "response.reasoning_summary_text.delta", "response.reasoning_summary_text.done" -> {
@@ -195,6 +201,10 @@ internal suspend fun readEtaCodexResponse(
                 if (index !in 0..127) throw IOException("Codex returned too many output items")
                 val item = event.getJSONObject("item")
                 if (item.optString("type") == "function_call") startedTool = true
+                val parts = item.optJSONArray("content")
+                if (parts != null && (0 until parts.length()).any { parts.optJSONObject(it)?.optString("type") == "refusal" }) {
+                    refused = true
+                }
                 typedItems[index] = item
             }
             "response.completed", "response.done", "response.incomplete" -> {

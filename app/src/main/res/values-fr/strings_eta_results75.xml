@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Afficher les lignes inchangées · %1$d</string>
+    <string name="eta_diff_hide_context">Masquer les lignes inchangées · %1$d</string>
+    <string name="eta_result_details">Afficher les détails</string>
+    <string name="eta_result_less">Afficher moins</string>
+    <string name="eta_result_no_output">Aucune sortie enregistrée</string>
+    <string name="eta_result_task_changes">Modifications de cette tâche</string>
+    <string name="eta_result_exit">Code de sortie %1$d</string>
+    <string name="eta_result_timeout">Délai dépassé</string>
+    <string name="eta_result_copy">Copier le résultat</string>
+</resources>

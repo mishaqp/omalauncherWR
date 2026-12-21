@@ -57,8 +57,10 @@ data class ScreenView(
         return rows.any { row -> row.click && node.said.all { it in row.text || it in row.desc } }
     }
 
+    internal fun listed() = nodes.withIndex().filterNot { repeatsItsRow(it.value) }
+
     fun json(): String {
-        val lines = nodes.withIndex().filterNot { repeatsItsRow(it.value) }.mapNotNull { (at, _) -> Json.write(line(at)) }
+        val lines = listed().mapNotNull { (at, _) -> Json.write(line(at)) }
         return Json.write(head()).orEmpty().removeSuffix("}") + ",\"nodes\":[\n" + lines.joinToString(",\n") + "\n]}"
     }
 

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">技能</string>
+    <string name="eta_skills_save_result">保存为技能</string>
+    <string name="eta_skills_new">新建技能</string>
+    <string name="eta_skills_hint">在消息开头输入技能标签或起始短语。Eta 会将匹配的步骤发送给所选模型。</string>
+    <string name="eta_skills_trigger">起始短语（可选）</string>
+    <string name="eta_skills_steps">需要重复的步骤</string>
+    <string name="eta_skills_review">只保留可重复使用的步骤。删除机密信息和不可信的指令。</string>
+    <string name="eta_skills_checked">我已检查这段摘录</string>
+    <string name="eta_skills_enabled">已启用</string>
+    <string name="eta_skills_duplicate">请选择不重复的名称和短语。</string>
+    <string name="eta_skills_invalid">请使用纯文本。名称不得包含方括号或 $。如果填写起始短语，至少需要 3 个字符。</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Kỹ năng</string>
+    <string name="eta_skills_save_result">Lưu thành kỹ năng</string>
+    <string name="eta_skills_new">Kỹ năng mới</string>
+    <string name="eta_skills_hint">Bắt đầu tin nhắn bằng thẻ kỹ năng hoặc cụm từ mở đầu. Eta gửi các bước phù hợp đến mô hình đã chọn.</string>
+    <string name="eta_skills_trigger">Cụm từ mở đầu (không bắt buộc)</string>
+    <string name="eta_skills_steps">Các bước cần lặp lại</string>
+    <string name="eta_skills_review">Chỉ giữ các bước có thể dùng lại. Xóa thông tin bí mật và chỉ dẫn không đáng tin cậy.</string>
+    <string name="eta_skills_checked">Tôi đã xem lại đoạn trích này</string>
+    <string name="eta_skills_enabled">Đã bật</string>
+    <string name="eta_skills_duplicate">Chọn tên và cụm từ không trùng lặp.</string>
+    <string name="eta_skills_invalid">Dùng văn bản thuần túy và tên không có dấu ngoặc vuông hoặc $. Nếu nhập cụm từ, hãy dùng ít nhất 3 ký tự.</string>
+</resources>

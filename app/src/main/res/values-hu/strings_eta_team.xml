@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Ügynökcsapat</string>
+    <string name="eta_team_planning">Tervezés</string>
+    <string name="eta_team_development">Fejlesztés</string>
+    <string name="eta_team_testing">Tesztelés</string>
+    <string name="eta_team_review">Ellenőrzés</string>
+    <string name="eta_team_share">Csak az alábbi szövegfájlok megosztása</string>
+    <string name="eta_team_start">Adj meg új feladatot, fejezd be a függő munkát, és válassz modellt minden szerephez.</string>
+    <string name="eta_team_detail">A csapat vezetője %1$s. A tervező választ szerepeket ehhez a kéréshez. Minden kiválasztott modell megkapja az üzenetet és az idézetet képek és előzmények nélkül. Az ellenőr a vázlatokat is megkapja. Csak a vezető használhat eszközöket és futtathat teszteket. Legfeljebb négy további hívás fogyaszt tokeneket.</string>
+</resources>

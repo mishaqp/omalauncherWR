@@ -33,25 +33,28 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun EtaProjectChangesSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
+internal fun EtaProjectChangesSheet(
+    model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit, requestId: String? = null,
+) {
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<EtaFileUndoEntry>?>(null) }
-    var task by remember { mutableStateOf<String?>(null) }
+    var task by remember(requestId) { mutableStateOf(requestId) }
     var selected by remember(task) { mutableStateOf(emptySet<String>()) }
     var expanded by remember(task) { mutableStateOf<String?>(null) }
     var confirming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(model.running, reload) {
+    LaunchedEffect(model.running, reload, requestId) {
         rows = null
         selected = emptySet()
         expanded = null
         confirming = false
         if (model.running) return@LaunchedEffect
         try {
-            val current = model.undoEntries()
-            if (current.none { it.requestId == task }) task = null
+            val current = etaChangesForTask(model.undoEntries(), requestId)
+            if (requestId == null && current.none { it.requestId == task }) task = null
+            if (requestId != null) expanded = current.singleOrNull()?.token
             rows = current
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -65,7 +68,7 @@ internal fun EtaProjectChangesSheet(model: EtaChatModel, onClose: () -> Unit, on
         when {
             confirming -> confirming = false
             expanded != null -> expanded = null
-            task != null -> task = null
+            task != null && requestId == null -> task = null
             else -> onBack()
         }
     }
@@ -82,8 +85,8 @@ internal fun EtaProjectChangesSheet(model: EtaChatModel, onClose: () -> Unit, on
     val choices = eligible.filter { it.token in selected }
     val edit = group?.firstOrNull { it.token == expanded }
     val diff by key(edit?.token) {
-        produceState<List<EtaChangeRow>?>(null) {
-            if (edit != null) value = withContext(Dispatchers.Default) { etaChangeRows(edit.before, edit.after) }
+        produceState<EtaFileDiff?>(null) {
+            if (edit != null) value = withContext(Dispatchers.Default) { EtaFileDiff(etaChangeRows(edit.before, edit.after)) }
         }
     }
 
@@ -113,7 +116,7 @@ internal fun EtaProjectChangesSheet(model: EtaChatModel, onClose: () -> Unit, on
         key(task, confirming) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (edit != null && !confirming) 0.dp else 7.dp)) {
                 message?.let { label -> item {
                     EtaText(stringResource(label), size = 14,
                         color = if (label == R.string.eta_project_history_applied) etaUi.success else etaUi.danger)
@@ -159,8 +162,7 @@ internal fun EtaProjectChangesSheet(model: EtaChatModel, onClose: () -> Unit, on
                                 }
                             }
                             if (!confirming && row.token == expanded) {
-                                if (diff == null) item { EtaText(stringResource(R.string.settings_checking)) }
-                                items(diff.orEmpty()) { line -> EtaProjectDiffLine(line) }
+                                etaDiffRows(diff)
                             }
                         }
                     }

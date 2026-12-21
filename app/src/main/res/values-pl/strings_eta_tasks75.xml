@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Bieżące zadanie</string>
+    <string name="eta_task_tokens">Zgłoszone tokeny · %1$d</string>
+    <string name="eta_task_timing">Czas i aktywność</string>
+    <string name="eta_task_usage">Kontekst i tokeny</string>
+    <string name="eta_task_last_report">Ostatni raport użycia</string>
+    <string name="eta_task_no_usage">Brak danych o użyciu</string>
+    <string name="eta_task_last_input">Ostatnia zgłoszona liczba tokenów wejściowych · %1$d</string>
+</resources>

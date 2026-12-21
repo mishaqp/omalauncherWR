@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">目前的工作</string>
+    <string name="eta_task_tokens">已回報的權杖數 · %1$d</string>
+    <string name="eta_task_timing">耗時和活動</string>
+    <string name="eta_task_usage">上下文和權杖</string>
+    <string name="eta_task_last_report">最近一次用量報告</string>
+    <string name="eta_task_no_usage">尚無用量資料</string>
+    <string name="eta_task_last_input">最近回報的輸入 · %1$d 個權杖</string>
+</resources>

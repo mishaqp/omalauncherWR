@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Keterampilan</string>
+    <string name="eta_skills_save_result">Simpan sebagai keterampilan</string>
+    <string name="eta_skills_new">Keterampilan baru</string>
+    <string name="eta_skills_hint">Awali pesan dengan tag keterampilan atau frasa pembuka. Eta mengirim langkah yang cocok ke model pilihan.</string>
+    <string name="eta_skills_trigger">Frasa pembuka (opsional)</string>
+    <string name="eta_skills_steps">Langkah yang akan diulang</string>
+    <string name="eta_skills_review">Simpan hanya langkah yang bisa digunakan lagi. Hapus informasi rahasia dan instruksi yang tidak tepercaya.</string>
+    <string name="eta_skills_checked">Saya sudah meninjau kutipan ini</string>
+    <string name="eta_skills_enabled">Aktif</string>
+    <string name="eta_skills_duplicate">Pilih nama dan frasa yang unik.</string>
+    <string name="eta_skills_invalid">Gunakan teks biasa dan nama tanpa kurung siku atau $. Frasa opsional harus terdiri dari minimal 3 karakter.</string>
+</resources>

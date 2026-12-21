@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Show unchanged lines · %1$d</string>
+    <string name="eta_diff_hide_context">Hide unchanged lines · %1$d</string>
+    <string name="eta_result_details">Show details</string>
+    <string name="eta_result_less">Show less</string>
+    <string name="eta_result_no_output">No output recorded</string>
+    <string name="eta_result_task_changes">Changes for this task</string>
+    <string name="eta_result_exit">Exit code %1$d</string>
+    <string name="eta_result_timeout">Timed out</string>
+    <string name="eta_result_copy">Copy result</string>
+</resources>

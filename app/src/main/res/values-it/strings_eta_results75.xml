@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Mostra righe invariate · %1$d</string>
+    <string name="eta_diff_hide_context">Nascondi righe invariate · %1$d</string>
+    <string name="eta_result_details">Mostra dettagli</string>
+    <string name="eta_result_less">Mostra meno</string>
+    <string name="eta_result_no_output">Nessun output registrato</string>
+    <string name="eta_result_task_changes">Modifiche per questa attività</string>
+    <string name="eta_result_exit">Codice di uscita %1$d</string>
+    <string name="eta_result_timeout">Tempo scaduto</string>
+    <string name="eta_result_copy">Copia risultato</string>
+</resources>

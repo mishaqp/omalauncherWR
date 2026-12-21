@@ -113,6 +113,13 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
        omalauncher screen wait <text> [seconds]
                                   until a node with that text shows (10 s
                                   unless given): prints that node
+       omalauncher screen check <package> visible <text-or-resource>
+       omalauncher screen check <package> focus|checked|unchecked|selected <id>
+       omalauncher screen check <package> field|range <id> <value>
+                                  one approved read of the foreground app.
+                                  Returns {condition, state}. Look for matched,
+                                  not_observed, ambiguous or partial. Check the
+                                  state before acting. Never replay a write.
        omalauncher screen back | home | recents
                                   Android's back, home and recent apps
        omalauncher screen notifications | quick

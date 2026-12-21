@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">ทีมเอเจนต์</string>
+    <string name="eta_team_planning">วางแผน</string>
+    <string name="eta_team_development">พัฒนา</string>
+    <string name="eta_team_testing">ทดสอบ</string>
+    <string name="eta_team_review">ตรวจสอบ</string>
+    <string name="eta_team_share">แชร์เฉพาะไฟล์ข้อความที่ระบุด้านล่าง</string>
+    <string name="eta_team_start">ป้อนงานใหม่ ทำงานที่ค้างไว้ให้เสร็จ และเลือกโมเดลสำหรับแต่ละบทบาท</string>
+    <string name="eta_team_detail">%1$s เป็นหัวหน้าทีม ผู้วางแผนเลือกบทบาทสำหรับคำขอนี้ แต่ละโมเดลที่เลือกจะได้รับข้อความและคำอ้างอิงโดยไม่มีรูปภาพหรือประวัติ ผู้ตรวจสอบจะได้รับแบบร่างด้วย เฉพาะหัวหน้าทีมเท่านั้นที่ใช้เครื่องมือและเรียกใช้การทดสอบได้ การเรียกเพิ่มเติมสูงสุดสี่ครั้งจะใช้โทเค็น</string>
+</resources>

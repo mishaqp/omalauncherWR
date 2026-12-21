@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Tugas saat ini</string>
+    <string name="eta_task_tokens">Token yang dilaporkan · %1$d</string>
+    <string name="eta_task_timing">Waktu dan aktivitas</string>
+    <string name="eta_task_usage">Konteks dan token</string>
+    <string name="eta_task_last_report">Laporan penggunaan terakhir</string>
+    <string name="eta_task_no_usage">Belum ada data penggunaan</string>
+    <string name="eta_task_last_input">Input terakhir yang dilaporkan · %1$d token</string>
+</resources>

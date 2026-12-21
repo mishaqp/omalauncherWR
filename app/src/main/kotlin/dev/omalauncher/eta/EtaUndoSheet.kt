@@ -1,7 +1,6 @@
 package dev.omalauncher.eta
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -119,10 +118,10 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
 
     var tasks by remember { mutableStateOf(false) }
     if (tasks) {
-        EtaProjectChangesSheet(model, onClose) {
+        EtaProjectChangesSheet(model, onClose, onBack = {
             tasks = false
             reload++
-        }
+        })
         return
     }
 
@@ -136,10 +135,11 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
         EtaProjectPreview(choice.name, onClose, { preview = false }) { source }
         return
     }
-    val diff by produceState<List<EtaChangeRow>?>(null, changes, choice?.token) {
-        value = null
-        if (changes && choice != null) {
-            value = withContext(Dispatchers.Default) { etaChangeRows(choice.before, choice.after) }
+    val diff by key(changes, choice?.token) {
+        produceState<EtaFileDiff?>(null) {
+            if (changes && choice != null) {
+                value = withContext(Dispatchers.Default) { EtaFileDiff(etaChangeRows(choice.before, choice.after)) }
+            }
         }
     }
     val request = choice?.let { edit ->
@@ -157,7 +157,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
         key(file, choice?.token, choice?.selectAfter, confirming, changes) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (changes) 0.dp else 8.dp)) {
                 item {
                     val scopeLabel = if (choice?.projectFile == false) R.string.eta_project_history_scope else R.string.eta_review_scope
                     EtaText(stringResource(scopeLabel), size = 13, color = etaUi.secondary)
@@ -242,10 +242,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                                     modifier = Modifier.fillMaxWidth()) { changes = !changes }
                             }
                             if (changes) {
-                                if (diff == null) item { EtaText(stringResource(R.string.settings_checking)) }
-                                items(diff.orEmpty()) { row ->
-                                    EtaProjectDiffLine(row)
-                                }
+                                etaDiffRows(diff)
                             } else {
                                 item {
                                     when {
@@ -278,24 +275,4 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
             }
         }
     }
-}
-
-@Composable
-internal fun EtaProjectDiffLine(row: EtaChangeRow) {
-    val ink = when (row.edit) {
-        EtaLineEdit.Added -> etaUi.success
-        EtaLineEdit.Removed -> etaUi.danger
-        EtaLineEdit.Same, EtaLineEdit.Gap -> etaUi.secondary
-    }
-    val prefix = when (row.edit) {
-        EtaLineEdit.Added -> "+ "
-        EtaLineEdit.Removed -> "− "
-        else -> "  "
-    }
-    val surface = if (row.edit == EtaLineEdit.Added || row.edit == EtaLineEdit.Removed)
-        ink.copy(alpha = .09f) else etaUi.background
-    BasicText(prefix + row.text, Modifier.fillMaxWidth().background(surface)
-        .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = TextStyle(fontFamily = FontFamily.Monospace, color = ink,
-            fontSize = 13.sp, lineHeight = 18.sp))
 }

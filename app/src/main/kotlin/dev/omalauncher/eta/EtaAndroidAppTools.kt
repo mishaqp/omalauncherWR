@@ -35,7 +35,8 @@ internal class EtaAndroidAppTools(private val runtime: Runtime, private val cont
                 if (context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) return etaError("Open this chat on the unlocked phone first.")
                 val app = apps.apps.firstOrNull { it.key == id } ?: return etaError("The matching Android launcher activity is not currently installed or visible.")
                 when (apps.dispatch(app)) {
-                    Dispatch.Requested -> EtaToolResult(JSONObject().put("launchRequested", id).put("label", app.spoken).toString())
+                    Dispatch.Requested -> EtaToolResult(JSONObject().put("launchRequested", id).put("package", app.component.packageName)
+                        .put("label", app.spoken).toString())
                     Dispatch.ProfilePaused -> etaError("That Android profile is paused. Resume it before launching its apps.")
                     Dispatch.Failed -> EtaToolResult("Android could not confirm the launch request.", isError = true, outcomeUnknown = true)
                 }

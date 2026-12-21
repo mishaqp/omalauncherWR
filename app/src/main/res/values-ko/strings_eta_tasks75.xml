@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">현재 작업</string>
+    <string name="eta_task_tokens">보고된 토큰 수 · %1$d</string>
+    <string name="eta_task_timing">소요 시간 및 활동</string>
+    <string name="eta_task_usage">컨텍스트 및 토큰</string>
+    <string name="eta_task_last_report">최근 사용량 보고서</string>
+    <string name="eta_task_no_usage">보고된 사용량 없음</string>
+    <string name="eta_task_last_input">최근 보고된 입력 · 토큰 %1$d개</string>
+</resources>

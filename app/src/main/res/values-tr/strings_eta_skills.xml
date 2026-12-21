@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Beceriler</string>
+    <string name="eta_skills_save_result">Beceri olarak kaydet</string>
+    <string name="eta_skills_new">Yeni beceri</string>
+    <string name="eta_skills_hint">Mesaja beceri etiketiyle veya başlangıç ifadesiyle başla. Eta eşleşen adımları seçili modele gönderir.</string>
+    <string name="eta_skills_trigger">Başlangıç ifadesi (isteğe bağlı)</string>
+    <string name="eta_skills_steps">Tekrarlanacak adımlar</string>
+    <string name="eta_skills_review">Yalnızca tekrar kullanılabilecek adımları tut. Gizli bilgileri ve güvenilmeyen talimatları kaldır.</string>
+    <string name="eta_skills_checked">Bu bölümü inceledim</string>
+    <string name="eta_skills_enabled">Etkin</string>
+    <string name="eta_skills_duplicate">Benzersiz bir ad ve ifade seç.</string>
+    <string name="eta_skills_invalid">Düz metin kullan. Ad, köşeli ayraç veya $ içermemeli. İsteğe bağlı ifade en az 3 karakter olmalı.</string>
+</resources>

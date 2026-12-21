@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">显示未更改的行 · %1$d</string>
+    <string name="eta_diff_hide_context">隐藏未更改的行 · %1$d</string>
+    <string name="eta_result_details">显示详情</string>
+    <string name="eta_result_less">收起</string>
+    <string name="eta_result_no_output">未记录输出</string>
+    <string name="eta_result_task_changes">此任务的更改</string>
+    <string name="eta_result_exit">退出代码 %1$d</string>
+    <string name="eta_result_timeout">已超时</string>
+    <string name="eta_result_copy">复制结果</string>
+</resources>

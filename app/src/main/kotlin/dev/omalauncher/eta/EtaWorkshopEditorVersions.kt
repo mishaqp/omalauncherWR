@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.ui.LeftToRight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -151,10 +150,9 @@ private fun EtaWorkshopChanges(current: String, target: String, label: String, m
                 EtaText("−${change.removed}  $previous", Modifier.weight(1f), color = colors.danger, size = 12)
                 EtaText("+${change.added}  $label", Modifier.weight(1f), color = colors.success, size = 12)
             }
-            LeftToRight {
-                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                    items(change.rows) { EtaProjectDiffLine(it) }
-                }
+            val view = remember(change) { EtaFileDiff(change.rows) }
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                etaDiffRows(view, summary = false)
             }
         }
     }

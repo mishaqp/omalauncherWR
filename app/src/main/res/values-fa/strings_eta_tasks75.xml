@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">کار کنونی</string>
+    <string name="eta_task_tokens">توکن‌های گزارش‌شده · %1$d</string>
+    <string name="eta_task_timing">زمان و فعالیت</string>
+    <string name="eta_task_usage">زمینه و توکن‌ها</string>
+    <string name="eta_task_last_report">آخرین گزارش مصرف</string>
+    <string name="eta_task_no_usage">مصرف گزارش نشده است</string>
+    <string name="eta_task_last_input">آخرین ورودی گزارش‌شده · %1$d توکن</string>
+</resources>

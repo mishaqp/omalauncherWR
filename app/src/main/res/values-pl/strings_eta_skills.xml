@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Umiejętności</string>
+    <string name="eta_skills_save_result">Zapisz jako umiejętność</string>
+    <string name="eta_skills_new">Nowa umiejętność</string>
+    <string name="eta_skills_hint">Zacznij wiadomość od znacznika umiejętności lub frazy początkowej. Eta wyśle pasujące kroki do wybranego modelu.</string>
+    <string name="eta_skills_trigger">Fraza początkowa (opcjonalna)</string>
+    <string name="eta_skills_steps">Kroki do powtórzenia</string>
+    <string name="eta_skills_review">Zachowaj tylko kroki do ponownego użycia. Usuń poufne dane i instrukcje z niezaufanych źródeł.</string>
+    <string name="eta_skills_checked">Ten fragment został przeze mnie sprawdzony</string>
+    <string name="eta_skills_enabled">Włączona</string>
+    <string name="eta_skills_duplicate">Wybierz unikalną nazwę i frazę.</string>
+    <string name="eta_skills_invalid">Użyj zwykłego tekstu i nazwy bez nawiasów kwadratowych ani znaku $. Opcjonalna fraza musi mieć co najmniej 3 znaki.</string>
+</resources>

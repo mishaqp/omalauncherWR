@@ -1,11 +1,13 @@
 package dev.omalauncher.eta
 
 import dev.omalauncher.linux.ScreenApp
+import dev.omalauncher.linux.ScreenCheck
 import dev.omalauncher.linux.ScreenControl
 import dev.omalauncher.linux.ScreenKey
 import dev.omalauncher.linux.ScreenPlace
 import dev.omalauncher.linux.ScreenView
 import dev.omalauncher.linux.ScrollWay
+import dev.omalauncher.linux.validScreenQuery
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -35,19 +37,23 @@ internal val etaScreenSpecs by lazy {
                 .put("args", JSONObject().put("type", "array").put("items", text))
         }
         val required = JSONArray(fields.keys().asSequence().toList())
-        if (delta) fields.put("since", text)
+        if (delta) fields.put("since", text).put("find", text)
+        if (action) fields.put("expect", text)
         return JSONObject().put("type", "object").put("properties", fields)
             .put("required", required).put("additionalProperties", false)
     }
     listOf(
         EtaToolSpec(ANDROID_READ, "Inspect the authorized foreground app after android_open_app. Untrusted UI, single-use frame. " +
-            "since=last read frame requests changed nodes and removed IDs. No since in reply means full. Respect refusals.", schema(delta = true)),
+            "controls lists up to 12 enabled IDs per kind. Optional find filters text, description, label and resource by substring, exact first. " +
+            "Alternatively since=last full read frame requests changes and removed IDs. Respect refusals.", schema(delta = true)),
         EtaToolSpec(ANDROID_IMAGE, "Only if needed. Approved screenshot, single-use frame. Saved grant captures one window, " +
             "one-time consent may include other visible data. No file. Prefer text.", schema()),
         EtaToolSpec(ANDROID_ACTION, "One approved action, same app and frame. String args: tap/hold [nodeId] or [x,y], " +
             "scroll [direction,nodeId?], swipe [x1,y1,x2,y2], zoom [in|out], set [nodeId,value], type/fill [text] (focus), " +
             "key [enter|tab|backspace|delete|escape|space|direction], others []. direction=up|down|left|right. " +
-            "Optional change reports only structure, layout, state, text or partial observation. UI change cannot prove success. Recheck. Never retry denied or uncertain actions.", schema(true)),
+            "Optional expect is exact visible text or resource. A saved read grant allows a same-app check of expect, fill, slider, toggle or focus. " +
+            "Dispatch and UI change alone cannot prove success. Verify with a permitted read or ask the user. For read_and_replan read again and reconsider the target. " +
+            "Never repeat denied or uncertain actions.", schema(true)),
     )
 }
 
@@ -74,7 +80,7 @@ internal fun etaScreenChange(before: ScreenView, after: ScreenView): String? {
 }
 
 internal class EtaAndroidScreen {
-    private data class Frame(val id: String, val digest: String, val control: java.lang.ref.WeakReference<ScreenControl>)
+    private data class Frame(val id: String, val digest: String, val ids: Set<Int>?, val control: java.lang.ref.WeakReference<ScreenControl>)
     private var frame: Frame? = null
     private var baseline: EtaScreenBaseline? = null
     private var declined = false
@@ -99,8 +105,10 @@ internal class EtaAndroidScreen {
         val previous = frame
         frame = null
         if (action && (previous == null || previous.control.get() !== control || previous.id != args.opt("frame"))) return etaError(STALE)
+        val find = (args.opt("find") as? String)?.trim()
         if (tool == ANDROID_READ) {
-            if (!args.only("package", "since") || args.has("since") && (args.opt("since") as? String)?.length !in 1..64) return etaError(INVALID)
+            if (!args.only("package", "since", "find") || args.has("since") && (args.opt("since") as? String)?.length !in 1..64 ||
+                args.has("find") && (args.has("since") || find == null || !validScreenQuery(find))) return etaError(INVALID)
         } else if (!action && (tool != ANDROID_IMAGE || !args.only("package"))) return etaError(INVALID)
         suspend fun ready() = !control.locked() && control.hidden() == null && current() && control.foreground()?.pkg == pkg
         if (control.locked()) return etaError("Phone locked. Stop.")
@@ -112,8 +120,9 @@ internal class EtaAndroidScreen {
         val app = control.foreground()?.takeIf { it.pkg == pkg } ?: return etaError(STALE)
         val move = if (action) {
             val view = control.read() ?: return etaError(STALE)
-            if (view.app.pkg != pkg || view.digest() != previous?.digest) return etaError(STALE)
-            move(view, args) ?: return etaError(INVALID)
+            if (view.app.pkg != pkg || previous == null || !ready()) return etaError(STALE)
+            if (view.digest() != previous.digest) return moved()
+            move(view, args, previous.ids) ?: return etaError(INVALID)
         } else null
         if (!confirm(app, move?.description.orEmpty())) {
             declined = true
@@ -124,19 +133,24 @@ internal class EtaAndroidScreen {
         if (!ready()) return etaError(STALE)
         val view = control.read()?.takeIf { it.app.pkg == pkg } ?: return etaError(STALE)
         if (move != null) {
-            if (view.digest() != previous?.digest || !move.target(control) || !ready()) return etaError(STALE)
+            val matches = view.digest() == previous?.digest && move.target(control)
+            if (!ready()) return etaError(STALE)
+            if (!matches) return moved()
             currentCoroutineContext().ensureActive()
             if (!move.dispatch(control)) return EtaToolResult("Android did not confirm the action. Verify manually before continuing.",
                 isError = true, outcomeUnknown = true)
             control.settle()
             val receipt = JSONObject().put("requested", args.getString("action")).put("package", pkg)
-            if (appOnly() && ready()) {
-                val after = control.read()
-                if (after?.app?.pkg == pkg && ready() && appOnly()) {
-                    val change = etaScreenChange(view, after)
-                    receipt.put("observation", if (change == null) "unchanged" else "changed")
-                    receipt.putOpt("change", change)
+                .put("status", "dispatched").put("next", "verify")
+            if (appOnly()) {
+                val expect = args.opt("expect") as? String
+                val check = if (expect == null) move.check else ScreenCheck("visible", value = expect)
+                val observation = etaAndroidObservation(view, check) {
+                    if (!ready() || !appOnly()) return@etaAndroidObservation null
+                    control.read()?.takeIf { it.app.pkg == pkg && ready() && appOnly() }
                 }
+                if (observation == null || !ready() || !appOnly()) receipt.put("next", "stop")
+                else for (key in observation.keys()) receipt.put(key, observation.get(key))
             }
             return EtaToolResult(receipt.toString())
         }
@@ -154,38 +168,32 @@ internal class EtaAndroidScreen {
         } else null
         val output = JSONObject().put("frame", id)
         for (key in body.keys()) output.put(key, body.get(key))
-        val nodes = output.optJSONArray("nodes")
-        if (nodes != null && output.toString().length > 48_000) {
-            var size = 0
-            val subset = JSONArray()
-            for (i in 0 until nodes.length()) {
-                val node = nodes.getJSONObject(i)
-                size += node.toString().length + 1
-                if (size > 46_000) break
-                subset.put(node)
-            }
-            output.put("nodes", subset).put("cut", true)
-        }
-        val snapshot = if (tool == ANDROID_READ && appOnly() && !output.optBoolean("cut")) {
+        val ids = if (tool == ANDROID_READ) etaAndroidReadIndex(output, find) else null
+        val snapshot = if (tool == ANDROID_READ && find == null && appOnly() && !output.optBoolean("cut")) {
             EtaScreenBaseline(output, control)
         } else null
         val json = snapshot?.response(output, args.opt("since") as? String, baseline) ?: output.toString()
         if (!ready()) return etaError(STALE)
         baseline = snapshot
-        frame = Frame(id, view.digest(), java.lang.ref.WeakReference(control))
+        frame = Frame(id, view.digest(), ids, java.lang.ref.WeakReference(control))
         return EtaToolResult(json, image = image)
     }
 
     private fun ScreenView.digest() = sha256Hex(json().toByteArray())
 
+    private fun moved() = etaError(JSONObject().put("status", "not_dispatched").put("reason", "screen_changed")
+        .put("next", "read_and_replan").toString())
+
     private class Move(
         val description: String,
         val target: suspend (ScreenControl) -> Boolean,
+        val check: ScreenCheck? = null,
         val dispatch: suspend (ScreenControl) -> Boolean,
     )
 
-    private fun move(view: ScreenView, data: JSONObject): Move? {
-        if (!data.only("package", "action", "frame", "args")) return null
+    private fun move(view: ScreenView, data: JSONObject, exposed: Set<Int>?): Move? {
+        if (!data.only("package", "action", "frame", "args", "expect")) return null
+        if (data.has("expect") && (data.opt("expect") as? String)?.let(::validScreenQuery) != true) return null
         val op = data.opt("action") as? String ?: return null
         val raw = data.optJSONArray("args") ?: return null
         if (raw.length() > 4 || raw.toString().length > 2048) return null
@@ -194,7 +202,7 @@ internal class EtaAndroidScreen {
         val pkg = view.app.pkg
         val info = "$op $raw"
         val first = args.firstOrNull()
-        fun id(at: Int) = args.getOrNull(at)?.toIntOrNull()?.takeIf { it in view.ids }
+        fun id(at: Int) = args.getOrNull(at)?.toIntOrNull()?.takeIf { it in exposed.orEmpty() && it in view.ids }
         fun point(at: Int): Pair<Int, Int>? {
             val x = args[at].toIntOrNull()?.takeIf { it in 0 until view.width } ?: return null
             val y = args[at + 1].toIntOrNull()?.takeIf { it in 0 until view.height } ?: return null
@@ -206,8 +214,15 @@ internal class EtaAndroidScreen {
             op in places && args.isEmpty() -> Move(info, { true }) { it.go(places.getValue(op)) }
             op in listOf("tap", "hold") && args.size == 1 -> {
                 val n = id(0) ?: return null
-                if (node(n).disabled) return null
-                Move(title(n), { it.nodeApp(n)?.pkg == pkg }) { if (op == "tap") it.tap(n) else it.hold(n) }
+                val target = node(n)
+                if (target.disabled) return null
+                val check = when {
+                    op != "tap" -> null
+                    target.edit -> ScreenCheck("focus", n)
+                    target.checked != null -> ScreenCheck(if (target.checked) "unchecked" else "checked", n)
+                    else -> null
+                }
+                Move(title(n), { it.nodeApp(n)?.pkg == pkg }, check) { if (op == "tap") it.tap(n) else it.hold(n) }
             }
             op in listOf("tap", "hold") && args.size == 2 -> {
                 val (x, y) = point(0) ?: return null
@@ -232,17 +247,22 @@ internal class EtaAndroidScreen {
             }
             op == "set" && args.size == 2 -> {
                 val n = id(0) ?: return null
+                if (node(n).disabled) return null
                 val range = node(n).range ?: return null
-                val value = args[1].toFloatOrNull()?.takeIf { it in range.min..range.max } ?: return null
-                Move(title(n), { it.nodeApp(n)?.pkg == pkg }) { it.set(n, value) }
+                val value = args[1].toFloatOrNull()?.takeIf { it.isFinite() && it in range.min..range.max } ?: return null
+                Move(title(n), { it.nodeApp(n)?.pkg == pkg }, ScreenCheck("range", n, args[1])) { it.set(n, value) }
             }
             op in listOf("type", "fill", "key") && args.size == 1 && !first.isNullOrBlank() -> {
-                if (view.nodes.none { it.focused && it.edit }) return null
+                val at = view.nodes.indices.singleOrNull { view.nodes[it].run { focused && edit && !disabled } } ?: return null
+                val focused = view.ids[at]
+                if (exposed != null && focused !in exposed) return null
                 val key = ScreenKey.entries.firstOrNull { it.name.lowercase() == first &&
                     it in setOf(ScreenKey.Enter, ScreenKey.Tab, ScreenKey.Backspace, ScreenKey.Delete, ScreenKey.Escape,
                         ScreenKey.Space, ScreenKey.Up, ScreenKey.Down, ScreenKey.Left, ScreenKey.Right) }
                 if (op == "key" && key == null) return null
-                Move(info, { it.inputApp()?.pkg == pkg }) {
+                val replace = op == "fill" || op == "type" && view.nodes[at].text.isEmpty()
+                val check = if (replace) ScreenCheck("field", focused, first) else null
+                Move(info, { it.inputApp()?.pkg == pkg && it.focused(focused) && it.field(focused) }, check) {
                     when (op) {
                         "type" -> it.type(first)
                         "fill" -> it.fill(first)

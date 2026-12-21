@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">المهمة الحالية</string>
+    <string name="eta_task_tokens">الرموز المبلّغ عنها · %1$d</string>
+    <string name="eta_task_timing">التوقيت والنشاط</string>
+    <string name="eta_task_usage">السياق والرموز</string>
+    <string name="eta_task_last_report">آخر تقرير استخدام</string>
+    <string name="eta_task_no_usage">لم ترد بيانات استخدام</string>
+    <string name="eta_task_last_input">آخر عدد رموز إدخال تم الإبلاغ عنه · %1$d</string>
+</resources>

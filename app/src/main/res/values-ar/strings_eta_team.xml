@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">فريق الوكلاء</string>
+    <string name="eta_team_planning">التخطيط</string>
+    <string name="eta_team_development">التطوير</string>
+    <string name="eta_team_testing">الاختبار</string>
+    <string name="eta_team_review">المراجعة</string>
+    <string name="eta_team_share">مشاركة الملفات النصية المدرجة أدناه فقط</string>
+    <string name="eta_team_start">أدخل مهمة جديدة وأنهِ العمل المعلّق واختر نموذجًا لكل دور.</string>
+    <string name="eta_team_detail">يقود %1$s الفريق. يختار المخطط الأدوار لهذا الطلب. يتلقى كل نموذج مختار الرسالة والاقتباس دون الصور أو السجل. يتلقى المراجع المسودات أيضًا. وحده القائد يستطيع استخدام الأدوات وتشغيل الاختبارات. تستهلك حتى أربع طلبات إضافية رموزًا.</string>
+</resources>

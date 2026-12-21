@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Поточне завдання</string>
+    <string name="eta_task_tokens">Враховано токенів · %1$d</string>
+    <string name="eta_task_timing">Час і дії</string>
+    <string name="eta_task_usage">Контекст і токени</string>
+    <string name="eta_task_last_report">Останній звіт про використання</string>
+    <string name="eta_task_no_usage">Немає даних про використання</string>
+    <string name="eta_task_last_input">Вхідних токенів в останньому звіті · %1$d</string>
+</resources>

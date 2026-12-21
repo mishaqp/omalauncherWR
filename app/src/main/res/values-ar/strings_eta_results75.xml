@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">عرض الأسطر التي لم تتغير · %1$d</string>
+    <string name="eta_diff_hide_context">إخفاء الأسطر التي لم تتغير · %1$d</string>
+    <string name="eta_result_details">عرض التفاصيل</string>
+    <string name="eta_result_less">عرض أقل</string>
+    <string name="eta_result_no_output">لم تُسجّل أي مخرجات</string>
+    <string name="eta_result_task_changes">تغييرات هذه المهمة</string>
+    <string name="eta_result_exit">رمز الخروج %1$d</string>
+    <string name="eta_result_timeout">انتهت المهلة</string>
+    <string name="eta_result_copy">نسخ النتيجة</string>
+</resources>

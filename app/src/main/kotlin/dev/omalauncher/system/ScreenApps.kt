@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import dev.omalauncher.ScreenAgent
 import dev.omalauncher.linux.ScreenApp
 import dev.omalauncher.linux.ScreenAnswer
+import dev.omalauncher.linux.ScreenCommands
 import dev.omalauncher.linux.ScreenConsent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -78,8 +79,9 @@ class ScreenApps(
     internal suspend fun guest(control: dev.omalauncher.linux.ScreenControl, args: List<String>): Boolean {
         val op = args.firstOrNull()?.ifEmpty { null } ?: "dump"
         val app = control.foreground() ?: return false
+        if (op == "check" && args.getOrNull(1) != app.pkg) return false
         if (app.pkg == own && op !in navigation) return false
-        if (op !in navigation && op !in setOf("dump", "shot", "wait")) return true
+        if (op !in navigation && op !in ScreenCommands.READS) return true
         val detail = "Linux · " + org.json.JSONArray(args.ifEmpty { listOf(op) }).toString()
         return detail.length <= 2048 && detail.none { it.category == CharCategory.FORMAT } &&
             once(app, detail) && control.foreground()?.pkg == app.pkg

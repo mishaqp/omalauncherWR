@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Equipe de agentes</string>
+    <string name="eta_team_planning">Planejamento</string>
+    <string name="eta_team_development">Desenvolvimento</string>
+    <string name="eta_team_testing">Testes</string>
+    <string name="eta_team_review">Revisão</string>
+    <string name="eta_team_share">Compartilhar apenas os arquivos de texto abaixo</string>
+    <string name="eta_team_start">Digite uma nova tarefa, conclua o trabalho pendente e escolha um modelo para cada função.</string>
+    <string name="eta_team_detail">%1$s lidera a equipe. O planejador escolhe as funções para esta solicitação. Cada modelo selecionado recebe a mensagem e a citação sem imagens nem histórico. O revisor também recebe os rascunhos. Só o líder pode usar ferramentas e executar testes. Até quatro chamadas extras consomem tokens.</string>
+</resources>

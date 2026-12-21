@@ -11,6 +11,7 @@ import dev.omalauncher.eta.EtaProviderTimeout
 import dev.omalauncher.eta.etaRetryDelay
 import dev.omalauncher.eta.EtaHttpException
 import dev.omalauncher.eta.EtaResponseFailure
+import dev.omalauncher.eta.isTransportDisconnect
 import java.io.EOFException
 import java.net.SocketException
 import java.net.UnknownHostException
@@ -34,6 +35,7 @@ internal class AgentModelRetry(
         var rejectedBeforeOutput = true
         while (true) {
             currentCoroutineContext().ensureActive()
+            if (retries > 0) control?.awaitProvider()
             var emittedText = false
             var deliveryFailed = false
             try {
@@ -64,12 +66,15 @@ internal class AgentModelRetry(
                         else -> throw failure
                     }
                     is EtaProviderTimeout, is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
-                    else -> throw failure
+                    else -> if (continuous && failure.isTransportDisconnect()) 0L else throw failure
                 }
                 rejectedBeforeOutput = rejectedBeforeOutput && failure is EtaHttpException &&
                     failure.status in REJECTED && !emittedText && !hasVisibleSummary()
                 val delay = maxOf(etaRetryDelay(retries), minimumDelay)
-                onRetry(failure, delay)
+                val issue = if (failure.isTransportDisconnect()) {
+                    EtaResponseFailure(EtaDiagnosticsIssue.StreamInterrupted, "Provider stream was interrupted")
+                } else failure
+                onRetry(issue, delay)
                 if (continuous) {
                     if (!control.retryAfter(delay, rejectedBeforeOutput)) throw failure
                 } else waitBeforeRetry(delay)

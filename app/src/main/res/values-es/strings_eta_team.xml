@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Equipo de agentes</string>
+    <string name="eta_team_planning">Planificación</string>
+    <string name="eta_team_development">Desarrollo</string>
+    <string name="eta_team_testing">Pruebas</string>
+    <string name="eta_team_review">Revisión</string>
+    <string name="eta_team_share">Compartir solo los archivos de texto de la lista</string>
+    <string name="eta_team_start">Escribe una nueva tarea, termina el trabajo pendiente y elige un modelo para cada rol.</string>
+    <string name="eta_team_detail">%1$s dirige el equipo. El planificador elige los roles para esta solicitud. Cada modelo seleccionado recibe el mensaje y la cita sin imágenes ni historial. El revisor también recibe los borradores. Solo el agente principal puede usar herramientas y ejecutar pruebas. Hasta cuatro llamadas extra consumen tokens.</string>
+</resources>

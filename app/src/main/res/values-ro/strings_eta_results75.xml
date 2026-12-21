@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Arată liniile nemodificate · %1$d</string>
+    <string name="eta_diff_hide_context">Ascunde liniile nemodificate · %1$d</string>
+    <string name="eta_result_details">Arată detalii</string>
+    <string name="eta_result_less">Arată mai puțin</string>
+    <string name="eta_result_no_output">Nu s-a înregistrat nicio ieșire</string>
+    <string name="eta_result_task_changes">Modificările acestei sarcini</string>
+    <string name="eta_result_exit">Cod de ieșire %1$d</string>
+    <string name="eta_result_timeout">Timpul a expirat</string>
+    <string name="eta_result_copy">Copiază rezultatul</string>
+</resources>

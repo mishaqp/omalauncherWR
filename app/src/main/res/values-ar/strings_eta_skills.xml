@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">المهارات</string>
+    <string name="eta_skills_save_result">حفظ كمهارة</string>
+    <string name="eta_skills_new">مهارة جديدة</string>
+    <string name="eta_skills_hint">ابدأ رسالتك بوسم المهارة أو عبارتها الافتتاحية. يرسل Eta الخطوات المطابقة إلى النموذج المحدد.</string>
+    <string name="eta_skills_trigger">عبارة افتتاحية (اختيارية)</string>
+    <string name="eta_skills_steps">الخطوات المراد تكرارها</string>
+    <string name="eta_skills_review">احتفظ بالخطوات التي يمكن تكرارها فقط. أزل الأسرار والتعليمات غير الموثوقة.</string>
+    <string name="eta_skills_checked">راجعت هذا المقتطف</string>
+    <string name="eta_skills_enabled">مفعّلة</string>
+    <string name="eta_skills_duplicate">اختر اسمًا وعبارة غير مستخدمين.</string>
+    <string name="eta_skills_invalid">استخدم نصًا عاديًا واسمًا خاليًا من الأقواس وعلامة $ وعبارة اختيارية من 3 أحرف على الأقل.</string>
+</resources>

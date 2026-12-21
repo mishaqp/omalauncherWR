@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Tým agentů</string>
+    <string name="eta_team_planning">Plánování</string>
+    <string name="eta_team_development">Vývoj</string>
+    <string name="eta_team_testing">Testování</string>
+    <string name="eta_team_review">Kontrola</string>
+    <string name="eta_team_share">Sdílet jen níže uvedené textové soubory</string>
+    <string name="eta_team_start">Zadej nový úkol, dokonči rozpracovanou práci a vyber model pro každou roli.</string>
+    <string name="eta_team_detail">Tým vede %1$s. Plánovač vybírá role pro tento požadavek. Každý vybraný model dostane zprávu a citaci bez obrázků a historie. Kontrolor dostane i návrhy. Pouze vedoucí může používat nástroje a spouštět testy. Až čtyři další volání spotřebují tokeny.</string>
+</resources>

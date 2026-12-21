@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Équipe d’agents</string>
+    <string name="eta_team_planning">Planification</string>
+    <string name="eta_team_development">Développement</string>
+    <string name="eta_team_testing">Tests</string>
+    <string name="eta_team_review">Révision</string>
+    <string name="eta_team_share">Partager uniquement les fichiers texte ci-dessous</string>
+    <string name="eta_team_start">Saisissez une nouvelle tâche, terminez le travail en cours et choisissez un modèle pour chaque rôle.</string>
+    <string name="eta_team_detail">%1$s dirige l’équipe. Le planificateur choisit les rôles pour cette demande. Chaque modèle retenu reçoit le message et la citation sans images ni historique. Le réviseur reçoit aussi les brouillons. Seul l’agent principal peut utiliser les outils et lancer les tests. Jusqu’à quatre appels supplémentaires consomment des jetons.</string>
+</resources>

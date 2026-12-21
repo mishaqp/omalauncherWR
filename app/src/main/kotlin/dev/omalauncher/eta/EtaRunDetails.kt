@@ -38,6 +38,7 @@ internal fun etaLiveWorkStatus(
 ): EtaLiveWorkStatus {
     controlPhase?.label()?.let { return EtaLiveWorkStatus.Label(it) }
     if (waitingForUser) return EtaLiveWorkStatus.Label(R.string.eta_chat_status_wait)
+    if (run?.waitingForNetwork == true && run.ended == null) return EtaLiveWorkStatus.Label(R.string.eta_api_network_waiting)
     if (run != null && run.apiRetry > 0 && run.ended == null) {
         val label = when (run.retryIssue) {
             EtaDiagnosticsIssue.Network, EtaDiagnosticsIssue.StreamInterrupted, EtaDiagnosticsIssue.TurnTimeout -> R.string.eta_codex_network_retry
@@ -144,18 +145,11 @@ internal fun EtaRunClock(run: EtaRunTelemetry) {
 }
 
 @Composable
-internal fun EtaRunMetrics(run: EtaRunTelemetry) {
+internal fun EtaRunMetrics(run: EtaRunTelemetry, showUsage: Boolean = true) {
     val colors = etaUi
     val now = etaRunClock(run)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (run.usageReports > 0) {
-            EtaText(stringResource(R.string.eta_control_tokens, run.reportedTokens, run.usageReports), color = colors.secondary, size = 12)
-        }
-        run.breakdown?.takeIf { run.usageReports > 0 && run.usageReports == run.breakdownReports }?.let { counts ->
-            EtaText(stringResource(R.string.eta_count_in, counts.input) + "   " +
-                stringResource(R.string.eta_count_out, counts.output), color = colors.secondary, size = 12)
-            counts.cached?.let { EtaText(stringResource(R.string.eta_count_cache, it), color = colors.secondary, size = 12) }
-        }
+        if (showUsage) EtaTaskTokenReport(etaTaskUsage(run), compact = true)
         if (run.showImageDelivery()) EtaText(stringResource(R.string.eta_chat_image_sent), color = colors.secondary, size = 12)
         EtaText(stringResource(R.string.eta_run_elapsed, runTime(now - run.began)), color = colors.secondary, size = 12)
         run.agentReady?.let { ready ->

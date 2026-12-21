@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">変更のない行を表示 · %1$d</string>
+    <string name="eta_diff_hide_context">変更のない行を非表示 · %1$d</string>
+    <string name="eta_result_details">詳細を表示</string>
+    <string name="eta_result_less">折りたたむ</string>
+    <string name="eta_result_no_output">出力の記録なし</string>
+    <string name="eta_result_task_changes">このタスクの変更</string>
+    <string name="eta_result_exit">終了コード %1$d</string>
+    <string name="eta_result_timeout">タイムアウト</string>
+    <string name="eta_result_copy">結果をコピー</string>
+</resources>

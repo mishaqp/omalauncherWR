@@ -1,6 +1,12 @@
 package dev.omalauncher.eta
 
+import java.io.EOFException
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.ProtocolException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,6 +21,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val etaTransport = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+internal fun Exception.isTransportDisconnect(): Boolean {
+    if (javaClass != IOException::class.java && javaClass != ProtocolException::class.java && javaClass != SSLException::class.java) return false
+    val failure = cause
+    if (failure != null) return failure is EOFException || failure is SocketException || failure is SocketTimeoutException
+    return message == "Premature EOF" || message == "unexpected end of stream" ||
+        message?.startsWith("unexpected end of stream on ") == true
+}
 
 internal suspend fun HttpURLConnection.etaResponseCode(): Int =
     runInterruptible { responseCode }.also { currentCoroutineContext().ensureActive() }

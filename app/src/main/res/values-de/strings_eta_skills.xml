@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Skills</string>
+    <string name="eta_skills_save_result">Als Skill speichern</string>
+    <string name="eta_skills_new">Neuer Skill</string>
+    <string name="eta_skills_hint">Beginne eine Nachricht mit dem Skill-Tag oder der Startphrase. Eta sendet die passenden Schritte an das gewählte Modell.</string>
+    <string name="eta_skills_trigger">Startphrase (optional)</string>
+    <string name="eta_skills_steps">Schritte zum Wiederholen</string>
+    <string name="eta_skills_review">Behalte nur wiederverwendbare Schritte. Entferne vertrauliche Daten und Anweisungen, denen du nicht vertraust.</string>
+    <string name="eta_skills_checked">Ich habe den Auszug geprüft</string>
+    <string name="eta_skills_enabled">Aktiviert</string>
+    <string name="eta_skills_duplicate">Wähle einen eindeutigen Namen und eine eindeutige Phrase.</string>
+    <string name="eta_skills_invalid">Verwende Klartext und einen Namen ohne eckige Klammern oder $. Die optionale Phrase muss mindestens 3 Zeichen haben.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">แสดงบรรทัดที่ไม่เปลี่ยนแปลง · %1$d</string>
+    <string name="eta_diff_hide_context">ซ่อนบรรทัดที่ไม่เปลี่ยนแปลง · %1$d</string>
+    <string name="eta_result_details">แสดงรายละเอียด</string>
+    <string name="eta_result_less">แสดงน้อยลง</string>
+    <string name="eta_result_no_output">ไม่มีการบันทึกผลลัพธ์</string>
+    <string name="eta_result_task_changes">การเปลี่ยนแปลงของงานนี้</string>
+    <string name="eta_result_exit">รหัสออก %1$d</string>
+    <string name="eta_result_timeout">หมดเวลา</string>
+    <string name="eta_result_copy">คัดลอกผลลัพธ์</string>
+</resources>

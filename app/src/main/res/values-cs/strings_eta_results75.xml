@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Zobrazit nezměněné řádky · %1$d</string>
+    <string name="eta_diff_hide_context">Skrýt nezměněné řádky · %1$d</string>
+    <string name="eta_result_details">Zobrazit podrobnosti</string>
+    <string name="eta_result_less">Zobrazit méně</string>
+    <string name="eta_result_no_output">Žádný výstup nebyl zaznamenán</string>
+    <string name="eta_result_task_changes">Změny v této úloze</string>
+    <string name="eta_result_exit">Návratový kód %1$d</string>
+    <string name="eta_result_timeout">Vypršel časový limit</string>
+    <string name="eta_result_copy">Kopírovat výsledek</string>
+</resources>

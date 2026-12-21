@@ -269,6 +269,8 @@ internal class EtaChatModel(
     var running by mutableStateOf(false)
         private set
     private var runSaved by mutableStateOf(false)
+    var teamProgress by mutableStateOf<EtaTeamProgress?>(null)
+        private set
     var telemetry by mutableStateOf<EtaRunTelemetry?>(null)
         private set
     var importingAttachment by mutableStateOf(false)
@@ -1662,6 +1664,7 @@ internal class EtaChatModel(
                     cards = emptyList()
                     latestRunJournal = null
                     streamed = ""
+                    teamProgress = null
                     telemetry = null
                     draft = ""
                     attachments = emptyList()
@@ -2148,6 +2151,8 @@ internal class EtaChatModel(
 
     fun send() = send(resumeSaved = false)
 
+    fun sendWithTeam(team: EtaTeamPlan) = send(resumeSaved = false, team = team)
+
     fun sendWithReview() = send(resumeSaved = false, consult = true)
 
     fun requestFilesNotice(files: EtaOutgoingFiles): Int? {
@@ -2157,7 +2162,8 @@ internal class EtaChatModel(
 
     private fun send(resumeSaved: Boolean, visualImage: EtaAttachment.Image? = null, queued: EtaQueuedMessage? = null,
         reconnect: Boolean = false, reveal: Boolean = queued == null, retry: Pair<EtaDeferredRetry, EtaMessage>? = null,
-        consult: Boolean = false) {
+        consult: Boolean = false, team: EtaTeamPlan? = null) {
+        if (team != null && (!canRequestTeam() || consult || !team.available(profiles, archAvailable))) return
         if (consult && !canRequestPeerReview()) return
         val deferredRequest = retry?.second
         val originalLocal = localChat
@@ -2222,7 +2228,7 @@ internal class EtaChatModel(
         if (reconnect && connection != EtaNetworkStatus.Available) return
         if (connection == EtaNetworkStatus.Offline) {
             when {
-                resuming || mode != EtaAccessMode.Default -> notice = R.string.eta_codex_wait_to_continue
+                team != null || resuming || mode != EtaAccessMode.Default -> notice = R.string.eta_codex_wait_to_continue
                 queued?.delivery == EtaQueueDelivery.AfterRun || queued?.delivery == EtaQueueDelivery.Manual -> changeQueue {
                     notice = null
                     queuedMessages = listOf(queued.copy(delivery = EtaQueueDelivery.OnReconnect)) + queuedMessages.drop(1)
@@ -2330,6 +2336,7 @@ internal class EtaChatModel(
         codexCompactionResult = null
         directory.updateStatus(id, EtaHistoryStatus.Running)
         outgoingImageSet = imageSetId?.let { it to sentImages }
+        teamProgress = null
         telemetry = initialTelemetry
         httpStatus = null
         notice = null
@@ -2588,6 +2595,35 @@ internal class EtaChatModel(
                 val projectMemory = if (ephemeral) null else withinStore {
                     etaPersonalContext(store, personalOwner, personalDesk, project)
                 }.getOrNull()?.let(::redactContext)
+                val skill = if (ephemeral || resuming || !consumeComposer) "" else withinStore {
+                    etaSkillContext(store, personalOwner, prompt, credentials)
+                }.getOrNull()?.let(::redactContext).orEmpty()
+                fun recipientCurrent(): Boolean {
+                    diagnosticIssue = when {
+                        conflict || id != sessionId || !accessSelection.allowsSending || revokeOnFinish ||
+                            etaPersonalOwner(this@EtaChatModel) != personalOwner || !ephemeral && grant != runGrant ||
+                            config?.conversationKey != current?.conversationKey || consoleAgent != originalLocal?.agent ->
+                            EtaDiagnosticsIssue.SessionChanged
+                        !retryAllowed() -> EtaDiagnosticsIssue.RetryCancelled
+                        !EtaPrivacy.filesAllowed(attachmentContext, this@EtaChatModel, outgoing) -> EtaDiagnosticsIssue.PrivacyBlocked
+                        else -> return true
+                    }
+                    return false
+                }
+                suspend fun referenceNotes(): String {
+                    fun checkRecipient() {
+                        if (!recipientCurrent()) throw CancellationException("Task recipient changed")
+                    }
+                    val reports = team?.let { plan ->
+                        val control = apiControl
+                        suspend fun delegate() = etaRunTeam(this@EtaChatModel, runtime, plan, wirePrompt, outgoing,
+                            awaitReady = { control?.awaitActive() }, verifyRecipient = ::checkRecipient,
+                            report = { teamProgress = it })
+                        if (control == null) delegate() else control.request { delegate() }.orEmpty()
+                    }.orEmpty()
+                    if (team != null || skill.isNotBlank()) checkRecipient()
+                    return listOf(skill, reports).filter(String::isNotBlank).joinToString("\n")
+                }
                 val recovery = if (resuming) withinStore {
                     val steps = loadRecoverySteps(priorRequestId, oldStep)
                     val checks = etaVerifyRecovery(steps, project, recoveryStorage)
@@ -2635,6 +2671,8 @@ internal class EtaChatModel(
                             EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"), redact = ::redactContext))
                         else -> localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
                     }
+                    val notes = referenceNotes()
+                    val localPrompt = etaPromptWithNotes(wirePrompt, scrub(notes))
                     val instructions = when {
                         visualOnly -> ETA_VISUAL_INSTRUCTIONS
                         localCodex -> ETA_CODEX_INSTRUCTIONS
@@ -2850,7 +2888,7 @@ internal class EtaChatModel(
                             telemetry?.takeUnless { it === previousTelemetry }?.let { diagnostic.update(it) }
                         }) { resumeThread, requestContext, emit ->
                         console.run(id, resumeThread.takeUnless { ephemeral }, if (ephemeral) null else folder,
-                            scrub(instructions), wirePrompt, outgoing,
+                            scrub(instructions), localPrompt, outgoing,
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = !ephemeral && (originalLocal.restoreCliPermissions || revoked),
                             fullAccess = mode.full, settings = originalLocal.settings, visualOnly = visualOnly, accessMode = mode,
                             retainSession = visible && mode == EtaAccessMode.Default, catalogue = catalogue, launcherContext = requestContext,
@@ -2972,7 +3010,7 @@ internal class EtaChatModel(
                             }
                             return
                         }
-                        if (consult || retryEpoch == null || originalDesk == null || retryEpoch != EtaTasks.retryEpoch || wait !in 1L..86_400_000L ||
+                        if (consult || team != null || skill.isNotBlank() || retryEpoch == null || originalDesk == null || retryEpoch != EtaTasks.retryEpoch || wait !in 1L..86_400_000L ||
                             deferredRequest != null || resuming || queued != null || route.target != null || activeApiRoot != null || ephemeral ||
                             originalDraft.attachments.isNotEmpty() || sentQuote != null || referenceImages.isNotEmpty() ||
                             evidence.isNotEmpty() || lastStep != null || turnPlan != null || pendingSteer != null ||
@@ -2998,16 +3036,11 @@ internal class EtaChatModel(
                         lease.setControl(phase, manual, action)
                     }
                     apiControl = EtaApiControl(
-                        continuity = EtaTasks.continuity(connectivity.takeUnless { requestConfig.provider == EtaProviderId.CUSTOM }),
-                        onDeferred = ::onDeferred,
-                        recipientCurrent = {
-                            withContext(Dispatchers.Main.immediate) {
-                                val valid = config?.conversationKey == current.conversationKey && !revokeOnFinish &&
-                                    etaPersonalOwner(this@EtaChatModel) == personalOwner
-                                if (!valid) diagnosticIssue = EtaDiagnosticsIssue.SessionChanged
-                                valid
-                            }
+                        continuity = etaApiContinuity(connectivity.takeUnless { requestConfig.provider == EtaProviderId.CUSTOM }, EtaTasks.unlimited) { waiting ->
+                            telemetry = telemetry?.copy(waitingForNetwork = waiting)
                         },
+                        onDeferred = ::onDeferred,
+                        recipientCurrent = { withContext(Dispatchers.Main.immediate) { recipientCurrent() } },
                         onState = ::updateControl,
                         onPark = { paused ->
                             EtaTasks.park(task, paused)
@@ -3035,7 +3068,7 @@ internal class EtaChatModel(
                             showLocalTranscript()
                         },
                         onBreakdown = { usage ->
-                            telemetry = telemetry?.let { it.copy(breakdown = it.breakdown?.plus(usage) ?: usage, breakdownReports = it.breakdownReports + 1) }
+                            telemetry = telemetry?.let { it.copy(lastInputTokens = usage.input, breakdown = it.breakdown?.plus(usage) ?: usage, breakdownReports = it.breakdownReports + 1) }
                         },
                         onTokens = { count ->
                             telemetry = telemetry?.let { it.copy(reportedTokens = it.reportedTokens + count, usageReports = it.usageReports + 1) }
@@ -3052,7 +3085,8 @@ internal class EtaChatModel(
                 val final = runAgent.run(requestConfig, providerHistory, prompt,
                     if (visualOnly) "" else context.toString(), attachments = outgoing,
                     confirmedHomeContinuation = confirmedHomeContinuation, extraContext = redact(extraContext), quote = sentQuote,
-                    resumeHistory = resumeHistory, control = apiControl, consult = consult, onTranscript = { rows ->
+                    resumeHistory = resumeHistory, control = apiControl, consult = consult,
+                    teamContext = redact(referenceNotes()), onTranscript = { rows ->
                     val completed = withContext(Dispatchers.Default) {
                         val origin = current.conversationKey
                         rows.map { it.copy(text = redact(it.text), providerMessage = it.providerMessage?.let(::redact),
@@ -3132,9 +3166,15 @@ internal class EtaChatModel(
                 }
                 outcome = finishVerified()
             }, cancelled = cancelled@{
-                if (diagnosticIssue == EtaDiagnosticsIssue.SessionChanged && stopCause == null) {
+                val interrupted = when (diagnosticIssue) {
+                    EtaDiagnosticsIssue.SessionChanged -> R.string.eta_access_session_changed
+                    EtaDiagnosticsIssue.PrivacyBlocked -> R.string.eta_privacy_unavailable
+                    EtaDiagnosticsIssue.RetryCancelled -> R.string.eta_run_interrupted
+                    else -> null
+                }
+                if (interrupted != null && stopCause == null) {
                     outcome = EtaRunOutcome.Paused
-                    notice = R.string.eta_access_session_changed
+                    notice = interrupted
                     return@cancelled
                 }
                 diagnosticIssue = when (stopCause) {
@@ -3269,7 +3309,7 @@ internal class EtaChatModel(
                 streamed = ""
                 val endedAt = SystemClock.elapsedRealtime()
                 val timings = trace.finish(endedAt)
-                telemetry = telemetry?.copy(ended = endedAt, outcome = outcome, trace = timings,
+                telemetry = telemetry?.including(teamProgress)?.copy(ended = endedAt, outcome = outcome, trace = timings,
                     toolActivity = EtaToolActivityTime(timings.toolsMs).takeIf { timings.toolCount > 0 } ?: telemetry?.toolActivity)
                 val issue = diagnosticIssue ?: EtaDiagnosticsIssue.Other.takeIf { outcome == EtaRunOutcome.Failed }
                 if (hasInterruptedRun && !conflict && !ephemeral &&
@@ -3375,6 +3415,7 @@ internal class EtaChatModel(
         cards = emptyList()
         latestRunJournal = null
         streamed = ""
+        teamProgress = null
         telemetry = null
         steerNotice = null
         notice = when {

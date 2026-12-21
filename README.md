@@ -214,6 +214,33 @@ Arch on the device. Successful grants persist across chats and restarts.
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
 
+### WR.75 · Eta Autonomy
+
+- Type a new task, open **⋮ → Agent team**, choose the models and confirm.
+  A planner picks useful roles. Development and testing can run side by
+  side when the scheduler has space. Review sees their proposals. The
+  main agent alone uses the chat's tools and verifies the result. Helpers
+  have no shell or device privileges. Each selected model receives your
+  message and quote. Sharing eligible text attachments is optional.
+  A team can cost up to four additional model calls. Ordinary sends stay solo.
+- Open the current task for progress, specialist reports, individual stops,
+  the plan, tool results and available token counts. A test proposal does
+  not establish that a test ran. Inspect the actual tool output. File
+  changes show line numbers and expandable context for saved comparisons.
+- **⋮ → Skills** stores reviewed steps locally per identity. Choose a skill
+  or start a fresh message with `[eta:name]` or a configured opening phrase.
+  Inspect the selected steps in the request preview. Chat actions can turn
+  the last answer into an editable draft. Remove sensitive details before
+  saving. Skills confer no permissions and are not executable plugins.
+- In Unlimited mode an API turn waits for connectivity and reviews unfinished
+  plans after progress. A stale Android frame can prompt a fresh read.
+  Stop cancels the wait. Custom endpoints can still run on a local network.
+  Review uncertain operations manually after a process interruption.
+- Android screen tools support `find` on reads and `expect` on actions.
+  With saved access Eta checks the same app after dispatch. For one-time
+  grants a new read needs permission. The terminal has an equivalent
+  read-only `omalauncher screen check` command with separate consent.
+
 ### WR.74 · Eta Studio
 
 Open **Eta → OWL Workshop** and choose a widget, program or game.

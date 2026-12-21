@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Geçerli görev</string>
+    <string name="eta_task_tokens">Bildirilen token sayısı · %1$d</string>
+    <string name="eta_task_timing">Süre ve etkinlik</string>
+    <string name="eta_task_usage">Bağlam ve tokenler</string>
+    <string name="eta_task_last_report">Son kullanım raporu</string>
+    <string name="eta_task_no_usage">Kullanım bildirilmedi</string>
+    <string name="eta_task_last_input">Son bildirilen girdi · %1$d token</string>
+</resources>

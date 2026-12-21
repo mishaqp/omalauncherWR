@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Dovednosti</string>
+    <string name="eta_skills_save_result">Uložit jako dovednost</string>
+    <string name="eta_skills_new">Nová dovednost</string>
+    <string name="eta_skills_hint">Začni zprávu značkou dovednosti nebo úvodní frází. Eta pošle odpovídající kroky vybranému modelu.</string>
+    <string name="eta_skills_trigger">Úvodní fráze (nepovinná)</string>
+    <string name="eta_skills_steps">Kroky k opakování</string>
+    <string name="eta_skills_review">Ponech jen opakovaně použitelné kroky. Odstraň tajné údaje a nedůvěryhodné pokyny.</string>
+    <string name="eta_skills_checked">Úryvek mám zkontrolovaný</string>
+    <string name="eta_skills_enabled">Povoleno</string>
+    <string name="eta_skills_duplicate">Zvol jedinečný název a frázi.</string>
+    <string name="eta_skills_invalid">Použij prostý text a název bez hranatých závorek nebo $. Nepovinná fráze musí mít alespoň 3 znaky.</string>
+</resources>

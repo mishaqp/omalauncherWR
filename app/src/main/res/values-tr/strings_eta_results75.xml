@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Değişmeyen satırları göster · %1$d</string>
+    <string name="eta_diff_hide_context">Değişmeyen satırları gizle · %1$d</string>
+    <string name="eta_result_details">Ayrıntıları göster</string>
+    <string name="eta_result_less">Daha az göster</string>
+    <string name="eta_result_no_output">Çıktı kaydedilmedi</string>
+    <string name="eta_result_task_changes">Bu görevdeki değişiklikler</string>
+    <string name="eta_result_exit">Çıkış kodu %1$d</string>
+    <string name="eta_result_timeout">Zaman aşımına uğradı</string>
+    <string name="eta_result_copy">Sonucu kopyala</string>
+</resources>

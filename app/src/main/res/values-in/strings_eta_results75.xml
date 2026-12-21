@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Tampilkan baris yang tidak berubah · %1$d</string>
+    <string name="eta_diff_hide_context">Sembunyikan baris yang tidak berubah · %1$d</string>
+    <string name="eta_result_details">Tampilkan detail</string>
+    <string name="eta_result_less">Tampilkan lebih sedikit</string>
+    <string name="eta_result_no_output">Tidak ada keluaran yang tercatat</string>
+    <string name="eta_result_task_changes">Perubahan untuk tugas ini</string>
+    <string name="eta_result_exit">Kode keluar %1$d</string>
+    <string name="eta_result_timeout">Waktu habis</string>
+    <string name="eta_result_copy">Salin hasil</string>
+</resources>

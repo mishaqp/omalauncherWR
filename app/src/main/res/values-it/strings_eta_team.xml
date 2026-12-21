@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Squadra di agenti</string>
+    <string name="eta_team_planning">Pianificazione</string>
+    <string name="eta_team_development">Sviluppo</string>
+    <string name="eta_team_testing">Test</string>
+    <string name="eta_team_review">Revisione</string>
+    <string name="eta_team_share">Condividi solo i file di testo elencati sotto</string>
+    <string name="eta_team_start">Inserisci una nuova attività, termina il lavoro in sospeso e scegli un modello per ogni ruolo.</string>
+    <string name="eta_team_detail">%1$s guida la squadra. Chi pianifica sceglie i ruoli per questa richiesta. Ogni modello scelto riceve il messaggio e la citazione senza immagini o cronologia. Chi revisiona riceve anche le bozze. Solo il responsabile può usare strumenti ed eseguire test. Fino a quattro chiamate extra consumano token.</string>
+</resources>

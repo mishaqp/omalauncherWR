@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Echipă de agenți</string>
+    <string name="eta_team_planning">Planificare</string>
+    <string name="eta_team_development">Dezvoltare</string>
+    <string name="eta_team_testing">Testare</string>
+    <string name="eta_team_review">Revizuire</string>
+    <string name="eta_team_share">Trimite doar fișierele text de mai jos</string>
+    <string name="eta_team_start">Introdu o sarcină nouă, termină lucrul în așteptare și alege un model pentru fiecare rol.</string>
+    <string name="eta_team_detail">%1$s conduce echipa. Planificatorul alege rolurile pentru această cerere. Fiecare model selectat primește mesajul și citatul, fără imagini sau istoric. Revizorul primește și schițele. Numai coordonatorul poate folosi instrumente și rula teste. Până la patru apeluri suplimentare consumă tokenuri.</string>
+</resources>

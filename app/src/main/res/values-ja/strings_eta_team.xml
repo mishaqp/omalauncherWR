@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">エージェントチーム</string>
+    <string name="eta_team_planning">計画</string>
+    <string name="eta_team_development">開発</string>
+    <string name="eta_team_testing">テスト</string>
+    <string name="eta_team_review">レビュー</string>
+    <string name="eta_team_share">以下のテキストファイルのみ共有</string>
+    <string name="eta_team_start">新しいタスクを入力し、保留中の作業を完了して、各役割のモデルを選択してください。</string>
+    <string name="eta_team_detail">%1$s が統括し、計画担当が今回の依頼に必要な役割を選びます。各モデルにはメッセージと引用のみを送り、画像や履歴は送りません。レビュー担当には草案も送ります。ツールの使用とテストの実行はリーダーだけが行えます。追加で最大4回の呼び出しがトークンを消費します。</string>
+</resources>

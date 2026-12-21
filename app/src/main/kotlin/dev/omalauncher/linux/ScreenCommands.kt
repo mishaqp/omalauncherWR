@@ -41,6 +41,7 @@ class ScreenCommands(
         val c = control() ?: return Answer.Denied(OFF)
         if (c.locked()) return Answer.Error(LOCKED)
         c.aside()
+        if (word == "check") return checkScreen(c, args)
         if (guestApproval?.invoke(c, args) == false) return Answer.Denied("screen access refused or unavailable")
         if (c.locked() || control() !== c || late) return Answer.Denied("screen access expired")
         val rest = args.drop(1)
@@ -61,6 +62,18 @@ class ScreenCommands(
             "set" -> set(c, rest)
             else -> global(rest) { c.go(ScreenPlace.entries.first { it.word == word }) }
         }.also { if (word in ACTS && it is Answer.Ok) c.settle() }
+    }
+
+    private suspend fun checkScreen(c: ScreenControl, args: List<String>): Answer {
+        val pkg = args.getOrNull(1)?.takeIf { it.isNotBlank() && it.length <= 255 } ?: return Answer.Usage(CHECK_USAGE)
+        val check = ScreenCheck.parse(args.drop(2)) ?: return Answer.Usage(CHECK_USAGE)
+        suspend fun ready() = !late && c === control() && !c.locked() && c.hidden() == null && c.foreground()?.pkg == pkg
+        val denied = Answer.Denied("screen check unavailable or refused. Stop and ask the user.")
+        if (c.hidden() != null || guestApproval?.invoke(c, args) != true || !ready()) return denied
+        val view = c.read()?.takeIf { it.app.pkg == pkg } ?: return denied
+        val state = check.state(view)
+        if (!ready()) return denied
+        return Answer.Ok(Obj(mapOf("condition" to Str(check.condition), "state" to Str(state))))
     }
 
     private suspend fun dump(c: ScreenControl): Answer {
@@ -353,12 +366,14 @@ class ScreenCommands(
 
     companion object {
         private val PLACES = ScreenPlace.entries.map { it.word }
-        val WORDS = listOf("dump", "shot", "open", "tap", "hold", "scroll", "swipe", "zoom", "set", "type", "fill", "key", "enter", "wait") + PLACES
-        private val ACTS = WORDS - setOf("dump", "shot", "wait")
+        val WORDS = listOf("dump", "shot", "open", "tap", "hold", "scroll", "swipe", "zoom", "set", "type", "fill", "key", "enter", "wait", "check") + PLACES
+        internal val READS = setOf("dump", "shot", "wait", "check")
+        private val ACTS = WORDS - READS
         private const val WAIT_S = 10
         private const val WAIT_MAX_S = 90
         private const val BUDGET_MS = 100_000L
         private const val OPEN_USAGE = "screen open <app|link>: an Android or Linux app's name, package or id, or a link such as https://…, tel:…, geo:…"
+        private const val CHECK_USAGE = "screen check <package> visible <text-or-resource> | focus|checked|unchecked|selected <id> | field|range <id> <value>"
         private const val WAIT_USAGE = "screen wait <text> [seconds]: until a node says it, $WAIT_S s unless given, at most $WAIT_MAX_S"
         private val KEY_USAGE = "screen key <key>: one of ${ScreenKey.entries.joinToString(", ") { it.word }}"
         private const val NOTHING = "nothing on the screen to read; is it on and unlocked?"

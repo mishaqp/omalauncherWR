@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">Competenze</string>
+    <string name="eta_skills_save_result">Salva come competenza</string>
+    <string name="eta_skills_new">Nuova competenza</string>
+    <string name="eta_skills_hint">Inizia un messaggio con il tag della competenza o la frase iniziale. Eta invia i passaggi corrispondenti al modello scelto.</string>
+    <string name="eta_skills_trigger">Frase iniziale (facoltativa)</string>
+    <string name="eta_skills_steps">Passaggi da ripetere</string>
+    <string name="eta_skills_review">Conserva solo i passaggi riutilizzabili. Rimuovi dati segreti e istruzioni non attendibili.</string>
+    <string name="eta_skills_checked">Ho verificato questo estratto</string>
+    <string name="eta_skills_enabled">Attiva</string>
+    <string name="eta_skills_duplicate">Scegli un nome e una frase univoci.</string>
+    <string name="eta_skills_invalid">Usa testo semplice e un nome senza parentesi quadre o $. La frase facoltativa deve avere almeno 3 caratteri.</string>
+</resources>

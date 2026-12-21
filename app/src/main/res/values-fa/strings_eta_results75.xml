@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">نمایش خط‌های بدون تغییر · %1$d</string>
+    <string name="eta_diff_hide_context">پنهان کردن خط‌های بدون تغییر · %1$d</string>
+    <string name="eta_result_details">نمایش جزئیات</string>
+    <string name="eta_result_less">نمایش کمتر</string>
+    <string name="eta_result_no_output">خروجی ثبت نشده است</string>
+    <string name="eta_result_task_changes">تغییرات این کار</string>
+    <string name="eta_result_exit">کد خروج %1$d</string>
+    <string name="eta_result_timeout">زمان انتظار تمام شد</string>
+    <string name="eta_result_copy">کپی نتیجه</string>
+</resources>

@@ -145,3 +145,27 @@ internal class EtaApiTranscript {
         batches.forEach { addAll(it) }
     }
 }
+
+internal fun JSONArray.withoutDuplicateResults(): JSONArray {
+    var copies: JSONArray? = null
+    val known = HashMap<String, String>()
+    for (i in length() - 1 downTo 0) {
+        val row = getJSONObject(i)
+        if (row.optString("role") == "user") break
+        if (row.optString("role") != "tool") continue
+        val body = row.opt("content") as? String ?: continue
+        if (body.length < 2048) continue
+        val id = row.optString("tool_call_id")
+        if (id.isEmpty() || id.length > 256) continue
+        val latest = known.putIfAbsent(body, id) ?: continue
+        val receipt = try { JSONObject(body) } catch (_: JSONException) { continue }
+        if (receipt.opt("ok") != true || receipt.has("code") || receipt.has("hint")) continue
+        val target = copies ?: JSONArray().also { copy ->
+            for (index in 0 until length()) copy.put(get(index))
+            copies = copy
+        }
+        val pointer = JSONObject().put("ok", true).put("identical_result_in_tool_call", latest)
+        target.put(i, AgentConversationCodec.toolResultMessage(id, pointer.toString()))
+    }
+    return copies ?: this
+}

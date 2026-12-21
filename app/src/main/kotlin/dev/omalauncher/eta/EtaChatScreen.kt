@@ -80,6 +80,8 @@ internal fun EtaChatScreen(
     var browsingOpen by remember(sessionId) { mutableStateOf(false) }
     var recallOpen by remember(sessionId) { mutableStateOf(false) }
     val recallRequest = model.recall.request
+    var teamOpen by remember(sessionId) { mutableStateOf(false) }
+    var skillsOpen by remember(sessionId) { mutableStateOf(false) }
     var peersOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var suggestionsOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
     var pickerOpen by rememberSaveable(sessionId) { mutableStateOf(false) }
@@ -161,7 +163,7 @@ internal fun EtaChatScreen(
         }
     }
     BackHandler(enabled = paneOpen) { paneOpen = false }
-    val overlayOpen = browsingOpen || recallOpen || recallRequest != null || peersOpen || deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
+    val overlayOpen = browsingOpen || recallOpen || recallRequest != null || peersOpen || teamOpen || skillsOpen || deskOpen || etaWorkspacePending(model) || paneOpen || moreOpen || permissionsOpen || suggestionsOpen || pickerOpen || consoleSettingsOpen || configuration || confirmClear || confirmProfile != null ||
         attachmentOpen || settingsOpen || appearanceOpen || focusOpen || workspaceOpen || requestPreviewOpen || workPanel != null
     LaunchedEffect(overlayOpen) {
         if (!overlayOpen) return@LaunchedEffect
@@ -192,6 +194,7 @@ internal fun EtaChatScreen(
             } else key(model.historyTarget, sessionId) {
                 EtaAgentChatBody(model, reviewRecovery, onSelectConversation, chatArea)
             }
+            EtaTaskOverview(model)
             if (visibleNotice != null || reviewRecovery != null || model.signingIn) {
                 val limit = etaChatNoticeLimit(viewportDp, LocalDensity.current.fontScale)
                 val scroll = key(sessionId, visibleNotice, reviewRecovery != null, model.signingIn) { rememberScrollState() }
@@ -281,6 +284,7 @@ internal fun EtaChatScreen(
                         onTasks = { workPanel = EtaWorkPanel.Tasks },
                         onSettings = { settingsOpen = true }, onPermissions = { permissionsOpen = true },
                         onWorkspace = openWorkspace, onBrowse = { browsingOpen = true }, onRecall = { recallOpen = true },
+                        onTeam = { teamOpen = true }, onSkills = { skillsOpen = true },
                         onPeers = { peersOpen = true }, onRequest = { requestPreviewOpen = true },
                         onSuggestions = { suggestionsOpen = true }, onClose = onClose)
                 })
@@ -335,6 +339,8 @@ internal fun EtaChatScreen(
 
     if (browsingOpen) EtaBrowsingSheet(model = model, onClose = { browsingOpen = false })
     if (recallOpen || recallRequest != null) EtaRecallSheet(model, recallRequest) { recallOpen = false }
+    if (teamOpen) EtaTeamSheet(model) { teamOpen = false }
+    if (skillsOpen) EtaSkillsSheet(model, { skillsOpen = false })
     if (peersOpen && model.consoleAgent == null) EtaPeerSheet(model) { peersOpen = false }
     if (permissionsOpen && model.consoleAgent != null) EtaArchAccessSheet(model) { permissionsOpen = false }
     if (suggestionsOpen && canEditSettings) {
@@ -450,6 +456,8 @@ private fun EtaChatMoreMenu(
     onWorkspace: () -> Unit,
     onBrowse: () -> Unit,
     onRecall: () -> Unit,
+    onTeam: () -> Unit,
+    onSkills: () -> Unit,
     onPeers: () -> Unit,
     onRequest: () -> Unit,
     onSuggestions: () -> Unit,
@@ -467,6 +475,8 @@ private fun EtaChatMoreMenu(
         ) {
             EtaChatMoreRow(R.string.eta_chat_new, EtaIcon.MessagePlus, canNavigate, "eta_action_new") { onDismiss(); onNew() }
             EtaChatMoreRow(R.string.eta_review_project, EtaIcon.File, canNavigate, "eta_project_review") { onDismiss(); onWorkspace() }
+            EtaChatMoreRow(R.string.eta_team, EtaIcon.Models, model.canChooseOptions, "eta_team") { onDismiss(); onTeam() }
+            EtaChatMoreRow(R.string.eta_skills_title, EtaIcon.Star, model.canChooseOptions, "eta_skills") { onDismiss(); onSkills() }
             if (model.consoleAgent == null && model.config != null) {
                 EtaChatMoreRow(R.string.eta_peers, EtaIcon.Models, model.canChooseOptions, "eta_peers") { onDismiss(); onPeers() }
             }

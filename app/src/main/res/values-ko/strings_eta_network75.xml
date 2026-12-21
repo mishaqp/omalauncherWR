@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_network_waiting">인터넷 연결 대기 중</string>
+</resources>

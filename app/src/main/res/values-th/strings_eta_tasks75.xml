@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">งานปัจจุบัน</string>
+    <string name="eta_task_tokens">โทเค็นที่รายงาน · %1$d</string>
+    <string name="eta_task_timing">เวลาและกิจกรรม</string>
+    <string name="eta_task_usage">บริบทและโทเค็น</string>
+    <string name="eta_task_last_report">รายงานการใช้งานล่าสุด</string>
+    <string name="eta_task_no_usage">ไม่มีข้อมูลการใช้งาน</string>
+    <string name="eta_task_last_input">อินพุตที่รายงานล่าสุด · %1$d โทเค็น</string>
+</resources>

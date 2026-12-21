@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Agententeam</string>
+    <string name="eta_team_planning">Planung</string>
+    <string name="eta_team_development">Entwicklung</string>
+    <string name="eta_team_testing">Tests</string>
+    <string name="eta_team_review">Prüfung</string>
+    <string name="eta_team_share">Nur die folgenden Textdateien teilen</string>
+    <string name="eta_team_start">Gib eine neue Aufgabe ein, schließe offene Arbeiten ab und wähle für jede Rolle ein Modell.</string>
+    <string name="eta_team_detail">%1$s leitet das Team. Die Planung wählt die Rollen für diese Anfrage. Jedes ausgewählte Modell erhält Nachricht und Zitat ohne Bilder oder Verlauf. Die Prüfung erhält auch die Entwürfe. Nur die Leitung darf Werkzeuge nutzen und Tests ausführen. Bis zu vier zusätzliche Anfragen kosten Token.</string>
+</resources>

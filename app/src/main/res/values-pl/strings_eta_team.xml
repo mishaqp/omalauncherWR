@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Zespół agentów</string>
+    <string name="eta_team_planning">Planowanie</string>
+    <string name="eta_team_development">Programowanie</string>
+    <string name="eta_team_testing">Testowanie</string>
+    <string name="eta_team_review">Recenzja</string>
+    <string name="eta_team_share">Udostępnij tylko poniższe pliki tekstowe</string>
+    <string name="eta_team_start">Wpisz nowe zadanie, zakończ oczekujące prace i wybierz model dla każdej roli.</string>
+    <string name="eta_team_detail">Zespołem kieruje %1$s. Planista wybiera role dla tego zadania. Każdy wybrany model otrzyma wiadomość i cytat bez obrazów i historii. Recenzent otrzyma też wersje robocze. Tylko lider może używać narzędzi i uruchamiać testy. Do czterech dodatkowych wywołań zużyje tokeny.</string>
+</resources>

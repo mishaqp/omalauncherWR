@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">تیم عامل‌ها</string>
+    <string name="eta_team_planning">برنامه‌ریزی</string>
+    <string name="eta_team_development">توسعه</string>
+    <string name="eta_team_testing">آزمون</string>
+    <string name="eta_team_review">بازبینی</string>
+    <string name="eta_team_share">فقط فایل‌های متنی زیر را به اشتراک بگذار</string>
+    <string name="eta_team_start">کار جدید را وارد کنید، کارهای معلق را پایان دهید و برای هر نقش یک مدل انتخاب کنید.</string>
+    <string name="eta_team_detail">%1$s تیم را هدایت می‌کند. برنامه‌ریز نقش‌های این درخواست را انتخاب می‌کند. هر مدل انتخابی پیام و نقل‌قول را بدون تصویر یا تاریخچه دریافت می‌کند. بازبین پیش‌نویس‌ها را هم می‌گیرد. فقط عامل اصلی می‌تواند از ابزارها استفاده کند و آزمون‌ها را اجرا کند. تا چهار فراخوانی اضافی توکن مصرف می‌کنند.</string>
+</resources>

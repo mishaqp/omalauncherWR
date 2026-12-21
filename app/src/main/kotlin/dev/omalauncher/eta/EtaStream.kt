@@ -10,6 +10,7 @@
  */
 package dev.omalauncher.eta
 
+import java.io.Closeable
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -61,11 +62,17 @@ private class LimitedStream(stream: InputStream, private val limit: Int) : Filte
     }
 }
 
-internal suspend fun readProviderSse(stream: InputStream, onEvent: suspend (String) -> Boolean) =
-    readProviderSse(stream, EVENT_LIMIT) { payload, _ -> onEvent(payload) }
+internal inline fun <T : Closeable, R> T.useProviderInput(read: (T) -> R): R = try {
+    read(this)
+} finally {
+    try {
+        close()
+    } catch (_: IOException) {
+    }
+}
 
-private suspend fun readProviderSse(
-    stream: InputStream, limit: Int, usageOnly: () -> Boolean = { false },
+internal suspend fun readProviderSse(
+    stream: InputStream, refused: () -> Boolean, limit: Int = EVENT_LIMIT, usageOnly: () -> Boolean = { false },
     onEvent: suspend (String, Boolean) -> Boolean,
 ) {
     val dataLines = mutableListOf<String>()
@@ -85,7 +92,7 @@ private suspend fun readProviderSse(
     }
 
     val limited = LimitedStream(stream, limit)
-    limited.bufferedReader(Charsets.UTF_8).use { reader ->
+    limited.bufferedReader(Charsets.UTF_8).useProviderInput { reader ->
         var firstLine = true
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -93,6 +100,8 @@ private suspend fun readProviderSse(
                 reader.readLine()
             } catch (failure: IOException) {
                 if (limited.bufferedOnly) break
+                currentCoroutineContext().ensureActive()
+                if (refused()) throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "Incomplete provider refusal")
                 throw failure
             }
             if (raw == null) {
@@ -161,7 +170,7 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
         checkResponseSize(payloadBytes <= EVENT_LIMIT)
     }
     fun needsMore() = finishReason == null || expectUsage && tokens == null
-    readProviderSse(stream, limit = 16 * EVENT_LIMIT, usageOnly = { finishReason != null }) { data, atEof ->
+    readProviderSse(stream, refused = { refused }, limit = 16 * EVENT_LIMIT, usageOnly = { finishReason != null }) { data, atEof ->
         val payload = data.trim()
         if (payload == "[DONE]") {
             sawDone = true

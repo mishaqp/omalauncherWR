@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Показать строки без изменений · %1$d</string>
+    <string name="eta_diff_hide_context">Скрыть строки без изменений · %1$d</string>
+    <string name="eta_result_details">Показать подробности</string>
+    <string name="eta_result_less">Свернуть</string>
+    <string name="eta_result_no_output">Вывод не записан</string>
+    <string name="eta_result_task_changes">Изменения по этой задаче</string>
+    <string name="eta_result_exit">Код выхода %1$d</string>
+    <string name="eta_result_timeout">Время ожидания истекло</string>
+    <string name="eta_result_copy">Скопировать результат</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Tác vụ hiện tại</string>
+    <string name="eta_task_tokens">Số token đã báo cáo · %1$d</string>
+    <string name="eta_task_timing">Thời gian và hoạt động</string>
+    <string name="eta_task_usage">Ngữ cảnh và token</string>
+    <string name="eta_task_last_report">Báo cáo sử dụng gần nhất</string>
+    <string name="eta_task_no_usage">Chưa có dữ liệu sử dụng</string>
+    <string name="eta_task_last_input">Đầu vào được báo cáo gần nhất · %1$d token</string>
+</resources>

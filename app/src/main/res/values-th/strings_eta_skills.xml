@@ -1,0 +1,13 @@
+<resources>
+    <string name="eta_skills_title">ทักษะ</string>
+    <string name="eta_skills_save_result">บันทึกเป็นทักษะ</string>
+    <string name="eta_skills_new">ทักษะใหม่</string>
+    <string name="eta_skills_hint">เริ่มข้อความด้วยแท็กทักษะหรือวลีเปิด Eta จะส่งขั้นตอนที่ตรงกันให้โมเดลที่เลือก</string>
+    <string name="eta_skills_trigger">วลีเปิด (ไม่บังคับ)</string>
+    <string name="eta_skills_steps">ขั้นตอนที่จะทำซ้ำ</string>
+    <string name="eta_skills_review">เก็บเฉพาะขั้นตอนที่นำมาใช้ซ้ำได้ ลบข้อมูลลับและคำสั่งที่ไม่น่าเชื่อถือ</string>
+    <string name="eta_skills_checked">ฉันตรวจสอบข้อความส่วนนี้แล้ว</string>
+    <string name="eta_skills_enabled">เปิดใช้งาน</string>
+    <string name="eta_skills_duplicate">เลือกชื่อและวลีที่ไม่ซ้ำกัน</string>
+    <string name="eta_skills_invalid">ใช้ข้อความธรรมดาและชื่อที่ไม่มีวงเล็บเหลี่ยมหรือ $ หากระบุวลี ให้ใช้อย่างน้อย 3 อักขระ</string>
+</resources>

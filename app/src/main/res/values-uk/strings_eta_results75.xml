@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Показати незмінені рядки · %1$d</string>
+    <string name="eta_diff_hide_context">Сховати незмінені рядки · %1$d</string>
+    <string name="eta_result_details">Показати подробиці</string>
+    <string name="eta_result_less">Згорнути</string>
+    <string name="eta_result_no_output">Вивід не записано</string>
+    <string name="eta_result_task_changes">Зміни цього завдання</string>
+    <string name="eta_result_exit">Код виходу %1$d</string>
+    <string name="eta_result_timeout">Час очікування минув</string>
+    <string name="eta_result_copy">Копіювати результат</string>
+</resources>

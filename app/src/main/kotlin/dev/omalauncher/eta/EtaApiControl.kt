@@ -92,8 +92,22 @@ internal class EtaApiControl(
             backingOff = false
             updateSlot()
         }
+        verifyInputs = true
         awaitActive()
-        return !redirected && policy.enabled()
+        if (redirected) throw CancellationException("Provider request superseded")
+        return policy.enabled()
+    }
+
+    suspend fun awaitProvider() {
+        while (true) {
+            awaitActive()
+            if (redirected) throw CancellationException("Provider request superseded")
+            verifyRecipient()
+            currentCoroutineContext().ensureActive()
+            val policy = continuity ?: return
+            if (!policy.enabled() || policy.networkReady()) return
+            if (!retryAfter(0L)) throw CancellationException("Network wait cancelled")
+        }
     }
 
     fun steer(request: EtaLocalSteerRequest): Boolean {
@@ -172,8 +186,10 @@ internal class EtaApiControl(
     suspend fun <T : Any> request(block: suspend () -> T): T? = coroutineScope {
         awaitActive()
         if (redirected) return@coroutineScope null
-        verifyRecipient()
-        val request = async(start = CoroutineStart.LAZY) { block() }
+        val request = async(start = CoroutineStart.LAZY) {
+            awaitProvider()
+            block()
+        }
         provider = request
         try {
             request.await()

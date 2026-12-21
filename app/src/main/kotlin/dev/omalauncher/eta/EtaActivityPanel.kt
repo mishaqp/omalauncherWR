@@ -11,18 +11,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,15 +34,24 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 
 @Composable
-internal fun EtaActivityPanel(cards: List<EtaToolCard>, focusedTool: Int? = null, flat: Boolean = false) {
+internal fun EtaActivityPanel(
+    cards: List<EtaToolCard>, focusedTool: Int? = null, flat: Boolean = false,
+    model: EtaChatModel? = null, requestId: String? = null,
+) {
     if (cards.isEmpty()) return
+    val review: (() -> Unit)? = if (model != null && !model.profileMissing &&
+        !requestId.isNullOrBlank() && cards.any { it.canInspectChanges(requestId) }) {
+        var open by remember(model, model.sessionId, etaPersonalOwner(model), model.projectWorkspace, requestId) {
+            mutableStateOf(false)
+        }
+        if (open) EtaProjectChangesSheet(model, onClose = { open = false }, onBack = { open = false }, requestId = requestId)
+        val show = { open = true }
+        show.takeIf { model.canChooseOptions }
+    } else null
     var expanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(focusedTool) { if (focusedTool != null) expanded = true }
     val groups = remember(cards) { etaCompactActivity(cards) }
@@ -72,7 +77,7 @@ internal fun EtaActivityPanel(cards: List<EtaToolCard>, focusedTool: Int? = null
     if (!grouped || expanded) {
         for ((index, tool) in cards.withIndex()) {
             if (flat && index > 0) Box(Modifier.fillMaxWidth().padding(start = 24.dp).height(0.5.dp).background(etaUi.outline.copy(alpha = .55f)))
-            EtaToolActivity(tool, focused = index == focusedTool)
+            EtaToolActivity(tool, focused = index == focusedTool, onChanges = review.takeIf { tool.canInspectChanges(requestId) })
         }
     } else {
         for (group in groups) {
@@ -96,12 +101,14 @@ internal fun etaElapsedLabel(duration: Long): String {
 }
 
 @Composable
-private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean) {
+private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean, onChanges: (() -> Unit)?) {
     val colors = etaUi
     var expanded by rememberSaveable(tool.name, tool.toolId) { mutableStateOf(false) }
     LaunchedEffect(focused) { if (focused) expanded = true }
     val label = stringResource(if (expanded) R.string.eta_chat_tool_hide_output else R.string.eta_chat_tool_show_output)
-    val action = Modifier.testTag("eta_step_call").clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
+    val action = Modifier.testTag("eta_step_call")
+        .semantics { if (expanded) collapse { expanded = false; true } else expand { expanded = true; true } }
+        .clickable(role = Role.Button, onClickLabel = label) { expanded = !expanded }
     val highlight = if (focused) Modifier.background(colors.accentSoft, RoundedCornerShape(9.dp)) else Modifier
     Column(Modifier.fillMaxWidth().then(highlight).animateContentSize(tween(145))) {
         val title = when (tool.name) {
@@ -110,38 +117,7 @@ private fun EtaToolActivity(tool: EtaToolCard, focused: Boolean) {
             else -> tool.activityLabel()
         }
         EtaActivityRow(title, tool.status, 1, action, expanded)
-        if (expanded) {
-            val command = tool.commandLabel
-            val output = remember(tool) { tool.activityOutput()?.let(::formatEtaToolOutput) }
-            val detail = tool.durationMs?.let { etaElapsedLabel(it) }
-            SelectionContainer(Modifier.fillMaxWidth().testTag("eta_step_output").padding(bottom = 8.dp)) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.raised).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val name = remember(tool.name) {
-                            tool.name.etaTextPrefix(96).filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-                        }
-                        val checkId = EtaArchCheck.storedId(tool.name, tool.toolId)
-                        BasicText(checkId?.let { "$name · #${it.takeLast(8)}" } ?: name, Modifier.weight(1f), style = TextStyle(color = colors.secondary,
-                            fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace))
-                        if (detail != null) EtaText(detail, size = 12, color = colors.secondary)
-                    }
-                    val style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 17.sp,
-                        fontFamily = FontFamily.Monospace)
-                    tool.archCheck?.let { check ->
-                        val latest by check.progress.collectAsState()
-                        latest?.let { status ->
-                            val bytes = android.text.format.Formatter.formatShortFileSize(LocalContext.current, status.bytes)
-                            EtaText(stringResource(R.string.eta_arch_check_output, etaElapsedLabel(status.elapsedMs), bytes),
-                                size = 12, color = colors.secondary)
-                        }
-                    }
-                    if (command != null) BasicText(command, style = style)
-                    if (output != null) BasicText(output, style = if (tool.status == EtaToolStatus.Failed)
-                        style.copy(color = colors.danger) else style)
-                }
-            }
-        }
+        if (expanded) EtaResultCard(tool, onChanges)
     }
 }
 

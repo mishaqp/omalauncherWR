@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Aktuális feladat</string>
+    <string name="eta_task_tokens">Jelentett tokenek · %1$d</string>
+    <string name="eta_task_timing">Időzítés és tevékenység</string>
+    <string name="eta_task_usage">Kontextus és tokenek</string>
+    <string name="eta_task_last_report">Legutóbbi használati jelentés</string>
+    <string name="eta_task_no_usage">Nincs használati adat</string>
+    <string name="eta_task_last_input">Legutóbb jelentett bemenet · %1$d token</string>
+</resources>

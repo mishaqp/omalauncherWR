@@ -5,6 +5,43 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.75 execution boundaries
+
+- `EtaChatModel` is the only entry for a team turn. `EtaTeamSheet` captures
+  explicit recipients. `EtaTeamRunner` rechecks them before dispatch.
+  Only selected ordinary text files can cross that boundary. Keep history,
+  screen frames, terminal captures, grants, skills and project memory out
+  of the helper payload. Helpers see the current request and quoted excerpt.
+  `EtaTeam` validates role names, bounds notes, uses a spare scheduler slot
+  and releases it before waiting to resume. Test one-slot fallback, a changed
+  profile, cancellation, pause during fan-out and a missing reviewer.
+- `EtaTurnNotes` and `EtaSkills` keep reference material separate from the
+  user transcript. Apply one bounded, locally reviewed procedure on fresh
+  sends. Skills use the same private file protection and identity as personal
+  memory. They are local and outside the previous backup format.
+- `AgentFollowThrough` limits extra reviews to progress on an unfinished
+  plan or an undispatched stale frame. Never invent completion, retry
+  unknown writes or grant privileges from a plan. The provider view can
+  replace identical long receipts within a turn by a reference to the full
+  result. Preserve all original tool IDs, journal data and transcript rows.
+- Test API disconnects before output, partial streams, refusal, cancellation,
+  custom LAN endpoints and ambiguous OAuth refreshes. `EtaApiControl`
+  releases the scheduler slot during network waits. Revalidate the recipient,
+  source permissions and pending restart claim before resuming.
+- `EtaAndroidObservation` compares the permitted foreground app before and
+  after dispatch. `ScreenCheck` is shared with the Linux console. Keep
+  one-time consent, lock state, overlays and uncertain actions fail-closed.
+- The task panel combines explicit usage reports while helpers run. At
+  completion their totals are folded into telemetry once. Only show a
+  context percentage when reported. Never infer one from cumulative usage.
+
+Design references include [Codex skill selection](https://github.com/openai/codex/blob/c97bbfb31ff9580524d3d2f6441fe7e51f94825f/codex-rs/skills/src/selection.rs),
+[Claude Code subagents](https://code.claude.com/docs/en/sub-agents),
+[OpenCode completion reports](https://github.com/anomalyco/opencode/blob/54841556e655c8f619389a8b44f0e241ee65b845/packages/core/src/session/execution/subagent-report.ts)
+and [Hermes task groups](https://github.com/NousResearch/hermes-agent/blob/982b57ed11e39a02143ecfd9fcf13eb1e24f0fc8/agent/subagents/batch.py).
+These implementations informed the design. WR uses its own scheduler,
+storage and transports.
+
 ## Eta work in main
 
 - `EtaChatModel` separates clarifications to a running agent from queued

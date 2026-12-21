@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Ajan ekibi</string>
+    <string name="eta_team_planning">Planlama</string>
+    <string name="eta_team_development">Geliştirme</string>
+    <string name="eta_team_testing">Test</string>
+    <string name="eta_team_review">İnceleme</string>
+    <string name="eta_team_share">Yalnızca aşağıdaki metin dosyalarını paylaş</string>
+    <string name="eta_team_start">Yeni bir görev gir, bekleyen işleri tamamla ve her rol için bir model seç.</string>
+    <string name="eta_team_detail">Ekibi %1$s yönetir. Planlayıcı bu isteğin rollerini seçer. Seçilen her model, görseller ve geçmiş olmadan mesajı ve alıntıyı alır. İnceleyen ayrıca taslakları da alır. Yalnızca lider araçları kullanabilir ve testleri çalıştırabilir. En fazla dört ek çağrı token harcar.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">代理團隊</string>
+    <string name="eta_team_planning">規劃</string>
+    <string name="eta_team_development">開發</string>
+    <string name="eta_team_testing">測試</string>
+    <string name="eta_team_review">審查</string>
+    <string name="eta_team_share">只分享下列文字檔</string>
+    <string name="eta_team_start">請輸入新任務、完成待辦工作，並為每個角色選擇模型。</string>
+    <string name="eta_team_detail">由 %1$s 領導。規劃者為本次請求選擇角色。各選定模型會收到訊息和引文，不含圖片或歷史記錄。審查者也會收到草稿。只有主代理可以使用工具和執行測試。最多會有四次額外呼叫消耗權杖。</string>
+</resources>

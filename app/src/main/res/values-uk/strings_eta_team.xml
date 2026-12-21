@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Команда агентів</string>
+    <string name="eta_team_planning">Планування</string>
+    <string name="eta_team_development">Розробка</string>
+    <string name="eta_team_testing">Тестування</string>
+    <string name="eta_team_review">Перевірка</string>
+    <string name="eta_team_share">Надіслати лише текстові файли зі списку нижче</string>
+    <string name="eta_team_start">Введіть нове завдання, завершіть поточну роботу й виберіть модель для кожної ролі.</string>
+    <string name="eta_team_detail">Командою керує %1$s. Планувальник вибирає ролі для цього запиту. Кожна вибрана модель отримає повідомлення й цитату без зображень та історії. Перевіряльник також отримає чернетки. Лише головний агент може користуватися інструментами й запускати тести. До чотирьох додаткових запитів витрачатимуть токени.</string>
+</resources>

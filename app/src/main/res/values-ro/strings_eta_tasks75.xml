@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Sarcina curentă</string>
+    <string name="eta_task_tokens">Tokenuri raportate · %1$d</string>
+    <string name="eta_task_timing">Durată și activitate</string>
+    <string name="eta_task_usage">Context și tokenuri</string>
+    <string name="eta_task_last_report">Ultimul raport de utilizare</string>
+    <string name="eta_task_no_usage">Nu există date de utilizare</string>
+    <string name="eta_task_last_input">Ultima intrare raportată · %1$d tokenuri</string>
+</resources>

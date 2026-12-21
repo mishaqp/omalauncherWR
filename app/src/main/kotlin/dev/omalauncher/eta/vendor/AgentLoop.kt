@@ -64,6 +64,8 @@ internal class AgentLoop(
 ) {
     private val pendingImages = mutableListOf<EtaAttachment.Image>()
     private var returnedScreen: JSONObject? = null
+    private val followThrough = AgentFollowThrough()
+    private var reminder: Pair<JSONObject, String>? = null
     private var continuing = false
     private val sections = ArrayDeque<String>()
     private var observingHome = newPageRequested
@@ -144,6 +146,8 @@ internal class AgentLoop(
         turn.awaitActive()
         if (!turn.redirected) return
         continuing = false
+        followThrough.redirect()
+        reminder = null
         sections.clear()
         observingHome = false
         creationFile = null
@@ -208,11 +212,17 @@ internal class AgentLoop(
                 pages.available -> withReader ?: toolDefinitions(true).also { withReader = it }
                 else -> definitions
             }
-            val input = if (!continuing && correctionFile == null && pendingImages.isEmpty() && returnedScreen == null) messages else JSONArray().apply {
-                for (i in 0 until messages.length()) put(messages.get(i))
+            val view = withContext(Dispatchers.Default) { messages.withoutDuplicateResults() }
+            val input = if (!continuing && reminder == null && correctionFile == null && pendingImages.isEmpty() && returnedScreen == null) view else JSONArray().apply {
+                for (i in 0 until view.length()) put(view.get(i))
                 if (continuing) put(JSONObject().put("role", "user").put("content",
                     "Continue from the last output cutoff. Do not repeat previous text or actions. No new permission is granted."))
                 continuing = false
+                reminder?.let { (draft, check) ->
+                    put(draft)
+                    put(JSONObject().put("role", "system").put("content", check))
+                }
+                reminder = null
                 returnedScreen?.let { appendScreenRead(it) }
                 returnedScreen = null
                 if (correctionFile != null) put(JSONObject().put("role", "system").put("content", PAGE_FOLLOW_THROUGH))
@@ -275,6 +285,17 @@ internal class AgentLoop(
                 round += 1
                 continue
             }
+            if (control?.continuity?.enabled() == true && !finalOnly && !loopGuard.requiresReview &&
+                assistantMessage.isNull("refusal") && sections.isEmpty() && correctionFile == null) {
+                val check = followThrough.checkpoint()
+                if (check != null && content.trimEnd().last() !in "?？؟") {
+                    val draft = AgentConversationCodec.transcriptMessage(final, providerId)
+                    onTranscript(loopGuard.checkpoint(transcript.snapshot() + draft))
+                    reminder = final to check
+                    round++
+                    continue
+                }
+            }
             control?.finish(loopGuard.requiresReview)
             appendMessages(listOf(final))
             onEvent(EtaEvent.Progress(round, EtaPhase.Finished))
@@ -323,6 +344,7 @@ internal class AgentLoop(
                 }
                 val body = JSONObject().put("ok", false).put("code", replay).put("result", message)
                 appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
+                followThrough.redirect()
                 skipped++
                 continue
             }
@@ -330,6 +352,7 @@ internal class AgentLoop(
                 val body = JSONObject().put("ok", false).put("code", "TOOL_LOOP")
                     .put("result", "This identical failed call was skipped. $LOOP_REDIRECT")
                 appendMessages(listOf(AgentConversationCodec.toolResultMessage(call.id, body.toString())))
+                followThrough.redirect()
                 skipped++
                 continue
             }
@@ -355,6 +378,7 @@ internal class AgentLoop(
             if (key != null && !result.isError) results += loopGuard.observation(key, result.text)
             if (!result.isError && providerId != EtaProviderId.DEEPSEEK) result.image?.let { pendingImages.add(it) }
             val payload = jsonValue(result.text)
+            followThrough.observe(call.name, arguments, result, code, payload as? JSONObject)
             if (observingHome && call.name != ETA_PLAN) observeHomeRead(call.name, result, payload as? JSONObject)
             if (file != null) {
                 val published = payload as? JSONObject

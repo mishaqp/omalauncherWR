@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Tim agen</string>
+    <string name="eta_team_planning">Perencanaan</string>
+    <string name="eta_team_development">Pengembangan</string>
+    <string name="eta_team_testing">Pengujian</string>
+    <string name="eta_team_review">Peninjauan</string>
+    <string name="eta_team_share">Hanya bagikan berkas teks berikut</string>
+    <string name="eta_team_start">Masukkan tugas baru, selesaikan pekerjaan tertunda, lalu pilih model untuk setiap peran.</string>
+    <string name="eta_team_detail">%1$s memimpin tim. Perencana memilih peran untuk permintaan ini. Setiap model terpilih menerima pesan dan kutipan tanpa gambar atau riwayat. Peninjau juga menerima draf. Hanya pemimpin yang dapat memakai alat dan menjalankan pengujian. Hingga empat panggilan tambahan menggunakan token.</string>
+</resources>

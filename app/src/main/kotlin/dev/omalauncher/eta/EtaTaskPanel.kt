@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
-private fun EtaRunOutcome?.taskLabel() = when (this) {
+internal fun EtaRunOutcome?.taskLabel() = when (this) {
     EtaRunOutcome.Completed -> R.string.eta_chat_status_ready
     EtaRunOutcome.Failed -> R.string.eta_chat_progress_failed
     EtaRunOutcome.Paused -> R.string.eta_chat_progress_paused
@@ -132,7 +132,7 @@ private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
     val progress by remember(task) { derivedStateOf {
-        val steps = model.messages.lastOrNull { it.artifactTurnId == task.record.turn && it.role == "user" }?.turnPlan?.steps
+        val steps = etaTaskRequest(model.messages, task.record.turn)?.turnPlan?.steps
         if (steps.isNullOrEmpty()) null else "${steps.count { it.status == EtaPlanStatus.Done }}/${steps.size}"
     } }
     val waiting = model.requiresInput()
@@ -144,7 +144,9 @@ private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean
                 else -> Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
             }
         }
-        EtaText(stringResource(if (waiting && !compact) R.string.eta_chat_status_wait else operation),
+        val label = if (compact) stringResource(operation) else etaRunningStatus(
+            model, plan = null, waiting = waiting, streaming = model.streamed.isNotBlank())
+        EtaText(label,
             Modifier.weight(1f, fill = !compact), size = 13, color = if (compact || waiting) etaUi.text else etaUi.secondary,
             strong = compact, maxLines = if (compact) 1 else 2)
         progress?.let { EtaText(it, size = 12, maxLines = 1) }
@@ -244,6 +246,7 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
     var changed by remember(owner) { mutableStateOf(false) }
     var showHistory by rememberSaveable(owner) { mutableStateOf(false) }
     var showLimit by rememberSaveable { mutableStateOf(false) }
+    var showTeam by remember(model, owner) { mutableStateOf(false) }
     val active = EtaTasks.active
     val queued = active.count { it.model.taskQueued }
     val history = remember(EtaTasks.records, owner) { EtaTasks.records.filter { it.owner == owner && it.outcome != null } }
@@ -294,6 +297,10 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                         EtaText(stringResource(R.string.eta_chat_history_changed), color = etaUi.danger, size = 13)
                     }
                     if (!showHistory) {
+                        if (model != null && model.canRequestTeam()) item(key = "team") {
+                            EtaActionRow(stringResource(R.string.eta_team), EtaIcon.Models,
+                                modifier = Modifier.testTag("eta_tasks_team")) { showTeam = true }
+                        }
                         if (active.isEmpty()) item(key = "idle") {
                             TaskEmpty(R.string.eta_tasks_idle, EtaIcon.Clock)
                         }
@@ -303,23 +310,30 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                         items(active, key = { it.record.turn }) { task ->
                             val chat = task.model
                             val label by remember(task, owner) { derivedStateOf {
-                                if (task.record.owner != owner) null else chat.messages.lastOrNull {
-                                    it.role == "user" && it.artifactTurnId == task.record.turn
-                                }?.text?.take(100) ?: chat.conversations.firstOrNull { it.id == chat.sessionId }?.title
+                                if (task.record.owner != owner) null else etaTaskRequest(chat.messages, task.record.turn)
+                                    ?.text?.take(100) ?: chat.conversations.firstOrNull { it.id == chat.sessionId }?.title
                             } }
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(etaUi.surface)
-                                .padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f).clickable(role = Role.Button) {
-                                    onClose()
-                                    EtaTasks.fullscreen(context, chat)
-                                }.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    EtaText(label?.takeIf(String::isNotBlank) ?: dates.format(Date(task.record.created)),
-                                        size = 15, strong = true, maxLines = 2)
-                                    TaskStatus(task, Modifier.fillMaxWidth())
+                            val openChat = {
+                                onClose()
+                                EtaTasks.fullscreen(context, chat)
+                            }
+                            Column(Modifier.fillMaxWidth().clip(EtaShapes.control).background(etaUi.surface)) {
+                                Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = openChat)
+                                        .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        EtaText(label?.takeIf(String::isNotBlank) ?: dates.format(Date(task.record.created)),
+                                            size = 15, strong = true, maxLines = 2)
+                                        TaskStatus(task, Modifier.fillMaxWidth())
+                                    }
+                                    EtaTaskControl(chat, capsule = false)
+                                    TaskStop { if (task in EtaTasks.active) chat.cancel() }
                                 }
-                                EtaTaskControl(chat, capsule = false)
-                                TaskStop { chat.cancel() }
+                                if (task.record.owner == owner) {
+                                    Box(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+                                        EtaTaskOverview(chat, onOpenChat = openChat)
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -364,6 +378,7 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                 }
             }
         }
+        if (showTeam && model != null) EtaTeamSheet(model) { showTeam = false }
     }
 }
 

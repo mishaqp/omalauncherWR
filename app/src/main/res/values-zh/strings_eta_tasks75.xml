@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">当前任务</string>
+    <string name="eta_task_tokens">已报告的令牌数 · %1$d</string>
+    <string name="eta_task_timing">耗时与活动</string>
+    <string name="eta_task_usage">上下文与令牌</string>
+    <string name="eta_task_last_report">最近一次用量报告</string>
+    <string name="eta_task_no_usage">暂无用量数据</string>
+    <string name="eta_task_last_input">最近报告的输入 · %1$d 个令牌</string>
+</resources>

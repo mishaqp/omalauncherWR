@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Tâche en cours</string>
+    <string name="eta_task_tokens">Jetons signalés · %1$d</string>
+    <string name="eta_task_timing">Durées et activité</string>
+    <string name="eta_task_usage">Contexte et jetons</string>
+    <string name="eta_task_last_report">Dernier rapport d’utilisation</string>
+    <string name="eta_task_no_usage">Aucune utilisation signalée</string>
+    <string name="eta_task_last_input">Dernière entrée signalée · %1$d jetons</string>
+</resources>

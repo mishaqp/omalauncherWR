@@ -304,7 +304,8 @@ internal fun EtaAgentChatBody(
                                             Box(Modifier.padding(vertical = 7.dp)) { EtaRunMetrics(requestRun) }
                                         }
                                         plan?.let { EtaTurnPlanSteps(it) }
-                                        EtaActivityPanel(cards, focusedTool, flat = true)
+                                        EtaActivityPanel(cards, focusedTool, flat = true, model = model,
+                                            requestId = detailsRow?.messageIndex?.let { visibleMessages.getOrNull(it)?.requestId })
                                         if (review != null) {
                                             val detail = model.lastStep?.let { step ->
                                                 val label = if (step.completed) R.string.eta_console_checkpoint_completed else R.string.eta_console_checkpoint_pending

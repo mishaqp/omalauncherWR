@@ -288,7 +288,7 @@ internal class EtaLocalCodexRuntime(
             closeWarm()
             return withAgent(conversationId, folder, agent, visualOnly = visualOnly || workshopOnly && agent == EtaConsoleAgent.Qwen,
                 workshopOnly = workshopOnly, accessMode = mode, onStarted = { launched(it, false, false) }) { pipes, protocol ->
-                if (workshopOnly) when (protocol) {
+                if (workshopOnly || mode == EtaAccessMode.ReadOnly) when (protocol) {
                     is EtaLocalCodexProtocol -> protocol.onWorkshopUsage = onWorkshopUsage
                     is EtaQwenProtocol -> protocol.onWorkshopUsage = onWorkshopUsage
                 }

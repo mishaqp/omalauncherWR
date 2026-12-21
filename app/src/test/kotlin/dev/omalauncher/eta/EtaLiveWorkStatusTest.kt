@@ -17,6 +17,13 @@ class EtaLiveWorkStatusTest {
             etaLiveWorkStatus(plan, run, listOf(tool), waitingForUser = true, hasVisibleText = true))
     }
 
+    @Test fun offlineStatusOverridesPreviousRetriesButRespectsUserPause() {
+        val run = imageRun.copy(waitingForNetwork = true, apiRetry = 2, retryAt = 50)
+        fun status(phase: EtaControlPhase) = etaLiveWorkStatus(plan, run, emptyList(), false, false, controlPhase = phase)
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_api_network_waiting), status(EtaControlPhase.Active))
+        assertEquals(EtaLiveWorkStatus.Label(R.string.eta_control_paused), status(EtaControlPhase.Paused))
+    }
+
     @Test fun checkingForASavedReplyNeverSuggestsThatTheTaskIsBeingRepeated() {
         val timing = EtaLocalRunTiming(EtaCodexProgress())
         timing.record(EtaLocalCodexEvent.TurnAccepted, 10)

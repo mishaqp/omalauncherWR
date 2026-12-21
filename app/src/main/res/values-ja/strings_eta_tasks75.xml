@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">現在のタスク</string>
+    <string name="eta_task_tokens">報告されたトークン数 · %1$d</string>
+    <string name="eta_task_timing">所要時間とアクティビティ</string>
+    <string name="eta_task_usage">コンテキストとトークン</string>
+    <string name="eta_task_last_report">最新の使用量レポート</string>
+    <string name="eta_task_no_usage">使用量の報告はありません</string>
+    <string name="eta_task_last_input">直近の報告の入力 · %1$d トークン</string>
+</resources>

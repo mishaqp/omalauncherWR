@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Hiện các dòng không đổi · %1$d</string>
+    <string name="eta_diff_hide_context">Ẩn các dòng không đổi · %1$d</string>
+    <string name="eta_result_details">Hiện chi tiết</string>
+    <string name="eta_result_less">Thu gọn</string>
+    <string name="eta_result_no_output">Không có đầu ra được ghi lại</string>
+    <string name="eta_result_task_changes">Thay đổi cho tác vụ này</string>
+    <string name="eta_result_exit">Mã thoát %1$d</string>
+    <string name="eta_result_timeout">Đã hết thời gian chờ</string>
+    <string name="eta_result_copy">Sao chép kết quả</string>
+</resources>

@@ -4,6 +4,13 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.75 (versionCode 216)
+
+- Delegate planning, development, testing and review to selected API profiles and supported console helpers. Keep tool execution with the main agent.
+- Inspect task progress and token reports, compare file revisions, expand tool output and save reviewed procedures as personal skills.
+- Wait for connectivity on supported API runs in Unlimited mode, recheck unfinished plans and reuse identical long tool results in the outgoing context.
+- Search a permitted Android screen and check expected changes without repeating the gesture. Recheck access after waits and guard ambiguous session refreshes.
+
 ## 2.1.0-oml.74 (versionCode 215)
 
 - Start an OWL project from a reference image or a personal installed widget. Preview edits before applying them and keep the original available.

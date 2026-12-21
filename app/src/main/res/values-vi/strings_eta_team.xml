@@ -1,0 +1,10 @@
+<resources>
+    <string name="eta_team">Nhóm tác nhân</string>
+    <string name="eta_team_planning">Lập kế hoạch</string>
+    <string name="eta_team_development">Phát triển</string>
+    <string name="eta_team_testing">Kiểm thử</string>
+    <string name="eta_team_review">Đánh giá</string>
+    <string name="eta_team_share">Chỉ chia sẻ các tệp văn bản bên dưới</string>
+    <string name="eta_team_start">Nhập nhiệm vụ mới, hoàn tất việc đang chờ và chọn mô hình cho từng vai trò.</string>
+    <string name="eta_team_detail">%1$s phụ trách nhóm. Người lập kế hoạch chọn các vai trò cho yêu cầu này. Mỗi mô hình được chọn nhận tin nhắn và trích dẫn, không kèm hình ảnh hoặc lịch sử. Người đánh giá cũng nhận các bản nháp. Chỉ trưởng nhóm được dùng công cụ và chạy thử nghiệm. Tối đa bốn lượt gọi bổ sung sẽ tiêu tốn token.</string>
+</resources>

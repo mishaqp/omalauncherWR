@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Változatlan sorok megjelenítése · %1$d</string>
+    <string name="eta_diff_hide_context">Változatlan sorok elrejtése · %1$d</string>
+    <string name="eta_result_details">Részletek megjelenítése</string>
+    <string name="eta_result_less">Kevesebb</string>
+    <string name="eta_result_no_output">Nincs rögzített kimenet</string>
+    <string name="eta_result_task_changes">A feladat módosításai</string>
+    <string name="eta_result_exit">Kilépési kód %1$d</string>
+    <string name="eta_result_timeout">Időtúllépés</string>
+    <string name="eta_result_copy">Eredmény másolása</string>
+</resources>
