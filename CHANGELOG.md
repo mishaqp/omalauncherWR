@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.79 (versionCode 221)
+
+- Design the search bar in Appearance with a live sample, review and explicit Apply. Adjust height, corners, outline, font, colors, background opacity and focus animation. Hide the agent selector, Eta controls or microphone independently.
+- Add up to six buttons on either side of the search field. Pick built-in symbols, application icons or your own artwork. Choose separate tap and hold actions. Extra buttons move into an overflow menu when space is tight.
+- Use PNG, JPEG, static WebP and simple SVG files for icons or a cropped background. Blur the image independently of the text. Keep up to 32 pictures and 20 named styles locally.
+- Ask Eta to revise the current design in a CLI or API chat. Bind pictures and apps locally, inspect the actions and apply the proposal. Edit that same design by hand at any time.
+- Extend OWL panel bars with optional level 36 controls for height, opacity, motion and visibility. Existing level 35 designs and WR.78 settings remain supported.
+
 ## 2.1.0-oml.78 (versionCode 220)
 
 - Turn the search bar off on home, in the app drawer and on the side rail. Keep swipe-up access to apps and the independent recent-apps strip.

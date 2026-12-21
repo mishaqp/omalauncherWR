@@ -5,6 +5,38 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.79 search bar editor
+
+The common format lives in `bar/BarDesign.kt`. Keep it independent of Compose,
+Android and model providers. Read the original WR.78 fields unchanged and omit
+default extensions on write. Validate colors, dimensions, button counts and
+actions here. `ui/home/PromptBarSettings` stores the enabled flag, active design,
+named presets and image index separately. Hiding the bar keeps the design.
+
+`ui/settings/BarEditor`, `eta/EtaBarRequest` and `EtaV4ChatBody` use the same
+design. The manual editor and chat show `PromptBarSample` before applying.
+The chat draft replaces local references with placeholders. Resolve those on
+the device and check again before Apply. Only a touch on a live button can
+dispatch a shortcut. Look up exact Android components with their profile.
+Require a unique personal match for package-only references.
+
+`ui/home/BarImages` decodes bounded, static data off the main thread. The
+private gallery in `noBackupFilesDir/bar-images` contains re-encoded copies.
+Never put image bytes, file paths or URI grants in a style. A system restore
+can bring back settings without their files. Retain the designs and let the
+user replace missing images. Protect active and saved images against removal.
+
+`BarSurface` and `BarButtons` serve the preview, home, drawer and side rail.
+Exercise tap, long press, narrow layouts, disabled search, rotation, unreadable
+colors, missing apps and reopening the gallery. Run the Android 17 UI suites
+with `-PetaUiTests=true` including `BarStudioUiTest`, `BarImagesTest`,
+`BarAppSelectionTest` and `EtaComposeUiTest`.
+
+WR extends OWL 35 with optional panel controls at level 36. Keep personal
+shortcuts and local photos outside the panel language. Check the upstream
+level before the next merge and reconcile new syntax and feature gates in
+`Schema`, `Compiler`, `LangTest`, the panel guide and Eta workshop hints.
+
 ## WR.78 search and interrupted replies
 
 Upstream [7ae5f554](https://github.com/SimonSchubert/omalauncher/commit/7ae5f554eefcd2339e643f8dbbdd9bc03f0ed3f3)
@@ -17,8 +49,8 @@ Check portrait, landscape, large type and a hardware keyboard.
 
 `EtaChatActivity.promptBarIntent` seeds a new draft. The complete chat renderer
 offers an explicit Apply action for a validated `oml-bar` block in an answer.
-Styles can only contain bounded numbers, fixed font choices and opaque RGB
-colors. No OWL program, script, file or URL is run to render a sample.
+The original form includes bounded numbers, fixed font choices and opaque RGB
+colors. No OWL program, script or URL is run to render a sample.
 
 `EtaReplyAutosave` coalesces API text while it changes. `EtaConversationArchive`
 uses a separate encrypted file keyed by conversation and target, with revision
