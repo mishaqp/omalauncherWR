@@ -110,6 +110,7 @@ internal class EtaLocalCodexProtocol(
     private var lastItem: String? = null
     private var textSize = 0
     private var readback: EtaCodexReadback? = null
+    private var stream: EtaCodexStreamProof? = null
     private var compactionOnly = false
     private var compactionItemId: String? = null
     private var compactionItemDone = false
@@ -153,6 +154,12 @@ internal class EtaLocalCodexProtocol(
     @Synchronized
     fun reopen(resume: String): EtaLocalCodexEvent.Ready {
         check(reusable && state == State.Ended && resume == thread)
+        resetTurn()
+        return EtaLocalCodexEvent.Ready(thread, options.model)
+    }
+
+    private fun resetTurn() {
+        stream = null
         reusable = false
         turnId = ""
         turnActive = false
@@ -168,7 +175,29 @@ internal class EtaLocalCodexProtocol(
         lastItem = null
         textSize = 0
         state = State.Ready
-        return EtaLocalCodexEvent.Ready(thread, options.model)
+    }
+
+    @Synchronized
+    fun streamProof(): EtaCodexStreamProof? = stream?.takeIf {
+        it.networkFailure && state == State.Ended && turnActive && !stopping && !workshopOnly &&
+            access != EtaAccessMode.ReadOnly && submittedSteers.isEmpty()
+    }
+
+    @Synchronized
+    fun requestLastTurn(threadId: String): Int = request(TURNS_LIST, obj(
+        "threadId" to threadId, "limit" to 1, "sortDirection" to "desc", "itemsView" to "full"))
+
+    @Synchronized
+    fun continueVerified(proof: EtaCodexStreamProof, next: EtaCodexReadback) {
+        check(streamProof() === proof && proof.eligible && next.valid && next.thread == thread &&
+            next.turn.isEmpty() && next.clientMessage != clientMessage)
+        rememberTurn()
+        pending.clear()
+        resetTurn()
+        clientMessage = next.clientMessage
+        sendTurn("Continue the immediately preceding user request after a connection loss. " +
+            "Do not repeat completed actions. Check uncertain outcomes before acting. " +
+            "If the preceding request is missing, ask for it.", emptyList(), submittedSettings)
     }
 
     @Synchronized
@@ -242,8 +271,7 @@ internal class EtaLocalCodexProtocol(
     private fun openInitialized() {
         state = if (optionsOnly) State.Ready else State.Opening
         when {
-            readback != null -> request(TURNS_LIST, obj("threadId" to checkNotNull(readback).thread, "limit" to 1,
-                "sortDirection" to "desc", "itemsView" to "full"))
+            readback != null -> requestLastTurn(checkNotNull(readback).thread)
             optionsOnly -> request("config/read", obj("cwd" to cwd, "includeLayers" to false))
             restoreGuestPermissions -> request("thread/start", obj("cwd" to cwd, "ephemeral" to true), purpose = "probePermissions")
             else -> openTarget()
@@ -468,6 +496,7 @@ internal class EtaLocalCodexProtocol(
             return emptyList()
         }
         if (rpc != null && method !in APPROVALS) {
+            stream?.block()
             write(obj("id" to rpc, "error" to obj("code" to -32601, "message" to "This client does not support this request")).toString())
             return emptyList()
         }
@@ -613,6 +642,9 @@ internal class EtaLocalCodexProtocol(
                 fail("turn_failed", failure ?: EtaCodexError(EtaDiagnosticsIssue.Protocol))
             } else {
                 turnId = id
+                stream = clientMessage?.let { client ->
+                    EtaCodexStreamProof(EtaCodexReadback(thread, id, client)).also { it.checkStart(turn) }
+                }
                 state = State.Running
                 progressed()
                 if (stopping) request("turn/interrupt", obj("threadId" to thread, "turnId" to id))
@@ -691,6 +723,7 @@ internal class EtaLocalCodexProtocol(
     private fun event(method: String, params: JSONObject, rpc: Any?): List<EtaLocalCodexEvent> {
         val turn = params.optJSONObject("turn")
         val matches = state == State.Running && params.opt("threadId") == thread && notificationTurnId(method, params) == turnId
+        if (matches) stream?.observe(method, params)
         if (rpc != null) {
             if (method !in APPROVALS || approvals.values.any { it.rpc == rpc } || rpc in seenInputIds) return emptyList()
             if (method == INPUT) {
@@ -1068,13 +1101,17 @@ internal class EtaLocalCodexProtocol(
         return withSteerResult(EtaLocalCodexEvent.Limited(reason, bufferedText(), continuation()))
     }
 
+    private fun rememberTurn() {
+        if (completedTurnIds.size >= 64) completedTurnIds.remove(completedTurnIds.first())
+        completedTurnIds.add(turnId)
+    }
+
     private fun end(event: EtaLocalCodexEvent): List<EtaLocalCodexEvent> {
         if (state == State.Ended) return emptyList()
         reusable = event is EtaLocalCodexEvent.Done && readback == null && !stopping && !workshopOnly &&
             (!inheritedApprovalOnResume || fullAccess)
         if (reusable) {
-            if (completedTurnIds.size >= 64) completedTurnIds.remove(completedTurnIds.first())
-            completedTurnIds.add(turnId)
+            rememberTurn()
             options = EtaConsoleSettings(
                 submittedSettings.model ?: options.model,
                 submittedSettings.reasoning ?: options.reasoning,

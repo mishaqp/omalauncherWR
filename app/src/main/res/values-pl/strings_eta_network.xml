@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Oczekiwanie na wznowienie</string>
+    <string name="eta_network_requested">Wysłano prośbę o automatyczne wznowienie</string>
+    <string name="eta_network_completed">Ukończono po automatycznym wznowieniu</string>
+    <string name="eta_network_stopped">Zatrzymano automatyczne wznawianie</string>
+    <string name="eta_network_changed">Zmiana sieci</string>
+</resources>

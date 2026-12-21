@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">等待繼續</string>
+    <string name="eta_network_requested">已要求自動繼續</string>
+    <string name="eta_network_completed">自動繼續後已完成</string>
+    <string name="eta_network_stopped">已停止自動繼續</string>
+    <string name="eta_network_changed">網路已變更</string>
+</resources>

@@ -12,6 +12,11 @@ import kotlinx.coroutines.flow.firstOrNull
 
 internal enum class EtaNetworkStatus { Unknown, Offline, Available }
 
+internal fun NetworkCapabilities.etaNetworkStatus() =
+    if (hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
+        EtaNetworkStatus.Available
+    } else EtaNetworkStatus.Offline
+
 internal data class EtaNetworkSnapshot(val status: EtaNetworkStatus = EtaNetworkStatus.Unknown, val generation: Long = 0) {
     fun observe(next: EtaNetworkStatus): EtaNetworkSnapshot = when {
         next == status -> this
@@ -23,20 +28,22 @@ internal data class EtaNetworkSnapshot(val status: EtaNetworkStatus = EtaNetwork
 internal class EtaAndroidNetwork(context: Context) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
 
-    fun current(): EtaNetworkStatus = runCatching {
+    fun current(requireValidated: Boolean = false): EtaNetworkStatus = runCatching {
         val connectivity = manager ?: return EtaNetworkStatus.Unknown
         val active = connectivity.activeNetwork ?: return EtaNetworkStatus.Offline
         val capabilities = connectivity.getNetworkCapabilities(active) ?: return EtaNetworkStatus.Unknown
-        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
-            EtaNetworkStatus.Available
-        } else EtaNetworkStatus.Offline
+        if (requireValidated && !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            EtaNetworkStatus.Offline
+        } else capabilities.etaNetworkStatus()
     }.getOrDefault(EtaNetworkStatus.Unknown)
 
-    suspend fun awaitConnection() {
-        if (current() == EtaNetworkStatus.Offline) {
-            changes().firstOrNull { current() != EtaNetworkStatus.Offline }
+    suspend fun awaitConnection(requireValidated: Boolean = false) {
+        fun ready() = when (current(requireValidated)) {
+            EtaNetworkStatus.Available -> true
+            EtaNetworkStatus.Unknown -> !requireValidated
+            EtaNetworkStatus.Offline -> false
         }
+        if (!ready()) changes().firstOrNull { ready() }
     }
 
     fun changes(): Flow<Unit> = callbackFlow {

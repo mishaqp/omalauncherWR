@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Warte auf Fortsetzung</string>
+    <string name="eta_network_requested">Automatische Fortsetzung angefordert</string>
+    <string name="eta_network_completed">Nach automatischer Fortsetzung abgeschlossen</string>
+    <string name="eta_network_stopped">Automatische Fortsetzung gestoppt</string>
+    <string name="eta_network_changed">Netzwerk gewechselt</string>
+</resources>

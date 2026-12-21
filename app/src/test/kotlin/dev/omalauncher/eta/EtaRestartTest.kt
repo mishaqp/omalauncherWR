@@ -51,6 +51,20 @@ class EtaRestartTest {
         assertNull(restart.pending(id, history))
     }
 
+    @Test fun automaticContinuationKeepsItsOwnReadbackKeyBoundToTheOriginalChatAttempt() {
+        val attempt = UUID.randomUUID().toString()
+        val followUp = UUID.randomUUID().toString()
+        val posted = history.copy(messages = listOf(history.messages.single().copy(artifactTurnId = attempt)))
+        for (turn in listOf("", "t2")) {
+            val key = token.copy(turn = turn, clientMessage = followUp)
+            restart.save(id, revision, request, EtaWorkspace.HOME, key, attempt)
+            assertEquals(key, restart.pending(id, posted))
+            assertNull(restart.pending(id, history))
+            assertNull(restart.pending(id, posted.copy(revision = id)))
+            assertNull(restart.pending(id, history.copy(messages = listOf(history.messages.single().copy(artifactTurnId = followUp)))))
+        }
+    }
+
     @Test fun ignoresStaleOrMisplacedKeys() {
         restart.save(id, revision, request, EtaWorkspace.HOME, token)
         val other = UUID.randomUUID().toString()

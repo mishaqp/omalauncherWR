@@ -135,9 +135,22 @@ during a turn. Retry only a provider call, with backoff and an offline
 network callback. Free the API slot while waiting. Stop waiting on
 cancellation or opt-out. Continue a length-limited text answer with its
 saved prefix. Refusals, unusable responses and ambiguous tool outcomes
-still stop. Codex CLI can reconnect before dispatch. Once it accepts a
-turn, use its normal readback and recovery checks. A process restart must
-never implicitly authorize replay.
+still stop. Codex CLI can reconnect before dispatch. In unlimited mode,
+`EtaCodexReconnect` can also continue once after the CLI exhausts its own
+stream retries. Keep the same process, lock, thread, settings and grant.
+Wait up to two minutes for Android to validate the network, then check
+the failed turn against both live events and full history. A partial reply,
+a tool, steering, a changed workspace or inconclusive evidence stops
+automatic continuation. Only send a short continuation with a fresh
+client ID. `EtaRestart` v3 links its receipt to the original message for
+read-only recovery. A process restart never authorizes replay.
+
+`EtaNetworkTrace` samples Codex connection events without background
+polling. The diagnostic export retains up to 24 samples per run, with
+relative times, transport class, connectivity flags, HTTP status and
+allowlisted error categories. Never store raw error text or network IDs.
+Test `EtaCodexReconnectRuntimeTest`, `EtaRestartTest`, `EtaDiagnosticsTest`
+and `EtaNetworkSummaryTest` when changing the CLI protocol.
 
 Run `EtaControlTest`, `EtaInterruptionTest`, `EtaContinuityTest`,
 `EtaContinuationProtocolTest`, `EtaWorkTest`, `EtaTaskSchedulerTest`,

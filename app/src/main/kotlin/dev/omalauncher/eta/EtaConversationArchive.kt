@@ -439,6 +439,13 @@ internal class EtaConversationArchive(
             if (chat.threadId == thread) entry else entry.copy(localCodex = encodeEtaLocalChat(chat.copy(threadId = thread)))
         }
 
+    fun checkCodexRun(id: String, expectedRevision: String, chat: EtaLocalChat, workspace: String?) =
+        updateRun(id, expectedRevision) { entry ->
+            if (chat.agent != EtaConsoleAgent.Codex || chat.threadId == null ||
+                entry.workspace != workspace || decodeEtaLocalChat(entry.localCodex) != chat) throw EtaHistoryConflict()
+            entry
+        }
+
     fun replaceMissingCodexThread(id: String, expectedRevision: String?, previous: EtaLocalChat, workspace: String?, thread: String) =
         updateRun(id, expectedRevision) { entry ->
             if (previous.agent != EtaConsoleAgent.Codex || previous.threadId == null || previous.threadId == thread ||

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">재개 대기 중</string>
+    <string name="eta_network_requested">자동 재개 요청됨</string>
+    <string name="eta_network_completed">자동 재개 후 완료됨</string>
+    <string name="eta_network_stopped">자동 재개 중단됨</string>
+    <string name="eta_network_changed">네트워크 변경됨</string>
+</resources>

@@ -363,6 +363,153 @@ class EtaDiagnosticsTest {
         assertFalse(untrusted.has("last_retry_http_status"))
     }
 
+    @Test fun codexRetryTimelineSurvivesWithoutToolsAndSeparatesRetryFromTerminalCause() {
+        var signal = EtaNetworkSignal(EtaNetworkStatus.Available, EtaNetworkTransport.Wifi, true)
+        val network = EtaNetworkTrace { signal }
+        val run = EtaDiagnosticRun.capture("2.1.0-oml.73", 213, 37, EtaConsoleAgent.Codex, null, request, null)
+        val disconnected = EtaCodexConnectionError(EtaCodexConnectionCode.StreamDisconnected, null)
+        for (i in 1..9) {
+            if (i == 4) signal = EtaNetworkSignal(EtaNetworkStatus.Offline, changed = true)
+            if (i == 5) signal = EtaNetworkSignal(EtaNetworkStatus.Available, EtaNetworkTransport.Cellular, false, true)
+            if (i == 6) signal = signal.copy(validated = true, changed = false)
+            val update = run.copy(elapsedMs = 12_000L * i, retryCount = i, retryIssue = EtaDiagnosticsIssue.Network, lastRetryConnection = disconnected)
+            repeat(3) { network.observe(update, false) }
+        }
+        val last = network.observe(run.copy(elapsedMs = 160_138, retryCount = 9, retryIssue = EtaDiagnosticsIssue.Network,
+            lastRetryConnection = disconnected, outcome = EtaRunOutcome.Paused, issue = EtaDiagnosticsIssue.Network), false)
+        val files = MemoryFiles()
+        val key = UUID.randomUUID()
+        val journal = EtaDiagnosticJournal(files)
+        journal.record(key, last)
+        assertTrue(files.names().isEmpty())
+        journal.setRecording(true)
+        journal.record(key, last)
+        val restored = EtaDiagnosticJournal(files).read().second.single()
+        assertEquals(last, restored)
+        val exported = unpack(EtaDiagnosticExport(null, listOf(restored)))
+        val rows = org.json.JSONArray(exported.getValue("recorded-runs.json")).getJSONObject(0).getJSONArray("network_timeline")
+        assertEquals(11, rows.length())
+        assertEquals("Started", rows.getJSONObject(0).getString("event"))
+        assertEquals("Offline", rows.getJSONObject(4).getString("status"))
+        assertEquals(60_000L, rows.getJSONObject(5).getLong("elapsed_ms"))
+        assertTrue(rows.getJSONObject(5).getBoolean("network_changed"))
+        assertFalse(rows.getJSONObject(5).getBoolean("validated"))
+        assertEquals("Cellular", rows.getJSONObject(5).getString("transport"))
+        assertTrue(rows.getJSONObject(6).getBoolean("validated"))
+        assertEquals("responseStreamDisconnected", rows.getJSONObject(9).getString("code"))
+        assertFalse(rows.getJSONObject(9).has("http_status"))
+        assertEquals("Finished", rows.getJSONObject(10).getString("event"))
+        assertFalse(rows.getJSONObject(10).has("code"))
+        files.delete("trace-$key.json")
+        assertEquals(last.copy(networkTimeline = emptyList()), journal.read().second.single())
+    }
+
+    @Test fun codexStreamDetailsStayInTheNetworkTimelineAsAnAllowlistedSignalOnly() {
+        val secret = "private-token-at-private-host"
+        val error = JSONObject().put("message", "Reconnecting... 1/2")
+            .put("codexErrorInfo", JSONObject().put("responseStreamDisconnected", JSONObject().put("httpStatusCode", JSONObject.NULL)))
+            .put("additionalDetails", "stream disconnected before completion: stream closed before response.completed $secret")
+        val problem = checkNotNull(EtaDiagnosticsIssue.codexError(error))
+        assertEquals(EtaDiagnosticsIssue.Network, problem.issue)
+        assertEquals(EtaCodexConnectionDetail.StreamClosed, problem.connection?.detail)
+        assertFalse(problem.toString().contains(secret))
+        val observed = EtaDiagnosticRun.capture("2.1.0-oml.73", 213, 37, EtaConsoleAgent.Codex, null,
+            request.copy(retryCount = 1, retryIssue = problem.issue, ended = 2000, outcome = EtaRunOutcome.Paused,
+                codex = EtaCodexProgress(lastRetryConnection = problem.connection)), problem.issue)
+        val run = EtaNetworkTrace { EtaNetworkSignal() }.observe(observed, false)
+        val files = MemoryFiles()
+        val journal = EtaDiagnosticJournal(files)
+        journal.setRecording(true)
+        journal.record(UUID.randomUUID(), run)
+        val saved = journal.read().second.single()
+        assertEquals(run, saved)
+        val exported = unpack(EtaDiagnosticExport(saved, listOf(saved)))
+        for (text in exported.values) {
+            assertFalse(text.contains(secret))
+            assertFalse(text.contains("stream closed before response.completed"))
+            assertFalse(text.contains("Reconnecting..."))
+        }
+        val record = JSONObject(exported.getValue("last-run.json"))
+        assertEquals(saved, EtaDiagnosticRun.decode(record))
+        val retry = record.getJSONArray("network_timeline").getJSONObject(1)
+        assertEquals("stream_closed", retry.getString("detail"))
+        retry.put("detail", secret)
+        assertFalse(checkNotNull(EtaDiagnosticRun.decode(record)).json().toString().contains(secret))
+        retry.put("code", "unknown").put("detail", "stream_closed")
+        assertFalse(checkNotNull(EtaDiagnosticRun.decode(record)).json().toString().contains("stream_closed"))
+        record.remove("network_timeline")
+        assertFalse(record.toString().contains("stream_closed"))
+    }
+
+    @Test fun codexDetailsUseBoundedStringFragmentsAndNeverChangeTheFailureClassification() {
+        fun problem(details: Any, message: String = "", code: String = "responseStreamConnectionFailed") =
+            EtaDiagnosticsIssue.codexError(JSONObject().put("additionalDetails", details).put("message", message)
+                .put("codexErrorInfo", JSONObject().put(code, JSONObject().put("httpStatusCode", 503))))
+        val samples = mapOf("Connection reset by peer (os error 104)" to EtaCodexConnectionDetail.ResetByPeer,
+            "temporary failure in name resolution" to EtaCodexConnectionDetail.Dns,
+            "request timed out" to EtaCodexConnectionDetail.Timeout, "TLS handshake failed" to EtaCodexConnectionDetail.Tls)
+        for ((message, expected) in samples) {
+            val result = checkNotNull(problem(JSONObject.NULL, message))
+            assertEquals(expected, result.connection?.detail)
+            assertEquals(503, result.connection?.httpStatus)
+            assertEquals(EtaDiagnosticsIssue.ProviderUnavailable, result.issue)
+        }
+        assertEquals(EtaCodexConnectionDetail.Dns, problem("dns error", "operation timed out")?.connection?.detail)
+        assertNull(problem("other error")?.connection?.detail)
+        assertNull(problem("x".repeat(512) + "TLS handshake failed")?.connection?.detail)
+        assertNull(problem(JSONObject().put("message", "request timed out"))?.connection?.detail)
+        assertNull(problem("connection reset by peer", code = "other"))
+        assertEquals(EtaDiagnosticsIssue.Authentication, problem("connection reset by peer", code = "unauthorized")?.issue)
+    }
+
+    @Test fun networkTraceKeepsOnlyKnownSignalsAndDistinguishesReadbackAndResumption() {
+        val network = EtaNetworkTrace { EtaNetworkSignal() }
+        val run = EtaDiagnosticRun.capture("2.1.0-oml.73", 213, 37, EtaConsoleAgent.Codex, null, request, null)
+        assertFalse(network.observe(run.copy(outcome = EtaRunOutcome.Completed), false).json().has("network_timeline"))
+        val failed = run.copy(elapsedMs = 1500, failureConnection = EtaCodexConnectionError(EtaCodexConnectionCode.StreamConnectionFailed, 503))
+        repeat(4) { network.observe(failed, true) }
+        network.mark(2000, EtaNetworkRecovery.Waiting)
+        network.mark(3000, EtaNetworkRecovery.Resuming)
+        val complete = network.observe(run.copy(elapsedMs = 3200, outcome = EtaRunOutcome.Completed), false)
+        assertEquals(listOf("Started", "CheckingReply", "Failure", "Waiting", "Resuming", "Finished"),
+            complete.networkTimeline.map { it.event.name })
+        val raw = complete.json()
+        assertEquals(complete, EtaDiagnosticRun.decode(raw))
+        val rows = raw.getJSONArray("network_timeline")
+        assertEquals(503, rows.getJSONObject(2).getInt("http_status"))
+        rows.getJSONObject(0).put("ssid", "secret").put("transport", "secret").put("validated", "secret")
+        rows.getJSONObject(1).put("event", "secret")
+        rows.getJSONObject(2).put("code", "secret").put("http_status", 401).put("issue", "secret")
+        rows.getJSONObject(4).put("elapsed_ms", 4000)
+        val restored = checkNotNull(EtaDiagnosticRun.decode(raw))
+        assertEquals(4, restored.networkTimeline.size)
+        assertFalse(restored.json().toString().contains("secret"))
+        assertFalse(restored.json().toString().contains("http_status"))
+        assertTrue(checkNotNull(EtaDiagnosticRun.decode(raw.put("agent_cli", "qwen"))).networkTimeline.isEmpty())
+    }
+
+    @Test fun manyRecoverySignalsFitAlongsideToolCallsAndPreserveStartAndRecentEvents() {
+        val network = EtaNetworkTrace { EtaNetworkSignal(EtaNetworkStatus.Available, EtaNetworkTransport.Vpn, true) }
+        val trace = EtaRunTrace(0)
+        repeat(ETA_TRACE_LIMIT) { index ->
+            trace.tool("call-$index", EtaToolClassification(EtaToolCategory.Command), false, false, 10L + index)
+            trace.tool("call-$index", EtaToolClassification(EtaToolCategory.Command), true, false, 11L + index)
+            network.mark(10L + index, EtaNetworkRecovery.Retry, EtaDiagnosticsIssue.ProviderUnavailable,
+                EtaCodexConnectionError(EtaCodexConnectionCode.StreamConnectionFailed, 502))
+        }
+        val run = EtaDiagnosticRun.capture("2.1.0-oml.73", 213, 37, EtaConsoleAgent.Codex, null,
+            request.copy(ended = 2_000, trace = trace.finish(1000), outcome = EtaRunOutcome.Paused), EtaDiagnosticsIssue.Network)
+        network.mark(900, EtaNetworkRecovery.Blocked)
+        val last = network.observe(run, false)
+        assertEquals(ETA_NETWORK_SAMPLE_LIMIT, last.networkTimeline.size)
+        assertEquals(EtaNetworkRecovery.Started, last.networkTimeline.first().event)
+        assertEquals(EtaNetworkRecovery.Blocked, last.networkTimeline.takeLast(2).first().event)
+        assertEquals(EtaNetworkRecovery.Finished, last.networkTimeline.last().event)
+        val journal = EtaDiagnosticJournal(MemoryFiles(), temporary = true)
+        journal.record(UUID.randomUUID(), last)
+        assertEquals(last, journal.read().second.single())
+    }
+
     @Test fun sessionTagsAreStableOnlyWithinTheSameAgentAndInstallation() {
         val files = MemoryFiles()
         val actual = "codex-original-secret-thread"

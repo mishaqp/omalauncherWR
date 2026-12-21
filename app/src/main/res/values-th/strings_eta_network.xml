@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">กำลังรอดำเนินการต่อ</string>
+    <string name="eta_network_requested">ส่งคำขอดำเนินการต่อโดยอัตโนมัติแล้ว</string>
+    <string name="eta_network_completed">เสร็จสิ้นหลังจากดำเนินการต่อโดยอัตโนมัติ</string>
+    <string name="eta_network_stopped">หยุดการดำเนินการต่อโดยอัตโนมัติแล้ว</string>
+    <string name="eta_network_changed">เครือข่ายเปลี่ยนไป</string>
+</resources>

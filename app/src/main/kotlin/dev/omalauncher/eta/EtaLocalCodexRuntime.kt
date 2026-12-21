@@ -252,6 +252,7 @@ internal class EtaLocalCodexRuntime(
         onLaunch: (suspend (EtaConsoleLaunch) -> Unit)? = null,
         accessMode: EtaAccessMode = if (fullAccess) EtaAccessMode.Arch else EtaAccessMode.Default,
         clientUserMessageId: String? = null,
+        reconnect: EtaCodexReconnect? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -277,7 +278,7 @@ internal class EtaLocalCodexRuntime(
                     pump(codex.agent.pipes, codex.protocol, caller, { event ->
                         if (event is EtaLocalCodexEvent.Ready) codex.thread = event.threadId
                         onEvent(event)
-                    }, approve, ask, agent, steering, false, startupStartedNanos, initialReady, onAccepted) {
+                    }, approve, ask, agent, steering, false, startupStartedNanos, initialReady, onAccepted, reconnect) {
                         safeProtocol { configureTurn(codex.protocol, prompt, attachments, settings, catalogue, launcherContext, clientUserMessageId) }
                     }
                 }
@@ -291,7 +292,8 @@ internal class EtaLocalCodexRuntime(
                         inheritApprovalOnResume = inheritApprovalOnResume && !noTools && mode == EtaAccessMode.Default,
                         fullAccess = mode.full)
                 }
-                pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools, startupStartedNanos, onAccepted = onAccepted) {
+                pump(pipes, protocol, caller, onEvent, approve, ask, agent, steering, noTools, startupStartedNanos,
+                    onAccepted = onAccepted, reconnect = reconnect.takeUnless { noTools }) {
                     safeProtocol { configureTurn(protocol, prompt, attachments, settings, catalogue, launcherContext, clientUserMessageId) }
                 }
             }
@@ -614,6 +616,7 @@ internal class EtaLocalCodexRuntime(
         started: Long,
         initialReady: EtaLocalCodexEvent.Ready? = null,
         onAccepted: (suspend (EtaCodexReadback) -> Unit)? = null,
+        reconnect: EtaCodexReconnect? = null,
         startTurn: () -> Unit,
     ): String = coroutineScope {
         val awaitingApproval = linkedMapOf<String, EtaLocalCodexEvent.Approval>()
@@ -744,6 +747,12 @@ internal class EtaLocalCodexRuntime(
                             if (event is EtaLocalCodexEvent.SteerResult && event.receiptId == pendingReceipt) pendingReceipt = null
                             if (visualOnly && (event is EtaLocalCodexEvent.Approval || event is EtaLocalCodexEvent.Activity && event.kind != "retry")) {
                                 throw EtaLocalCodexFailure("visual_tool_requested")
+                            }
+                            if (event is EtaLocalCodexEvent.Failed && protocol is EtaLocalCodexProtocol &&
+                                pendingReceipt == null && visibleApproval == null && awaitingApproval.isEmpty() &&
+                                reconnect?.resume(protocol, pipes, caller, event) == true) {
+                                lastProgress = System.nanoTime()
+                                continue
                             }
                             withContext(caller) {
                                 onEvent(event)

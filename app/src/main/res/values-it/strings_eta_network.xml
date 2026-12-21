@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">In attesa di riprendere</string>
+    <string name="eta_network_requested">Ripresa automatica richiesta</string>
+    <string name="eta_network_completed">Attività completata dopo la ripresa automatica</string>
+    <string name="eta_network_stopped">Ripresa automatica interrotta</string>
+    <string name="eta_network_changed">Rete cambiata</string>
+</resources>

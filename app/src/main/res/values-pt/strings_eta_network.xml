@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Aguardando para retomar</string>
+    <string name="eta_network_requested">Retomada automática solicitada</string>
+    <string name="eta_network_completed">Tarefa concluída após a retomada automática</string>
+    <string name="eta_network_stopped">Retomada automática interrompida</string>
+    <string name="eta_network_changed">A rede mudou</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">再開待ち</string>
+    <string name="eta_network_requested">自動再開をリクエストしました</string>
+    <string name="eta_network_completed">自動再開後に完了しました</string>
+    <string name="eta_network_stopped">自動再開を停止しました</string>
+    <string name="eta_network_changed">ネットワークが変わりました</string>
+</resources>

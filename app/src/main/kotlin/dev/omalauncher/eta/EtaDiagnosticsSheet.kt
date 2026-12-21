@@ -50,6 +50,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal fun EtaDiagnosticRun.networkSummary(): List<Int> {
+    if (cli != EtaConsoleAgent.Codex || networkTimeline.isEmpty()) return emptyList()
+    val recovery = networkTimeline.lastOrNull {
+        it.event == EtaNetworkRecovery.Waiting || it.event == EtaNetworkRecovery.Resuming || it.event == EtaNetworkRecovery.Blocked
+    }?.event
+    val status = when (recovery) {
+        EtaNetworkRecovery.Waiting -> if (outcome == null) R.string.eta_network_waiting else R.string.eta_network_stopped
+        EtaNetworkRecovery.Resuming -> if (outcome == EtaRunOutcome.Completed) R.string.eta_network_completed else R.string.eta_network_requested
+        EtaNetworkRecovery.Blocked -> R.string.eta_network_stopped
+        else -> null
+    }
+    return listOfNotNull(status, R.string.eta_network_changed.takeIf { networkTimeline.any { sample -> sample.signal.changed } })
+}
+
 @Composable
 internal fun OmlDiagnostics(onClose: () -> Unit) {
     EtaChatColors(EtaChatAppearance(), androidx.compose.foundation.isSystemInDarkTheme()) {
@@ -168,6 +182,11 @@ internal fun EtaDiagnosticsSheet(onBack: () -> Unit, onClose: () -> Unit, fromLa
                 }
             }
             if (current != null) {
+                val summary = current.lastRun?.networkSummary().orEmpty()
+                if (summary.isNotEmpty()) item {
+                    val labels = listOf(EtaConsoleAgent.Codex.label) + summary.map { stringResource(it) }
+                    EtaText(labels.joinToString(" · "), size = 13, color = colors.secondary)
+                }
                 item {
                     EtaDiagnosticsSwitch(stringResource(R.string.eta_diagnostics_logs), current.recording, enabled) { recording ->
                         update { EtaDiagnostics.setRecording(context, recording) }

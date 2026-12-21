@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Ожидание восстановления связи</string>
+    <string name="eta_network_requested">Запрос на продолжение отправлен</string>
+    <string name="eta_network_completed">Задача завершена после восстановления связи</string>
+    <string name="eta_network_stopped">Автоматическое продолжение остановлено</string>
+    <string name="eta_network_changed">Сеть изменилась</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Menunggu untuk melanjutkan</string>
+    <string name="eta_network_requested">Permintaan untuk melanjutkan otomatis terkirim</string>
+    <string name="eta_network_completed">Selesai setelah dilanjutkan otomatis</string>
+    <string name="eta_network_stopped">Proses melanjutkan otomatis dihentikan</string>
+    <string name="eta_network_changed">Jaringan berubah</string>
+</resources>

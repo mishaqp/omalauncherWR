@@ -157,6 +157,8 @@ class EtaLocalRunTimingTest {
         val retry = EtaLocalCodexEvent.TurnRetry(EtaDiagnosticsIssue.Network)
         assertEquals(true, codexInterruption(network))
         assertEquals(true, codexInterruption(retry, retry, generic))
+        assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.TurnAccepted, generic))
+        assertEquals(true, codexInterruption(retry, EtaLocalCodexEvent.TurnAccepted, retry, generic))
         assertEquals(false, codexInterruption(EtaLocalCodexEvent.TurnSent, network, accepted = false))
         assertEquals(false, codexInterruption(generic))
         assertEquals(false, codexInterruption(retry, EtaLocalCodexEvent.ModelActivity, generic))

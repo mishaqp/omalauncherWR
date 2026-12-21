@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Esperando para reanudar</string>
+    <string name="eta_network_requested">Reanudación automática solicitada</string>
+    <string name="eta_network_completed">Tarea completada tras reanudarse automáticamente</string>
+    <string name="eta_network_stopped">Reanudación automática detenida</string>
+    <string name="eta_network_changed">Cambio de red</string>
+</resources>

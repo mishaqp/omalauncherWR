@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Waiting to resume</string>
+    <string name="eta_network_requested">Auto-resume requested</string>
+    <string name="eta_network_completed">Completed after auto-resume</string>
+    <string name="eta_network_stopped">Auto-resume stopped</string>
+    <string name="eta_network_changed">Network changed</string>
+</resources>

@@ -2661,6 +2661,29 @@ internal class EtaChatModel(
                         telemetry = telemetry?.copy(filesReady = SystemClock.elapsedRealtime())
                         telemetry?.let { diagnostic.update(it) }
                     }
+                    val streamRecovery = if (!localCodex || !EtaTasks.unlimited.value) null else EtaCodexReconnect(
+                        continuity = EtaTasks.continuity(connectivity, requireValidated = true),
+                        signal = { state ->
+                            if (state == EtaNetworkRecovery.Waiting) activeLocalTurn = false
+                            diagnostic.recovery(state)
+                        },
+                        prepare = prepare@{ next ->
+                            val currentRevision = runRevision ?: return@prepare false
+                            val expectedChat = originalLocal.copy(threadId = next.thread)
+                            fun stillAllowed() = !conflict && !revokeOnFinish && accessSelection.allowsSending &&
+                                grant == runGrant && etaPersonalOwner(this@EtaChatModel) == personalOwner &&
+                                localChat == expectedChat && workspace == folder &&
+                                revision == currentRevision && pendingSteer == null && localApproval == null &&
+                                evidence.isEmpty() && runtime.linuxRunning &&
+                                connectivity.current(requireValidated = true) == EtaNetworkStatus.Available &&
+                                EtaPrivacy.filesAllowed(attachmentContext, this@EtaChatModel, outgoing)
+                            if (!stillAllowed()) return@prepare false
+                            withinStore {
+                                store.archive.checkCodexRun(id, currentRevision, expectedChat, folder)
+                                restart.save(id, currentRevision, recoveryId, project, next, artifactTurnId)
+                            }.isSuccess && stillAllowed()
+                        },
+                    )
                     val final = etaRunWithCodexRecovery(originalLocal, ephemeral, contextWindow,
                         homeContext.takeIf { localCodex }?.let { scrub(it) }, { scrub(it) },
                         continuity = EtaTasks.continuity(connectivity),
@@ -2831,7 +2854,7 @@ internal class EtaChatModel(
                             agent = originalLocal.agent, steering = steering, inheritApprovalOnResume = !ephemeral && (originalLocal.restoreCliPermissions || revoked),
                             fullAccess = mode.full, settings = originalLocal.settings, visualOnly = visualOnly, accessMode = mode,
                             retainSession = visible && mode == EtaAccessMode.Default, catalogue = catalogue, launcherContext = requestContext,
-                            clientUserMessageId = artifactTurnId.takeIf { localCodex },
+                            clientUserMessageId = artifactTurnId.takeIf { localCodex }, reconnect = streamRecovery,
                             startupStartedNanos = System.nanoTime(),
                             onLaunch = { launch ->
                                 telemetry = telemetry?.copy(cliLaunch = launch)
@@ -2840,7 +2863,7 @@ internal class EtaChatModel(
                             onAccepted = { key ->
                                 val acceptedRevision = runRevision
                                 if (localCodex && acceptedRevision != null && key.thread == localChat?.threadId) {
-                                    withinStore { restart.save(id, acceptedRevision, recoveryId, project, key) }
+                                    withinStore { restart.save(id, acceptedRevision, recoveryId, project, key, artifactTurnId) }
                                 }
                             },
                             onEvent = emit, approve = review@{ question ->

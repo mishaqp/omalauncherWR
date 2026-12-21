@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Čekání na pokračování</string>
+    <string name="eta_network_requested">Vyžádáno automatické pokračování</string>
+    <string name="eta_network_completed">Dokončeno po automatickém pokračování</string>
+    <string name="eta_network_stopped">Automatické pokračování zastaveno</string>
+    <string name="eta_network_changed">Síť se změnila</string>
+</resources>

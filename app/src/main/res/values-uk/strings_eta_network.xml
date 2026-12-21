@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Очікування продовження</string>
+    <string name="eta_network_requested">Запит на автоматичне продовження надіслано</string>
+    <string name="eta_network_completed">Завдання завершено після автоматичного продовження</string>
+    <string name="eta_network_stopped">Автоматичне продовження зупинено</string>
+    <string name="eta_network_changed">Мережа змінилася</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Devam etmek için bekleniyor</string>
+    <string name="eta_network_requested">Otomatik devam isteği gönderildi</string>
+    <string name="eta_network_completed">Otomatik devam sonrası tamamlandı</string>
+    <string name="eta_network_stopped">Otomatik devam durduruldu</string>
+    <string name="eta_network_changed">Ağ değişti</string>
+</resources>

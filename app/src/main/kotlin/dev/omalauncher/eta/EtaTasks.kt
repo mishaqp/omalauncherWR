@@ -107,9 +107,9 @@ internal object EtaTasks {
         preferences.edit { putString("retry-epoch", retryEpoch) }
     }
 
-    fun continuity(network: EtaAndroidNetwork?) = EtaContinuity({ unlimited.value }) { pause ->
+    fun continuity(network: EtaAndroidNetwork?, requireValidated: Boolean = false) = EtaContinuity({ unlimited.value }) { pause ->
         awaitEtaRetry(pause, unlimited) {
-            network?.awaitConnection()
+            network?.awaitConnection(requireValidated)
         }
     }
 

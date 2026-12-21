@@ -336,6 +336,24 @@ class EtaConversationArchiveTest {
         }
     }
 
+    @Test fun streamRecoveryRechecksAccessAndWorkspaceEvenWhenTheHistoryRevisionHasNotChanged() {
+        val archive = Files().open()
+        val local = EtaLocalChat("05050505-2222-4333-8444-555555555555")
+        val version = requireNotNull(archive.save(id, null, firstTurn, inFlight = true,
+            initialWorkspace = "/root/app", localCodex = local).revision)
+        fun checkCurrent() = archive.checkCodexRun(id, version, local, "/root/app")
+        checkCurrent()
+        archive.setWorkspace(id, version, "/root/other")
+        assertThrows(EtaHistoryConflict::class.java) { checkCurrent() }
+        archive.setWorkspace(id, version, "/root/app")
+        archive.setLocalAccess(id, version, enabled = true)
+        assertThrows(EtaHistoryConflict::class.java) { checkCurrent() }
+        val changed = requireNotNull(archive.history(id).localCodex)
+        archive.checkCodexRun(id, version, changed, "/root/app")
+        archive.finishRun(id, version)
+        assertThrows(EtaHistoryConflict::class.java) { archive.checkCodexRun(id, version, changed, "/root/app") }
+    }
+
     @Test fun recoveryOnlyReplacesTheExpectedCodexThreadOfTheCurrentRun() {
         val files = Files()
         val archive = files.open()

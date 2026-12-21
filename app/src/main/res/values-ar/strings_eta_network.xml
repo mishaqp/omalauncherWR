@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">في انتظار الاستئناف</string>
+    <string name="eta_network_requested">طُلب الاستئناف التلقائي</string>
+    <string name="eta_network_completed">اكتملت المهمة بعد الاستئناف التلقائي</string>
+    <string name="eta_network_stopped">توقف الاستئناف التلقائي</string>
+    <string name="eta_network_changed">تغيّرت الشبكة</string>
+</resources>

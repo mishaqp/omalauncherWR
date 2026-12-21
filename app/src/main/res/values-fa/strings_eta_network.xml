@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">در انتظار ادامه</string>
+    <string name="eta_network_requested">درخواست ادامهٔ خودکار ارسال شد</string>
+    <string name="eta_network_completed">کار پس از ادامهٔ خودکار به پایان رسید</string>
+    <string name="eta_network_stopped">ادامهٔ خودکار متوقف شد</string>
+    <string name="eta_network_changed">شبکه تغییر کرد</string>
+</resources>

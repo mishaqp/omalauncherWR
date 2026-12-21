@@ -112,8 +112,9 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 turnSent = now
             }
             EtaLocalCodexEvent.TurnAccepted -> {
-                if (turnAccepted != null) return false
-                turnAccepted = now
+                if (turnAccepted == null) turnAccepted = now
+                else if (codex?.retrying == true) codex = codex?.copy(retrying = false)
+                else return false
             }
             EtaLocalCodexEvent.CheckingReply -> {
                 codex = codex?.copy(retrying = false, checkingReply = true)

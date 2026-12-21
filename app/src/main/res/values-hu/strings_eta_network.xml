@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Várakozás a folytatásra</string>
+    <string name="eta_network_requested">Automatikus folytatás kérve</string>
+    <string name="eta_network_completed">A feladat az automatikus folytatás után elkészült</string>
+    <string name="eta_network_stopped">Az automatikus folytatás leállt</string>
+    <string name="eta_network_changed">A hálózat megváltozott</string>
+</resources>

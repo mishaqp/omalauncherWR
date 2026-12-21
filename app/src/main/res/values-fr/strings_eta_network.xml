@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">En attente de reprise</string>
+    <string name="eta_network_requested">Reprise automatique demandée</string>
+    <string name="eta_network_completed">Tâche terminée après la reprise automatique</string>
+    <string name="eta_network_stopped">Reprise automatique arrêtée</string>
+    <string name="eta_network_changed">Changement de réseau</string>
+</resources>
