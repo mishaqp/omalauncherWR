@@ -44,9 +44,11 @@ internal data class LauncherReport(
     private fun system(includeEta: Boolean): String {
         if (includeEta) return runtime
         val filtered = JSONObject(runtime)
-        val frames = filtered.optJSONArray("active_frames") ?: return runtime
-        for (index in frames.length() - 1 downTo 0) {
-            if (frames.optJSONObject(index)?.optString("area") == Area.Eta.name) frames.remove(index)
+        for (key in listOf("active_frames", "completed_frames")) {
+            val frames = filtered.optJSONArray(key) ?: continue
+            for (index in frames.length() - 1 downTo 0) {
+                if (frames.optJSONObject(index)?.optString("area") == Area.Eta.name) frames.remove(index)
+            }
         }
         return filtered.toString(2)
     }
@@ -77,6 +79,7 @@ internal object LauncherDiagnostics {
     @Volatile private var problem: ProblemCapture? = null
     private val timed = MutableStateFlow<ProblemWindow?>(null)
     val problemWindow = timed.asStateFlow()
+    internal val keepFrameTotals get() = persistent
     val recording get() = persistent || activeWindow() != null
 
     private fun activeWindow() = timed.value?.takeIf {
@@ -367,7 +370,10 @@ internal object LauncherDiagnostics {
         val screen = app.resources.configuration
         stats.put("width_dp", screen.screenWidthDp).put("height_dp", screen.screenHeightDp)
             .put("density_dpi", screen.densityDpi).put("font_percent", (screen.fontScale * 100).toInt())
-        if (recording) stats.putOpt("active_frames", withContext(Dispatchers.Main.immediate) { windows?.frameStats() })
+        if (recording) withContext(Dispatchers.Main.immediate) {
+            stats.putOpt("active_frames", windows?.frameStats())
+            if (persistent) stats.putOpt("completed_frames", windows?.completedFrames())
+        }
         LauncherReport(session(), history?.previous.orEmpty(), stats.toString(2), persistent, failed, exits,
             problem = problem?.report())
     }

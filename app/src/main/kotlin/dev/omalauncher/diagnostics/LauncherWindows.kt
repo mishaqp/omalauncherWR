@@ -38,6 +38,7 @@ private val Activity.area: Area get() = when (this) {
 }
 
 internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
+    private val completed = CompletedFrames()
     private val active = mutableMapOf<Activity, VisibleWindow>()
     private val starting = mutableMapOf<Activity, Long>()
     private var thread: HandlerThread? = null
@@ -53,7 +54,7 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityResumed(activity: Activity) {
         event(activity.area, Signal.Resume)
-        val door = VisibleWindow(activity, starting.remove(activity) ?: clock())
+        val door = VisibleWindow(activity, starting.remove(activity) ?: clock(), completed)
         active.put(activity, door)?.close()
         activity.window.decorView.doOnAttach {
             if (active[activity] === door) {
@@ -67,6 +68,8 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
         active[activity]?.input?.record(cancelled, delayMs)
     }
 
+    fun completedFrames() = completed.json()
+
     fun frameStats(): JSONArray = JSONArray(active.values.mapNotNull { it.frameStats() })
 
     fun endSegment(publish: (Area, Signal, Int) -> Unit) {
@@ -74,6 +77,7 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
     }
 
     fun syncRecording(reset: Boolean = false) {
+        if (reset) completed.clear()
         if (reset) for (item in active.values) item.stopMeasuring(publish = false)
         if (active.isNotEmpty() && LauncherDiagnostics.recording) {
             try {
@@ -112,7 +116,8 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
 }
 
-private class VisibleWindow(private val activity: Activity, private val started: Long) {
+private class VisibleWindow(private val activity: Activity, private val started: Long, private val completed: CompletedFrames) {
+    private var startHz = 0
     private val area = activity.area
     private val framesArea = if (area == Area.Eta) Area.EtaFrames else Area.Frames
     private val decor = activity.window.decorView
@@ -162,7 +167,8 @@ private class VisibleWindow(private val activity: Activity, private val started:
             activity.window.addOnFrameMetricsAvailableListener(metrics, handler)
             counts = batch
             listener = metrics
-            event(framesArea, Signal.Start, hz.toInt())
+            startHz = Math.round(hz)
+            event(framesArea, Signal.Start, startHz)
         }.onFailure { LauncherDiagnostics.failure(framesArea, it) }
     }
 
@@ -194,6 +200,7 @@ private class VisibleWindow(private val activity: Activity, private val started:
         }
         val stats = counts.snapshot()
         if (publish && stats.drawn > 0) {
+            if (LauncherDiagnostics.keepFrameTotals) completed.record(area, startHz, stats)
             emit(framesArea, Signal.Count, stats.drawn)
             emit(framesArea, Signal.Slow, stats.overBudget)
             emit(framesArea, Signal.Frozen, stats.frozen)

@@ -608,7 +608,7 @@ class EtaDiagnosticsTest {
             LauncherEvent(20, Area.Tasks, Signal.Start, value = 2),
             LauncherEvent(21, Area.Eta, Signal.Request),
         ))
-        val state = """{"active_frames":[{"area":"Home"},{"area":"Eta","drawn":153}]}"""
+        val state = """{"active_frames":[{"area":"Home"},{"area":"Eta","drawn":153}],"completed_frames":[{"area":"Home"},{"area":"Eta","drawn":500}]}"""
         val report = LauncherReport(sample, listOf(sample), state, true, false, "[1]")
         val archive = EtaDiagnosticExport(null, emptyList(), launcher = report)
         assertEquals(setOf("oml-runtime.json", "oml-session.json"), unpack(archive).keys)
@@ -619,6 +619,10 @@ class EtaDiagnosticsTest {
             assertFalse("Eta" in text || "Service" in text || "Tasks" in text)
         }
         assertEquals("[1]", files.getValue("android-exits.json"))
+        val onlyTotals = report.copy(runtime = """{"completed_frames":[{"area":"Eta"},{"area":"Home"}]}""")
+        val filtered = onlyTotals.files(includeHistory = false, includeEta = false).getValue("oml-runtime.json")
+        assertTrue("Home" in filtered)
+        assertFalse("Eta" in filtered)
         val full = EtaDiagnosticSnapshot(false, null, emptyList(), false).selected(false)
             .copy(launcher = report, includePast = true)
         assertTrue("Eta" in unpack(full).getValue("oml-runtime.json"))

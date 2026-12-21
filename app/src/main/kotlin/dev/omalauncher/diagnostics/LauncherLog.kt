@@ -200,3 +200,50 @@ internal class FrameCounts {
     @Synchronized fun snapshot() = Totals(drawn, over, frozen, lost, longest.millis(),
         input.millis(), layout.millis(), draw.millis(), gpu.takeIf { it >= 0 }?.millis())
 }
+
+internal class CompletedFrames {
+    private class Summary {
+        var segments = 0L
+        var drawn = 0L
+        var late = 0L
+        var frozen = 0L
+        var lost = 0L
+        var minHz = Int.MAX_VALUE
+        var maxHz = 0
+        var longest = 0
+        var input = 0
+        var layout = 0
+        var draw = 0
+        var gpu = -1
+    }
+
+    private val byArea = mutableMapOf<Area, Summary>()
+
+    fun record(area: Area, startHz: Int, batch: FrameCounts.Totals) {
+        if (batch.drawn == 0) return
+        with(byArea.getOrPut(area) { Summary() }) {
+            segments++
+            drawn += batch.drawn
+            late += batch.overBudget
+            frozen += batch.frozen
+            lost += batch.missedSamples
+            minHz = minOf(minHz, startHz)
+            maxHz = maxOf(maxHz, startHz)
+            longest = maxOf(longest, batch.longestMs)
+            input = maxOf(input, batch.inputMs)
+            layout = maxOf(layout, batch.layoutMs)
+            draw = maxOf(draw, batch.drawMs)
+            gpu = maxOf(gpu, batch.gpuMs ?: -1)
+        }
+    }
+
+    fun clear() = byArea.clear()
+
+    fun json() = JSONArray(byArea.map { (area, item) ->
+        JSONObject().put("area", area.name).put("segments", item.segments)
+            .put("drawn", item.drawn).put("late", item.late).put("frozen", item.frozen)
+            .put("missed_samples", item.lost).put("min_start_hz", item.minHz).put("max_start_hz", item.maxHz)
+            .put("longest_ms", item.longest).put("max_input_ms", item.input).put("max_layout_ms", item.layout)
+            .put("max_draw_ms", item.draw).putOpt("max_gpu_ms", item.gpu.takeIf { it >= 0 })
+    })
+}

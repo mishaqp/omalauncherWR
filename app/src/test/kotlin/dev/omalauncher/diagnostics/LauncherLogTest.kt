@@ -129,6 +129,32 @@ class LauncherLogTest {
         assertEquals(7, counts.maxDelayMs)
     }
 
+    @Test fun windowSummariesStayBoundedAfterRollingTheEventLogAndCanBeCleared() {
+        val totals = CompletedFrames()
+        val segment = FrameCounts.Totals(40, 2, 0, 1, 200, 1, 30, 120, null)
+        repeat(1600) { totals.record(Area.Home, 90, segment) }
+        totals.record(Area.Eta, 120, segment.copy(drawn = 60, gpuMs = 14))
+        totals.record(Area.Home, 120, segment.copy(longestMs = 270, gpuMs = 0))
+        val data = totals.json()
+        assertEquals(2, data.length())
+        val home = data.getJSONObject(0)
+        assertEquals("Home", home.getString("area"))
+        assertEquals(1601, home.getInt("segments"))
+        assertEquals(64040L, home.getLong("drawn"))
+        assertEquals(3202L, home.getLong("late"))
+        assertEquals(1601L, home.getLong("missed_samples"))
+        assertEquals(90, home.getInt("min_start_hz"))
+        assertEquals(120, home.getInt("max_start_hz"))
+        assertEquals(270, home.getInt("longest_ms"))
+        assertEquals(0, home.getInt("max_gpu_ms"))
+        assertEquals(14, data.getJSONObject(1).getInt("max_gpu_ms"))
+        totals.clear()
+        assertEquals(0, totals.json().length())
+        assertEquals(2, data.length())
+        totals.record(Area.Home, 90, segment)
+        assertFalse(totals.json().getJSONObject(0).has("max_gpu_ms"))
+    }
+
     @Test fun frameDeadlinesAreTakenFromTheDevice() {
         val frames = FrameCounts()
         frames.add(11_000_000, 16_666_667, 1)

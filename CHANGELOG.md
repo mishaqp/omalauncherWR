@@ -10,6 +10,7 @@ Dates are when the build was uploaded to Play.
 - Distinguish network recovery from a resumed reply. Show inactivity after two minutes and switch between running tasks.
 - Branch at a completed message, jump to headings and open code full screen. Review changes by task and recheck saved versions before undo.
 - Recover unsent workshop text, find and replace source, choose an OWL image model and check generated previews at three sizes.
+- Retain bounded frame totals per screen while recording diagnostics. Report the OWL compiler error line without exporting widget source.
 - Add Dutch to the launcher, stock widgets and Eta. Keep compact history and workshop controls usable on small screens with large text.
 
 ## 2.1.0-oml.75.1 (versionCode 217)

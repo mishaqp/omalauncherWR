@@ -1049,8 +1049,9 @@ class WidgetEngine(
             writeCheck(file, hash, "ok")
             WidgetSpec(file, p.name, p.page, p.order, p, null, p.size, p.minSize, stamp, p.kind, hash)
         } catch (e: CompileError) {
-            LauncherDiagnostics.event(Area.Owl, Signal.Invalid)
-            broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
+            val source = Source(text)
+            LauncherDiagnostics.event(Area.Owl, Signal.Invalid, value = source.lineCol(e.pos).first)
+            broken(file, previous, stamp, source.format(e), hash, OwlKind.of(text))
         } catch (e: RuntimeException) {
             LauncherDiagnostics.failure(Area.Owl, e)
             broken(file, previous, stamp, e.toString(), hash, OwlKind.of(text))
