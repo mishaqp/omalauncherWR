@@ -3,7 +3,6 @@
     <string name="eta_source_links">Посилання у відповіді</string>
     <string name="eta_source_files">Прочитані файли</string>
     <string name="eta_source_branch">Продовжити звідси</string>
-    <string name="eta_source_branch_detail">У новий чат потрапить лише видимий текст до цієї відповіді включно. Вкладення, дозволи та дії не копіюються. Нічого не надсилається.</string>
     <string name="eta_source_select">Виберіть повідомлення</string>
     <string name="eta_source_note">Відредагуйте нотатку перед збереженням</string>
 </resources>

@@ -3,7 +3,6 @@
     <string name="eta_source_links">답변의 링크</string>
     <string name="eta_source_files">읽은 파일</string>
     <string name="eta_source_branch">여기서 계속</string>
-    <string name="eta_source_branch_detail">이 답변까지 보이는 텍스트만 새 채팅에 복사합니다. 첨부 파일, 권한, 작업은 복사하지 않으며 아무것도 전송하지 않습니다.</string>
     <string name="eta_source_select">메시지 선택</string>
     <string name="eta_source_note">저장하기 전에 메모 편집</string>
 </resources>

@@ -3,7 +3,6 @@
     <string name="eta_source_links">Liên kết trong câu trả lời</string>
     <string name="eta_source_files">Tệp đã đọc</string>
     <string name="eta_source_branch">Tiếp tục từ đây</string>
-    <string name="eta_source_branch_detail">Cuộc trò chuyện mới chỉ sao chép văn bản hiển thị đến hết câu trả lời này. Tệp đính kèm, quyền và thao tác vẫn ở đây. Không gửi gì cả.</string>
     <string name="eta_source_select">Chọn tin nhắn</string>
     <string name="eta_source_note">Chỉnh sửa ghi chú trước khi lưu</string>
 </resources>

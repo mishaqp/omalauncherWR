@@ -3,7 +3,6 @@
     <string name="eta_source_links">回答内のリンク</string>
     <string name="eta_source_files">読み取ったファイル</string>
     <string name="eta_source_branch">ここから続ける</string>
-    <string name="eta_source_branch_detail">この回答までの表示テキストだけを新しいチャットにコピーします。添付ファイル、権限、操作はコピーされず、送信も行いません。</string>
     <string name="eta_source_select">メッセージを選択</string>
     <string name="eta_source_note">保存前にメモを編集</string>
 </resources>

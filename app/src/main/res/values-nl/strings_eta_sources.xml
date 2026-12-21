@@ -3,7 +3,6 @@
     <string name="eta_source_links">Links in het antwoord</string>
     <string name="eta_source_files">Gelezen bestanden</string>
     <string name="eta_source_branch">Vanaf hier verdergaan</string>
-    <string name="eta_source_branch_detail">Alleen de zichtbare tekst tot en met dit antwoord gaat mee naar de nieuwe chat. Bijlagen, machtigingen en uitgevoerde acties blijven in de oorspronkelijke chat. Er wordt niets verzonden.</string>
     <string name="eta_source_select">Berichten selecteren</string>
     <string name="eta_source_note">Notitie bewerken vóór het opslaan</string>
 </resources>

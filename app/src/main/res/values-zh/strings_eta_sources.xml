@@ -3,7 +3,6 @@
     <string name="eta_source_links">回复中的链接</string>
     <string name="eta_source_files">已读取的文件</string>
     <string name="eta_source_branch">从这里继续</string>
-    <string name="eta_source_branch_detail">新对话只复制截至这条回复的可见文字，不复制附件、权限或操作，不会发送任何内容。</string>
     <string name="eta_source_select">选择消息</string>
     <string name="eta_source_note">保存前编辑笔记</string>
 </resources>

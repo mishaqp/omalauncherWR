@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -137,7 +138,7 @@ internal fun EtaRecipeForm(
     val context = LocalContext.current
     val values = mutableMapOf<String, String>()
     var pkg by remember { mutableStateOf<String?>(null) }
-    var minutes by remember { mutableStateOf(recipeMinutes.first()) }
+    var minutes by remember { mutableIntStateOf(recipeMinutes.first()) }
     var inputs by remember { mutableStateOf(emptyMap<String, String>()) }
     val revision by DiagnosticShares.revision.collectAsState()
     EtaText(entry.title, strong = true)

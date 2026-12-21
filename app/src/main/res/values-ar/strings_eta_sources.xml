@@ -3,7 +3,6 @@
     <string name="eta_source_links">روابط الرد</string>
     <string name="eta_source_files">الملفات المقروءة</string>
     <string name="eta_source_branch">المتابعة من هنا</string>
-    <string name="eta_source_branch_detail">تضم المحادثة الجديدة النص الظاهر حتى هذا الرد فقط. لا تُنسخ المرفقات أو الأذونات أو العمليات. لن يُرسل شيء.</string>
     <string name="eta_source_select">حدّد الرسائل</string>
     <string name="eta_source_note">عدّل الملاحظة قبل الحفظ</string>
 </resources>

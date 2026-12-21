@@ -3,7 +3,6 @@
     <string name="eta_source_links">ลิงก์ในคำตอบ</string>
     <string name="eta_source_files">ไฟล์ที่อ่าน</string>
     <string name="eta_source_branch">ดำเนินการต่อจากที่นี่</string>
-    <string name="eta_source_branch_detail">คัดลอกเฉพาะข้อความที่มองเห็นจนถึงคำตอบนี้ไปยังแชตใหม่ ไม่คัดลอกไฟล์แนบ สิทธิ์ หรือการดำเนินการ และจะไม่ส่งข้อมูลใด ๆ</string>
     <string name="eta_source_select">เลือกข้อความ</string>
     <string name="eta_source_note">แก้ไขบันทึกก่อนบันทึก</string>
 </resources>

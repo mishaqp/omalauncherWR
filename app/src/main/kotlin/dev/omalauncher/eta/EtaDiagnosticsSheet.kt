@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -258,7 +259,7 @@ private fun ProblemControls(window: ProblemWindow?, enabled: Boolean, change: (B
     val recording = window != null && window.duration == null
     val button = if (window != null && recording) {
         fun seconds() = (window.remaining(System.currentTimeMillis(), SystemClock.elapsedRealtime()) + 999) / 1000
-        var left by remember(window) { mutableStateOf(seconds()) }
+        var left by remember(window) { mutableLongStateOf(seconds()) }
         LaunchedEffect(window) {
             do {
                 left = seconds()

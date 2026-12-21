@@ -3,7 +3,6 @@
     <string name="eta_source_links">Links da resposta</string>
     <string name="eta_source_files">Arquivos lidos</string>
     <string name="eta_source_branch">Continuar daqui</string>
-    <string name="eta_source_branch_detail">O novo chat inclui apenas o texto visível até esta resposta, inclusive. Anexos, permissões e operações ficam aqui. Nada será enviado.</string>
     <string name="eta_source_select">Selecione mensagens</string>
     <string name="eta_source_note">Edite a nota antes de salvar</string>
 </resources>

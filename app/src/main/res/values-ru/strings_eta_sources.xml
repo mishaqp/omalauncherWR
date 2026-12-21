@@ -3,7 +3,6 @@
     <string name="eta_source_links">Ссылки из ответа</string>
     <string name="eta_source_files">Прочитанные файлы</string>
     <string name="eta_source_branch">Продолжить отсюда</string>
-    <string name="eta_source_branch_detail">В новый чат попадёт только видимый текст до этого ответа включительно. Вложения, права и операции останутся в исходном чате. Ничего не отправится.</string>
     <string name="eta_source_select">Выберите сообщения</string>
     <string name="eta_source_note">Отредактируйте заметку перед сохранением</string>
 </resources>

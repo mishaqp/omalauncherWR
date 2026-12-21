@@ -3,7 +3,6 @@
     <string name="eta_source_links">Links in der Antwort</string>
     <string name="eta_source_files">Gelesene Dateien</string>
     <string name="eta_source_branch">Von hier aus fortfahren</string>
-    <string name="eta_source_branch_detail">Der neue Chat enthält nur den sichtbaren Text bis einschließlich dieser Antwort. Anhänge, Rechte und Aktionen werden nicht kopiert. Nichts wird gesendet.</string>
     <string name="eta_source_select">Nachrichten wählen</string>
     <string name="eta_source_note">Notiz vor dem Speichern bearbeiten</string>
 </resources>

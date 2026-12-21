@@ -3,7 +3,6 @@
     <string name="eta_source_links">Linki w odpowiedzi</string>
     <string name="eta_source_files">Odczytane pliki</string>
     <string name="eta_source_branch">Kontynuuj od tego miejsca</string>
-    <string name="eta_source_branch_detail">Nowy czat zawiera tylko widoczny tekst do tej odpowiedzi włącznie. Załączniki, uprawnienia i działania zostają tutaj. Nic nie zostanie wysłane.</string>
     <string name="eta_source_select">Wybierz wiadomości</string>
     <string name="eta_source_note">Edytuj notatkę przed zapisaniem</string>
 </resources>

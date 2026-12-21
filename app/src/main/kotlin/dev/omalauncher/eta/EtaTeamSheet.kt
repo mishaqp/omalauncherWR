@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -267,7 +268,7 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
     var expanded by remember(model) { mutableStateOf(expandedByDefault) }
     var selected by remember(model) { mutableStateOf<EtaTeamRole?>(null) }
     val running = progress.members.any { it.state == EtaTeamState.Running }
-    var now by remember(model) { mutableStateOf(System.nanoTime()) }
+    var now by remember(model) { mutableLongStateOf(System.nanoTime()) }
     LaunchedEffect(running, expanded, selected) {
         while (running && (expanded || selected != null)) {
             now = System.nanoTime()

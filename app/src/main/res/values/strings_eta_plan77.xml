@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="eta_plan_count">Plan · %1$d/%2$d done</string>
+    <string name="eta_plan_count">Plan · Completed %1$d/%2$d</string>
     <string name="eta_plan_position">Step %1$d of %2$d</string>
     <string name="eta_plan_pending">Pending</string>
     <string name="eta_plan_previous">Previous step</string>
