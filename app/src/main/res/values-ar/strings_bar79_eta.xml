@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">اختر العناصر المفقودة على هذا الجهاز. لن تظهر اختياراتك في المحادثة.</string>
+    <string name="eta_bar79_pick_app">اختيار تطبيق · %1$s</string>
+    <string name="eta_bar79_pick_image">اختيار صورة · %1$s</string>
+    <string name="eta_bar79_base">يعرض المثال تصميمي الحالي. غيّر فقط ما أطلبه. سأختار التطبيقات والصور على جهازي.</string>
+</resources>

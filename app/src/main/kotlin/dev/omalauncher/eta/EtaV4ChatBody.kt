@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,16 +72,24 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
+import dev.omalauncher.apps.AndroidApp
+import dev.omalauncher.ui.home.BarBindings
+import dev.omalauncher.ui.home.missingBarRefs
 import dev.omalauncher.ui.home.PromptBarSample
 import dev.omalauncher.ui.home.PromptBarSettings
 import dev.omalauncher.ui.home.PromptBarStyle
+import dev.omalauncher.ui.settings.BarAppPicker
+import dev.omalauncher.ui.settings.BarImagePicker
+import dev.omalauncher.ui.settings.loadedBarImages
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.LeftToRight
+import dev.omalauncher.widgets.lang.sha256Hex
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -222,7 +232,8 @@ internal fun EtaAgentChatBody(
                     val review = onReviewRecovery.takeIf { latest }
                     val showPending = !model.running && review != null && plan?.outcome == null && requestRun == null
                     val active = latest && model.running
-                    val record = archive[detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }]
+                    val fileTurn = detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }
+                    val record = archive[fileTurn]
                     val outcome = plan?.outcome ?: requestRun?.outcome ?: record?.outcome
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
@@ -282,7 +293,9 @@ internal fun EtaAgentChatBody(
                         fadeInSpec = tween(130), placementSpec = null, fadeOutSpec = null)) {
                         @Composable
                         fun Message() {
-                            EtaTimelineMessage(message, images, promptBar = model.runtime.promptBar, files = chatFiles[message.artifactTurnId].orEmpty(),
+                            EtaTimelineMessage(message, images, promptBar = model.runtime.promptBar,
+                                barScope = "$owner/${model.sessionId}/${model.historyTarget}/$fileTurn/${visibleIndices[index]}",
+                                apps = model.runtime.androidApps.apps, files = chatFiles[message.artifactTurnId].orEmpty(),
                                 evidence = evidence[index].orEmpty().takeIf { message.role == "assistant" },
                                 onHeading = { heading ->
                                     val parent = rowLayout
@@ -361,7 +374,6 @@ internal fun EtaAgentChatBody(
                             EtaAnswerActions(visibleMessages, index, model, record,
                                 if (metricsOnly && hasDetails) toggle else null, onSelectConversation)
                         }
-                        val fileTurn = detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }
                         for (file in chatFiles[fileTurn].orEmpty().filter { it.slot == null }) {
                             val item = file.artifact
                             EtaActionRow(item.name, EtaIcon.File, detail = stringResource(R.string.eta_file_read_only)) {
@@ -650,7 +662,7 @@ private val owlAnswerText = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, lett
 @Composable
 private fun EtaTimelineMessage(
     message: EtaMessage, images: List<EtaAttachment.Image> = emptyList(),
-    promptBar: PromptBarSettings? = null,
+    promptBar: PromptBarSettings? = null, apps: List<AndroidApp> = emptyList(), barScope: String = "",
     onReattach: ((EtaAttachment.Image) -> Unit)? = null,
     onCrop: ((EtaAttachment.Image, EtaImageRegion) -> Int?)? = null,
     onMark: ((EtaAttachment.Image, List<EtaImageStroke>) -> Int?)? = null,
@@ -707,15 +719,57 @@ private fun EtaTimelineMessage(
         }
     } else {
         EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence, onHeading = onHeading,
-            renderBar = if (promptBar == null) null else { block -> EtaBarProposal(block, promptBar) },
+            renderBar = if (promptBar == null) null else { block -> EtaBarProposal(block, promptBar, apps, barScope) },
             bodyStyle = if (compactSize == null) owlAnswerText else owlAnswerText.copy(fontSize = compactSize.sp, lineHeight = (compactSize + 6).sp))
     }
 }
 
 @Composable
-internal fun EtaBarProposal(block: EtaMd.Code, settings: PromptBarSettings) {
-    val style = remember(block.text) { PromptBarStyle.parse(block.text) }
-    if (style == null) {
+private fun EtaBarTemplate.choiceLabel(ref: String): String {
+    val name = aliases[ref] ?: if (ref.startsWith("app:")) ref.removePrefix("app:") else ref.removePrefix("image:").take(8)
+    val uses = mutableListOf(name)
+    if (ref == "image:${design.image}") uses.add(stringResource(R.string.bar_image))
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val start = stringResource(if (rtl) R.string.editor_key_right else R.string.editor_key_left)
+    val end = stringResource(if (rtl) R.string.editor_key_left else R.string.editor_key_right)
+    for ((side, buttons) in listOf(start to design.left, end to design.right)) {
+        for ((index, button) in buttons.withIndex()) {
+            val fields = mutableListOf<String>()
+            if (button.icon == ref) fields.add(stringResource(R.string.bar_icon))
+            if (button.tap == ref) fields.add(stringResource(R.string.bar_tap))
+            if (button.hold == ref) fields.add(stringResource(R.string.bar_hold))
+            if (fields.isNotEmpty()) uses.add("$side ${index + 1} · ${fields.joinToString("/")}")
+        }
+    }
+    return uses.joinToString(" · ")
+}
+
+private class EtaBarSelection {
+    var choices by mutableStateOf(emptyMap<String, String>())
+    var picking by mutableStateOf<String?>(null)
+    var details by mutableStateOf(false)
+}
+
+private fun EtaBarTemplate.selectionSaver(identity: String) = listSaver<EtaBarSelection, String>(
+    save = { state ->
+        if (state.choices.isEmpty() && state.picking == null && !state.details) emptyList()
+        else listOf(identity, state.picking.orEmpty(), state.details.toString()) + refs.map { state.choices[it].orEmpty() }
+    },
+    restore = { saved ->
+        if (saved.size != refs.size + 3 || saved.first() != identity) null else EtaBarSelection().apply {
+            picking = saved[1].takeIf(refs::contains)
+            details = saved[2].toBoolean()
+            choices = refs.zip(saved.drop(3)).filter { it.second.isNotEmpty() }.toMap()
+        }
+    },
+)
+
+@Composable
+internal fun EtaBarProposal(
+    block: EtaMd.Code, settings: PromptBarSettings, apps: List<AndroidApp> = emptyList(), scope: String = "",
+) {
+    val template = remember(block.text) { EtaBarTemplate.parse(block.text) }
+    if (template == null) {
         EtaText(stringResource(R.string.prompt_bar_invalid), color = etaUi.secondary, size = 13)
         EtaMdCode(block)
         return
@@ -724,19 +778,55 @@ internal fun EtaBarProposal(block: EtaMd.Code, settings: PromptBarSettings) {
         EtaText(stringResource(R.string.prompt_bar_hidden), color = etaUi.secondary, size = 13)
         return
     }
-    PromptBarSample(style)
-    val applied = settings.custom?.source == style.source
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        EtaPill(stringResource(if (applied) R.string.prompt_bar_applied else R.string.prompt_bar_apply),
-            primary = !applied, enabled = !applied, icon = EtaIcon.Check,
-            modifier = Modifier.weight(1f).testTag("eta_apply_prompt_bar")) {
+    val identity = remember(scope, block.text) { sha256Hex("$scope\u0000${block.text}".toByteArray()) }
+    val selection = rememberSaveable(identity, saver = template.selectionSaver(identity)) { EtaBarSelection() }
+    val choices = selection.choices
+    val details = selection.details
+    val design = remember(template, choices) { template.bind(choices) }
+    val style = remember(design) { PromptBarStyle.fromDesign(design) }
+    val refs = remember(design) { design.refs() }
+    val loaded = loadedBarImages(refs, settings)
+    val pending = template.pending(choices, missingBarRefs(design, apps, loaded))
+    if (style != null) {
+        PromptBarSample(style)
+        BarBindings(design)
+    } else {
+        EtaText(stringResource(R.string.prompt_bar_invalid), color = etaUi.danger, size = 13)
+    }
+    if (pending.isNotEmpty()) {
+        EtaText(stringResource(R.string.eta_bar79_local), color = etaUi.secondary, size = 13)
+    }
+    for ((index, ref) in template.refs.withIndex()) {
+        if (ref !in pending && !details && style != null) continue
+        val title = if (ref.startsWith("app:")) R.string.eta_bar79_pick_app else R.string.eta_bar79_pick_image
+        EtaPill(stringResource(title, template.choiceLabel(ref)),
+            modifier = Modifier.fillMaxWidth().testTag("eta_bar_pick_$index")) { selection.picking = ref }
+    }
+    selection.picking?.let { ref ->
+        key(identity, ref) {
+            fun choose(value: String) {
+                selection.choices = choices + (ref to value)
+                selection.picking = null
+            }
+            if (ref.startsWith("app:")) {
+                BarAppPicker(apps.toList(), { choose("app:${it.key}") }, { selection.picking = null })
+            } else {
+                BarImagePicker(settings, { choose("image:$it") }, { selection.picking = null }, refs)
+            }
+        }
+    }
+    val ready = style != null && pending.isEmpty()
+    val applied = ready && settings.custom?.source == style?.source
+    EtaPill(stringResource(if (applied) R.string.prompt_bar_applied else R.string.prompt_bar_apply),
+        primary = ready && !applied, enabled = ready && !applied && selection.picking == null, icon = EtaIcon.Check,
+        modifier = Modifier.fillMaxWidth().testTag("eta_apply_prompt_bar")) {
+        if (settings.enabled && style != null && selection.choices == choices && selection.picking == null &&
+            template.pending(choices, missingBarRefs(design, apps, loaded.intersect(settings.images))).isEmpty()) {
             settings.applyStyle(style)
         }
     }
-    var details by remember(block.text) { mutableStateOf(false) }
     EtaPill(stringResource(if (details) R.string.eta_result_less else R.string.eta_result_details),
-        icon = if (details) EtaIcon.Collapse else EtaIcon.Expand) { details = !details }
+        icon = if (details) EtaIcon.Collapse else EtaIcon.Expand) { selection.details = !details }
     if (details) EtaMdCode(block)
 }
 

@@ -1,6 +1,8 @@
 package dev.omalauncher.eta
 
 import android.app.Application
+import android.content.ComponentName
+import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.horizontalScroll
@@ -13,7 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,10 +36,14 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.apps.AndroidApp
+import dev.omalauncher.bar.BarButton
+import dev.omalauncher.bar.BarDesign
 import dev.omalauncher.ui.home.PromptBarSettings
 import dev.omalauncher.ui.settings.PromptBarSection
 import org.json.JSONObject
@@ -80,7 +88,7 @@ class EtaComposeUiTest {
         val context = host.get()
         val prefs = context.getSharedPreferences("bar-test", 0)
         val settings = PromptBarSettings(prefs)
-        val sample = etaBarRequestPrompt("", "").substringAfter("font ∈ {mono, sans, serif}").trim()
+        val sample = etaBarRequestPrompt("", "").let { it.substring(it.indexOf("```oml-bar")) }
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 EtaMarkdown(sample, renderBar = { block -> EtaBarProposal(block, settings) })
@@ -108,6 +116,75 @@ class EtaComposeUiTest {
         compose.runOnIdle { settings.applyStyle(null) }
         apply.assertIsEnabled()
         compose.runOnIdle { assertTrue(PromptBarSettings(prefs).custom == null) }
+    }
+
+    @Test fun appAliasReviewTracksInstallationAndNeedsAnExplicitApplyAfterSelection() {
+        val context = host.get()
+        val settings = PromptBarSettings(context.getSharedPreferences("bar-app-test", 0))
+        val app = AndroidApp("Camera", ComponentName("example.camera", "example.camera.Main"), Process.myUserHandle())
+        val apps = mutableStateListOf(app)
+        val alias = "app:pick.camera"
+        val source = BarDesign(mic = false, opacity = 50, right = listOf(BarButton(alias, alias, "eta"))).encode()
+        var visible by mutableStateOf(true)
+        var scope by mutableStateOf("owner/chat/answer")
+        show {
+            val holder = rememberSaveableStateHolder()
+            if (visible) holder.SaveableStateProvider("row") {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    EtaBarProposal(EtaMd.Code("oml-bar", source), settings, apps, scope)
+                }
+            }
+        }
+        val apply = compose.onNodeWithTag("eta_apply_prompt_bar")
+        apply.assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.bar_hold) + " · " + context.getString(R.string.eta_surface_name))
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("eta_bar_pick_0").performScrollTo().performClick()
+        compose.onNodeWithTag("bar_app_${app.key}").performClick()
+        apply.assertIsEnabled()
+        compose.runOnIdle { visible = false }
+        apply.assertDoesNotExist()
+        compose.runOnIdle { visible = true }
+        apply.assertIsEnabled()
+        compose.runOnIdle {
+            assertTrue(settings.custom == null)
+            apps.clear()
+        }
+        apply.assertIsNotEnabled()
+        compose.runOnIdle { apps.add(app) }
+        apply.performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle {
+            val result = requireNotNull(settings.custom).design
+            assertEquals(50, result.opacity)
+            assertTrue(!result.mic)
+            assertEquals(BarButton("app:${app.key}", "app:${app.key}", "eta"), result.right.single())
+            visible = false
+        }
+        apply.assertDoesNotExist()
+        compose.runOnIdle {
+            scope = "other/chat/answer"
+            visible = true
+        }
+        compose.onNodeWithTag("eta_bar_pick_0").assertExists()
+        apply.assertIsNotEnabled()
+    }
+
+    @Test fun imageProposalCannotUseAnUnregisteredOrMissingFile() {
+        val context = host.get()
+        val settings = PromptBarSettings(context.getSharedPreferences("bar-image-test", 0))
+        val id = "a".repeat(64)
+        val source = BarDesign(image = id).encode()
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                EtaBarProposal(EtaMd.Code("oml-bar", source), settings)
+            }
+        }
+        val apply = compose.onNodeWithTag("eta_apply_prompt_bar")
+        apply.assertIsNotEnabled()
+        compose.runOnIdle { assertTrue(settings.addImage(id)) }
+        apply.assertIsNotEnabled()
+        compose.onNodeWithTag("eta_bar_pick_0").performScrollTo().assertIsEnabled()
+        compose.runOnIdle { assertTrue(settings.custom == null) }
     }
 
     @Test fun appearanceCanTurnOffThePromptAndRestoreItWithoutEta() {

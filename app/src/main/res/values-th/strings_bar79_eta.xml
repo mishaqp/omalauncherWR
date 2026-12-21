@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">เลือกรายการที่ขาดในอุปกรณ์นี้ ระบบจะไม่ส่งสิ่งที่คุณเลือกไปยังแชต</string>
+    <string name="eta_bar79_pick_app">เลือกแอป · %1$s</string>
+    <string name="eta_bar79_pick_image">เลือกรูปภาพ · %1$s</string>
+    <string name="eta_bar79_base">ตัวอย่างแสดงรูปแบบปัจจุบันของฉัน โปรดเปลี่ยนเฉพาะส่วนที่ขอ ฉันจะเลือกแอปและรูปภาพบนอุปกรณ์ของฉันเอง</string>
+</resources>

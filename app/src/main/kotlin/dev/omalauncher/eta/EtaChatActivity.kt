@@ -221,8 +221,14 @@ class EtaChatActivity : InstantActivity() {
 
     private fun openBarRequest(id: String, initial: Boolean) {
         val source = EtaTasks.current ?: surface?.model
-        val prompt = if (initial) etaBarRequestPrompt(getString(R.string.eta_bar_request_wish),
-            getString(R.string.eta_bar_request_instructions)) else null
+        val prompt = if (initial) {
+            val current = runtime.promptBar.custom?.design
+            val instructions = buildString {
+                if (current != null) appendLine(getString(R.string.eta_bar79_base))
+                append(getString(R.string.eta_bar_request_instructions))
+            }
+            etaBarRequestPrompt(getString(R.string.eta_bar_request_wish), instructions, current)
+        } else null
         val profile = if (source?.profileMissing == true) "legacy" else source?.config?.conversationKey
         val seed = etaBarRequestSeed(prompt, profile, source?.consoleAgent, source?.consoleSettings ?: EtaConsoleSettings())
         val running = surface?.model?.takeIf { it.stopOnChatExit } ?: source?.takeIf { it.stopOnChatExit }

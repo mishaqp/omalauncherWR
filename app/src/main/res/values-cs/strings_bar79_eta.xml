@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Vyberte chybějící položky v tomto zařízení. Vaše volby se do chatu neodešlou.</string>
+    <string name="eta_bar79_pick_app">Vybrat aplikaci · %1$s</string>
+    <string name="eta_bar79_pick_image">Vybrat obrázek · %1$s</string>
+    <string name="eta_bar79_base">Příklad ukazuje můj současný vzhled. Změň jen to, o co žádám. Aplikace a obrázky si vyberu na svém zařízení.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Alege elementele lipsă pe acest dispozitiv. Alegerile tale nu vor fi trimise în chat.</string>
+    <string name="eta_bar79_pick_app">Alege aplicația · %1$s</string>
+    <string name="eta_bar79_pick_image">Alege imaginea · %1$s</string>
+    <string name="eta_bar79_base">Exemplul arată designul meu actual. Schimbă doar ce îți cer. Voi alege aplicațiile și imaginile pe dispozitivul meu.</string>
+</resources>

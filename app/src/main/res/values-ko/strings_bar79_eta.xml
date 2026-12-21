@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">이 기기에서 누락된 항목을 선택하세요. 선택한 항목은 채팅으로 전송되지 않습니다.</string>
+    <string name="eta_bar79_pick_app">앱 선택 · %1$s</string>
+    <string name="eta_bar79_pick_image">이미지 선택 · %1$s</string>
+    <string name="eta_bar79_base">예시는 현재 디자인입니다. 요청한 부분만 변경하세요. 앱과 이미지는 제 기기에서 선택하겠습니다.</string>
+</resources>

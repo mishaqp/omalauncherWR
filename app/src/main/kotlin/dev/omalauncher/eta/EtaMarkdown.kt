@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -172,7 +173,7 @@ private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifi
                     }.padding(horizontal = 13.dp, vertical = 9.dp))
                 }
                 is EtaMd.Code -> if (block.language == "oml-bar" && renderBar != null) {
-                    DisableSelection { renderBar(block) }
+                    key(index) { DisableSelection { renderBar(block) } }
                 } else EtaMdCode(block)
                 is EtaMd.Table -> MdTable(block)
                 EtaMd.Rule -> Spacer(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp).background(etaUi.outline))

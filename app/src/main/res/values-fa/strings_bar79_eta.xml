@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">موارد جاافتاده را در این دستگاه انتخاب کنید. انتخاب‌های شما به گفتگو فرستاده نمی‌شوند.</string>
+    <string name="eta_bar79_pick_app">انتخاب برنامه · %1$s</string>
+    <string name="eta_bar79_pick_image">انتخاب تصویر · %1$s</string>
+    <string name="eta_bar79_base">نمونه، طرح فعلی من را نشان می‌دهد. فقط مواردی را که می‌خواهم تغییر بده. برنامه‌ها و تصاویر را در دستگاه خودم انتخاب می‌کنم.</string>
+</resources>

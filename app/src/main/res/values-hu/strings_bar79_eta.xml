@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Válaszd ki a hiányzó elemeket ezen az eszközön. A választásaid nem kerülnek be a csevegésbe.</string>
+    <string name="eta_bar79_pick_app">Alkalmazás kiválasztása · %1$s</string>
+    <string name="eta_bar79_pick_image">Kép kiválasztása · %1$s</string>
+    <string name="eta_bar79_base">A példa a jelenlegi megjelenést mutatja. Csak azt módosítsd, amit kérek. Az alkalmazásokat és a képeket az eszközömön választom ki.</string>
+</resources>

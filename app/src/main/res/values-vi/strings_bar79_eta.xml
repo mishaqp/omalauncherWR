@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Chọn các mục còn thiếu trên thiết bị này. Lựa chọn của bạn sẽ không được gửi vào cuộc trò chuyện.</string>
+    <string name="eta_bar79_pick_app">Chọn ứng dụng · %1$s</string>
+    <string name="eta_bar79_pick_image">Chọn hình ảnh · %1$s</string>
+    <string name="eta_bar79_base">Ví dụ cho thấy thiết kế hiện tại của tôi. Chỉ thay đổi những gì tôi yêu cầu. Tôi sẽ chọn ứng dụng và hình ảnh trên thiết bị của mình.</string>
+</resources>

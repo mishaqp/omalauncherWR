@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Pilih item yang belum tersedia di perangkat ini. Pilihan Anda tidak akan dikirim ke chat.</string>
+    <string name="eta_bar79_pick_app">Pilih aplikasi · %1$s</string>
+    <string name="eta_bar79_pick_image">Pilih gambar · %1$s</string>
+    <string name="eta_bar79_base">Contoh ini menunjukkan desain saya saat ini. Ubah hanya yang saya minta. Saya akan memilih aplikasi dan gambar di perangkat saya.</string>
+</resources>

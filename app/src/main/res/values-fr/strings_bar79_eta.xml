@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Choisissez les éléments manquants sur cet appareil. Vos choix ne seront pas envoyés dans la discussion.</string>
+    <string name="eta_bar79_pick_app">Choisir une appli · %1$s</string>
+    <string name="eta_bar79_pick_image">Choisir une image · %1$s</string>
+    <string name="eta_bar79_base">L’exemple montre mon apparence actuelle. Ne change que ce que je demande. Je choisirai les applis et les images sur mon appareil.</string>
+</resources>

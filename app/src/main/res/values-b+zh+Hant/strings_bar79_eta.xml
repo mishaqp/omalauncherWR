@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">請在此裝置上選取缺少的項目。你的選擇不會傳送到聊天室。</string>
+    <string name="eta_bar79_pick_app">選取應用程式 · %1$s</string>
+    <string name="eta_bar79_pick_image">選取圖片 · %1$s</string>
+    <string name="eta_bar79_base">範例顯示我目前的設計。請只修改我指定的部分。我會在裝置上選取應用程式和圖片。</string>
+</resources>

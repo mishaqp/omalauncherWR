@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Eksik öğeleri bu cihazda seçin. Seçimleriniz sohbete gönderilmez.</string>
+    <string name="eta_bar79_pick_app">Uygulama seç · %1$s</string>
+    <string name="eta_bar79_pick_image">Görsel seç · %1$s</string>
+    <string name="eta_bar79_base">Örnek, mevcut tasarımımı gösteriyor. Yalnızca istediğim değişiklikleri yap. Uygulamaları ve görselleri cihazımda seçeceğim.</string>
+</resources>

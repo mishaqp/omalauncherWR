@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Выберите недостающие элементы на устройстве. Ваш выбор не попадёт в чат.</string>
+    <string name="eta_bar79_pick_app">Выбрать приложение · %1$s</string>
+    <string name="eta_bar79_pick_image">Выбрать изображение · %1$s</string>
+    <string name="eta_bar79_base">В примере показано моё текущее оформление. Измени только то, что я прошу. Приложения и изображения я выберу на устройстве.</string>
+</resources>

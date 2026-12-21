@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Wybierz brakujące elementy na tym urządzeniu. Twój wybór nie zostanie wysłany na czat.</string>
+    <string name="eta_bar79_pick_app">Wybierz aplikację · %1$s</string>
+    <string name="eta_bar79_pick_image">Wybierz obraz · %1$s</string>
+    <string name="eta_bar79_base">Przykład pokazuje mój obecny wygląd paska. Zmień tylko to, o co proszę. Aplikacje i obrazy wybiorę na swoim urządzeniu.</string>
+</resources>

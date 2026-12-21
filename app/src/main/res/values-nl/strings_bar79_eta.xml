@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar79_local">Kies de ontbrekende items op dit apparaat. Je keuzes worden niet naar de chat gestuurd.</string>
+    <string name="eta_bar79_pick_app">App kiezen · %1$s</string>
+    <string name="eta_bar79_pick_image">Afbeelding kiezen · %1$s</string>
+    <string name="eta_bar79_base">Het voorbeeld toont mijn huidige ontwerp. Wijzig alleen wat ik vraag. Apps en afbeeldingen kies ik op mijn apparaat.</string>
+</resources>
