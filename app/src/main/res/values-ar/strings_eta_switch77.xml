@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">التبديل إلى %1$s</string>
+    <string name="eta_switch_confirm_stop">هل تريد إيقاف هذه المهمة؟</string>
+    <string name="eta_switch_chat_access">مغادرة هذه المحادثة تلغي الوصول المؤقت وقد توقف المهمة الحالية.</string>
+    <string name="eta_switch_leave">المغادرة والتبديل</string>
+</resources>

@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
+import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.LeftToRight
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -219,19 +220,25 @@ internal fun EtaAgentChatBody(
                     val showPending = !model.running && review != null && plan?.outcome == null && requestRun == null
                     val active = latest && model.running
                     val record = archive[detailsRow?.messageIndex?.let { visibleMessages[it].artifactTurnId }]
+                    val outcome = plan?.outcome ?: requestRun?.outcome ?: record?.outcome
                     val status = when {
                         active && model.taskQueued -> stringResource(R.string.eta_tasks_queued)
                         active -> {
                             val status = etaLiveWorkStatus(plan, requestRun, cards, model.etaWaitingForInput(),
                                 hasStream, model.consoleAgent, model.apiControl?.phase)
-                            if (status is EtaLiveWorkStatus.Step && plan != null) {
-                                val completed = plan.steps.count { it.status == EtaPlanStatus.Done }
-                                stringResource(R.string.eta_control_plan) + "  " + completed + "/" + plan.steps.size
-                            } else status.text()
+                            if (status is EtaLiveWorkStatus.Step && plan != null) plan.heading() else status.text()
                         }
-                        showPending -> stringResource(R.string.eta_chat_progress_paused)
-                        else -> etaTurnStatusText(plan, requestRun, cards, false)
-                            ?: etaTurnStatusResource(record?.outcome)?.let { stringResource(it) }
+                        else -> {
+                            val result = outcome ?: EtaRunOutcome.Paused.takeIf { showPending }
+                            val label = etaTurnStatusResource(result)?.let { stringResource(it) }
+                                ?: etaTurnStatusText(plan, requestRun, cards, false)
+                            val done = etaInterruptedActions(result, cards)
+                            if (done == 0 && plan == null) label else listOfNotNull(
+                                label,
+                                if (done > 0) pluralStringResource(R.plurals.eta_steps_done, done, done) else null,
+                                plan?.heading(),
+                            ).joinToString(" · ")
+                        }
                     }
                     val hasDetails = plan != null || cards.isNotEmpty() || review != null || requestRun != null
                     var expanded by rememberSaveable(active) { mutableStateOf(false) }
@@ -301,9 +308,15 @@ internal fun EtaAgentChatBody(
                         val metricsOnly = before && plan == null && cards.isEmpty() && review == null && status == null
                         val separateMetrics = requestRun != null && (cards.isNotEmpty() || plan != null || review != null)
                         var showMetrics by rememberSaveable(expanded, active) { mutableStateOf(false) }
+                        if (!hasDetails && !active && status != null && record != null) {
+                            val elapsed = record.duration.takeIf { it > 0 }?.let { etaElapsedLabel(it) }
+                            EtaText(listOfNotNull(status, elapsed).joinToString(" · "), Modifier.padding(vertical = 6.dp),
+                                size = 14, color = if (outcome == EtaRunOutcome.Failed) colors.danger else colors.secondary)
+                        }
                         if (hasDetails && !metricsOnly) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                EtaStepHeader(cards, status, requestRun, record, expanded, toggle, Modifier.weight(1f))
+                                EtaStepHeader(cards, status, requestRun, record, !active && outcome == EtaRunOutcome.Failed,
+                                    expanded, toggle, Modifier.weight(1f))
                                 if (separateMetrics && expanded) {
                                     EtaAnswerButton(EtaIcon.Clock, stringResource(R.string.eta_chat_completed_details),
                                         "eta_step_metrics") { showMetrics = !showMetrics }
@@ -422,13 +435,18 @@ private fun EtaAnswerActions(
             Box {
                 EtaAnswerButton(if (user && copied) EtaIcon.Check else EtaIcon.More, stringResource(R.string.eta_chat_more),
                     if (user) "eta_user_more" else "eta_answer_more") { menu = true }
-                if (menu) Popup(Alignment.TopStart, onDismissRequest = { menu = false },
+                if (menu) Popup(BelowAnchorStart, onDismissRequest = { menu = false },
                     properties = PopupProperties(focusable = true)) {
                     val shape = RoundedCornerShape(18.dp)
-                    Column(Modifier.width(232.dp).heightIn(max = 186.dp).clip(shape).background(etaUi.raised)
+                    Column(Modifier.padding(horizontal = 8.dp).width(232.dp).heightIn(max = 186.dp).clip(shape).background(etaUi.raised)
                         .border(.5.dp, etaUi.outline, shape).verticalScroll(rememberScrollState()).padding(5.dp)) {
                         if (canChoose && model.branchRevision != null && model.configured) {
-                            EtaChatMoreRow(R.string.eta_source_branch, EtaIcon.NewChat,
+                            if (message.canEditPrompt()) EtaChatMoreRow(R.string.eta_edit77_prompt, EtaIcon.NewChat,
+                                tag = "eta_user_edit") {
+                                menu = false
+                                action = EtaAnswerAction.EditPrompt
+                            }
+                            EtaChatMoreRow(R.string.eta_source_branch, EtaIcon.MessagePlus,
                                 tag = if (user) "eta_user_branch" else "eta_answer_branch") {
                                 menu = false
                                 action = EtaAnswerAction.Branch
@@ -494,20 +512,22 @@ internal fun etaAnswerReportRows(
 
 @Composable
 private fun EtaPlanPreview(plan: EtaTurnPlan, onClick: () -> Unit) {
-    val rows = remember(plan) { plan.preview() }
+    val rows = remember(plan) { plan.previewIndices() }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(etaUi.surface)
         .testTag("eta_turn_plan_preview").clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 13.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (step in rows) {
+        for (index in rows) {
+            val step = plan.steps[index]
             val current = step.status == EtaPlanStatus.Active
             val color = if (current) etaUi.text else etaUi.secondary
+            val label = stringResource(plan.stepLabel(step.status))
             Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-                    if (step.status == EtaPlanStatus.Done) EtaMark(EtaIcon.Check, color, Modifier.size(15.dp))
-                    else Box(Modifier.size(11.dp).border(1.dp, color, CircleShape), contentAlignment = Alignment.Center) {
-                        if (current) Box(Modifier.size(5.dp).background(color, CircleShape))
-                    }
+                Box(Modifier.widthIn(min = 24.dp).heightIn(min = 24.dp).semantics { contentDescription = label }
+                    .background(if (current) etaUi.accentSoft else etaUi.surface, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    if (step.status == EtaPlanStatus.Done) EtaMark(EtaIcon.Check, color, Modifier.size(17.dp))
+                    else EtaText((index + 1).toString(), size = 12, color = color, strong = current)
                 }
                 EtaText(step.text, Modifier.weight(1f), size = 13, color = color, maxLines = 2, strong = current)
             }
@@ -517,11 +537,11 @@ private fun EtaPlanPreview(plan: EtaTurnPlan, onClick: () -> Unit) {
 
 @Composable
 private fun EtaStepHeader(
-    cards: List<EtaToolCard>, status: String?, run: EtaRunTelemetry?, record: EtaTaskRecord?, expanded: Boolean, toggle: () -> Unit,
+    cards: List<EtaToolCard>, status: String?, run: EtaRunTelemetry?, record: EtaTaskRecord?, failed: Boolean, expanded: Boolean, toggle: () -> Unit,
     modifier: Modifier,
 ) {
     val count = cards.size
-    val error = cards.any { it.status == EtaToolStatus.Failed }
+    val error = failed || cards.any { it.status == EtaToolStatus.Failed }
     val complete = cards.all { it.status == EtaToolStatus.Done }
     val title = when {
         status != null -> status
@@ -628,7 +648,7 @@ private fun EtaTimelineMessage(
     onHeading: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val colors = etaUi
-    val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
+    val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteGestures(message, onQuote)
     if (message.planRevision && message.liveClarification && message.role == "user") {
         var open by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth().animateContentSize(tween(150))) {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Váltás a következőre – %1$s</string>
+    <string name="eta_switch_confirm_stop">Leállítod ezt a feladatot?</string>
+    <string name="eta_switch_chat_access">Ha kilépsz a csevegésből, megszűnik az ideiglenes hozzáférés, és leállhat az aktuális feladat.</string>
+    <string name="eta_switch_leave">Kilépés és váltás</string>
+</resources>

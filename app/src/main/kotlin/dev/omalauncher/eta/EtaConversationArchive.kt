@@ -11,6 +11,8 @@ internal class EtaHistoryFull(val draftLimit: Boolean = false) : IOException("Th
 private val etaConversationUuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 internal fun etaConversationIdValid(id: String) = id == "legacy" || etaConversationUuid.matches(id)
 
+internal fun EtaMessage.canEditPrompt() = role == "user" && text.isNotBlank() && text.etaPromptFits()
+
 private val customProfileKey = Regex("CUSTOM:[0-9a-f]{64}")
 private fun String?.archivedProfileKey(provider: EtaProviderId?) =
     this?.takeIf {
@@ -300,7 +302,7 @@ internal class EtaConversationArchive(
 
     fun branchConversation(
         id: String, destination: String, revision: String, index: Int, profile: String?, agent: EtaConsoleAgent?,
-        reviewed: EtaMessage? = null, title: String? = null,
+        reviewed: EtaMessage? = null, title: String? = null, editDrafts: EtaDraftStorage? = null,
     ): EtaHistoryCommit = synchronized(lock) {
         val original = history(id)
         if (original.revision != revision || original.inFlight || original.localCodex?.agent != agent) throw EtaHistoryConflict()
@@ -311,19 +313,29 @@ internal class EtaConversationArchive(
         val visible = etaDisplayHistory(original.messages)
         val selected = visible.getOrNull(index) ?: throw EtaHistoryConflict()
         if (selected.role !in setOf("assistant", "user") || reviewed != null && selected != reviewed) throw EtaHistoryConflict()
-        val prefix = visible.take(index + 1).mapNotNull { row ->
+        val editing = editDrafts != null
+        if (editing && (reviewed == null || !selected.canEditPrompt())) throw EtaHistoryConflict()
+        val prefix = visible.take(if (editing) index else index + 1).mapNotNull { row ->
             if (row.role !in setOf("assistant", "user")) return@mapNotNull null
             val text = row.text.ifBlank { row.attachmentNames.joinToString() }
             text.takeIf(String::isNotBlank)?.let { EtaMessage(row.role, it) }
         }
-        if (prefix.firstOrNull()?.role != "user") throw EtaHistoryConflict()
+        if (prefix.firstOrNull()?.role != "user" && !(editing && prefix.isEmpty())) throw EtaHistoryConflict()
         val local = original.localCodex?.let { EtaLocalChat(agent = it.agent, settings = it.settings) }
-        val history = if (local == null) prefix else {
-            val brief = etaPrepareChatBrief(prefix, EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"))
-            etaApplyContextBrief(prefix, brief)
+        fun commit(): EtaHistoryCommit {
+            if (prefix.isEmpty()) return EtaHistoryCommit(null, conversations())
+            val history = if (local == null) prefix else {
+                val brief = etaPrepareChatBrief(prefix, EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"))
+                etaApplyContextBrief(prefix, brief)
+            }
+            return save(destination, null, history, initialWorkspace = original.workspace, profileKey = profile, localCodex = local,
+                initialTitle = title)
         }
-        save(destination, null, history, initialWorkspace = original.workspace, profileKey = profile, localCodex = local,
-            initialTitle = title)
+        if (editDrafts == null) return@synchronized commit()
+        checkRevision(destination, null)
+        val draft = if (prefix.isEmpty()) EtaDraft(selected.text, profileKey = profile, localChat = local, workspace = original.workspace)
+            else EtaDraft(selected.text)
+        editDrafts.createBranch(historyName, destination, draft, ::commit)
     }
 
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {

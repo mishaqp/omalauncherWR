@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">新しいチャットで編集</string>
+    <string name="eta_edit77_detail">このメッセージは未送信の下書きとして開きます。新しいチャットには、それ以前のメッセージの本文だけが引き継がれます。添付ファイル、権限、現在の下書きはこのチャットに残ります。</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">%1$s öğesine geç</string>
+    <string name="eta_switch_confirm_stop">Bu görev durdurulsun mu?</string>
+    <string name="eta_switch_chat_access">Bu sohbetten ayrılmak geçici erişimi iptal eder ve geçerli görevi durdurabilir.</string>
+    <string name="eta_switch_leave">Ayrıl ve geç</string>
+</resources>

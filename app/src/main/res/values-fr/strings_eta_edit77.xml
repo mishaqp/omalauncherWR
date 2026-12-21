@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Modifier dans un nouveau chat</string>
+    <string name="eta_edit77_detail">Ce message s’ouvrira comme brouillon non envoyé. Seul le texte des messages précédents sera copié. Les pièces jointes, les autorisations et votre brouillon actuel resteront ici.</string>
+</resources>

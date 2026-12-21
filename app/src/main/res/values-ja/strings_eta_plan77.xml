@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">計画 · %1$d/%2$d 完了</string>
+    <string name="eta_plan_position">ステップ %1$d / %2$d</string>
+    <string name="eta_plan_pending">未着手</string>
+    <string name="eta_plan_previous">前のステップ</string>
+    <string name="eta_plan_next">次のステップ</string>
+    <string name="eta_plan_current">現在のステップ</string>
+</resources>

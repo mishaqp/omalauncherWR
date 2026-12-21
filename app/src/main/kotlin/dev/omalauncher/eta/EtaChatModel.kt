@@ -356,6 +356,7 @@ internal class EtaChatModel(
     private val grant get() = etaEffectiveAccess(localChat?.savedAccess ?: EtaAccessGrant(), temporaryGrant, revoked, agentDefault)
     val accessMode get() = grant.mode
     val accessScope get() = grant.scope
+    val stopOnChatExit get() = running && activeGrant == temporaryGrant && temporaryGrant?.scope == EtaAccessScope.Chat
     val accessAgentLabel get() = consoleAgent?.label.orEmpty()
     val androidAccessSupported get() = runtime.proot.etaRootSupported
     val apiRootEnabled get() = androidAccessSupported && focusedEntry().target == null &&
@@ -1906,6 +1907,31 @@ internal class EtaChatModel(
         if (!canChooseOptions) return
         val next = if (draft.isBlank()) prompt else draft.trimEnd() + "\n\n" + prompt
         if (next.etaPromptFits()) draft = next
+    }
+
+    suspend fun createBranch(
+        destination: String, expected: String, index: Int, reviewed: EtaMessage, profile: String?, agent: EtaConsoleAgent?,
+        title: String, editPrompt: Boolean,
+    ): Int? {
+        fun current() = EtaTasks.current === this && canChooseOptions && !hasInterruptedRun && configured && !profileMissing &&
+            revision == expected && messages.getOrNull(index) == reviewed && config?.conversationKey == profile && consoleAgent == agent
+        if (!current()) return R.string.eta_chat_history_changed
+        if (editPrompt) {
+            if (!reviewed.canEditPrompt()) return R.string.eta_chat_history_changed
+            if (credentials.any { it.hasSecretIn(reviewed.text) || it.hasSecretIn(draft) }) return R.string.eta_chat_key_in_message
+            if (!persistComposer(refresh = false)) return notice ?: R.string.eta_chat_storage_error
+            if (!current()) return R.string.eta_chat_history_changed
+        }
+        val result = withinStore {
+            store.archive.branchConversation(sessionId, destination, expected, index, profile, agent, reviewed, title,
+                editDrafts = store.drafts.takeIf { editPrompt })
+        }
+        return when (val failure = result.exceptionOrNull()) {
+            null -> null
+            is EtaHistoryFull -> if (failure.draftLimit) R.string.eta_chat_draft_limit else R.string.eta_chat_history_full
+            is EtaHistoryConflict -> R.string.eta_chat_history_changed
+            else -> R.string.eta_chat_storage_error
+        }
     }
 
     fun saveDraft() {

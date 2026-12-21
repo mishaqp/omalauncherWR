@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Overschakelen naar %1$s</string>
+    <string name="eta_switch_confirm_stop">Deze taak stoppen?</string>
+    <string name="eta_switch_chat_access">Als je deze chat verlaat, vervalt de tijdelijke toegang en kan de huidige taak stoppen.</string>
+    <string name="eta_switch_leave">Verlaten en overschakelen</string>
+</resources>

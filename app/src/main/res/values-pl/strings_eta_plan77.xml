@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Plan · ukończono %1$d/%2$d</string>
+    <string name="eta_plan_position">Krok %1$d z %2$d</string>
+    <string name="eta_plan_pending">Oczekuje</string>
+    <string name="eta_plan_previous">Poprzedni krok</string>
+    <string name="eta_plan_next">Następny krok</string>
+    <string name="eta_plan_current">Bieżący krok</string>
+</resources>

@@ -86,7 +86,7 @@ internal fun EtaAnswerReferences(evidence: List<EtaAnswerSource>, markdown: List
     }
 }
 
-internal enum class EtaAnswerAction { Branch, Memory }
+internal enum class EtaAnswerAction { Branch, EditPrompt, Memory }
 
 @Composable
 internal fun EtaAnswerSheet(
@@ -102,25 +102,27 @@ internal fun EtaAnswerSheet(
         return
     }
     when (action) {
-        EtaAnswerAction.Branch -> EtaBranchReview(model, original[index], index, owner, onSelectConversation, close)
+        EtaAnswerAction.Branch, EtaAnswerAction.EditPrompt -> EtaBranchReview(model, original[index], index, owner,
+            action == EtaAnswerAction.EditPrompt, onSelectConversation, close)
         EtaAnswerAction.Memory -> EtaMemoryReview(model, original, index, owner, workspace, close)
     }
 }
 
 @Composable
 private fun EtaBranchReview(
-    model: EtaChatModel, row: EtaMessage, index: Int, owner: String, onSelectConversation: (String) -> Unit, close: () -> Unit,
+    model: EtaChatModel, row: EtaMessage, index: Int, owner: String, editing: Boolean,
+    onSelectConversation: (String) -> Unit, close: () -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val revision = remember { model.branchRevision }
     val recipient = remember { model.config?.conversationKey }
     val console = remember { model.consoleAgent }
     var writing by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
-    val title = stringResource(R.string.eta_source_branch)
+    val title = stringResource(if (editing) R.string.eta_edit77_prompt else R.string.eta_source_branch)
     val text = row.text.ifBlank { row.attachmentNames.joinToString() }
-    val name = listOf(stringResource(R.string.eta_branch76_name), etaHistoryShortTitle(text))
+    val subject = if (editing) model.messages.take(index).firstOrNull { it.role == "user" }?.text.orEmpty() else text
+    val name = listOf(stringResource(R.string.eta_branch76_name), etaHistoryShortTitle(subject))
         .filter(String::isNotBlank).joinToString(" · ")
     EtaMobileSheet(title, { if (!writing) close() }, secure = true) {
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -128,14 +130,14 @@ private fun EtaBranchReview(
             EtaText(stringResource(if (row.role == "user") R.string.eta_chat_user else R.string.eta_chat_assistant),
                 size = 13, color = etaUi.secondary)
             EtaText(text.etaTextPrefix(240), size = 14, maxLines = 4)
-            EtaText(stringResource(R.string.eta_branch76_detail), size = 13, color = etaUi.secondary)
+            EtaText(stringResource(if (editing) R.string.eta_edit77_detail else R.string.eta_branch76_detail),
+                size = 13, color = etaUi.secondary)
             problem?.let { EtaText(stringResource(it), size = 13, color = etaUi.danger) }
-            EtaPill(stringResource(R.string.eta_chat_new), enabled = !writing && revision != null, primary = true,
-                modifier = Modifier.fillMaxWidth().testTag("eta_confirm_branch")) {
+            EtaPill(stringResource(if (editing) R.string.eta_handoff_open_draft else R.string.eta_chat_new),
+                enabled = !writing && revision != null, primary = true,
+                modifier = Modifier.fillMaxWidth().testTag(if (editing) "eta_confirm_edit_prompt" else "eta_confirm_branch")) {
                 if (writing || revision == null) return@EtaPill
-                if (model.branchRevision != revision || !model.canChooseOptions || model.hasInterruptedRun ||
-                    EtaTasks.current !== model || etaPersonalOwner(model) != owner || model.config?.conversationKey != recipient ||
-                    model.consoleAgent != console || model.messages.getOrNull(index) != row) {
+                if (etaPersonalOwner(model) != owner) {
                     problem = R.string.eta_chat_history_changed
                     return@EtaPill
                 }
@@ -143,20 +145,9 @@ private fun EtaBranchReview(
                 val target = model.historyTarget
                 val id = UUID.randomUUID().toString()
                 scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        etaReadChatPart {
-                            val archive = EtaChatStore(context.applicationContext, target).archive
-                            archive.branchConversation(model.sessionId, id, revision, index, recipient, console, row, name)
-                        }
-                    }
+                    problem = model.createBranch(id, revision, index, row, recipient, console, name, editing)
                     writing = false
-                    if (result.isFailure) {
-                        problem = when (result.exceptionOrNull()) {
-                            is EtaHistoryFull -> R.string.eta_chat_history_full
-                            is EtaHistoryConflict -> R.string.eta_chat_history_changed
-                            else -> R.string.eta_chat_storage_error
-                        }
-                    } else {
+                    if (problem == null) {
                         close()
                         if (EtaTasks.current === model && etaPersonalOwner(model) == owner && target == model.historyTarget &&
                             model.config?.conversationKey == recipient && model.consoleAgent == console && !model.running) {

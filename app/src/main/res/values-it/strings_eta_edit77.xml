@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Modifica in una nuova chat</string>
+    <string name="eta_edit77_detail">Il messaggio si aprirà come bozza non inviata. Verrà copiato solo il testo dei messaggi precedenti. Gli allegati, le autorizzazioni e la bozza attuale resteranno qui.</string>
+</resources>

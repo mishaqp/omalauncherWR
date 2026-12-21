@@ -31,4 +31,4 @@ internal fun etaAccessWidth(available: Float, fontScale: Float): Float {
 }
 
 internal fun etaProgressPlan(messages: List<EtaMessage>): EtaTurnPlan? =
-    messages.lastOrNull { it.role == "user" && !it.liveClarification }?.turnPlan?.takeIf { it.outcome == null }
+    messages.lastOrNull { it.role == "user" && !it.liveClarification }?.turnPlan?.takeIf { it.outcome == null && it.steps.isNotEmpty() }

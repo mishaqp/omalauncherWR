@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Terv · %1$d/%2$d kész</string>
+    <string name="eta_plan_position">%1$d. lépés / %2$d</string>
+    <string name="eta_plan_pending">Függőben</string>
+    <string name="eta_plan_previous">Előző lépés</string>
+    <string name="eta_plan_next">Következő lépés</string>
+    <string name="eta_plan_current">Aktuális lépés</string>
+</resources>

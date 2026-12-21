@@ -253,7 +253,7 @@ internal class EtaChatStore(private val directory: File, private val target: Str
     private val profilesFile = AtomicFile(File(directory, "profiles.bin"))
     private val historyName = etaHistoryName(target)
     private val draftDirectory = File(directory, "drafts-v1")
-    private val drafts = EtaDraftStorage(
+    val drafts = EtaDraftStorage(
         historyName, files,
         { name, limit -> readBytes(AtomicFile(File(draftDirectory, name)), limit) },
         { name, contents -> writeBytes(AtomicFile(File(draftDirectory, name)), contents) },

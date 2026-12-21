@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Yeni sohbette düzenle</string>
+    <string name="eta_edit77_detail">Bu mesaj gönderilmemiş bir taslak olarak açılır. Yalnızca önceki mesajların metni kopyalanır. Ekler, izinler ve mevcut taslağın bu sohbette kalır.</string>
+</resources>

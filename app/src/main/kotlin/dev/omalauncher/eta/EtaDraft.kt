@@ -167,6 +167,18 @@ internal class EtaDraftStorage(
         index().filter { it.scope == scope }.map { EtaConversationSummary(it.id, "", it.preview) }
     }
 
+    fun createBranch(history: String, id: String, draft: EtaDraft, commit: () -> EtaHistoryCommit): EtaHistoryCommit =
+        synchronized(lock) {
+            if (scope != history || id == "legacy" || index().any { it.scope == scope && it.id == id }) throw EtaHistoryConflict()
+            save(id, draft)
+            try {
+                commit()
+            } catch (failure: Exception) {
+                runCatching { save(id, null) }.exceptionOrNull()?.let(failure::addSuppressed)
+                throw failure
+            }
+        }
+
     fun save(id: String, draft: EtaDraft?): Unit = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entries = index()

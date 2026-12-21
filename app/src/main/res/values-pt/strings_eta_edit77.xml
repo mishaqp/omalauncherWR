@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Editar em nova conversa</string>
+    <string name="eta_edit77_detail">Esta mensagem será aberta como rascunho não enviado. Apenas o texto das mensagens anteriores será copiado. Os anexos, as permissões e o rascunho atual ficarão nesta conversa.</string>
+</resources>

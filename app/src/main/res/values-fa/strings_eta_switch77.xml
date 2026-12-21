@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">رفتن به %1$s</string>
+    <string name="eta_switch_confirm_stop">این کار متوقف شود؟</string>
+    <string name="eta_switch_chat_access">خروج از این گفتگو دسترسی موقت آن را لغو می‌کند و ممکن است کار فعلی متوقف شود.</string>
+    <string name="eta_switch_leave">خروج و جابه‌جایی</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Edytuj w nowym czacie</string>
+    <string name="eta_edit77_detail">Ta wiadomość otworzy się jako niewysłany szkic. Skopiowany zostanie tylko tekst wcześniejszych wiadomości. Załączniki, uprawnienia i bieżący szkic pozostaną tutaj.</string>
+</resources>

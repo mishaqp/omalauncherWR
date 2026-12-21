@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Bewerken in nieuwe chat</string>
+    <string name="eta_edit77_detail">Dit bericht opent als onverzonden concept. Alleen de tekst van eerdere berichten wordt gekopieerd. Bijlagen, machtigingen en je huidige concept blijven in deze chat.</string>
+</resources>

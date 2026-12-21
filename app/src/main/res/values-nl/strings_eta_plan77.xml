@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Plan · %1$d/%2$d klaar</string>
+    <string name="eta_plan_position">Stap %1$d van %2$d</string>
+    <string name="eta_plan_pending">In afwachting</string>
+    <string name="eta_plan_previous">Vorige stap</string>
+    <string name="eta_plan_next">Volgende stap</string>
+    <string name="eta_plan_current">Huidige stap</string>
+</resources>

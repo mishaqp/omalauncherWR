@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Beralih ke %1$s</string>
+    <string name="eta_switch_confirm_stop">Hentikan tugas ini?</string>
+    <string name="eta_switch_chat_access">Meninggalkan chat ini akan mencabut akses sementara dan dapat menghentikan tugas saat ini.</string>
+    <string name="eta_switch_leave">Keluar dan beralih</string>
+</resources>

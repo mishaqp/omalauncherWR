@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Изменить в новом чате</string>
+    <string name="eta_edit77_detail">Сообщение откроется как неотправленный черновик. В новый чат попадёт только текст предыдущих сообщений. Вложения, права и текущий черновик останутся здесь.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">แผน · เสร็จแล้ว %1$d/%2$d</string>
+    <string name="eta_plan_position">ขั้นตอนที่ %1$d จาก %2$d</string>
+    <string name="eta_plan_pending">รอดำเนินการ</string>
+    <string name="eta_plan_previous">ขั้นตอนก่อนหน้า</string>
+    <string name="eta_plan_next">ขั้นตอนถัดไป</string>
+    <string name="eta_plan_current">ขั้นตอนปัจจุบัน</string>
+</resources>

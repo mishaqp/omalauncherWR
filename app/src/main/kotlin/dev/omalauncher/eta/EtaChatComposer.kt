@@ -324,7 +324,7 @@ internal fun EtaAgentChatInputBar(
                 if (status != null) {
                     val stageSheet = inlineTask?.takeUnless { etaTaskFitsInline(detailsHeight) }
                     EtaComposerWorkStatus(status, waiting, detailsExpanded && stageSheet == null, compact, run, Modifier.weight(1f)) {
-                        if (stageSheet != null || !detailsExpanded && imeVisible && detailsHeight < 48f) {
+                        if (stageSheet != null || !detailsExpanded && imeVisible && (plan != null || detailsHeight < 48f)) {
                             focusManager.clearFocus()
                             keyboard?.hide()
                         }

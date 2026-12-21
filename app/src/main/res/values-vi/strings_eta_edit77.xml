@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Sửa trong cuộc trò chuyện mới</string>
+    <string name="eta_edit77_detail">Tin nhắn này sẽ mở dưới dạng bản nháp chưa gửi. Chỉ phần văn bản của các tin nhắn trước đó được sao chép. Tệp đính kèm, quyền và bản nháp hiện tại vẫn ở đây.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Kế hoạch · đã xong %1$d/%2$d</string>
+    <string name="eta_plan_position">Bước %1$d/%2$d</string>
+    <string name="eta_plan_pending">Đang chờ</string>
+    <string name="eta_plan_previous">Bước trước</string>
+    <string name="eta_plan_next">Bước sau</string>
+    <string name="eta_plan_current">Bước hiện tại</string>
+</resources>

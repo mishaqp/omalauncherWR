@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Перемкнутися на %1$s</string>
+    <string name="eta_switch_confirm_stop">Зупинити це завдання?</string>
+    <string name="eta_switch_chat_access">Після виходу з чату тимчасовий доступ буде скасовано. Поточне завдання може зупинитися.</string>
+    <string name="eta_switch_leave">Вийти й перемкнутися</string>
+</resources>

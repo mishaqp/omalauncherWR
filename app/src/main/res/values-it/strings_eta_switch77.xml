@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Passa a %1$s</string>
+    <string name="eta_switch_confirm_stop">Interrompere questa attività?</string>
+    <string name="eta_switch_chat_access">Se esci dalla chat, l’accesso temporaneo viene revocato e l’attività in corso potrebbe interrompersi.</string>
+    <string name="eta_switch_leave">Esci e cambia</string>
+</resources>

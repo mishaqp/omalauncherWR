@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Edit in new chat</string>
+    <string name="eta_edit77_detail">This message opens as an unsent draft with only the earlier text for context. Attachments, permissions and your current draft stay in this chat.</string>
+</resources>

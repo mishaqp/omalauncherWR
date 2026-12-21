@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">%1$s に切り替える</string>
+    <string name="eta_switch_confirm_stop">このタスクを停止しますか？</string>
+    <string name="eta_switch_chat_access">このチャットを離れると一時的なアクセス権が取り消され、現在のタスクが停止することがあります。</string>
+    <string name="eta_switch_leave">退出して切り替える</string>
+</resources>

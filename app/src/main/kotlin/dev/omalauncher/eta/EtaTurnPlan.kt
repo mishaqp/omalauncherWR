@@ -1,5 +1,7 @@
 package dev.omalauncher.eta
 
+import androidx.annotation.StringRes
+import dev.omalauncher.R
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -7,16 +9,36 @@ internal enum class EtaPlanStatus { Pending, Active, Done }
 
 internal data class EtaPlanStep(val text: String, val status: EtaPlanStatus)
 
+internal data class EtaPlanSelection(val index: Int, val text: String) {
+    fun resolve(plan: EtaTurnPlan): Int? =
+        if (plan.steps.getOrNull(index)?.text == text) index
+        else plan.steps.indices.singleOrNull { plan.steps[it].text == text }
+}
+
 internal data class EtaTurnPlan(val steps: List<EtaPlanStep>, val outcome: EtaRunOutcome? = null) {
-    fun preview(): List<EtaPlanStep> {
-        if (steps.size <= 3) return steps
+    val completedCount get() = steps.count { it.status == EtaPlanStatus.Done }
+    val currentIndex get() = steps.indexOfFirst { it.status == EtaPlanStatus.Active }.takeIf { outcome == null && it >= 0 }
+
+    @StringRes
+    fun stepLabel(status: EtaPlanStatus): Int = when (status) {
+        EtaPlanStatus.Done -> R.string.eta_chat_plan_done
+        EtaPlanStatus.Active -> if (outcome == null) R.string.eta_chat_plan_now else R.string.eta_chat_plan_last
+        EtaPlanStatus.Pending -> R.string.eta_plan_pending
+    }
+
+    fun selection(index: Int) = steps.getOrNull(index)?.let { EtaPlanSelection(index, it.text) }
+
+    fun preview() = previewIndices().map(steps::get)
+
+    fun previewIndices(): List<Int> {
+        if (steps.size <= 3) return steps.indices.toList()
         val anchors = listOf(
             steps.indexOfLast { it.status == EtaPlanStatus.Done },
             steps.indexOfFirst { it.status == EtaPlanStatus.Active },
             steps.indexOfFirst { it.status == EtaPlanStatus.Pending },
         ).filter { it >= 0 }
         val fill = if (steps.all { it.status == EtaPlanStatus.Done }) steps.indices.reversed() else steps.indices
-        return (anchors + fill).distinct().take(3).sorted().map(steps::get)
+        return (anchors + fill).distinct().take(3).sorted()
     }
 }
 

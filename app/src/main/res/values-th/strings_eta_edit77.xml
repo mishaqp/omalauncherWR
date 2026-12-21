@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">แก้ไขในแชทใหม่</string>
+    <string name="eta_edit77_detail">ข้อความนี้จะเปิดเป็นฉบับร่างที่ยังไม่ได้ส่ง โดยคัดลอกเฉพาะข้อความก่อนหน้าไปยังแชทใหม่ ไฟล์แนบ สิทธิ์ และฉบับร่างปัจจุบันจะยังอยู่ในแชทนี้</string>
+</resources>

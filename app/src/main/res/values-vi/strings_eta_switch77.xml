@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Chuyển sang %1$s</string>
+    <string name="eta_switch_confirm_stop">Dừng tác vụ này?</string>
+    <string name="eta_switch_chat_access">Rời khỏi cuộc trò chuyện này sẽ thu hồi quyền truy cập tạm thời và có thể dừng tác vụ hiện tại.</string>
+    <string name="eta_switch_leave">Rời và chuyển</string>
+</resources>

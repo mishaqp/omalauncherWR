@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">在新對話中編輯</string>
+    <string name="eta_edit77_detail">這則訊息會以未傳送的草稿開啟，新對話只會帶入先前訊息的文字。附件、權限和目前的草稿都會留在此對話中。</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">План · выполнено %1$d из %2$d</string>
+    <string name="eta_plan_position">Шаг %1$d из %2$d</string>
+    <string name="eta_plan_pending">В ожидании</string>
+    <string name="eta_plan_previous">Предыдущий шаг</string>
+    <string name="eta_plan_next">Следующий шаг</string>
+    <string name="eta_plan_current">Текущий шаг</string>
+</resources>

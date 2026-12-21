@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Editar en un chat nuevo</string>
+    <string name="eta_edit77_detail">Este mensaje se abrirá como borrador sin enviar. Solo se copiará el texto de los mensajes anteriores. Los archivos adjuntos, los permisos y tu borrador actual se quedarán aquí.</string>
+</resources>

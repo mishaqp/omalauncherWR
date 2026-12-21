@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Passer à %1$s</string>
+    <string name="eta_switch_confirm_stop">Arrêter cette tâche ?</string>
+    <string name="eta_switch_chat_access">Quitter cette discussion révoque son accès temporaire et peut arrêter la tâche en cours.</string>
+    <string name="eta_switch_leave">Quitter et changer</string>
+</resources>

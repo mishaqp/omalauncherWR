@@ -25,6 +25,12 @@ internal fun etaTurnStatusResource(outcome: EtaRunOutcome?): Int? = when (outcom
     EtaRunOutcome.Completed, EtaRunOutcome.NeedsInput, null -> null
 }
 
+internal fun etaInterruptedActions(outcome: EtaRunOutcome?, cards: List<EtaToolCard>): Int =
+    when (outcome) {
+        EtaRunOutcome.Failed, EtaRunOutcome.Paused, EtaRunOutcome.Stopped -> cards.count { it.status == EtaToolStatus.Done }
+        else -> 0
+    }
+
 internal sealed interface EtaLiveWorkStatus {
     data class Label(@StringRes val resource: Int, val attempt: Int? = null, val retryAt: Long? = null) : EtaLiveWorkStatus
     data class Step(val text: String) : EtaLiveWorkStatus

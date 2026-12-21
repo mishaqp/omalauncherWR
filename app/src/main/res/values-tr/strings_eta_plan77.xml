@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Plan · %1$d/%2$d tamamlandı</string>
+    <string name="eta_plan_position">Adım %1$d/%2$d</string>
+    <string name="eta_plan_pending">Bekliyor</string>
+    <string name="eta_plan_previous">Önceki adım</string>
+    <string name="eta_plan_next">Sonraki adım</string>
+    <string name="eta_plan_current">Geçerli adım</string>
+</resources>

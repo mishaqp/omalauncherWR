@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">在新对话中编辑</string>
+    <string name="eta_edit77_detail">此消息将以未发送的草稿打开，新对话只会复制之前消息的文本。附件、权限和当前草稿仍保留在此对话中。</string>
+</resources>

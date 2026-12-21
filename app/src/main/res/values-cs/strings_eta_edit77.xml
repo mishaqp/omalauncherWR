@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Upravit v novém chatu</string>
+    <string name="eta_edit77_detail">Tato zpráva se otevře jako neodeslaný koncept. Do nového chatu se přenese jen text předchozích zpráv. Přílohy, oprávnění a aktuální koncept zůstanou zde.</string>
+</resources>

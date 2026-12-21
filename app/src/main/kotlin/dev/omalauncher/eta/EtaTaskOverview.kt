@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -30,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -97,6 +93,11 @@ internal fun EtaTaskOverview(
                 EtaMark(icon, etaUi.secondary, Modifier.size(16.dp))
                 EtaText(listOfNotNull(headline, elapsed).joinToString(" · "), Modifier.weight(1f), size = 12, strong = true, maxLines = 1)
                 EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(12.dp))
+            }
+            if (EtaTasks.active.any { it.model !== model }) {
+                var choose by remember(model) { mutableStateOf(false) }
+                EtaIconButton(EtaIcon.Models, stringResource(R.string.eta_task_switch)) { choose = true }
+                if (choose) EtaTaskChooser(model, includeCurrent = false) { choose = false }
             }
             EtaTaskControl(model, capsule = true)
         }
@@ -181,39 +182,6 @@ internal fun EtaTaskOverview(
 }
 
 @Composable
-internal fun EtaTaskSwitches(model: EtaChatModel, beforeSwitch: () -> Unit = {}) {
-    val tasks = EtaTasks.active.filter { it.model !== model }
-    if (tasks.isEmpty()) return
-    val owner = EtaTasks.owner(model)
-    val context = LocalContext.current
-    val title = stringResource(R.string.eta_task_switch)
-    Column(Modifier.fillMaxWidth().testTag("eta_task_switches"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        EtaText(title, size = 13, strong = true, color = etaUi.secondary)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            itemsIndexed(tasks, key = { _, task -> task.record.turn }) { index, task ->
-                val chat = task.model
-                val label by remember(task, owner) { derivedStateOf {
-                    if (task.record.owner == owner && EtaTasks.owner(chat) == owner && !chat.profileMissing)
-                        etaTaskRequest(chat.messages, task.record.turn)?.text?.take(100)?.takeIf(String::isNotBlank)
-                    else null
-                } }
-                Column(Modifier.widthIn(min = 116.dp, max = 204.dp).heightIn(min = 48.dp)
-                    .clip(EtaShapes.control).background(etaUi.raised)
-                    .clickable(role = Role.Button, onClickLabel = title) {
-                        if (task in EtaTasks.active) {
-                            beforeSwitch()
-                            EtaTasks.fullscreen(context, chat)
-                        }
-                    }.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    EtaText(label ?: stringResource(R.string.eta_task_current) + " · ${index + 1}", size = 14, strong = true, maxLines = 1)
-                    TaskStatus(task, Modifier.fillMaxWidth(), compact = true)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun EtaTaskRoot(
     model: EtaChatModel, prompt: EtaMessage?, plan: EtaTurnPlan?, run: EtaRunTelemetry?, waiting: Boolean,
 ) {
@@ -235,10 +203,9 @@ private fun EtaTaskRoot(
                 EtaText(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 15, strong = true,
                     color = if (run?.outcome == EtaRunOutcome.Failed) colors.danger else colors.text, maxLines = 3)
             }
-            if (model.running && run?.ended == null) {
-                EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true) {
-                    if (model.telemetry?.began == run?.began && model.running) model.cancel()
-                }
+            val active = EtaTasks.active.firstOrNull { it.model === model }
+            if (active != null && model.running && run?.ended == null) {
+                EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true, onClick = etaStopTaskAction(active))
             }
         }
         val text = prompt?.text?.takeIf { it.isNotBlank() }
@@ -255,13 +222,8 @@ private fun EtaTaskRoot(
 
 @Composable
 private fun EtaTaskPlan(plan: EtaTurnPlan) {
-    val done = plan.steps.count { it.status == EtaPlanStatus.Done }
-    val total = plan.steps.size
-    var expanded by remember { mutableStateOf(true) }
-    Column(Modifier.fillMaxWidth().testTag("eta_current_plan")) {
-        EtaTurnProgressLine(stringResource(R.string.eta_control_plan) + " · $done/$total", expanded) { expanded = !expanded }
-        EtaTaskBar(done.toFloat() / total)
-        if (expanded) Box(Modifier.padding(top = 6.dp)) { EtaTurnPlanSteps(plan) }
+    Box(Modifier.fillMaxWidth().testTag("eta_current_plan")) {
+        EtaTurnPlanSteps(plan, collapsible = true)
     }
 }
 

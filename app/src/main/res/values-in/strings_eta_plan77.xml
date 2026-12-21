@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Rencana · %1$d/%2$d selesai</string>
+    <string name="eta_plan_position">Langkah %1$d dari %2$d</string>
+    <string name="eta_plan_pending">Menunggu</string>
+    <string name="eta_plan_previous">Langkah sebelumnya</string>
+    <string name="eta_plan_next">Langkah berikutnya</string>
+    <string name="eta_plan_current">Langkah saat ini</string>
+</resources>

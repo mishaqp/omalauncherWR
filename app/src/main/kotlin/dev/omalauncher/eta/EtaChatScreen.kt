@@ -260,6 +260,7 @@ internal fun EtaChatScreen(
                     }
                 }
                 if (!inlineTask) EtaTaskOverview(model, sheet = taskSheet, onReview = reviewRecovery)
+                if (!inlineTask && canNavigate) EtaTaskSwitches(model, compact = true)
                 EtaPeerStatus(model)
                 EtaHandoffReturn(model, onSelectConversation)
                 key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }

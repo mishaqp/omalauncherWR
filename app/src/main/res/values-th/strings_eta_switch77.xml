@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">สลับไปที่ %1$s</string>
+    <string name="eta_switch_confirm_stop">หยุดงานนี้ไหม</string>
+    <string name="eta_switch_chat_access">เมื่อออกจากแชทนี้ ระบบจะเพิกถอนสิทธิ์เข้าถึงชั่วคราวและอาจหยุดงานปัจจุบัน</string>
+    <string name="eta_switch_leave">ออกและสลับ</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">ویرایش در گفت‌وگوی جدید</string>
+    <string name="eta_edit77_detail">این پیام به‌صورت پیش‌نویس ارسال‌نشده باز می‌شود. فقط متن پیام‌های قبلی به گفت‌وگوی جدید منتقل می‌شود. پیوست‌ها، مجوزها و پیش‌نویس فعلی شما در این گفت‌وگو می‌مانند.</string>
+</resources>

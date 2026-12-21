@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">切换到%1$s</string>
+    <string name="eta_switch_confirm_stop">停止此任务？</string>
+    <string name="eta_switch_chat_access">离开此聊天会撤销临时访问权限，当前任务可能会停止。</string>
+    <string name="eta_switch_leave">离开并切换</string>
+</resources>

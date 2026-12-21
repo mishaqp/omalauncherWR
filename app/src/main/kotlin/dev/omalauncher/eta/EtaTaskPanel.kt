@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -170,8 +172,9 @@ internal fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolea
 }
 
 @Composable
-private fun TaskStop(onStop: () -> Unit) {
+private fun TaskStop(task: EtaActiveTask) {
     val stop = stringResource(R.string.eta_run_stop)
+    val onStop = etaStopTaskAction(task)
     Box(Modifier.size(40.dp).testTag("eta_task_stop").clip(CircleShape).semantics { contentDescription = stop }
         .clickable(role = Role.Button, onClick = onStop), contentAlignment = Alignment.Center) {
         Box(Modifier.size(25.dp).background(etaUi.text, CircleShape), contentAlignment = Alignment.Center) {
@@ -217,22 +220,33 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
     val task = etaTaskForShortcut()
     if (task == null && last == null) return
     EtaChatColors(rememberEtaAppearance().copy(monochrome = true), isSystemInDarkTheme()) {
+        val multiple = etaOffersTaskSwitch(tasks.size)
+        val viewer = EtaTasks.current
+        var choose by remember(multiple, viewer) { mutableStateOf(false) }
+        if (choose) EtaTaskChooser(viewer, includeCurrent = true) { choose = false }
+        val open: () -> Unit = when {
+            multiple -> { { choose = true } }
+            task != null -> etaOpenTaskAction(task, viewer) {}
+            else -> { { if (last != null && last == EtaTasks.last) EtaTasks.show(context, last) } }
+        }
+        val label = stringResource(if (multiple) R.string.eta_task_switch else R.string.eta_surface_expand)
         BoxWithConstraints(modifier.widthIn(max = 254.dp).testTag("eta_task_capsule").clip(CircleShape)
             .background(etaUi.surface).border(1.dp, etaUi.outline, CircleShape)) {
             val dense = maxWidth < 168.dp
             val tiny = maxWidth < 125.dp
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f, fill = false).clickable(role = Role.Button) {
-                    if (task != null) EtaTasks.fullscreen(context, task.model)
-                    else if (last != null) EtaTasks.show(context, last)
-                }.widthIn(min = 54.dp).heightIn(min = 40.dp).padding(start = if (tiny) 8.dp else 12.dp, end = if (task == null) 12.dp else 2.dp),
+                Row(Modifier.weight(1f, fill = false).clickable(role = Role.Button, onClickLabel = label, onClick = open)
+                    .widthIn(min = 54.dp).heightIn(min = 40.dp).padding(start = if (tiny) 8.dp else 12.dp, end = if (task == null) 12.dp else 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (task != null) {
                         val executing = tasks.count { !it.model.taskQueued && it.model.apiControl?.canResume != true }
-                        val label = if (executing == tasks.size) executing.toString() else "$executing/${tasks.size}"
+                        val count = if (tiny || executing == tasks.size) tasks.size.toString() else "$executing/${tasks.size}"
                         if (task.model.requiresInput()) EtaMark(EtaIcon.Alert, etaUi.text, Modifier.size(15.dp))
+                        else if (multiple) EtaMark(EtaIcon.Models, etaUi.text, Modifier.size(15.dp))
                         else Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
-                        if (tasks.size > 1 || tiny) EtaText(label, size = 12, strong = true, maxLines = 1)
+                        if (multiple || tiny) Crossfade(count, animationSpec = tween(160), label = "taskCount") {
+                            EtaText(it, size = 12, strong = true, maxLines = 1)
+                        }
                         if (!dense) TaskStatus(task, Modifier.weight(1f, fill = false), compact = true)
                         else if (!tiny) DenseTaskStatus(task, Modifier.weight(1f, fill = false))
                     } else if (last != null) {
@@ -242,8 +256,10 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
                         if (!dense) EtaText(taskElapsed(last.duration), size = 12, color = etaUi.secondary)
                     }
                 }
-                if (task != null && !dense) EtaTaskControl(task.model, capsule = true)
-                if (task != null) TaskStop { if (task in EtaTasks.active) task.model.cancel() }
+                if (task != null) key(task) {
+                    if (!dense) EtaTaskControl(task.model, capsule = true)
+                    TaskStop(task)
+                }
             }
         }
     }
@@ -324,27 +340,20 @@ internal fun EtaTaskManager(runtime: Runtime, onClose: () -> Unit) {
                         }
                         items(active, key = { it.record.turn }) { task ->
                             val chat = task.model
-                            val label by remember(task, owner) { derivedStateOf {
-                                if (task.record.owner != owner) null else etaTaskRequest(chat.messages, task.record.turn)
-                                    ?.text?.take(100) ?: chat.conversations.firstOrNull { it.id == chat.sessionId }?.title
-                            } }
-                            val openChat = {
-                                onClose()
-                                EtaTasks.fullscreen(context, chat)
-                            }
+                            val label = task.switchLabel(model)
+                            val openChat = etaOpenTaskAction(task, model, onClose)
                             Column(Modifier.fillMaxWidth().clip(EtaShapes.control).background(etaUi.surface)) {
                                 Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = openChat)
                                         .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        EtaText(label?.takeIf(String::isNotBlank) ?: dates.format(Date(task.record.created)),
-                                            size = 15, strong = true, maxLines = 2)
+                                        EtaText(label, size = 15, strong = true, maxLines = 2)
                                         TaskStatus(task, Modifier.fillMaxWidth())
                                     }
                                     EtaTaskControl(chat, capsule = false)
-                                    TaskStop { if (task in EtaTasks.active) chat.cancel() }
+                                    TaskStop(task)
                                 }
-                                if (task.record.owner == owner) {
+                                if (task.canPreview(model)) {
                                     Box(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
                                         EtaTaskOverview(chat, onOpenChat = openChat)
                                     }

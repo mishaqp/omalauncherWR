@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">计划 · 已完成 %1$d/%2$d</string>
+    <string name="eta_plan_position">第 %1$d 步，共 %2$d 步</string>
+    <string name="eta_plan_pending">待处理</string>
+    <string name="eta_plan_previous">上一步</string>
+    <string name="eta_plan_next">下一步</string>
+    <string name="eta_plan_current">当前步骤</string>
+</resources>

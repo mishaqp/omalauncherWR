@@ -44,6 +44,7 @@ internal class EtaActiveTask(
     val model: EtaChatModel,
     val record: EtaTaskRecord,
     val ticket: EtaTaskScheduler.Ticket,
+    val number: Long,
 ) {
     var health = EtaTaskHealth(SystemClock.elapsedRealtime())
         private set
@@ -80,6 +81,7 @@ internal object EtaTasks {
     var records by mutableStateOf<List<EtaTaskRecord>>(emptyList())
         private set
     val active = mutableStateListOf<EtaActiveTask>()
+    private var nextNumber = 1L
     private var networkWatch: Job? = null
     private var networkStatus = EtaNetworkStatus.Unknown
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -195,6 +197,12 @@ internal object EtaTasks {
         context.startActivity(EtaChatActivity.intent(context, model.taskEntry, model.sessionId))
     }
 
+    fun stillActive(task: EtaActiveTask): Boolean {
+        val model = task.model
+        val activeTurn = active.firstOrNull { it.model === model }?.record
+        return task.record.matchesActive(activeTurn, model.sessionId, model.taskEntry, model.running)
+    }
+
     private fun entry(record: EtaTaskRecord) = EtaLaunchContext(
         if (record.target == null) EtaEntryOrigin.Home else EtaEntryOrigin.Widget, record.target, null, null,
     )
@@ -229,7 +237,7 @@ internal object EtaTasks {
         val turn = requireNotNull(prompt.artifactTurnId)
         val record = EtaTaskRecord(model.sessionId, model.historyTarget, owner(model), turn, System.currentTimeMillis(),
             repeatable = etaRepeatDraft(listOf(prompt), turn) != null)
-        val task = EtaActiveTask(model, record, scheduler.submit(writer))
+        val task = EtaActiveTask(model, record, scheduler.submit(writer), nextNumber++)
         active.add(task)
         task.network(networkStatus)
         if (networkWatch?.isActive != true) networkWatch = scope.launch {

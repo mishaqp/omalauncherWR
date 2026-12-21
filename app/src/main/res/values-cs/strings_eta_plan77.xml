@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">Plán · hotovo %1$d z %2$d</string>
+    <string name="eta_plan_position">Krok %1$d z %2$d</string>
+    <string name="eta_plan_pending">Čeká</string>
+    <string name="eta_plan_previous">Předchozí krok</string>
+    <string name="eta_plan_next">Další krok</string>
+    <string name="eta_plan_current">Aktuální krok</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Zu %1$s wechseln</string>
+    <string name="eta_switch_confirm_stop">Diese Aufgabe stoppen?</string>
+    <string name="eta_switch_chat_access">Wenn du den Chat verlässt, erlischt der vorübergehende Zugriff. Die laufende Aufgabe kann dadurch gestoppt werden.</string>
+    <string name="eta_switch_leave">Verlassen und wechseln</string>
+</resources>

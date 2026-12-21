@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Přepnout na %1$s</string>
+    <string name="eta_switch_confirm_stop">Zastavit tuto úlohu?</string>
+    <string name="eta_switch_chat_access">Opuštěním chatu zrušíte dočasný přístup a může se zastavit aktuální úloha.</string>
+    <string name="eta_switch_leave">Odejít a přepnout</string>
+</resources>

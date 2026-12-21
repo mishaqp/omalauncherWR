@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_edit77_prompt">Szerkesztés új csevegésben</string>
+    <string name="eta_edit77_detail">Az üzenet el nem küldött piszkozatként nyílik meg. Csak a korábbi üzenetek szövege kerül át az új csevegésbe. A mellékletek, az engedélyek és a jelenlegi piszkozat itt maradnak.</string>
+</resources>

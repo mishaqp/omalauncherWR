@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">План · виконано %1$d з %2$d</string>
+    <string name="eta_plan_position">Крок %1$d з %2$d</string>
+    <string name="eta_plan_pending">Очікує</string>
+    <string name="eta_plan_previous">Попередній крок</string>
+    <string name="eta_plan_next">Наступний крок</string>
+    <string name="eta_plan_current">Поточний крок</string>
+</resources>

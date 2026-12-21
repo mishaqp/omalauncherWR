@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_plan_count">برنامه · %1$d از %2$d انجام شد</string>
+    <string name="eta_plan_position">مرحلهٔ %1$d از %2$d</string>
+    <string name="eta_plan_pending">در انتظار</string>
+    <string name="eta_plan_previous">مرحلهٔ قبل</string>
+    <string name="eta_plan_next">مرحلهٔ بعد</string>
+    <string name="eta_plan_current">مرحلهٔ فعلی</string>
+</resources>

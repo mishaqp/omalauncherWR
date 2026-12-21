@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_switch_open">Comută la %1$s</string>
+    <string name="eta_switch_confirm_stop">Oprești această sarcină?</string>
+    <string name="eta_switch_chat_access">Dacă părăsești conversația, accesul temporar va fi revocat și sarcina curentă se poate opri.</string>
+    <string name="eta_switch_leave">Ieși și comută</string>
+</resources>
