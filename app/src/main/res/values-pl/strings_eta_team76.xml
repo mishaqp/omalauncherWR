@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Ponów tę rolę</string>
+    <string name="eta_team_retry_detail">Tylko ta rola ponownie otrzyma pierwotne żądanie. Lider i narzędzia nie zostaną uruchomione. Mogą zostać naliczone opłaty za tokeny.</string>
+    <string name="eta_team_invalid">Model nie zwrócił użytecznej odpowiedzi.</string>
+    <string name="eta_team_unavailable">Nie można teraz ponowić próby. Sprawdź model, pliki i limit zadań.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Повторить для этой роли</string>
+    <string name="eta_team_retry_detail">Только этот помощник снова получит исходный запрос. Руководитель и инструменты не запускаются. За токены может взиматься плата.</string>
+    <string name="eta_team_invalid">Модель не вернула пригодного ответа.</string>
+    <string name="eta_team_unavailable">Сейчас повтор недоступен. Проверьте модель, файлы и лимит задач.</string>
+</resources>

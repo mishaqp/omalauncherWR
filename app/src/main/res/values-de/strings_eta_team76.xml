@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Diese Rolle erneut starten</string>
+    <string name="eta_team_retry_detail">Nur diese Rolle erhält die ursprüngliche Anfrage erneut. Leitung und Werkzeuge bleiben inaktiv. Token können Kosten verursachen.</string>
+    <string name="eta_team_invalid">Das Modell hat keine brauchbare Antwort geliefert.</string>
+    <string name="eta_team_unavailable">Aktuell kein weiterer Versuch möglich. Prüfe Modell, Dateien und Aufgabenlimit.</string>
+</resources>

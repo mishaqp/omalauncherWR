@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Zkusit tuto roli znovu</string>
+    <string name="eta_team_retry_detail">Původní požadavek znovu obdrží jen tato role. Vedoucí ani nástroje se nespustí. Tokeny mohou být zpoplatněny.</string>
+    <string name="eta_team_invalid">Model nevrátil použitelnou odpověď.</string>
+    <string name="eta_team_unavailable">Nyní nelze pokus opakovat. Zkontrolujte model, soubory a limit úloh.</string>
+</resources>

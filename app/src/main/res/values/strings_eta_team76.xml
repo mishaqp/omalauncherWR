@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Retry this role</string>
+    <string name="eta_team_retry_detail">Only this role receives the original request again. The lead and tools stay idle. Token charges may apply.</string>
+    <string name="eta_team_invalid">The model returned no usable reply.</string>
+    <string name="eta_team_unavailable">Cannot retry now. Check the model, files and task limit.</string>
+</resources>

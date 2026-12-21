@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">ลองบทบาทนี้อีกครั้ง</string>
+    <string name="eta_team_retry_detail">เฉพาะบทบาทนี้จะได้รับคำขอเดิมอีกครั้ง หัวหน้าทีมและเครื่องมือจะไม่ทำงาน อาจมีค่าใช้จ่ายสำหรับโทเค็น</string>
+    <string name="eta_team_invalid">โมเดลไม่ได้ส่งคำตอบที่ใช้งานได้</string>
+    <string name="eta_team_unavailable">ลองใหม่ไม่ได้ในขณะนี้ โปรดตรวจสอบโมเดล ไฟล์ และขีดจำกัดงาน</string>
+</resources>

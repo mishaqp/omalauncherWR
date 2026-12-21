@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Riprova questo ruolo</string>
+    <string name="eta_team_retry_detail">Solo questo ruolo riceverà di nuovo la richiesta iniziale. Il responsabile e gli strumenti resteranno inattivi. I token potrebbero avere un costo.</string>
+    <string name="eta_team_invalid">Il modello non ha fornito una risposta utilizzabile.</string>
+    <string name="eta_team_unavailable">Impossibile riprovare ora. Controlla il modello, i file e il limite delle attività.</string>
+</resources>

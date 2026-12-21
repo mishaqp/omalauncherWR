@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Szerep újrapróbálása</string>
+    <string name="eta_team_retry_detail">Csak ez a szerep kapja meg újra az eredeti kérést. A vezető és az eszközök nem indulnak el. A tokenek díjkötelesek lehetnek.</string>
+    <string name="eta_team_invalid">A modell nem adott használható választ.</string>
+    <string name="eta_team_unavailable">Most nem lehet újrapróbálni. Ellenőrizd a modellt, a fájlokat és a feladatkorlátot.</string>
+</resources>

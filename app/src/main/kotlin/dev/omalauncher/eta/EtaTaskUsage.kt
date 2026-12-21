@@ -32,7 +32,18 @@ internal data class EtaTaskUsageSnapshot(
 internal fun etaTaskUsage(
     telemetry: EtaRunTelemetry?, context: EtaCodexContext? = null, team: EtaTeamProgress? = null,
 ): EtaTaskUsageSnapshot {
-    val run = if (telemetry?.ended == null) telemetry?.including(team) else telemetry
+    val extra = team?.retryUsage
+    val run = when {
+        team == null -> telemetry
+        telemetry?.ended == null -> (telemetry ?: EtaRunTelemetry(0L)).including(team)
+        extra == null || extra.reports == 0 -> telemetry
+        else -> telemetry.copy(
+            usageReports = telemetry.usageReports + extra.reports,
+            reportedTokens = telemetry.reportedTokens + extra.tokens,
+            breakdownReports = telemetry.breakdownReports + if (extra.breakdown != null) extra.reports else 0,
+            breakdown = extra.breakdown?.let { telemetry.breakdown?.plus(it) ?: it } ?: telemetry.breakdown,
+        )
+    }
     val reports = run?.usageReports ?: 0
     val total = run?.reportedTokens?.takeIf { reports > 0 && it >= 0 }
     val counts = run?.breakdown?.takeIf {

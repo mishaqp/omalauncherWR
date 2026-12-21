@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Tentar esta função novamente</string>
+    <string name="eta_team_retry_detail">Só esta função receberá o pedido original de novo. O líder e as ferramentas ficarão inativos. Pode haver cobrança por tokens.</string>
+    <string name="eta_team_invalid">O modelo não forneceu uma resposta utilizável.</string>
+    <string name="eta_team_unavailable">Não é possível tentar agora. Verifique o modelo, os arquivos e o limite de tarefas.</string>
+</resources>

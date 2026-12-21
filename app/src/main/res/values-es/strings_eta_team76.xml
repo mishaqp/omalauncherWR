@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Reintentar este rol</string>
+    <string name="eta_team_retry_detail">Solo este rol volverá a recibir la solicitud original. El líder y las herramientas seguirán inactivos. Puede haber cargos por tokens.</string>
+    <string name="eta_team_invalid">El modelo no devolvió una respuesta válida.</string>
+    <string name="eta_team_unavailable">No se puede reintentar ahora. Comprueba el modelo, los archivos y el límite de tareas.</string>
+</resources>

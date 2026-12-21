@@ -487,6 +487,7 @@ internal class EtaChatModel(
                     publishDraft()
                     persistComposer()
                 }
+                teamProgress = etaLoadTeam(this@EtaChatModel, transcript)
                 if (history.inFlight) {
                     notice = R.string.eta_run_interrupted
                     restartRequest = history.restartRequest()
@@ -1695,6 +1696,7 @@ internal class EtaChatModel(
                 withinStore { artifactLibrary.forgetSentTexts(sessionId, entry.target) }
                 withinStore { restart.clear(sessionId) }
                 withinStore { recoveryJournal.save(sessionId, emptyList()) }
+                withinStore { etaTeamJournal(store).clear(sessionId) }
                 refreshDirectory()
             } catch (_: EtaHistoryConflict) {
                 refreshAfterConflict(sessionId)
@@ -2165,6 +2167,23 @@ internal class EtaChatModel(
 
     fun send() = send(resumeSaved = false)
 
+    fun retryTeamMember(role: EtaTeamRole) {
+        val progress = teamProgress ?: return
+        if (!canChooseOptions || !visible || profileMissing || checkingAccess || !accessSelection.allowsSending) return
+        saving = true
+        viewModelScope.launch {
+            try {
+                etaRetryTeam(this@EtaChatModel, progress, role, transcript) { teamProgress = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice = R.string.eta_chat_storage_error
+            } finally {
+                saving = false
+            }
+        }
+    }
+
     fun sendWithTeam(team: EtaTeamPlan) = send(resumeSaved = false, team = team)
 
     fun sendWithReview() = send(resumeSaved = false, consult = true)
@@ -2632,11 +2651,14 @@ internal class EtaChatModel(
                     val reports = team?.let { plan ->
                         val control = apiControl
                         suspend fun delegate() = etaRunTeam(this@EtaChatModel, runtime, plan, wirePrompt, outgoing,
+                            requestId = recoveryId, persist = !ephemeral,
                             awaitReady = { control?.awaitActive() }, verifyRecipient = ::checkRecipient,
                             report = { teamProgress = it })
                         if (control == null) delegate() else control.request { delegate() }.orEmpty()
-                    }.orEmpty()
-                    if (team != null || skill.isNotBlank()) checkRecipient()
+                    } ?: if (!ephemeral && (resuming || deferredRequest != null)) {
+                        etaResumeTeam(this@EtaChatModel, recoveryId, ::checkRecipient) { teamProgress = it }
+                    } else ""
+                    if (team != null || reports.isNotBlank() || skill.isNotBlank()) checkRecipient()
                     return listOf(skill, reports).filter(String::isNotBlank).joinToString("\n")
                 }
                 val recovery = if (resuming) withinStore {
@@ -2686,6 +2708,7 @@ internal class EtaChatModel(
                             EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"), redact = ::redactContext))
                         else -> localHomeContext(route, folder, resuming, oldStep, contextWindow.rows, sentImages.isNotEmpty(), extraContext, launcherSources)
                     }
+                    if (team != null && !ephemeral) checkpoint(withPrompt, images = freshReference, initial = true)
                     val notes = referenceNotes()
                     val localPrompt = etaPromptWithNotes(wirePrompt, scrub(notes))
                     val instructions = when {
@@ -2764,8 +2787,8 @@ internal class EtaChatModel(
                                     check(originalLocal.agent.validThreadId(thread) &&
                                         (ephemeral || originalLocal.threadId == null || originalLocal.threadId == thread ||
                                             originalLocal.threadId == replacedThread))
-                                    check(runRevision == null)
-                                    checkpoint(withPrompt, images = freshReference, initial = true)
+                                    if (runRevision == null) checkpoint(withPrompt, images = freshReference, initial = true)
+                                    else check(team != null && !readyForPrompt)
                                     if (!ephemeral && localChat?.threadId != thread) {
                                         withContext(NonCancellable) {
                                             archiveOperation {
@@ -3445,7 +3468,7 @@ internal class EtaChatModel(
         cards = emptyList()
         latestRunJournal = null
         streamed = ""
-        teamProgress = null
+        teamProgress = etaLoadTeam(this, transcript)
         telemetry = null
         steerNotice = null
         notice = when {

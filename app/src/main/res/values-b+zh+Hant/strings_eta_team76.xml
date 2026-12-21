@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">重試此角色</string>
+    <string name="eta_team_retry_detail">只有此角色會再次收到原始請求。主代理和工具都不會執行。可能會收取權杖費用。</string>
+    <string name="eta_team_invalid">模型未傳回可用的回覆。</string>
+    <string name="eta_team_unavailable">目前無法重試。請檢查模型、檔案和任務上限。</string>
+</resources>

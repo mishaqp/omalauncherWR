@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Réessayer ce rôle</string>
+    <string name="eta_team_retry_detail">Seul ce rôle recevra à nouveau la demande initiale. Le responsable et les outils resteront inactifs. Les jetons peuvent être facturés.</string>
+    <string name="eta_team_invalid">Le modèle n’a fourni aucune réponse exploitable.</string>
+    <string name="eta_team_unavailable">Nouvel essai impossible pour le moment. Vérifiez le modèle, les fichiers et la limite de tâches.</string>
+</resources>

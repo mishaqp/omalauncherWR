@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">تلاش دوباره برای این نقش</string>
+    <string name="eta_team_retry_detail">فقط این نقش درخواست اصلی را دوباره دریافت می‌کند. سرپرست و ابزارها اجرا نمی‌شوند. ممکن است هزینهٔ توکن دریافت شود.</string>
+    <string name="eta_team_invalid">مدل پاسخ قابل استفاده‌ای نداد.</string>
+    <string name="eta_team_unavailable">اکنون امکان تلاش دوباره نیست. مدل، فایل‌ها و محدودیت کارها را بررسی کنید.</string>
+</resources>

@@ -47,9 +47,14 @@ private fun JSONObject.count(key: String, max: Long = Int.MAX_VALUE.toLong()): L
     return value.takeIf { it in 0..max }
 }
 
-internal class EtaWorkshopUsageMeter {
+internal class EtaWorkshopUsageMeter(private val onReport: ((EtaWorkshopUsage) -> Unit)? = null) {
+    @Volatile
     var usage = EtaWorkshopUsage()
-        private set
+        private set(value) {
+            if (value == field) return
+            field = value
+            if (value.reports > 0) onReport?.invoke(value)
+        }
 
     fun response(total: Long?, counts: EtaTokenBreakdown?) {
         usage += if (total == null) EtaWorkshopUsage(requests = 1)

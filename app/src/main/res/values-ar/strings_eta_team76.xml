@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">إعادة محاولة هذا الدور</string>
+    <string name="eta_team_retry_detail">سيستلم هذا الدور وحده الطلب الأصلي مجددًا. لن يعمل القائد أو الأدوات. قد تُفرض رسوم على الرموز.</string>
+    <string name="eta_team_invalid">لم يقدّم النموذج ردًا صالحًا.</string>
+    <string name="eta_team_unavailable">تعذّرت إعادة المحاولة الآن. تحقّق من النموذج والملفات وحدّ المهام.</string>
+</resources>

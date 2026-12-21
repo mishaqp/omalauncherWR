@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">この役割だけ再試行</string>
+    <string name="eta_team_retry_detail">元のリクエストはこの役割だけに再送されます。リーダーとツールは実行されません。トークン料金が発生する場合があります。</string>
+    <string name="eta_team_invalid">モデルから有効な応答がありませんでした。</string>
+    <string name="eta_team_unavailable">現在再試行できません。モデル、ファイル、タスクの上限を確認してください。</string>
+</resources>

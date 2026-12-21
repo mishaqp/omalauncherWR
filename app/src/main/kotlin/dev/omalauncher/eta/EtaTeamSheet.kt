@@ -1,5 +1,9 @@
 package dev.omalauncher.eta
 
+import android.text.format.DateUtils
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,10 +23,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -35,6 +41,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal fun EtaChatModel.canRequestTeam() =
     configured && !profileMissing && canChooseOptions && !hasInterruptedRun && queuedMessage == null &&
@@ -62,24 +72,65 @@ internal fun EtaTeamSheet(model: EtaChatModel, close: () -> Unit) {
     val files = remember(model) { model.nextRequestFiles }
     val texts = etaTeamTexts(files.items)
     var share by remember(model) { mutableStateOf(false) }
-    var selected by remember(model) {
+    val defaults = remember(model) {
         val first = lead?.takeUnless { it is EtaWorkshopModel.Console && !it.agent.supportsNoTools }
-        mutableStateOf(first?.let { target -> EtaTeamRole.entries.associateWith { target } }.orEmpty())
+        EtaRoleRoutes(first?.let { target -> EtaTeamRole.entries.associateWith { target } }.orEmpty())
     }
+    val scope = rememberCoroutineScope()
+    var routes by remember(model) { mutableStateOf(defaults) }
+    var saved by remember(model) { mutableStateOf<EtaRoleRoutes?>(null) }
+    var busy by remember(model) { mutableStateOf(true) }
+    var failed by remember(model) { mutableStateOf(false) }
+    var pricing by remember(model) { mutableStateOf(false) }
+    LaunchedEffect(model, owner) {
+        try {
+            saved = withContext(Dispatchers.IO) { etaRoutes(model).team(owner) }
+            routes = saved ?: defaults
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            failed = true
+        } finally {
+            busy = false
+        }
+    }
+    fun store(next: EtaRoleRoutes?) {
+        if (busy || owner != etaPersonalOwner(model)) return
+        busy = true
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { etaRoutes(model).saveTeam(owner, next) }
+                saved = next
+                routes = next ?: defaults
+                failed = false
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                busy = false
+            }
+        }
+    }
+    val assigned = routes.assign(model.profiles, model.archAvailable)
+    val selected = routes.choices
+    val models = selected.values.filter { it.hasFixedModel }.distinctBy { it.rateKey }
+    val valid = models.all { target -> routes.rates[target.rateKey].let { it.isNullOrBlank() || etaPrice(it) != null } }
     var choosing by remember(model) { mutableStateOf<EtaTeamRole?>(null) }
     val role = choosing
     if (role != null) {
         EtaTeamPicker(model, role, selected[role], close, back = { choosing = null }) { target ->
-            selected = if (selected.isEmpty()) EtaTeamRole.entries.associateWith { target }
-                else selected + (role to target)
+            val next = if (selected.isEmpty()) EtaTeamRole.entries.associateWith { target } else selected + (role to target)
+            routes = routes.copy(choices = next, rates = routes.rates.filterKeys { key -> next.values.any { it.rateKey == key } })
             choosing = null
         }
         return
     }
     fun current(): EtaTeamPlan? {
-        if (selected.isEmpty() || lead == null || lead != model.leader(defaultLabel) || draft != model.draft ||
+        if (busy || !valid || assigned.size != EtaTeamRole.entries.size || owner != etaPersonalOwner(model) ||
+            assigned != routes.assign(model.profiles, model.archAvailable) || lead == null || lead != model.leader(defaultLabel) || draft != model.draft ||
             quote != model.quote || files != model.nextRequestFiles || !model.canRequestTeam()) return null
-        return EtaTeamPlan(selected, share).takeIf { it.available(model.profiles, model.archAvailable) }
+        return EtaTeamPlan(assigned, share).takeIf { it.available(model.profiles, model.archAvailable) }
     }
     EtaMobileSheet(stringResource(R.string.eta_team), close, secure = true) {
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
@@ -93,14 +144,50 @@ internal fun EtaTeamSheet(model: EtaChatModel, close: () -> Unit) {
                 for (file in texts) EtaText(file.name, size = 13, color = etaUi.secondary)
             }
             for (entry in EtaTeamRole.entries) {
-                val target = selected[entry]
+                val target = assigned[entry]
+                val detail = when {
+                    target == null && selected[entry] != null -> stringResource(R.string.eta_chat_profile_missing)
+                    target == null -> stringResource(R.string.eta_chat_select_model)
+                    target != selected[entry] -> selected.getValue(entry).label + " → " + target.label
+                    else -> target.label
+                }
                 EtaActionRow(stringResource(entry.label), if (target is EtaWorkshopModel.Console) EtaIcon.Terminal else EtaIcon.Models,
-                    detail = target?.label ?: stringResource(R.string.eta_chat_select_model),
-                    enabled = selected.isNotEmpty() || entry == EtaTeamRole.Planning,
+                    detail = detail,
+                    enabled = !busy && (selected.isNotEmpty() || entry == EtaTeamRole.Planning),
                     detailMaxLines = Int.MAX_VALUE,
                     modifier = Modifier.testTag("eta_team_${entry.name}")) { choosing = entry }
             }
-            if (current() == null) EtaText(stringResource(R.string.eta_team_start), size = 13, color = etaUi.secondary)
+            if (models.size > 1 || routes.economy) {
+                EtaActionRow(stringResource(R.string.eta_route_rates), EtaIcon.Settings,
+                    detail = if (routes.economy) stringResource(R.string.eta_route_budget) else null,
+                    enabled = !busy, modifier = Modifier.testTag("eta_team_rates")) { pricing = !pricing }
+                if (pricing) {
+                    EtaText(stringResource(R.string.eta_route_hint), size = 13, color = etaUi.secondary)
+                    for ((index, target) in models.withIndex()) {
+                        val key = target.rateKey
+                        val rate = routes.rates[key].orEmpty()
+                        val price = stringResource(R.string.eta_route_price)
+                        EtaText(target.label, size = 13)
+                        EtaField(rate, { value ->
+                            routes = routes.copy(rates = routes.rates + (key to value.trim().take(19)))
+                        }, price, Modifier.fillMaxWidth().testTag("eta_team_price_$index"), enabled = !busy, small = true)
+                        if (rate.isNotBlank() && etaPrice(rate) == null) EtaText(price, size = 13, color = etaUi.danger)
+                    }
+                    EtaPill(stringResource(R.string.eta_route_budget), enabled = !busy && valid && (routes.economy ||
+                        models.count { etaPrice(routes.rates[it.rateKey].orEmpty()) != null } > 1),
+                        selected = routes.economy, icon = EtaIcon.Check, modifier = Modifier.fillMaxWidth().testTag("eta_team_budget")) {
+                        routes = routes.copy(economy = !routes.economy)
+                    }
+                }
+            }
+            if (failed) EtaText(stringResource(R.string.eta_chat_storage_error), size = 13, color = etaUi.danger)
+            if (saved != routes && selected.isNotEmpty()) {
+                EtaPill(stringResource(R.string.eta_route_save), enabled = !busy && valid && assigned.size == EtaTeamRole.entries.size,
+                    modifier = Modifier.fillMaxWidth().testTag("eta_team_save")) { store(routes) }
+            }
+            if (saved != null || failed) EtaPill(stringResource(R.string.eta_route_forget), enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("eta_team_forget")) { store(null) }
+            if (!busy && current() == null) EtaText(stringResource(R.string.eta_team_start), size = 13, color = etaUi.secondary)
         }
         EtaPill(stringResource(R.string.voice_send), enabled = current() != null, primary = true,
             modifier = Modifier.padding(14.dp).fillMaxWidth().testTag("eta_team_send")) {
@@ -179,11 +266,19 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
     if (progress.owner != etaPersonalOwner(model)) return
     var expanded by remember(model) { mutableStateOf(expandedByDefault) }
     var selected by remember(model) { mutableStateOf<EtaTeamRole?>(null) }
+    val running = progress.members.any { it.state == EtaTeamState.Running }
+    var now by remember(model) { mutableStateOf(System.nanoTime()) }
+    LaunchedEffect(running, expanded, selected) {
+        while (running && (expanded || selected != null)) {
+            now = System.nanoTime()
+            delay(1_000L)
+        }
+    }
     val colors = etaUi
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val latest = model.apiControl?.phase?.label()?.takeIf { progress.done < progress.members.size }
         ?: progress.members.firstOrNull { it.state == EtaTeamState.Running }?.role?.label
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("eta_team_progress")) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("eta_team_progress").animateContentSize(tween(160))) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
             if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
         }.clickable(role = Role.Button) { expanded = !expanded },
@@ -192,7 +287,8 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
                 EtaTeamSummary(progress)
                 if (latest != null) EtaText(stringResource(latest), size = 13)
             }
-            EtaMark(if (expanded) EtaIcon.Expand else EtaIcon.Chevron, colors.secondary, Modifier.padding(4.dp).size(16.dp))
+            val angle by animateFloatAsState(if (expanded) 180f else 0f, tween(160), label = "team")
+            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.padding(4.dp).size(16.dp).rotate(angle))
         }
         if (expanded) {
             val limit = if (expandedByDefault) Modifier else Modifier.heightIn(max = 208.dp).verticalScroll(rememberScrollState())
@@ -208,8 +304,15 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
                         val title = stringResource(member.role.label)
                         val state = stringResource(member.state.label)
                         val count = member.tokens?.let { stringResource(R.string.eta_task_tokens, it) }
-                        EtaActionRow("$title · $state", if (member.finished) EtaIcon.Info else EtaIcon.Clock,
-                            detail = listOfNotNull(count, member.label).joinToString("   "),
+                        val elapsed = member.elapsedMillis(now)?.let { DateUtils.formatElapsedTime(it / 1000) }
+                        val icon = when (member.state) {
+                            EtaTeamState.Done -> EtaIcon.Check
+                            EtaTeamState.Failed -> EtaIcon.Info
+                            EtaTeamState.Cancelled -> EtaIcon.Stop
+                            else -> EtaIcon.Clock
+                        }
+                        EtaActionRow("$title · $state", icon, prominent = member.state == EtaTeamState.Running,
+                            detail = listOfNotNull(elapsed, count, member.label).joinToString("   "), detailMaxLines = 3,
                             modifier = Modifier.weight(1f).testTag("eta_team_member_${member.role.name}")) {
                             selected = member.role
                         }
@@ -224,7 +327,8 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaText(member.label + " · " + stringResource(member.state.label), size = 14, strong = true)
-            member.durationMs?.let { EtaText(stringResource(R.string.eta_run_elapsed, android.text.format.DateUtils.formatElapsedTime(it / 1000)), size = 13) }
+            member.issue?.let { EtaText(stringResource(it.label), size = 14, color = colors.danger) }
+            member.elapsedMillis(now)?.let { EtaText(stringResource(R.string.eta_run_elapsed, DateUtils.formatElapsedTime(it / 1000)), size = 13) }
             member.tokens?.let { tokens ->
                 val usage = if (member.usage.reports == 1) stringResource(R.string.eta_task_tokens, tokens)
                     else stringResource(R.string.eta_control_tokens, tokens, member.usage.reports)
@@ -239,11 +343,19 @@ internal fun EtaTeamStatus(model: EtaChatModel, expandedByDefault: Boolean = fal
             if (member.finished && member.tokens == null) EtaText(stringResource(R.string.eta_task_no_usage), size = 13, color = colors.secondary)
             member.assignment?.let { EtaText(it, size = 14, color = colors.secondary) }
             if (member.role == EtaTeamRole.Planning) {
-                for (other in progress.members) {
-                    other.assignment?.let { EtaText(stringResource(other.role.label) + " · " + it) }
+                for ((role, task) in member.result?.let(::etaTeamAssignments).orEmpty()) {
+                    EtaText(stringResource(role.label) + " · " + task)
                 }
             } else member.result?.let { SelectionContainer { EtaText(it) } }
             member.cancel?.let { EtaPill(stringResource(R.string.eta_run_stop), icon = EtaIcon.Stop, onClick = it) }
+            if (member.state == EtaTeamState.Failed && progress.dispatch != null && !model.running) {
+                EtaText(stringResource(R.string.eta_team_retry_detail), size = 13, color = colors.secondary)
+                EtaPill(stringResource(R.string.eta_team_retry_role), icon = EtaIcon.Retry,
+                    modifier = Modifier.fillMaxWidth().testTag("eta_team_retry_${member.role.name}"),
+                    enabled = model.canChooseOptions && model.accessSelection.allowsSending && !model.checkingAccess) {
+                    model.retryTeamMember(member.role)
+                }
+            }
         }
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Coba ulang peran ini</string>
+    <string name="eta_team_retry_detail">Hanya peran ini yang menerima kembali permintaan awal. Pemimpin dan alat tidak dijalankan. Biaya token mungkin berlaku.</string>
+    <string name="eta_team_invalid">Model tidak memberikan respons yang dapat digunakan.</string>
+    <string name="eta_team_unavailable">Belum dapat mencoba lagi. Periksa model, file, dan batas tugas.</string>
+</resources>

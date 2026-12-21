@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Bu rolü yeniden dene</string>
+    <string name="eta_team_retry_detail">İlk istek yalnızca bu role yeniden gönderilir. Lider ve araçlar çalıştırılmaz. Token ücreti alınabilir.</string>
+    <string name="eta_team_invalid">Model kullanılabilir bir yanıt vermedi.</string>
+    <string name="eta_team_unavailable">Şu anda yeniden denenemiyor. Modeli, dosyaları ve görev sınırını kontrol edin.</string>
+</resources>

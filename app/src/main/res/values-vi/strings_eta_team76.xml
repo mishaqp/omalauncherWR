@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Thử lại vai trò này</string>
+    <string name="eta_team_retry_detail">Chỉ vai trò này nhận lại yêu cầu ban đầu. Trưởng nhóm và các công cụ sẽ không chạy. Bạn có thể phải trả phí token.</string>
+    <string name="eta_team_invalid">Mô hình không trả về phản hồi dùng được.</string>
+    <string name="eta_team_unavailable">Hiện không thể thử lại. Hãy kiểm tra mô hình, tệp và giới hạn tác vụ.</string>
+</resources>

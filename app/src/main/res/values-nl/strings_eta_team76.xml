@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Deze rol opnieuw proberen</string>
+    <string name="eta_team_retry_detail">Alleen deze rol krijgt het oorspronkelijke verzoek opnieuw. De leider en hulpmiddelen blijven inactief. Er kunnen kosten voor tokens gelden.</string>
+    <string name="eta_team_invalid">Het model heeft geen bruikbaar antwoord gegeven.</string>
+    <string name="eta_team_unavailable">Opnieuw proberen is nu niet mogelijk. Controleer het model, de bestanden en de taaklimiet.</string>
+</resources>

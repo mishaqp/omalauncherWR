@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Reîncearcă acest rol</string>
+    <string name="eta_team_retry_detail">Doar acest rol va primi din nou cererea inițială. Coordonatorul și instrumentele nu vor porni. Se pot aplica taxe pentru tokenuri.</string>
+    <string name="eta_team_invalid">Modelul nu a oferit un răspuns utilizabil.</string>
+    <string name="eta_team_unavailable">Nu se poate reîncerca acum. Verifică modelul, fișierele și limita de sarcini.</string>
+</resources>

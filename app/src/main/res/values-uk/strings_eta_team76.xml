@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team_retry_role">Повторити для цієї ролі</string>
+    <string name="eta_team_retry_detail">Лише цей помічник знову отримає початковий запит. Керівник та інструменти не запускатимуться. За токени може стягуватися плата.</string>
+    <string name="eta_team_invalid">Модель не надала придатної відповіді.</string>
+    <string name="eta_team_unavailable">Зараз повтор недоступний. Перевірте модель, файли та ліміт завдань.</string>
+</resources>
