@@ -37,7 +37,7 @@ class EtaEditPromptTest {
         assertEquals(profile, copy.profileKey)
         assertFalse(copy.inFlight)
         assertNull(copy.retry)
-        assertEquals(EtaDraft(text = prompt.text), drafts.load(child))
+        assertEquals(EtaDraft(prompt.text, profileKey = profile, workspace = "/root/example"), drafts.load(child))
         assertEquals("Edited", archive.conversations().first { it.id == child }.title)
         drafts.save(child, EtaDraft("Revised only here"))
         assertEquals(previous, drafts.load(source))
@@ -66,7 +66,7 @@ class EtaEditPromptTest {
         assertEquals(clean, copy.localCodex)
         assertEquals(listOf(EtaMessage("user", "Start")), etaDisplayHistory(copy.messages))
         assertFalse(copy.messages.any { "Rewrite" in it.text })
-        assertEquals(EtaDraft(prompt.text), drafts.load(later))
+        assertEquals(EtaDraft(prompt.text, localChat = clean), drafts.load(later))
         assertEquals(local, archive.history(source).localCodex)
     }
 
@@ -117,7 +117,7 @@ class EtaEditPromptTest {
             }
         }
         archive.branchConversation(source, child, revision, 3, profile, null, prompt, editDrafts = drafts)
-        assertEquals(EtaDraft(prompt.text), drafts.load(child))
+        assertEquals(EtaDraft(prompt.text, profileKey = profile), drafts.load(child))
         assertEquals(listOf(EtaMessage("user", "Start"), EtaMessage("assistant", "Done")), archive.history(child).messages)
     }
 

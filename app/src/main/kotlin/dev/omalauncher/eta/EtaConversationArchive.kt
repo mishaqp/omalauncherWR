@@ -333,8 +333,7 @@ internal class EtaConversationArchive(
         }
         if (editDrafts == null) return@synchronized commit()
         checkRevision(destination, null)
-        val draft = if (prefix.isEmpty()) EtaDraft(selected.text, profileKey = profile, localChat = local, workspace = original.workspace)
-            else EtaDraft(selected.text)
+        val draft = EtaDraft(selected.text, profileKey = profile, localChat = local, workspace = original.workspace)
         editDrafts.createBranch(historyName, destination, draft, ::commit)
     }
 
