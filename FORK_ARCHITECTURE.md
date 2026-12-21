@@ -5,6 +5,23 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.77 store, chat and rendering
+
+The second parent of the store merge is [cdd59a13](https://github.com/SimonSchubert/omalauncher/commit/cdd59a136d06ed3935ef4dd6596852a7f01c5351).
+Keep upstream’s wallpaper picker, catalog checks and optional companions. Preserve
+WR’s home-page choice and check the existing swipe-up binding when testing
+a drawer install. Store preview scripts target the WR package on an emulator.
+
+- `EtaConversationArchive` and `EtaDraftStorage` create an account-bound draft
+  before saving the visible conversation prefix. Editing never queues a request.
+- `EtaTaskSwitch` checks the live task instance, account and scope before
+  revealing a prompt. Recheck temporary permissions before switching sessions.
+- `App.etaDraftDisplay` lazily shares one renderer for the workshop and chat
+  previews. The verification timeout starts after acquiring the rendering lock.
+  Test cancellation and reuse alongside background thumbnail eviction.
+- `FrameRates` keeps bounded frame statistics by display rate. Test changing
+  rates and clock jumps, persistence and the Eta privacy filter when exporting.
+
 ## WR.76 checks and recovery
 
 - The Dutch resources, voice strings and stock OWL examples come from upstream.

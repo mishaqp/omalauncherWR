@@ -4,6 +4,15 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.77 (versionCode 219)
+
+- Install animated OWL wallpapers from the store and choose where they appear. Select or skip matching components on first install. A selected companion app drawer takes over swipe up.
+- Open plan steps, follow current work, and switch between running Eta tasks. Show confirmed actions separately from an interrupted run.
+- Swipe to quote a message. Edit a sent request as an unsent draft in a separate chat. Keep its account and project without copying permissions or attachments.
+- Preserve the CLI exit reason when a command closes its pipes shortly before exiting.
+- Limit desktop updates to affected tiles, reuse OWL drawing buffers and share one renderer for Eta previews. Release cached thumbnails under memory pressure.
+- Group diagnostic frame timings by refresh rate and record the stages of the slowest frame in each group.
+
 ## 2.1.0-oml.76 (versionCode 218)
 
 - Save team role choices and optional input prices. Review actual recipients before sending. Inspect helper results and usage, then retry one failed role without replaying the team.
