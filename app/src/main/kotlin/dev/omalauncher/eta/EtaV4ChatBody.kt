@@ -767,7 +767,8 @@ internal fun EtaProgressDetails(status: String, plan: EtaTurnPlan?, cards: List<
 internal fun EtaPanelProgress(model: EtaChatModel, plan: EtaTurnPlan?, active: Boolean, expand: () -> Unit) {
     val run = model.telemetry
     val waiting = model.etaWaitingForInput()
-    val label = etaRunningStatus(model, plan, waiting, model.streamed.isNotBlank())
+    val streaming by remember(model) { derivedStateOf { model.streamed.isNotBlank() } }
+    val label = etaRunningStatus(model, plan, waiting, streaming)
     val title = stringResource(R.string.eta_run_details)
     var details by remember(model.sessionId, run?.began) { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {

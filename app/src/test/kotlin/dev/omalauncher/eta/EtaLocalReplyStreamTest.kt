@@ -4,9 +4,33 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaLocalReplyStreamTest {
+    @Test fun longAnswersReduceTheNumberOfFullPreviewsWithoutDelayingShortAnswers() {
+        assertEquals(50L, etaReplyPreviewDelay(1))
+        assertEquals(50L, etaReplyPreviewDelay(4_095))
+        val intervals = listOf(4_096, ETA_REPLY_LIMIT, 32_000, ETA_CONSOLE_ANSWER_LIMIT).map(::etaReplyPreviewDelay)
+        assertTrue(intervals.all { it in 100L..200L })
+        assertTrue(intervals.zipWithNext().all { (first, next) -> first <= next })
+        assertEquals(200L, intervals.last())
+    }
+
+    @Test fun longAnswerFlushIncludesTheLastFragmentAndClearingStartsAFreshImmediatePreview() = runBlocking {
+        val shown = mutableListOf<String>()
+        val stream = EtaLocalReplyStream(this) { shown += it }
+        val prefix = "A".repeat(ETA_CONSOLE_ANSWER_LIMIT - 3)
+        stream.append(prefix)
+        stream.append(" 🌙!")
+        assertEquals(listOf(prefix), shown)
+        stream.flush()
+        assertEquals(prefix + " 🌙", shown.last())
+        stream.clear()
+        stream.append("Next")
+        assertEquals(listOf(prefix, prefix + " 🌙", "Next"), shown)
+    }
+
     @Test fun anApiBurstPublishesFirstAndFinalTextWithoutRebuildingEveryFragment() = runBlocking {
         val shown = mutableListOf<String>()
         val stream = EtaLocalReplyStream(this, ETA_REPLY_LIMIT) { shown += it }

@@ -146,6 +146,7 @@ internal fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolea
     val model = task.model
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
+    val streaming by remember(model) { derivedStateOf { model.streamed.isNotBlank() } }
     val progress by remember(task) { derivedStateOf {
         val steps = etaTaskRequest(model.messages, task.record.turn)?.turnPlan?.steps
         if (steps.isNullOrEmpty()) null else "${steps.count { it.status == EtaPlanStatus.Done }}/${steps.size}"
@@ -162,7 +163,7 @@ internal fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolea
             }
         }
         val label = signal?.label() ?: if (compact) stringResource(operation) else etaRunningStatus(
-            model, plan = null, waiting = waiting, streaming = model.streamed.isNotBlank())
+            model, plan = null, waiting = waiting, streaming = streaming)
         EtaText(label,
             Modifier.weight(1f, fill = !compact), size = 13, color = if (compact || waiting) etaUi.text else etaUi.secondary,
             strong = compact, maxLines = if (compact) 1 else 2)
