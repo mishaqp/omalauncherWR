@@ -55,7 +55,7 @@ class EtaWorkshopProbeTest {
             etaTestWorkshopReply(check = { etaCheckWorkshopSource(it) },
                 render = { _, _ ->
                     calls++
-                    withEtaWorkshopPreviewFile(File(System.getProperty("java.io.tmpdir"))) { out ->
+                    withEtaWorkshopPreviewFile(File(requireNotNull(System.getProperty("java.io.tmpdir")))) { out ->
                         output = out
                         File(out.path + ".tmp").writeText("incomplete")
                         throw CancellationException()
