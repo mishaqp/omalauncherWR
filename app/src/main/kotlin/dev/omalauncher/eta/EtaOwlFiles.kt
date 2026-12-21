@@ -169,6 +169,25 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     }
 }
 
+internal fun EtaOwlFiles.SourceFile.launcherRead(file: String): JSONObject {
+    val expected = EtaOwlFiles.LAUNCHER_SOURCES.getValue(file).second
+    val check = JSONObject().put("level", Compiler.LEVEL)
+    try {
+        val program = Compiler.compile(text)
+        check.put("kind", program.kind.word).put("sourceLevel", program.level)
+        if (program.kind == expected) {
+            check.put("status", "passed")
+            if (program.kind == OwlKind.Panel) check.put("hasPromptBarStyle", program.bar != null)
+        } else {
+            check.put("status", "wrong_kind").put("expectedKind", expected.word)
+        }
+    } catch (e: CompileError) {
+        check.put("status", "failed").put("diagnostic", Source(text).format(e))
+    }
+    return JSONObject().put("file", file).put("sourceFile", name).put("readOnly", true)
+        .put("sha256", sha).put("compiler", check).put("source", text)
+}
+
 internal data class EtaLauncherOwlSource(val file: String, val kind: OwlKind, val storedFile: String?) {
     fun json() = JSONObject().put("file", file).put("kind", kind.word).put("readOnly", true)
         .put("status", when (storedFile) { null -> "unavailable"; file -> "custom"; else -> "stock_fallback" })

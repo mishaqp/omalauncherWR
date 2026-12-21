@@ -604,7 +604,7 @@ private fun EtaWorkshopTimeline(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (rows.lastOrNull()?.kind in setOf(EtaWorkshopMessageKind.Failed, EtaWorkshopMessageKind.Interrupted, EtaWorkshopMessageKind.Stopped)) {
                     EtaText(stringResource(R.string.eta_studio_old), size = 13, strong = true)
-                } else EtaText(stringResource(R.string.eta_workshop_checked, checked.program.level), size = 12, color = colors.secondary)
+                } else EtaText(checked.compilerStatus(), size = 12, color = colors.secondary)
                 checked.checks?.let { checks ->
                     EtaWorkshopChecks(checks, null, null, enabled = false, onRepair = null, generated = true)
                 }

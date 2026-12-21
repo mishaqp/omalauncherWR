@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Adaugă în meniul de aplicații</string>
     <string name="eta_workshop_update">Actualizează în meniul de aplicații</string>
     <string name="eta_workshop_added">Salvat în meniul de aplicații</string>
-    <string name="eta_workshop_checked">OWL %1$d · verificarea compilatorului a reușit</string>
+    <string name="eta_workshop_checked">OWL %1$d · verificat cu compilatorul %2$d</string>
     <string name="eta_workshop_repair">Se corectează codul după verificarea compilatorului…</string>
     <string name="eta_workshop_preview_note">Încearcă aici comenzile. Datele din previzualizare nu se salvează.</string>
     <string name="eta_workshop_projects">Proiecte</string>

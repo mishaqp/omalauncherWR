@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Dodaj do menu aplikacji</string>
     <string name="eta_workshop_update">Zaktualizuj w menu aplikacji</string>
     <string name="eta_workshop_added">Zapisano w menu aplikacji</string>
-    <string name="eta_workshop_checked">OWL %1$d · kompilator nie wykrył błędów</string>
+    <string name="eta_workshop_checked">OWL %1$d · sprawdzono kompilatorem %2$d</string>
     <string name="eta_workshop_repair">Naprawiam błędy wykryte przez kompilator…</string>
     <string name="eta_workshop_preview_note">Wypróbuj tutaj elementy sterujące. Dane z podglądu nie zostaną zapisane.</string>
     <string name="eta_workshop_projects">Projekty</string>

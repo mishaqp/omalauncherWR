@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">เพิ่มในเมนูแอป</string>
     <string name="eta_workshop_update">อัปเดตในเมนูแอป</string>
     <string name="eta_workshop_added">บันทึกในเมนูแอปแล้ว</string>
-    <string name="eta_workshop_checked">OWL %1$d · ผ่านการตรวจของคอมไพเลอร์</string>
+    <string name="eta_workshop_checked">OWL %1$d · ตรวจสอบด้วยคอมไพเลอร์ %2$d แล้ว</string>
     <string name="eta_workshop_repair">กำลังแก้ไขหลังการตรวจของคอมไพเลอร์…</string>
     <string name="eta_workshop_preview_note">ลองใช้ตัวควบคุมที่นี่ ข้อมูลในตัวอย่างจะไม่ถูกบันทึก</string>
     <string name="eta_workshop_projects">โครงการ</string>

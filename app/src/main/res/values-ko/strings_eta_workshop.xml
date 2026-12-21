@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">앱 메뉴에 추가</string>
     <string name="eta_workshop_update">앱 메뉴에서 업데이트</string>
     <string name="eta_workshop_added">앱 메뉴에 저장됨</string>
-    <string name="eta_workshop_checked">OWL %1$d · 컴파일 검사 통과</string>
+    <string name="eta_workshop_checked">OWL %1$d · 컴파일러 %2$d로 확인됨</string>
     <string name="eta_workshop_repair">컴파일 검사 결과에 따라 수정 중…</string>
     <string name="eta_workshop_preview_note">여기서 조작해 보세요. 미리보기 데이터는 저장되지 않습니다.</string>
     <string name="eta_workshop_projects">프로젝트</string>

@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Hozzáadás az alkalmazásmenühöz</string>
     <string name="eta_workshop_update">Frissítés az alkalmazásmenüben</string>
     <string name="eta_workshop_added">Mentve az alkalmazásmenübe</string>
-    <string name="eta_workshop_checked">OWL %1$d · a fordító ellenőrzése sikerült</string>
+    <string name="eta_workshop_checked">OWL %1$d · ellenőrizve a(z) %2$d-es fordítóval</string>
     <string name="eta_workshop_repair">Javítás a fordító ellenőrzése után…</string>
     <string name="eta_workshop_preview_note">Próbáld ki itt a vezérlőket. Az előnézet adatai nem lesznek mentve.</string>
     <string name="eta_workshop_projects">Projektek</string>

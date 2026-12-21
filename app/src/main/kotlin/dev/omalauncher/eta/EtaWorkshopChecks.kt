@@ -22,7 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.widgets.lang.Compiler
 import kotlinx.coroutines.CancellationException
+
+@Composable
+internal fun EtaWorkshopChecked.compilerStatus() =
+    stringResource(R.string.eta_workshop_checked, program.level, Compiler.LEVEL)
 
 internal suspend fun etaTestWorkshopReply(
     check: (String) -> EtaWorkshopChecked,

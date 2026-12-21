@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">افزودن به منوی برنامه‌ها</string>
     <string name="eta_workshop_update">به‌روزرسانی در منوی برنامه‌ها</string>
     <string name="eta_workshop_added">در منوی برنامه‌ها ذخیره شد</string>
-    <string name="eta_workshop_checked">OWL %1$d · بررسی کامپایلر موفق بود</string>
+    <string name="eta_workshop_checked">OWL %1$d · بررسی‌شده با کامپایلر %2$d</string>
     <string name="eta_workshop_repair">در حال اصلاح پس از بررسی کامپایلر…</string>
     <string name="eta_workshop_preview_note">کنترل‌ها را اینجا امتحان کن. داده‌های پیش‌نمایش ذخیره نمی‌شوند.</string>
     <string name="eta_workshop_projects">پروژه‌ها</string>

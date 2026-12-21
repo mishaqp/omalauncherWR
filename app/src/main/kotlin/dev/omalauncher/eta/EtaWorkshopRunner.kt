@@ -240,6 +240,7 @@ internal fun etaWorkshopInstructions(kind: EtaWorkshopKind): String {
     return """
     You are designing a new native OWL ${kind.name.lowercase()} for the Omalauncher OWL Workshop.
     Use only the bundled OWL reference supplied by this build (level ${Compiler.LEVEL}). Do not guess missing node properties.
+    OWL 35 adds bar to panels. It styles the prompt bar under a drawer opened by swiping up. For questions see panels.md and versions.md. Build an app or widget toolbar from ordinary nodes.
     If the user asks for an explanation without a change, answer in their language beginning with REPLY:.
     If a missing detail materially changes the project and cannot be safely assumed, ask one short question in the user's language beginning with QUESTION:. Do not write code in the same reply.
     Otherwise build or revise the project now. Give a brief user-facing description in their language, then exactly one complete fenced owl block using $declaration and meta { owl: N }, declaring the lowest supported level used, at least 8.

@@ -29,6 +29,7 @@ internal const val ETA_WORKSHOP_MESSAGE_LIMIT = 256
 private const val PROJECT_LIMIT = 8 * 1024 * 1024
 private val workshopSha = Regex("[0-9a-f]{64}")
 private val workshopBlock = Regex("(?ms)^```(?:owl)?[ \\t]*\\r?\\n(.*?)^```[ \\t]*$")
+private val barProperty = Regex("""bar\s*:""")
 
 internal data class EtaWorkshopChecked(
     val source: String, val program: Program, val installSource: String = source, val checks: EtaWorkshopProbeReport? = null,
@@ -75,9 +76,13 @@ internal fun etaCheckWorkshopSource(
         }
         Compiler.compile(install)
     } catch (e: CompileError) {
+        if (e.pos in code.indices && barProperty.matchesAt(code, e.pos) && OwlKind.of(code) == expected) {
+            val hint = CompileError("Only a panel can style the launcher prompt bar with bar (OWL 35). Use nodes inside your ${expected.word} for its own controls.", e.pos)
+            throw IllegalArgumentException(Source(code).format(hint))
+        }
         throw IllegalArgumentException(if (e.pos <= code.length) Source(code).format(e) else e.message)
     }
-    require(program.kind == expected) { "Use an OWL ${expected.word} declaration for this project." }
+    require(program.kind == expected) { "This project needs an OWL ${expected.word} declaration. A ${program.kind.word} belongs in a separate file." }
     if (expected == OwlKind.Widget) {
         require(program.level in 1..Compiler.LEVEL) { "Use an OWL level between 1 and ${Compiler.LEVEL}." }
         program.size?.let { size ->
@@ -396,8 +401,17 @@ internal class EtaWorkshopDocs(private val read: (String) -> String) {
             .filter { it in indexed }.distinct().take(2)
     }
 
+    private fun versions(doc: String, cap: Int): String {
+        if (doc.length <= cap) return doc
+        val intro = doc.substringBefore("\n- **").trimEnd() + "\n\n…"
+        val recent = doc.indexOf("\n- **", doc.length - cap + intro.length)
+        return if (recent < 0) doc.take(cap) else intro + doc.substring(recent)
+    }
+
     fun supplement(pages: List<String>): String = pages.filter(indexed::contains).distinct().take(2).joinToString("\n\n") { page ->
-        "--- $page.md (bundled OWL ${Compiler.LEVEL}) ---\n" + read("widgets/docs/$page.md").take(5500)
+        val doc = read("widgets/docs/$page.md")
+        val text = if (page == "versions") versions(doc, 5500) else doc.take(5500)
+        "--- $page.md (bundled OWL ${Compiler.LEVEL}) ---\n$text"
     }
 
     fun context(kind: EtaWorkshopKind, request: String, diagnostic: String): String {
@@ -408,7 +422,7 @@ internal class EtaWorkshopDocs(private val read: (String) -> String) {
             if (kind == EtaWorkshopKind.Game || listOf("canvas", "рису", "спрайт", "3d", "frame").any(terms::contains)) add("drawing")
             if (listOf("android", "музык", "music", "батар", "battery", "motion", "media", "датчик").any(terms::contains)) add("android")
             if (kind == EtaWorkshopKind.Widget && listOf("screen", "expand", "экран").any(terms::contains)) add("screens")
-            if (diagnostic.isNotBlank()) add("versions")
+            if (diagnostic.isNotBlank() || "versions.md" in terms || Regex("""\bowl\s*:?\s*\d+\b""").containsMatchIn(terms)) add("versions")
         }
         return buildString {
             appendLine("Bundled OWL documentation, compiler level ${Compiler.LEVEL}.")
@@ -425,7 +439,7 @@ internal class EtaWorkshopDocs(private val read: (String) -> String) {
                 val doc = read("widgets/docs/$page.md")
                 val cap = when (page) { primary -> 5400; in extra -> 3550; else -> 2700 }
                 val sections = doc.split(Regex("(?m)(?=^#{1,4}\\s)"))
-                val selected = if (doc.length <= cap || page == "apps") doc.take(cap) else {
+                val selected = if (page == "versions") versions(doc, cap) else if (doc.length <= cap || page == "apps") doc.take(cap) else {
                     val related = sections.drop(1).sortedByDescending { s ->
                         if (page == primary && s.startsWith("## The tile's size")) Int.MAX_VALUE
                         else words.count { it in s.lowercase() }

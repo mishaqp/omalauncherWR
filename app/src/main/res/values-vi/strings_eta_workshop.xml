@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Thêm vào menu ứng dụng</string>
     <string name="eta_workshop_update">Cập nhật trong menu ứng dụng</string>
     <string name="eta_workshop_added">Đã lưu vào menu ứng dụng</string>
-    <string name="eta_workshop_checked">OWL %1$d · đã kiểm tra biên dịch</string>
+    <string name="eta_workshop_checked">OWL %1$d · đã kiểm tra bằng trình biên dịch %2$d</string>
     <string name="eta_workshop_repair">Đang sửa sau khi kiểm tra biên dịch…</string>
     <string name="eta_workshop_preview_note">Thử điều khiển tại đây. Dữ liệu xem trước không được lưu.</string>
     <string name="eta_workshop_projects">Dự án</string>

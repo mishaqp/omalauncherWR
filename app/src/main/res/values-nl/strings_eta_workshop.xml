@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Aan appmenu toevoegen</string>
     <string name="eta_workshop_update">Bijwerken in appmenu</string>
     <string name="eta_workshop_added">Opgeslagen in het appmenu</string>
-    <string name="eta_workshop_checked">OWL %1$d · compilercontrole geslaagd</string>
+    <string name="eta_workshop_checked">OWL %1$d · gecontroleerd met compiler %2$d</string>
     <string name="eta_workshop_repair">Herstellen na een compilercontrole…</string>
     <string name="eta_workshop_preview_note">Probeer de bediening hier uit. Gegevens uit het voorbeeld worden niet opgeslagen.</string>
     <string name="eta_workshop_projects">Projecten</string>

@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Додати до меню програм</string>
     <string name="eta_workshop_update">Оновити в меню програм</string>
     <string name="eta_workshop_added">Збережено в меню програм</string>
-    <string name="eta_workshop_checked">OWL %1$d · компілятор перевірив</string>
+    <string name="eta_workshop_checked">OWL %1$d · перевірено компілятором %2$d</string>
     <string name="eta_workshop_repair">Виправляю помилку перевірки…</string>
     <string name="eta_workshop_preview_note">Спробуй кнопки тут. Дані перегляду не зберігаються.</string>
     <string name="eta_workshop_projects">Проєкти</string>

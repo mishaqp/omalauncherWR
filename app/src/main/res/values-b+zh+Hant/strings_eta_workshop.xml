@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">新增至應用程式選單</string>
     <string name="eta_workshop_update">更新選單中的應用程式</string>
     <string name="eta_workshop_added">已儲存至應用程式選單</string>
-    <string name="eta_workshop_checked">OWL %1$d · 已通過編譯器檢查</string>
+    <string name="eta_workshop_checked">OWL %1$d · 已通過編譯器 %2$d 檢查</string>
     <string name="eta_workshop_repair">正在根據編譯檢查修正…</string>
     <string name="eta_workshop_preview_note">在這裡試用控制元件。預覽資料不會儲存。</string>
     <string name="eta_workshop_projects">專案</string>

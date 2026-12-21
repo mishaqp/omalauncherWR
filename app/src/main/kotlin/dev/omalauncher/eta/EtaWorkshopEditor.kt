@@ -126,7 +126,7 @@ internal fun EtaWorkshopEditor(
         limit || source.isBlank() -> stringResource(R.string.eta_workshop_editor_limit, ETA_WORKSHOP_SOURCE_LIMIT / 1024)
         warning != null -> warning
         review == null -> stringResource(R.string.settings_checking)
-        checked != null -> stringResource(R.string.eta_workshop_checked, checked.program.level)
+        checked != null -> checked.compilerStatus()
         else -> review.message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.eta_review_invalid)
     }
     val problem = limit || warning != null || review != null && checked == null

@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Add to app menu</string>
     <string name="eta_workshop_update">Update in app menu</string>
     <string name="eta_workshop_added">Saved to the app menu</string>
-    <string name="eta_workshop_checked">OWL %1$d · compiler check passed</string>
+    <string name="eta_workshop_checked">OWL %1$d · checked by compiler %2$d</string>
     <string name="eta_workshop_repair">Repairing after a compiler check…</string>
     <string name="eta_workshop_preview_note">Try the controls here. Preview data is not saved.</string>
     <string name="eta_workshop_projects">Projects</string>

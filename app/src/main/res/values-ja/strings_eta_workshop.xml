@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">アプリ一覧に追加</string>
     <string name="eta_workshop_update">アプリ一覧で更新</string>
     <string name="eta_workshop_added">アプリ一覧に保存しました</string>
-    <string name="eta_workshop_checked">OWL %1$d · コンパイル確認済み</string>
+    <string name="eta_workshop_checked">OWL %1$d · コンパイラ %2$d で確認済み</string>
     <string name="eta_workshop_repair">コンパイル結果に従い修正中…</string>
     <string name="eta_workshop_preview_note">ここで操作を試せます。プレビューで入力したデータは保存されません。</string>
     <string name="eta_workshop_projects">プロジェクト</string>

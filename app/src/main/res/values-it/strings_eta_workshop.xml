@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Aggiungi al menu app</string>
     <string name="eta_workshop_update">Aggiorna nel menu app</string>
     <string name="eta_workshop_added">Salvato nel menu app</string>
-    <string name="eta_workshop_checked">OWL %1$d · compilazione verificata</string>
+    <string name="eta_workshop_checked">OWL %1$d · verificato con il compilatore %2$d</string>
     <string name="eta_workshop_repair">Correzione dopo il controllo del compilatore…</string>
     <string name="eta_workshop_preview_note">Prova i comandi qui. I dati dell’anteprima non vengono salvati.</string>
     <string name="eta_workshop_projects">Progetti</string>

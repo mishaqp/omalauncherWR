@@ -10,7 +10,7 @@
     <string name="eta_workshop_publish">Přidat do nabídky aplikací</string>
     <string name="eta_workshop_update">Aktualizovat v nabídce aplikací</string>
     <string name="eta_workshop_added">Uloženo do nabídky aplikací</string>
-    <string name="eta_workshop_checked">OWL %1$d · kontrola kompilátorem úspěšná</string>
+    <string name="eta_workshop_checked">OWL %1$d · ověřeno kompilátorem %2$d</string>
     <string name="eta_workshop_repair">Oprava po kontrole kompilátorem…</string>
     <string name="eta_workshop_preview_note">Vyzkoušejte zde ovládání. Data z náhledu se neukládají.</string>
     <string name="eta_workshop_projects">Projekty</string>
