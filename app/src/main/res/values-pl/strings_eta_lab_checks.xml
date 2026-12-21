@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Testy OWL</string>
+    <string name="eta_studio_checks_note">Lokalne testy logiki na przykładowych danych. Gesty i wygląd sprawdź w podglądzie.</string>
+    <string name="eta_studio_steps">Kroki: %1$d</string>
+    <string name="eta_studio_fix">Napraw wykryte problemy</string>
+    <string name="eta_studio_line">Zmień element w wierszu %1$d</string>
+    <string name="eta_studio_reference">Na podstawie obrazu</string>
+    <string name="eta_studio_reference_request">Użyj obrazu jako wzoru i utwórz działające elementy sterujące.</string>
+    <string name="eta_studio_recover">Przywróć żądanie jako szkic</string>
+    <string name="eta_studio_full">Zrób miejsce w szkicu na sugestię.</string>
+</resources>

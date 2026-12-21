@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">โทเค็นโครงการ · %1$d  ·  รายงาน · %2$d/%3$d คำขอ</string>
+    <string name="eta_workshop_usage_unknown">ไม่มีรายงานการใช้โทเค็นสำหรับโครงการนี้</string>
+</resources>

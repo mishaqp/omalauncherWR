@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Label check</string>
+    <string name="eta_visual_scope">Checks visible Text and Button labels in this preview. Positions show the source line and column. Overlap may be intentional.</string>
+    <string name="eta_visual_scan">Check all sizes</string>
+    <string name="eta_visual_counts">Labels measured %1$d · Warnings %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Text is clipped</string>
+    <string name="eta_visual_ellipsis">%1$s · Text ends in an ellipsis</string>
+    <string name="eta_visual_overlap">%1$s and %2$s · Labels may overlap</string>
+</resources>

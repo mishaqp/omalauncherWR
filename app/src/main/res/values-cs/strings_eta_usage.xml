@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Tokeny projektu · %1$d  ·  Hlášení · %2$d/%3$d požadavků</string>
+    <string name="eta_workshop_usage_unknown">Pro tento projekt nebyla nahlášena spotřeba tokenů</string>
+</resources>

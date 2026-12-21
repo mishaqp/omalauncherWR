@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Edytuj zainstalowany widżet</string>
+    <string name="eta_installed_empty">Na ekranie głównym nie masz jeszcze własnych widżetów OWL.</string>
+    <string name="eta_installed_notice">Edytujesz lokalny szkic. Gdy zapytasz Eta, kod trafi do Twojego modelu. Zaktualizuj widżet w podglądzie.</string>
+    <string name="eta_installed_unsupported">Wybierz lokalny widżet do 44 KiB bez działań zewnętrznych i poufnych danych.</string>
+    <string name="eta_installed_draft">Lokalny szkic widżetu %1$s</string>
+    <string name="eta_installed_original">Oryginał</string>
+</resources>

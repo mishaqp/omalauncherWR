@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Tests OWL</string>
+    <string name="eta_studio_checks_note">Tests locaux de la logique avec des données fictives. Vérifie les gestes et le rendu dans l’aperçu.</string>
+    <string name="eta_studio_steps">Étapes : %1$d</string>
+    <string name="eta_studio_fix">Corrige les problèmes détectés</string>
+    <string name="eta_studio_line">Modifie l’élément de la ligne %1$d</string>
+    <string name="eta_studio_reference">À partir d’une image</string>
+    <string name="eta_studio_reference_request">Inspire-toi de cette image et crée des commandes fonctionnelles.</string>
+    <string name="eta_studio_recover">Récupérer la demande en brouillon</string>
+    <string name="eta_studio_full">Libère de la place dans le brouillon pour la suggestion.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">インストール済みのウィジェットを編集</string>
+    <string name="eta_installed_empty">ホーム画面にはまだ自作の OWL ウィジェットがありません。</string>
+    <string name="eta_installed_notice">端末内の下書きを編集します。Eta に質問すると、コードが選択したモデルに送信されます。プレビューからウィジェットを更新できます。</string>
+    <string name="eta_installed_unsupported">外部操作や機密情報を含まない 44 KiB 以下のローカルウィジェットを選んでください。</string>
+    <string name="eta_installed_draft">%1$s のローカル下書き</string>
+    <string name="eta_installed_original">元のバージョン</string>
+</resources>

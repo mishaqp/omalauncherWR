@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">فحوص OWL</string>
+    <string name="eta_studio_checks_note">فحص محلي للمنطق ببيانات تجريبية. اختبر الإيماءات والمظهر في المعاينة.</string>
+    <string name="eta_studio_steps">الخطوات: %1$d</string>
+    <string name="eta_studio_fix">أصلح المشاكل المكتشفة</string>
+    <string name="eta_studio_line">عدّل العنصر في السطر %1$d</string>
+    <string name="eta_studio_reference">من صورة</string>
+    <string name="eta_studio_reference_request">استخدم الصورة مرجعًا للتصميم واجعل عناصر التحكم تعمل.</string>
+    <string name="eta_studio_recover">استعادة الطلب كمسودة</string>
+    <string name="eta_studio_full">وفّر مساحة في المسودة لإضافة الاقتراح.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">编辑已安装的小组件</string>
+    <string name="eta_installed_empty">主屏幕上还没有个人 OWL 小组件。</string>
+    <string name="eta_installed_notice">编辑本地草稿。询问 Eta 时，代码会发送给你选择的模型。请在预览中更新小组件。</string>
+    <string name="eta_installed_unsupported">请选择不超过 44 KiB 且不含外部操作或机密数据的本地小组件。</string>
+    <string name="eta_installed_draft">%1$s 的本地草稿</string>
+    <string name="eta_installed_original">原始版本</string>
+</resources>

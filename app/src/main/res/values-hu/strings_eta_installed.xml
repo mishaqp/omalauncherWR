@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Telepített widget szerkesztése</string>
+    <string name="eta_installed_empty">A kezdőképernyődön még nincsenek saját OWL-widgetek.</string>
+    <string name="eta_installed_notice">Helyi piszkozatot szerkesztesz. Ha kérdezel Etától, a kódot elküldjük a modellednek. A widgetet az előnézetben frissítheted.</string>
+    <string name="eta_installed_unsupported">Válassz legfeljebb 44 KiB méretű helyi widgetet külső műveletek és titkos adatok nélkül.</string>
+    <string name="eta_installed_draft">%1$s helyi piszkozata</string>
+    <string name="eta_installed_original">Eredeti</string>
+</resources>

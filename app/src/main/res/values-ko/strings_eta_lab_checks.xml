@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL 검사</string>
+    <string name="eta_studio_checks_note">예시 데이터로 기기에서 로직을 검사합니다. 동작과 모양은 미리보기에서 확인하세요.</string>
+    <string name="eta_studio_steps">단계: %1$d</string>
+    <string name="eta_studio_fix">발견된 문제를 수정해 줘</string>
+    <string name="eta_studio_line">%1$d번째 줄의 요소를 수정해 줘</string>
+    <string name="eta_studio_reference">이미지로 만들기</string>
+    <string name="eta_studio_reference_request">이 이미지의 디자인을 참고하고 컨트롤이 작동하도록 만들어 줘.</string>
+    <string name="eta_studio_recover">요청을 초안으로 복원</string>
+    <string name="eta_studio_full">제안을 추가할 수 있도록 초안을 줄이세요.</string>
+</resources>

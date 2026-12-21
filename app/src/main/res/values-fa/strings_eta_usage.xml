@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">توکن‌های پروژه · %1$d  ·  گزارش مصرف · %2$d از %3$d درخواست</string>
+    <string name="eta_workshop_usage_unknown">مصرف توکن برای این پروژه گزارش نشده است</string>
+</resources>

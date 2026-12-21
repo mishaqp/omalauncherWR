@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">بررسی برچسب‌ها</string>
+    <string name="eta_visual_scope">برچسب‌های قابل مشاهدهٔ Text و Button را در این پیش‌نمایش بررسی می‌کند. موقعیت‌ها سطر و ستون کد منبع را نشان می‌دهند. هم‌پوشانی ممکن است عمدی باشد.</string>
+    <string name="eta_visual_scan">بررسی همهٔ اندازه‌ها</string>
+    <string name="eta_visual_counts">برچسب‌های اندازه‌گیری‌شده %1$d · هشدارها %2$d</string>
+    <string name="eta_visual_clipped">%1$s · متن بریده شده است</string>
+    <string name="eta_visual_ellipsis">%1$s · متن با سه‌نقطه تمام می‌شود</string>
+    <string name="eta_visual_overlap">%1$s و %2$s · برچسب‌ها ممکن است هم‌پوشانی داشته باشند</string>
+</resources>

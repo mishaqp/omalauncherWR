@@ -4,16 +4,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -35,7 +42,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun EtaWorkshopVersions(
-    project: EtaWorkshopProject, busy: Boolean, restoreRevision: (Int) -> Unit, modifier: Modifier = Modifier,
+    project: EtaWorkshopProject, busy: Boolean, check: (EtaWorkshopProject, String) -> EtaWorkshopChecked,
+    restoreRevision: (Int) -> Unit, modifier: Modifier = Modifier,
 ) {
     val colors = etaUi
     val versions = project.revisions
@@ -51,22 +59,37 @@ internal fun EtaWorkshopVersions(
     var selection by rememberSaveable(project.id, project.source, versions) { mutableIntStateOf(versions.lastIndex) }
     val index = selection.coerceIn(versions.indices)
     val version = versions[index]
-    val label = stringResource(R.string.eta_workshop_editor_version, index + 1)
+    val original = project.installed?.original?.trim()
+    @Composable fun versionLabel(i: Int): String {
+        val number = stringResource(R.string.eta_workshop_editor_version, i + 1)
+        if (original != versions[i].source) return number
+        return "$number · ${stringResource(R.string.eta_installed_original)}"
+    }
+    val label = versionLabel(index)
     val restore = stringResource(R.string.eta_project_history_restore)
-    var confirming by remember(index) { mutableStateOf(false) }
-    Column(modifier.fillMaxSize().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var confirming by remember(project.id, project.source, versions, index) { mutableStateOf(false) }
+    var visual by rememberSaveable(project.id) { mutableStateOf(true) }
+    VersionViewport(modifier) {
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(versions.size) { position ->
                 val i = versions.lastIndex - position
-                EtaPill(stringResource(R.string.eta_workshop_editor_version, i + 1), selected = index == i,
+                EtaPill(versionLabel(i), selected = index == i,
                     icon = if (index == i) EtaIcon.Check else null) { selection = i }
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (version.title.isNotBlank()) EtaText(version.title, strong = true, size = 16, maxLines = 1)
-            key(index) { EtaWorkshopChanges(project.source, version.source, label, Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EtaPill(stringResource(R.string.eta_compare_visual), selected = visual, modifier = Modifier.weight(1.5f)) { visual = true }
+                EtaPill(stringResource(R.string.eta_studio_code), selected = !visual, modifier = Modifier.weight(1f)) { visual = false }
+            }
+            if (visual) {
+                EtaWorkshopCompare(project, version, label, check, Modifier.weight(1f))
+            } else {
+                if (version.title.isNotBlank()) EtaText(version.title, strong = true, size = 16, maxLines = 1)
+                key(project.source, version.source) { EtaWorkshopChanges(project.source, version.source, label, Modifier.weight(1f)) }
+            }
         }
         EtaPill(restore, enabled = !busy && version.source != project.source, primary = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) { confirming = true }
@@ -82,6 +105,15 @@ internal fun EtaWorkshopVersions(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VersionViewport(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val minimum = 380.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(maxOf(maxHeight, minimum))
+            .padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 

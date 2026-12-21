@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">설치된 위젯 편집</string>
+    <string name="eta_installed_empty">홈 화면에 아직 개인 OWL 위젯이 없습니다.</string>
+    <string name="eta_installed_notice">기기에서 초안을 편집합니다. Eta에 질문하면 선택한 모델에 코드가 전송됩니다. 미리보기에서 위젯을 업데이트하세요.</string>
+    <string name="eta_installed_unsupported">외부 작업이나 비밀 정보가 없는 44 KiB 이하의 로컬 위젯을 선택하세요.</string>
+    <string name="eta_installed_draft">%1$s의 로컬 초안</string>
+    <string name="eta_installed_original">원본</string>
+</resources>

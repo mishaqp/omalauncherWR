@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Yüklü bir widget’ı düzenle</string>
+    <string name="eta_installed_empty">Ana ekranında henüz kendi OWL widget’ların yok.</string>
+    <string name="eta_installed_notice">Yerel bir taslağı düzenliyorsun. Eta’ya soru sorduğunda kod modeline gönderilir. Widget’ı önizlemeden güncelle.</string>
+    <string name="eta_installed_unsupported">Harici işlem veya gizli veri içermeyen, en fazla 44 KiB boyutunda yerel bir widget seç.</string>
+    <string name="eta_installed_draft">%1$s için yerel taslak</string>
+    <string name="eta_installed_original">Özgün sürüm</string>
+</resources>

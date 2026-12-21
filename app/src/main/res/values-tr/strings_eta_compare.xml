@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Önce ve sonra</string>
+    <string name="eta_compare_hint">İki önizleme de test verilerini kullanır. Büyütmek için birine dokunun.</string>
+</resources>

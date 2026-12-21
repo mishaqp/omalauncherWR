@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Изменить установленный виджет</string>
+    <string name="eta_installed_empty">На главном экране пока нет ваших виджетов OWL.</string>
+    <string name="eta_installed_notice">Вы редактируете локальный черновик. При обращении к Eta код отправляется выбранной модели. Обновить виджет можно в предпросмотре.</string>
+    <string name="eta_installed_unsupported">Выберите локальный виджет до 44 КиБ без внешних действий и секретных данных.</string>
+    <string name="eta_installed_draft">Локальный черновик для %1$s</string>
+    <string name="eta_installed_original">Оригинал</string>
+</resources>

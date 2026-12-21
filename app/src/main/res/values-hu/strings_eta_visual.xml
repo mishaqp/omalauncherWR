@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Feliratok ellenőrzése</string>
+    <string name="eta_visual_scope">Ellenőrzi az előnézetben látható Text és Button feliratokat. A helyek a forráskód sorát és oszlopát jelzik. Az átfedés szándékos is lehet.</string>
+    <string name="eta_visual_scan">Összes méret ellenőrzése</string>
+    <string name="eta_visual_counts">Mért feliratok %1$d · Figyelmeztetések %2$d</string>
+    <string name="eta_visual_clipped">%1$s · A szöveg le van vágva</string>
+    <string name="eta_visual_ellipsis">%1$s · A szöveg három ponttal végződik</string>
+    <string name="eta_visual_overlap">%1$s és %2$s · A feliratok átfedhetik egymást</string>
+</resources>

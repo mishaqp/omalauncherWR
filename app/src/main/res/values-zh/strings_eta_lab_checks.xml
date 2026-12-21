@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL 检查</string>
+    <string name="eta_studio_checks_note">使用示例数据在本机测试逻辑。请在预览中检查手势和外观。</string>
+    <string name="eta_studio_steps">步骤数：%1$d</string>
+    <string name="eta_studio_fix">修复发现的问题</string>
+    <string name="eta_studio_line">修改第 %1$d 行的元素</string>
+    <string name="eta_studio_reference">根据图片创建</string>
+    <string name="eta_studio_reference_request">参考此图片的设计，确保控件可用。</string>
+    <string name="eta_studio_recover">将请求恢复为草稿</string>
+    <string name="eta_studio_full">请为草稿中的建议腾出空间。</string>
+</resources>

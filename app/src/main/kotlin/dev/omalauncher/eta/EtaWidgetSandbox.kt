@@ -164,9 +164,12 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
     }
 }
 
-internal fun etaDraftInstance(program: Program, error: (String) -> Unit, close: () -> Unit) =
-    WidgetInstance(program, DraftServices, onError = error, onScreen = { if (!it) close() },
-        linux = { false }, foreground = { true })
+internal fun etaDraftInstance(
+    program: Program, error: (String) -> Unit, close: () -> Unit, preview: WidgetInstance.Preview? = null,
+) = WidgetInstance(program, DraftServices, onError = error, onScreen = { open ->
+    if (program.kind == OwlKind.Widget && preview != null) preview.screenOpen = open && program.screen != null
+    else if (!open) close()
+}, linux = { false }, foreground = { true }, preview = preview)
 
 private object DraftServices : Services {
     override suspend fun cmd(command: String, timeoutSeconds: Int): ShellResult = error("Commands unavailable in previews")

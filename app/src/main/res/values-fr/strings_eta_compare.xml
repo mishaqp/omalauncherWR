@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Avant et après</string>
+    <string name="eta_compare_hint">Les deux aperçus utilisent des données de test. Touchez-en un pour l’agrandir.</string>
+</resources>

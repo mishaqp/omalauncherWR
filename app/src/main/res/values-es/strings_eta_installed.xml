@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Editar un widget instalado</string>
+    <string name="eta_installed_empty">Aún no tienes widgets OWL propios en la pantalla de inicio.</string>
+    <string name="eta_installed_notice">Edita un borrador local. Si preguntas a Eta, el código se envía a tu modelo. Actualiza el widget desde la vista previa.</string>
+    <string name="eta_installed_unsupported">Elige un widget local de hasta 44 KiB sin acciones externas ni datos secretos.</string>
+    <string name="eta_installed_draft">Borrador local de %1$s</string>
+    <string name="eta_installed_original">Original</string>
+</resources>

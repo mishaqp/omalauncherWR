@@ -27,6 +27,7 @@ internal const val ETA_WORKSHOP_MEDIA = "workshop-media-v1"
 internal const val ETA_WORKSHOP_SOURCE_LIMIT = 44 * 1024
 internal const val ETA_WORKSHOP_MESSAGE_LIMIT = 256
 private const val PROJECT_LIMIT = 8 * 1024 * 1024
+private val workshopSha = Regex("[0-9a-f]{64}")
 private val workshopBlock = Regex("(?ms)^```(?:owl)?[ \\t]*\\r?\\n(.*?)^```[ \\t]*$")
 
 internal data class EtaWorkshopChecked(val source: String, val program: Program, val installSource: String = source) {
@@ -153,8 +154,14 @@ internal data class EtaWorkshopProject(
     val assets: List<EtaWorkshopImageRef> = emptyList(),
     val revisions: List<EtaWorkshopRevision> = emptyList(),
     val contextStart: Int = 0,
+    val usage: EtaWorkshopUsage = EtaWorkshopUsage(),
+    val installed: EtaWorkshopOrigin? = null,
 ) {
-    val fileName get() = if (kind == EtaWorkshopKind.Widget) "oml-widget-$id.owl" else "oml-app-$id.owl"
+    init {
+        require(installed == null || kind == EtaWorkshopKind.Widget && publishedSha != null && workshopSha.matches(publishedSha))
+    }
+
+    val fileName get() = installed?.fileName ?: if (kind == EtaWorkshopKind.Widget) "oml-widget-$id.owl" else "oml-app-$id.owl"
     fun forModel(next: EtaWorkshopModel): EtaWorkshopProject {
         val same = when {
             model is EtaWorkshopModel.Api && next is EtaWorkshopModel.Api ->
@@ -165,13 +172,17 @@ internal data class EtaWorkshopProject(
         return copy(model = next, contextStart = if (same) contextStart else messages.size)
     }
 
-    fun revised(checked: EtaWorkshopChecked) = copy(source = checked.source, title = checked.program.name,
-        revisions = if (source.isBlank() || source == checked.source) revisions
-        else (revisions + EtaWorkshopRevision(source, title)).takeLast(ETA_WORKSHOP_REVISIONS))
+    fun revised(checked: EtaWorkshopChecked): EtaWorkshopProject {
+        val history = if (source.isBlank() || source == checked.source) revisions else revisions + EtaWorkshopRevision(source, title)
+        return copy(source = checked.source, title = checked.program.name,
+            revisions = installed?.retainOriginal(history, checked.source) ?: history.takeLast(ETA_WORKSHOP_REVISIONS))
+    }
 
     fun encode(): JSONObject = JSONObject().put("kind", kind.name).put("source", source).put("title", title)
         .putOpt("published", publishedSha).putOpt("model", model?.encode()).put("pending", pending)
         .putOpt("contextStart", contextStart.takeIf { it > 0 })
+        .putOpt("usage", usage.encode())
+        .putOpt("installed", installed?.encode())
         .put("assets", JSONArray(assets.map(EtaWorkshopImageRef::encode)))
         .put("revisions", JSONArray(revisions.map { JSONObject().put("source", it.source).put("title", it.title) }))
         .put("timeline", JSONArray(messages.map { JSONObject().put("kind", it.kind.name).put("text", it.text)
@@ -196,10 +207,14 @@ internal data class EtaWorkshopProject(
                 EtaWorkshopRevision(source, item.optString("title"))
             }
             return EtaWorkshopProject(id, EtaWorkshopKind.valueOf(data.getString("kind")), data.getString("source"),
-                data.optString("title"), data.optString("published").takeIf { it.matches(Regex("[0-9a-f]{64}")) },
+                data.optString("title"), data.optString("published").takeIf(workshopSha::matches),
                 decodeEtaWorkshopModel(data.optJSONObject("model")), messages, data.optBoolean("pending"),
                 etaWorkshopImageRefs(data.optJSONArray("assets"), ETA_WORKSHOP_ASSET_LIMIT), revisions,
-                data.optInt("contextStart").takeIf { it in 0..messages.size } ?: messages.size)
+                data.optInt("contextStart").takeIf { it in 0..messages.size } ?: messages.size,
+                EtaWorkshopUsage.decode(data.optJSONObject("usage")),
+                if (data.has("installed")) data.getJSONObject("installed").let {
+                    EtaWorkshopOrigin(it.getString("file"), it.getString("original"))
+                } else null)
         }
     }
 }
@@ -219,6 +234,13 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
     }
 
     fun open(id: String): EtaWorkshopProject? = synchronized(lock) { if (validWorkshopId(id)) read(id) else null }
+
+    fun importInstalled(widget: EtaWorkshopInstalled): EtaWorkshopProject = synchronized(lock) {
+        val origin = EtaWorkshopOrigin(widget.fileName, widget.read(menu))
+        val draft = fresh(EtaWorkshopKind.Widget)
+        val checked = check(draft, origin.original)
+        save(draft.revised(checked).copy(installed = origin, publishedSha = widget.sha))
+    }
 
     fun writeImage(id: String, image: EtaWorkshopImage) = synchronized(lock) {
         val key = mediaKey(id, image.ref)
@@ -243,15 +265,19 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
         return "$id-${ref.id}.image"
     }
 
-    fun check(project: EtaWorkshopProject, source: String = project.source): EtaWorkshopChecked =
-        etaCheckWorkshopSource(source, project.assets, project.kind) { readImage(project.id, it) }
+    fun check(project: EtaWorkshopProject, source: String = project.source): EtaWorkshopChecked {
+        val checked = etaCheckWorkshopSource(source, project.assets, project.kind) { readImage(project.id, it) }
+        val original = project.installed?.original
+        return if (original != null && checked.source == original.trim()) checked.copy(installSource = original) else checked
+    }
 
     fun restorePrevious(project: EtaWorkshopProject) = restoreRevision(project, project.revisions.lastIndex)
 
     fun restoreRevision(project: EtaWorkshopProject, index: Int): EtaWorkshopProject = synchronized(lock) {
         val stored = requireNotNull(open(project.id))
         require(stored.source == project.source && stored.revisions == project.revisions && stored.kind == project.kind &&
-            stored.publishedSha == project.publishedSha && stored.assets == project.assets) { "The project changed. Reopen its history." }
+            stored.publishedSha == project.publishedSha && stored.installed == project.installed &&
+            stored.assets == project.assets) { "The project changed. Reopen its history." }
         val selected = requireNotNull(stored.revisions.getOrNull(index)) { "That draft is no longer available." }
         val checked = check(stored, selected.source)
         val remaining = stored.revisions.toMutableList().apply { removeAt(index) }
@@ -263,7 +289,7 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
         require(validWorkshopId(project.id))
         require(project.source.toByteArray().size <= ETA_WORKSHOP_SOURCE_LIMIT)
         require(project.messages.size <= ETA_WORKSHOP_MESSAGE_LIMIT && project.revisions.size <= ETA_WORKSHOP_REVISIONS)
-        val bytes = Versioned.write(1, project.encode()).toByteArray()
+        val bytes = Versioned.write(2, project.encode()).toByteArray()
         require(bytes.size <= PROJECT_LIMIT) { "The project exceeds the workshop storage limit." }
         writeAtomically(File(privateDir, "${project.id}.json"), bytes)
         project
@@ -317,7 +343,13 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
     private fun read(id: String): EtaWorkshopProject? = runCatching {
         val file = File(privateDir, "$id.json")
         if (!Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS) || file.length() > PROJECT_LIMIT) return null
-        val json = Versioned.read(file.readText(), 1) { _, legacy -> legacy } as? JSONObject ?: return null
+        val json = Versioned.read(file.readText(), 2) { from, legacy ->
+            if (from == 1 && legacy is JSONObject) {
+                legacy.remove("usage")
+                legacy.remove("installed")
+            }
+            legacy
+        } as? JSONObject ?: return null
         EtaWorkshopProject.decode(id, json)
     }.getOrNull()
 

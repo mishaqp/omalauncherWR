@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Proje belirteçleri · %1$d  ·  Bildirilen istekler · %2$d/%3$d</string>
+    <string name="eta_workshop_usage_unknown">Bu proje için belirteç kullanımı bildirilmedi</string>
+</resources>

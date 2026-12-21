@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Kontrola popisků</string>
+    <string name="eta_visual_scope">Kontroluje viditelné popisky Text a Button v náhledu. Pozice udávají řádek a sloupec ve zdrojovém kódu. Překrytí může být záměrné.</string>
+    <string name="eta_visual_scan">Zkontrolovat všechny velikosti</string>
+    <string name="eta_visual_counts">Změřené popisky %1$d · Upozornění %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Text je oříznutý</string>
+    <string name="eta_visual_ellipsis">%1$s · Text končí výpustkou</string>
+    <string name="eta_visual_overlap">%1$s a %2$s · Popisky se mohou překrývat</string>
+</resources>

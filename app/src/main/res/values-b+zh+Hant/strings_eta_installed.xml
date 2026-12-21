@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">編輯已安裝的小工具</string>
+    <string name="eta_installed_empty">主畫面上還沒有個人的 OWL 小工具。</string>
+    <string name="eta_installed_notice">編輯本機草稿。詢問 Eta 時，程式碼會傳送至你選用的模型。在預覽中更新小工具。</string>
+    <string name="eta_installed_unsupported">請選擇不超過 44 KiB 且不含外部動作或密鑰的本機小工具。</string>
+    <string name="eta_installed_draft">%1$s 的本機草稿</string>
+    <string name="eta_installed_original">原始版本</string>
+</resources>

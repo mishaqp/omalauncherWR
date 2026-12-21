@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Modifier un widget installé</string>
+    <string name="eta_installed_empty">Aucun widget OWL personnel sur votre écran d’accueil pour le moment.</string>
+    <string name="eta_installed_notice">Vous modifiez un brouillon local. Si vous interrogez Eta, le code est envoyé à votre modèle. Mettez à jour le widget depuis l’aperçu.</string>
+    <string name="eta_installed_unsupported">Choisissez un widget local de 44 Kio maximum, sans action externe ni donnée secrète.</string>
+    <string name="eta_installed_draft">Brouillon local de %1$s</string>
+    <string name="eta_installed_original">Original</string>
+</resources>

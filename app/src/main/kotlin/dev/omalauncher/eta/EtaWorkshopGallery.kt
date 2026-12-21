@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.Runtime
 
 private val galleryKinds = listOf(EtaWorkshopKind.Widget, EtaWorkshopKind.Program, EtaWorkshopKind.Game)
 
@@ -73,12 +74,16 @@ internal fun etaWorkshopGalleryRows(states: List<EtaWorkshopState>, kind: EtaWor
 }
 
 @Composable
-internal fun EtaWorkshopGallery(states: List<EtaWorkshopState>, onOpen: (String) -> Unit, onNew: (EtaWorkshopKind) -> Unit) {
+internal fun EtaWorkshopGallery(
+    states: List<EtaWorkshopState>, runtime: Runtime, session: EtaWorkshopSession,
+    onOpen: (String) -> Unit, onNew: (EtaWorkshopKind) -> Unit,
+) {
     val colors = etaUi
     val focus = LocalFocusManager.current
     val grid = rememberLazyGridState()
     var query by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf<EtaWorkshopKind?>(null) }
+    var installed by rememberSaveable { mutableStateOf(false) }
     val rows = remember(states, kind, query) { etaWorkshopGalleryRows(states, kind, query) }
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     fun open(id: String) {
@@ -91,9 +96,16 @@ internal fun EtaWorkshopGallery(states: List<EtaWorkshopState>, onOpen: (String)
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            NewProjects(states.isEmpty()) { option ->
-                focus.clearFocus(force = true)
-                onNew(option)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                NewProjects(states.isEmpty()) { option ->
+                    focus.clearFocus(force = true)
+                    onNew(option)
+                }
+                EtaActionRow(stringResource(R.string.eta_installed_edit), EtaIcon.File,
+                    modifier = Modifier.clip(EtaShapes.control).background(colors.surface)) {
+                    focus.clearFocus(force = true)
+                    installed = true
+                }
             }
         }
         if (states.isEmpty()) return@LazyVerticalGrid
@@ -143,6 +155,10 @@ internal fun EtaWorkshopGallery(states: List<EtaWorkshopState>, onOpen: (String)
                 }
             }
         }
+    }
+    if (installed) EtaWorkshopInstalledPicker(runtime, session, onClose = { installed = false }) {
+        installed = false
+        open(it)
     }
 }
 
@@ -197,6 +213,7 @@ private fun GalleryCard(state: EtaWorkshopState, resume: Boolean, onOpen: () -> 
         }
         val type = stringResource(project.kind.label())
         EtaText(if (note == null) type else "$type · ${stringResource(note)}", color = colors.secondary, size = 13, maxLines = 2)
+        EtaWorkshopInstalledBanner(project)
     }
     if (resume) {
         Row(card, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

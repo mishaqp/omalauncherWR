@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 
 internal data class EtaLocalSteerRequest(
     val receiptId: String,
@@ -253,6 +254,7 @@ internal class EtaLocalCodexRuntime(
         accessMode: EtaAccessMode = if (fullAccess) EtaAccessMode.Arch else EtaAccessMode.Default,
         clientUserMessageId: String? = null,
         reconnect: EtaCodexReconnect? = null,
+        onWorkshopUsage: ((JSONObject) -> Unit)? = null,
     ): String {
         val folder = cwd ?: EtaWorkspace.HOME
         if (resume != null && !agent.validThreadId(resume)) throw EtaLocalCodexFailure("resume_failed")
@@ -286,6 +288,10 @@ internal class EtaLocalCodexRuntime(
             closeWarm()
             return withAgent(conversationId, folder, agent, visualOnly = visualOnly || workshopOnly && agent == EtaConsoleAgent.Qwen,
                 workshopOnly = workshopOnly, accessMode = mode, onStarted = { launched(it, false, false) }) { pipes, protocol ->
+                if (workshopOnly) when (protocol) {
+                    is EtaLocalCodexProtocol -> protocol.onWorkshopUsage = onWorkshopUsage
+                    is EtaQwenProtocol -> protocol.onWorkshopUsage = onWorkshopUsage
+                }
                 if (agent == EtaConsoleAgent.Codex && !noTools) onOpening(coldRoute)
                 safeProtocol {
                     protocol.open(if (noTools) null else resume, folder, instructions,

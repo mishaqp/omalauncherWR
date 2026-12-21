@@ -49,6 +49,7 @@ internal class EtaAgent(
     private val codex: EtaProvider = EtaCodexProvider(),
     private val openRouterReasoning: EtaReasoningEffort? = null,
     private val describeLocalImage: ((EtaAttachment.Image) -> String)? = null,
+    private val onUsage: ((Long?, EtaTokenBreakdown?) -> Unit)? = null,
     private val connection: (() -> HttpURLConnection)? = null,
 ) {
     suspend fun run(
@@ -146,7 +147,7 @@ internal class EtaAgent(
             retry.complete(control = control, request = { stream ->
                 control?.awaitActive()
                 val timeout = if (control?.continuity?.enabled() == true) 300_000 else 0
-                EtaProviderBudget(readTimeoutMs = timeout).run {
+                measureRequest(timeout) {
                     provider.completeWithSummary(config, conversation, definitions, stream) { delta ->
                         control?.awaitActive()
                         if (delta.isNotEmpty()) etaProviderProgress()
@@ -175,6 +176,15 @@ internal class EtaAgent(
                 onEvent(EtaEvent.Progress(round, EtaPhase.Requesting, retry = EtaDiagnosticsIssue.fromProviderFailure(error), retryDelayMs = pause))
             })
         }, onTranscript, onEvent, pageRequest, resumeHistory, control, prompt.takeIf { attachments.isEmpty() && quote == null }).run()
+    }
+
+    private suspend fun measureRequest(timeout: Int, request: suspend () -> JSONObject): JSONObject {
+        var response: JSONObject? = null
+        try {
+            return EtaProviderBudget(readTimeoutMs = timeout).run(request).also { response = it }
+        } finally {
+            onUsage?.invoke(response?.optLong(ETA_TOKENS, -1)?.takeIf { it >= 0 }, response?.tokenBreakdown())
+        }
     }
 
     private suspend fun chatCompletions(
@@ -220,7 +230,7 @@ internal class EtaAgent(
             http.outputStream.use { it.write(body) }
             val status = http.etaResponseCode()
             if (status !in 200..299) throw etaHttpFailure(status, http)
-            readEtaChatResponse(http.inputStream, http.contentType, expectUsage = config.provider == EtaProviderId.OPENAI) { delta ->
+            readEtaChatResponse(http.inputStream, http.contentType, expectUsage = config.provider == EtaProviderId.OPENAI || onUsage != null) { delta ->
                 withContext(caller) { onText(delta) }
             }
         }

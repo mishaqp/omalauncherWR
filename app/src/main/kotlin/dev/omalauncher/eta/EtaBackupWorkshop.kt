@@ -59,7 +59,7 @@ internal class EtaBackupWorkshop(
         for (file in folder.regularFiles().filter { projectName.matches(it.name) }) {
             val saved = requireNotNull(current.open(file.nameWithoutExtension)) { "Cannot read an OWL project." }
             val draft = if (saved.pending) saved.withMessage(EtaWorkshopMessageKind.Interrupted) else saved
-            val project = draft.copy(model = null, publishedSha = null, pending = false)
+            val project = draft.copy(model = null, publishedSha = null, installed = null, pending = false, usage = EtaWorkshopUsage())
             val bytes = project.encode().toString().toByteArray()
             budget.include(bytes.size)
             emit("$ETA_WORKSHOP_DIR/${file.name}", file.lastModified(), bytes)
@@ -91,7 +91,8 @@ internal class EtaBackupWorkshop(
                     require(projectName.matches(name))
                     budget.include(bytes.size)
                     val data = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
-                    require(!data.has("model") && !data.has("published") && !data.getBoolean("pending"))
+                    require(!data.has("model") && !data.has("published") && !data.has("installed") &&
+                        !data.has("usage") && !data.getBoolean("pending"))
                     val project = EtaWorkshopProject.decode(name.removeSuffix(".json"), data)
                     require(data.toString() == project.encode().toString())
                     val local = Files.exists(File(folder, name).toPath(), NOFOLLOW_LINKS)

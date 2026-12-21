@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">标签检查</string>
+    <string name="eta_visual_scope">检查预览中可见的 Text 和 Button 标签。位置对应源代码的行号和列号。重叠可能是有意设计的。</string>
+    <string name="eta_visual_scan">检查所有尺寸</string>
+    <string name="eta_visual_counts">已测量 %1$d 个标签 · %2$d 条警告</string>
+    <string name="eta_visual_clipped">%1$s · 文字被裁剪</string>
+    <string name="eta_visual_ellipsis">%1$s · 文字以省略号结尾</string>
+    <string name="eta_visual_overlap">%1$s 和 %2$s · 标签可能重叠</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">فحص النصوص</string>
+    <string name="eta_visual_scope">يفحص نصوص Text وButton الظاهرة في هذه المعاينة. تشير المواضع إلى السطر والعمود في المصدر. قد يكون التداخل مقصودًا.</string>
+    <string name="eta_visual_scan">فحص جميع الأحجام</string>
+    <string name="eta_visual_counts">النصوص المقاسة %1$d · التحذيرات %2$d</string>
+    <string name="eta_visual_clipped">%1$s · النص مقصوص</string>
+    <string name="eta_visual_ellipsis">%1$s · النص ينتهي بعلامة الحذف</string>
+    <string name="eta_visual_overlap">%1$s و%2$s · قد تتداخل النصوص</string>
+</resources>

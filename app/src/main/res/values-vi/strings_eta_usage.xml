@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Token dự án · %1$d  ·  Báo cáo · %2$d/%3$d yêu cầu</string>
+    <string name="eta_workshop_usage_unknown">Chưa có báo cáo về lượng token đã dùng cho dự án này</string>
+</resources>

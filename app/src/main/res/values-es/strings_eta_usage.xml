@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Tokens del proyecto · %1$d  ·  Datos de %2$d/%3$d solicitudes</string>
+    <string name="eta_workshop_usage_unknown">No se informó del uso de tokens de este proyecto</string>
+</resources>

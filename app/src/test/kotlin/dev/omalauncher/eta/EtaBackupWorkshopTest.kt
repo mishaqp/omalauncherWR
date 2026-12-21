@@ -92,7 +92,7 @@ class EtaBackupWorkshopTest {
 
     @Test fun encryptedProjectsRoundTripThroughTheLauncherSwapWithoutPublicationOrReplay() {
         val source = Device()
-        val project = source.create()
+        val project = source.files.save(source.create().copy(usage = EtaWorkshopUsage(3, 2, 300)))
         val second = source.files.save(source.files.fresh(EtaWorkshopKind.Game).withMessage(EtaWorkshopMessageKind.Question, "Which game?"))
         assertTrue(source.backup.size() > 0)
         assertEquals(0L, BackupFile.size(source.root, BackupPart.EtaWorkshop))
@@ -103,7 +103,8 @@ class EtaBackupWorkshopTest {
         assertTrue(target.vault.names().isEmpty())
         assertEquals(SwapOutcome.Imported, target.swap.apply())
         val restored = target.files.open(project.id)!!
-        assertEquals(project.copy(model = null, publishedSha = null, pending = false).withMessage(EtaWorkshopMessageKind.Interrupted), restored)
+        assertEquals(project.copy(model = null, publishedSha = null, pending = false, usage = EtaWorkshopUsage())
+            .withMessage(EtaWorkshopMessageKind.Interrupted), restored)
         assertEquals(second, target.files.open(second.id))
         assertEquals(2, target.vault.names().size)
         assertArrayEquals(shot.bytes, target.files.readImage(project.id, shot.ref))
@@ -148,6 +149,7 @@ class EtaBackupWorkshopTest {
             draft.copy(revisions = listOf(EtaWorkshopRevision(unsafe, "Unsafe"))),
             draft.copy(assets = listOf(picture.ref.copy(id = "../image"))),
             draft.copy(pending = true),
+            draft.copy(usage = EtaWorkshopUsage(1, 1, 5)),
             draft.copy(model = EtaWorkshopModel.Api("forged", "Api")),
             draft.copy(publishedSha = "a".repeat(64)),
         )) assertThrows(IllegalArgumentException::class.java) { restoring().add(file, 0, invalid.data()) }
@@ -189,6 +191,24 @@ class EtaBackupWorkshopTest {
         assertEquals(original, restored)
         assertArrayEquals(picture.bytes, target.files.check(restored).program.asset(picture.ref.symbol))
         assertFalse(target.menu.exists())
+    }
+
+    @Test fun workshopBackupsStripAndRejectInstalledWidgetBindings() {
+        val source = Device()
+        val origin = EtaWorkshopOrigin("personal.owl", widget)
+        val saved = source.files.save(source.files.fresh(EtaWorkshopKind.Widget).copy(source = widget,
+            installed = origin, publishedSha = dev.omalauncher.widgets.lang.sha256Hex(widget.toByteArray())))
+        val target = Device()
+        target.stage(archive(source))
+        assertEquals(SwapOutcome.Imported, target.swap.apply())
+        val restored = target.files.open(saved.id)!!
+        assertNull(restored.installed)
+        assertNull(restored.publishedSha)
+        assertNotEquals(origin.fileName, restored.fileName)
+        val forged = restored.encode().put("installed", origin.encode()).toString().toByteArray()
+        assertThrows(IllegalArgumentException::class.java) {
+            target.backup.Restore(tmp.newFolder(), target.vault).add("${restored.id}.json", 0L, forged)
+        }
     }
 
     @Test fun projectMessagesStayOutOfUnencryptedAndAutomaticBackups() {

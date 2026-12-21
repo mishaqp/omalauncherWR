@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Controllo etichette</string>
+    <string name="eta_visual_scope">Controlla le etichette Text e Button visibili in questa anteprima. Le posizioni indicano riga e colonna nel sorgente. La sovrapposizione può essere voluta.</string>
+    <string name="eta_visual_scan">Controlla tutte le dimensioni</string>
+    <string name="eta_visual_counts">Etichette misurate %1$d · Avvisi %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Testo tagliato</string>
+    <string name="eta_visual_ellipsis">%1$s · Il testo termina con puntini di sospensione</string>
+    <string name="eta_visual_overlap">%1$s e %2$s · Le etichette potrebbero sovrapporsi</string>
+</resources>

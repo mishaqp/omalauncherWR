@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL-Prüfungen</string>
+    <string name="eta_studio_checks_note">Lokaler Logiktest mit Beispieldaten. Prüfe Gesten und Aussehen in der Vorschau.</string>
+    <string name="eta_studio_steps">Schritte: %1$d</string>
+    <string name="eta_studio_fix">Behebe die gefundenen Probleme</string>
+    <string name="eta_studio_line">Ändere das Element in Zeile %1$d</string>
+    <string name="eta_studio_reference">Nach Bildvorlage</string>
+    <string name="eta_studio_reference_request">Nutze das Bild als Vorlage und mach die Bedienelemente funktionsfähig.</string>
+    <string name="eta_studio_recover">Anfrage als Entwurf wiederherstellen</string>
+    <string name="eta_studio_full">Schaffe im Entwurf Platz für den Vorschlag.</string>
+</resources>

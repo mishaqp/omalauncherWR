@@ -108,7 +108,10 @@ internal suspend fun etaWorkshopEditAttachment(frame: ImageBitmap, strokes: List
     }
 
 @Composable
-internal fun EtaWorkshopPreviewEditDialog(frame: ImageBitmap, onClose: () -> Unit, onAttach: (EtaAttachment.Image) -> Int?) {
+internal fun EtaWorkshopPreviewEditDialog(
+    frame: ImageBitmap, visual: EtaWorkshopVisualReport?, onClose: () -> Unit, onAttach: (EtaAttachment.Image) -> Int?,
+    onSelect: (String) -> Unit,
+) {
     val colors = etaUi
     val scope = rememberCoroutineScope()
     val attach by rememberUpdatedState(onAttach)
@@ -129,6 +132,13 @@ internal fun EtaWorkshopPreviewEditDialog(frame: ImageBitmap, onClose: () -> Uni
                 EtaImageDrawing(frame, title, strokes) {
                     if (!working && strokes.size < ETA_IMAGE_MAX_STROKES) strokes = strokes + it
                     error = null
+                }
+            }
+            val line = remember(strokes, visual) { etaWorkshopSelection(strokes, visual) }
+            if (line != null) {
+                val request = stringResource(R.string.eta_studio_line, line)
+                EtaPill(request, enabled = !working, icon = EtaIcon.Chat, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    onSelect(request)
                 }
             }
             error?.let {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">До и после</string>
+    <string name="eta_compare_hint">В обоих вариантах используются тестовые данные. Нажмите на любой из них, чтобы увеличить.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Chỉnh sửa tiện ích đã cài đặt</string>
+    <string name="eta_installed_empty">Bạn chưa có tiện ích OWL cá nhân nào trên màn hình chính.</string>
+    <string name="eta_installed_notice">Bạn đang sửa bản nháp trên thiết bị. Khi bạn hỏi Eta, mã sẽ được gửi đến mô hình bạn chọn. Hãy cập nhật tiện ích từ bản xem trước.</string>
+    <string name="eta_installed_unsupported">Chọn tiện ích cục bộ tối đa 44 KiB, không có thao tác bên ngoài hoặc dữ liệu bí mật.</string>
+    <string name="eta_installed_draft">Bản nháp trên thiết bị của %1$s</string>
+    <string name="eta_installed_original">Bản gốc</string>
+</resources>

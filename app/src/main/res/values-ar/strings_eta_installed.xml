@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">تعديل أداة مثبّتة</string>
+    <string name="eta_installed_empty">لا توجد أدوات OWL شخصية على شاشتك الرئيسية بعد.</string>
+    <string name="eta_installed_notice">عدّل مسودة محلية. عند سؤال Eta، يُرسل الكود إلى نموذجك. حدّث الأداة من المعاينة.</string>
+    <string name="eta_installed_unsupported">اختر أداة محلية بحجم لا يتجاوز 44 كيبيبايت ومن دون إجراءات خارجية أو أسرار.</string>
+    <string name="eta_installed_draft">مسودة محلية لـ %1$s</string>
+    <string name="eta_installed_original">الأصل</string>
+</resources>

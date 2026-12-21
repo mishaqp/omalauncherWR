@@ -119,6 +119,7 @@ internal fun EtaWorkshopEditor(
     val warning = remember(saved, checked) { etaWorkshopEditorWarning(saved?.checked, checked) }
     val save = stringResource(R.string.eta_workshop_editor_save)
     val placeholder = stringResource(R.string.eta_workshop_editor_empty)
+    var live by rememberSaveable { mutableStateOf(false) }
     val canSave = !busy && !limit && checked != null && checked.source != project.source && (project.source.isBlank() || saved != null)
     val status = when {
         limit || source.isBlank() -> stringResource(R.string.eta_workshop_editor_limit, ETA_WORKSHOP_SOURCE_LIMIT / 1024)
@@ -132,7 +133,15 @@ internal fun EtaWorkshopEditor(
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
         val compact = maxHeight < 210.dp
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!compact) EtaWorkshopEditorBar(field, starts, dirty, busy)
+            if (!compact) EtaWorkshopEditorBar(field, starts, dirty, busy, live) { live = !live }
+            if (live && !compact) {
+                val area = Modifier.fillMaxWidth().weight(.75f).clip(EtaShapes.control).background(colors.surface)
+                if (checked != null) EtaWorkshopDraftPreview(project.fileName, checked, area)
+                else Box(area, contentAlignment = Alignment.Center) {
+                    EtaText(stringResource(if (review == null && source.isNotBlank()) R.string.settings_checking else R.string.eta_review_invalid),
+                        color = colors.secondary, size = 13)
+                }
+            }
             LeftToRight {
                 Row(Modifier.fillMaxWidth().weight(1f).clip(EtaShapes.control).background(colors.surface)
                     .border(.75.dp, colors.outline, EtaShapes.control).padding(vertical = 10.dp).padding(end = 9.dp)) {
@@ -192,7 +201,9 @@ internal fun EtaWorkshopEditor(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EtaWorkshopEditorBar(field: TextFieldState, starts: IntArray, dirty: Boolean, busy: Boolean) {
+private fun EtaWorkshopEditorBar(
+    field: TextFieldState, starts: IntArray, dirty: Boolean, busy: Boolean, live: Boolean, toggle: () -> Unit,
+) {
     val colors = etaUi
     val cursor = field.selection.end
     val line = starts.lineAt(cursor)
@@ -201,6 +212,7 @@ private fun EtaWorkshopEditorBar(field: TextFieldState, starts: IntArray, dirty:
         EtaMark(EtaIcon.File, colors.secondary, Modifier.size(16.dp))
         val label = if (dirty) stringResource(R.string.editor_title_unsaved, position) else position
         EtaText(label, Modifier.weight(1f).padding(start = 7.dp), size = 13, color = colors.secondary, maxLines = 1)
+        EtaIconButton(EtaIcon.Frame, stringResource(R.string.eta_review_preview_note), primary = live, onClick = toggle)
         EditorHistoryKey("↶", stringResource(R.string.editor_key_undo), !busy && field.undoState.canUndo) { field.undoState.undo() }
         EditorHistoryKey("↷", stringResource(R.string.editor_key_redo), !busy && field.undoState.canRedo) { field.undoState.redo() }
     }

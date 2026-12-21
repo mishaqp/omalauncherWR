@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Trước và sau</string>
+    <string name="eta_compare_hint">Cả hai bản xem trước đều dùng dữ liệu thử nghiệm. Nhấn vào một bản để phóng to.</string>
+</resources>

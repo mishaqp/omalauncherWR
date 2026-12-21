@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Etiket denetimi</string>
+    <string name="eta_visual_scope">Bu önizlemede görünen Text ve Button etiketlerini denetler. Konumlar kaynak koddaki satırı ve sütunu gösterir. Çakışma kasıtlı olabilir.</string>
+    <string name="eta_visual_scan">Tüm boyutları denetle</string>
+    <string name="eta_visual_counts">Ölçülen etiketler %1$d · Uyarılar %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Metin kesilmiş</string>
+    <string name="eta_visual_ellipsis">%1$s · Metin üç noktayla bitiyor</string>
+    <string name="eta_visual_overlap">%1$s ve %2$s · Etiketler çakışabilir</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">標籤檢查</string>
+    <string name="eta_visual_scope">檢查預覽中可見的 Text 和 Button 標籤。位置對應原始碼的行號和欄號。重疊可能是刻意的。</string>
+    <string name="eta_visual_scan">檢查所有尺寸</string>
+    <string name="eta_visual_counts">已測量 %1$d 個標籤 · %2$d 個警告</string>
+    <string name="eta_visual_clipped">%1$s · 文字遭裁切</string>
+    <string name="eta_visual_ellipsis">%1$s · 文字以刪節號結尾</string>
+    <string name="eta_visual_overlap">%1$s 和 %2$s · 標籤可能重疊</string>
+</resources>

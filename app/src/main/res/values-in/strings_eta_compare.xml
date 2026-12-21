@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Sebelum dan sesudah</string>
+    <string name="eta_compare_hint">Kedua pratinjau menggunakan data uji. Ketuk salah satu untuk memperbesar.</string>
+</resources>

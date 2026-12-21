@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">라벨 확인</string>
+    <string name="eta_visual_scope">이 미리보기에 표시된 Text 및 Button 라벨을 확인합니다. 위치는 소스의 줄과 열을 나타냅니다. 의도적으로 겹쳤을 수도 있습니다.</string>
+    <string name="eta_visual_scan">모든 크기 확인</string>
+    <string name="eta_visual_counts">측정한 라벨 %1$d개 · 경고 %2$d개</string>
+    <string name="eta_visual_clipped">%1$s · 텍스트가 잘림</string>
+    <string name="eta_visual_ellipsis">%1$s · 텍스트가 말줄임표로 끝남</string>
+    <string name="eta_visual_overlap">%1$s 및 %2$s · 라벨이 겹칠 수 있음</string>
+</resources>

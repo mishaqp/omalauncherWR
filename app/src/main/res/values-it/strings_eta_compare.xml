@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Prima e dopo</string>
+    <string name="eta_compare_hint">Entrambe le anteprime usano dati di prova. Toccane una per ingrandirla.</string>
+</resources>

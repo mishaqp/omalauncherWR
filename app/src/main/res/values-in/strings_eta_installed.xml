@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Edit widget terinstal</string>
+    <string name="eta_installed_empty">Belum ada widget OWL pribadi di layar utama.</string>
+    <string name="eta_installed_notice">Edit draf lokal. Saat Anda bertanya kepada Eta, kode dikirim ke model Anda. Perbarui widget dari pratinjau.</string>
+    <string name="eta_installed_unsupported">Pilih widget lokal hingga 44 KiB tanpa tindakan eksternal atau data rahasia.</string>
+    <string name="eta_installed_draft">Draf lokal untuk %1$s</string>
+    <string name="eta_installed_original">Asli</string>
+</resources>

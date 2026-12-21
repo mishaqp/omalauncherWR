@@ -123,6 +123,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -185,6 +186,11 @@ private val LocalScreenHidden = staticCompositionLocalOf<() -> Boolean> { { fals
 
 internal val LocalPanelMenuAction = compositionLocalOf<(@Composable (WidgetInstance, () -> Unit) -> Unit)?> { null }
 
+internal class TextInspection(val modifier: Modifier, val onTextLayout: (TextLayoutResult) -> Unit)
+
+internal val LocalTextInspection = staticCompositionLocalOf<(@Composable (WNode.Element) -> TextInspection)?> { null }
+internal val LocalStillPreview = staticCompositionLocalOf { false }
+
 val LocalInputFocus = staticCompositionLocalOf { false }
 
 /** A menu's window takes focus, which hides the keyboard. */
@@ -203,7 +209,7 @@ fun WidgetContent(
     SideEffect { inst.setTile(cells?.first, cells?.second, null, null) }
     ScreenRadius(inst)
     val density = LocalDensity.current.density
-    if (program.animated) FrameClock(inst, LocalHomeCovered.current)
+    if (program.animated && !LocalStillPreview.current) FrameClock(inst, LocalHomeCovered.current)
     val bg = program.background
     OwnDirection(program.rtl) {
         Column(
@@ -330,7 +336,7 @@ private fun ScreenNodes(
 ) {
     val nodes = inst.program.screen ?: return
     ScreenRadius(inst)
-    if (inst.program.animated) FrameClock(inst, LocalScreenHidden.current)
+    if (inst.program.animated && !LocalStillPreview.current) FrameClock(inst, LocalScreenHidden.current)
     OwnDirection(inst.program.rtl && !keys) {
         BoxWithConstraints(modifier) {
             inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble())
@@ -647,7 +653,7 @@ private fun Element(
             }
         }
         "Box" -> Box(mod, contentAlignment = boxAlign(p.observe("align")?.toString())) { Nodes(el.children, env, inst, this) }
-        "Popup" -> PopupNode(el, p, mod, env, inst)
+        "Popup" -> if (!LocalStillPreview.current) PopupNode(el, p, mod, env, inst)
         "Grid" -> {
             val columns = (p.observe("columns")?.num() ?: 2.0).toInt().coerceIn(1, 12)
             val gap = inset(p.observe("gap")?.num() ?: 6.0)
@@ -670,7 +676,12 @@ private fun Element(
                     }.padding(horizontal = 10.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(p.observe("text")?.text().orEmpty(), style = WidgetMono, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ColorProducer { color() })
+                val inspection = if (inst.preview != null) LocalTextInspection.current?.invoke(el) else null
+                BasicText(
+                    p.observe("text")?.text().orEmpty(), inspection?.modifier ?: Modifier,
+                    style = WidgetMono, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ColorProducer { color() },
+                    onTextLayout = inspection?.onTextLayout,
+                )
             }
         }
         "Progress" -> {
@@ -1344,9 +1355,12 @@ private fun TextNode(
         )
     val pieces = p.observe("spans")
     val maxLines = p.observe("maxLines")?.num()?.toInt()?.coerceAtLeast(1) ?: if (style == "huge" || style == "title") 1 else Int.MAX_VALUE
+    val inspection = if (p.inst.preview != null) LocalTextInspection.current?.invoke(p.el) else null
+    val sized = if (p.has("width") || p.has("weight") || p.has("fill") || hug) mod else mod.fillMaxWidth()
     BasicText(
         if (pieces != null) spans(pieces, p.inst) else AnnotatedString(p.observe("text")?.text().orEmpty()),
-        if (p.has("width") || p.has("weight") || p.has("fill") || hug) mod else mod.fillMaxWidth(),
+        sized.then(inspection?.modifier ?: Modifier),
+        onTextLayout = inspection?.onTextLayout,
         style = textStyle,
         maxLines = maxLines,
         minLines = p.observe("minLines")?.num()?.toInt()?.coerceIn(1, maxLines) ?: 1,

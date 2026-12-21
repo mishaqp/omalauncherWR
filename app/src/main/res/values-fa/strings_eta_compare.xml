@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">قبل و بعد</string>
+    <string name="eta_compare_hint">هر دو پیش‌نمایش از داده‌های آزمایشی استفاده می‌کنند. برای بزرگ‌نمایی روی یکی بزنید.</string>
+</resources>

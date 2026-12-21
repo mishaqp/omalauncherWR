@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Kontrola etykiet</string>
+    <string name="eta_visual_scope">Sprawdza widoczne etykiety Text i Button w tym podglądzie. Pozycje wskazują wiersz i kolumnę w kodzie źródłowym. Nakładanie może być zamierzone.</string>
+    <string name="eta_visual_scan">Sprawdź wszystkie rozmiary</string>
+    <string name="eta_visual_counts">Zmierzone etykiety %1$d · Ostrzeżenia %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Tekst jest przycięty</string>
+    <string name="eta_visual_ellipsis">%1$s · Tekst kończy się wielokropkiem</string>
+    <string name="eta_visual_overlap">%1$s i %2$s · Etykiety mogą się nakładać</string>
+</resources>

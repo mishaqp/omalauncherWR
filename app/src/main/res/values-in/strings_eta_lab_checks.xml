@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Pemeriksaan OWL</string>
+    <string name="eta_studio_checks_note">Uji logika lokal dengan data contoh. Coba gestur dan tampilan di pratinjau.</string>
+    <string name="eta_studio_steps">Langkah: %1$d</string>
+    <string name="eta_studio_fix">Perbaiki masalah yang ditemukan</string>
+    <string name="eta_studio_line">Ubah elemen di baris %1$d</string>
+    <string name="eta_studio_reference">Dari gambar</string>
+    <string name="eta_studio_reference_request">Gunakan gambar ini sebagai acuan desain dan buat kontrol berfungsi.</string>
+    <string name="eta_studio_recover">Pulihkan permintaan sebagai draf</string>
+    <string name="eta_studio_full">Kosongkan ruang di draf untuk menambahkan saran.</string>
+</resources>

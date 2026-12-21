@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Înainte și după</string>
+    <string name="eta_compare_hint">Ambele previzualizări folosesc date de test. Atinge una pentru a o mări.</string>
+</resources>

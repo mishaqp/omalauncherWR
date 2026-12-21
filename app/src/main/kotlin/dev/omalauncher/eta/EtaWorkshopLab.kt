@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,11 +52,15 @@ import dev.omalauncher.R
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherDirection
+import dev.omalauncher.ui.files.lineStarts
+import dev.omalauncher.ui.home.LocalOffscreen
 import dev.omalauncher.ui.home.WidgetScreenPanel
 import dev.omalauncher.ui.home.WidgetTile
 import dev.omalauncher.ui.keyStepped
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.Program
+import dev.omalauncher.widgets.render.LocalStillPreview
+import dev.omalauncher.widgets.render.LocalTextInspection
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import java.io.File
 import kotlin.math.ceil
@@ -67,7 +72,8 @@ import kotlinx.coroutines.flow.conflate
 @Composable
 internal fun EtaWorkshopLab(
     name: String, program: Program, instance: WidgetInstance,
-    modifier: Modifier = Modifier, onBounds: (Rect?) -> Unit = {},
+    modifier: Modifier = Modifier, source: String, onVisual: (EtaWorkshopVisualReport?) -> Unit = {},
+    onBounds: (Rect?) -> Unit = {},
 ) {
     val columns = LauncherStyle.style[Style.COLUMNS]
     val sizes = remember(program, columns) { etaWorkshopSizes(program, columns) }
@@ -80,7 +86,10 @@ internal fun EtaWorkshopLab(
     var testing by remember(instance) { mutableStateOf(false) }
     var data by remember(instance) { mutableStateOf(EtaWorkshopLabData()) }
     val currentBounds by rememberUpdatedState(onBounds)
+    val measure = remember(instance, source) { EtaWorkshopVisualMeasure(program, lineStarts(source)) }
+    val audit = remember(instance, sizes, open) { EtaWorkshopVisualAudit() }
     val capture = Modifier.onGloballyPositioned {
+        measure.placed(it)
         val bounds = it.boundsInWindow()
         currentBounds(Rect(ceil(bounds.left).toInt(), ceil(bounds.top).toInt(), floor(bounds.right).toInt(),
             floor(bounds.bottom).toInt()).takeUnless { rect -> rect.isEmpty })
@@ -101,48 +110,30 @@ internal fun EtaWorkshopLab(
         }
     }
     Column(modifier) {
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val size = cells
-            if (size == null) {
-                Box(Modifier.fillMaxSize().then(capture)) { EtaOwlPreview(name, program, instance) }
-            } else {
-                val spec = remember(name, instance) { WidgetSpec(File(name), program.name, 1, 0, program) }
-                LauncherDirection {
-                    if (open) {
-                        BackHandler { preview.screenOpen = false }
-                        Box(Modifier.fillMaxSize().then(capture)) {
-                            WidgetScreenPanel(spec, instance) { preview.screenOpen = false }
-                        }
-                    } else {
-                        val cell = minOf(maxWidth / columns, maxHeight / size.second)
-                        WidgetTile(spec, instance, size, focused = false,
-                            modifier = Modifier.size(cell * size.first, cell * size.second).then(capture),
-                            onTap = { program.onTap?.run(instance.root, emptyList()) },
-                            needs = emptyList(), install = null, onInstall = {}, onFix = {})
-                    }
-                }
-            }
+        val size = if (open) null else audit.scanningAt(sizes) ?: cells
+        CompositionLocalProvider(LocalTextInspection provides { element -> measure.inspect(element) }) {
+            EtaWorkshopRender(name, program, instance, Modifier.fillMaxWidth().weight(1f), size, capture)
         }
         val resize = sizes.size > 1 && !open
-        if (canTest || resize) {
-            Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                if (resize) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        EtaText(stringResource(R.string.eta_workshop_lab_size), color = etaUi.secondary, size = 12)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            sizes.forEach { option ->
-                                EtaPill("${option.first} × ${option.second}", selected = cells == option) { cells = option }
-                            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (canTest || resize) 8.dp else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (resize) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    EtaText(stringResource(R.string.eta_workshop_lab_size), color = etaUi.secondary, size = 12)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        sizes.forEach { option ->
+                            EtaPill("${option.first} × ${option.second}", selected = cells == option) { cells = option }
                         }
                     }
                 }
-                if (canTest) {
-                    EtaPill(stringResource(if (testing) R.string.eta_workshop_lab_test else R.string.eta_workshop_lab_live),
-                        primary = testing, icon = if (resize) null else EtaIcon.Preferences,
-                        modifier = Modifier.align(Alignment.Bottom).widthIn(max = if (resize) 156.dp else 320.dp)) { controls = true }
-                }
             }
+            if (canTest) {
+                val dataButton = if (resize) Modifier.widthIn(max = 156.dp) else Modifier.weight(1f, fill = false)
+                EtaPill(stringResource(if (testing) R.string.eta_workshop_lab_test else R.string.eta_workshop_lab_live),
+                    primary = testing, icon = if (resize) null else EtaIcon.Preferences,
+                    modifier = dataButton.align(Alignment.Bottom)) { controls = true }
+            }
+            audit.Control(measure, size, if (resize) sizes else emptyList(), canTest || resize, onVisual)
         }
     }
     if (controls) {
@@ -163,6 +154,40 @@ internal fun EtaWorkshopLab(
             }
             EtaPill(stringResource(R.string.eta_workspace_done), primary = true,
                 modifier = Modifier.fillMaxWidth().padding(12.dp)) { controls = false }
+        }
+    }
+}
+
+@Composable
+internal fun EtaWorkshopRender(
+    name: String, program: Program, instance: WidgetInstance, modifier: Modifier = Modifier,
+    cells: Pair<Int, Int>? = null, capture: Modifier = Modifier, fixed: Boolean = false,
+) {
+    val columns = LauncherStyle.style[Style.COLUMNS]
+    val preview = instance.preview
+    val open = !fixed && preview?.screenOpen == true
+    CompositionLocalProvider(LocalOffscreen provides (fixed || LocalOffscreen.current), LocalStillPreview provides fixed) {
+        BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+            val size = cells ?: remember(program, columns) { etaWorkshopSizes(program, columns).firstOrNull() }
+            if (size == null) {
+                Box(Modifier.fillMaxSize().then(capture)) { EtaOwlPreview(name, program, instance) }
+            } else {
+                val spec = remember(name, instance) { WidgetSpec(File(name), program.name, 1, 0, program) }
+                LauncherDirection {
+                    if (open) {
+                        BackHandler { preview.screenOpen = false }
+                        Box(Modifier.fillMaxSize().then(capture)) {
+                            WidgetScreenPanel(spec, instance) { preview.screenOpen = false }
+                        }
+                    } else {
+                        val cell = minOf(maxWidth / (if (fixed) size.first else columns), maxHeight / size.second)
+                        WidgetTile(spec, instance, size, focused = false,
+                            modifier = Modifier.size(cell * size.first, cell * size.second).then(capture),
+                            onTap = { program.onTap?.run(instance.root, emptyList()) },
+                            needs = emptyList(), install = null, onInstall = {}, onFix = {})
+                    }
+                }
+            }
         }
     }
 }

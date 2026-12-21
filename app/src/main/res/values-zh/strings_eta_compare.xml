@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">前后对比</string>
+    <string name="eta_compare_hint">两个预览均使用测试数据。轻触任一预览即可放大。</string>
+</resources>

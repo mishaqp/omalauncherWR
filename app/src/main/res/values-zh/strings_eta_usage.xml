@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">项目令牌 · %1$d  ·  已报告用量的请求 · %2$d/%3$d</string>
+    <string name="eta_workshop_usage_unknown">尚未报告此项目的令牌用量</string>
+</resources>

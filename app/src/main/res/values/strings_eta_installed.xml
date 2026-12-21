@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Edit an installed widget</string>
+    <string name="eta_installed_empty">No personal OWL widgets on your home screen yet.</string>
+    <string name="eta_installed_notice">Edit a local draft. Asking Eta sends the code to your model. Update the widget from Preview.</string>
+    <string name="eta_installed_unsupported">Choose a local widget up to 44 KiB without external actions or secrets.</string>
+    <string name="eta_installed_draft">Local draft for %1$s</string>
+    <string name="eta_installed_original">Original</string>
+</resources>

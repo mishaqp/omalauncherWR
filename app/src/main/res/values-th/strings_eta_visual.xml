@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">ตรวจสอบป้ายข้อความ</string>
+    <string name="eta_visual_scope">ตรวจสอบป้าย Text และ Button ที่มองเห็นในตัวอย่างนี้ ตำแหน่งระบุบรรทัดและคอลัมน์ของโค้ด การซ้อนทับอาจเป็นการออกแบบโดยตั้งใจ</string>
+    <string name="eta_visual_scan">ตรวจสอบทุกขนาด</string>
+    <string name="eta_visual_counts">ป้ายที่วัด %1$d · คำเตือน %2$d</string>
+    <string name="eta_visual_clipped">%1$s · ข้อความถูกตัด</string>
+    <string name="eta_visual_ellipsis">%1$s · ข้อความลงท้ายด้วยจุดไข่ปลา</string>
+    <string name="eta_visual_overlap">%1$s และ %2$s · ป้ายอาจซ้อนทับกัน</string>
+</resources>

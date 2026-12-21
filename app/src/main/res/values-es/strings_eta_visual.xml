@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Revisar etiquetas</string>
+    <string name="eta_visual_scope">Revisa las etiquetas visibles de Text y Button en esta vista previa. Las posiciones indican la línea y la columna del código. La superposición puede ser intencional.</string>
+    <string name="eta_visual_scan">Revisar todos los tamaños</string>
+    <string name="eta_visual_counts">Etiquetas medidas %1$d · Avisos %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Texto recortado</string>
+    <string name="eta_visual_ellipsis">%1$s · El texto termina en puntos suspensivos</string>
+    <string name="eta_visual_overlap">%1$s y %2$s · Las etiquetas podrían superponerse</string>
+</resources>

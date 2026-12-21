@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Projekt tokenjei · %1$d  ·  Jelentések · %2$d/%3$d kérés</string>
+    <string name="eta_workshop_usage_unknown">A projekt tokenhasználatáról nincs adat</string>
+</resources>

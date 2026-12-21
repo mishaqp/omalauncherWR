@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">ویرایش ابزارک نصب‌شده</string>
+    <string name="eta_installed_empty">هنوز ابزارک شخصی OWL در صفحهٔ اصلی ندارید.</string>
+    <string name="eta_installed_notice">پیش‌نویس محلی را ویرایش کنید. با پرسش از Eta، کد به مدل شما ارسال می‌شود. ابزارک را از پیش‌نمایش به‌روز کنید.</string>
+    <string name="eta_installed_unsupported">ابزارک محلی حداکثر ۴۴ کیبی‌بایتی بدون عملیات خارجی یا دادهٔ محرمانه انتخاب کنید.</string>
+    <string name="eta_installed_draft">پیش‌نویس محلی %1$s</string>
+    <string name="eta_installed_original">نسخهٔ اصلی</string>
+</resources>

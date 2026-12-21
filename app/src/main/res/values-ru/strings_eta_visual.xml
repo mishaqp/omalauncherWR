@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Проверка подписей</string>
+    <string name="eta_visual_scope">Проверяются видимые подписи Text и Button в предпросмотре. Позиции указывают строку и столбец в коде. Наложение может быть задумано автором.</string>
+    <string name="eta_visual_scan">Проверить все размеры</string>
+    <string name="eta_visual_counts">Измерено подписей %1$d · Предупреждений %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Текст обрезан</string>
+    <string name="eta_visual_ellipsis">%1$s · Текст заканчивается многоточием</string>
+    <string name="eta_visual_overlap">%1$s и %2$s · Подписи могут перекрываться</string>
+</resources>

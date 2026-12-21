@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Перевірки OWL</string>
+    <string name="eta_studio_checks_note">Локальна перевірка логіки на тестових даних. Жести й вигляд перевір у попередньому перегляді.</string>
+    <string name="eta_studio_steps">Кроків: %1$d</string>
+    <string name="eta_studio_fix">Виправ знайдені проблеми</string>
+    <string name="eta_studio_line">Зміни елемент у рядку %1$d</string>
+    <string name="eta_studio_reference">За зображенням</string>
+    <string name="eta_studio_reference_request">Використай зображення як зразок дизайну. Зроби елементи керування робочими.</string>
+    <string name="eta_studio_recover">Повернути запит у чернетку</string>
+    <string name="eta_studio_full">Звільни місце в чернетці для підказки.</string>
+</resources>

@@ -114,6 +114,7 @@ internal class EtaLocalCodexProtocol(
     private var compactionOnly = false
     private var compactionItemId: String? = null
     private var compactionItemDone = false
+    var onWorkshopUsage: ((JSONObject) -> Unit)? = null
 
     fun configureAccess(mode: EtaAccessMode) {
         check(state == State.Idle && (!workshopOnly || mode == EtaAccessMode.Default))
@@ -741,9 +742,11 @@ internal class EtaLocalCodexProtocol(
         }
         if (!matches) return emptyList()
         return when (method) {
-            TOKEN_USAGE -> if (stopping) emptyList() else listOfNotNull(
-                etaCodexContextPercent(params.optJSONObject("tokenUsage"))?.let(EtaLocalCodexEvent::ContextUsage),
-            )
+            TOKEN_USAGE -> if (stopping) emptyList() else {
+                val usage = params.optJSONObject("tokenUsage") ?: return emptyList()
+                if (workshopOnly) (usage.optJSONObject("total") ?: usage.optJSONObject("last"))?.let { onWorkshopUsage?.invoke(it) }
+                listOfNotNull(etaCodexContextPercent(usage)?.let(EtaLocalCodexEvent::ContextUsage))
+            }
             "turn/plan/updated" -> if (stopping) emptyList() else listOfNotNull(
                 decodeEtaPlanSteps(params.optJSONArray("plan"), "step", "inProgress")?.let { steps ->
                     if (steps != lastPlan) progressed()

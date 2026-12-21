@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Редагувати встановлений віджет</string>
+    <string name="eta_installed_empty">На головному екрані ще немає ваших віджетів OWL.</string>
+    <string name="eta_installed_notice">Ви редагуєте локальну чернетку. Коли звертаєтеся до Eta, код надсилається вибраній моделі. Оновіть віджет у попередньому перегляді.</string>
+    <string name="eta_installed_unsupported">Виберіть локальний віджет до 44 КіБ без зовнішніх дій і секретних даних.</string>
+    <string name="eta_installed_draft">Локальна чернетка для %1$s</string>
+    <string name="eta_installed_original">Оригінал</string>
+</resources>

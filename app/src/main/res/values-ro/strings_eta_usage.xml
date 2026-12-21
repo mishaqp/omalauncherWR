@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">Tokenuri în proiect · %1$d  ·  Rapoarte · %2$d din %3$d cereri</string>
+    <string name="eta_workshop_usage_unknown">Nu s-a raportat consumul de tokenuri pentru acest proiect</string>
+</resources>

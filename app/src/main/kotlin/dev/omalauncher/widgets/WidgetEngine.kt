@@ -80,13 +80,14 @@ class WidgetSpec(
     val minSize: Pair<Int, Int> = 1 to 1,
     val stamp: Long = 0,
     val kind: OwlKind = OwlKind.Widget,
+    internal val sourceSha: String? = null,
 ) {
     val isFace get() = kind == OwlKind.Face
 
     internal fun withPlacement(override: Int?): WidgetSpec =
         if (override == null || page == override) this else onPage(override)
 
-    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind)
+    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind, sourceSha)
 }
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
@@ -1046,7 +1047,7 @@ class WidgetEngine(
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
-            WidgetSpec(file, p.name, p.page, p.order, p, null, p.size, p.minSize, stamp, p.kind)
+            WidgetSpec(file, p.name, p.page, p.order, p, null, p.size, p.minSize, stamp, p.kind, hash)
         } catch (e: CompileError) {
             LauncherDiagnostics.event(Area.Owl, Signal.Invalid)
             broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))

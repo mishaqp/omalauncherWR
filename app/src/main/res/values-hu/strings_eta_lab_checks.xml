@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL-ellenőrzések</string>
+    <string name="eta_studio_checks_note">Helyi logikai tesztek mintaadatokkal. A mozdulatokat és a megjelenést az előnézetben próbáld ki.</string>
+    <string name="eta_studio_steps">Lépések: %1$d</string>
+    <string name="eta_studio_fix">Javítsd a talált hibákat</string>
+    <string name="eta_studio_line">Módosítsd a(z) %1$d. sor elemét</string>
+    <string name="eta_studio_reference">Kép alapján</string>
+    <string name="eta_studio_reference_request">A kép legyen a vizuális minta, a vezérlők működjenek.</string>
+    <string name="eta_studio_recover">Kérés visszaállítása vázlatként</string>
+    <string name="eta_studio_full">Szabadíts fel helyet a vázlatban a javaslatnak.</string>
+</resources>

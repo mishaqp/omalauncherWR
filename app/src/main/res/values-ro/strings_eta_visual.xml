@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Verifică etichetele</string>
+    <string name="eta_visual_scope">Verifică etichetele Text și Button vizibile în această previzualizare. Pozițiile indică linia și coloana din codul sursă. Suprapunerea poate fi intenționată.</string>
+    <string name="eta_visual_scan">Verifică toate dimensiunile</string>
+    <string name="eta_visual_counts">Etichete măsurate %1$d · Avertismente %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Textul este tăiat</string>
+    <string name="eta_visual_ellipsis">%1$s · Textul se termină cu puncte de suspensie</string>
+    <string name="eta_visual_overlap">%1$s și %2$s · Etichetele se pot suprapune</string>
+</resources>

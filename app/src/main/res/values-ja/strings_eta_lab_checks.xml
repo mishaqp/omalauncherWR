@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL チェック</string>
+    <string name="eta_studio_checks_note">サンプルデータでロジックを端末上でテストします。操作と外観はプレビューで確認してください。</string>
+    <string name="eta_studio_steps">ステップ数: %1$d</string>
+    <string name="eta_studio_fix">検出した問題を修正して</string>
+    <string name="eta_studio_line">%1$d 行目の要素を編集して</string>
+    <string name="eta_studio_reference">画像を基に作成</string>
+    <string name="eta_studio_reference_request">この画像のデザインを参考にして、操作できるようにしてください。</string>
+    <string name="eta_studio_recover">リクエストを下書きに復元</string>
+    <string name="eta_studio_full">提案を追加できるよう下書きを短くしてください。</string>
+</resources>

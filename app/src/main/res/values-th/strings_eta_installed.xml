@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">แก้ไขวิดเจ็ตที่ติดตั้ง</string>
+    <string name="eta_installed_empty">ยังไม่มีวิดเจ็ต OWL ส่วนตัวบนหน้าจอหลัก</string>
+    <string name="eta_installed_notice">แก้ไขฉบับร่างในเครื่อง เมื่อถาม Eta ระบบจะส่งโค้ดไปยังโมเดลของคุณ อัปเดตวิดเจ็ตจากหน้าตัวอย่าง</string>
+    <string name="eta_installed_unsupported">เลือกวิดเจ็ตในเครื่องขนาดไม่เกิน 44 KiB ที่ไม่มีการดำเนินการภายนอกหรือข้อมูลลับ</string>
+    <string name="eta_installed_draft">ฉบับร่างในเครื่องของ %1$s</string>
+    <string name="eta_installed_original">ต้นฉบับ</string>
+</resources>

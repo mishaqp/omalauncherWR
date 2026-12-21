@@ -113,6 +113,12 @@ internal class EtaWorkshopPlacement(
         check(current() == before && (name in before.widgets) == (stored.publishedSha != null)) {
             runtime.context.getString(R.string.eta_ws_stale)
         }
+        if (stored.installed != null) {
+            val spec = engine.specs.singleOrNull { it.file.name == name }
+            check(spec != null && EtaWorkshopInstalled.from(spec, engine::isOwnWidget)?.sha == stored.publishedSha) {
+                runtime.context.getString(R.string.eta_ws_stale)
+            }
+        }
         engine.stagePlacement(name) {
             var pending: EtaWorkshopPublish? = null
             try {
@@ -120,6 +126,9 @@ internal class EtaWorkshopPlacement(
                     files.publishReversible(stored, reviewedSha).also { pending = it }
                 }
                 check(awaitVersion(installed.stamp, present = true)) { runtime.context.getString(R.string.eta_ws_stale) }
+                check(engine.specs.singleOrNull { it.file.name == name }?.sourceSha == reviewedSha) {
+                    runtime.context.getString(R.string.eta_ws_stale)
+                }
                 val loaded = current(installed)
                 val target = try {
                     loaded.etaWorkshopTarget(before, name, installed.stamp, page, cell)

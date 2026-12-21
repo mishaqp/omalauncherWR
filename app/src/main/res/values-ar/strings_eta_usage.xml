@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">رموز المشروع · %1$d  ·  تقارير الاستخدام · %2$d/%3$d طلبات</string>
+    <string name="eta_workshop_usage_unknown">لم يتم الإبلاغ عن استهلاك الرموز لهذا المشروع</string>
+</resources>

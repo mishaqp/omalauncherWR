@@ -66,6 +66,35 @@ internal class EtaWorkshopSession(
         return project
     }
 
+    suspend fun importInstalled(widget: EtaWorkshopInstalled): EtaWorkshopProject {
+        val project = withContext(Dispatchers.IO) { files.importInstalled(widget) }
+        update(EtaWorkshopState(project))
+        return project
+    }
+
+    suspend fun recordUsage(id: String, usage: EtaWorkshopUsage) = withContext(scope.coroutineContext.minusKey(Job) + NonCancellable) {
+        val current = state(id)?.takeIf { it.project.pending } ?: return@withContext
+        val next = current.project.copy(usage = current.project.usage + usage)
+        update(current.copy(project = next))
+        withContext(Dispatchers.IO) { runCatching { files.save(next) } }
+        Unit
+    }
+
+    suspend fun recoverDraft(id: String): Boolean {
+        val before = state(id) ?: return false
+        val request = before.recoverableRequest() ?: return false
+        val images = sentImages(id, request.images)
+        if (images.size != request.images.size || images.sumOf { it.jpeg.size } > ETA_ATTACHMENT_IMAGE_BYTES) return false
+        val assets = withContext(Dispatchers.IO) {
+            request.projectImages.mapNotNull { ref ->
+                runCatching { EtaWorkshopImage.imported(ref.name, files.readImage(id, ref)) }.getOrNull()
+            }
+        }
+        if (assets.size != request.projectImages.size || state(id) !== before) return false
+        update(before.copy(draft = request.text, screenshots = images, resources = assets))
+        return true
+    }
+
     fun draft(id: String, text: String) {
         state(id)?.let { update(it.copy(draft = text.etaTextPrefix(4096))) }
     }
@@ -80,9 +109,11 @@ internal class EtaWorkshopSession(
 
     fun attachScreenshot(id: String, image: EtaAttachment.Image, replace: EtaAttachment.Image? = null): Boolean {
         val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return false
+        if (image.jpeg.size !in 1..ETA_WORKSHOP_IMAGE_BYTES) return false
         val index = if (replace == null) -1 else before.screenshots.indexOf(replace)
         if (replace != null && index < 0 || replace == null && before.screenshots.size >= ETA_ATTACHMENT_IMAGE_COUNT) return false
         val next = before.screenshots.toMutableList().apply { if (index >= 0) set(index, image) else add(image) }
+        if (next.sumOf { it.jpeg.size } > ETA_ATTACHMENT_IMAGE_BYTES) return false
         update(before.copy(screenshots = next))
         return true
     }
@@ -245,21 +276,22 @@ internal class EtaWorkshopSession(
                 settled = outgoing.withMessage(EtaWorkshopMessageKind.Failed, detail)
             } finally {
                 withContext(NonCancellable) {
-                    val final = if (checkpoint) settled.copy(pending = false)
+                    val current = state(id) ?: before
+                    val final = if (checkpoint) settled.copy(pending = false, usage = current.project.usage)
                         else before.project.withMessage(settled.messages.lastOrNull()?.kind?.takeIf {
                             it in setOf(EtaWorkshopMessageKind.Failed, EtaWorkshopMessageKind.Stopped, EtaWorkshopMessageKind.Interrupted)
                         } ?: EtaWorkshopMessageKind.Failed)
                     val persisted = withContext(Dispatchers.IO) { runCatching { files.save(final) }.isSuccess }
-                    val current = state(id) ?: before
                     if (!persisted) {
                         outcome = EtaRunOutcome.Failed
                         checked = before.checked
                     }
-                    update(current.copy(project = if (persisted) final else before.project.withMessage(EtaWorkshopMessageKind.Failed),
+                    update(current.copy(project = if (persisted) final else before.project.copy(usage = current.project.usage)
+                        .withMessage(EtaWorkshopMessageKind.Failed),
                         checked = checked, stage = null, draft = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) {
                             current.draft.ifBlank { text }
                         } else current.draft,
-                        resources = if (!checkpoint || !persisted) before.resources else current.resources,
+                        resources = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) before.resources else current.resources,
                         screenshots = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) before.screenshots else current.screenshots,
                         previewError = if (checked != null && checked.sha != before.checked?.sha && final.source != before.project.source &&
                             persisted) null else current.previewError))
@@ -279,7 +311,13 @@ internal class EtaWorkshopSession(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val stored = requireNotNull(files.open(id)) { "The workshop project was not saved." }
-                    require(stored.source == before.project.source) { "The workshop project changed. Open the preview again." }
+                    require(stored.source == before.project.source && stored.fileName == before.project.fileName &&
+                        stored.publishedSha == before.project.publishedSha && stored.assets == before.project.assets) {
+                        "The workshop project changed. Open the preview again."
+                    }
+                    val checked = files.check(stored)
+                    require(checked.sha == reviewedSha) { "The code changed. Open the new preview first." }
+                    if (stored.installed?.original != checked.installSource) etaWorkshopProbe(checked).requirePassed()
                     if (stored.kind == EtaWorkshopKind.Widget) requireNotNull(placement).publish(files, stored, reviewedSha)
                     else files.publish(stored, reviewedSha)
                 }
@@ -293,6 +331,19 @@ internal class EtaWorkshopSession(
 
     private fun update(state: EtaWorkshopState) {
         projects = mapOf(state.project.id to state) + (projects - state.project.id)
+    }
+}
+
+internal fun EtaWorkshopState.recoverableRequest(): EtaWorkshopMessage? {
+    if (draft.isNotBlank() || stage != null || publishing || screenshots.isNotEmpty() || resources.isNotEmpty() ||
+        project.model == null || project.pending) return null
+    val messages = project.messages
+    if (messages.lastOrNull()?.kind !in setOf(EtaWorkshopMessageKind.Interrupted, EtaWorkshopMessageKind.Stopped,
+            EtaWorkshopMessageKind.Failed)) return null
+    val index = messages.lastIndex - 1
+    return messages.getOrNull(index)?.takeIf {
+        index >= project.contextStart && it.kind == EtaWorkshopMessageKind.User && it.text.isNotBlank() &&
+            project.assets.containsAll(it.projectImages)
     }
 }
 

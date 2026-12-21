@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Kiểm tra OWL</string>
+    <string name="eta_studio_checks_note">Kiểm tra logic trên thiết bị bằng dữ liệu mẫu. Thử cử chỉ và giao diện trong bản xem trước.</string>
+    <string name="eta_studio_steps">Số bước: %1$d</string>
+    <string name="eta_studio_fix">Khắc phục các lỗi đã tìm thấy</string>
+    <string name="eta_studio_line">Sửa phần tử ở dòng %1$d</string>
+    <string name="eta_studio_reference">Từ hình ảnh</string>
+    <string name="eta_studio_reference_request">Dùng ảnh này làm mẫu thiết kế và tạo các nút điều khiển hoạt động được.</string>
+    <string name="eta_studio_recover">Khôi phục yêu cầu vào bản nháp</string>
+    <string name="eta_studio_full">Hãy chừa chỗ trong bản nháp để thêm gợi ý.</string>
+</resources>

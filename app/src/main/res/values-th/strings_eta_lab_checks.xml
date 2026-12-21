@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">ตรวจสอบ OWL</string>
+    <string name="eta_studio_checks_note">ทดสอบตรรกะในเครื่องด้วยข้อมูลตัวอย่าง ลองใช้ท่าทางและตรวจดูหน้าตาในตัวอย่าง</string>
+    <string name="eta_studio_steps">ขั้นตอน: %1$d</string>
+    <string name="eta_studio_fix">แก้ปัญหาที่พบ</string>
+    <string name="eta_studio_line">แก้องค์ประกอบในบรรทัด %1$d</string>
+    <string name="eta_studio_reference">สร้างจากภาพ</string>
+    <string name="eta_studio_reference_request">ใช้ภาพนี้เป็นต้นแบบและสร้างปุ่มควบคุมที่ทำงานได้จริง</string>
+    <string name="eta_studio_recover">กู้คำขอเป็นฉบับร่าง</string>
+    <string name="eta_studio_full">เว้นที่ในฉบับร่างเพื่อเพิ่มคำแนะนำ</string>
+</resources>

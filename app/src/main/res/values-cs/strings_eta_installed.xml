@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Upravit nainstalovaný widget</string>
+    <string name="eta_installed_empty">Na domovské obrazovce zatím nemáte vlastní widgety OWL.</string>
+    <string name="eta_installed_notice">Upravujete místní koncept. Dotaz na Eta odešle kód vašemu modelu. Widget aktualizujte v náhledu.</string>
+    <string name="eta_installed_unsupported">Vyberte místní widget do 44 KiB bez externích akcí a tajných údajů.</string>
+    <string name="eta_installed_draft">Místní koncept pro %1$s</string>
+    <string name="eta_installed_original">Originál</string>
+</resources>

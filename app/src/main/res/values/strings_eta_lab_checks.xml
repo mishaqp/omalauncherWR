@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL checks</string>
+    <string name="eta_studio_checks_note">Local logic checks with sample data. Try gestures and appearance in the preview.</string>
+    <string name="eta_studio_steps">Steps: %1$d</string>
+    <string name="eta_studio_fix">Fix the reported issues</string>
+    <string name="eta_studio_line">Edit the element on line %1$d</string>
+    <string name="eta_studio_reference">From an image</string>
+    <string name="eta_studio_reference_request">Use this image as a visual reference. Make the controls work.</string>
+    <string name="eta_studio_recover">Recover request as draft</string>
+    <string name="eta_studio_full">Free up space in the draft to add the suggestion.</string>
+</resources>

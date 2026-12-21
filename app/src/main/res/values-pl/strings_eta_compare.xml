@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_compare_visual">Przed i po</string>
+    <string name="eta_compare_hint">Oba podglądy używają danych testowych. Dotknij podglądu, aby go powiększyć.</string>
+</resources>

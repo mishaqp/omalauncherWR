@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Installiertes Widget bearbeiten</string>
+    <string name="eta_installed_empty">Auf deinem Startbildschirm gibt es noch keine eigenen OWL-Widgets.</string>
+    <string name="eta_installed_notice">Du bearbeitest einen lokalen Entwurf. Wenn du Eta fragst, erhält dein Modell den Code. Aktualisiere das Widget in der Vorschau.</string>
+    <string name="eta_installed_unsupported">Wähle ein lokales Widget bis 44 KiB ohne externe Aktionen oder geheime Daten.</string>
+    <string name="eta_installed_draft">Lokaler Entwurf für %1$s</string>
+    <string name="eta_installed_original">Original</string>
+</resources>

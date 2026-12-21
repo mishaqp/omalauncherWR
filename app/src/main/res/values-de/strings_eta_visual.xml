@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Beschriftungen prüfen</string>
+    <string name="eta_visual_scope">Prüft die sichtbaren Beschriftungen von Text und Button in dieser Vorschau. Die Positionen zeigen Zeile und Spalte im Quellcode. Überlappungen können beabsichtigt sein.</string>
+    <string name="eta_visual_scan">Alle Größen prüfen</string>
+    <string name="eta_visual_counts">Gemessene Beschriftungen %1$d · Hinweise %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Text ist abgeschnitten</string>
+    <string name="eta_visual_ellipsis">%1$s · Text endet mit Auslassungspunkten</string>
+    <string name="eta_visual_overlap">%1$s und %2$s · Beschriftungen könnten sich überlappen</string>
+</resources>

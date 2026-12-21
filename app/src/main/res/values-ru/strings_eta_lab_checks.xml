@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">Проверки OWL</string>
+    <string name="eta_studio_checks_note">Локальная проверка логики на примерах. Жесты и внешний вид проверь в превью.</string>
+    <string name="eta_studio_steps">Шагов: %1$d</string>
+    <string name="eta_studio_fix">Исправь найденные проблемы</string>
+    <string name="eta_studio_line">Измени элемент в строке %1$d</string>
+    <string name="eta_studio_reference">По изображению</string>
+    <string name="eta_studio_reference_request">Возьми за основу дизайн на снимке. Сделай элементы управления рабочими.</string>
+    <string name="eta_studio_recover">Вернуть запрос в черновик</string>
+    <string name="eta_studio_full">Освободи место в черновике для подсказки.</string>
+</resources>

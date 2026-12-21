@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Editează un widget instalat</string>
+    <string name="eta_installed_empty">Nu ai încă widgeturi OWL proprii pe ecranul de pornire.</string>
+    <string name="eta_installed_notice">Editezi o schiță locală. Când îi ceri ajutorul lui Eta, codul este trimis modelului ales. Actualizează widgetul din previzualizare.</string>
+    <string name="eta_installed_unsupported">Alege un widget local de cel mult 44 KiB, fără acțiuni externe sau date secrete.</string>
+    <string name="eta_installed_draft">Schiță locală pentru %1$s</string>
+    <string name="eta_installed_original">Original</string>
+</resources>

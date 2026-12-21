@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Vérifier les libellés</string>
+    <string name="eta_visual_scope">Vérifie les libellés Text et Button visibles dans cet aperçu. Les positions indiquent la ligne et la colonne du code source. Le chevauchement peut être voulu.</string>
+    <string name="eta_visual_scan">Vérifier toutes les tailles</string>
+    <string name="eta_visual_counts">Libellés mesurés %1$d · Alertes %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Texte coupé</string>
+    <string name="eta_visual_ellipsis">%1$s · Le texte se termine par des points de suspension</string>
+    <string name="eta_visual_overlap">%1$s et %2$s · Les libellés peuvent se chevaucher</string>
+</resources>

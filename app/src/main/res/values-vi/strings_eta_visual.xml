@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Kiểm tra nhãn</string>
+    <string name="eta_visual_scope">Kiểm tra các nhãn Text và Button hiển thị trong bản xem trước. Vị trí cho biết dòng và cột trong mã nguồn. Các nhãn có thể được cố ý đặt chồng lên nhau.</string>
+    <string name="eta_visual_scan">Kiểm tra mọi kích thước</string>
+    <string name="eta_visual_counts">Nhãn đã đo %1$d · Cảnh báo %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Văn bản bị cắt</string>
+    <string name="eta_visual_ellipsis">%1$s · Văn bản kết thúc bằng dấu ba chấm</string>
+    <string name="eta_visual_overlap">%1$s và %2$s · Nhãn có thể chồng lên nhau</string>
+</resources>

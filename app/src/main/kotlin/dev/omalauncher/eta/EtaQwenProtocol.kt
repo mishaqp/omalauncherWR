@@ -68,6 +68,7 @@ internal class EtaQwenProtocol(
     private var speedSetting: Setting? = null
     private var modelChoices = emptyList<EtaConsoleChoice>()
     private var currentModel: String? = null
+    var onWorkshopUsage: ((JSONObject) -> Unit)? = null
 
     fun configureOpenCode() {
         check(phase == Phase.Idle)
@@ -304,6 +305,7 @@ internal class EtaQwenProtocol(
             Request.Prompt -> {
                 phase = Phase.Ended
                 lastPlan = emptyList()
+                result.optJSONObject("usage")?.let { onWorkshopUsage?.invoke(it) }
                 when (val reason = result.optString("stopReason")) {
                     "cancelled" -> listOf(EtaLocalCodexEvent.Interrupted)
                     "end_turn" -> {

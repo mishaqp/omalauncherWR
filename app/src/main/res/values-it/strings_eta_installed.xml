@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Modifica un widget installato</string>
+    <string name="eta_installed_empty">Non ci sono ancora widget OWL personali nella schermata Home.</string>
+    <string name="eta_installed_notice">Modifichi una bozza locale. Quando chiedi a Eta, il codice viene inviato al tuo modello. Aggiorna il widget dall’anteprima.</string>
+    <string name="eta_installed_unsupported">Scegli un widget locale fino a 44 KiB senza azioni esterne o dati segreti.</string>
+    <string name="eta_installed_draft">Bozza locale di %1$s</string>
+    <string name="eta_installed_original">Originale</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_usage">프로젝트 토큰 · %1$d  ·  사용량 보고 · 요청 %3$d건 중 %2$d건</string>
+    <string name="eta_workshop_usage_unknown">이 프로젝트에 보고된 토큰 사용량이 없습니다</string>
+</resources>

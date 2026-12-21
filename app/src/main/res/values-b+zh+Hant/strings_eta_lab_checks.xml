@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL 檢查</string>
+    <string name="eta_studio_checks_note">使用範例資料在裝置上測試邏輯。請在預覽中檢查手勢與外觀。</string>
+    <string name="eta_studio_steps">步驟數：%1$d</string>
+    <string name="eta_studio_fix">修正發現的問題</string>
+    <string name="eta_studio_line">修改第 %1$d 行的元素</string>
+    <string name="eta_studio_reference">依圖片建立</string>
+    <string name="eta_studio_reference_request">參考此圖片的設計，確保控制項可用。</string>
+    <string name="eta_studio_recover">將要求還原為草稿</string>
+    <string name="eta_studio_full">請在草稿中騰出空間以加入建議。</string>
+</resources>

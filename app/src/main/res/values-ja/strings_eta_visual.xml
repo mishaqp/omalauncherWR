@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">ラベルの確認</string>
+    <string name="eta_visual_scope">プレビューに表示された Text と Button のラベルを確認します。位置はソースの行と列を示します。重なりは意図的な場合があります。</string>
+    <string name="eta_visual_scan">すべてのサイズを確認</string>
+    <string name="eta_visual_counts">測定したラベル %1$d 件 · 警告 %2$d 件</string>
+    <string name="eta_visual_clipped">%1$s · テキストが切れています</string>
+    <string name="eta_visual_ellipsis">%1$s · テキストの末尾が省略されています</string>
+    <string name="eta_visual_overlap">%1$s と %2$s · ラベルが重なっている可能性があります</string>
+</resources>
