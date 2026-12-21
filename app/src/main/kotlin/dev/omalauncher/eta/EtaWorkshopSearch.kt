@@ -27,7 +27,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
-import dev.omalauncher.ui.LeftToRight
 
 internal class EtaWorkshopMatches(private val source: String, private val query: String) {
     val starts = buildList {
@@ -83,7 +82,7 @@ internal fun EtaWorkshopSearch(
     EtaMobileSheet(stringResource(R.string.editor_find), onClose = ::done) {
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LeftToRight {
+            EtaCodeDirection {
                 EtaField(query, { query = it.etaTextPrefix(ETA_WORKSHOP_SOURCE_LIMIT); limit = false },
                     stringResource(R.string.editor_find_hint))
             }
@@ -98,7 +97,7 @@ internal fun EtaWorkshopSearch(
                     cursor = matches.starts[matches.step(index, backward = false)]
                 }
             }
-            if (hit != null) LeftToRight {
+            if (hit != null) EtaCodeDirection {
                 val end = hit + query.length
                 val sample = buildAnnotatedString {
                     append(source.substring(maxOf(0, hit - 36), hit).substringAfterLast('\n'))
@@ -107,7 +106,7 @@ internal fun EtaWorkshopSearch(
                 }
                 BasicText(sample, style = TextStyle(color = colors.text, fontSize = 14.sp, fontFamily = FontFamily.Monospace), maxLines = 4)
             }
-            LeftToRight {
+            EtaCodeDirection {
                 EtaField(replacement, { replacement = it.etaTextPrefix(ETA_WORKSHOP_SOURCE_LIMIT); limit = false },
                     stringResource(R.string.eta_studio_replace_with), enabled = !busy)
             }

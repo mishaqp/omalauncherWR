@@ -73,7 +73,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import dev.omalauncher.R
-import dev.omalauncher.ui.LeftToRight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -291,7 +290,7 @@ private fun MdCode(block: EtaMd.Code) {
         var wrapCode by rememberSaveable { mutableStateOf(wrapsLines || longLine) }
         Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().testTag("eta_code_viewer")) {
             Toolbar(true, wrapCode) { wrapCode = it }
-            LeftToRight {
+            EtaCodeDirection {
                 val overflow = if (wrapCode) Modifier else Modifier.horizontalScroll(rememberScrollState())
                 SelectionContainer(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     BasicText(syntax, Modifier.fillMaxWidth().then(overflow).padding(16.dp),

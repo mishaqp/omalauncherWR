@@ -633,3 +633,6 @@ private fun EtaProviderChoice(provider: EtaProviderId, connected: Boolean, selec
         if (selected) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(19.dp).padding(end = 3.dp))
     }
 }
+
+@Composable
+internal fun EtaCodeDirection(content: @Composable () -> Unit) = LeftToRight(content)
