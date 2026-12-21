@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Anpassen</string>
+    <string name="bar_layout">Layout</string>
+    <string name="bar_colors">Farben</string>
+    <string name="bar_buttons">Schaltflächen</string>
+    <string name="bar_presets">Vorlagen</string>
+    <string name="bar_review">Prüfen</string>
+    <string name="bar_hint">Hinweis</string>
+    <string name="bar_border">Rahmen</string>
+    <string name="bar_text_size">Textgröße</string>
+    <string name="bar_sans">Serifenlos</string>
+    <string name="bar_mono">Festbreite</string>
+    <string name="bar_serif">Serifen</string>
+    <string name="bar_motion">Animation</string>
+    <string name="bar_fade">Überblenden</string>
+    <string name="bar_scale">Skalieren</string>
+    <string name="bar_image">Hintergrundbild</string>
+    <string name="bar_blur">Bildunschärfe</string>
+    <string name="bar_image_error">Wähle ein kleineres Bild im Format PNG, JPEG, WebP oder SVG.</string>
+    <string name="bar_image_used">Dieses Bild wird verwendet. Entferne es zuerst aus der Suchleiste und den gespeicherten Vorlagen.</string>
+    <string name="bar_images">Bildbibliothek</string>
+    <string name="bar_image_copy">Nur die Kopie in der Bibliothek wird gelöscht.</string>
+    <string name="bar_icon">Symbol</string>
+    <string name="bar_icon_size">Symbolgröße</string>
+    <string name="bar_tap">Tippen</string>
+    <string name="bar_hold">Gedrückt halten</string>
+    <string name="bar_move">Verschieben</string>
+    <string name="bar_missing">Ersetze fehlende Apps oder Bilder vor dem Anwenden.</string>
+    <string name="bar_save">Vorlage speichern</string>
+    <string name="bar_name">Name der Vorlage</string>
+    <string name="bar_preset_error">Verwende einen Namen mit höchstens %1$d Zeichen. Du kannst bis zu %2$d Vorlagen speichern.</string>
+    <string name="bar_replace">%1$s ersetzen?</string>
+    <string name="bar_preset_note">Die aktuelle Suchleiste bleibt unverändert.</string>
+</resources>

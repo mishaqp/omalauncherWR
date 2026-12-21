@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Настроить</string>
+    <string name="bar_layout">Вид</string>
+    <string name="bar_colors">Цвета</string>
+    <string name="bar_buttons">Кнопки</string>
+    <string name="bar_presets">Стили</string>
+    <string name="bar_review">Проверить</string>
+    <string name="bar_hint">Подсказка</string>
+    <string name="bar_border">Рамка</string>
+    <string name="bar_text_size">Размер текста</string>
+    <string name="bar_sans">Без засечек</string>
+    <string name="bar_mono">Моноширинный</string>
+    <string name="bar_serif">С засечками</string>
+    <string name="bar_motion">Анимация</string>
+    <string name="bar_fade">Затухание</string>
+    <string name="bar_scale">Масштаб</string>
+    <string name="bar_image">Фоновое изображение</string>
+    <string name="bar_blur">Размытие изображения</string>
+    <string name="bar_image_error">Выберите изображение PNG, JPEG, WebP или SVG меньшего размера.</string>
+    <string name="bar_image_used">Изображение используется. Сначала уберите его из строки поиска и сохранённых стилей.</string>
+    <string name="bar_images">Галерея изображений</string>
+    <string name="bar_image_copy">Будет удалена только копия из галереи.</string>
+    <string name="bar_icon">Значок</string>
+    <string name="bar_icon_size">Размер значка</string>
+    <string name="bar_tap">Нажатие</string>
+    <string name="bar_hold">Долгое нажатие</string>
+    <string name="bar_move">Переместить</string>
+    <string name="bar_missing">Замените отсутствующие приложения или изображения перед применением.</string>
+    <string name="bar_save">Сохранить стиль</string>
+    <string name="bar_name">Название стиля</string>
+    <string name="bar_preset_error">Введите название длиной до %1$d символов. Можно сохранить до %2$d стилей.</string>
+    <string name="bar_replace">Заменить «%1$s»?</string>
+    <string name="bar_preset_note">Текущий вид строки поиска не изменится.</string>
+</resources>

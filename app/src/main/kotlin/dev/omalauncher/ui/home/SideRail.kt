@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,10 +52,7 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.tile
 import dev.omalauncher.apps.AppHandlers
 import dev.omalauncher.apps.recentApps
 import dev.omalauncher.ui.Mark
@@ -255,54 +253,62 @@ private fun PromptRail(
     side: HomeSide,
     alone: Boolean,
 ) {
+    val custom = runtime.promptBar.custom
+    val look = custom?.look ?: PromptBarLook.theme()
+    val design = custom?.design ?: look.layout
+    val dispatch = rememberBarAction(runtime, state)
+    val entries = LocalEtaEntries.current
+    val showEta = design.eta && (EtaEntry.Panel in entries || EtaEntry.Quick in entries)
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val agent = runtime.agents.default
     val opensVoice = rememberOpensVoice(runtime, agent, linux)
     val hints =
         listOfNotNull(
-            agent?.takeIf { linux }?.let { stringResource(R.string.home_prompt_hint_agent, it.bin) },
+            agent?.takeIf { linux && design.agent }?.let { stringResource(R.string.home_prompt_hint_agent, it.bin) },
             stringResource(R.string.home_prompt_hint),
             stringResource(R.string.home_prompt_hint_short),
         )
-    val style = Mono.copy(fontSize = TextSize.Item, color = Palette.muted)
-    Column(
-        Modifier
-            .then(if (alone) Modifier.focusRequester(state.stripFocusRequester()) else Modifier)
-            .width(PromptBarHeight)
-            .fillMaxHeight()
-            .tile()
-            .focusProperties { if (alone) toHome(side, state.homeEntry) }
-            .clickable { state.open() },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (EtaEntry.Panel in LocalEtaEntries.current || EtaEntry.Quick in LocalEtaEntries.current) {
-            EtaBarButton(state, search = false)
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
-            val line = with(LocalDensity.current) { style.fontSize.toDp() } * 1.3f
-            val room = (maxHeight / line).toInt() - 2
-            // One letter per line pulls Arabic script apart into letters that no longer join, so there the rail has no hint.
-            val hint = if (AppLanguage.rightToLeft) "" else hints.firstOrNull { it.length <= room }.orEmpty()
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.height(line), contentAlignment = Alignment.Center) {
-                    Mark("❯", "right", Palette.accent, Modifier.rotate(90f), style.fontSize)
-                }
-                for (c in hint) {
-                    Box(Modifier.height(if (c == ' ') line / 2 else line), contentAlignment = Alignment.Center) {
-                        if (c != ' ') BasicText(c.toString(), style = style)
-                    }
-                }
-                Box(Modifier.padding(top = 2.dp).size(10.dp, line * 0.8f).background(Palette.accent))
-            }
-        }
-        Box(
+    val style = look.style(look.muted, TextSize.Item)
+    val occupied = 84 + (if (showEta) 40 else 0) + (if (design.mic) 48 else 0)
+    BarSurface(Modifier.width(design.height.dp).fillMaxHeight(), look, design, occupied, vertical = true) { slots ->
+        Column(
             Modifier
-                .size(PromptBarHeight)
-                .clickable {
-                    state.promptRequest = PromptRequest.Listen
-                    state.open()
-                },
-            contentAlignment = Alignment.Center,
-        ) { if (opensVoice) VoiceIcon(Palette.foreground) else MicIcon(Palette.foreground) }
+                .then(if (alone) Modifier.focusRequester(state.stripFocusRequester()) else Modifier)
+                .fillMaxSize()
+                .focusProperties { if (alone) toHome(side, state.homeEntry) }
+                .clickable { state.open() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BarButtons(slots.left, look.text, design.animation, dispatch)
+            if (showEta) EtaBarButton(state, search = false, ink = look.text)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
+                val line = with(LocalDensity.current) { style.fontSize.toDp() } * 1.3f
+                val room = (maxHeight / line).toInt() - 2
+                // One letter per line pulls Arabic script apart into letters that no longer join, so there the rail has no hint.
+                val hint = if (AppLanguage.rightToLeft) "" else hints.firstOrNull { it.length <= room }.orEmpty()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.height(line), contentAlignment = Alignment.Center) {
+                        Mark("❯", "right", look.accent, Modifier.rotate(90f), style.fontSize)
+                    }
+                    for (c in hint) {
+                        Box(Modifier.height(if (c == ' ') line / 2 else line), contentAlignment = Alignment.Center) {
+                            if (c != ' ') BasicText(c.toString(), style = style)
+                        }
+                    }
+                    Box(Modifier.padding(top = 2.dp).size(10.dp, line * 0.8f).background(look.accent))
+                }
+            }
+            BarOverflow(slots.more, look.text, design.animation, dispatch)
+            if (design.mic) Box(
+                Modifier
+                    .size(PromptBarHeight)
+                    .clickable {
+                        state.promptRequest = PromptRequest.Listen
+                        state.open()
+                    },
+                contentAlignment = Alignment.Center,
+            ) { if (opensVoice) VoiceIcon(look.text) else MicIcon(look.text) }
+            BarButtons(slots.right, look.text, design.animation, dispatch)
+        }
     }
 }

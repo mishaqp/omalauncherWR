@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">自定义</string>
+    <string name="bar_layout">布局</string>
+    <string name="bar_colors">颜色</string>
+    <string name="bar_buttons">按钮</string>
+    <string name="bar_presets">预设</string>
+    <string name="bar_review">检查</string>
+    <string name="bar_hint">提示文字</string>
+    <string name="bar_border">边框</string>
+    <string name="bar_text_size">字号</string>
+    <string name="bar_sans">无衬线</string>
+    <string name="bar_mono">等宽</string>
+    <string name="bar_serif">衬线</string>
+    <string name="bar_motion">动画</string>
+    <string name="bar_fade">淡入淡出</string>
+    <string name="bar_scale">缩放</string>
+    <string name="bar_image">背景图片</string>
+    <string name="bar_blur">图片模糊程度</string>
+    <string name="bar_image_error">请选择更小的 PNG、JPEG、WebP 或 SVG 图片。</string>
+    <string name="bar_image_used">此图片正在使用中。请先从搜索栏和已保存的预设中移除。</string>
+    <string name="bar_images">图片库</string>
+    <string name="bar_image_copy">只会删除图片库中的副本。</string>
+    <string name="bar_icon">图标</string>
+    <string name="bar_icon_size">图标大小</string>
+    <string name="bar_tap">点按</string>
+    <string name="bar_hold">长按</string>
+    <string name="bar_move">移动</string>
+    <string name="bar_missing">请先替换找不到的应用或图片，再应用更改。</string>
+    <string name="bar_save">保存预设</string>
+    <string name="bar_name">预设名称</string>
+    <string name="bar_preset_error">名称不能超过 %1$d 个字符。最多可保存 %2$d 个预设。</string>
+    <string name="bar_replace">要替换“%1$s”吗？</string>
+    <string name="bar_preset_note">当前搜索栏将保持不变。</string>
+</resources>

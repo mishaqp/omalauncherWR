@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Customize</string>
+    <string name="bar_layout">Layout</string>
+    <string name="bar_colors">Colors</string>
+    <string name="bar_buttons">Buttons</string>
+    <string name="bar_presets">Presets</string>
+    <string name="bar_review">Review</string>
+    <string name="bar_hint">Hint</string>
+    <string name="bar_border">Border</string>
+    <string name="bar_text_size">Text size</string>
+    <string name="bar_sans">Sans serif</string>
+    <string name="bar_mono">Monospace</string>
+    <string name="bar_serif">Serif</string>
+    <string name="bar_motion">Animation</string>
+    <string name="bar_fade">Fade</string>
+    <string name="bar_scale">Scale</string>
+    <string name="bar_image">Background image</string>
+    <string name="bar_blur">Image blur</string>
+    <string name="bar_image_error">Choose a smaller PNG, JPEG, WebP or SVG image.</string>
+    <string name="bar_image_used">This image is in use. Remove it from the search bar and saved presets first.</string>
+    <string name="bar_images">Image library</string>
+    <string name="bar_image_copy">Only the copy in the library will be deleted.</string>
+    <string name="bar_icon">Icon</string>
+    <string name="bar_icon_size">Icon size</string>
+    <string name="bar_tap">Tap</string>
+    <string name="bar_hold">Long press</string>
+    <string name="bar_move">Move</string>
+    <string name="bar_missing">Replace missing apps or images before applying.</string>
+    <string name="bar_save">Save preset</string>
+    <string name="bar_name">Preset name</string>
+    <string name="bar_preset_error">Use a name of up to %1$d characters. You can save up to %2$d presets.</string>
+    <string name="bar_replace">Replace %1$s?</string>
+    <string name="bar_preset_note">The current search bar will stay the same.</string>
+</resources>

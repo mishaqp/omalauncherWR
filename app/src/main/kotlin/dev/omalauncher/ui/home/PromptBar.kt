@@ -191,7 +191,10 @@ internal fun PromptBar(
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
 
-    val look = runtime.promptBar.custom?.look ?: PromptBarLook.of(drawer())
+    val custom = runtime.promptBar.custom
+    val look = custom?.look ?: PromptBarLook.of(drawer())
+    val design = custom?.design ?: look.layout
+    val dispatch = rememberBarAction(runtime, state)
     val actionWidth = with(LocalDensity.current) {
         (LocalWindowInfo.current.containerSize.width.toDp() * 0.21f).coerceIn(48.dp, 120.dp)
     }
@@ -299,25 +302,30 @@ internal fun PromptBar(
         }
         val entries = LocalEtaEntries.current
         var extra by remember { mutableIntStateOf(0) }
-        if (EtaEntry.Quick in entries && !panelShown) {
+        val quick = design.eta && EtaEntry.Quick in entries
+        if (quick && !panelShown) {
             EtaQuickLine(state, Modifier.onSizeChanged { extra = it.height })
         }
-        LaunchedEffect(extra, entries, frame, panelShown, gap, edge) {
-            if (frame > 0 && !panelShown) state.barHeight = frame + gap + edge + if (EtaEntry.Quick in entries) extra else 0
+        LaunchedEffect(extra, quick, frame, panelShown, gap, edge) {
+            if (frame > 0 && !panelShown) state.barHeight = frame + gap + edge + if (quick) extra else 0
         }
-        Box(Modifier.onSizeChanged { frame = it.height }) {
+        val showEta = design.eta && !listening && (if (panelShown) EtaEntry.Search else EtaEntry.Panel) in entries
+        val showMic = design.mic || listening
+        val typing = text.isNotEmpty() && !listening
+        val moreButtons = design.left.isNotEmpty() || design.right.isNotEmpty()
+        val managerWidth = if (moreButtons && typing) minOf(actionWidth, 56.dp) else actionWidth
+        val occupied = barOccupied(design.agent, showEta, showMic, managerWidth, typing, actionWidth)
+        BarSurface(Modifier.fillMaxWidth().onSizeChanged { frame = it.height }, look, design, occupied,
+            focused = focused || listening, typing = typing) { slots ->
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = PromptBarHeight)
-                    .then(look.frame(listening || focused))
-                    .padding(start = 2.dp),
+                Modifier.fillMaxWidth().heightIn(min = design.height.dp)
+                    .padding(start = if (slots.left.isEmpty() && !design.agent && !showEta) 12.dp else 2.dp,
+                        end = if (!showMic && slots.right.isEmpty() && slots.more.isEmpty()) 12.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!listening && (if (panelShown) EtaEntry.Search else EtaEntry.Panel) in entries) {
-                    EtaBarButton(state, panelShown, look.text)
-                }
-                AgentName(runtime, look, actionWidth, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                if (!listening) BarButtons(slots.left, look.text, design.animation, dispatch)
+                if (showEta) EtaBarButton(state, panelShown, look.text)
+                if (design.agent) AgentName(runtime, look, managerWidth, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -369,7 +377,7 @@ internal fun PromptBar(
                             val hint =
                                 when {
                                     listening -> stringResource(R.string.prompt_listening)
-                                    !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
+                                    !linux || agent == null || !design.agent -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
                             BasicText(hint, style = look.style(look.muted, TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -389,8 +397,12 @@ internal fun PromptBar(
                         }.padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = look.style(look.accent), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (!panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) EtaPromptCapsule()
-                MicButton(
+                if (design.eta && !panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) {
+                    val after = slots.right.size + if (slots.more.isEmpty()) 0 else 1
+                    EtaPromptCapsule((if (showMic) PromptBarHeight else 0.dp) + (after * BAR_CELL).dp)
+                }
+                if (!listening) BarOverflow(slots.more, look.text, design.animation, dispatch)
+                if (showMic) MicButton(
                     color = look.text,
                     listening = listening,
                     voice = opensVoice,
@@ -402,8 +414,9 @@ internal fun PromptBar(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                 )
+                if (!listening) BarButtons(slots.right, look.text, design.animation, dispatch)
             }
-            if (agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
+            if (design.agent && agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
             if (listening) {
                 val accent = look.accent
                 Box(
@@ -494,9 +507,9 @@ internal fun VoiceIcon(color: Color) {
 }
 
 @Composable
-internal fun MicIcon(color: Color) {
-    if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("mic"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
-    Canvas(Modifier.size(22.dp)) {
+internal fun MicIcon(color: Color, side: Dp = 22.dp) {
+    if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("mic"), null, Modifier.size(side), colorFilter = ColorFilter.tint(color))
+    Canvas(Modifier.size(side)) {
         val u = size.width / 24f
         val stroke = Stroke(2 * u, cap = StrokeCap.Round)
         drawRoundRect(

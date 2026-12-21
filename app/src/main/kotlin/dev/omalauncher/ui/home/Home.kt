@@ -338,9 +338,9 @@ fun HomeScreen(
     val prompt = with(density) {
         when {
             !state.promptBarEnabled -> 0
-            side != null -> PromptBarHeight.roundToPx()
+            side != null -> (runtime.promptBar.custom?.design?.height?.dp ?: PromptBarHeight).roundToPx()
             state.barHeight > 0 -> state.barHeight
-            else -> (PromptBarHeight + HomeGap + EdgeGap).roundToPx()
+            else -> ((runtime.promptBar.custom?.design?.height?.dp ?: PromptBarHeight) + HomeGap + EdgeGap).roundToPx()
         }
     }
     LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }

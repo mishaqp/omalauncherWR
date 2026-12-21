@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">سفارشی‌سازی</string>
+    <string name="bar_layout">چیدمان</string>
+    <string name="bar_colors">رنگ‌ها</string>
+    <string name="bar_buttons">دکمه‌ها</string>
+    <string name="bar_presets">پیش‌تنظیم‌ها</string>
+    <string name="bar_review">بازبینی</string>
+    <string name="bar_hint">متن راهنما</string>
+    <string name="bar_border">حاشیه</string>
+    <string name="bar_text_size">اندازهٔ متن</string>
+    <string name="bar_sans">بدون سریف</string>
+    <string name="bar_mono">تک‌عرض</string>
+    <string name="bar_serif">سریف</string>
+    <string name="bar_motion">پویانمایی</string>
+    <string name="bar_fade">محو شدن</string>
+    <string name="bar_scale">تغییر اندازه</string>
+    <string name="bar_image">تصویر پس‌زمینه</string>
+    <string name="bar_blur">تاری تصویر</string>
+    <string name="bar_image_error">تصویر کوچک‌تری با قالب PNG، JPEG، WebP یا SVG انتخاب کنید.</string>
+    <string name="bar_image_used">این تصویر در حال استفاده است. ابتدا آن را از نوار جستجو و پیش‌تنظیم‌های ذخیره‌شده حذف کنید.</string>
+    <string name="bar_images">کتابخانهٔ تصاویر</string>
+    <string name="bar_image_copy">فقط نسخهٔ موجود در کتابخانه حذف می‌شود.</string>
+    <string name="bar_icon">نماد</string>
+    <string name="bar_icon_size">اندازهٔ نماد</string>
+    <string name="bar_tap">ضربه</string>
+    <string name="bar_hold">لمس طولانی</string>
+    <string name="bar_move">جابه‌جایی</string>
+    <string name="bar_missing">پیش از اعمال تغییرات، برنامه‌ها یا تصاویری را که پیدا نشدند جایگزین کنید.</string>
+    <string name="bar_save">ذخیرهٔ پیش‌تنظیم</string>
+    <string name="bar_name">نام پیش‌تنظیم</string>
+    <string name="bar_preset_error">نامی با حداکثر %1$d نویسه انتخاب کنید. می‌توانید تا %2$d پیش‌تنظیم ذخیره کنید.</string>
+    <string name="bar_replace">«%1$s» جایگزین شود؟</string>
+    <string name="bar_preset_note">نوار جستجوی فعلی تغییری نمی‌کند.</string>
+</resources>

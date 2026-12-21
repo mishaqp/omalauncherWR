@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Stea</string>
+    <string name="bar_camera">Cameră</string>
+    <string name="bar_heart">Inimă</string>
+    <string name="bar_unavailable">Aplicație indisponibilă</string>
+</resources>

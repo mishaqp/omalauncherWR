@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Aanpassen</string>
+    <string name="bar_layout">Indeling</string>
+    <string name="bar_colors">Kleuren</string>
+    <string name="bar_buttons">Knoppen</string>
+    <string name="bar_presets">Voorinstellingen</string>
+    <string name="bar_review">Controleren</string>
+    <string name="bar_hint">Hint</string>
+    <string name="bar_border">Rand</string>
+    <string name="bar_text_size">Tekstgrootte</string>
+    <string name="bar_sans">Schreefloos</string>
+    <string name="bar_mono">Vaste breedte</string>
+    <string name="bar_serif">Met schreef</string>
+    <string name="bar_motion">Animatie</string>
+    <string name="bar_fade">Vervagen</string>
+    <string name="bar_scale">Schalen</string>
+    <string name="bar_image">Achtergrondafbeelding</string>
+    <string name="bar_blur">Vervaging</string>
+    <string name="bar_image_error">Kies een kleinere afbeelding in PNG-, JPEG-, WebP- of SVG-formaat.</string>
+    <string name="bar_image_used">Deze afbeelding is in gebruik. Verwijder deze eerst uit de zoekbalk en de opgeslagen voorinstellingen.</string>
+    <string name="bar_images">Afbeeldingenbibliotheek</string>
+    <string name="bar_image_copy">Alleen de kopie in de bibliotheek wordt verwijderd.</string>
+    <string name="bar_icon">Pictogram</string>
+    <string name="bar_icon_size">Pictogramgrootte</string>
+    <string name="bar_tap">Tikken</string>
+    <string name="bar_hold">Lang indrukken</string>
+    <string name="bar_move">Verplaatsen</string>
+    <string name="bar_missing">Vervang ontbrekende apps of afbeeldingen voordat je de wijzigingen toepast.</string>
+    <string name="bar_save">Voorinstelling opslaan</string>
+    <string name="bar_name">Naam van voorinstelling</string>
+    <string name="bar_preset_error">Kies een naam van maximaal %1$d tekens. Je kunt maximaal %2$d voorinstellingen opslaan.</string>
+    <string name="bar_replace">‘%1$s’ vervangen?</string>
+    <string name="bar_preset_note">De huidige zoekbalk blijft ongewijzigd.</string>
+</resources>

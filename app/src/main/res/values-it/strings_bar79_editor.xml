@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Personalizza</string>
+    <string name="bar_layout">Disposizione</string>
+    <string name="bar_colors">Colori</string>
+    <string name="bar_buttons">Pulsanti</string>
+    <string name="bar_presets">Modelli</string>
+    <string name="bar_review">Rivedi</string>
+    <string name="bar_hint">Suggerimento</string>
+    <string name="bar_border">Bordo</string>
+    <string name="bar_text_size">Dimensione del testo</string>
+    <string name="bar_sans">Senza grazie</string>
+    <string name="bar_mono">A spaziatura fissa</string>
+    <string name="bar_serif">Con grazie</string>
+    <string name="bar_motion">Animazione</string>
+    <string name="bar_fade">Dissolvenza</string>
+    <string name="bar_scale">Zoom</string>
+    <string name="bar_image">Immagine di sfondo</string>
+    <string name="bar_blur">Sfocatura dell’immagine</string>
+    <string name="bar_image_error">Scegli un’immagine PNG, JPEG, WebP o SVG più piccola.</string>
+    <string name="bar_image_used">Questa immagine è in uso. Rimuovila prima dalla barra di ricerca e dai modelli salvati.</string>
+    <string name="bar_images">Raccolta di immagini</string>
+    <string name="bar_image_copy">Verrà eliminata solo la copia nella raccolta.</string>
+    <string name="bar_icon">Icona</string>
+    <string name="bar_icon_size">Dimensione dell’icona</string>
+    <string name="bar_tap">Tocco</string>
+    <string name="bar_hold">Pressione prolungata</string>
+    <string name="bar_move">Sposta</string>
+    <string name="bar_missing">Sostituisci le app o le immagini mancanti prima di applicare le modifiche.</string>
+    <string name="bar_save">Salva modello</string>
+    <string name="bar_name">Nome del modello</string>
+    <string name="bar_preset_error">Usa un nome di massimo %1$d caratteri. Puoi salvare fino a %2$d modelli.</string>
+    <string name="bar_replace">Sostituire %1$s?</string>
+    <string name="bar_preset_note">La barra di ricerca attuale rimarrà invariata.</string>
+</resources>

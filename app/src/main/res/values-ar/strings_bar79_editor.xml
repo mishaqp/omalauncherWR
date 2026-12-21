@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">تخصيص</string>
+    <string name="bar_layout">التخطيط</string>
+    <string name="bar_colors">الألوان</string>
+    <string name="bar_buttons">الأزرار</string>
+    <string name="bar_presets">الإعدادات المسبقة</string>
+    <string name="bar_review">مراجعة</string>
+    <string name="bar_hint">التلميح</string>
+    <string name="bar_border">الإطار</string>
+    <string name="bar_text_size">حجم النص</string>
+    <string name="bar_sans">بلا زوائد</string>
+    <string name="bar_mono">ثابت العرض</string>
+    <string name="bar_serif">بزوائد</string>
+    <string name="bar_motion">الحركة</string>
+    <string name="bar_fade">تلاشٍ</string>
+    <string name="bar_scale">تكبير وتصغير</string>
+    <string name="bar_image">صورة الخلفية</string>
+    <string name="bar_blur">تمويه الصورة</string>
+    <string name="bar_image_error">اختر صورة أصغر بصيغة PNG أو JPEG أو WebP أو SVG.</string>
+    <string name="bar_image_used">هذه الصورة قيد الاستخدام. أزِلها أولًا من شريط البحث والإعدادات المسبقة المحفوظة.</string>
+    <string name="bar_images">مكتبة الصور</string>
+    <string name="bar_image_copy">سيتم حذف النسخة الموجودة في المكتبة فقط.</string>
+    <string name="bar_icon">الأيقونة</string>
+    <string name="bar_icon_size">حجم الأيقونة</string>
+    <string name="bar_tap">نقر</string>
+    <string name="bar_hold">ضغط مطوّل</string>
+    <string name="bar_move">نقل</string>
+    <string name="bar_missing">استبدل التطبيقات أو الصور المفقودة قبل تطبيق التغييرات.</string>
+    <string name="bar_save">حفظ إعداد مسبق</string>
+    <string name="bar_name">اسم الإعداد المسبق</string>
+    <string name="bar_preset_error">اختر اسمًا لا يتجاوز %1$d حرفًا. يمكنك حفظ ما يصل إلى %2$d إعدادًا مسبقًا.</string>
+    <string name="bar_replace">هل تريد استبدال «%1$s»؟</string>
+    <string name="bar_preset_note">سيبقى شريط البحث الحالي كما هو.</string>
+</resources>

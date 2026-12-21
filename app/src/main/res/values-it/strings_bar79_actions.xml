@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Stella</string>
+    <string name="bar_camera">Fotocamera</string>
+    <string name="bar_heart">Cuore</string>
+    <string name="bar_unavailable">App non disponibile</string>
+</resources>

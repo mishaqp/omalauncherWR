@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Tùy chỉnh</string>
+    <string name="bar_layout">Bố cục</string>
+    <string name="bar_colors">Màu sắc</string>
+    <string name="bar_buttons">Nút</string>
+    <string name="bar_presets">Mẫu</string>
+    <string name="bar_review">Xem lại</string>
+    <string name="bar_hint">Gợi ý</string>
+    <string name="bar_border">Viền</string>
+    <string name="bar_text_size">Cỡ chữ</string>
+    <string name="bar_sans">Không chân</string>
+    <string name="bar_mono">Đơn cách</string>
+    <string name="bar_serif">Có chân</string>
+    <string name="bar_motion">Hiệu ứng</string>
+    <string name="bar_fade">Mờ dần</string>
+    <string name="bar_scale">Thu phóng</string>
+    <string name="bar_image">Ảnh nền</string>
+    <string name="bar_blur">Độ mờ của ảnh</string>
+    <string name="bar_image_error">Chọn ảnh PNG, JPEG, WebP hoặc SVG có kích thước nhỏ hơn.</string>
+    <string name="bar_image_used">Ảnh này đang được sử dụng. Hãy gỡ ảnh khỏi thanh tìm kiếm và các mẫu đã lưu trước.</string>
+    <string name="bar_images">Thư viện ảnh</string>
+    <string name="bar_image_copy">Chỉ bản sao trong thư viện sẽ bị xóa.</string>
+    <string name="bar_icon">Biểu tượng</string>
+    <string name="bar_icon_size">Kích thước biểu tượng</string>
+    <string name="bar_tap">Nhấn</string>
+    <string name="bar_hold">Nhấn giữ</string>
+    <string name="bar_move">Di chuyển</string>
+    <string name="bar_missing">Hãy thay thế ứng dụng hoặc ảnh bị thiếu trước khi áp dụng.</string>
+    <string name="bar_save">Lưu mẫu</string>
+    <string name="bar_name">Tên mẫu</string>
+    <string name="bar_preset_error">Tên không được vượt quá %1$d ký tự. Bạn có thể lưu tối đa %2$d mẫu.</string>
+    <string name="bar_replace">Thay thế “%1$s”?</string>
+    <string name="bar_preset_note">Thanh tìm kiếm hiện tại sẽ không thay đổi.</string>
+</resources>

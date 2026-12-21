@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Personalizează</string>
+    <string name="bar_layout">Aspect</string>
+    <string name="bar_colors">Culori</string>
+    <string name="bar_buttons">Butoane</string>
+    <string name="bar_presets">Presetări</string>
+    <string name="bar_review">Verifică</string>
+    <string name="bar_hint">Indiciu</string>
+    <string name="bar_border">Contur</string>
+    <string name="bar_text_size">Dimensiunea textului</string>
+    <string name="bar_sans">Fără serife</string>
+    <string name="bar_mono">Spațiere fixă</string>
+    <string name="bar_serif">Cu serife</string>
+    <string name="bar_motion">Animație</string>
+    <string name="bar_fade">Estompare</string>
+    <string name="bar_scale">Zoom</string>
+    <string name="bar_image">Imagine de fundal</string>
+    <string name="bar_blur">Estomparea imaginii</string>
+    <string name="bar_image_error">Alege o imagine PNG, JPEG, WebP sau SVG mai mică.</string>
+    <string name="bar_image_used">Această imagine este în uz. Elimin-o mai întâi din bara de căutare și din presetările salvate.</string>
+    <string name="bar_images">Bibliotecă de imagini</string>
+    <string name="bar_image_copy">Se va șterge doar copia din bibliotecă.</string>
+    <string name="bar_icon">Pictogramă</string>
+    <string name="bar_icon_size">Dimensiunea pictogramei</string>
+    <string name="bar_tap">Atingere</string>
+    <string name="bar_hold">Apăsare lungă</string>
+    <string name="bar_move">Mută</string>
+    <string name="bar_missing">Înlocuiește aplicațiile sau imaginile lipsă înainte de a aplica modificările.</string>
+    <string name="bar_save">Salvează presetarea</string>
+    <string name="bar_name">Numele presetării</string>
+    <string name="bar_preset_error">Folosește un nume de cel mult %1$d caractere. Poți salva până la %2$d presetări.</string>
+    <string name="bar_replace">Înlocuiești %1$s?</string>
+    <string name="bar_preset_note">Bara de căutare actuală va rămâne neschimbată.</string>
+</resources>

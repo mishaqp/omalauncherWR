@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Özelleştir</string>
+    <string name="bar_layout">Düzen</string>
+    <string name="bar_colors">Renkler</string>
+    <string name="bar_buttons">Düğmeler</string>
+    <string name="bar_presets">Ön ayarlar</string>
+    <string name="bar_review">Gözden geçir</string>
+    <string name="bar_hint">İpucu</string>
+    <string name="bar_border">Kenarlık</string>
+    <string name="bar_text_size">Metin boyutu</string>
+    <string name="bar_sans">Tırnaksız</string>
+    <string name="bar_mono">Eş aralıklı</string>
+    <string name="bar_serif">Tırnaklı</string>
+    <string name="bar_motion">Animasyon</string>
+    <string name="bar_fade">Solma</string>
+    <string name="bar_scale">Ölçekleme</string>
+    <string name="bar_image">Arka plan resmi</string>
+    <string name="bar_blur">Resim bulanıklığı</string>
+    <string name="bar_image_error">PNG, JPEG, WebP veya SVG biçiminde daha küçük bir resim seçin.</string>
+    <string name="bar_image_used">Bu resim kullanımda. Önce arama çubuğundan ve kayıtlı ön ayarlardan kaldırın.</string>
+    <string name="bar_images">Resim kitaplığı</string>
+    <string name="bar_image_copy">Yalnızca kitaplıktaki kopya silinecek.</string>
+    <string name="bar_icon">Simge</string>
+    <string name="bar_icon_size">Simge boyutu</string>
+    <string name="bar_tap">Dokunma</string>
+    <string name="bar_hold">Uzun basma</string>
+    <string name="bar_move">Taşı</string>
+    <string name="bar_missing">Değişiklikleri uygulamadan önce eksik uygulamaları veya resimleri değiştirin.</string>
+    <string name="bar_save">Ön ayarı kaydet</string>
+    <string name="bar_name">Ön ayar adı</string>
+    <string name="bar_preset_error">En fazla %1$d karakterlik bir ad kullanın. En fazla %2$d ön ayar kaydedebilirsiniz.</string>
+    <string name="bar_replace">“%1$s” değiştirilsin mi?</string>
+    <string name="bar_preset_note">Mevcut arama çubuğu aynı kalacak.</string>
+</resources>

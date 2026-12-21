@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Yıldız</string>
+    <string name="bar_camera">Kamera</string>
+    <string name="bar_heart">Kalp</string>
+    <string name="bar_unavailable">Uygulama kullanılamıyor</string>
+</resources>

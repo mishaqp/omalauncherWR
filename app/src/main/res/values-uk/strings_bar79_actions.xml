@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Зірка</string>
+    <string name="bar_camera">Камера</string>
+    <string name="bar_heart">Серце</string>
+    <string name="bar_unavailable">Застосунок недоступний</string>
+</resources>

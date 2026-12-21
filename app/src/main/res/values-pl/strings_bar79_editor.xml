@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Dostosuj</string>
+    <string name="bar_layout">Układ</string>
+    <string name="bar_colors">Kolory</string>
+    <string name="bar_buttons">Przyciski</string>
+    <string name="bar_presets">Szablony</string>
+    <string name="bar_review">Sprawdź</string>
+    <string name="bar_hint">Podpowiedź</string>
+    <string name="bar_border">Obramowanie</string>
+    <string name="bar_text_size">Rozmiar tekstu</string>
+    <string name="bar_sans">Bezszeryfowa</string>
+    <string name="bar_mono">O stałej szerokości</string>
+    <string name="bar_serif">Szeryfowa</string>
+    <string name="bar_motion">Animacja</string>
+    <string name="bar_fade">Przenikanie</string>
+    <string name="bar_scale">Skalowanie</string>
+    <string name="bar_image">Obraz tła</string>
+    <string name="bar_blur">Rozmycie obrazu</string>
+    <string name="bar_image_error">Wybierz mniejszy obraz w formacie PNG, JPEG, WebP lub SVG.</string>
+    <string name="bar_image_used">Ten obraz jest używany. Najpierw usuń go z paska wyszukiwania i zapisanych szablonów.</string>
+    <string name="bar_images">Biblioteka obrazów</string>
+    <string name="bar_image_copy">Zostanie usunięta tylko kopia z biblioteki.</string>
+    <string name="bar_icon">Ikona</string>
+    <string name="bar_icon_size">Rozmiar ikony</string>
+    <string name="bar_tap">Dotknięcie</string>
+    <string name="bar_hold">Przytrzymanie</string>
+    <string name="bar_move">Przenieś</string>
+    <string name="bar_missing">Przed zastosowaniem zastąp brakujące aplikacje lub obrazy.</string>
+    <string name="bar_save">Zapisz szablon</string>
+    <string name="bar_name">Nazwa szablonu</string>
+    <string name="bar_preset_error">Nazwa może mieć maksymalnie %1$d znaków. Możesz zapisać do %2$d szablonów.</string>
+    <string name="bar_replace">Zastąpić szablon %1$s?</string>
+    <string name="bar_preset_note">Bieżący pasek wyszukiwania pozostanie bez zmian.</string>
+</resources>

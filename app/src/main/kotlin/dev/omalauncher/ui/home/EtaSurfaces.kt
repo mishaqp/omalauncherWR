@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.edit
@@ -288,11 +289,11 @@ internal fun etaCapsuleArea(
 internal val LocalEtaPromptSlot = staticCompositionLocalOf { mutableStateOf(false) }
 
 @Composable
-internal fun EtaPromptCapsule() {
+internal fun EtaPromptCapsule(trailing: Dp) {
     if (!LocalEtaPromptSlot.current.value) return
     EtaTaskSlot {
         BoxWithConstraints(Modifier.heightIn(max = PromptBarHeight)) {
-            val free = maxWidth - PromptBarHeight - 48.dp
+            val free = maxWidth - trailing - 48.dp
             if (free >= 94.dp) EtaTaskCapsule(Modifier.widthIn(max = free).etaHiddenInCaptures())
         }
     }

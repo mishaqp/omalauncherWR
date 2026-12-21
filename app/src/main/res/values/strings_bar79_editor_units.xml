@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_rgb" translatable="false">RGB</string>
+    <string name="bar_hex" translatable="false">#RRGGBB</string>
+    <string name="bar_dp" translatable="false">dp</string>
+    <string name="bar_sp" translatable="false">sp</string>
+</resources>

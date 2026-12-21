@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Personnaliser</string>
+    <string name="bar_layout">Disposition</string>
+    <string name="bar_colors">Couleurs</string>
+    <string name="bar_buttons">Boutons</string>
+    <string name="bar_presets">Styles</string>
+    <string name="bar_review">Vérifier</string>
+    <string name="bar_hint">Texte indicatif</string>
+    <string name="bar_border">Bordure</string>
+    <string name="bar_text_size">Taille du texte</string>
+    <string name="bar_sans">Sans empattement</string>
+    <string name="bar_mono">Chasse fixe</string>
+    <string name="bar_serif">Avec empattement</string>
+    <string name="bar_motion">Animation</string>
+    <string name="bar_fade">Fondu</string>
+    <string name="bar_scale">Zoom</string>
+    <string name="bar_image">Image d’arrière-plan</string>
+    <string name="bar_blur">Flou de l’image</string>
+    <string name="bar_image_error">Choisissez une image PNG, JPEG, WebP ou SVG plus petite.</string>
+    <string name="bar_image_used">Cette image est utilisée. Retirez-la d’abord de la barre de recherche et des styles enregistrés.</string>
+    <string name="bar_images">Bibliothèque d’images</string>
+    <string name="bar_image_copy">Seule la copie dans la bibliothèque sera supprimée.</string>
+    <string name="bar_icon">Icône</string>
+    <string name="bar_icon_size">Taille de l’icône</string>
+    <string name="bar_tap">Appui bref</string>
+    <string name="bar_hold">Appui long</string>
+    <string name="bar_move">Déplacer</string>
+    <string name="bar_missing">Remplacez les applications ou images manquantes avant d’appliquer les modifications.</string>
+    <string name="bar_save">Enregistrer le style</string>
+    <string name="bar_name">Nom du style</string>
+    <string name="bar_preset_error">Choisissez un nom de %1$d caractères maximum. Vous pouvez enregistrer jusqu’à %2$d styles.</string>
+    <string name="bar_replace">Remplacer %1$s ?</string>
+    <string name="bar_preset_note">La barre de recherche actuelle restera inchangée.</string>
+</resources>

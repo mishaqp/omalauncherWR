@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">별</string>
+    <string name="bar_camera">카메라</string>
+    <string name="bar_heart">하트</string>
+    <string name="bar_unavailable">앱을 사용할 수 없습니다</string>
+</resources>

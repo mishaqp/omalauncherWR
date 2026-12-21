@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Sesuaikan</string>
+    <string name="bar_layout">Tata letak</string>
+    <string name="bar_colors">Warna</string>
+    <string name="bar_buttons">Tombol</string>
+    <string name="bar_presets">Preset</string>
+    <string name="bar_review">Tinjau</string>
+    <string name="bar_hint">Petunjuk</string>
+    <string name="bar_border">Garis tepi</string>
+    <string name="bar_text_size">Ukuran teks</string>
+    <string name="bar_sans">Sans serif</string>
+    <string name="bar_mono">Monospace</string>
+    <string name="bar_serif">Serif</string>
+    <string name="bar_motion">Animasi</string>
+    <string name="bar_fade">Pudar</string>
+    <string name="bar_scale">Ubah skala</string>
+    <string name="bar_image">Gambar latar</string>
+    <string name="bar_blur">Keburaman gambar</string>
+    <string name="bar_image_error">Pilih gambar PNG, JPEG, WebP, atau SVG yang lebih kecil.</string>
+    <string name="bar_image_used">Gambar ini sedang digunakan. Hapus dulu dari bilah pencarian dan preset yang disimpan.</string>
+    <string name="bar_images">Pustaka gambar</string>
+    <string name="bar_image_copy">Hanya salinan di pustaka yang akan dihapus.</string>
+    <string name="bar_icon">Ikon</string>
+    <string name="bar_icon_size">Ukuran ikon</string>
+    <string name="bar_tap">Ketuk</string>
+    <string name="bar_hold">Tekan lama</string>
+    <string name="bar_move">Pindahkan</string>
+    <string name="bar_missing">Ganti aplikasi atau gambar yang tidak ditemukan sebelum menerapkan perubahan.</string>
+    <string name="bar_save">Simpan preset</string>
+    <string name="bar_name">Nama preset</string>
+    <string name="bar_preset_error">Gunakan nama dengan maksimal %1$d karakter. Anda dapat menyimpan hingga %2$d preset.</string>
+    <string name="bar_replace">Ganti “%1$s”?</string>
+    <string name="bar_preset_note">Bilah pencarian saat ini tidak akan berubah.</string>
+</resources>

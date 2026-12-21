@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">ستاره</string>
+    <string name="bar_camera">دوربین</string>
+    <string name="bar_heart">قلب</string>
+    <string name="bar_unavailable">برنامه در دسترس نیست</string>
+</resources>

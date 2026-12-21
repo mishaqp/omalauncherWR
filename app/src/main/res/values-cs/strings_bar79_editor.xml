@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Přizpůsobit</string>
+    <string name="bar_layout">Rozložení</string>
+    <string name="bar_colors">Barvy</string>
+    <string name="bar_buttons">Tlačítka</string>
+    <string name="bar_presets">Předvolby</string>
+    <string name="bar_review">Zkontrolovat</string>
+    <string name="bar_hint">Nápověda</string>
+    <string name="bar_border">Ohraničení</string>
+    <string name="bar_text_size">Velikost textu</string>
+    <string name="bar_sans">Bezpatkové</string>
+    <string name="bar_mono">Neproporcionální</string>
+    <string name="bar_serif">Patkové</string>
+    <string name="bar_motion">Animace</string>
+    <string name="bar_fade">Prolínání</string>
+    <string name="bar_scale">Změna velikosti</string>
+    <string name="bar_image">Obrázek na pozadí</string>
+    <string name="bar_blur">Rozostření obrázku</string>
+    <string name="bar_image_error">Vyberte menší obrázek ve formátu PNG, JPEG, WebP nebo SVG.</string>
+    <string name="bar_image_used">Tento obrázek se používá. Nejdřív ho odeberte z vyhledávacího pole a uložených předvoleb.</string>
+    <string name="bar_images">Knihovna obrázků</string>
+    <string name="bar_image_copy">Smaže se jen kopie v knihovně.</string>
+    <string name="bar_icon">Ikona</string>
+    <string name="bar_icon_size">Velikost ikony</string>
+    <string name="bar_tap">Klepnutí</string>
+    <string name="bar_hold">Dlouhé stisknutí</string>
+    <string name="bar_move">Přesunout</string>
+    <string name="bar_missing">Před použitím nahraďte chybějící aplikace nebo obrázky.</string>
+    <string name="bar_save">Uložit předvolbu</string>
+    <string name="bar_name">Název předvolby</string>
+    <string name="bar_preset_error">Použijte název o délce nejvýše %1$d znaků. Můžete uložit až %2$d předvoleb.</string>
+    <string name="bar_replace">Nahradit předvolbu %1$s?</string>
+    <string name="bar_preset_note">Aktuální vyhledávací pole zůstane beze změny.</string>
+</resources>

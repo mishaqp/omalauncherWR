@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Csillag</string>
+    <string name="bar_camera">Kamera</string>
+    <string name="bar_heart">Szív</string>
+    <string name="bar_unavailable">Az alkalmazás nem érhető el</string>
+</resources>

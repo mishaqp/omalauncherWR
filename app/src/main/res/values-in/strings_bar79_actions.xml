@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Bintang</string>
+    <string name="bar_camera">Kamera</string>
+    <string name="bar_heart">Hati</string>
+    <string name="bar_unavailable">Aplikasi tidak tersedia</string>
+</resources>

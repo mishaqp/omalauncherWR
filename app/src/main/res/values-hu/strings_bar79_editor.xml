@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Testreszabás</string>
+    <string name="bar_layout">Elrendezés</string>
+    <string name="bar_colors">Színek</string>
+    <string name="bar_buttons">Gombok</string>
+    <string name="bar_presets">Sablonok</string>
+    <string name="bar_review">Áttekintés</string>
+    <string name="bar_hint">Súgószöveg</string>
+    <string name="bar_border">Szegély</string>
+    <string name="bar_text_size">Szövegméret</string>
+    <string name="bar_sans">Talpatlan</string>
+    <string name="bar_mono">Fix szélességű</string>
+    <string name="bar_serif">Talpas</string>
+    <string name="bar_motion">Animáció</string>
+    <string name="bar_fade">Áttűnés</string>
+    <string name="bar_scale">Méretezés</string>
+    <string name="bar_image">Háttérkép</string>
+    <string name="bar_blur">Kép elmosása</string>
+    <string name="bar_image_error">Válassz kisebb PNG-, JPEG-, WebP- vagy SVG-képet.</string>
+    <string name="bar_image_used">Ez a kép használatban van. Előbb távolítsd el a keresősávból és a mentett sablonokból.</string>
+    <string name="bar_images">Képtár</string>
+    <string name="bar_image_copy">Csak a képtárban lévő másolat törlődik.</string>
+    <string name="bar_icon">Ikon</string>
+    <string name="bar_icon_size">Ikonméret</string>
+    <string name="bar_tap">Koppintás</string>
+    <string name="bar_hold">Hosszan nyomva tartás</string>
+    <string name="bar_move">Áthelyezés</string>
+    <string name="bar_missing">Alkalmazás előtt cseréld le a hiányzó alkalmazásokat vagy képeket.</string>
+    <string name="bar_save">Sablon mentése</string>
+    <string name="bar_name">Sablon neve</string>
+    <string name="bar_preset_error">A név legfeljebb %1$d karakterből állhat. Legfeljebb %2$d sablont menthetsz.</string>
+    <string name="bar_replace">Felülírod ezt a sablont (%1$s)?</string>
+    <string name="bar_preset_note">A jelenlegi keresősáv változatlan marad.</string>
+</resources>

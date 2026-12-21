@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">Ngôi sao</string>
+    <string name="bar_camera">Máy ảnh</string>
+    <string name="bar_heart">Trái tim</string>
+    <string name="bar_unavailable">Ứng dụng không khả dụng</string>
+</resources>

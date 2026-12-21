@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">ปรับแต่ง</string>
+    <string name="bar_layout">เค้าโครง</string>
+    <string name="bar_colors">สี</string>
+    <string name="bar_buttons">ปุ่ม</string>
+    <string name="bar_presets">ชุดตั้งค่า</string>
+    <string name="bar_review">ตรวจสอบ</string>
+    <string name="bar_hint">ข้อความแนะนำ</string>
+    <string name="bar_border">เส้นขอบ</string>
+    <string name="bar_text_size">ขนาดข้อความ</string>
+    <string name="bar_sans">ไม่มีเชิง</string>
+    <string name="bar_mono">ความกว้างคงที่</string>
+    <string name="bar_serif">มีเชิง</string>
+    <string name="bar_motion">ภาพเคลื่อนไหว</string>
+    <string name="bar_fade">จางเข้าออก</string>
+    <string name="bar_scale">ย่อขยาย</string>
+    <string name="bar_image">ภาพพื้นหลัง</string>
+    <string name="bar_blur">ความเบลอของภาพ</string>
+    <string name="bar_image_error">เลือกภาพ PNG, JPEG, WebP หรือ SVG ที่มีขนาดเล็กลง</string>
+    <string name="bar_image_used">รูปภาพนี้กำลังใช้งานอยู่ โปรดนำออกจากแถบค้นหาและชุดตั้งค่าที่บันทึกไว้ก่อน</string>
+    <string name="bar_images">คลังรูปภาพ</string>
+    <string name="bar_image_copy">ระบบจะลบเฉพาะสำเนาในคลังรูปภาพเท่านั้น</string>
+    <string name="bar_icon">ไอคอน</string>
+    <string name="bar_icon_size">ขนาดไอคอน</string>
+    <string name="bar_tap">แตะ</string>
+    <string name="bar_hold">กดค้าง</string>
+    <string name="bar_move">ย้าย</string>
+    <string name="bar_missing">เลือกแอปหรือรูปภาพใหม่แทนรายการที่หาไม่พบก่อนนำไปใช้</string>
+    <string name="bar_save">บันทึกชุดตั้งค่า</string>
+    <string name="bar_name">ชื่อชุดตั้งค่า</string>
+    <string name="bar_preset_error">ตั้งชื่อไม่เกิน %1$d อักขระ บันทึกชุดตั้งค่าได้สูงสุด %2$d ชุด</string>
+    <string name="bar_replace">แทนที่ %1$s ไหม</string>
+    <string name="bar_preset_note">แถบค้นหาปัจจุบันจะไม่เปลี่ยนแปลง</string>
+</resources>

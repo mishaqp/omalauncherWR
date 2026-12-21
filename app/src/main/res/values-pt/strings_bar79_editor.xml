@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Personalizar</string>
+    <string name="bar_layout">Layout</string>
+    <string name="bar_colors">Cores</string>
+    <string name="bar_buttons">Botões</string>
+    <string name="bar_presets">Estilos</string>
+    <string name="bar_review">Revisar</string>
+    <string name="bar_hint">Dica</string>
+    <string name="bar_border">Borda</string>
+    <string name="bar_text_size">Tamanho do texto</string>
+    <string name="bar_sans">Sem serifa</string>
+    <string name="bar_mono">Monoespaçada</string>
+    <string name="bar_serif">Com serifa</string>
+    <string name="bar_motion">Animação</string>
+    <string name="bar_fade">Esmaecer</string>
+    <string name="bar_scale">Zoom</string>
+    <string name="bar_image">Imagem de fundo</string>
+    <string name="bar_blur">Desfoque da imagem</string>
+    <string name="bar_image_error">Escolha uma imagem PNG, JPEG, WebP ou SVG menor.</string>
+    <string name="bar_image_used">Esta imagem está em uso. Primeiro, remova-a da barra de pesquisa e dos estilos salvos.</string>
+    <string name="bar_images">Biblioteca de imagens</string>
+    <string name="bar_image_copy">Apenas a cópia da biblioteca será excluída.</string>
+    <string name="bar_icon">Ícone</string>
+    <string name="bar_icon_size">Tamanho do ícone</string>
+    <string name="bar_tap">Toque</string>
+    <string name="bar_hold">Toque longo</string>
+    <string name="bar_move">Mover</string>
+    <string name="bar_missing">Substitua os apps ou as imagens ausentes antes de aplicar as alterações.</string>
+    <string name="bar_save">Salvar estilo</string>
+    <string name="bar_name">Nome do estilo</string>
+    <string name="bar_preset_error">Use um nome de até %1$d caracteres. Você pode salvar até %2$d estilos.</string>
+    <string name="bar_replace">Substituir %1$s?</string>
+    <string name="bar_preset_note">A barra de pesquisa atual não será alterada.</string>
+</resources>

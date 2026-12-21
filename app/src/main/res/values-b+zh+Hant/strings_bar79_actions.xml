@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">星形</string>
+    <string name="bar_camera">相機</string>
+    <string name="bar_heart">愛心</string>
+    <string name="bar_unavailable">應用程式無法使用</string>
+</resources>

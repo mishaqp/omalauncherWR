@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Personalizar</string>
+    <string name="bar_layout">Diseño</string>
+    <string name="bar_colors">Colores</string>
+    <string name="bar_buttons">Botones</string>
+    <string name="bar_presets">Estilos</string>
+    <string name="bar_review">Revisar</string>
+    <string name="bar_hint">Texto de ayuda</string>
+    <string name="bar_border">Borde</string>
+    <string name="bar_text_size">Tamaño del texto</string>
+    <string name="bar_sans">Sin serifa</string>
+    <string name="bar_mono">Monoespaciada</string>
+    <string name="bar_serif">Con serifa</string>
+    <string name="bar_motion">Animación</string>
+    <string name="bar_fade">Fundido</string>
+    <string name="bar_scale">Zoom</string>
+    <string name="bar_image">Imagen de fondo</string>
+    <string name="bar_blur">Desenfoque de la imagen</string>
+    <string name="bar_image_error">Elige una imagen PNG, JPEG, WebP o SVG más pequeña.</string>
+    <string name="bar_image_used">Esta imagen está en uso. Primero quítala de la barra de búsqueda y de los estilos guardados.</string>
+    <string name="bar_images">Biblioteca de imágenes</string>
+    <string name="bar_image_copy">Solo se eliminará la copia de la biblioteca.</string>
+    <string name="bar_icon">Icono</string>
+    <string name="bar_icon_size">Tamaño del icono</string>
+    <string name="bar_tap">Toque</string>
+    <string name="bar_hold">Pulsación larga</string>
+    <string name="bar_move">Mover</string>
+    <string name="bar_missing">Sustituye las aplicaciones o imágenes que faltan antes de aplicar los cambios.</string>
+    <string name="bar_save">Guardar estilo</string>
+    <string name="bar_name">Nombre del estilo</string>
+    <string name="bar_preset_error">Usa un nombre de hasta %1$d caracteres. Puedes guardar hasta %2$d estilos.</string>
+    <string name="bar_replace">¿Sustituir %1$s?</string>
+    <string name="bar_preset_note">La barra de búsqueda actual no cambiará.</string>
+</resources>

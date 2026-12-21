@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">カスタマイズ</string>
+    <string name="bar_layout">レイアウト</string>
+    <string name="bar_colors">色</string>
+    <string name="bar_buttons">ボタン</string>
+    <string name="bar_presets">プリセット</string>
+    <string name="bar_review">確認</string>
+    <string name="bar_hint">ヒント</string>
+    <string name="bar_border">枠線</string>
+    <string name="bar_text_size">文字サイズ</string>
+    <string name="bar_sans">サンセリフ</string>
+    <string name="bar_mono">等幅</string>
+    <string name="bar_serif">セリフ</string>
+    <string name="bar_motion">アニメーション</string>
+    <string name="bar_fade">フェード</string>
+    <string name="bar_scale">拡大縮小</string>
+    <string name="bar_image">背景画像</string>
+    <string name="bar_blur">画像のぼかし</string>
+    <string name="bar_image_error">サイズの小さい PNG、JPEG、WebP、SVG 画像を選んでください。</string>
+    <string name="bar_image_used">この画像は使用中です。先に検索バーと保存済みのプリセットから削除してください。</string>
+    <string name="bar_images">画像ライブラリ</string>
+    <string name="bar_image_copy">ライブラリ内のコピーのみ削除されます。</string>
+    <string name="bar_icon">アイコン</string>
+    <string name="bar_icon_size">アイコンのサイズ</string>
+    <string name="bar_tap">タップ</string>
+    <string name="bar_hold">長押し</string>
+    <string name="bar_move">移動</string>
+    <string name="bar_missing">見つからないアプリや画像を置き換えてから適用してください。</string>
+    <string name="bar_save">プリセットを保存</string>
+    <string name="bar_name">プリセット名</string>
+    <string name="bar_preset_error">名前は %1$d 文字以内で入力してください。プリセットは %2$d 件まで保存できます。</string>
+    <string name="bar_replace">「%1$s」を置き換えますか？</string>
+    <string name="bar_preset_note">現在の検索バーは変更されません。</string>
+</resources>

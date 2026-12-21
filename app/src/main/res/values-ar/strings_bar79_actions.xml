@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_star">نجمة</string>
+    <string name="bar_camera">كاميرا</string>
+    <string name="bar_heart">قلب</string>
+    <string name="bar_unavailable">التطبيق غير متاح</string>
+</resources>

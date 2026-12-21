@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bar_edit">Налаштувати</string>
+    <string name="bar_layout">Макет</string>
+    <string name="bar_colors">Кольори</string>
+    <string name="bar_buttons">Кнопки</string>
+    <string name="bar_presets">Шаблони</string>
+    <string name="bar_review">Переглянути</string>
+    <string name="bar_hint">Підказка</string>
+    <string name="bar_border">Рамка</string>
+    <string name="bar_text_size">Розмір тексту</string>
+    <string name="bar_sans">Без зарубок</string>
+    <string name="bar_mono">Моноширинний</string>
+    <string name="bar_serif">Із зарубками</string>
+    <string name="bar_motion">Анімація</string>
+    <string name="bar_fade">Згасання</string>
+    <string name="bar_scale">Масштабування</string>
+    <string name="bar_image">Фонове зображення</string>
+    <string name="bar_blur">Розмиття зображення</string>
+    <string name="bar_image_error">Виберіть менше зображення у форматі PNG, JPEG, WebP або SVG.</string>
+    <string name="bar_image_used">Це зображення використовується. Спочатку приберіть його з рядка пошуку й збережених шаблонів.</string>
+    <string name="bar_images">Бібліотека зображень</string>
+    <string name="bar_image_copy">Буде видалено лише копію з бібліотеки.</string>
+    <string name="bar_icon">Значок</string>
+    <string name="bar_icon_size">Розмір значка</string>
+    <string name="bar_tap">Дотик</string>
+    <string name="bar_hold">Тривале натискання</string>
+    <string name="bar_move">Перемістити</string>
+    <string name="bar_missing">Перед застосуванням замініть відсутні застосунки чи зображення.</string>
+    <string name="bar_save">Зберегти шаблон</string>
+    <string name="bar_name">Назва шаблону</string>
+    <string name="bar_preset_error">Назва може містити до %1$d символів. Можна зберегти до %2$d шаблонів.</string>
+    <string name="bar_replace">Замінити шаблон %1$s?</string>
+    <string name="bar_preset_note">Поточний рядок пошуку залишиться без змін.</string>
+</resources>
