@@ -169,6 +169,77 @@ class LauncherLogTest {
         assertEquals(700, totals.longestMs)
     }
 
+    @Test fun refreshChangesUseTheAndroidDeadlineAndOnlyTimeLateFramesInEachRate() {
+        val frames = FrameCounts()
+        frames.refreshRate(89.99f)
+        frames.add(10_000_000, 0, 0, drawNs = 9_000_000)
+        frames.add(10_000_000, 9_000_000, 0, drawNs = 7_325_000)
+        frames.refreshRate(120f)
+        frames.add(10_000_000, 0, 0, layoutNs = 4_105_000, gpuNs = 5_000_000)
+        frames.add(10_000_000, 10_000_000, 0, gpuNs = 8_000_000)
+        frames.refreshRate(90f)
+        frames.add(11_000_000, 0, 0)
+        val segment = frames.snapshot()
+        assertEquals(5, segment.drawn)
+        assertEquals(2, segment.overBudget)
+        val completed = CompletedFrames()
+        repeat(2) { completed.record(Area.Home, 90, segment) }
+        val rates = completed.json().getJSONObject(0).getJSONArray("by_refresh_hz")
+        assertEquals(2, rates.length())
+        val first = rates.getJSONObject(0)
+        assertEquals(90, first.getInt("hz"))
+        assertEquals(6, first.getInt("drawn"))
+        assertEquals(2, first.getInt("late"))
+        assertEquals(7325, first.getInt("max_late_draw_us"))
+        assertFalse(first.has("max_late_gpu_us"))
+        val second = rates.getJSONObject(1)
+        assertEquals(120, second.getInt("hz"))
+        assertEquals(4, second.getInt("drawn"))
+        assertEquals(2, second.getInt("late"))
+        assertEquals(4105, second.getInt("max_late_layout_us"))
+        assertEquals(5000, second.getInt("max_late_gpu_us"))
+    }
+
+    @Test fun uncommonDisplayModesStayBoundedWithoutDroppingFramesOrChangingSnapshots() {
+        val completed = CompletedFrames()
+        val frames = FrameCounts()
+        for (rate in 1..300) {
+            frames.refreshRate(rate.toFloat())
+            frames.add(7_000_000, 8_000_000, 0)
+        }
+        val first = frames.snapshot()
+        frames.add(9_000_000, 8_000_000, 0)
+        completed.record(Area.Home, 1, first)
+        val rates = completed.json().getJSONObject(0).getJSONArray("by_refresh_hz")
+        assertTrue(rates.length() <= 9)
+        val modes = (0 until rates.length()).map { rates.getJSONObject(it).getInt("hz") }
+        assertTrue(modes.containsAll(listOf(60, 90, 120)))
+        assertEquals(300, (0 until rates.length()).sumOf { rates.getJSONObject(it).getInt("drawn") })
+        assertEquals(0, (0 until rates.length()).sumOf { rates.getJSONObject(it).getInt("late") })
+    }
+
+    @Test fun slowestFrameKeepsItsOwnStagesWhenOtherFramesSetTheIndividualPeaks() {
+        val totals = CompletedFrames()
+        val first = FrameCounts()
+        first.refreshRate(120f)
+        first.add(25_000_000, 8_333_333, 0, layoutNs = 22_000_000, gpuNs = 5_000_000)
+        totals.record(Area.Home, 120, first.snapshot())
+        val second = FrameCounts()
+        second.refreshRate(120f)
+        second.add(42_000_000, 8_333_333, 0, inputNs = 500_000, layoutNs = 4_000_000, drawNs = 17_000_000)
+        second.add(34_000_000, 8_333_333, 0, drawNs = 28_000_000, gpuNs = 3_000_000)
+        totals.record(Area.Home, 120, second.snapshot())
+        val rate = totals.json().getJSONObject(0).getJSONArray("by_refresh_hz").getJSONObject(0)
+        assertEquals(22000, rate.getInt("max_late_layout_us"))
+        assertEquals(28000, rate.getInt("max_late_draw_us"))
+        val slowest = rate.getJSONObject("slowest_frame")
+        assertEquals(42000, slowest.getInt("total_us"))
+        assertEquals(500, slowest.getInt("input_us"))
+        assertEquals(4000, slowest.getInt("layout_us"))
+        assertEquals(17000, slowest.getInt("draw_us"))
+        assertFalse(slowest.has("gpu_us"))
+    }
+
     @Test fun crashBeforeTheFirstSaveAndLateWritesCannotLoseTheLastSession() {
         val dir = java.nio.file.Files.createTempDirectory("oml-crash").toFile()
         try {

@@ -79,6 +79,11 @@ internal class ProblemCapture(root: File, private val build: Int, private val sd
         if (active === window && active.duration == null) buffer.record(event)
     }
 
+    fun recordFrames(active: ProblemWindow, area: Area, rates: List<FrameRateTotals>) {
+        val buffer = log ?: return
+        if (active === window && active.duration == null) buffer.recordFrames(area, rates)
+    }
+
     fun save() {
         log?.let { history.write(it.session(build, sdk)) }
     }

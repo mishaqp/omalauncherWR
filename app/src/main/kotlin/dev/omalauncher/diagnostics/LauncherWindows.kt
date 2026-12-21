@@ -2,6 +2,7 @@ package dev.omalauncher.diagnostics
 
 import android.app.Activity
 import android.app.Application
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -37,11 +38,30 @@ private val Activity.area: Area get() = when (this) {
     else -> Area.Activity
 }
 
-internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
+internal class LauncherWindows : Application.ActivityLifecycleCallbacks, DisplayManager.DisplayListener {
     private val completed = CompletedFrames()
     private val active = mutableMapOf<Activity, VisibleWindow>()
     private val starting = mutableMapOf<Activity, Long>()
     private var thread: HandlerThread? = null
+    private var displays: DisplayManager? = null
+
+    override fun onDisplayAdded(displayId: Int) = Unit
+    override fun onDisplayRemoved(displayId: Int) = Unit
+
+    override fun onDisplayChanged(displayId: Int) {
+        for (window in active.values) window.refreshRateChanged(displayId)
+    }
+
+    private fun watchDisplays() {
+        if (displays != null) return
+        val app = active.keys.first().applicationContext
+        val manager = app.getSystemService(DisplayManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= 36) {
+            manager.registerDisplayListener(app.mainExecutor,
+                DisplayManager.EVENT_TYPE_DISPLAY_CHANGED or DisplayManager.EVENT_TYPE_DISPLAY_REFRESH_RATE, this)
+        } else manager.registerDisplayListener(this, null)
+        displays = manager
+    }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) =
         event(activity.area, Signal.Create, if (savedInstanceState == null) 0 else 1)
@@ -84,10 +104,19 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
                 val worker = thread ?: HandlerThread("OML frames").apply { start() }.also { thread = it }
                 val handler = Handler(worker.looper)
                 for (item in active.values) item.measure(handler)
+                watchDisplays()
             } catch (failure: RuntimeException) {
                 LauncherDiagnostics.failure(Area.Frames, failure)
             }
         } else {
+            displays?.let {
+                try {
+                    it.unregisterDisplayListener(this)
+                    displays = null
+                } catch (failure: RuntimeException) {
+                    LauncherDiagnostics.failure(Area.Frames, failure)
+                }
+            }
             for (item in active.values) item.stopMeasuring()
             thread?.quitSafely()
             thread = null
@@ -118,6 +147,7 @@ internal class LauncherWindows : Application.ActivityLifecycleCallbacks {
 
 private class VisibleWindow(private val activity: Activity, private val started: Long, private val completed: CompletedFrames) {
     private var startHz = 0
+    private var capture: ProblemWindow? = null
     private val area = activity.area
     private val framesArea = if (area == Area.Eta) Area.EtaFrames else Area.Frames
     private val decor = activity.window.decorView
@@ -125,7 +155,7 @@ private class VisibleWindow(private val activity: Activity, private val started:
     private var focused: Boolean? = null
     private var wasFocused = false
     private var listener: Window.OnFrameMetricsAvailableListener? = null
-    private var counts = FrameCounts()
+    private lateinit var counts: FrameCounts
     var input = InputCounts()
         private set
     private val commit = Runnable {
@@ -152,14 +182,25 @@ private class VisibleWindow(private val activity: Activity, private val started:
         if (decor.isHardwareAccelerated) tree.registerFrameCommitCallback(commit)
     }
 
+    fun refreshRateChanged(displayId: Int) {
+        if (listener == null) return
+        val display = decor.display ?: return
+        if (display.displayId == displayId) counts.refreshRate(display.refreshRate)
+    }
+
     fun measure(handler: Handler) {
-        if (!attached || listener != null) return
-        val hz = decor.display?.refreshRate?.takeIf { it.isFinite() && it > 0 } ?: 60f
-        val interval = (1_000_000_000L / hz).toLong()
+        if (!attached) return
+        val window = LauncherDiagnostics.activeWindow()
+        if (listener != null) {
+            if (capture === window) return
+            stopMeasuring { area, signal, value -> LauncherDiagnostics.frameEvent(capture, area, signal, value) }
+        }
+        val hz = decor.display?.refreshRate?.takeIf { it.isFinite() && it > 0 } ?: 0f
         val batch = FrameCounts()
+        batch.refreshRate(hz)
         val metrics = Window.OnFrameMetricsAvailableListener { _, frame, dropped ->
-            val deadline = if (Build.VERSION.SDK_INT >= 31) frame.getMetric(FrameMetrics.DEADLINE) else interval
-            batch.add(frame.getMetric(FrameMetrics.TOTAL_DURATION), deadline.takeIf { it > 0 } ?: interval, dropped,
+            val deadline = if (Build.VERSION.SDK_INT >= 31) frame.getMetric(FrameMetrics.DEADLINE) else 0L
+            batch.add(frame.getMetric(FrameMetrics.TOTAL_DURATION), deadline, dropped,
                 frame.getMetric(FrameMetrics.INPUT_HANDLING_DURATION), frame.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
                 frame.getMetric(FrameMetrics.DRAW_DURATION), if (Build.VERSION.SDK_INT >= 31) frame.getMetric(FrameMetrics.GPU_DURATION) else -1)
         }
@@ -167,6 +208,7 @@ private class VisibleWindow(private val activity: Activity, private val started:
             activity.window.addOnFrameMetricsAvailableListener(metrics, handler)
             counts = batch
             listener = metrics
+            capture = window
             startHz = Math.round(hz)
             event(framesArea, Signal.Start, startHz)
         }.onFailure { LauncherDiagnostics.failure(framesArea, it) }
@@ -179,6 +221,7 @@ private class VisibleWindow(private val activity: Activity, private val started:
             .put("frozen", stats.frozen).put("missed_samples", stats.missedSamples).put("longest_ms", stats.longestMs)
             .put("max_input_ms", stats.inputMs).put("max_layout_ms", stats.layoutMs)
             .put("max_draw_ms", stats.drawMs).putOpt("max_gpu_ms", stats.gpuMs)
+            .put("by_refresh_hz", JSONArray(stats.byHz.map(FrameRateTotals::json)))
             .put("gestures", input.gestures).put("cancelled", input.cancelled).put("max_delivery_ms", input.maxDelayMs)
     }
 
@@ -201,6 +244,7 @@ private class VisibleWindow(private val activity: Activity, private val started:
         val stats = counts.snapshot()
         if (publish && stats.drawn > 0) {
             if (LauncherDiagnostics.keepFrameTotals) completed.record(area, startHz, stats)
+            LauncherDiagnostics.recordFrames(capture, area, stats.byHz)
             emit(framesArea, Signal.Count, stats.drawn)
             emit(framesArea, Signal.Slow, stats.overBudget)
             emit(framesArea, Signal.Frozen, stats.frozen)

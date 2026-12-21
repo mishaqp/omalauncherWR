@@ -87,6 +87,7 @@ internal data class CrashSite(val methodId: Int, val line: Int) {
 internal data class LauncherSession(
     val build: Int, val sdk: Int, val dropped: Int, val events: List<LauncherEvent>,
     val sites: List<CrashSite> = emptyList(),
+    val frameRates: Map<Area, List<FrameRateTotals>> = emptyMap(),
 ) {
     fun withCrashSites(error: Throwable): LauncherSession {
         if (error is VirtualMachineError) return this
@@ -105,7 +106,16 @@ internal data class LauncherSession(
         val selected = if (includeEta) events else events.filterNot { it.area.belongsToEta }
         return JSONObject().put("schema", 1).put("app_version_code", build).put("sdk", sdk)
             .put("dropped", dropped).put("events", JSONArray(selected.map(LauncherEvent::json)))
-            .apply { if (sites.isNotEmpty()) put("crash_sites", JSONArray(sites.map(CrashSite::json))) }
+            .apply {
+                if (sites.isNotEmpty()) put("crash_sites", JSONArray(sites.map(CrashSite::json)))
+                if (frameRates.isNotEmpty()) {
+                    val groups = JSONObject()
+                    for ((area, rates) in frameRates) {
+                        if (includeEta || !area.belongsToEta) groups.put(area.name, JSONArray(rates.map(FrameRateTotals::json)))
+                    }
+                    if (groups.length() > 0) put("frame_rates", groups)
+                }
+            }
     }
 
     companion object {
@@ -118,8 +128,16 @@ internal data class LauncherSession(
             val sites = row.optJSONArray("crash_sites")?.let { data ->
                 (0 until minOf(data.length(), CrashSite.LIMIT)).mapNotNull { CrashSite.read(data.optJSONObject(it)) }
             }.orEmpty()
+            val rates = row.optJSONObject("frame_rates")?.let { groups ->
+                buildMap {
+                    for (area in Area.entries) {
+                        val values = FrameRates.read(groups.optJSONArray(area.name) ?: continue)
+                        if (values.isNotEmpty()) put(area, values)
+                    }
+                }
+            }.orEmpty()
             return LauncherSession(build, sdk, row.optInt("dropped").coerceAtLeast(0),
-                (start until events.length()).mapNotNull { LauncherEvent.read(events.optJSONObject(it)) }, sites)
+                (start until events.length()).mapNotNull { LauncherEvent.read(events.optJSONObject(it)) }, sites, rates)
         }
     }
 }
@@ -130,6 +148,7 @@ internal fun launcherHistory(rows: JSONArray): List<LauncherSession> =
 
 internal class LauncherBuffer {
     private val events = ArrayDeque<LauncherEvent>(SESSION_LIMIT)
+    private val frameRates = mutableMapOf<Area, FrameRates>()
     private var dropped = 0
 
     @Synchronized fun record(event: LauncherEvent) {
@@ -142,10 +161,16 @@ internal class LauncherBuffer {
 
     @Synchronized fun clear() {
         events.clear()
+        frameRates.clear()
         dropped = 0
     }
 
-    @Synchronized fun session(build: Int, sdk: Int) = LauncherSession(build, sdk, dropped, events.toList())
+    @Synchronized fun recordFrames(area: Area, rates: List<FrameRateTotals>) {
+        if (rates.isNotEmpty()) frameRates.getOrPut(area) { FrameRates() }.merge(rates)
+    }
+
+    @Synchronized fun session(build: Int, sdk: Int) = LauncherSession(build, sdk, dropped, events.toList(),
+        frameRates = frameRates.mapValues { it.value.snapshot() })
 }
 
 internal class InputCounts {
@@ -167,7 +192,18 @@ internal class FrameCounts {
     data class Totals(
         val drawn: Int, val overBudget: Int, val frozen: Int, val missedSamples: Int, val longestMs: Int,
         val inputMs: Int, val layoutMs: Int, val drawMs: Int, val gpuMs: Int?,
+        val byHz: List<FrameRateTotals> = emptyList(),
     )
+
+    private val rates = FrameRates()
+    private var current: FrameRateTotals? = null
+    private var interval = 0L
+
+    @Synchronized fun refreshRate(hz: Float) {
+        val known = hz.isFinite() && hz > 0
+        interval = Math.round(1_000_000_000.0 / if (known) hz.toDouble() else 60.0)
+        current = rates.bucket(if (known) Math.round(hz) else 0)
+    }
 
     private var drawn = 0
     private var over = 0
@@ -184,9 +220,12 @@ internal class FrameCounts {
         inputNs: Long = 0, layoutNs: Long = 0, drawNs: Long = 0, gpuNs: Long = -1,
     ) {
         lost += missedSamples.coerceAtLeast(0)
-        if (frameNs <= 0 || deadlineNs <= 0) return
+        val budget = if (deadlineNs > 0) deadlineNs else interval
+        if (frameNs <= 0 || budget <= 0) return
         drawn++
-        if (frameNs > deadlineNs) over++
+        val late = frameNs > budget
+        if (late) over++
+        current?.record(late, frameNs, inputNs, layoutNs, drawNs, gpuNs)
         if (frameNs >= 700_000_000) frozen++
         longest = maxOf(longest, frameNs)
         input = maxOf(input, inputNs)
@@ -198,11 +237,12 @@ internal class FrameCounts {
     private fun Long.millis() = (this / 1_000_000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     @Synchronized fun snapshot() = Totals(drawn, over, frozen, lost, longest.millis(),
-        input.millis(), layout.millis(), draw.millis(), gpu.takeIf { it >= 0 }?.millis())
+        input.millis(), layout.millis(), draw.millis(), gpu.takeIf { it >= 0 }?.millis(), rates.snapshot())
 }
 
 internal class CompletedFrames {
     private class Summary {
+        val rates = FrameRates()
         var segments = 0L
         var drawn = 0L
         var late = 0L
@@ -234,6 +274,7 @@ internal class CompletedFrames {
             layout = maxOf(layout, batch.layoutMs)
             draw = maxOf(draw, batch.drawMs)
             gpu = maxOf(gpu, batch.gpuMs ?: -1)
+            rates.merge(batch.byHz)
         }
     }
 
@@ -245,5 +286,6 @@ internal class CompletedFrames {
             .put("missed_samples", item.lost).put("min_start_hz", item.minHz).put("max_start_hz", item.maxHz)
             .put("longest_ms", item.longest).put("max_input_ms", item.input).put("max_layout_ms", item.layout)
             .put("max_draw_ms", item.draw).putOpt("max_gpu_ms", item.gpu.takeIf { it >= 0 })
+            .put("by_refresh_hz", JSONArray(item.rates.snapshot().map(FrameRateTotals::json)))
     })
 }

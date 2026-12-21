@@ -82,7 +82,7 @@ internal object LauncherDiagnostics {
     internal val keepFrameTotals get() = persistent
     val recording get() = persistent || activeWindow() != null
 
-    private fun activeWindow() = timed.value?.takeIf {
+    internal fun activeWindow() = timed.value?.takeIf {
         it.duration == null && it.remaining(System.currentTimeMillis(), clock()) > 0
     }
 
@@ -175,6 +175,14 @@ internal object LauncherDiagnostics {
     }
 
     fun failure(area: Area, failure: Throwable, since: Long? = null) = event(area, launcherProblem(failure), since = since)
+
+    fun frameEvent(window: ProblemWindow?, area: Area, signal: Signal, value: Int) {
+        if (active) emit(area, signal, value, null, window)
+    }
+
+    fun recordFrames(window: ProblemWindow?, area: Area, rates: List<FrameRateTotals>) {
+        if (window != null) problem?.recordFrames(window, area, rates)
+    }
 
     fun homeTouch(activity: Activity, action: Int, eventTime: Long) {
         if (recording && (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)) {
@@ -329,6 +337,7 @@ internal object LauncherDiagnostics {
                 .put("native_heap_kib", Debug.getNativeHeapAllocatedSize() / 1024)
                 .put("java_heap_kib", (heap.totalMemory() - heap.freeMemory()) / 1024)
                 .put("heap_limit_kib", heap.maxMemory() / 1024)
+                .putOpt("graphics_kib", memory.getMemoryStat("summary.graphics")?.toLongOrNull()?.takeIf { it >= 0 })
         }
         sample("system") {
             val am = requireNotNull(app.getSystemService(ActivityManager::class.java))
