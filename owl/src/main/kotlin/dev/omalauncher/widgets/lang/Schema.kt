@@ -84,6 +84,23 @@ internal val MODEL_NAMED = setOf("at", "turn", "scale", "color", "image", "ambie
 
 internal val DRAW_NAMED = setOf("fill", "stroke", "width", "cap", "radius", "closed", "size", "color", "align", "bold", "palette") + TEXT_STYLE + SCENE_NAMED + MODEL_NAMED
 
+internal class BarField(
+    val expected: String,
+    val accepts: (Value) -> Boolean,
+)
+
+private val BAR_VISIBILITY = BarField("true or false") { it is Bool }
+
+internal val PANEL_BAR_LAYOUT =
+    mapOf(
+        "height" to BarField("a whole number from 48 to 88 dp") { it is Num && it.v in 48.0..88.0 && it.v % 1 == 0.0 },
+        "opacity" to BarField("a whole percentage from 0 to 100") { it is Num && it.v in 0.0..100.0 && it.v % 1 == 0.0 },
+        "agent" to BAR_VISIBILITY,
+        "mic" to BAR_VISIBILITY,
+        "eta" to BAR_VISIBILITY,
+        "animation" to BarField("\"none\", \"fade\" or \"scale\"") { it is Str && (it.v == "none" || it.v == "fade" || it.v == "scale") },
+    )
+
 internal val SINCE =
     mapOf("Terminal" to 2, "sprite" to 3) +
         listOf("Slider", "Input", "file", "android.notifications", "android.volume", "volume", "notification", "every", "at", "when", "on").associateWith { 4 } +
@@ -147,7 +164,8 @@ internal val SINCE =
         mapOf(STORE_ACTION to 32, WALLPAPER_FILE to 32) +
         listOf("android.acceleration", "android.environment", "android.compass", "android.steps", "steps", "android.motion.spin").associateWith { 33 } +
         mapOf("pixelIcons" to 34) +
-        mapOf(PANEL_BAR to 35)
+        mapOf(PANEL_BAR to 35) +
+        PANEL_BAR_LAYOUT.keys.associate { "$PANEL_BAR.$it" to 36 }
 
 const val STORE_APP = "launcher:store"
 
@@ -193,7 +211,7 @@ internal const val PANEL_KEYBOARD = "panel keyboard"
 
 internal const val PANEL_BAR = "panel bar"
 
-internal val PANEL_BAR_KEYS = setOf("background", "color", "muted", "accent", "border", "borderWidth", "bevel", "radius", "font", "fontSize")
+internal val PANEL_BAR_KEYS = setOf("background", "color", "muted", "accent", "border", "borderWidth", "bevel", "radius", "font", "fontSize") + PANEL_BAR_LAYOUT.keys
 
 internal const val KEYBAR_FILE = "keybar \"…\" { }"
 

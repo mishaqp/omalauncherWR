@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 35
+        const val LEVEL = 36
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -491,7 +491,7 @@ class Compiler private constructor(
                 val look = it.value as? Expr.MapLit ?: fail("bar is a map, like {background: surface, color: foreground}", it.pos)
                 look.entries.firstOrNull { (key) -> key !in PANEL_BAR_KEYS }?.let { (key) -> fail("bar has no '$key'; it takes ${PANEL_BAR_KEYS.joinToString()}", it.pos) }
                 spanFonts(look, root)
-                ex(look, root)
+                mapLiteral(look, look.entries.map { (key, value) -> barField(key, value) })
             }
         val fps = body.props.firstOrNull { it.name == "fps" }?.let(::frameRate)
         finish(level)
@@ -522,6 +522,18 @@ class Compiler private constructor(
             nodeCount = nodes,
             kind = ast.kind,
         )
+    }
+
+    private fun barField(
+        key: String,
+        value: Expr,
+    ): Ev {
+        val ev = ex(value, root)
+        val field = PANEL_BAR_LAYOUT[key] ?: return ev
+        since("$PANEL_BAR.$key", value.pos)
+        val fixed = ev.const ?: return Ev(null) { env -> ev(env).takeIf(field.accepts) ?: Null }
+        if (!field.accepts(fixed)) fail("bar.$key takes ${field.expected}", value.pos)
+        return ev
     }
 
     private fun bar(
@@ -1729,6 +1741,18 @@ class Compiler private constructor(
         }
     }
 
+    private fun mapLiteral(
+        e: Expr.MapLit,
+        values: List<Ev>,
+    ): Ev {
+        val keys = e.entries.map { it.first }
+        return fold(values) { env ->
+            val fields = LinkedHashMap<String, Value>()
+            keys.forEachIndexed { i, key -> fields[key] = values[i](env) }
+            Obj(fields)
+        }
+    }
+
     private fun ex(
         e: Expr,
         s: Scope,
@@ -1756,11 +1780,7 @@ class Compiler private constructor(
                 val items = e.items.map { ex(it, s) }
                 fold(items) { env -> Lst(items.map { it(env) }) }.also { if (it.const == null) it.items = items }
             }
-            is Expr.MapLit -> {
-                val keys = e.entries.map { it.first }
-                val vals = e.entries.map { ex(it.second, s) }
-                fold(vals) { env -> Obj(LinkedHashMap<String, Value>().apply { keys.forEachIndexed { i, k -> put(k, vals[i](env)) } }) }
-            }
+            is Expr.MapLit -> mapLiteral(e, e.entries.map { ex(it.second, s) })
             is Expr.Unary -> {
                 val a = ex(e.e, s)
                 if (e.op == "!") {

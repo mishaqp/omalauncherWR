@@ -37,7 +37,8 @@ the bar brings it back. For a drawer that's more for scrolling, `keyboard: false
 (owl 15) leaves it down: tap the prompt bar to search, and a hardware keyboard types into it as before. It's `true` or
 `false` in the file, not an expression; a panel from the top has no bar, so there it changes nothing.
 
-The prompt bar follows the theme. A panel with a look of its own can dress it to match while it's open, with `bar` (owl 35):
+The prompt bar follows the theme. A swipe-up panel can style it while open with `bar` (owl 35).
+In OML, the user's search bar design takes precedence and a disabled bar stays hidden.
 
 ```owl
 panel "pastel" {
@@ -51,7 +52,25 @@ panel "pastel" {
 `color` is what's typed and the microphone, `muted` the hint, `accent` the agent's name, the cursor and what Enter does. `border` is
 its outline (`borderWidth` in dp, 1 unless given), `bevel` two colors for a raised edge inside it, the top and left one first (the
 other way round looks sunken), `radius` its corners in dp, `font` and `fontSize` as on a Text. What's left out stays the theme's. On
-home's pages, and while another panel is open, the bar keeps the theme's look.
+home's pages, and while another panel is open, this panel's style has no effect.
+
+OML adds six optional fields in owl 36. `height` sets the minimum height in whole dp from 48 to 88 (default 48).
+Inside `bar`, `opacity` applies only to the background, from 0 to 100 percent in whole numbers (default 100).
+The panel's own `opacity` still uses 0 to 1. The `agent`, `mic` and `eta` buttons each take `true` (default)
+or `false` for visibility. `animation` takes `"none"` (default), `"fade"` or `"scale"` for focus feedback.
+Hiding buttons leaves Enter unchanged. The microphone stays available during dictation so the user can stop it.
+The user's settings still decide where Eta can appear.
+Expressions work too. An invalid constant is a compile error. A live value outside these limits falls back
+to that field's default. Custom button actions and images belong to the user's search bar settings.
+
+```owl
+panel "Notes" {
+  meta { owl: 36 }
+  bar: {height: 56, opacity: 85, agent: false, mic: query == "", eta: true, animation: "fade"}
+  onSubmit: close()
+  Text { text: query }
+}
+```
 
 A panel that animates with `time` can say how many frames a second it needs with `fps:`, as a widget does (owl 19,
 see docs/declarations.md).
@@ -82,7 +101,7 @@ panel "my drawer" {
 
 The launcher keeps what's around a panel: the backdrop, the panel following the finger as it opens, closing it by
 pulling down past the top of its list (pushing up past the end, for one from the top), a tap on its empty space or
-Back. The drawer sits above the prompt bar, which stays with its microphone and agent menu: `query` is the bar's text
+Back. The drawer sits above the prompt bar. `query` is the bar's text
 as it's typed, and `onSubmit` runs on Enter with it as `value`; without `onSubmit`, Enter asks the agent. Only a
 panel opened by swiping up has the bar: in one from the top, `query` stays "" and `onSubmit`, `enter` and `onKey` never run. `enter` is what the bar shows it does, like
 `enter: opens ? "▸ open" : "⏎ ask"` ("" shows nothing). With a keyboard attached, the bar's Up, Down, Tab and

@@ -1359,6 +1359,55 @@ class LangTest {
         assertTrue(compileError("widget {\n meta { owl: 35 }\n bar: {color: red}\n Text { text: 1 } }").isNotEmpty())
     }
 
+    @Test fun extraBarFieldsNeedOwl36() {
+        fun panel(level: Int, fields: String) = "panel { meta { owl: $level }; bar: {$fields}; Text { text: query } }"
+        val entries = listOf("height: 88", "opacity: 0", "mic: false", "agent: true", "eta: false", "animation: \"scale\"")
+        for (entry in entries) assertTrue(entry, compileError(panel(35, entry)).contains("needs owl 36"))
+        val program = Compiler.compile(panel(36, entries.joinToString()))
+        assertEquals(
+            mapOf("height" to Num(88.0), "opacity" to Num(0.0), "mic" to FALSE, "agent" to TRUE, "eta" to FALSE, "animation" to Str("scale")),
+            (program.bar!!.const as Obj).fields,
+        )
+        assertTrue(program.commands.isEmpty())
+        Compiler.compile(panel(36, "height: 48, opacity: 100, animation: \"none\""))
+        val invalid =
+            listOf(
+                "height: 47", "height: 89", "height: 48.5", "opacity: -1", "opacity: 101", "opacity: true", "opacity: \"50\"",
+                "agent: 0", "mic: \"false\"", "eta: null", "animation: \"spin\"", "animation: false",
+            )
+        for (entry in invalid) {
+            assertTrue(entry, compileError(panel(36, "color: accent, $entry")).contains("bar.${entry.substringBefore(':')}"))
+        }
+        for (key in listOf("image", "icon", "left", "right", "tap", "hold", "app", "command", "url")) {
+            assertTrue(key, compileError(panel(36, "$key: \"x\"")).contains("bar has no '$key'"))
+        }
+        assertTrue(compileError(panel(36, "animation: open(\"x\")")).contains("action"))
+    }
+
+    @Test fun liveBarFieldsIgnoreInvalidValuesIndividually() {
+        val program =
+            Compiler.compile(
+                """
+                panel {
+                  meta { owl: 36 }
+                  state valid = true
+                  opacity: 0.9
+                  bar: {height: valid ? 60 : 1000, opacity: valid ? 80 : -1, agent: valid ? false : 0,
+                        animation: valid ? "fade" : "app:x", mic: false, radius: 12}
+                  Text { text: query }
+                }
+                """.trimIndent(),
+            )
+        val host = TestHost(program)
+        val env = Env.root(host)
+        fun fields() = (program.bar!!(env) as Obj).fields
+        assertEquals(Num(0.9), program.opacity!!(env))
+        assertEquals(listOf(Num(60.0), Num(80.0), FALSE, Str("fade"), FALSE, Num(12.0)), fields().values.toList())
+        host.write(0, FALSE)
+        assertEquals(listOf(Null, Null, Null, Null, FALSE, Num(12.0)), fields().values.toList())
+        assertTrue(host.actions.isEmpty())
+    }
+
     @Test fun aPanelCanKeepTheKeyboardDown() {
         assertTrue(Compiler.compile("panel {\n meta { owl: 11 }\n Text { text: 1 } }").keyboard)
         assertFalse(Compiler.compile("panel {\n meta { owl: 15 }\n keyboard: false\n Text { text: 1 } }").keyboard)
