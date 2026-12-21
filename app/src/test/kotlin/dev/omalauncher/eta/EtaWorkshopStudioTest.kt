@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -10,6 +11,21 @@ import org.junit.rules.TemporaryFolder
 
 class EtaWorkshopStudioTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Test fun shortPanesReserveSpaceForTheWidgetAndTheComposerEvenWhenControlsOverflow() {
+        for (height in 80..800 step 5) {
+            val pane = EtaWorkshopPaneHeights(height.dp)
+            val rendered = height.dp - pane.previewFooter - pane.previewControls
+            assertTrue(rendered >= height.dp * .25f)
+            assertTrue(pane.draft >= 48.dp)
+            val timeline = height.dp - pane.draft - 5.dp - pane.chatPanel * 2
+            assertTrue(timeline > 0.dp)
+        }
+        val tall = EtaWorkshopPaneHeights(600.dp)
+        assertTrue(tall.previewControls >= 82.dp)
+        assertTrue(tall.draft >= 133.dp)
+        assertTrue(tall.chatPanel >= 100.dp)
+    }
 
     @Test fun newProjectCanBeReopenedBeforeTheFirstSaveOrModelRequest() = runBlocking {
         val menu = folder.newFolder()

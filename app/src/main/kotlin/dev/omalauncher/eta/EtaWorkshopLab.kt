@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -72,7 +73,7 @@ import kotlinx.coroutines.flow.conflate
 @Composable
 internal fun EtaWorkshopLab(
     name: String, program: Program, instance: WidgetInstance,
-    modifier: Modifier = Modifier, source: String, onVisual: (EtaWorkshopVisualReport?) -> Unit = {},
+    modifier: Modifier = Modifier, source: String, controlsHeight: Dp, onVisual: (EtaWorkshopVisualReport?) -> Unit = {},
     onBounds: (Rect?) -> Unit = {},
 ) {
     val columns = LauncherStyle.style[Style.COLUMNS]
@@ -115,7 +116,8 @@ internal fun EtaWorkshopLab(
             EtaWorkshopRender(name, program, instance, Modifier.fillMaxWidth().weight(1f), size, capture)
         }
         val resize = sizes.size > 1 && !open
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (canTest || resize) 8.dp else 0.dp),
+        Row(Modifier.fillMaxWidth().heightIn(max = controlsHeight).verticalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = if (canTest || resize) 8.dp else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (resize) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -138,7 +140,7 @@ internal fun EtaWorkshopLab(
     }
     if (controls) {
         EtaMobileSheet(stringResource(R.string.eta_workshop_lab_test), onClose = { controls = false }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 360.dp)
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 12.dp).heightIn(max = 360.dp)
                 .verticalScroll(rememberScrollState())) {
                 EtaText(stringResource(R.string.eta_workshop_lab_hint), color = etaUi.secondary, size = 13)
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

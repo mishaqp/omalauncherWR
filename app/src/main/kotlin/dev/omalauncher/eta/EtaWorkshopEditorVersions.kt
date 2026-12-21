@@ -95,7 +95,8 @@ internal fun EtaWorkshopVersions(
     }
     if (confirming && !busy) {
         EtaMobileSheet(restore, onClose = { confirming = false }) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 EtaText(label, strong = true)
                 EtaText(stringResource(R.string.eta_workshop_editor_note), color = colors.secondary, size = 14)
                 EtaPill(restore, primary = true, modifier = Modifier.fillMaxWidth()) {
@@ -123,37 +124,38 @@ internal fun EtaWorkshopEditorConfirm(
     EtaMobileSheet(stringResource(R.string.eta_ws_review), onClose = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            EtaWorkshopChanges(current, edited, stringResource(R.string.eta_view_changes), Modifier.weight(1f, fill = false))
-            if (warning != null) EtaText(warning, color = etaUi.danger, size = 13)
-            EtaText(stringResource(R.string.eta_workshop_editor_note), color = etaUi.secondary, size = 13)
+            EtaWorkshopChanges(current, edited, stringResource(R.string.eta_view_changes), Modifier.weight(1f, fill = false)) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (warning != null) EtaText(warning, color = etaUi.danger, size = 13)
+                    EtaText(stringResource(R.string.eta_workshop_editor_note), color = etaUi.secondary, size = 13)
+                }
+            }
             EtaPill(action, primary = true, modifier = Modifier.fillMaxWidth(), onClick = onSave)
         }
     }
 }
 
 @Composable
-private fun EtaWorkshopChanges(current: String, target: String, label: String, modifier: Modifier) {
+private fun EtaWorkshopChanges(
+    current: String, target: String, label: String, modifier: Modifier, notice: (@Composable () -> Unit)? = null,
+) {
     val colors = etaUi
     val diff by produceState<EtaWorkshopDiff?>(null, current, target) {
         value = withContext(Dispatchers.Default) { etaWorkshopDiff(current, target) }
     }
     val change = diff
-    Column(modifier.fillMaxWidth().clip(EtaShapes.control).background(colors.surface)
+    val view = remember(change) { change?.let { EtaFileDiff(it.rows) } }
+    LazyColumn(modifier.fillMaxWidth().clip(EtaShapes.control).background(colors.surface)
         .border(.75.dp, colors.outline, EtaShapes.control)) {
-        if (change == null || change.rows.isEmpty()) {
-            EtaText(stringResource(if (change == null) R.string.settings_checking else R.string.eta_workshop_editor_unchanged),
-                Modifier.padding(14.dp), color = colors.secondary, size = 14)
-        } else {
+        if (notice != null) item { notice() }
+        if (change != null && change.rows.isNotEmpty()) item {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 val previous = stringResource(R.string.eta_project_history_current)
                 EtaText("−${change.removed}  $previous", Modifier.weight(1f), color = colors.danger, size = 12)
                 EtaText("+${change.added}  $label", Modifier.weight(1f), color = colors.success, size = 12)
             }
-            val view = remember(change) { EtaFileDiff(change.rows) }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                etaDiffRows(view, summary = false)
-            }
         }
+        etaDiffRows(view, summary = false)
     }
 }

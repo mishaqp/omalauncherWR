@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -277,10 +278,14 @@ internal fun EtaWorkshopScreen(
                 StudioTabs(tab, checked != null && !busy) { next ->
                     if (next != tab) navigate { tab = next }
                 }
-                state.saveError?.takeUnless { tab == StudioTab.Preview }?.let {
-                    EtaText(it.ifBlank { stringResource(R.string.eta_run_failed) }, Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                        size = 13, color = colors.danger, maxLines = 4)
+                @Composable
+                fun SaveError() {
+                    state.saveError?.let {
+                        EtaText(it.ifBlank { stringResource(R.string.eta_run_failed) }, Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                            size = 13, color = colors.danger, maxLines = 4)
+                    }
                 }
+                if (tab == StudioTab.Code || tab == StudioTab.Versions) SaveError()
                 when (tab) {
                     StudioTab.Code -> EtaWorkshopEditor(project, busy, session::check,
                         { session.saveCode(project.id, it) }, Modifier.fillMaxSize()) { dirty = it }
@@ -320,7 +325,8 @@ internal fun EtaWorkshopScreen(
                                 })
                         }
                     }
-                    StudioTab.Eta -> {
+                    StudioTab.Eta -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val pane = EtaWorkshopPaneHeights(maxHeight)
                         val model = project.model
                         val banner = model?.label ?: stringResource(R.string.eta_chat_select_model)
                         val effort = when (model) {
@@ -328,75 +334,82 @@ internal fun EtaWorkshopScreen(
                             is EtaWorkshopModel.Console -> model.settings.reasoning?.let { etaWorkshopReasoningLabel(it, it) }
                             null -> null
                         }
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = !busy) { closeKeyboard(); choosing = true }
-                            .heightIn(min = 45.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            EtaMark(EtaIcon.Chat, colors.secondary, Modifier.size(16.dp))
-                            EtaText(banner, Modifier.weight(1f, fill = false), size = 14, maxLines = 1)
-                            if (effort != null) EtaText(effort, color = colors.secondary, size = 12, maxLines = 1)
-                            EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(11.dp))
-                        }
-                        EtaWorkshopUsageSummary(project.usage)
-                        EtaWorkshopTimeline(state, checked, session, Modifier.weight(1f), onPreview = { closeKeyboard(); tab = StudioTab.Preview },
-                            recover = {
-                                if (!busy) scope.launch {
-                                    importing = true
-                                    try {
-                                        if (session.recoverDraft(project.id)) validation = null
-                                        else validation = R.string.eta_chat_attach_unreadable
-                                    } finally { importing = false }
+                        Column(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxWidth().heightIn(max = pane.chatPanel).verticalScroll(rememberScrollState())) {
+                                SaveError()
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = !busy) { closeKeyboard(); choosing = true }
+                                    .heightIn(min = 45.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    EtaMark(EtaIcon.Chat, colors.secondary, Modifier.size(16.dp))
+                                    EtaText(banner, Modifier.weight(1f, fill = false), size = 14, maxLines = 1)
+                                    if (effort != null) EtaText(effort, color = colors.secondary, size = 12, maxLines = 1)
+                                    EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(11.dp))
                                 }
-                            })
-                        validation?.let {
-                            EtaText(stringResource(it), Modifier.padding(horizontal = 14.dp), size = 13, color = colors.danger)
-                        }
-                        if (importing) EtaText(stringResource(R.string.eta_chat_attach_importing), Modifier.padding(horizontal = 14.dp), size = 13,
-                            color = colors.secondary)
-                        if (state.screenshots.isNotEmpty()) {
-                            fun edit(image: EtaAttachment.Image, cancellationError: Int, editImage: suspend () -> EtaAttachment.Image): Int? {
-                                if (busy) return cancellationError
-                                importing = true
-                                scope.launch {
-                                    try { session.attachScreenshot(project.id, editImage(), replace = image) }
-                                    catch (e: CancellationException) { throw e }
-                                    catch (_: Exception) { validation = cancellationError }
-                                    finally { importing = false }
-                                }
-                                return null
+                                EtaWorkshopUsageSummary(project.usage)
                             }
-                            EtaAttachmentTray(state.screenshots, !busy, onRemove = { item ->
-                                (item as? EtaAttachment.Image)?.let { session.removeScreenshot(project.id, it) }
-                            }, onCrop = { image, region -> edit(image, R.string.eta_crop_failed) { cropEtaImage(image, region) } },
-                                onMark = { image, strokes -> edit(image, R.string.eta_crop_failed) { annotateEtaImage(image, strokes) } })
-                        }
-                        if (state.resources.isNotEmpty()) {
-                            LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                items(state.resources) { image ->
-                                    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(colors.raised).padding(start = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        EtaMark(EtaIcon.Frame, colors.secondary, Modifier.size(16.dp))
-                                        EtaText(image.ref.name, Modifier.widthIn(max = 145.dp).padding(start = 4.dp), size = 12, maxLines = 1)
-                                        EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, image.ref.name), enabled = !busy) {
-                                            session.removeAsset(project.id, image)
+                            EtaWorkshopTimeline(state, checked, session, Modifier.weight(1f), onPreview = { closeKeyboard(); tab = StudioTab.Preview },
+                                recover = {
+                                    if (!busy) scope.launch {
+                                        importing = true
+                                        try {
+                                            if (session.recoverDraft(project.id)) validation = null
+                                            else validation = R.string.eta_chat_attach_unreadable
+                                        } finally { importing = false }
+                                    }
+                                })
+                            Column(Modifier.fillMaxWidth().heightIn(max = pane.chatPanel).verticalScroll(rememberScrollState())) {
+                                validation?.let {
+                                    EtaText(stringResource(it), Modifier.padding(horizontal = 14.dp), size = 13, color = colors.danger)
+                                }
+                                if (importing) EtaText(stringResource(R.string.eta_chat_attach_importing), Modifier.padding(horizontal = 14.dp), size = 13,
+                                    color = colors.secondary)
+                                if (state.screenshots.isNotEmpty()) {
+                                    fun edit(image: EtaAttachment.Image, cancellationError: Int, editImage: suspend () -> EtaAttachment.Image): Int? {
+                                        if (busy) return cancellationError
+                                        importing = true
+                                        scope.launch {
+                                            try { session.attachScreenshot(project.id, editImage(), replace = image) }
+                                            catch (e: CancellationException) { throw e }
+                                            catch (_: Exception) { validation = cancellationError }
+                                            finally { importing = false }
+                                        }
+                                        return null
+                                    }
+                                    EtaAttachmentTray(state.screenshots, !busy, onRemove = { item ->
+                                        (item as? EtaAttachment.Image)?.let { session.removeScreenshot(project.id, it) }
+                                    }, onCrop = { image, region -> edit(image, R.string.eta_crop_failed) { cropEtaImage(image, region) } },
+                                        onMark = { image, strokes -> edit(image, R.string.eta_crop_failed) { annotateEtaImage(image, strokes) } })
+                                }
+                                if (state.resources.isNotEmpty()) {
+                                    LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        items(state.resources) { image ->
+                                            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(colors.raised).padding(start = 9.dp),
+                                                verticalAlignment = Alignment.CenterVertically) {
+                                                EtaMark(EtaIcon.Frame, colors.secondary, Modifier.size(16.dp))
+                                                EtaText(image.ref.name, Modifier.widthIn(max = 145.dp).padding(start = 4.dp), size = 12, maxLines = 1)
+                                                EtaIconButton(EtaIcon.Close, stringResource(R.string.eta_chat_attach_remove, image.ref.name), enabled = !busy) {
+                                                    session.removeAsset(project.id, image)
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth().padding(start = 3.dp, end = 5.dp, bottom = 5.dp),
-                            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), enabled = !busy) {
-                                closeKeyboard()
-                                mediaPicker = true
-                            }
-                            EtaField(state.draft, { validation = null; session.draft(project.id, it) }, stringResource(R.string.eta_workshop_prompt),
-                                Modifier.weight(1f).focusRequester(editRequester), enabled = !busy, multiline = true)
-                            if (state.stage != null) {
-                                EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true) { session.stop(project.id) }
-                            } else {
-                                EtaIconButton(EtaIcon.Send, stringResource(R.string.voice_send), enabled = !busy && state.draft.isNotBlank(),
-                                    primary = true) { send(state) }
+                            Row(Modifier.fillMaxWidth().padding(start = 3.dp, end = 5.dp, bottom = 5.dp),
+                                verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                EtaIconButton(EtaIcon.Plus, stringResource(R.string.eta_chat_attach), enabled = !busy) {
+                                    closeKeyboard()
+                                    mediaPicker = true
+                                }
+                                EtaField(state.draft, { validation = null; session.draft(project.id, it) }, stringResource(R.string.eta_workshop_prompt),
+                                    Modifier.weight(1f).heightIn(max = pane.draft).focusRequester(editRequester), enabled = !busy, multiline = true)
+                                if (state.stage != null) {
+                                    EtaIconButton(EtaIcon.Stop, stringResource(R.string.eta_run_stop), primary = true) { session.stop(project.id) }
+                                } else {
+                                    EtaIconButton(EtaIcon.Send, stringResource(R.string.voice_send), enabled = !busy && state.draft.isNotBlank(),
+                                        primary = true) { send(state) }
+                                }
                             }
                         }
                     }
@@ -494,6 +507,13 @@ private const val PROJECT_LIST = "projects"
 
 internal fun EtaWorkshopProject.displayTitle() = title.ifBlank {
     messages.firstOrNull { it.kind == EtaWorkshopMessageKind.User }?.text?.take(90).orEmpty()
+}
+
+internal class EtaWorkshopPaneHeights(height: Dp) {
+    val previewFooter = height * .48f
+    val previewControls = (height - previewFooter) * .5f
+    val draft = maxOf(48.dp, height / 3)
+    val chatPanel = (height - draft - 5.dp).coerceAtLeast(0.dp) * .4f
 }
 
 private enum class StudioTab { Eta, Preview, Code, Versions }
@@ -655,14 +675,14 @@ private fun EtaWorkshopPreview(
         checking = false
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val footerHeight = maxHeight * .48f
+        val pane = EtaWorkshopPaneHeights(maxHeight)
         Column(Modifier.fillMaxSize()) {
             EtaWorkshopLab(project.fileName, candidate.program, instance, Modifier.fillMaxWidth().weight(1f),
-                source = candidate.source, onVisual = { visual = it }) { previewBounds = it }
+                source = candidate.source, controlsHeight = pane.previewControls, onVisual = { visual = it }) { previewBounds = it }
             if (ready && error == null) {
                 EtaWorkshopGallerySnapshot(project, candidate, window, previewBounds)
             }
-            Column(Modifier.fillMaxWidth().heightIn(max = footerHeight).background(colors.surface)
+            Column(Modifier.fillMaxWidth().heightIn(max = pane.previewFooter).background(colors.surface)
                 .verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 EtaWorkshopInstalledBanner(project)
                 EtaWorkshopChecks(probe, error, visual, !saving && !capturing, onSuggest)
