@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Gửi một ảnh chụp màn hình chính cho nhà cung cấp AI đã chọn? Ảnh có thể chứa thông tin cá nhân.</string>
     <string name="eta_chat_link_legacy">Không xác định được tài khoản gốc của cuộc trò chuyện. Liên kết với tài khoản %1$s hiện tại cho %2$s? Yêu cầu tiếp theo có thể chứa tin nhắn trước đây và tệp đã chọn.</string>
     <string name="eta_recovery_uncertain">Không thể xác minh thao tác trước. Hãy kiểm tra kết quả và gửi chỉ dẫn mới.</string>
+    <string name="eta_recovered_reply">Phần khôi phục từ câu trả lời bị gián đoạn</string>
 </resources>

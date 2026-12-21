@@ -368,6 +368,18 @@ internal fun EtaAgentChatBody(
                     }
                 }
             }
+            model.recoveredReply?.let { text ->
+                item(key = "recovered") {
+                    val context = LocalContext.current
+                    val copy = stringResource(R.string.files_copy)
+                    EtaText(stringResource(R.string.eta_recovered_reply), Modifier.testTag("eta_recovered_reply"),
+                        size = 13, color = etaUi.secondary)
+                    EtaTimelineMessage(EtaMessage("assistant", text))
+                    EtaAnswerButton(EtaIcon.Copy, copy, "eta_copy_recovered") {
+                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copy, text))
+                    }
+                }
+            }
             if (hasStream) item(key = "live") {
                 EtaTimelineMessage(EtaMessage("assistant", model.streamed))
             }

@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Share one current Home screen image with the selected AI provider? It may contain personal information.</string>
     <string name="eta_chat_link_legacy">The original account of this chat is unknown. Link it to the current %1$s account for %2$s? Your next request may include earlier messages and selected files.</string>
     <string name="eta_recovery_uncertain">The previous operation could not be verified. Check its result and send a new instruction.</string>
+    <string name="eta_recovered_reply">Recovered part of an interrupted answer</string>
 </resources>

@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Eén afbeelding van je huidige startscherm delen met de geselecteerde AI-aanbieder? Deze kan persoonlijke informatie bevatten.</string>
     <string name="eta_chat_link_legacy">Het oorspronkelijke account van deze chat is onbekend. Koppel je deze chat aan het huidige %1$s-account voor %2$s? Je volgende verzoek kan eerdere berichten en geselecteerde bestanden bevatten.</string>
     <string name="eta_recovery_uncertain">De vorige bewerking kon niet worden gecontroleerd. Controleer het resultaat en stuur een nieuwe instructie.</string>
+    <string name="eta_recovered_reply">Hersteld deel van een onderbroken antwoord</string>
 </resources>

@@ -289,6 +289,8 @@ internal class EtaChatModel(
         private set
     var latestRunJournal by mutableStateOf<EtaMessage?>(null)
         private set
+    var recoveredReply by mutableStateOf<String?>(null)
+        private set
     var streamed by mutableStateOf("")
         private set
     var draft by mutableStateOf("")
@@ -2306,6 +2308,7 @@ internal class EtaChatModel(
 
         val previousId = activeConversationId
         val oldInterrupted = hasInterruptedRun
+        val oldReply = recoveredReply
         val oldNetworkInterrupted = codexNetworkInterrupted
         val oldStep = lastStep
         val id = sessionId
@@ -2403,6 +2406,7 @@ internal class EtaChatModel(
         cards = emptyList()
         latestRunJournal = null
         streamed = ""
+        recoveredReply = null
         hasInterruptedRun = false
         codexNetworkInterrupted = false
         activeConversationId = id
@@ -2415,6 +2419,7 @@ internal class EtaChatModel(
         runJob = viewModelScope.launch {
             var writerLock = false
             var liveReply: EtaLocalReplyStream? = null
+            var autosave: EtaReplyAutosave? = null
             var precedingLocalText = ""
             var contextReported = false
             var persisted = prior
@@ -2528,6 +2533,7 @@ internal class EtaChatModel(
                 if (!conflict) {
                     activeConversationId = previousId
                     hasInterruptedRun = oldInterrupted
+                    recoveredReply = oldReply
                     codexNetworkInterrupted = oldNetworkInterrupted
                     lastStep = oldStep
                 }
@@ -3056,9 +3062,16 @@ internal class EtaChatModel(
                     }.map { row -> row.copy(text = redact(row.quote?.promptWith(row.text) ?: row.text), providerMessage = row.providerMessage?.let(::redact),
                         attachmentNames = row.attachmentNames.map(::redact)) }
                 }
-                val replyStream = EtaLocalReplyStream(this, ETA_REPLY_LIMIT) { streamed = redact(it) }
+                if (!ephemeral) autosave = EtaReplyAutosave(this) { expected, text ->
+                    withinStore { store.archive.savePartial(id, expected, requestConfig.conversationKey, text) }
+                }
+                val replyStream = EtaLocalReplyStream(this, ETA_REPLY_LIMIT) {
+                    streamed = redact(it)
+                    autosave?.offer(runRevision, streamed)
+                }
                 liveReply = replyStream
                 fun clearPreview() {
+                    autosave?.stop()
                     replyStream.clear()
                     streamed = ""
                 }
@@ -3317,6 +3330,7 @@ internal class EtaChatModel(
             }, finish = {
                 if (localCodex && !conflict && runRevision != null) withinStore { restart.clear(id) }
                 if (!conflict && outcome != EtaRunOutcome.Completed) liveReply?.flush()
+                autosave?.stop()
                 liveReply?.clear()
                 if (localTiming != null) {
                     val now = SystemClock.elapsedRealtime()
@@ -3540,6 +3554,7 @@ internal class EtaChatModel(
         codexLimitFiles = null
         codexLimitSteps = emptyList()
         hasInterruptedRun = snapshot.inFlight
+        recoveredReply = snapshot.partialReply
         deferredRetry = snapshot.retry?.takeIf { it.validAt(System.currentTimeMillis()) }
         codexNetworkInterrupted = snapshot.codexNetworkInterrupted
         lastStep = snapshot.lastStep

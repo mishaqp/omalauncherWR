@@ -88,6 +88,7 @@ internal data class EtaHistorySnapshot(
     val profileKey: String? = null,
     val codexNetworkInterrupted: Boolean = false,
     val retry: EtaDeferredRetry? = null,
+    val partialReply: String? = null,
 )
 internal data class EtaHistoryCommit(val revision: String?, val conversations: List<EtaConversationSummary>)
 
@@ -337,6 +338,38 @@ internal class EtaConversationArchive(
         editDrafts.createBranch(historyName, destination, draft, ::commit)
     }
 
+    private fun partialName(id: String) = "partial-$id-$historyName"
+
+    private fun Entry.acceptsPartial(expected: String, owner: String) =
+        inFlight && localCodex == null && retry == null && revision == expected &&
+            owner.etaRecipient() != null && profileKey == owner
+
+    fun savePartial(id: String, expected: String, owner: String, text: String): Boolean = synchronized(lock) {
+        require(etaConversationIdValid(id))
+        val current = readIndex().firstOrNull { it.summary.id == id } ?: return@synchronized false
+        if (!current.acceptsPartial(expected, owner) || text.isBlank()) return@synchronized false
+        val data = JSONObject().put("revision", expected).put("profile", owner)
+            .put("text", text.etaTextPrefix(ETA_REPLY_LIMIT))
+        write(partialName(id), data.toString())
+        true
+    }
+
+    private fun partial(entry: Entry): String? {
+        val owner = entry.profileKey ?: return null
+        if (!entry.acceptsPartial(entry.revision, owner)) return null
+        return try {
+            val data = JSONObject(read(partialName(entry.summary.id), ETA_REPLY_LIMIT * 6 + 2048) ?: return null)
+            if (data.opt("revision") != entry.revision || data.opt("profile") != owner) return null
+            (data.opt("text") as? String)?.takeIf { it.isNotBlank() && it.length <= ETA_REPLY_LIMIT }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun discardPartial(entry: Entry) {
+        if (entry.inFlight && entry.localCodex == null) runCatching { delete(partialName(entry.summary.id)) }
+    }
+
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
         require(etaConversationIdValid(id))
         val entry = index().firstOrNull { it.summary.id == id } ?: return@synchronized EtaHistorySnapshot()
@@ -344,7 +377,7 @@ internal class EtaConversationArchive(
         val chat = decodeEtaLocalChat(entry.localCodex)
         EtaHistorySnapshot(entry.revision, decodeBody(body), entry.inFlight, entry.workspace, chat, entry.lastStep, entry.profileKey,
             entry.inFlight && chat?.agent == EtaConsoleAgent.Codex && chat.threadId != null && entry.codexNetworkInterrupted,
-            entry.retry.takeIf { entry.inFlight && chat == null })
+            entry.retry.takeIf { entry.inFlight && chat == null }, partial(entry))
     }
 
     fun reference(id: String): List<EtaAttachment.Image> = synchronized(lock) {
@@ -425,6 +458,7 @@ internal class EtaConversationArchive(
                 if (it.summary.id == id) it.copy(inFlight = false, lastStep = null, codexNetworkInterrupted = false, retry = null) else it
             }
             write(indexName, encodeIndex(finished))
+            discardPartial(entry)
         }
         true
     }
@@ -634,7 +668,10 @@ internal class EtaConversationArchive(
             if (sent != null && imageStaged) runCatching { delete(sent) }
             throw failure
         }
-        if (old != null) runCatching { delete(bodyName(old)) }
+        if (old != null) {
+            runCatching { delete(bodyName(old)) }
+            discardPartial(old)
+        }
         removedImages.forEach { setId -> runCatching { delete(sentImageName(id, setId)) } }
         EtaHistoryCommit(fresh?.revision, next.map { it.summary })
     }

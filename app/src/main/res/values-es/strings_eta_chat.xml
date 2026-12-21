@@ -400,4 +400,5 @@
     <string name="eta_share_frame">¿Compartir una captura de inicio con el proveedor de IA elegido? Puede contener datos personales.</string>
     <string name="eta_chat_link_legacy">Se desconoce la cuenta original de este chat. ¿Vincularlo a la cuenta actual de %1$s para %2$s? Tu próxima solicitud puede incluir mensajes anteriores y archivos seleccionados.</string>
     <string name="eta_recovery_uncertain">No se pudo verificar la operación anterior. Revisa el resultado y envía una nueva instrucción.</string>
+    <string name="eta_recovered_reply">Parte recuperada de la respuesta interrumpida</string>
 </resources>

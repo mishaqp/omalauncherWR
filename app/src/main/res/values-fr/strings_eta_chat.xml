@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Envoyer une capture de l’accueil au fournisseur d’IA sélectionné ? Elle peut contenir des données personnelles.</string>
     <string name="eta_chat_link_legacy">Le compte initial de cette discussion est inconnu. La lier au compte %1$s actuel pour %2$s ? Votre prochaine demande peut inclure les anciens messages et les fichiers sélectionnés.</string>
     <string name="eta_recovery_uncertain">Impossible de vérifier l’opération précédente. Vérifiez le résultat et envoyez une nouvelle consigne.</string>
+    <string name="eta_recovered_reply">Partie récupérée de la réponse interrompue</string>
 </resources>

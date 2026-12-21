@@ -400,4 +400,5 @@
     <string name="eta_share_frame">向所選 AI 供應商傳送一張主螢幕截圖嗎？其中可能包含個人資訊。</string>
     <string name="eta_chat_link_legacy">此對話的原帳號不明。要將它連結到目前的 %1$s 帳號（模型 %2$s）嗎？下次請求可能包含先前的訊息和所選檔案。</string>
     <string name="eta_recovery_uncertain">無法驗證上次操作。請檢查結果並傳送新指示。</string>
+    <string name="eta_recovered_reply">已復原中斷的部分回覆</string>
 </resources>

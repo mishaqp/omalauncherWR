@@ -400,4 +400,5 @@
     <string name="eta_share_frame">ein bild des aktuellen startbildschirms mit dem gewählten ki-anbieter teilen? es kann persönliche daten enthalten.</string>
     <string name="eta_chat_link_legacy">Das ursprüngliche Konto dieses Chats ist unbekannt. Mit deinem aktuellen Konto bei %1$s für %2$s verknüpfen? Deine nächste Anfrage kann frühere Nachrichten und ausgewählte Dateien enthalten.</string>
     <string name="eta_recovery_uncertain">Der vorige Vorgang konnte nicht geprüft werden. Prüfe das Ergebnis und sende eine neue Anweisung.</string>
+    <string name="eta_recovered_reply">Teil der unterbrochenen Antwort wiederhergestellt</string>
 </resources>

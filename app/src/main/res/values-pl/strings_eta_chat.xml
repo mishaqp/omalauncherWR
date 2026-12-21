@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Wysłać zrzut ekranu głównego do wybranego dostawcy AI? Może zawierać dane osobowe.</string>
     <string name="eta_chat_link_legacy">Pierwotne konto czatu jest nieznane. Powiązać go z bieżącym kontem %1$s dla modelu %2$s? Następne żądanie może obejmować wcześniejsze wiadomości i wybrane pliki.</string>
     <string name="eta_recovery_uncertain">Nie udało się potwierdzić poprzedniej operacji. Sprawdź wynik i wyślij nowe polecenie.</string>
+    <string name="eta_recovered_reply">Odzyskana część przerwanej odpowiedzi</string>
 </resources>

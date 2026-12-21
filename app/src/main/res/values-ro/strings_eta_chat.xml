@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Trimiți furnizorului AI ales o singură imagine a ecranului de pornire, așa cum arată acum? Poate conține informații personale.</string>
     <string name="eta_chat_link_legacy">Contul inițial al acestei conversații e necunoscut. O asociezi cu contul %1$s actual pentru %2$s? Următoarea cerere poate include mesaje anterioare și fișiere selectate.</string>
     <string name="eta_recovery_uncertain">Operațiunea anterioară nu a putut fi verificată. Verifică rezultatul și trimite o instrucțiune nouă.</string>
+    <string name="eta_recovered_reply">Partea recuperată din răspunsul întrerupt</string>
 </resources>

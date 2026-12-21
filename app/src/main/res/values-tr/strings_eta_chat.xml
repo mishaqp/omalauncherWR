@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Seçili yapay zekâ sağlayıcısına ana ekranın bir görüntüsü gönderilsin mi? Kişisel bilgiler içerebilir.</string>
     <string name="eta_chat_link_legacy">Bu sohbetin ilk hesabı bilinmiyor. %2$s modeli için mevcut %1$s hesabına bağlansın mı? Sonraki isteğiniz önceki mesajları ve seçilen dosyaları içerebilir.</string>
     <string name="eta_recovery_uncertain">Önceki işlem doğrulanamadı. Sonucu kontrol edip yeni bir talimat gönderin.</string>
+    <string name="eta_recovered_reply">Kesilen yanıtın kurtarılan kısmı</string>
 </resources>

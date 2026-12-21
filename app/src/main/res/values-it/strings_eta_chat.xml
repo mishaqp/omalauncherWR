@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Inviare una schermata della Home al fornitore IA scelto? Potrebbe contenere dati personali.</string>
     <string name="eta_chat_link_legacy">Account originale della chat sconosciuto. Collegare la chat al profilo %1$s attuale per %2$s? La prossima richiesta può includere messaggi precedenti e file selezionati.</string>
     <string name="eta_recovery_uncertain">Impossibile verificare l’operazione precedente. Controlla il risultato e invia una nuova istruzione.</string>
+    <string name="eta_recovered_reply">Parte recuperata della risposta interrotta</string>
 </resources>

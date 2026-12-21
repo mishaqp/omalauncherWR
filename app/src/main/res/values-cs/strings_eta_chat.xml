@@ -400,4 +400,5 @@
     <string name="eta_share_frame">Sdílet jeden snímek aktuální plochy s vybraným poskytovatelem AI? Může obsahovat osobní údaje.</string>
     <string name="eta_chat_link_legacy">Původní účet chatu není znám. Propojit chat s aktuálním účtem %1$s pro model %2$s? Další požadavek může obsahovat dřívější zprávy a vybrané soubory.</string>
     <string name="eta_recovery_uncertain">Předchozí operaci nelze ověřit. Zkontrolujte výsledek a odešlete nový pokyn.</string>
+    <string name="eta_recovered_reply">Obnovená část přerušené odpovědi</string>
 </resources>
