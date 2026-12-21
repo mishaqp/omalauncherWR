@@ -8,6 +8,15 @@ class EtaTaskHealthTest {
     private val run = EtaRunTelemetry(100)
     private val start = EtaTaskHealth(100)
 
+    @Test fun offlinePhoneDoesNotMeanLocalProviderUnavailable() {
+        val local = EtaConfig("fixture", "model", EtaProviderId.CUSTOM, baseUrl = "http://127.0.0.1:8080/v1")
+        for (url in listOf(local.baseUrl, "http://localhost:9000", "http://[::1]:8000", "https://LOCALHOST/")) {
+            assertEquals(true, local.copy(baseUrl = url).isLoopbackEndpoint)
+        }
+        assertEquals(false, local.copy(baseUrl = "https://localhost.example.com/v1").isLoopbackEndpoint)
+        assertEquals(false, local.copy(provider = EtaProviderId.OPENAI).isLoopbackEndpoint)
+    }
+
     @Test fun noUpdatesOnlyBecomesAnAlertAfterTwoMinutesOfUninterruptedSilence() {
         assertNull(start.status(120_099))
         assertEquals(EtaTaskSignal.Quiet, start.status(120_100))

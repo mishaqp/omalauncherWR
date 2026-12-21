@@ -21,6 +21,10 @@ private const val CATALOG_BYTES = 4 * 1024 * 1024
 private val pathSegment = Regex("[a-zA-Z0-9._~:@+-]+")
 private val loopback = setOf("localhost", "127.0.0.1", "[::1]")
 
+internal val EtaConfig.isLoopbackEndpoint: Boolean
+    get() = provider == EtaProviderId.CUSTOM && baseUrl != null &&
+        runCatching { URI(baseUrl).host?.lowercase(Locale.ROOT) in loopback }.getOrDefault(false)
+
 internal fun etaNormalizeBaseUrl(value: String): String? {
     val input = value.trim()
     if (input.length !in 1..ETA_API_URL_LIMIT || input.any { it.isWhitespace() || it.isISOControl() }) return null

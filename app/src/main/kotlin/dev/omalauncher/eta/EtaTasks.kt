@@ -64,6 +64,7 @@ internal class EtaActiveTask(
     }
 
     fun network(status: EtaNetworkStatus) {
+        if (model.consoleAgent == null && model.config?.isLoopbackEndpoint == true) return
         health = health.network(SystemClock.elapsedRealtime(), status)
     }
 
